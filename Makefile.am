@@ -417,6 +417,13 @@ MODULES += 					\
 
 endif HAVE_GUILE_AVAHI
 
+if HAVE_GUILE_ERIS
+
+MODULES +=					\
+  guix/eris.scm
+
+endif HAVE_GUILE_ERIS
+
 if BUILD_DAEMON_OFFLOAD
 
 MODULES +=					\

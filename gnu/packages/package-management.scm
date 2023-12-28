@@ -509,6 +509,7 @@ $(prefix)/etc/openrc\n")))
                        ;; Guile libraries are needed here for
                        ;; cross-compilation.
                        ("guile" ,guile-3.0-latest) ;for faster builds
+                       ("guile-eris" ,guile-eris)
                        ("guile-gnutls" ,guile-gnutls)
                        ,@(if (target-hurd?)
                              '()
@@ -576,7 +577,8 @@ $(prefix)/etc/openrc\n")))
 
          ("glibc-utf8-locales" ,(libc-utf8-locales-for-target))))
       (propagated-inputs
-       `(("guile-gnutls" ,guile-gnutls)
+       `(("guile-eris" ,guile-eris)
+         ("guile-gnutls" ,guile-gnutls)
          ;; Avahi requires "glib" which doesn't cross-compile yet.
          ,@(if (target-hurd?)
                '()

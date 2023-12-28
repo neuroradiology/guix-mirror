@@ -210,6 +210,15 @@ GUILE_MODULE_AVAILABLE([have_guile_avahi], [(avahi)])
 AM_CONDITIONAL([HAVE_GUILE_AVAHI],
   [test "x$have_guile_avahi" = "xyes"])
 
+dnl Check for Guile-ERIS >=1.2.0.
+GUILE_MODULE_AVAILABLE([have_guile_eris], [(eris fs)])
+AM_CONDITIONAL([HAVE_GUILE_ERIS],
+  [test "x$have_guile_eris" = "xyes"])
+AM_COND_IF(HAVE_GUILE_ERIS,,
+  [AC_MSG_WARN([The Guile-Eris requirement was not satisfied (>= 1.2.0);
+ERIS substitutes will not be available.])])
+AC_SUBST([have_guile_eris])
+
 dnl Guile-newt is used by the graphical installer.
 GUILE_MODULE_AVAILABLE([have_guile_newt], [(newt)])
 

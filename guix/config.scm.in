@@ -38,12 +38,14 @@
             %git
             %gzip
             %bzip2
-            %xz))
+            %xz
+
+            %have-guile-eris))
 
 ;;; Commentary:
 ;;;
 ;;; Compile-time configuration of Guix.  When adding a substitution variable
-;;; here, make sure to equip (guix scripts pull) to substitute it.
+;;; here, make sure to equip (guix scripts pull) to substitute it. TODODODODODOD!!!!!!!!!!
 ;;;
 ;;; Code:
 
@@ -121,5 +123,9 @@
 
 (define %xz
   "@XZ@")
+
+(define (have? s) (eq? s 'yes))
+
+(define %have-guile-eris (have? '@have_guile_eris@))
 
 ;;; config.scm ends here
