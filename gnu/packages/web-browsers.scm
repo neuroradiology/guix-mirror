@@ -558,7 +558,10 @@ interface.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "19in8g80hhxr1mhi3gfscm3w6zvgfliws87zcxpzqm056bj9fanr"))))
+        (base32 "19in8g80hhxr1mhi3gfscm3w6zvgfliws87zcxpzqm056bj9fanr"))
+       (patches (search-patches
+                  "qutebrowser-guix-language-warning.patch"
+                  "qutebrowser-unversioned-bdic-files.patch"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-setuptools
