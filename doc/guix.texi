@@ -47942,6 +47942,10 @@ sudo herd trigger remote-ftp
 Available @code{restic-backup-configuration} fields are:
 
 @table @asis
+@item @code{restic} (default: @code{restic}) (type: package)
+The restic package to use for all jobs.  Each job can override this value
+by setting their own @code{restic} field.
+
 @item @code{jobs} (default: @code{'()}) (type: list-of-restic-backup-jobs)
 The list of backup jobs for the current system.
 

@@ -32,6 +32,7 @@
   #:use-module (guix packages)
   #:use-module (guix records)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-35)
   #:export (restic-backup-job
             restic-backup-job?
@@ -58,6 +59,7 @@
             restic-backup-configuration
             restic-backup-configuration?
             restic-backup-configuration-fields
+            restic-backup-configuration-restic
             restic-backup-configuration-jobs
 
             restic-backup-job-program
@@ -95,11 +97,12 @@
 (define-maybe/no-serialization string)
 (define-maybe/no-serialization number)
 (define-maybe/no-serialization symbol)
+(define-maybe/no-serialization package)
 (define-maybe/no-serialization list-of-symbols)
 
 (define-configuration/no-serialization restic-backup-job
   (restic
-   (package restic)
+   (maybe-package)
    "The restic package to be used for the current job.")
   (user
    (string "root")
@@ -191,6 +194,10 @@ command-line arguments to the current job @command{restic backup} invocation."))
   (list-of restic-backup-job?))
 
 (define-configuration/no-serialization restic-backup-configuration
+  (restic
+   (package restic)
+   "The restic package to use for all jobs.  Each job can override this value
+by setting their own @code{restic} field.")
   (jobs
    (list-of-restic-backup-jobs '())
    "The list of backup jobs for the current system.")
@@ -199,41 +206,40 @@ command-line arguments to the current job @command{restic backup} invocation."))
    "This is an internal field denoting whether this configuration is used in a
 Guix Home context, as opposed to the default Guix System context."))
 
-(define (lower-restic-backup-job config)
-  (let ((restic
-         (file-append (restic-backup-job-restic config) "/bin/restic"))
-        (repository
-         (restic-backup-job-repository config))
-        (password-file
-         (restic-job-password-file config))
-        (password-command
-         (restic-backup-job-password-command config))
-        (files
-         (restic-backup-job-files config))
-        (extra-flags
-         (restic-backup-job-extra-flags config))
-        (verbose?
-         (if (restic-backup-job-verbose? config)
-             '("--verbose")
-             '())))
+(define (lower-restic-backup-job restic config)
+  (let* ((job-restic (restic-backup-job-restic config))
+         (restic
+          (file-append (if (maybe-value-set? job-restic)
+                           job-restic
+                           restic)
+                       "/bin/restic"))
+         (repository
+          (restic-backup-job-repository config))
+         (password-file
+          (restic-job-password-file config))
+         (password-command
+          (restic-backup-job-password-command config))
+         (files
+          (restic-backup-job-files config))
+         (extra-flags
+          (restic-backup-job-extra-flags config))
+         (verbose?
+          (if (restic-backup-job-verbose? config)
+              '("--verbose")
+              '())))
     #~(list (list #$@files) #$restic #$repository #$password-file
             (list #$@password-command) (list #$@verbose?)
             (list #$@extra-flags))))
 
-(define (lower-restic-init-job config)
-  #~`(() ,@(cdr #$(lower-restic-backup-job config))))
+(define (lower-restic-init-job restic config)
+  #~`(() ,@(cdr #$(lower-restic-backup-job restic config))))
 
-(define (lower-restic-cat-job config)
-  #~`(() ,@(cdr #$(lower-restic-backup-job config))))
+(define (lower-restic-cat-job restic config)
+  #~`(() ,@(cdr #$(lower-restic-backup-job restic config))))
 
 (define restic-program
   #~(lambda (action action-args job-restic repository password-file
              password-command verbose? extra-flags)
-      ;; This can be extended later, i.e. to have a
-      ;; centrally defined restic package.
-      ;; See https://issues.guix.gnu.org/71639
-      (define restic job-restic)
-
       (define command
         `(,restic ,@verbose?
           "-r" ,repository
@@ -254,40 +260,40 @@ Guix Home context, as opposed to the default Guix System context."))
 
       (apply execlp `(,restic ,@command))))
 
-(define (restic-backup-job-program config)
+(define (restic-backup-job-program restic config)
   (program-file
    "restic-backup"
    #~(begin
        (use-modules (ice-9 format))
        (let ((restic-exec
               #$restic-program)
-             (job #$(lower-restic-backup-job config)))
+             (job #$(lower-restic-backup-job restic config)))
 
          (apply restic-exec `("backup" ,@job))))))
 
-(define (restic-cat-job-program config)
+(define (restic-cat-job-program restic config)
   (program-file
    "restic-cat"
    #~(begin
        (use-modules (ice-9 format))
        (let ((restic-exec
               #$restic-program)
-             (job #$(lower-restic-cat-job config)))
+             (job #$(lower-restic-cat-job restic config)))
 
          (apply restic-exec `("cat" ,(cdr (command-line)) ,@(cdr job)))))))
 
-(define (restic-init-job-program config)
+(define (restic-init-job-program restic config)
   (program-file
    "restic-init"
    #~(begin
        (use-modules (ice-9 format))
        (let ((restic-exec
               #$restic-program)
-             (job #$(lower-restic-init-job config)))
+             (job #$(lower-restic-init-job restic config)))
 
          (apply restic-exec `("init" ,@job))))))
 
-(define (restic-guix jobs)
+(define (restic-guix restic-package jobs)
   (program-file
    "restic-guix"
    #~(begin
@@ -295,9 +301,12 @@ Guix Home context, as opposed to the default Guix System context."))
                     (srfi srfi-1))
 
        (define names '#$(map restic-backup-job-name jobs))
-       (define cat-programs '#$(map restic-cat-job-program jobs))
-       (define init-programs '#$(map restic-init-job-program jobs))
-       (define programs '#$(map restic-backup-job-program jobs))
+       (define cat-programs
+         '#$(map (cut restic-cat-job-program restic-package <>) jobs))
+       (define init-programs
+         '#$(map (cut restic-init-job-program restic-package <>) jobs))
+       (define programs
+         '#$(map (cut restic-backup-job-program restic-package <>) jobs))
 
        (define (get-program name programs)
          (define idx
@@ -452,13 +461,13 @@ Guix Home context, as opposed to the default Guix System context."))
                                       (documentation "Manually trigger a backup,
 without waiting for the scheduled time.")))))))
 
-(define (restic-guix-wrapper-package jobs)
+(define (restic-guix-wrapper-package restic jobs)
   (let ((extra-packages (append-map restic-backup-job-extra-packages
                                     jobs)))
     (package
       (name "restic-backup-service-wrapper")
       (version "0.0.0")
-      (source (restic-guix jobs))
+      (source (restic-guix restic jobs))
       (build-system copy-build-system)
       (arguments
        (list #:install-plan #~'(("./" "/bin"))))
@@ -470,16 +479,17 @@ without waiting for the scheduled time.")))))))
 by the @code{restic-backup-service-type}.  It allows for easily interacting
 with Guix configured backup jobs, for example for manually triggering a backup
 without waiting for the scheduled job to run.")
-      (inputs extra-packages)
+      (inputs (cons restic extra-packages))
       (license license:gpl3+))))
 
-(define restic-backup-service-profile
-  (lambda (config)
-    (define jobs (restic-backup-configuration-jobs config))
-    (if (> (length jobs) 0)
-        (list
-         (restic-guix-wrapper-package jobs))
-        '())))
+(define (restic-backup-service-profile config)
+  (let ((jobs (restic-backup-configuration-jobs config))
+        (restic (restic-backup-configuration-restic config)))
+    ;; Even if we provide a wrapper we need to add restic to the profile so
+    ;; the service works in containers and VMs which only see a subset of
+    ;; /gnu/store. https://issues.guix.gnu.org/70553. Ergo pass restic to
+    ;; the wrapper package so it is added as an input.
+    (list (restic-guix-wrapper-package restic jobs))))
 
 (define restic-backup-service-type
   (service-type (name 'restic-backup)
