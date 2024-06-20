@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2024, 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2024-2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2024 Richard Sent <richard@freakingpenguin.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -45,6 +46,7 @@
             restic-backup-job-schedule
             restic-backup-job-files
             restic-backup-job-requirement
+            restic-backup-job-init?
             restic-backup-job-verbose?
             restic-backup-job-extra-flags
 
@@ -97,7 +99,7 @@
   (log-file
    (maybe-string)
    "The file system path to the log file for this job.  By default the file will
-have be @file{/var/log/restic-backup/@var{job-name}.log}, where @var{job-name} is the
+be @file{/var/log/restic-backup/@var{job-name}.log}, where @var{job-name} is the
 name defined in the @code{name} field.  For Guix Home services it defaults to
 @file{$XDG_STATE_HOME/shepherd/restic-backup/@var{job-name}.log}.")
   (max-duration
@@ -137,10 +139,19 @@ values that can be lowered to strings.")
   (verbose?
    (boolean #f)
    "Whether to enable verbose output for the current backup job.")
+  (init?
+   (boolean #f)
+   "Whether should check and (if it does not exist) initialize the repository
+before running the backup.")
   (extra-flags
    (list-of-lowerables '())
    "A list of values that are lowered to strings.  These will be passed as
 command-line arguments to the current job @command{restic backup} invocation."))
+
+(define (restic-job-password-file job)
+  (define maybe-password-file (restic-backup-job-password-file job))
+  (and (maybe-value-set? maybe-password-file)
+       maybe-password-file))
 
 ;; (for-home (restic-backup-configuration ...)) is not able to replace for-home? with #t,
 ;; pk prints #f. Once for-home will be able to work with (gnu services configuration) the
@@ -161,7 +172,7 @@ command-line arguments to the current job @command{restic backup} invocation."))
         (repository
          (restic-backup-job-repository config))
         (password-file
-         (restic-backup-job-password-file config))
+         (restic-job-password-file config))
         (files
          (restic-backup-job-files config))
         (extra-flags
@@ -173,9 +184,14 @@ command-line arguments to the current job @command{restic backup} invocation."))
     #~(list (list #$@files) #$restic #$repository #$password-file
             (list #$@verbose?) (list #$@extra-flags))))
 
+(define (lower-restic-init-job config)
+  #~`(() ,@(cdr #$(lower-restic-backup-job config))))
+
+(define (lower-restic-cat-job config)
+  #~`(() ,@(cdr #$(lower-restic-backup-job config))))
+
 (define restic-program
   #~(lambda (action action-args job-restic repository password-file verbose? extra-flags)
-      (use-modules (ice-9 format))
       ;; This can be extended later, i.e. to have a
       ;; centrally defined restic package.
       ;; See https://issues.guix.gnu.org/71639
@@ -190,18 +206,42 @@ command-line arguments to the current job @command{restic backup} invocation."))
       (setenv "RESTIC_PASSWORD_FILE" password-file)
 
       (when (> (length verbose?) 0)
-        (format #t "Running~{ ~a~}~%" command))
+        (format (current-error-port) "Running~{ ~a~}~%" command))
 
       (apply execlp `(,restic ,@command))))
 
 (define (restic-backup-job-program config)
   (program-file
    "restic-backup"
-   #~(let ((restic-exec
-            #$restic-program)
-           (job #$(lower-restic-backup-job config)))
+   #~(begin
+       (use-modules (ice-9 format))
+       (let ((restic-exec
+              #$restic-program)
+             (job #$(lower-restic-backup-job config)))
 
-       (apply restic-exec `("backup" ,@job)))))
+         (apply restic-exec `("backup" ,@job))))))
+
+(define (restic-cat-job-program config)
+  (program-file
+   "restic-cat"
+   #~(begin
+       (use-modules (ice-9 format))
+       (let ((restic-exec
+              #$restic-program)
+             (job #$(lower-restic-cat-job config)))
+
+         (apply restic-exec `("cat" ,(cdr (command-line)) ,@(cdr job)))))))
+
+(define (restic-init-job-program config)
+  (program-file
+   "restic-init"
+   #~(begin
+       (use-modules (ice-9 format))
+       (let ((restic-exec
+              #$restic-program)
+             (job #$(lower-restic-init-job config)))
+
+         (apply restic-exec `("init" ,@job))))))
 
 (define (restic-guix jobs)
   (program-file
@@ -211,9 +251,11 @@ command-line arguments to the current job @command{restic backup} invocation."))
                     (srfi srfi-1))
 
        (define names '#$(map restic-backup-job-name jobs))
+       (define cat-programs '#$(map restic-cat-job-program jobs))
+       (define init-programs '#$(map restic-init-job-program jobs))
        (define programs '#$(map restic-backup-job-program jobs))
 
-       (define (get-program name)
+       (define (get-program name programs)
          (define idx
            (list-index (lambda (n) (string=? n name)) names))
          (unless idx
@@ -224,13 +266,27 @@ command-line arguments to the current job @command{restic backup} invocation."))
 
        (define (backup args)
          (define name (third args))
-         (define program (get-program name))
+         (define program (get-program name programs))
+         (execlp program program))
+
+       (define (cat args)
+         (define name (third args))
+         (define program (get-program name cat-programs))
+         (define command
+           `(,program ,@(take-right args (- (length args) 3))))
+         (exit
+          (status:exit-val
+           (apply system* command))))
+
+       (define (init args)
+         (define name (third args))
+         (define program (get-program name init-programs))
          (execlp program program))
 
        (define (validate-args args)
          (when (not (>= (length args) 3))
            (error (string-append "Usage: " (basename (car args))
-                                 " backup NAME"))))
+                                 " " (second args) " NAME"))))
 
        (define (main args)
          (validate-args args)
@@ -238,6 +294,10 @@ command-line arguments to the current job @command{restic backup} invocation."))
          (match action
            ("backup"
             (backup args))
+           ("cat"
+            (cat args))
+           ("init"
+            (init args))
            (_
             (error (string-append "Unknown action: " action)))))
 
@@ -254,18 +314,36 @@ command-line arguments to the current job @command{restic backup} invocation."))
                 (string-append %user-log-dir "/restic-backup/" #$name ".log"))
             (string-append "/var/log/restic-backup/" name ".log")))))
 
-(define* (restic-backup-job-command name files #:key (home-service? #f))
+(define* (restic-backup-job-command name files init? #:key (home-service? #f))
+  (define init-and-backup
+    (program-file "restic-init-and-backup"
+      #~(begin
+          (define (run . args)
+            (status:exit-val
+             (apply system* args)))
+          (when #$init?
+            ;; Use cat config to check if the repository exists. See
+            ;; https://github.com/restic/restic/issues/1690 and
+            ;; https://github.com/NixOS/nixpkgs/pull/307962.
+            ;;
+            ;; XXX: restic returns values other than 1 on failure. Check
+            ;; EXIT_SUCCESS instead of EXIT_FAILURE.
+            (unless (or (= EXIT_SUCCESS
+                           (with-error-to-file "/dev/null"
+                             (lambda ()
+                               (run "restic-guix" "cat" #$name "config"))))
+                        (= EXIT_SUCCESS (run "restic-guix" "init" #$name)))
+              (error "Failed to initialize restic repository")))
+          (exit (run "restic-guix" "backup" #$name)))))
   (if home-service?
-      #~(list
-         "restic-guix" "backup" #$name)
+      #~(list #$init-and-backup)
       ;; We go through bash, instead of executing
       ;; restic-guix directly, because the login shell
       ;; gives us the correct user environment that some
       ;; backends require, such as rclone.
       #~(list
-          (string-append #$bash-minimal "/bin/bash")
-          "-l" "-c"
-          (string-append "restic-guix backup " #$name))))
+         (string-append #$bash-minimal "/bin/bash")
+         "-l" "-c" #$init-and-backup)))
 
 (define* (restic-job-requirement config #:key (home-service? #f))
   (define maybe-requirement (restic-backup-job-requirement config))
@@ -286,6 +364,7 @@ command-line arguments to the current job @command{restic backup} invocation."))
   (let ((schedule (restic-backup-job-schedule config))
         (name (restic-backup-job-name config))
         (files (restic-backup-job-files config))
+        (init? (restic-backup-job-user config))
         (user (restic-backup-job-user config))
         (group (restic-backup-job-group config))
         (max-duration (restic-backup-job-max-duration config))
@@ -307,7 +386,7 @@ command-line arguments to the current job @command{restic backup} invocation."))
                               #$schedule)
                           (command
                            #$(restic-backup-job-command
-                              name files #:home-service? home-service?)
+                              name files init? #:home-service? home-service?)
                            #$@(if home-service? '() (list #:user user))
                            #$@(if home-service? '() (list #:group group))
                            #$@(if home-service? '()
