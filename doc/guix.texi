@@ -47969,7 +47969,7 @@ The group used for running the current job.
 
 @item @code{log-file} (type: maybe-string)
 The file system path to the log file for this job.  By default the file will
-have be @file{/var/log/restic-backup/@var{job-name}.log}, where @var{job-name} is the
+be @file{/var/log/restic-backup/@var{job-name}.log}, where @var{job-name} is the
 name defined in the @code{name} field.  For Guix Home services it defaults to
 @file{$XDG_STATE_HOME/shepherd/restic-backup/@var{job-name}.log}.
 
@@ -48006,6 +48006,10 @@ defaults to @code{'()}, for Guix Home.  Otherwise to
 @item @code{files} (default: @code{'()}) (type: list-of-lowerables)
 The list of files or directories to be backed up.  It must be a list of
 values that can be lowered to strings.
+
+@item @code{init?} (default: @code{#f}) (type: boolean)
+Whether should check and (if it does not exist) initialize the repository before
+running the backup.
 
 @item @code{verbose?} (default: @code{#f}) (type: boolean)
 Whether to enable verbose output for the current backup job.
