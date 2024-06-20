@@ -24,14 +24,27 @@
   #:use-module (gnu services configuration)
   #:use-module (gnu services shepherd)
   #:use-module (guix build-system copy)
+  #:use-module (guix diagnostics)
   #:use-module (guix gexp)
+  #:use-module (guix i18n)
   #:use-module ((guix licenses)
                 #:prefix license:)
   #:use-module (guix modules)
   #:use-module (guix packages)
   #:use-module (guix records)
   #:use-module (srfi srfi-1)
-  #:export (restic-backup-job
+  #:use-module (srfi srfi-35)
+  #:export (restic-password-source-command
+            restic-password-source-command?
+            restic-password-source-command-fields
+            restic-password-source-command-invocation
+
+            restic-password-source-file
+            restic-password-source-file?
+            restic-password-source-file-fields
+            restic-password-source-file-name
+
+            restic-backup-job
             restic-backup-job?
             restic-backup-job-fields
             restic-backup-job-restic
@@ -43,6 +56,7 @@
             restic-backup-job-name
             restic-backup-job-repository
             restic-backup-job-password-file
+            restic-backup-job-password-source
             restic-backup-job-schedule
             restic-backup-job-files
             restic-backup-job-requirement
@@ -67,6 +81,10 @@
             restic-backup-job-modules
             restic-backup-service-type))
 
+(define (string-or-file-like? value)
+  (or (file-like? value)
+      (string? value)))
+
 (define (gexp-or-string? value)
   (or (gexp? value)
       (string? value)))
@@ -78,6 +96,9 @@
 (define list-of-lowerables?
   (list-of lowerable?))
 
+(define list-of-strings-or-file-like?
+  (list-of string-or-file-like?))
+
 (define list-of-symbols?
   (list-of symbol?))
 
@@ -85,6 +106,28 @@
 (define-maybe/no-serialization number)
 (define-maybe/no-serialization symbol)
 (define-maybe/no-serialization list-of-symbols)
+
+(define-configuration/no-serialization restic-password-source-file
+  (name
+   (string)
+   "Name of the password file, readable by the configured @code{user}, that
+will be used to set the @code{RESTIC_PASSWORD} environment variable for the
+current job."))
+
+(define-configuration/no-serialization restic-password-source-command
+  (invocation
+   (list-of-strings-or-file-like '())
+   "A list of strings or file like objects, representing a command that will
+print the password on its standard output when called.  It is used to set the
+value of the @code{RESTIC_PASSWORD_COMMAND} environment.  Due to the nature
+of the store this command will be globally executable and should have external
+protections to ensure unauthorized users cannot retrieve the password."))
+
+(define (restic-password-source? value)
+  (or (restic-password-source-command? value)
+      (restic-password-source-file? value)))
+
+(define-maybe/no-serialization restic-password-source)
 
 (define-configuration/no-serialization restic-backup-job
   (restic
@@ -117,11 +160,20 @@ having multiple instances running concurrently.")
   (repository
    (string)
    "The restic repository target of this job.")
+  ;; TODO: This field is deprecated and will be removed.
   (password-file
-   (string)
-   "Name of the password file, readable by the configured @code{user}, that
+   (maybe-string)
+   "This field is deprecated, please use the @code{password-source} field.  It
+is the name of the password file, readable by the configured @code{user}, that
 will be used to set the @code{RESTIC_PASSWORD} environment variable for the
 current job.")
+  (password-source
+   ;; TODO: Until password-file is deleted, this field must be optional to
+   ;; keep end users configurations working.
+   (maybe-restic-password-source)
+   "The source of the repository password for restic.  It can be either a
+@code{restic-password-source-file} or @code{restic-password-source-command}
+record.")
   (schedule
    (gexp-or-string)
    "A string or a gexp representing the frequency of the backup.  Gexp must
@@ -150,8 +202,28 @@ command-line arguments to the current job @command{restic backup} invocation."))
 
 (define (restic-job-password-file job)
   (define maybe-password-file (restic-backup-job-password-file job))
-  (and (maybe-value-set? maybe-password-file)
-       maybe-password-file))
+  (if (maybe-value-set? maybe-password-file)
+      (begin
+        (warning
+         (G_
+          "the 'password-file' field of 'restic-backup-job' is deprecated, use\
+ the 'password-source' field instead.~%"))
+        maybe-password-file)
+      #f))
+
+(define (restic-job-password-source job)
+  (define password-file-field (restic-job-password-file job))
+  (define maybe-password-source (restic-backup-job-password-source job))
+  (if password-file-field
+      (restic-password-source-file
+       (name password-file-field))
+      (if (maybe-value-set? maybe-password-source)
+          maybe-password-source
+          (raise
+           (formatted-message
+            (G_ "'password-source' field is mandatory for 'restic-backup-job'\
+records, but job ~a has none set!")
+            (restic-backup-job-name job))))))
 
 ;; (for-home (restic-backup-configuration ...)) is not able to replace for-home? with #t,
 ;; pk prints #f. Once for-home will be able to work with (gnu services configuration) the
@@ -167,22 +239,25 @@ command-line arguments to the current job @command{restic backup} invocation."))
                  (default for-home?) (innate)))
 
 (define (lower-restic-backup-job config)
-  (let ((restic
-         (file-append (restic-backup-job-restic config) "/bin/restic"))
-        (repository
-         (restic-backup-job-repository config))
-        (password-file
-         (restic-job-password-file config))
-        (files
-         (restic-backup-job-files config))
-        (extra-flags
-         (restic-backup-job-extra-flags config))
-        (verbose?
-         (if (restic-backup-job-verbose? config)
-             '("--verbose")
-             '())))
-    #~(list (list #$@files) #$restic #$repository #$password-file
-            (list #$@verbose?) (list #$@extra-flags))))
+  (match-record config <restic-backup-job>
+      (restic repository files extra-flags verbose?)
+    (let* ((restic-bin (file-append restic "/bin/restic"))
+           (password-source (restic-job-password-source config))
+           (file-source? (restic-password-source-file? password-source))
+           (verbose?-value
+            (if verbose?
+                '("--verbose")
+                '())))
+      #~(list (list #$@files) #$restic-bin #$repository
+              #$(and file-source?
+                     (restic-password-source-file-name password-source))
+              (list
+               #$@(if file-source?
+                      '()
+                      (restic-password-source-command-invocation
+                       password-source)))
+              (list #$@verbose?-value)
+              (list #$@extra-flags)))))
 
 (define (lower-restic-init-job config)
   #~`(() ,@(cdr #$(lower-restic-backup-job config))))
@@ -193,7 +268,8 @@ command-line arguments to the current job @command{restic backup} invocation."))
 (define restic-program
   (begin
     (use-modules (ice-9 format))
-    #~(lambda (action action-args job-restic repository password-file verbose? extra-flags)
+    #~(lambda (action action-args job-restic repository password-file
+               password-command verbose? extra-flags)
         ;; This can be extended later, i.e. to have a
         ;; centrally defined restic package.
         ;; See https://issues.guix.gnu.org/71639
@@ -205,7 +281,15 @@ command-line arguments to the current job @command{restic backup} invocation."))
             ,@extra-flags
             ,action ,@action-args))
 
-        (setenv "RESTIC_PASSWORD_FILE" password-file)
+        (cond
+         (password-file (setenv "RESTIC_PASSWORD_FILE" password-file))
+         ((not (equal? '() password-command))
+          (setenv "RESTIC_PASSWORD_COMMAND"
+                  (string-join password-command " ")))
+         (else
+          ;; Have a backup error message in case
+          ;; verify-restic-backup-job-configuration is messed with
+          (error "Neither password-file or password-command set")))
 
         (when (> (length verbose?) 0)
           (format (current-error-port) "Running~{ ~a~}~%" command))

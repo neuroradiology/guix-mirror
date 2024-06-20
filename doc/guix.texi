@@ -47913,7 +47913,9 @@ following configuration:
                    (list (restic-backup-job
                            (name "remote-ftp")
                            (repository "rclone:remote-ftp:backup/restic")
-                           (password-file "/root/.restic")
+                           (password-source
+                             (restic-password-source-file
+                               (name "/root/.restic")))
                            ;; Every day at 23.
                            (schedule "0 23 * * *")
                            (files '("/root/.restic"
@@ -47989,9 +47991,15 @@ The restic repository target of this job.
 A string denoting a name for this job.
 
 @item @code{password-file} (type: string)
-Name of the password file, readable by the configured @code{user},
-that will be used to set the @env{RESTIC_PASSWORD} environment variable
-for the current job.
+This field is deprecated, please use the @code{password-source} field.  It
+is the name of the password file, readable by the configured @code{user}, that
+will be used to set the @code{RESTIC_PASSWORD} environment variable for the
+current job.
+
+@item @code{password-source} (type: maybe-restic-password-source)
+The source of the repository password for restic.  It can be either a
+@code{restic-password-source-file} or @code{restic-password-source-command}
+record.
 
 @item @code{schedule} (type: gexp-or-string)
 A string or a gexp representing the frequency of the backup.  Gexp must
@@ -48018,6 +48026,42 @@ Whether to enable verbose output for the current backup job.
 A list of values that are lowered to strings.  These will be passed as
 command-line arguments to the current job @command{restic backup}
 invocation.
+
+@end table
+
+@end deftp
+
+@c %end of fragment
+
+@c %start of fragment
+
+@deftp {Data Type} restic-password-source-file
+Available @code{restic-password-source-file} fields are:
+
+@table @asis
+@item @code{name} (type: string)
+Name of the password file, readable by the configured @code{user}, that
+will be used to set the @code{RESTIC_PASSWORD} environment variable for the
+current job.
+
+@end table
+
+@end deftp
+
+@c %end of fragment
+
+@c %start of fragment
+
+@deftp {Data Type} restic-password-source-command
+Available @code{restic-password-source-command} fields are:
+
+@table @asis
+@item @code{invocation} (default: @code{'()}) (type: list-of-strings-or-file-like)
+A list of strings or file like objects, representing a command that will
+print the password on its standard output when called.  It is used to set the
+value of the @code{RESTIC_PASSWORD_COMMAND} environment.  Due to the nature
+of the store this command will be globally executable and should have external
+protections to ensure unauthorized users cannot retrieve the password.
 
 @end table
 
@@ -53771,12 +53815,14 @@ following configuration:
                       (list (restic-backup-job
                               (name "remote-ftp")
                               (repository "rclone:remote-ftp:backup/restic")
-                              (password-file "/home/alice/.restic")
+                              (password-source
+                                (restic-password-source-file
+                                  (name "/home/hajar/.restic")))
                               ;; Every day at 23.
                               (schedule "0 23 * * *")
-                              (files '("/home/alice/.restic"
-                                       "/home/alice/.config/rclone"
-                                       "/home/alice/Pictures"))))))))
+                              (files '("/home/hajar/.restic"
+                                       "/home/hajar/.config/rclone"
+                                       "/home/hajar/Pictures"))))))))
 @end lisp
 
 In general it is preferable to extend the @code{home-restic-backup-service-type},
