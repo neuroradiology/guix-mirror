@@ -25,12 +25,14 @@
   #:use-module (gnu services shepherd)
   #:use-module (guix build-system copy)
   #:use-module (guix gexp)
+  #:use-module (guix i18n)
   #:use-module ((guix licenses)
                 #:prefix license:)
   #:use-module (guix modules)
   #:use-module (guix packages)
   #:use-module (guix records)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-35)
   #:export (restic-backup-job
             restic-backup-job?
             restic-backup-job-fields
@@ -67,6 +69,10 @@
             restic-backup-job-modules
             restic-backup-service-type))
 
+(define (string-or-file-like? value)
+  (or (file-like? value)
+      (string? value)))
+
 (define (gexp-or-string? value)
   (or (gexp? value)
       (string? value)))
@@ -77,6 +83,9 @@
 
 (define list-of-lowerables?
   (list-of lowerable?))
+
+(define list-of-strings-or-file-like?
+  (list-of string-or-file-like?))
 
 (define list-of-symbols?
   (list-of symbol?))
@@ -118,10 +127,17 @@ having multiple instances running concurrently.")
    (string)
    "The restic repository target of this job.")
   (password-file
-   (string)
+   (maybe-string)
    "Name of the password file, readable by the configured @code{user}, that
 will be used to set the @code{RESTIC_PASSWORD} environment variable for the
 current job.")
+  (password-command
+   (list-of-strings-or-file-like '())
+   "A list of strings or file like objects, representing a command that will
+print the password on its standard output when called.  It is used to set the
+value of the @code{RESTIC_PASSWORD_COMMAND} environment.  Due to the nature
+of the store this command will be globally executable and should have external
+protections to ensure unauthorized users cannot retrieve the password.")
   (schedule
    (gexp-or-string)
    "A string or a gexp representing the frequency of the backup.  Gexp must
@@ -153,6 +169,19 @@ command-line arguments to the current job @command{restic backup} invocation."))
   (and (maybe-value-set? maybe-password-file)
        maybe-password-file))
 
+(define (verify-restic-backup-job-configuration config)
+  (unless (or (maybe-value-set? (restic-backup-job-password-file config))
+              ((compose not zero? length)
+               (restic-backup-job-password-command config)))
+    (raise
+     (G_ "either password-file or password-command must be configured.")))
+  (when (and (maybe-value-set? (restic-backup-job-password-file config))
+             ((compose not zero? length)
+              (restic-backup-job-password-command config)))
+    (raise
+     (G_
+      "password-file and password-command can not be configured simultaneously."))))
+
 ;; (for-home (restic-backup-configuration ...)) is not able to replace for-home? with #t,
 ;; pk prints #f. Once for-home will be able to work with (gnu services configuration) the
 ;; record can be migrated back to define-configuration.
@@ -173,6 +202,8 @@ command-line arguments to the current job @command{restic backup} invocation."))
          (restic-backup-job-repository config))
         (password-file
          (restic-job-password-file config))
+        (password-command
+         (restic-backup-job-password-command config))
         (files
          (restic-backup-job-files config))
         (extra-flags
@@ -182,7 +213,8 @@ command-line arguments to the current job @command{restic backup} invocation."))
              '("--verbose")
              '())))
     #~(list (list #$@files) #$restic #$repository #$password-file
-            (list #$@verbose?) (list #$@extra-flags))))
+            (list #$@password-command) (list #$@verbose?)
+            (list #$@extra-flags))))
 
 (define (lower-restic-init-job config)
   #~`(() ,@(cdr #$(lower-restic-backup-job config))))
@@ -191,7 +223,8 @@ command-line arguments to the current job @command{restic backup} invocation."))
   #~`(() ,@(cdr #$(lower-restic-backup-job config))))
 
 (define restic-program
-  #~(lambda (action action-args job-restic repository password-file verbose? extra-flags)
+  #~(lambda (action action-args job-restic repository password-file
+             password-command verbose? extra-flags)
       ;; This can be extended later, i.e. to have a
       ;; centrally defined restic package.
       ;; See https://issues.guix.gnu.org/71639
@@ -203,7 +236,14 @@ command-line arguments to the current job @command{restic backup} invocation."))
           ,@extra-flags
           ,action ,@action-args))
 
-      (setenv "RESTIC_PASSWORD_FILE" password-file)
+      (cond (password-file (setenv "RESTIC_PASSWORD_FILE" password-file))
+            ((not (equal? '() password-command))
+             (setenv "RESTIC_PASSWORD_COMMAND"
+                     (string-join password-command " ")))
+            (else
+             ;; Have a backup error message in case
+             ;; verify-restic-backup-job-configuration is messed with
+             (error "Neither password-file or password-command set")))
 
       (when (> (length verbose?) 0)
         (format (current-error-port) "Running~{ ~a~}~%" command))
@@ -361,6 +401,8 @@ command-line arguments to the current job @command{restic backup} invocation."))
          '())))
 
 (define* (restic-backup-job->shepherd-service config #:key (home-service? #f))
+  (verify-restic-backup-job-configuration config)
+
   (let ((schedule (restic-backup-job-schedule config))
         (name (restic-backup-job-name config))
         (files (restic-backup-job-files config))

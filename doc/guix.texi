@@ -47993,6 +47993,13 @@ Name of the password file, readable by the configured @code{user},
 that will be used to set the @env{RESTIC_PASSWORD} environment variable
 for the current job.
 
+@item @code{password-command} (default: @code{'()}) (type: list-of-strings-or-file-like)
+A list of strings or file like objects, representing a command that will
+print the password on its standard output when called.  It is used to set the
+value of the @code{RESTIC_PASSWORD_COMMAND} environment.  Due to the nature
+of the store this command will be globally executable and should have external
+protections to ensure unauthorized users cannot retrieve the password.
+
 @item @code{schedule} (type: gexp-or-string)
 A string or a gexp representing the frequency of the backup.  Gexp must
 evaluate to @code{calendar-event} records or to strings.  Strings must contain
