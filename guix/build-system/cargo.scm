@@ -141,7 +141,7 @@ unavailable."
 
 (define* (cargo-build name inputs
                       #:key
-                      source
+                      modules source
                       (tests? #t)
                       (test-target #f)
                       (vendor-dir "guix-vendor")
@@ -161,9 +161,7 @@ unavailable."
                       (system (%current-system))
                       (guile #f)
                       (guile-json (cargo-guile-json))
-                      (imported-modules %cargo-build-system-modules)
-                      (modules '((guix build cargo-build-system)
-                                 (guix build utils))))
+                      (imported-modules %cargo-build-system-modules))
   "Build SOURCE using CARGO, and with INPUTS."
 
   (define builder
@@ -206,7 +204,7 @@ unavailable."
 
 (define* (cargo-cross-build name
                             #:key
-                            source target
+                            modules source target
                             build-inputs target-inputs host-inputs
                             (tests? #f)
                             (test-target #f)
@@ -229,9 +227,7 @@ unavailable."
                             (system (%current-system))
                             (guile #f)
                             (guile-json (cargo-guile-json))
-                            (imported-modules %cargo-build-system-modules)
-                            (modules '((guix build cargo-build-system)
-                                       (guix build utils))))
+                            (imported-modules %cargo-build-system-modules))
   "Cross-build SOURCE using CARGO, and with INPUTS."
 
   (define builder
@@ -454,4 +450,6 @@ any dependent crates. This can be a benefits:
     (name 'cargo)
     (description
      "Cargo build system, to build Rust crates")
+    (modules '((guix build cargo-build-system)
+               (guix build utils)))
     (lower lower)))

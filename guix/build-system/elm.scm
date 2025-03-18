@@ -163,7 +163,7 @@ given VERSION with sha256 checksum HASH."
 
 (define* (elm-build name inputs
                     #:key
-                    source
+                    modules source
                     (tests? #t)
                     (phases '%standard-phases)
                     (outputs '("out"))
@@ -171,8 +171,7 @@ given VERSION with sha256 checksum HASH."
                     (system (%current-system))
                     (guile #f)
                     (guile-json (default-guile-json))
-                    (imported-modules %elm-build-system-modules)
-                    (modules %elm-default-modules))
+                    (imported-modules %elm-build-system-modules))
   "Build SOURCE using ELM."
   (define builder
     (with-extensions (list guile-json)
@@ -199,4 +198,5 @@ given VERSION with sha256 checksum HASH."
   (build-system
     (name 'elm)
     (description "The Elm build system")
+    (modules %elm-default-modules)
     (lower lower)))

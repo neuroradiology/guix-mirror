@@ -75,7 +75,7 @@
 
 (define* (renpy-build name inputs
                       #:key
-                      source
+                      modules source
                       (phases '%standard-phases)
                       (configure-flags ''())
                       (outputs '("out"))
@@ -87,9 +87,7 @@
                       (system (%current-system))
                       (guile #f)
                       (guile-json (default-guile-json))
-                      (imported-modules %renpy-build-system-modules)
-                      (modules '((guix build renpy-build-system)
-                                 (guix build utils))))
+                      (imported-modules %renpy-build-system-modules))
   "Build SOURCE using RENPY, and with INPUTS."
   (define builder
     (with-extensions (list guile-json)
@@ -122,4 +120,6 @@
   (build-system
     (name 'renpy)
     (description "The Ren'py build system")
+    (modules '((guix build renpy-build-system)
+               (guix build utils)))
     (lower lower)))
