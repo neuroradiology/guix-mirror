@@ -45,7 +45,9 @@ different @var{license}."
              (version . "1.2.3")
              (author . "Jelle Licht <jlicht@fsfe.org>")
              (devDependencies . ((node-megabuilder . "^0.0.2")))
-             (dependencies . ((bar . "^0.1.0")))
+             (dependencies . ((bar . "^0.1.0")
+                              ;; Next entry is to test %npm-ignored-inputs
+                              (nsp . "^0.1.0")))
              (repository . ((url . "quartz/foo")))
              (homepage . "https://github.com/quartz/foo")
              (license . ,license)

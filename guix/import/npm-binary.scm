@@ -26,6 +26,7 @@
   #:use-module (gnu packages)
   #:use-module (guix base32)
   #:use-module (guix build json-utils)
+  #:use-module ((guix build-system node) #:select (%npm-ignored-inputs))
   #:use-module (guix http-client)
   #:use-module ((guix import git) #:select (get-tags))
   #:use-module (guix import json)
@@ -221,6 +222,19 @@
          (name (npm-name->name npm-name)))
     (name+version->symbol name version)))
 
+(define npm-keep-input?
+  ;; If INPUT is not among `%npm-ignored-inputs', return it.  Else return #f.
+  (mlambda (input)
+    (let* (((values prefixes ignored)
+            (partition (lambda (str)
+                         (char=? #\^ (string-ref str 0)))
+                       %npm-ignored-inputs))
+           (prefixes (map (cut string-drop <> 1) prefixes))
+           (name (versioned-package-name input)))
+      (and (not (or (member name ignored)
+                    (any (cut string-prefix? <> name) prefixes)))
+           input))))
+
 (define* (npm-package->package-sexp npm-package #:key binary?)
   "Return the `package' s-expression for an NPM-PACKAGE.  Prefer the binary
 distribution URL as the source origin when BINARY? is #t, otherwise use the
@@ -332,6 +346,9 @@ associated Git repository, if available."
                            (sanitize-home-page-url home-page)
                            (string-append %default-page "/" (uri-encode name))))
             (synopsis description)
+            (dependencies (filter-map npm-keep-input? dependencies))
+            (dev-dependencies (filter-map npm-keep-input? dev-dependencies))
+            (peer-dependencies (filter-map npm-keep-input? peer-dependencies))
             (resolved-deps (filter-map resolve-spec
                                        (append dependencies peer-dependencies)))
             (peer-names (map versioned-package-name peer-dependencies))
