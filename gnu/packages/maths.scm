@@ -63,7 +63,7 @@
 ;;; Copyright © 2023 Jake Leporte <jakeleporte@outlook.com>
 ;;; Copyright © 2023, 2025 Camilo Q.S. (Distopico) <distopico@riseup.net>
 ;;; Copyright © 2023, 2025 David Elsing <david.elsing@posteo.net>
-;;; Copyright © 2024, 2026 Herman Rimm <herman@rimm.ee>
+;;; Copyright © 2024-2026 Herman Rimm <herman@rimm.ee>
 ;;; Copyright © 2024 Foundation Devices, Inc. <hello@foundation.xyz>
 ;;; Copyright © 2024, 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
@@ -10692,11 +10692,31 @@ internals of the solver.")
                "-DUSE_CPLEX=OFF"
                "-DUSE_GLPK=ON"
                "-DUSE_HIGHS=OFF"
-               "-DUSE_SCIP=ON")))
+               "-DUSE_SCIP=ON")
+       #:phases
+       #~(modify-phases %standard-phases
+           (add-before 'configure 'patch-dependencies
+             (lambda _
+               (substitute* "cmake/dependencies/CMakeLists.txt"
+                 (((string-append "GIT_REPOSITORY https://github.com/"
+                                  "inazarenko/protobuf-matchers.git"))
+                  (string-append "URL file://"
+                                 #$(this-package-native-input
+                                     "protobuf-matchers")))
+                 (("UPDATE_COMMAND git reset --hard") "")
+                 (("PATCH_COMMAND git apply") "PATCH_COMMAND patch"))))
+           (add-before 'configure 'patch-install-paths
+             (lambda* (#:key outputs #:allow-other-keys)
+               (let ((out (assoc-ref outputs "out")))
+                 (substitute* "ortools/flatzinc/cp-sat.msc.in"
+                   (("\\.\\.") (string-append out "/share/minizinc"))
+                   (("@FZ_REL_INSTALL_BINARY@")
+                    (string-append out "/bin/fzn-ortools")))))))))
     (native-inputs
      (list benchmark
            googletest
            pkg-config
+           protobuf-matchers
            python-minimal-wrapper))
     (inputs
      (list abseil-cpp
