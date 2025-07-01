@@ -2021,6 +2021,8 @@ of Guix to the given UID and GID."
                       (ice-9 ftw)
                       (ice-9 match))
 
+         (false-if-exception (chmod "/run/plymouth/pid" #o666))
+
          (define (lchown file uid gid)
            (let ((parent (open (dirname file) O_DIRECTORY)))
              (chown-at parent (basename file) uid gid

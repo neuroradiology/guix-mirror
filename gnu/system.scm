@@ -370,6 +370,7 @@ listed in the operating system 'packages' field~%"))
 by the user.  VERSION should match that of the target <boot-parameters> record
 object that will contain the kernel parameters."
   (append (bootable-kernel-arguments os root-device version)
+          (list "plymouth.ignore-udev")
           (operating-system-user-kernel-arguments os)))
 
 

@@ -30,6 +30,7 @@
   #:use-module (guix modules)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages disk)
+  #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages file-systems)
   #:use-module (gnu packages guile)
@@ -429,7 +430,8 @@ loaded at boot time in the order in which they appear."
                                   #:volatile-root? volatile-root?)
             (if keyboard-layout
                 (list loadkeys-static)
-                '())))
+                '())
+            (list plymouth))) ; TODO: Remove header files and other junk
 
   (raw-initrd file-systems
               #:linux linux

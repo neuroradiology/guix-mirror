@@ -95,7 +95,12 @@
 
   (unless (file-exists? (scope "sys"))
     (mkdir (scope "sys")))
-  (mount "none" (scope "sys") "sysfs"))
+  (mount "none" (scope "sys") "sysfs")
+
+  (unless (file-exists? (scope "run"))
+    (mkdir (scope "run")))
+
+  (mount "none" (scope "run") "tmpfs"))
 
 (define (move-essential-file-systems root)
   "Move currently mounted essential file systems to ROOT."
@@ -104,7 +109,7 @@
                 (unless (file-exists? target)
                   (mkdir target))
                 (mount dir target "" MS_MOVE)))
-            '("/dev" "/proc" "/sys")))
+            '("/dev" "/proc" "/sys" "/run")))
 
 (define (linux-command-line)
   "Return the Linux kernel command line as a list of strings."
@@ -545,12 +550,13 @@ upon error."
           ((uuid device-string) => identity)
           (else (file-system-label device-string))))
 
-  (display "Welcome, this is GNU's early boot Guile.\n")
-  (display "Use 'gnu.repl' for an initrd REPL.\n\n")
+  ;(display "Welcome, this is GNU's early boot Guile.\n")
+  ;(display "Use 'gnu.repl' for an initrd REPL.\n\n")
 
   (call-with-error-handling
     (lambda ()
       (mount-essential-file-systems)
+
       (let* ((args    (linux-command-line))
              (to-load (find-long-option "gnu.load" args))
              ;; If present, ‘root’ on the kernel command line takes precedence
@@ -604,9 +610,12 @@ upon error."
         (when (member "gnu.repl" args)
           (start-repl))
 
-        (display "loading kernel modules...\n")
+        ;(display "loading kernel modules...\n")
         (load-linux-modules-from-directory linux-modules
                                            linux-module-directory)
+
+        ;; NEED tmpfs
+        (invoke "plymouthd" "--graphical-boot" "--mode=boot" "--debug" "--debug-file=/dev/kmsg") ; --pid-file=x --attach-to-session --tty
 
         (when keymap-file
           (let ((status (system* "loadkeys" keymap-file)))
