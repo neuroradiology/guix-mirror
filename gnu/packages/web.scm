@@ -7969,6 +7969,33 @@ file links.")
                    license:psfl               ; linkcheck/gzip2.py
                    license:expat))))          ; linkcheck/mem.py
 
+(define-public scadere
+  (package
+    (name "scadere")
+    (version "0.2.4")
+    (source
+     (origin
+       (method fossil-fetch)
+       (uri (fossil-reference
+             (uri "https://chim.loan/scadere")
+             (check-in version)))
+       (sha256
+        (base32 "1dm3kprxaihlzywqi43gz99xa1dpskypcmpb1dlvb1avj32f516p"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-flit-core
+                         python-hypothesis
+                         python-pytest
+                         python-pytest-asyncio
+                         python-trustme
+                         python-tzdata))
+    (home-page "https://chim.loan/scadere")
+    (synopsis "Web feeds for TLS certificate renewal reminder")
+    (description
+     "Scadere is a TLS certificate renewal reminder.
+It checks for certificates that are about to expire
+and provides an Atom feed for notification.")
+    (license (list license:agpl3+ license:cc0))))
+
 (define-public castor
   (package
     (name "castor")
