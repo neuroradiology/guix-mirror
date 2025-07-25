@@ -3796,7 +3796,11 @@ consumption.")
               (substitute* "src/kiod/kiod_main.cpp"
                 (("(^\\s*qCWarning(KIOD_CATEGORY) << \
 \"Error loading plugin:\")( << loader.errorString();)" _ a b)
-                 (string-append a "<< name" b)))))
+                 (string-append a "<< name" b)))
+              ;; Allow loading admin worker from the store (thanks to NixOS).
+              (substitute* "src/core/worker.cpp"
+                (("\\{KDE_INSTALL_FULL_KIO_PLUGINDIR\\}")
+                 "(\"/gnu/store\")"))))
           (replace 'check
             (lambda* (#:key tests? test-exclude #:allow-other-keys)
               (when tests?
