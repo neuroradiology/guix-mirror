@@ -294,6 +294,33 @@ also described by a meta data file which contains the same information as a
 document meta data file.")
     (license license:gpl2+)))
 
+(define-public kio-admin
+  (package
+    (name "kio-admin")
+    (version "25.12.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://kde/stable/release-service/" version
+                           "/src/kio-admin-" version ".tar.xz"))
+       (sha256
+        (base32 "0ilvgy5n3v7m85awjfqp4z1264i8s3kcw2j5l5d188qz8rq2bl7f"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list #:tests? #f ;no tests
+           #:configure-flags
+           #~(list "-DQT_MAJOR_VERSION=6")))
+    (native-inputs
+     (list extra-cmake-modules))
+    (inputs
+     (list ki18n kio polkit-qt6 qtbase))
+    (home-page "https://community.kde.org/Frameworks")
+    (synopsis "KIO admin protocol provider for KDE")
+    (description "KIO Admin Worker implements a new protocol @code{admin://}
+which gives administrative access to the entire system.  It uses the existing
+KIO infrastructure to run @code{file://} operations in root-scope.")
+    (license license:gpl3+)))
+
 (define-public kio-fuse
   (package
     (name "kio-fuse")
