@@ -1911,6 +1911,10 @@ for xdg-desktop-portal that is using Qt/KF5.")
                              (module-ref
                               (resolve-interface
                                '(gnu packages kde-systemtools))
+                              'kio-admin)
+                             (module-ref
+                              (resolve-interface
+                               '(gnu packages kde-systemtools))
                               'dolphin)
                              (module-ref
                               (resolve-interface
