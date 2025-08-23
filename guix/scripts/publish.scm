@@ -47,6 +47,7 @@
   #:use-module (guix base32)
   #:use-module (guix base64)
   #:use-module (guix config)
+  #:use-module (guix records)
   #:use-module (gcrypt hash)
   #:use-module (guix pki)
   #:use-module (gcrypt pk-crypto)
@@ -306,8 +307,6 @@ with COMPRESSION, starting at NAR-PATH."
   (let ((url (encode-and-join-uri-path
               `(,@(split-and-decode-uri-path nar-path)
                 ,@(match compression
-                    (($ <compression> 'none)
-                     '())
                     (($ <compression> type)
                      (list (symbol->string type))))
                 ,(basename store-item)))))
@@ -424,16 +423,13 @@ appropriate duration.  NAR-PATH specifies the prefix for nar URLs."
 
 (define* (nar-cache-file directory item
                              #:key (compression %no-compression))
-  (string-append directory "/"
+  (string-append directory "/nar/"
                  (symbol->string (compression-type compression))
-                 "/" (basename item) ".nar"))
+                 "/" (basename item)))
 
 (define* (narinfo-cache-file directory item
                              #:key (compression %no-compression))
-  (string-append directory "/"
-                 (symbol->string (compression-type compression))
-                 "/" (basename item)
-                 ".narinfo"))
+  (string-append directory "/" (string-take (basename item) 32) ".narinfo"))
 
 (define (hash-part-mapping-cache-file directory hash)
   (string-append directory "/hashes/" hash))
@@ -533,11 +529,9 @@ CACHE, then send it; otherwise, return 404 and \"bake\" that nar and narinfo
 requested using POOL."
   (define (delete-entry narinfo)
     ;; Delete NARINFO and the corresponding nar from CACHE.
-    (let* ((nar     (string-append (string-drop-right narinfo
-                                                      (string-length ".narinfo"))
-                                   ".nar"))
-           (base    (basename narinfo ".narinfo"))
-           (hash    (string-take base (string-index base #\-)))
+    (let* ((path    (uri-decode (assoc-ref (call-with-input-file narinfo recutils->alist) "URL")))
+           (nar     (in-vicinity (dirname narinfo) path))
+           (hash    (basename narinfo ".narinfo"))
            (mapping (hash-part-mapping-cache-file cache hash)))
       (delete-file* narinfo)
       (delete-file* nar)
@@ -1044,6 +1038,7 @@ blocking."
     ("gzip" 'gzip)
     ("lzip" 'lzip)
     ("zstd" 'zstd)
+    ("none" 'none)
     (_      #f)))
 
 (define (effective-compression requested-type compressions)

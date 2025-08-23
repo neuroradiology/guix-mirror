@@ -173,7 +173,7 @@ References: ~a~%"
                       (canonical-sexp->string
                        (signed-string unsigned-info))))))
     (format #f "~aSignature: 1;~a;~a
-URL: nar/~a
+URL: nar/none/~a
 Compression: none
 FileSize: ~a\n"
             unsigned-info (gethostname) signature
@@ -223,7 +223,7 @@ References: ~%"
                       (canonical-sexp->string
                        (signed-string unsigned-info))))))
     (format #f "~aSignature: 1;~a;~a
-URL: nar/~a
+URL: nar/none/~a
 Compression: none
 FileSize: ~a~%"
             unsigned-info (gethostname) signature
@@ -332,7 +332,7 @@ FileSize: ~a~%"
               (recutils->alist body)))))
 
 (test-equal "/*.narinfo for a compressed file"
-  '("none" "nar")          ;compression-less nar
+  '("none" "nar/none")          ;compression-less nar
   ;; Assume 'guix publish -C' is already running on port 6799.
   (let* ((item (add-text-to-store %store "fake.tar.gz"
                                   "This is a fake compressed file."))
@@ -378,7 +378,7 @@ FileSize: ~a~%"
 (test-equal "custom nar path"
   ;; Serve nars at /foo/bar/chbouib instead of /nar.
   (list `(("StorePath" . ,%item)
-          ("URL" . ,(string-append "foo/bar/chbouib/" (basename %item)))
+          ("URL" . ,(string-append "foo/bar/chbouib/none/" (basename %item)))
           ("Compression" . "none"))
         200
         404)
@@ -403,7 +403,7 @@ FileSize: ~a~%"
                     (recutils->alist body))
             (response-code (http-get nar-url))
             (response-code
-             (http-get (string-append base "nar/" (basename %item))))))))
+             (http-get (string-append base "nar/none/" (basename %item))))))))
 
 (test-equal "/nar/ with properly encoded '+' sign"
   "Congrats!"
@@ -479,10 +479,10 @@ FileSize: ~a~%"
               (part     (store-path-hash-part %item))
               (url      (string-append base part ".narinfo"))
               (nar-url  (string-append base "nar/gzip/" (basename %item)))
-              (cached   (string-append cache "/gzip/" (basename %item)
+              (cached   (string-append cache "/" part
                                        ".narinfo"))
-              (nar      (string-append cache "/gzip/"
-                                       (basename %item) ".nar"))
+              (nar      (string-append cache "/nar/gzip/"
+                                       (basename %item)))
               (response (http-get url)))
          (and (= 404 (response-code response))
 
@@ -535,15 +535,15 @@ FileSize: ~a~%"
               (url      (string-append base part ".narinfo"))
               (nar-url  (cute string-append "nar/" <> "/"
                               (basename %item)))
-              (cached   (cute string-append cache "/" <> "/"
-                              (basename %item) ".narinfo"))
-              (nar      (cute string-append cache "/" <> "/"
-                              (basename %item) ".nar"))
+              (cached   (string-append cache "/"
+                              part ".narinfo"))
+              (nar      (cute string-append cache "/nar/" <> "/"
+                              (basename %item)))
               (response (http-get url)))
-         (wait-for-file (cached "gzip"))
+         (wait-for-file cached)
          (let* ((body         (http-get-port url))
                 (narinfo      (recutils->alist body))
-                (uncompressed (string-append base "nar/"
+                (uncompressed (string-append base "nar/none/"
                                              (basename %item))))
            (and (file-exists? (nar "gzip"))
                 (file-exists? (nar "lzip"))
@@ -576,7 +576,7 @@ FileSize: ~a~%"
     (list #t
           (* 42 3600)                             ;TTL on narinfo
           `(("StorePath" . ,item)
-            ("URL" . ,(string-append "nar/" (basename item)))
+            ("URL" . ,(string-append "nar/none/" (basename item)))
             ("Compression" . "none"))
           200                                     ;nar/…
           (* 42 3600)                             ;TTL on nar/…
@@ -595,10 +595,10 @@ FileSize: ~a~%"
          (let* ((base     "http://localhost:6796/")
                 (part     (store-path-hash-part item))
                 (url      (string-append base part ".narinfo"))
-                (cached   (string-append cache "/none/"
-                                         (basename item) ".narinfo"))
-                (nar      (string-append cache "/none/"
-                                         (basename item) ".nar"))
+                (cached   (string-append cache "/"
+                                         part ".narinfo"))
+                (nar      (string-append cache "/nar/none/"
+                                         (basename item)))
                 (response (http-get url)))
            (and (= 404 (response-code response))
 
@@ -607,7 +607,7 @@ FileSize: ~a~%"
                        (body         (http-get-port url))
                        (compressed   (http-get (string-append base "nar/gzip/"
                                                               (basename item))))
-                       (uncompressed (http-get (string-append base "nar/"
+                       (uncompressed (http-get (string-append base "nar/none/"
                                                               (basename item))))
                        (narinfo      (recutils->alist body)))
                   (list (file-exists? nar)
@@ -650,8 +650,8 @@ FileSize: ~a~%"
               (item     (add-text-to-store %store "random" (random-text)))
               (part     (store-path-hash-part item))
               (url      (string-append base part ".narinfo"))
-              (cached   (string-append cache "/gzip/"
-                                       (basename item)
+              (cached   (string-append cache "/"
+                                       part
                                        ".narinfo"))
               (response (http-get url)))
          (and (= 200 (response-code response))    ;we're below the threshold
@@ -676,7 +676,7 @@ FileSize: ~a~%"
               (part     (store-path-hash-part item))
               (narinfo  (string-append base part ".narinfo"))
               (nar      (string-append base "nar/gzip/" (basename item)))
-              (cached   (string-append cache "/gzip/" (basename item)
+              (cached   (string-append cache "/" part
                                        ".narinfo")))
          ;; We're below the default cache bypass threshold, so NAR and NARINFO
          ;; should immediately return 200.  The NARINFO request should trigger
@@ -712,7 +712,7 @@ FileSize: ~a~%"
               (part     (store-path-hash-part item))
               (narinfo  (string-append base part ".narinfo"))
               (nar      (string-append base "nar/gzip/" (basename item)))
-              (cached   (string-append cache "/gzip/" (basename item)
+              (cached   (string-append cache "/" part
                                        ".narinfo")))
          ;; The first response used to be 500 and to terminate the daemon
          ;; connection as a side effect.
