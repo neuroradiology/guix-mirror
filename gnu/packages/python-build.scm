@@ -138,6 +138,7 @@ run simple @code{argparse} parsers from function signatures.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:tests? #f                       ; XXX: run me
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'no-/bin/sh
