@@ -941,9 +941,13 @@ game.")
       (arguments
        (list
         #:tests? #f                     ;no test suite
-        #:scons-flags #~(list (string-append "prefix=" #$output)
-                              "release=1"
-                              "verbose=1")
+        #:scons-flags #~(cons* (string-append "prefix=" #$output)
+                               "release=1"
+                               "verbose=1"
+                               (string-append "pkg_config=" #$(pkg-config-for-target))
+                               (if #$(%current-target-system)
+                                   '("os_cc=1" "os_cxx=1")
+                                   '()))
         #:phases
         #~(modify-phases %standard-phases
             (add-after 'unpack 'setup-vdrift-data
