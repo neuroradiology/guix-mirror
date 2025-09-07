@@ -610,7 +610,8 @@ any, are available.  Raise an error if they're not."
 
   (define literal
     (filter (lambda (fs)
-              (string? (file-system-device fs)))
+              (and (string? (file-system-device fs))
+                   (not (string=? "zfs" (file-system-type fs)))))
             relevant))
 
   (define uuid

@@ -542,6 +542,7 @@ upon error."
     ;; So check for all four.
     (cond ((string-prefix? "/" device-string) device-string)
           ((string-contains device-string ":/") device-string) ; nfs-root
+          ((string-prefix? "zfs:" device-string) device-string)
           ((uuid device-string) => identity)
           (else (file-system-label device-string))))
 

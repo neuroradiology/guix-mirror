@@ -1210,13 +1210,20 @@ file name or an nfs-root containing ':/')."
 
   (match spec
     ((? string?)
-     (if (or (string-contains spec ":/") ;nfs
-             (and (>= (string-length spec) 2)
-                  (equal? (string-take spec 2) "//")) ;cifs
-             (string=? spec "none"))
-         spec                  ; do not resolve NFS / CIFS / tmpfs devices
-         ;; Nothing to do, but wait until SPEC shows up.
-         (resolve identity spec identity)))
+     (cond
+      ((or (string-contains spec ":/") ;nfs
+           (and (>= (string-length spec) 2)
+                (equal? (string-take spec 2) "//")) ;cifs
+           (string=? spec "none"))
+       ;; Do not resolve NFS / CIFS / tmpfs devices.
+       spec)
+      ((and (>= (string-length spec) 4)
+            (string=? (string-take spec 4) "zfs:"))
+       ;; "zfs:zpool/dataset" => "zpool/dataset"
+       (string-drop spec 4))
+      (else
+       ;; Nothing to do, but wait until SPEC shows up.
+       (resolve identity spec identity))))
     ((? file-system-label?)
      ;; Resolve the label.
      (resolve find-partition-by-label

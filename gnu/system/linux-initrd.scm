@@ -249,11 +249,25 @@ upon error."
     ;; File systems like btrfs need help to assemble multi-device file systems
     ;; but do not use manually-specified <mapped-devices>.
     (let ((file-system-types (map file-system-type file-systems)))
-      (if (member "btrfs" file-system-types)
-          ;; Ignore errors: if the system manages to boot anyway, the better.
-          #~((system* (string-append #$btrfs-progs/static "/bin/btrfs")
-                      "device" "scan"))
-          #~())))
+      (and
+       (if (member "btrfs" file-system-types)
+           ;; Ignore errors: if the system manages to boot anyway, the better.
+           #~((system* (string-append #$btrfs-progs/static "/bin/btrfs")
+                       "device" "scan"))
+           #~())
+       (map (lambda (zpool)
+              ;; Ignore errors: if the system manages to boot anyway, the
+              ;; better.
+              #~(system* #$(file-append zfs "/sbin/zpool")
+                         "import" "-N" #$zpool))
+            (delete-duplicates
+             ;; "zfs:zpool/dataset" => "zpool"
+             (map (compose second
+                           (cut string-split <> (char-set #\: #\/))
+                           file-system-device)
+                  (filter (lambda (fs)
+                            (equal? (file-system-type fs) "zfs"))
+                          file-systems)))))))
 
   (define kodir
     (flat-linux-module-directory (cons linux linux-extra-module-directories)
@@ -364,6 +378,7 @@ FILE-SYSTEMS."
                     ("jfs" => '("jfs"))
                     ("f2fs" => '("f2fs" "crc32_cryptoapi"))
                     ("xfs" => '("xfs"))
+                    ("zfs" => '("zfs"))
                     (else '())))
 
 (define (file-system-modules file-systems)

@@ -372,7 +372,9 @@ TARGET in the other system."
   ;; List of know pseudo file system types.  This is used when validating file
   ;; system definitions.
   '("binfmt_misc" "cgroup" "cgroup2" "debugfs" "devpts" "devtmpfs" "efivarfs" "fusectl"
-    "hugetlbfs" "overlay" "proc" "securityfs" "sysfs" "tmpfs" "tracefs" "virtiofs" "xenfs"))
+    "hugetlbfs" "overlay" "proc" "securityfs" "sysfs" "tmpfs" "tracefs" "virtiofs" "xenfs"
+    ;; HACK
+    "zfs"))
 
 (define %fuse-control-file-system
   ;; Control file system for Linux' file systems in user-space (FUSE).
@@ -628,18 +630,21 @@ system has the given MOUNT-POINT."
 
 
 ;;;
-;;; Btrfs specific helpers.
+;;; Btrfs specific helpers.  TODO: Refactor
 ;;;
 
 (define (btrfs-subvolume? fs)
   "Predicate to check if FS, a file-system object, is a Btrfs subvolume."
-  (and-let* ((btrfs-file-system? (string= "btrfs" (file-system-type fs)))
-             (option-keys (map (match-lambda
-                                 ((key . value) key)
-                                 (key key))
-                               (file-system-options->alist
-                                (file-system-options fs)))))
-    (find (cut string-prefix? "subvol" <>) option-keys)))
+  (or (and-let* ((btrfs-file-system? (string= "btrfs" (file-system-type fs)))
+                 (option-keys (map (match-lambda
+                                     ((key . value) key)
+                                     (key key))
+                                   (file-system-options->alist
+                                    (file-system-options fs)))))
+        (find (cut string-prefix? "subvol" <>) option-keys))
+      (and (string=? "zfs" (file-system-type fs))
+           ;; "zfs:zpool/dataset"
+           (string-contains (file-system-device fs) "/"))))
 
 (define (btrfs-store-subvolume-file-name file-systems)
   "Return the subvolume file name within the Btrfs top level onto which the
@@ -665,6 +670,13 @@ store is located, else #f."
     ;; XXX: Deriving the subvolume name based from a subvolume ID is not
     ;; supported, as we'd need to query the actual file system.
     (or (and=> (assoc-ref options "subvol") prepend-slash/maybe)
+        (and (string=? "zfs" (file-system-type store-subvolume-fs))
+             ;; "zfs:zpool/dataset" => "/dataset@"
+             (and=> (file-system-device store-subvolume-fs)
+                    (lambda (device)
+                      (string-append
+                       (substring device (string-index device #\/))
+                       "@"))))
         (raise (condition
                 (&message
                  (message "The store is on a Btrfs subvolume, but the \
