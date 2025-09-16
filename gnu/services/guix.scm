@@ -40,7 +40,7 @@
   #:use-module (gnu services admin)
   #:use-module (gnu services configuration)
   #:use-module (gnu services shepherd)
-  #:use-module (gnu services getmail)
+  #:use-module (gnu services mail)
   #:use-module (gnu services linux)
   #:use-module (gnu system shadow)
   #:export (guix-build-coordinator-configuration
