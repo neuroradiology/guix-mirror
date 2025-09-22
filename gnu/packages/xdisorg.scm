@@ -75,6 +75,7 @@
 ;;; Copyright © 2025 dan <i@dan.games>
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2025 Untrusem <mysticmoksh@riseup.net>
+;;; Copyright © 2025 Nguyễn Gia Phong <cnx@loang.net>
 ;;; Copyright © 2026 VnPower <vnpower@loang.net>
 ;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;;
@@ -103,6 +104,7 @@
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system qt)
   #:use-module (guix build-system scons)
+  #:use-module (guix cvs-download)
   #:use-module (guix download)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
@@ -180,7 +182,8 @@
   #:use-module (gnu packages logging)
   #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages)
-  #:use-module (ice-9 match))
+  #:use-module (ice-9 match)
+  #:use-module ((rnrs base) #:select (assert)))
 
 ;; packages outside the x.org system proper
 
@@ -1688,6 +1691,26 @@ within a single process.")
     (description "This package provides terminfo files for the
 @command{rxvt-unicode} terminal.")
     (license (package-license rxvt-unicode))))
+
+(define-public rxvt-unicode-next
+  (let* ((revision "2025-06-11")
+         (version (and (assert (equal? "9.31" (package-version rxvt-unicode)))
+                       (string-append "9.31-" revision))))
+    (package
+      (inherit rxvt-unicode)
+      (name "rxvt-unicode-next")
+      (version version)
+      (source
+       (origin
+         (inherit (package-source rxvt-unicode)) ; for patch
+         (method cvs-fetch)
+         (uri (cvs-reference
+               (root-directory ":pserver:anonymous@cvs.schmorp.de/schmorpforge")
+               (module "rxvt-unicode")
+               (revision revision)))
+         (sha256
+          (base32 "0wyqx1in5g03j3w19b76hrxhqkj3x2irqcpdwxfim0d3bncfvaq4"))))
+       (synopsis "Development version of rxvt-unicode"))))
 
 (define-public xcape
   (package
