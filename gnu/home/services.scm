@@ -295,7 +295,7 @@ exported."
    %store-monad
    (return
     `(("setup-environment"
-       ;; TODO: Replace HOME/.config with XDG_CONFIG_HOME.
+       ;; TODO: Set XDG_CONFIG_HOME at the start of the file.
        ,(computed-file "setup-environment"
                        #~(call-with-output-file #$output
                            (lambda (port)
@@ -314,7 +314,7 @@ PATH=\"${PATH#$GUIX_PRIVILEGED:}\"
 # precedence.  Search $HOME_ENVIRONMENT/profile before ~/.guix-profile.
 for GUIX_PROFILE in \"$HOME/.guix-profile\"                           \\
                     \"${HOME_ENVIRONMENT:-$HOME/.guix-home}/profile\" \\
-                    \"$HOME/.config/guix/current\"
+                    \"${XDG_CONFIG_HOME:-$HOME/.config}/guix/current\"
 do . " port)
                              (display #$(plain-file
                                           "export-search-paths"
