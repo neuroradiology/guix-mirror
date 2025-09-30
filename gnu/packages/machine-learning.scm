@@ -415,11 +415,11 @@ CTranslate2, which is a inference engine for transformer models.")
               ;; XXX: The project has no updates since 2023 and probably not
               ;; compatible with current Python science stack (NumPy, SciPy,
               ;; Pandas...).
-              ;; 
+              ;;
               ;; See open issues:
               ;; <https://github.com/pyro-ppl/funsor/issues/609>
               ;; <https://github.com/pyro-ppl/funsor/pull/610>
-              ;; 
+              ;;
               ;; TypeError: argument of type 'property' is not iterable
               "--ignore=test/examples/test_sensor_fusion.py"
               "--ignore=test/torch/test_provenance.py"
@@ -6937,6 +6937,81 @@ easily extensible.")
     (description "Visualization and NeuroML import/export tools for the
 Brian 2 simulator.")
     (license license:cecill)))
+
+(define-public mnn
+  (package
+    (name "mnn")
+    (version "3.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/alibaba/MNN/")
+             (commit version)))
+       (modules '((guix build utils)))
+       (snippet
+        '(begin
+          ;; Remove external libraries.  Almost all of them are
+          ;; available in Guix.
+          (with-directory-excursion "3rd_party"
+            (for-each delete-file-recursively
+                '( ; "OpenCLHeaders"; for now does not build if in tree copy removed
+                   ; "flatbuffers"  ; for now does not build if in tree copy removed
+                   ; "protobuf"   ; for now does not build if in tree copy removed
+                   "rapidjson")))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0fyg2f72i7gkjl0y29bzpzid3b3gnd48031qhr2w6ya7sspfgh5p"))))
+    (build-system cmake-build-system)
+    (native-inputs (list googletest pkg-config))
+    (inputs (list flatbuffers
+                  fp16
+                  glew
+                  glu
+                  mesa
+                  mesa-headers
+                  mesa-opencl
+                  opencl-headers
+                  opencl-clhpp
+                  opencl-icd-loader
+                  opencv
+                  protobuf
+                  pthreadpool
+                  rapidjson
+                  vulkan-headers
+                  vulkan-loader))
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DMNN_USE_SYSTEM_LIB=ON"
+              "-DMNN_OPENMP=ON"
+              ;; "-DMNN_OPENGL=ON"  ; TO DO
+              "-DMNN_OPENCL=ON"
+              "-DMNN_VULKAN=ON"
+              "-DMNN_SUPPORT_BF16=ON"
+              "-DMNN_BUILD_TEST=ON"
+              "-DMNN_BUILD_AUDIO=ON"
+              "-DMNN_BUILD_OPENCV=ON"
+              "-DMNN_IMGCODECS=ON"
+              ;; "-DMNN_AUDIO_TEST=ON"
+              ;; tests trying to fetch googletest and cannot build
+              ;; "-DMNN_OPENCV_TEST=ON"
+              ;; TO DO: remove the fetch in cmake and use system googletest
+              "-DMNN_OPENCV_BENCH=ON"
+              "-DMNN_BUILD_QUANTOOLS=ON"
+              "-DMNN_EVALUATION=ON"
+              "-DMNN_BUILD_BENCHMARK=ON"
+              "-DMNN_BUILD_TOOLS=ON"
+              "-DMNN_BUILD_CONVERTER=ON"
+              "-DMNN_USE_SSE=ON"
+              "-DMNN_AVX512=ON") ;TO DO: add Pytorch support
+      #:tests? #f)) ;tests not building yet, cannot run
+    (home-page "http://www.mnn.zone/")
+    (synopsis "Fast, lightweight deep learning framework")
+    (description
+     "MNN is a deep learning framework.  It supports inference and
+training of deep learning models for inference and training on-device.")
+    (license license:asl2.0)))
 
 (define-public python-gguf
   (package
