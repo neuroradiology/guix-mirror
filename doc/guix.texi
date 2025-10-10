@@ -50438,6 +50438,37 @@ This does not actually load modules at bootup, only adds it to the
 kernel profile so that it @emph{can} be loaded by other means.
 @end defvar
 
+@defvar root-file-system-service-type
+The service type for the root file system.  This service is responsible
+for managing the root file system during system shutdown, including
+optionally remounting it as read-only.
+
+This service type is configured with a symbol that specifies the system
+environment:
+
+@table @code
+@item bare-metal
+The default configuration for physical machines and virtual machines.
+Remounts the root file system as read-only during shutdown to ensure
+data integrity.
+
+@item containerized
+A configuration for container environments where remounting the root
+file system as read-only may be unnecessary or problematic, since
+container file systems are typically managed by the host system.
+@end table
+
+For example, to disable remounting the root file system as read-only
+during shutdown in a container environment:
+
+@lisp
+(essential-services
+ (modify-services (operating-system-default-essential-services this-operating-system)
+   (root-file-system-service-type
+    config => 'containerized)))
+@end lisp
+@end defvar
+
 @node Shepherd Services
 @subsection Shepherd Services
 

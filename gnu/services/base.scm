@@ -23,6 +23,7 @@
 ;;; Copyright © 2023 Bruno Victal <mirai@makinata.eu>
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2024 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2026 Oleg Pykhalov <go.wigust@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -109,6 +110,7 @@
                %default-substitute-urls)
   #:export (fstab-service-type
             root-file-system-service
+            root-file-system-service-type
             file-system-service-type
             file-system-utilities
             swap-service
@@ -345,46 +347,62 @@
                  "Populate the @file{/etc/fstab} based on the given file
 system objects.")))
 
-(define %root-file-system-shepherd-service
+(define (root-file-system-shepherd-service environment)
   (shepherd-service
-   (documentation "Take care of the root file system.")
-   (provision '(root-file-system))
-   (start #~(const #t))
-   (stop #~(lambda _
-             ;; Return #f if successfully stopped.
-             (sync)
+    (documentation "Take care of the root file system.")
+    (provision '(root-file-system))
+    (modules (append %default-modules '((ice-9 match))))
+    (start #~(const #t))
+    (stop #~(lambda _
+              (use-modules (ice-9 match))
 
-             (let ((null (%make-void-port "w")))
-               ;; Redirect the default output ports.
-               (set-current-output-port null)
-               (set-current-error-port null)
+              ;; Return #f if successfully stopped.
+              (sync)
 
-               ;; Close /dev/console.
-               (for-each close-fdes '(0 1 2))
+              (let ((null (%make-void-port "w")))
+                ;; Redirect the default output ports.
+                (set-current-output-port null)
+                (set-current-error-port null)
 
-               ;; At this point, there should be no open files left so the
-               ;; root file system can be re-mounted read-only.
-               (let loop ((n 10))
-                 (unless (catch 'system-error
-                           (lambda ()
-                             (mount #f "/" #f
-                                    (logior MS_REMOUNT MS_RDONLY)
-                                    #:update-mtab? #f)
-                             #t)
-                           (const #f))
-                   (unless (zero? n)
-                     ;; Yield to the other fibers.  That gives logging fibers
-                     ;; an opportunity to close log files so the 'mount' call
-                     ;; doesn't fail with EBUSY.
-                     ((@ (fibers) sleep) 1)
-                     (loop (- n 1)))))
+                ;; Close /dev/console.
+                (for-each close-fdes '(0 1 2))
 
-               #f)))
-   (respawn? #f)))
+                ;; At this point, there should be no open files left so the
+                ;; root file system can be re-mounted read-only.
+                ;;
+                ;; In a containerized environment, remount the root mount as
+                ;; read-only within the current mount namespace.  MS_BIND is
+                ;; required to scope the MS_RDONLY change to this specific
+                ;; mount point rather than applying it filesystem-wide.
+                ;; Without MS_BIND, the read-only state would propagate to the
+                ;; host mount and persist after container exit.
+                (let loop ((n 10))
+                  (unless (catch 'system-error
+                            (lambda ()
+                              (match '#$environment
+                                ('bare-metal
+                                 (mount #f "/" #f
+                                        (logior MS_REMOUNT MS_RDONLY)
+                                        #:update-mtab? #f))
+                                ('containerized
+                                 (mount #f "/" #f
+                                        (logior MS_REMOUNT MS_BIND MS_RDONLY)
+                                        #:update-mtab? #f)))
+                              #t)
+                            (const #f))
+                    (unless (zero? n)
+                      ;; Yield to the other fibers.  That gives logging fibers
+                      ;; an opportunity to close log files so the 'mount' call
+                      ;; doesn't fail with EBUSY.
+                      ((@ (fibers) sleep) 1)
+                      (loop (- n 1)))))
+
+                #f)))
+    (respawn? #f)))
 
 (define root-file-system-service-type
   (shepherd-service-type 'root-file-system
-                         (const %root-file-system-shepherd-service)
+                         root-file-system-shepherd-service
                          (description "Take care of syncing the root file
 system and of remounting it read-only when the system shuts down.")))
 
@@ -394,7 +412,7 @@ system upon shutdown (aka. cleanly \"umounting\" root.)
 
 This service must be the root of the service dependency graph so that its
 'stop' action is invoked when shepherd is the only process left."
-  (service root-file-system-service-type #f))
+  (service root-file-system-service-type 'bare-metal))
 
 (define (file-system->shepherd-service-name file-system)
   "Return the symbol that denotes the service mounting and unmounting
