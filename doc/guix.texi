@@ -50467,6 +50467,10 @@ during shutdown in a container environment:
    (root-file-system-service-type
     config => 'containerized)))
 @end lisp
+
+Note that @code{containerized-operating-system} automatically configures
+the root file system service to disable read-only remounting, as this
+behavior is more appropriate for containerized environments.
 @end defvar
 
 @node Shepherd Services
