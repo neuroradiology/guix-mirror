@@ -548,68 +548,6 @@ Manual}).  To set it up, enable it in the relevant modes:
 ;; Add extra hooks for your mail user agent: Gnus, mu4e, etc.
 @end lisp
 
-When working from a Git checkout of Guix, setup is automatic:
-@code{bug-reference} automatically detects that the project is hosted on
-Codeberg and infers the issue and pull request URL from there.
-
-@node Guile Studio
-@subsection Guile Studio
-
-Guile Studio is a pre-configured Emacs with mostly everything you need
-to start hacking in Guile. If you are not familiar with Emacs it makes
-the transition easier for you.
-
-@example
-guix install guile-studio
-@end example
-
-Guile Studio comes with Geiser preinstalled and prepared for action.
-
-@node Vim and NeoVim
-@subsection Vim and NeoVim
-
-@cindex Vim, for Scheme code editing
-Vim (and NeoVim) are also packaged in Guix, in case these popular modal
-editors are more to your taste.
-
-@example
-guix install vim
-@end example
-
-If you want to enjoy a similar development experience to that in the perfect
-setup, you should install several plugins to configure the editor. Vim (and
-NeoVim) have the equivalent to Paredit,
-@uref{https://www.vim.org/scripts/script.php?script_id=3998,
-@code{paredit.vim}}, that will help you with the structural editing of Scheme
-files (the support for very large files is not great, though).
-
-@example
-guix install vim-paredit
-@end example
-
-We also recommend that you run @code{:set autoindent} so that your code is
-automatically indented as you type.
-
-For the interaction with Git,
-@uref{https://www.vim.org/scripts/script.php?script_id=2975,
-@code{fugitive.vim}} is the most commonly used plugin:
-
-@example
-guix install vim-fugitive
-@end example
-
-And of course if you want to interact with Guix directly from inside of
-vim, using the built-in terminal emulator, we have our very own
-@code{guix.vim} package!
-
-@example
-guix install vim-guix-vim
-@end example
-
-In NeoVim you can even make a similar setup to Geiser using
-@url{https://conjure.fun/, Conjure} that lets you connect to a running Guile
-process and inject your code there live (sadly it's not packaged in Guix yet).
-
 
 @node Source Tree Structure
 @section Source Tree Structure
