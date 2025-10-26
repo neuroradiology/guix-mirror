@@ -20,11 +20,6 @@ on-line communication; they can use any name or pseudonym of their
 choice.
 
 @menu
-* Requirements::                Software needed to build and run Guix.
-* Building from Git::           The latest and greatest.
-* Running the Test Suite::      Testing Guix.
-* Running Guix Before It Is Installed::  Hacker tricks.
-* The Perfect Setup::           The right tools.
 * Source Tree Structure::       Source code guided tour.
 * Packaging Guidelines::        Growing the distribution.
 * Coding Style::                Hygiene of the contributor.
@@ -41,561 +36,17 @@ choice.
 * Contributing to Guix's Infrastructure::  Make Guix ecosystem work better.
 @end menu
 
-@node Requirements
-@section Requirements
-
-You can easily hack on Guix itself using Guix and Git, which we use for
-version control (@pxref{Building from Git}).
-
-But when packaging Guix for foreign distros or when bootstrapping on
-systems without Guix, and if you decide to not just trust and install
-our readily made binary (@pxref{Binary Installation}), you can download
-a release version of our reproducible source tarball and read on.
-
-This section lists requirements when building Guix from source.  The
-build procedure for Guix is the same as for other GNU software, and is
-not covered here.  Please see the files @file{README} and @file{INSTALL}
-in the Guix source tree for additional details.
-
-@cindex official website
-GNU Guix is available for download from its website at
-@url{https://guix.gnu.org}.
-
-GNU Guix depends on the following packages:
-
-@itemize
-@item @url{https://gnu.org/software/guile/, GNU Guile}, version 3.0.x,
-version 3.0.9 or later;
-@item @url{https://codeberg.org/guile-gcrypt/guile-gcrypt, Guile-Gcrypt}, version
-0.1.0 or later;
-@item
-@uref{https://gitlab.com/gnutls/guile/, Guile-GnuTLS} (@pxref{Guile
-Preparations, how to install the GnuTLS bindings for Guile,,
-gnutls-guile, GnuTLS-Guile})@footnote{The Guile bindings to
-@uref{https://gnutls.org/, GnuTLS} were distributed as part of GnuTLS
-until version 3.7.8 included.};
-@item
-@uref{https://codeberg.org/guile-sqlite3/guile-sqlite3, Guile-SQLite3}, version 0.1.0
-or later;
-@item @uref{https://codeberg.org/guile-compression/guile-zlib, Guile-zlib},
-version 0.1.0 or later;
-@item @uref{https://codeberg.org/guile-compression/guile-lzlib, Guile-lzlib};
-@item @uref{https://www.nongnu.org/guile-avahi/, Guile-Avahi};
-@item
-@uref{https://gitlab.com/guile-git/guile-git, Guile-Git}, version 0.10.0
-or later;
-@item @uref{https://git-scm.com, Git} (yes, both!);
-@item @uref{https://github.com/aconchillo/guile-json, Guile-JSON}
-4.3.0 or later;
-@item @url{https://www.gnu.org/software/make/, GNU Make}.
-@end itemize
-
-The following dependencies are optional:
-
-@itemize
-@item
-@c Note: We need at least 0.13.0 for #:nodelay.
-Support for build offloading (@pxref{Daemon Offload Setup}) and
-@command{guix copy} (@pxref{Invoking guix copy}) depends on
-@uref{https://github.com/artyom-poptsov/guile-ssh, Guile-SSH},
-version 0.13.0 or later.
-
-@item
-@uref{https://codeberg.org/guile-compression/guile-zstd, Guile-zstd}, for zstd
-compression and decompression in @command{guix publish} and for
-substitutes (@pxref{Invoking guix publish}).
-
-@item
-@uref{https://ngyro.com/software/guile-semver.html, Guile-Semver} for
-the @code{crate} importer (@pxref{Invoking guix import}).
-
-@item
-@uref{https://www.nongnu.org/guile-lib/doc/ref/htmlprag/, Guile-Lib} for
-the @code{go} importer (@pxref{Invoking guix import}) and for some of
-the ``updaters'' (@pxref{Invoking guix refresh}).
-
-@item
-When @url{http://www.bzip.org, libbz2} is available,
-@command{guix-daemon} can use it to compress build logs.
-@end itemize
-
-Unless @option{--disable-daemon} was passed to @command{configure}, the
-following packages are also needed:
-
-@itemize
-@item @url{https://gnupg.org/, GNU libgcrypt};
-@item @url{https://sqlite.org, SQLite 3};
-@item @url{https://gcc.gnu.org, GCC's g++}, with support for the
-C++11 standard.
-@end itemize
-
-@node Building from Git
-@section Building from Git
-
-If you want to hack Guix itself, it is recommended to use the latest
-version from the Git repository@footnote{
-Guix uses @code{master} as the default branch name. A proposal in 2025 to
-change the default branch name to @code{main} did not reach consensus.
-See @uref{https://codeberg.org/guix/guix-consensus-documents/src/branch/main/003-rename-default-branch.md,
-Guix Consensus Document 003}.}:
-
-@example
-git clone https://git.guix.gnu.org/guix.git
-cd guix
-@end example
-
-@cindex authentication, of a Guix checkout
-How do you ensure that you obtained a genuine copy of the repository?
-To do that, run @command{guix git authenticate}, passing it the commit
-and OpenPGP fingerprint of the @dfn{channel introduction}
-(@pxref{Invoking guix git authenticate}):
-
-@c The commit and fingerprint below must match those of the channel
-@c introduction in '%default-channels'.
-@example
-guix git authenticate -k origin/keyring \
-   9edb3f66fd807b096b48283debdcddccfea34bad \
-  "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"
-@end example
-
-@noindent
-This command completes with exit code zero on success; it prints an
-error message and exits with a non-zero code otherwise.
-
-As you can see, there is a chicken-and-egg problem: you first need to
-have Guix installed.  Typically you would install Guix System
-(@pxref{System Installation}) or Guix on top of another distro
-(@pxref{Binary Installation}); in either case, you would verify the
-OpenPGP signature on the installation medium.  This ``bootstraps'' the
-trust chain.
-
-The easiest way to set up a development environment for Guix is, of
-course, by using Guix!  The following command starts a new shell where
-all the dependencies and appropriate environment variables are set up to
-hack on Guix:
-
-@example
-guix shell -D guix -CPW
-@end example
-
-or even, from within a Git worktree for Guix:
-
-@example
-echo $(pwd) >> ~/.config/guix/shell-authorized-directories
-guix shell -CPW
-@end example
-
-If @option{-C} (short for @option{--container}) is not supported on your
-system, try @command{--pure} instead of @option{-CPW}.
-@xref{Invoking guix shell}, for more information on that command.
-
-Most of the test suite runs without an internet connection. The @option{-N}
-(short for @option{--network}) can be added to the @code{guix shell} command
-to run the tests that require internet access.
-
-If you are unable to use Guix when building Guix from a checkout, the
-following are the required packages in addition to those mentioned in the
-installation instructions (@pxref{Requirements}).
-
-@itemize
-@item @url{https://gnu.org/software/autoconf/, GNU Autoconf};
-@item @url{https://gnu.org/software/automake/, GNU Automake};
-@item @url{https://gnu.org/software/gettext/, GNU Gettext};
-@item @url{https://gnu.org/software/texinfo/, GNU Texinfo};
-@item @url{https://www.graphviz.org/, Graphviz};
-@item @url{https://www.gnu.org/software/help2man/, GNU Help2man (optional)}.
-@end itemize
-
-On Guix, other development tools, like @code{strace}, can be included by
-giving them as extra arguments to @command{guix shell}:
-
-@example
-guix shell -D guix -CPW strace
-@end example
-
-From there you can generate the build system infrastructure
-using Autoconf and Automake:
-
-@example
-./bootstrap
-@end example
-
-If you get an error like this one:
-
-@example
-configure.ac:46: error: possibly undefined macro: PKG_CHECK_MODULES
-@end example
-
-@noindent
-it probably means that Autoconf couldn’t find @file{pkg.m4}, which is
-provided by pkg-config.  Make sure that @file{pkg.m4} is available.  The
-same holds for the @file{guile.m4} set of macros provided by Guile.  For
-instance, if you installed Automake in @file{/usr/local}, it wouldn’t
-look for @file{.m4} files in @file{/usr/share}.  In that case, you have
-to invoke the following command:
-
-@example
-export ACLOCAL_PATH=/usr/share/aclocal
-@end example
-
-@xref{Macro Search Path,,, automake, The GNU Automake Manual}, for
-more information.
-
-@cindex state directory
-@cindex localstatedir
-@cindex system configuration directory
-@cindex sysconfdir
-Then, run:
-
-@example
-./configure
-@end example
-
-@noindent
-Optionally, @code{--localstatedir} and @code{--sysconfdir} can also be
-provided as arguments.  By default, @code{localstatedir} is @file{/var}
-(@pxref{The Store}, for information about this) and @code{sysconfdir} is
-@file{/etc}.  Note that you will probably not run @command{make install}
-at the end (you don't have to) but it's still important to pass the
-right @code{localstatedir} and @code{sysconfdir} values, which get
-recorded in the @code{(guix config)} Guile module.
-
-Finally, you can build Guix and, if you feel so inclined, run the tests
-(@pxref{Running the Test Suite}):
-
-@example
-make
-make check
-@end example
-
-@noindent
-If anything fails, take a look at installation instructions
-(@pxref{Installation}) or send a message to the
-@email{guix-devel@@gnu.org, mailing list}.
-
-From there on, you can authenticate all the commits included in your
-checkout by running:
-
-@example
-guix git authenticate -k origin/keyring \
-  9edb3f66fd807b096b48283debdcddccfea34bad \
-  "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"
-@end example
-
-The first run takes a couple of minutes, but subsequent runs are faster.
-On subsequent runs, you can run the command without any arguments since
-the @dfn{introduction} (the commit ID and OpenPGP fingerprints above)
-will have been recorded@footnote{This requires a recent version of Guix,
-from May 2024 or more recent.}:
-
-@example
-guix git authenticate
-@end example
-
-When your configuration for your local Git repository doesn't match
-the default one, you can provide the reference for the @code{keyring}
-branch @i{via} the @option{-k} option.  The following
-example assumes that you have a Git remote called @samp{myremote}
-pointing to the official repository:
-
-@example
-guix git authenticate \
-  -k myremote/keyring \
-  9edb3f66fd807b096b48283debdcddccfea34bad \
-  "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"
-@end example
-
-@xref{Invoking guix git authenticate}, for more information on this
-command.
-
-@quotation Note
-By default, hooks are installed such that @command{guix git
-authenticate} is invoked anytime you run @command{git pull} or
-@command{git push}.
-@end quotation
-
-After updating the repository, @command{make} might fail with an error
-similar to the following example:
-
-@example
-error: failed to load 'gnu/packages/linux.scm':
-ice-9/eval.scm:293:34: In procedure abi-check: #<record-type <origin>>: record ABI mismatch; recompilation needed
-@end example
-
-This means that one of the record types that Guix defines (in this
-example, the @code{origin} record) has changed, and all of guix needs
-to be recompiled to take that change into account.  To do so, run
-@command{make clean-go} followed by @command{make}.
-
-Should @command{make} fail with an Automake error message after
-updating, you need to repeat the steps outlined in this section,
-commencing with @command{./bootstrap}.
-
-@node Running the Test Suite
-@section Running the Test Suite
-
-@cindex test suite
-After a successful @command{configure} and @code{make} run, it is a good
-idea to run the test suite.  It can help catch issues with the setup or
-environment, or bugs in Guix itself---and really, reporting test
-failures is a good way to help improve the software.  To run the test
-suite, type:
-
-@example
-make check
-@end example
-
-Test cases can run in parallel: you can use the @code{-j} option of
-GNU@tie{}make to speed things up.  The first run may take a few minutes
-on a recent machine; subsequent runs will be faster because the store
-that is created for test purposes will already have various things in
-cache.
-
-It is also possible to run a subset of the tests by defining the
-@code{TESTS} makefile variable as in this example:
-
-@example
-make check TESTS="tests/store.scm tests/cpio.scm"
-@end example
-
-By default, tests results are displayed at a file level.  In order to
-see the details of every individual test cases, it is possible to define
-the @code{SCM_LOG_DRIVER_FLAGS} makefile variable as in this example:
-
-@example
-make check TESTS="tests/base64.scm" SCM_LOG_DRIVER_FLAGS="--brief=no"
-@end example
-
-The underlying SRFI 64 custom Automake test driver used for the 'check'
-test suite (located at @file{build-aux/test-driver.scm}) also allows
-selecting which test cases to run at a finer level, via its
-@option{--select} and @option{--exclude} options.  Here's an example, to
-run all the test cases from the @file{tests/packages.scm} test file
-whose names start with ``transaction-upgrade-entry'':
-
-@example
-export SCM_LOG_DRIVER_FLAGS="--select=^transaction-upgrade-entry"
-make check TESTS="tests/packages.scm"
-@end example
-
-Those wishing to inspect the results of failed tests directly from the
-command line can add the @option{--errors-only=yes} option to the
-@code{SCM_LOG_DRIVER_FLAGS} makefile variable and set the @code{VERBOSE}
-Automake makefile variable, as in:
-
-@example
-make check SCM_LOG_DRIVER_FLAGS="--brief=no --errors-only=yes" VERBOSE=1
-@end example
-
-The @option{--show-duration=yes} option can be used to print the
-duration of the individual test cases, when used in combination with
-@option{--brief=no}:
-
-@example
-make check SCM_LOG_DRIVER_FLAGS="--brief=no --show-duration=yes"
-@end example
-
-@xref{Parallel Test Harness,,,automake,GNU Automake} for more
-information about the Automake Parallel Test Harness.
-
-Upon failure, please see if there already exists an issue which
-describes your problem on @uref{https://codeberg.org/guix/guix/issues,
-Codeberg}, else create a new one and attach the @file{test-suite.log}
-file.  Please specify the Guix version being used as well as version
-numbers of the dependencies (@pxref{Requirements}) in your message by
-running @code{./pre-inst-env guix describe}.
-
-Guix also comes with a whole-system test suite that tests complete
-Guix System instances.  It can only run on systems where
-Guix is already installed, using:
-
-@example
-make check-system
-@end example
-
-@noindent
-or, again, by defining @code{TESTS} to select a subset of tests to run:
-
-@example
-make check-system TESTS="basic mcron"
-@end example
-
-These system tests are defined in the @code{(gnu tests @dots{})}
-modules.  They work by running the operating systems under test with
-lightweight instrumentation in a virtual machine (VM).  They can be
-computationally intensive or rather cheap, depending on whether
-substitutes are available for their dependencies (@pxref{Substitutes}).
-Some of them require a lot of storage space to hold VM images.
-
-If you encounter an error like:
-
-@example
-Compiling Scheme modules...
-ice-9/eval.scm:142:16: In procedure compile-top-call:
-error: all-system-tests: unbound variable
-hint: Did you forget `(use-modules (gnu tests))'?
-@end example
-
-@noindent
-there may be inconsistencies in the work tree from previous builds.  To
-resolve this, try running @command{make clean-go} followed by
-@command{make}.
-
-Again in case of test failures, open an issue on
-@uref{https://codeberg.org/guix/guix/issues, Codeberg} with all the
-details.
-
-@node Running Guix Before It Is Installed
-@section Running Guix Before It Is Installed
-
-In order to keep a sane working environment, you will find it useful to
-test the changes made in your local source tree checkout without
-actually installing them.  So that you can distinguish between your
-``end-user'' hat and your ``motley'' costume.
-
-To that end, all the command-line tools can be used even if you have not
-run @code{make install}.  To do that, you first need to have an
-environment with all the dependencies available (@pxref{Building from
-Git}), and then simply prefix each command with @command{./pre-inst-env}
-(the @file{pre-inst-env} script lives in the top build tree of Guix;
-@pxref{Building from Git} to generate it).  As an example, here is how you
-would build the @code{hello} package as defined in your working tree (this
-assumes @command{guix-daemon} is already running on your system; it's OK if
-it's a different version):
-
-@example
-$ ./pre-inst-env guix build hello
-@end example
-
-@noindent
-Similarly, an example for a Guile session using the Guix modules:
-
-@example
-$ ./pre-inst-env guile -c '(use-modules (guix utils)) (pk (%current-system))'
-
-;;; ("x86_64-linux")
-@end example
-
-@noindent
-@cindex REPL
-@cindex read-eval-print loop
-@dots{} and for a REPL (@pxref{Using Guix Interactively}):
-
-@example
-$ ./pre-inst-env guile
-scheme@@(guile-user)> ,use(guix)
-scheme@@(guile-user)> ,use(gnu)
-scheme@@(guile-user)> (define snakes
-                       (fold-packages
-                         (lambda (package lst)
-                           (if (string-prefix? "python"
-                                               (package-name package))
-                               (cons package lst)
-                               lst))
-                         '()))
-scheme@@(guile-user)> (length snakes)
-$1 = 361
-@end example
-
-If you are hacking on the daemon and its supporting code or if
-@command{guix-daemon} is not already running on your system, you can
-launch it straight from the build tree@footnote{The @option{-E} flag to
-@command{sudo} guarantees that @code{GUILE_LOAD_PATH} is correctly set
-such that @command{guix-daemon} and the tools it uses can find the Guile
-modules they need.}:
-
-@example
-$ sudo -E ./pre-inst-env guix-daemon --build-users-group=guixbuild
-@end example
-
-The @command{pre-inst-env} script sets up all the environment variables
-necessary to support this, including @env{PATH} and @env{GUILE_LOAD_PATH}.
-
-Note that @command{./pre-inst-env guix pull} does @emph{not} upgrade the
-local source tree; it simply updates the @file{~/.config/guix/current}
-symlink (@pxref{Invoking guix pull}).  Run @command{git pull} instead if
-you want to upgrade your local source tree.
-
-Sometimes, especially if you have recently updated your repository,
-running @command{./pre-inst-env} will print a message similar to the
-following example:
-
-@example
-;;; note: source file /home/user/projects/guix/guix/progress.scm
-;;;       newer than compiled /home/user/projects/guix/guix/progress.go
-@end example
-
-This is only a note and you can safely ignore it.  You can get rid of
-the message by running @command{make -j4}.  Until you do, Guile will run
-slightly slower because it will interpret the code instead of using
-prepared Guile object (@file{.go}) files.
-
-You can run @command{make} automatically as you work using
-@command{watchexec} from the @code{watchexec} package.  For example,
-to build again each time you update a package file, run
-@samp{watchexec -w gnu/packages -- make -j4}.
-
 @node The Perfect Setup
 @section The Perfect Setup
 
-@cindex editor setup, for Scheme
-@cindex Scheme code editing
-All configuration and development in Guix is done in the Scheme
-language.  Like all languages of the Lisp family, Scheme has a simple
-syntax.  The perfect setup is one where the editor you choose makes
-working with that syntax seamless and pleasant; for that it must
-absolutely support a few things for Scheme:
-
-@itemize
-@item
-automatic indentation, such that hitting the ``Enter'' key (or
-@kbd{RET}) places cursor ``at the right place'' on the next line;
-@item
-``parentheses matching'', allowing you to jump from a closing
-parenthesis to the corresponding opening parenthesis and vice-versa;
-@item
-syntax highlighting, so that keywords are visually distinguishable.
-@end itemize
-
-The following optional features can make your life easier:
-
-@itemize
-@item
-structural editing of Scheme syntax;
-@item
-Guile integration so you can easily evaluate code, jump to procedure
-definitions, view documentation, and so on.
-@end itemize
-
-The following sections look at editor setups that are known to work
-well.  Do share your setup for these and other editors for inclusion in
-this manual!  @xref{Submitting Patches}.
-
-@menu
-* Emacs::                       Best-of-breed editor for Scheme code.
-* Guile Studio::                First step in your transition to Emacs.
-* Vim and NeoVim::              Classical Unix editors.
-@end menu
-
-@node Emacs
-@subsection Emacs
-
-@url{https://www.gnu.org/software/emacs, Emacs} is probably the most
-widely used editor in the community; it is also the one that,
-historically, has always had excellent support for Lisp languages, being
-itself a Lisp implementation!
-
-@quotation Note
-If you are just getting started with Emacs, @pxref{Guile Studio} for a
-smooth way to start your transition.
-@end quotation
-
-Just like for Guile hacking (@pxref{Using Guile in Emacs,,, guile, Guile
-Reference Manual}), Emacs works best when empowered by the wonderful
-@url{https://nongnu.org/geiser/, Geiser}.  To set that up, run:
+The Perfect Setup to hack on Guix is basically the perfect setup used
+for Guile hacking (@pxref{Using Guile in Emacs,,, guile, Guile Reference
+Manual}).  First, you need more than an editor, you need
+@url{https://www.gnu.org/software/emacs, Emacs}, empowered by the
+wonderful @url{https://nongnu.org/geiser/, Geiser}.  To set that up, run:
 
 @example
-guix install emacs guile emacs-geiser emacs-geiser-guile emacs-guix
+guix install emacs guile emacs-geiser emacs-geiser-guile
 @end example
 
 Geiser allows for interactive and incremental development from within
@@ -613,42 +64,6 @@ addition to that, you must not miss
 facilities to directly operate on the syntax tree, such as raising an
 s-expression or wrapping it, swallowing or rejecting the following
 s-expression, etc.
-
-Cherry on the cake: the Emacs-Guix package provides a convenient
-interface to many commands---e.g., it lets you browse packages, install
-or remove packages, and so on---as well as development helpers that
-enhance @code{scheme-mode} and Geiser.  @xref{Introduction,,,
-emacs-guix, Emacs-Guix Reference Manual}, to make sure you don't miss
-out!
-
-@unnumberedsubsubsec Submitting Pull Requests Following the AGit Workflow
-
-@cindex AGit workflow, for pull requests (Emacs).
-@url{https://codeberg.org/halvin/agitjo, Agitjo} is a helper to ease
-AGit workflow based patch submission (@pxref{Submitting Patches}).
-Install it with:
-
-@example
-guix install emacs-agitjo
-@end example
-
-Assuming your local checkout is on the branch containing the changes you
-would like to submit for inclusion in the @code{master} branch, use
-@command{M-x agitjo-push} then:
-
-@itemize
-@item
-Set options like the title @option{-t} and the session identifier
-@option{-s}.
-@item
-Invoke one of the push commands to execute a @command{git push} operation.
-@end itemize
-
-When creating a new pull request, a dedicated buffer will open for
-drafting a description. The force-push option @option{-f} is enabled to
-push changes to the existing pull request.
-
-@unnumberedsubsubsec Taming Boilerplate with Templates
 
 @cindex code snippets
 @cindex templates
@@ -689,8 +104,6 @@ trigger string @code{origin...}, which can be expanded further.  The
 @code{origin} snippet in turn may insert other trigger strings ending on
 @code{...}, which also can be expanded further.
 
-@unnumberedsubsubsec Updating Copyright Lines
-
 @cindex insert or update copyright
 @cindex @code{M-x guix-copyright}
 @cindex @code{M-x copyright-update}
@@ -719,24 +132,104 @@ copyright-update}.  If you want to do it automatically after each buffer
 save then add @code{(add-hook 'after-save-hook 'copyright-update)} in
 Emacs.
 
-@unnumberedsubsubsec Referencing Bug Reports
+@node Viewing Bugs within Emacs
+@subsection Viewing Bugs within Emacs
 
-@cindex bug references, Emacs
-Emacs has a nice minor mode called @code{bug-reference}, which can be
-used to follow link to issues and pull requests such as @samp{#1234} or
-@samp{guix/guix#1234} (@pxref{Bug Reference,,, emacs, The GNU Emacs
-Manual}).  To set it up, enable it in the relevant modes:
+Emacs has a nice minor mode called @code{bug-reference}, which, when
+combined with @samp{emacs-debbugs} (the Emacs package), can be used to
+open links such as @samp{<https://bugs.gnu.org/58697>} or
+@samp{<https://issues.guix.gnu.org/58697>} as bug report buffers.  From
+there you can easily consult the email thread via the Gnus interface,
+reply or modify the bug status, all without leaving the comfort of
+Emacs!  Below is a sample configuration to add to your @file{~/.emacs}
+configuration file:
 
 @lisp
+;;; Bug references.
 (require 'bug-reference)
 (add-hook 'prog-mode-hook #'bug-reference-prog-mode)
+(add-hook 'gnus-mode-hook #'bug-reference-mode)
 (add-hook 'erc-mode-hook #'bug-reference-mode)
-;; Add extra hooks for your mail user agent: Gnus, mu4e, etc.
+(add-hook 'gnus-summary-mode-hook #'bug-reference-mode)
+(add-hook 'gnus-article-mode-hook #'bug-reference-mode)
+
+;;; This extends the default expression (the top-most, first expression
+;;; provided to 'or') to also match URLs such as
+;;; <https://issues.guix.gnu.org/58697> or <https://bugs.gnu.org/58697>.
+;;; It is also extended to detect "Fixes: #NNNNN" git trailers.
+(setq bug-reference-bug-regexp
+      (rx (group (or (seq word-boundary
+                          (or (seq (char "Bb") "ug"
+                                   (zero-or-one " ")
+                                   (zero-or-one "#"))
+                              (seq (char "Pp") "atch"
+                                   (zero-or-one " ")
+                                   "#")
+                              (seq (char "Ff") "ixes"
+                                   (zero-or-one ":")
+                                   (zero-or-one " ") "#")
+                              (seq "RFE"
+                                   (zero-or-one " ") "#")
+                              (seq "PR "
+                                   (one-or-more (char "a-z+-")) "/"))
+                          (group (one-or-more (char "0-9"))
+                                 (zero-or-one
+                                  (seq "#" (one-or-more
+                                            (char "0-9"))))))
+                     (seq (? "<") "https://bugs.gnu.org/"
+                          (group-n 2 (one-or-more (char "0-9")))
+                          (? ">"))
+                     (seq (? "<") "https://issues.guix.gnu.org/"
+                          (? "issue/")
+                          (group-n 2 (one-or-more (char "0-9")))
+                          (? ">"))))))
+(setq bug-reference-url-format "https://issues.guix.gnu.org/%s")
+
+(require 'debbugs)
+(require 'debbugs-browse)
+(add-hook 'bug-reference-mode-hook #'debbugs-browse-mode)
+(add-hook 'bug-reference-prog-mode-hook #'debbugs-browse-mode)
+
+;; The following allows Emacs Debbugs user to open the issue directly within
+;; Emacs.
+(setq debbugs-browse-url-regexp
+      (rx line-start
+          "http" (zero-or-one "s") "://"
+          (or "debbugs" "issues.guix" "bugs")
+          ".gnu.org" (one-or-more "/")
+          (group (zero-or-one "cgi/bugreport.cgi?bug="))
+          (group-n 3 (one-or-more digit))
+          line-end))
+
+;; Change the default when run as 'M-x debbugs-gnu'.
+(setq debbugs-gnu-default-packages '("guix" "guix-patches"))
+
+;; Show feature requests.
+(setq debbugs-gnu-default-severities
+ '("serious" "important" "normal" "minor" "wishlist"))
 @end lisp
 
-When working from a Git checkout of Guix, setup is automatic:
-@code{bug-reference} automatically detects that the project is hosted on
-Codeberg and infers the issue and pull request URL from there.
+For more information, refer to @ref{Bug Reference,,, emacs, The GNU
+Emacs Manual} and @ref{Minor Mode,,, debbugs-ug, The Debbugs User
+Guide}.
+
+@node Alternative Setups
+@section Alternative Setups
+
+Alternative setups than Emacs may let you work on Guix with a
+similar development experience and they might work better with the
+tools you currently use or help you make the transition to Emacs.
+
+The options listed below only provide the alternatives to the Emacs
+based setup, which is the most widely used in the Guix community.  If
+you want to really understand how the perfect setup for Guix development
+is supposed to work, we encourage you to read the section before this
+regardless of the editor you choose to use.
+
+@menu
+* Guile Studio::                First step in your transition to Emacs.
+* Vim and NeoVim::              When you are evil to the root.
+@end menu
 
 @node Guile Studio
 @subsection Guile Studio
@@ -754,9 +247,9 @@ Guile Studio comes with Geiser preinstalled and prepared for action.
 @node Vim and NeoVim
 @subsection Vim and NeoVim
 
-@cindex Vim, for Scheme code editing
-Vim (and NeoVim) are also packaged in Guix, in case these popular modal
-editors are more to your taste.
+
+Vim (and NeoVim) are also packaged in Guix, just in case you decided
+to go for the evil path.
 
 @example
 guix install vim
@@ -1010,7 +503,7 @@ These are the @dfn{machine abstractions} used by @command{guix deploy}
 
 @item gnu/tests
 This contains system tests---tests that spawn virtual machines to check
-that system services work as expected (@pxref{Running the Test Suite}).
+that system services work as expected (@pxref{Running the Test Suite,,Coding,guix-cookbook}).
 @end table
 
 Last, there's also a few directories that contain files that are
@@ -1024,7 +517,7 @@ Nix (@pxref{Invoking guix-daemon}).
 @item tests
 These are unit tests, each file corresponding more or less to one
 module, in particular @code{(guix @dots{})} modules (@pxref{Running the
-Test Suite}).
+Test Suite,,Coding,guix-cookbook}).
 
 @item doc
 This is the documentation in the form of Texinfo files: this manual and
@@ -1044,9 +537,9 @@ init systems, Git hooks, etc.
 
 With all this, a fair chunk of your operating system is at your
 fingertips!  Beyond @command{grep} and @command{git grep}, @pxref{The
-Perfect Setup} on how to navigate code from your editor, and
-@pxref{Using Guix Interactively} for information on how to use Scheme
-modules interactively.  Enjoy!
+Perfect Setup,,, guix-cookbook, GNU Guix Cookbook} on how to navigate
+code from your editor, and @pxref{Using Guix Interactively} for
+information on how to use Scheme modules interactively.  Enjoy!
 
 @node Packaging Guidelines
 @section Packaging Guidelines
@@ -1077,7 +570,7 @@ Once a package definition is in place, stored in a file in the Guix
 source tree, it can be tested using the @command{guix build} command
 (@pxref{Invoking guix build}).  For example, assuming the new package is
 called @code{gnew}, you may run this command from the Guix build tree
-(@pxref{Running Guix Before It Is Installed}):
+(@pxref{Running Guix Before It Is Installed,,Coding,guix-cookbook}):
 
 @example
 ./pre-inst-env guix build gnew --keep-failed
@@ -1524,30 +1017,37 @@ satisfied.
 @subsection Python Modules
 
 @cindex python
-The standard way to generate a package definition is to use
-@code{guix import pypi <name>}, where @var{name} is the name of the
-Python package on @url{https://pypi.org, PyPI}, see @pxref{Invoking guix
-import}.  Please check with @code{guix lint <package-name>} that the
-generated package is valid.
+We currently package Python 2 and Python 3, under the Scheme variable names
+@code{python-2} and @code{python} as explained in @ref{Version Numbers}.
+To avoid confusion and naming clashes with other programming languages, it
+seems desirable that the name of a package for a Python module contains
+the word @code{python}.
 
-To avoid confusion and naming clashes with other programming languages,
-Python module packages should be prefixed with @code{python-}.
+Some modules are compatible with only one version of Python, others with
+both.  If the package Foo is compiled with Python 3, we name it
+@code{python-foo}.  If it is compiled with Python 2, we name it
+@code{python2-foo}.  Python 2 packages are being removed from the
+distribution; please do no not submit any new Python 2 packages.
 
-If a project already contains the word @code{python}, please do not
-repeat it; for instance, the module python-dateutil is packaged under
-the name @code{python-dateutil}.  If the project name starts with
-@code{py}, it is kept and prefixed as described above (e.g.@:
-@code{python-pytz}).
+If a project already contains the word @code{python}, we drop this;
+for instance, the module python-dateutil is packaged under the names
+@code{python-dateutil} and @code{python2-dateutil}.  If the project name
+starts with @code{py} (e.g.@: @code{pytz}), we keep it and prefix it as
+described above.
 
 @quotation Note
-The standard build system for Python packages is Guix's implementation
-of the @url{https://peps.python.org/pep-0517/, formal Python standard}
-for specifying build requirements: @var{pyproject-build-system}.
-The @var{python-build-system} which corresponds to the way Python
-packages were built before PEP517, using the informally specified
-@file{setup.py} file, is now deprecated.  @var{pyproject-build-system}
-will eventually be deprecated and renamed into
-@var{python-build-system} after its removal.
+Currently there are two different build systems for Python packages in Guix:
+@var{python-build-system} and @var{pyproject-build-system}.  For the
+longest time, Python packages were built from an informally specified
+@file{setup.py} file.  That worked amazingly well, considering Python's
+success, but was difficult to build tooling around.  As a result, a host
+of alternative build systems emerged and the community eventually settled on a
+@url{https://peps.python.org/pep-0517/, formal standard} for specifying build
+requirements.  @var{pyproject-build-system} is Guix's implementation of this
+standard.  It is considered ``experimental'' in that it does not yet support
+all the various PEP-517 @emph{build backends}, but you are encouraged to try
+it for new Python packages and report any problems.  It will eventually be
+deprecated and merged into @var{python-build-system}.
 @end quotation
 
 @subsubsection Specifying Dependencies
@@ -1559,20 +1059,21 @@ package source tree, with varying degrees of accuracy: in the
 @file{requirements.txt}, or in @file{tox.ini} (the latter mostly for
 test dependencies).
 
-When editing a recipe for a Python package, the goal is to map these
-dependencies to the appropriate type of ``input'' (@pxref{package
+Your mission, when writing a recipe for a Python package, is to map
+these dependencies to the appropriate type of ``input'' (@pxref{package
 Reference, inputs}).  Although the @code{pypi} importer normally does a
-good job (@pxref{Invoking guix import}), please verify the following
-check list to determine which dependency goes where.
+good job (@pxref{Invoking guix import}), you may want to check the
+following check list to determine which dependency goes where.
 
 @itemize
 
 @item
-Python is packaged @emph{without} @code{setuptools} and @code{pip}
-installed per default.
+We currently package Python with @code{setuptools} and @code{pip}
+installed per default.  This is about to change, and users are encouraged
+to use @code{python-toolchain} if they want a build environment for Python.
 
-@command{guix lint} will warn if @code{pip} or other unneeded
-native-inputs are added.
+@command{guix lint} will warn if @code{setuptools} or @code{pip} are
+added as native-inputs because they are generally not necessary.
 
 @item
 Python dependencies required at run time go into
@@ -1587,9 +1088,9 @@ Python packages required only at build time---e.g., those listed under
 for testing---e.g., those in @code{tests_require} or @file{tox.ini}---go into
 @code{native-inputs}.  The rationale is that (1) they do not need to be
 propagated because they are not needed at run time, and (2) in a
-cross-compilation context, it's the target ``native'' input.
+cross-compilation context, it's the ``native'' input that we'd want.
 
-Examples are the @code{pytest}, @code{mock}, and @code{stestr} test
+Examples are the @code{pytest}, @code{mock}, and @code{nose} test
 frameworks.  Of course if any of these packages is also required at
 run-time, it needs to go to @code{propagated-inputs}.
 
@@ -1691,9 +1192,6 @@ can be turned into a version string via @code{git-version}, for example
 @code{rust-pipewire-0.8.0.fd3d8f7} and @code{rust-pubgrub-0.3.0.b70cf70}.
 @end table
 
-When contributing Rust packages, we should have all modifications to these
-two modules, in the same commit as the package we are contributing.
-
 To avoid merge conflicts with changes from multiple branches, these two modules
 are maintained by the Rust team (@pxref{Teams}).
 
@@ -1723,68 +1221,6 @@ tree.
 @xref{Packaging Rust Crates,,, guix-cookbook, GNU Guix Cookbook}, for
 packaging workflow.
 
-@subsubsection Commit messages
-
-The commit message must have a general brief mention to entry changes
-in @code{(gnu packages rust-crates)}. For changes in @code{(gnu packages
-rust-sources)}, the commit message must explicitly mention all changes to the
-packages.
-
-Here are some examples for different situations:
-
-@itemize
-
-@item
-Adding a new Rust package:
-
-@example
-gnu: Add catppuccin-whiskers.
-
-* gnu/packages/rust-apps.scm (catppuccin-whiskers): New variable.
-* gnu/packages/rust-crates.scm (lookup-cargo-inputs)
-[catppuccin-whiskers]: New entry.
-@end example
-
-@item
-Updating a simple package:
-
-@example
-gnu: watchexec: Update to 2.3.2.
-
-* gnu/packages/rust-apps.scm (watchexec): Update to 2.3.2.
-* gnu/packages/rust-crates.scm (lookup-cargo-inputs)[watchexec]:
-Update entry.
-@end example
-
-@item
-Updating a package with sources:
-
-@example
-gnu: typst: Update to 0.14.0.
-
-* gnu/packages/rust-apps.scm (typst): Update to 0.14.0.
-[arguments]<#:rust>: Use rust-1.88.
-* gnu/packages/rust-crates.scm (lookup-cargo-inputs)[typst]: Update
-entry.
-[rust-syntect-5]: Rename to rust-syntect-5.2.
-[rust-syntect-5.3]: New entry.
-* gnu/packages/rust-sources.scm (rust-hypher-0.1): Update to 0.1.6.
-(rust-syntect-5): Rename to rust-syntect-5.2.
-[inputs]: Rename cargo-inputs rust-syntect-5 to rust-syntect-5.2.
-(rust-syntect-5.3): New variable.
-@end example
-
-@end itemize
-
-@subsubsection Resolving merge conflicts in Pull Requests
-
-For Rust crates, the recommended way to solve merge conflicts is to drop all
-changes to @code{gnu/packages/rust-crates.scm}, rebase onto the desired branch
-and run the lockfile importer again, manually adding back all relevant snippets
-(if any).
-
-@xref{Common Workflow for Resolving Merge Conflicts on Existing Pull Requests,,, guix-cookbook, GNU Guix Cookbook} for
-a suggested workflow on resolving merge conflicts.
 
 @node Elm Packages
 @subsection Elm Packages
@@ -2015,60 +1451,35 @@ keyword parameters for procedures that take more than four parameters.
 @node Submitting Patches
 @section Submitting Patches
 
-@cindex pull requests
-@cindex patch submission
 Development is done using the Git distributed version control system.
 Thus, access to the repository is not strictly necessary.  We welcome
-contributions as @dfn{pull requests} (PR) at
-@url{https://codeberg.org/guix/guix/pulls/}@footnote{Before January 1st,
-2026, changes would be submitted by email to
-@email{guix-patches@@gnu.org} and could be
-@uref{https://issues.guix.gnu.org, browsed online}.  In accordance with
-@uref{https://codeberg.org/guix/guix-consensus-documents/src/branch/main/002-codeberg.md,
-Guix Consensus Document 002}, this method is no longer supported.}.
-
-There are two ways to create a pull request:
+contributions in one of the following forms:
 
 @itemize
 @item
-By creating a personal ``fork'' of @uref{https://codeberg.org/guix/guix,
-the repository}, creating a branch with your changes, and
-@uref{https://docs.codeberg.org/collaborating/pull-requests-and-git-flow/,
-submitting a pull request for that branch}.
+@cindex pull request, for contributions
+As a @dfn{pull request} (PR) at
+@url{https://codeberg.org/guix/guix/pulls/}.  This is now the preferred
+form.
 
 @item
-@cindex AGit workflow, for pull requests
-By following the @uref{https://forgejo.org/docs/next/user/agit-support/,
-@dfn{AGit workflow}}, which is somewhat more convenient and consumes
-less disk space at Codeberg since it removes the need to create a
-``fork''.
+Until December 31st, 2025@footnote{This date is the result of a decision
+made collectively in
+@uref{https://codeberg.org/guix/guix-consensus-documents/src/branch/main/002-codeberg.md,
+Guix Consensus Document 002} in May 2025.}, you may also send patches as
+produced by @code{git format-patch} to the @email{guix-patches@@gnu.org}
+mailing list (@pxref{Submitting patches to a project,,, git, Git User
+Manual}).
 
-Assuming your local checkout is on the branch containing the changes you
-would like to submit for inclusion in the @code{master} branch, run:
-
-@example
-git push origin HEAD:refs/for/master \
-  -o topic=@var{topic} \
-  -o title=@var{title} -o description=@var{description}
-@end example
-
-@var{topic} must be an identifier without whitespace, similar to a
-branch name; @var{title} and @var{description} are arbitrary text that
-can be omitted, in which case the message of the last commit on the
-branch fills that role.
-
-To send an update to an AGit pull request of yours, run:
-
-@example
-git push origin HEAD:refs/for/master \
-  -o topic=@var{topic} -o force-push=yes
-@end example
-
-Codeberg automatically figures out which pull request @var{topic}
-corresponds to and updates the associated branch.
+This mailing list is backed by a Debbugs instance, which allows us to
+keep track of submissions (@pxref{Tracking Bugs and Changes}).
+Each message sent to that mailing list gets a new tracking number
+assigned; people can then follow up on the submission by sending email
+to @code{@var{ISSUE_NUMBER}@@debbugs.gnu.org}, where @var{ISSUE_NUMBER}
+is the tracking number (@pxref{Sending a Patch Series}).
 @end itemize
 
-Contributors are encouraged to take a moment to set some Git
+Either way, contributors are encouraged to take a moment to set some Git
 repository options (@pxref{Configuring Git}) first, which can improve
 the readability of patches.  Seasoned Guix developers may also want to
 look at the section on commit access (@pxref{Commit Access}).
@@ -2223,8 +1634,9 @@ the URL: it is not very useful and if the name changes, the URL will probably
 be wrong.
 
 @item
-Check if Guix builds (@pxref{Building from Git}) and address the
-warnings, especially those about use of undefined symbols.
+Check if Guix builds (@pxref{Building from Git,,Coding,guix-cookbook})
+and address the warnings, especially those about use of undefined
+symbols.
 
 @item
 Make sure your changes do not break Guix and simulate a @command{guix pull}
@@ -2235,13 +1647,36 @@ guix pull --url=/path/to/your/checkout --profile=/tmp/guix.master --disable-auth
 
 @end enumerate
 
+When posting a patch to the mailing list, use @samp{[PATCH] @dots{}} as
+a subject, if your patch is to be applied on a branch other than
+@code{master}, say @code{core-updates}, specify it in the subject like
+@samp{[PATCH core-updates] @dots{}}.
+
+You may use your email client, the @command{git send-email} command
+(@pxref{Sending a Patch Series}) or the @command{mumi send-email}
+command (@pxref{Debbugs User Interfaces}).  We prefer to get patches in
+plain text messages, either inline or as MIME attachments.  You are
+advised to pay attention if your email client changes anything like line
+breaks or indentation which could potentially break the patches.
+
+Expect some delay when you submit your very first patch to
+@email{guix-patches@@gnu.org}. You have to wait until you get an
+acknowledgement with the assigned tracking number. Future acknowledgements
+should not be delayed.
+
+When a bug is resolved, please close the thread by sending an email to
+@email{@var{ISSUE_NUMBER}-done@@debbugs.gnu.org}.
+
 @menu
 * Configuring Git::
+* Sending a Patch Series::
 @end menu
 
 @node Configuring Git
 @subsection Configuring Git
 @cindex git configuration
+@cindex @code{git format-patch}
+@cindex @code{git send-email}
 
 If you have not done so already, you may wish to set a name and email
 that will be associated with your commits (@pxref{telling git your name,
@@ -2250,8 +1685,176 @@ different name or email just for commits in this repository, you can
 use @command{git config --local}, or edit @file{.git/config} in the
 repository instead of @file{~/.gitconfig}.
 
+@cindex commit-msg hook
 Other important Git configuration will automatically be configured when
-building the project (@pxref{Building from Git}).
+building the project (@pxref{Building from Git,,Coding,guix-cookbook}).
+A @file{.git/hooks/commit-msg} hook will be installed that embeds
+@samp{Change-Id} Git @emph{trailers} in your commit messages for
+traceability purposes.  It is important to preserve these when editing
+your commit messages, particularly if a first version of your proposed
+changes was already submitted for review.  If you have a
+@file{commit-msg} hook of your own you would like to use with Guix, you
+can place it under the @file{.git/hooks/commit-msg.d/} directory.
+
+@node Sending a Patch Series
+@subsection Sending a Patch Series
+@cindex patch series
+@cindex @code{git send-email}
+@cindex @code{git format-patch}
+
+@quotation Warning
+This section is about contributing code by sending patches by email.
+This option is supported until December 31st, 2025, but we recommend
+getting familiar with the @dfn{pull request} workflow, which will become
+the norm after that date.  @xref{Submitting Patches}, for more info.
+@end quotation
+
+@unnumberedsubsubsec Single Patches
+@anchor{Single Patches}
+The @command{git send-email} command is the best way to send both single
+patches and patch series (@pxref{Multiple Patches}) to the Guix mailing
+list.  Sending patches as email attachments may make them difficult to
+review in some mail clients, and @command{git diff} does not store commit
+metadata.
+
+@quotation Note
+The @command{git send-email} command is provided by the @code{send-email}
+output of the @code{git} package, i.e. @code{git:send-email}.
+@end quotation
+
+The following command will create a patch email from the latest commit,
+open it in your @var{EDITOR} or @var{VISUAL} for editing, and send it to
+the Guix mailing list to be reviewed and merged.  Assuming you have
+already configured Git according to @xref{Configuring Git}, you can
+simply use:
+
+@example
+$ git send-email --annotate -1
+@end example
+
+@quotation Tip
+To add a prefix to the subject of your patch, you may use the
+@option{--subject-prefix} option.  The Guix project uses this to
+specify that the patch is intended for a branch or repository
+other than the @code{master} branch of
+@url{https://codeberg.org/guix/guix.git}.
+
+@example
+git send-email --annotate --subject-prefix='PATCH core-updates' -1
+@end example
+@end quotation
+
+The patch email contains a three-dash separator line after the commit
+message.  You may ``annotate'' the patch with explanatory text by adding
+it under this line.  If you do not wish to annotate the email, you may
+drop the @option{--annotate} option.
+
+If you need to send a revised patch, don't resend it like this or send
+a ``fix'' patch to be applied on top of the last one; instead, use
+@command{git commit --amend} or @url{https://git-rebase.io,
+@command{git rebase}} to modify the commit, and use the
+@email{@var{ISSUE_NUMBER}@@debbugs.gnu.org} address and the @option{-v}
+flag with @command{git send-email}.
+
+@example
+$ git commit --amend
+$ git send-email --annotate -v@var{REVISION} \
+      --to=@var{ISSUE_NUMBER}@@debbugs.gnu.org -1
+@end example
+
+@quotation Note
+Due to an apparent bug in @command{git send-email},
+@option{-v @var{REVISION}} (with the space) will not work; you
+@emph{must} use @option{-v@var{REVISION}}.
+@end quotation
+
+You can find out @var{ISSUE_NUMBER} either by searching on the mumi
+interface at @url{https://issues.guix.gnu.org} for the name of your patch or
+reading the acknowledgement email sent automatically by Debbugs in
+reply to incoming bugs and patches, which contains the bug number.
+
+@unnumberedsubsubsec Notifying Teams
+@anchor{Notifying Teams}
+@cindex teams
+If your git checkout has been correctly configured (@pxref{Configuring
+Git}), the @command{git send-email} command will automatically notify
+the appropriate team members, based on the scope of your changes.  This
+relies on the @file{etc/teams.scm} script, which can also be invoked
+manually if you do not use the preferred @command{git send-email}
+command to submit patches.  To list the available actions of the script,
+you can invoke it via the @command{etc/teams.scm help} command.  For
+more information regarding teams, @pxref{Teams}.
+
+@quotation Note
+On foreign distros, you might have to use @command{./pre-inst-env git
+send-email} for @file{etc/teams.scm} to work.
+@end quotation
+
+@unnumberedsubsubsec Multiple Patches
+@anchor{Multiple Patches}
+@cindex cover letter
+While @command{git send-email} alone will suffice for a single
+patch, an unfortunate flaw in Debbugs means you need to be more
+careful when sending multiple patches: if you send them all to the
+@email{guix-patches@@gnu.org} address, a new issue will be created
+for each patch!
+
+When sending a series of patches, it's best to send a Git ``cover
+letter'' first, to give reviewers an overview of the patch series.
+We can create a directory called @file{outgoing} containing both
+our patch series and a cover letter called @file{0000-cover-letter.patch}
+with @command{git format-patch}.
+
+@example
+$ git format-patch -@var{NUMBER_COMMITS} -o outgoing \
+      --cover-letter
+@end example
+
+@quotation Note
+@code{git format-patch} accepts a wide range of
+@uref{https://git-scm.com/docs/gitrevisions, revision range} specifiers.
+For example, if you are working in a branch, you could select all commits
+in your branch starting at @code{master}.
+
+@example
+$ git format-patch master..@var{MY_BRANCH} -o outgoing \
+      --cover-letter
+@end example
+@end quotation
+
+We can now send @emph{just} the cover letter to the
+@email{guix-patches@@gnu.org} address, which will create an issue
+that we can send the rest of the patches to.
+
+@example
+$ git send-email outgoing/0000-cover-letter.patch --annotate
+$ rm outgoing/0000-cover-letter.patch # we don't want to resend it!
+@end example
+
+Ensure you edit the email to add an appropriate subject line and
+blurb before sending it.  Note the automatically generated shortlog
+and diffstat below the blurb.
+
+Once the Debbugs mailer has replied to your cover letter email, you
+can send the actual patches to the newly-created issue address.
+
+@example
+$ git send-email outgoing/*.patch --to=@var{ISSUE_NUMBER}@@debbugs.gnu.org
+$ rm -rf outgoing # we don't need these anymore
+@end example
+
+Thankfully, this @command{git format-patch} dance is not necessary
+to send an amended patch series, since an issue already exists for
+the patchset.
+
+@example
+$ git send-email -@var{NUMBER_COMMITS} -v@var{REVISION} \
+      --to=@var{ISSUE_NUMBER}@@debbugs.gnu.org
+@end example
+
+If need be, you may use @option{--cover-letter --annotate} to send
+another cover letter, e.g. for explaining what's changed since the last
+revision, and why these changes are necessary.
 
 @node Tracking Bugs and Changes
 @section Tracking Bugs and Changes
@@ -2262,15 +1865,32 @@ patch submissions and topic branches.
 @menu
 * The Issue Tracker::           The official bug and patch tracker.
 * Managing Patches and Branches::  How changes to Guix are managed.
+* Debbugs User Interfaces::     Ways to interact with Debbugs.
+* Debbugs Usertags::            Tag reports with custom labels.
 * Cuirass Build Notifications::  Be alerted of any breakage via RSS feeds.
 @end menu
 
 @node The Issue Tracker
 @subsection The Issue Tracker
 
+@cindex bug reports, tracking
+@cindex patch submissions, tracking
+@cindex issue tracking
+@cindex Debbugs, issue tracking system
 Bug reports (@dfn{issues}) and patch submissions (@dfn{pull requests})
 are currently tracked at the @uref{https://codeberg.org/guix/guix,
 project's home at Codeberg}.
+
+Before May 25th, 2025, bug reports and patches were exclusively tracked
+using the Debbugs instance at @uref{https://bugs.gnu.org}; it may still
+be used for these purposes until December 31st, 2025, after which
+Codeberg will become the sole option to report new bugs and propose new
+changes@footnote{Check out
+@uref{https://codeberg.org/guix/guix-consensus-documents/src/branch/main/002-codeberg.md,
+Guix Consensus Document 002} for details on this decision.}.  With
+Debbugs, bug reports are sent by email to @email{bug-guix@@gnu.org} and
+patches are sent to @email{guix-patches@@gnu.org} (@pxref{Submitting
+Patches}).
 
 @node Managing Patches and Branches
 @subsection Managing Patches and Branches
@@ -2377,6 +1997,261 @@ that are ready to be merged.  When the branch is no longer a work in
 progress, it should be renamed, with the @samp{wip-} prefix removed, and
 only then should the merge requests be created, as documented earlier.
 
+@node Debbugs User Interfaces
+@subsection Debbugs User Interfaces
+
+@quotation Warning
+This section is about bug reports and patches sent by email to
+@uref{https://issues.guix.gnu.org, Debbugs}.  This option is supported
+until December 31st, 2025, after which
+@uref{https://codeberg.org/guix/guix, Codeberg} will be the only
+interface for submitting bug reports and changes.  @xref{Submitting
+Patches}, for more info.
+@end quotation
+
+@subsubsection Web interface
+
+@cindex mumi, web interface for issues
+A web interface (actually @emph{two} web interfaces!) are available to
+browse issues:
+
+@itemize
+@item
+@url{https://issues.guix.gnu.org} provides a pleasant interface powered
+by mumi@footnote{Mumi is a nice piece of software written in Guile, and
+you can help!  See
+@url{https://codeberg.org/guix/mumi}.} to browse bug
+reports and patches, and to participate in discussions; mumi also has a
+command-line interface as we will see below;
+@item
+@url{https://bugs.gnu.org/guix} lists bug reports;
+@item
+@url{https://bugs.gnu.org/guix-patches} lists patch submissions.
+@end itemize
+
+To view discussions related to issue number @var{n}, go to
+@indicateurl{https://issues.guix.gnu.org/@var{n}} or
+@indicateurl{https://bugs.gnu.org/@var{n}}.
+
+@subsubsection Command-Line Interface
+
+@cindex mumi command-line interface
+@cindex mumi am
+@cindex mumi compose
+@cindex mumi send-email
+@cindex mumi www
+Mumi also comes with a command-line interface that can be used to search
+existing issues, open new issues, compose replies, apply and send
+patches.  You do not need to use Emacs to use the mumi command-line
+client.  You interact with it only on the command-line.
+
+To use the mumi command-line interface, navigate to a local clone of the
+Guix git repository, and drop into a shell with mumi, git and
+git:send-email installed.
+
+@example
+$ cd guix
+~/guix$ guix shell mumi git git:send-email
+@end example
+
+To search for issues, say all open issues about "zig", run
+
+@example
+~/guix [env]$ mumi search zig is:open
+
+#60889 Add zig-build-system
+opened on 17 Jan 17:37 Z by Ekaitz Zarraga
+#61036 [PATCH 0/3] Update zig to 0.10.1
+opened on 24 Jan 09:42 Z by Efraim Flashner
+#39136 [PATCH] gnu: services: Add endlessh.
+opened on 14 Jan 2020 21:21 by Nicol? Balzarotti
+#60424 [PATCH] gnu: Add python-online-judge-tools
+opened on 30 Dec 2022 07:03 by gemmaro
+#45601 [PATCH 0/6] vlang 0.2 update
+opened on  1 Jan 2021 19:23 by Ryan Prior
+@end example
+
+Pick an issue and make it the "current" issue.
+
+@example
+~/guix [env]$ mumi current 61036
+
+#61036 [PATCH 0/3] Update zig to 0.10.1
+opened on 24 Jan 09:42 Z by Efraim Flashner
+@end example
+
+Once an issue is the current issue, you can open the issue in a web
+browser, compose replies, apply patches, send patches, etc. with short
+succinct commands.
+
+Open the issue in your web browser using
+
+@example
+~/guix [env]$ mumi www
+@end example
+
+Compose a reply using
+
+@example
+~/guix [env]$ mumi compose
+@end example
+
+Compose a reply and close the issue using
+
+@example
+~/guix [env]$ mumi compose --close
+@end example
+
+@command{mumi compose} opens your mail client by passing @samp{mailto:}
+URIs to @command{xdg-open}.  So, you need to have @command{xdg-open} set
+up to open your mail client correctly.
+
+Apply the latest patchset from the issue using
+
+@example
+~/guix [env]$ mumi am
+@end example
+
+You may also apply a patchset of a specific version (say, v3) using
+
+@example
+~/guix [env]$ mumi am v3
+@end example
+
+Or, you may apply a patch from a specific e-mail message.  For example,
+to apply the patch from the 4th message (message index starts from 0),
+run
+
+@example
+~/guix [env]$ mumi am @@4
+@end example
+
+@command{mumi am} is a wrapper around @command{git am}.  You can pass
+@command{git am} arguments to it after a @samp{--}.  For example, to add
+a Signed-off-by trailer, run
+
+@example
+~/guix [env]$ mumi am -- -s
+@end example
+
+Create and send patches to the issue using
+
+@example
+~/guix [env]$ git format-patch origin/master
+~/guix [env]$ mumi send-email foo.patch bar.patch
+@end example
+
+Note that you do not have to pass in @samp{--to} or @samp{--cc}
+arguments to @command{git format-patch}.  @command{mumi send-email} will
+put them in correctly when sending the patches.
+
+To open a new issue, run
+
+@example
+~/guix [env]$ mumi new
+@end example
+
+and send an email (using @command{mumi compose}) or patches (using
+@command{mumi send-email}).
+
+@command{mumi send-email} is really a wrapper around @command{git
+send-email} that automates away all the nitty-gritty of sending patches.
+It uses the current issue state to automatically figure out the correct
+@samp{To} address to send to, other participants to @samp{Cc}, headers
+to add, etc.
+
+Also note that, unlike @command{git send-email}, @command{mumi
+send-email} works perfectly well with single and multiple patches alike.
+It automates away the debbugs dance of sending the first patch, waiting
+for a response from debbugs and sending the remaining patches.  It does
+so by sending the first patch, polling the server for a response, and
+then sending the remaining patches.  This polling can unfortunately take
+a few minutes.  So, please be patient.
+
+@subsubsection Emacs Interface
+
+If you use Emacs, you may find it more convenient to interact with
+issues using @file{debbugs.el}, which you can install with:
+
+@example
+guix install emacs-debbugs
+@end example
+
+For example, to list all open issues on @code{guix-patches}, hit:
+
+@example
+@kbd{C-u} @kbd{M-x} debbugs-gnu @kbd{RET} @kbd{RET} guix-patches @kbd{RET} n y
+@end example
+
+For a more convenient (shorter) way to access both the bugs and patches
+submissions, you may want to configure the
+@code{debbugs-gnu-default-packages} and
+@code{debbugs-gnu-default-severities} Emacs variables (@pxref{Viewing
+Bugs within Emacs}).
+
+To search for bugs, @samp{@kbd{M-x} debbugs-gnu-guix-search} can be
+used.
+
+@xref{Top,,, debbugs-ug, Debbugs User Guide}, for more information on
+this nifty tool!
+
+@node Debbugs Usertags
+@subsection Debbugs Usertags
+
+@cindex usertags, for debbugs
+@cindex Debbugs usertags
+Debbugs provides a feature called @dfn{usertags} that allows any user to
+tag any bug with an arbitrary label.  Bugs can be searched by usertag,
+so this is a handy way to organize bugs@footnote{The list of usertags is
+public information, and anyone can modify any user's list of usertags,
+so keep that in mind if you choose to use this feature.}.  If you use
+Emacs Debbugs, the entry-point to consult existing usertags is the
+@samp{C-u M-x debbugs-gnu-usertags} procedure.  To set a usertag, press
+@samp{C} while consulting a bug within the *Guix-Patches* buffer opened
+with @samp{C-u M-x debbugs-gnu-bugs} buffer, then select @code{usertag}
+and follow the instructions.
+
+For example, to view all the bug reports (or patches, in the case of
+@code{guix-patches}) tagged with the usertag @code{powerpc64le-linux}
+for the user @code{guix}, open a URL like the following in a web
+browser:
+@url{https://debbugs.gnu.org/cgi-bin/pkgreport.cgi?tag=powerpc64le-linux;users=guix}.
+
+For more information on how to use usertags, please refer to the
+documentation for Debbugs or the documentation for whatever tool you use
+to interact with Debbugs.
+
+In Guix, we are experimenting with usertags to keep track of
+architecture-specific issues, as well as reviewed ones.  To facilitate
+collaboration, all our usertags are associated with the single user
+@code{guix}.  The following usertags currently exist for that user:
+
+@table @code
+
+@item powerpc64le-linux
+The purpose of this usertag is to make it easy to find the issues that
+matter most for the @code{powerpc64le-linux} system type.  Please assign
+this usertag to bugs or patches that affect @code{powerpc64le-linux} but
+not other system types.  In addition, you may use it to identify issues
+that for some reason are particularly important for the
+@code{powerpc64le-linux} system type, even if the issue affects other
+system types, too.
+
+@item reproducibility
+For issues related to reproducibility.  For example, it would be
+appropriate to assign this usertag to a bug report for a package that
+fails to build reproducibly.
+
+@item reviewed-looks-good
+You have reviewed the series and it looks good to you (LGTM).
+
+@end table
+
+If you're a committer and you want to add a usertag, just start using it
+with the @code{guix} user.  If the usertag proves useful to you,
+consider updating this section of the manual so that others will know
+what your usertag means.
+
 @node Cuirass Build Notifications
 @subsection Cuirass Build Notifications
 
@@ -2473,6 +2348,24 @@ members:
 @dots{}
 @end example
 
+@cindex mentoring
+You can run the following command to have the Mentors team put in
+CC of a patch series:
+
+@example
+$ git send-email --to=@var{ISSUE_NUMBER}@@debbugs.gnu.org \
+  --header-cmd='etc/teams.scm cc-mentors-header-cmd' *.patch
+@end example
+
+The appropriate team or teams can also be inferred from the modified
+files.  For instance, if you want to send the two latest commits of the
+current Git repository to review, you can run:
+
+@example
+$ guix shell -D guix
+[env]$ git send-email --to=@var{ISSUE_NUMBER}@@debbugs.gnu.org -2
+@end example
+
 @cindex teams, on Codeberg
 To generate a @file{CODEOWNERS} file, which Forgejo---the software
 behind Codeberg---uses to determine which team or person should review
@@ -2504,7 +2397,6 @@ applications settings page}, granting read/write access to the
 
 @cindex decision making
 @cindex consensus seeking
-Every contribution to the project involves a form of decision making.
 It is expected from all contributors, and even more so from committers,
 to help build consensus and make decisions based on consensus.  By using
 consensus, we are committed to finding solutions that everyone can live
@@ -2518,26 +2410,6 @@ proposing ideas/code or explain the rationale for the status quo to
 resolve the deadlock.  To learn what consensus decision making means and
 understand its finer details, you are encouraged to read
 @url{https://www.seedsforchange.org.uk/consensus}.
-
-Day-to-day decision making, for instance discussions about pull requests
-(@pxref{Reviewing the Work of Others}), happens informally among
-interested parties such as contributors and members of the relevant
-teams (@pxref{Teams}).
-
-@cindex GCD, Guix Consensus Documents
-@cindex Guix Consensus Documents (GCD)
-Decisions that are expected to have an impact on most contributors
-and/or on the broader user community---e.g., changes to project-wide
-policies, to core functionality, and so on---are made following the
-@acronym{GCD, Guix Consensus Document} process.  The process provides a
-framework to formalize proposals and draw attention to them, to leave
-time for interested parties to discuss them, and to collectively accept
-or withdraw them based on input from participating team members.  It is
-defined in
-@uref{https://consensus.guix.gnu.org/gcd/001-gcd-process.html,
-GCD@tie{}001}.  Past GCDs can be seen at
-@uref{https://consensus.guix.gnu.org}, and discussions take place at
-@uref{https://codeberg.org/guix/guix-consensus-documents}.
 
 @node Commit Access
 @section Commit Access
@@ -2653,8 +2525,8 @@ To check that commits are signed with correct key, use:
 guix git authenticate
 @end example
 
-@xref{Building from Git} for running the first authentication of a Guix
-checkout.
+@xref{Building from Git,,,guix-cookbook}, for running the first
+authentication of a Guix checkout.
 
 To avoid accidentally pushing unsigned or signed with the wrong key
 commits to Codeberg, make sure to configure Git according to
@@ -2692,15 +2564,15 @@ make check-channel-news
 
 @subsection Addressing Issues
 
-Peer review (@pxref{Submitting Patches}) and tools such as
-@command{guix lint} (@pxref{Invoking guix lint}) and the test suite
-(@pxref{Running the Test Suite}) should catch issues before they are
-pushed.  Yet, commits that ``break'' functionality might occasionally
-go through.  When that happens, there are two priorities: mitigating
-the impact, and understanding what happened to reduce the chance of
-similar incidents in the future.  The responsibility for both these
-things primarily lies with those involved, but like everything this is
-a group effort.
+Peer review (@pxref{Submitting Patches}) and tools such as @command{guix
+lint} (@pxref{Invoking guix lint}) and the test suite (@pxref{Running
+the Test Suite,,Coding,guix-cookbook}) should catch issues before they
+are pushed.  Yet, commits that ``break'' functionality might
+occasionally go through.  When that happens, there are two priorities:
+mitigating the impact, and understanding what happened to reduce the
+chance of similar incidents in the future.  The responsibility for both
+these things primarily lies with those involved, but like everything
+this is a group effort.
 
 Some issues can directly affect all users---for instance because they
 make @command{guix pull} fail or break core functionality, because they
@@ -2881,7 +2753,7 @@ to that commit message.
 
 If you are not a committer, you can help others find a @emph{series} you
 have reviewed more easily by adding a @code{reviewed-looks-good} usertag
-for the @code{guix} user.
+for the @code{guix} user (@pxref{Debbugs Usertags}).
 
 @node Updating the Guix Package
 @section Updating the Guix Package
@@ -2981,10 +2853,7 @@ user survey before enacting a plan.
 @cindex package deprecation
 @item Package name changes
 When a package name changes, it must remain available under its old name
-for @b{at least six months}; the deprecation date should be stated in
-a comment in the code to ease the final removal.
-
-For example, @code{go-ipfs} was renamed to
+for @b{at least one year}.  For example, @code{go-ipfs} was renamed to
 @code{kubo} following a decision made upstream; to communicate the name
 change to users, the package module provided this definition:
 
@@ -3008,80 +2877,44 @@ package name as deprecated.
 @cindex package removal policy
 @anchor{package-removal-policy}
 @item Package removal
+Packages whose upstream developers have declared as having reached ``end
+of life'' or being unmaintained may be removed; likewise, packages that
+have been @b{failing to build for two months or more} may be removed.
 
-How packages may be removed depends on their build status and on their
-position in the package graph.
-@itemize
-@item Removal of packages that do not build
+There is no formal deprecation mechanism for this case, unless a
+replacement exists, in which case the @code{define-deprecated-package}
+macro mentioned above can be used.
 
-A package that does not build becomes a removal candidate immediately.
-A pull request removing such a package should be filed on Codeberg
-with the @samp{deprecation} label.  Additional justification for the
-(non-)importance, obsolescence etc. of the package is welcome, but not
-required.
-Such a pull request may be merged @b{at least three weeks} later if there
-is no opposition to the removal or if nobody has volunteered to repair the
-affected packages.
-
-@item Removal of building packages
-
-There are various reasons why packages may become removal candidates
-although they still build: For instance we may have a newer version of
-the same package in Guix, maintenance has stopped upstream, or the package
-is not adequately maintained in Guix.
-
-@table @asis
-@item Removal candidates that are building leaf packages
-Leaf packages may be removed following the above process, assuming that
-there is no opposition to the removal or that consensus for the removal
-has been reached.
-Leaf packages that are typically installed into user profiles (for
-instance applications, but also packages used in a service) should
-not be removed unless there are particularly good reasons, such as
-security implications.
-
-@item Removal candidates that are building packages with dependents
-Removing building packages on which other packages depend causes more
-disruption than removing leaf packages, since at the same time all
-dependent packages need to be removed.  This may still be desirable for
-overarching reasons.  For instance, we want to remove older versions of
-packages for which newer versions are already packaged, remove packages
-that are unmaintained or have reached end of life upstream, or that suffer
-from security vulnerabilities.
-
-In this case, the removal candidate may be removed together with all
-packages depending on it following the above procedure.  If the removal
-candidate falls into the realm of a team, this team must be notified,
-and consensus shall be sought about the removal in particular with this
-team.  Reasonable efforts shall be made beforehand to update or otherwise
-preserve dependent packages.
-
-@end table
-@end itemize
+If the package being removed is a ``leaf'' (no other packages depend on
+it), it may be removed after a @b{one-month review period} of the patch
+removing it (this applies even when the removal has additional
+motivations such as security problems affecting the package).
 
 @quotation Note
 Learn about pending package removals by checking
-@uref{https://codeberg.org/guix/guix/pulls?labels=445131,
+@uref{https://codeberg.org/guix/guix/issues?labels=445131, issues and
 pull requests with the @samp{deprecation} label}.
 @end quotation
 
-@item Moving packages between modules
+If the package has many dependent packages---as is the case for example with
+Python version@tie{}2---the relevant team must propose a deprecation
+removal agenda and seek consensus with other packagers for @b{at least
+one month}.  It may also invite feedback from the broader user
+community, for example through a survey.  Removal of all impacted
+packages may be gradual, spanning multiple months, to accommodate all
+use cases.
 
-When a package is moved from one module to another one, the corresponding
-variable @var{name} should be marked as deprecated in the old location
-for @b{at least six months}, for instance by adding
-@findex define-deprecated/public-alias
-@lisp
-(define-deprecated/public-alias @var{name}
-  (@@ (gnu packages @var{new-module} @var{name}))
-@end lisp
-in @var{gnu/packages/old-module.scm}.
+When the package being removed is considered popular, whether or not it
+is a leaf, its deprecation must be announced as an entry in
+@code{etc/news.scm}.
 
-@item Package additions
+@item Package upgrade
+In the case of packages with many dependents and/or many users, an
+upgrade may be treated like the @emph{removal} of the previous version.
 
-Packages submitted for inclusion must not fulfill the criteria to become
-a removal candidate immediately after addition.
-
+Examples include major version upgrades of programming language
+implementations, as we've seen above with Python, and major upgrades of
+``big'' libraries such as Qt or GTK.
 
 @cindex service deprecation
 @item Services
@@ -3190,9 +3023,9 @@ documents.  Do not modify them, the translation is managed through
 @xref{Translating Guix} for more information.
 
 To render documentation, you must first make sure that you ran
-@command{./configure} in your source tree (@pxref{Running Guix Before
-It Is Installed}).  After that you can run one of the following
-commands:
+@command{./configure} in your source tree (@pxref{Running Guix Before It
+Is Installed,,Coding,guix-cookbook}).  After that you can run one of the
+following commands:
 
 @itemize
 @item @samp{make doc/guix.info} to compile the Info manual.

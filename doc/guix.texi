@@ -780,7 +780,7 @@ Once installed, Guix can be updated by running @command{guix pull}
 This section describes how to install Guix from a self-contained tarball
 providing binaries for Guix and for all its dependencies.  This is often
 quicker than installing from source, described later (@pxref{Building
-from Git}).
+from Git,,Coding,guix-cookbook}).
 
 @quotation Important
 This section only applies to systems without Guix.  Following it for
@@ -12256,10 +12256,10 @@ instruct it to listen for TCP connections (@pxref{Invoking guix-daemon,
 @item ssh
 @cindex SSH access to build daemons
 These URIs allow you to connect to a remote daemon over SSH@.  This
-feature requires Guile-SSH (@pxref{Requirements}) and a working
-@command{guile} binary in @env{PATH} on the destination machine.  It
-supports public key and GSSAPI authentication.  A typical URL might look
-like this:
+feature requires Guile-SSH (@pxref{Build
+requirements,,Coding,guix-cookbook}) and a working @command{guile}
+binary in @env{PATH} on the destination machine.  It supports public key
+and GSSAPI authentication.  A typical URL might look like this:
 
 @example
 ssh://charlie@@guix.example.org:22
@@ -13723,10 +13723,11 @@ writing manifests, defining services for Guix System or Guix Home,
 etc.---you will surely find it convenient to toy with ideas at the REPL.
 
 If you use Emacs, the most convenient way to do that is with Geiser
-(@pxref{The Perfect Setup}), but you do not have to use Emacs to enjoy
-the REPL@.  When using @command{guix repl} or @command{guile} in the
-terminal, we recommend using Readline for completion and Colorized to
-get colorful output.  To do that, you can run:
+(@pxref{The Perfect Setup,,, guix-cookbook, GNU Guix Cookbook}), but you
+do not have to use Emacs to enjoy the REPL@.  When using @command{guix
+repl} or @command{guile} in the terminal, we recommend using Readline
+for completion and Colorized to get colorful output.  To do that, you
+can run:
 
 @example
 guix install guile guile-readline guile-colorized
@@ -14980,11 +14981,11 @@ launches the program specified in the @env{VISUAL} or in the
 @env{EDITOR} environment variable to view the recipe of GCC@tie{}4.9.3
 and that of Vim.
 
-If you are using a Guix Git checkout (@pxref{Building from Git}), or
-have created your own packages on @env{GUIX_PACKAGE_PATH}
-(@pxref{Package Modules}), you will be able to edit the package
-recipes.  In other cases, you will be able to examine the read-only recipes
-for packages currently in the store.
+If you are using a Guix Git checkout (@pxref{Building from
+Git,,Coding,guix-cookbook}), or have created your own packages on
+@env{GUIX_PACKAGE_PATH} (@pxref{Package Modules}), you will be able to
+edit the package recipes.  In other cases, you will be able to examine
+the read-only recipes for packages currently in the store.
 
 Instead of @env{GUIX_PACKAGE_PATH}, the command-line option
 @option{--load-path=@var{directory}} (or in short @option{-L
@@ -16110,7 +16111,7 @@ the packages).
 @itemx -u
 Update distribution source files (package definitions) in place.  This is
 usually run from a checkout of the Guix source tree (@pxref{Running
-Guix Before It Is Installed}):
+Guix Before It Is Installed,,Coding,guix}):
 
 @example
 ./pre-inst-env guix refresh -s non-core -u
@@ -16493,8 +16494,8 @@ Apply @var{rule}, one of the following styling rules:
 @item format
 Format the given package definition(s)---this is the default styling
 rule.  For example, a packager running Guix on a checkout
-(@pxref{Running Guix Before It Is Installed}) might want to reformat the
-definition of the Coreutils package like so:
+(@pxref{Running Guix Before It Is Installed,,Coding,guix}) might want to
+reformat the definition of the Coreutils package like so:
 
 @example
 ./pre-inst-env guix style coreutils
@@ -17836,9 +17837,10 @@ information about mismatches.
 The @command{guix copy} command copies items from the store of one
 machine to that of another machine over a secure shell (SSH)
 connection@footnote{This command is available only when Guile-SSH was
-found.  @xref{Requirements}, for details.}.  For example, the following
-command copies the @code{coreutils} package, the user's profile, and all
-their dependencies over to @var{host}, logged in as @var{user}:
+found.  @xref{Build requirements,,Coding,guix-cookbook}, for details.}.
+For example, the following command copies the @code{coreutils} package,
+the user's profile, and all their dependencies over to @var{host},
+logged in as @var{user}:
 
 @example
 guix copy --to=@var{user}@@@var{host} \
