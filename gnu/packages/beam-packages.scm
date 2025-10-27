@@ -22,8 +22,10 @@
   #:use-module (guix download)
   #:use-module (guix git-download)
   #:use-module (guix build-system mix)
+  #:use-module (guix build-system rebar)
   #:use-module (gnu packages beam-sources)
-  #:export (lookup-mix-inputs))
+  #:export (lookup-mix-inputs
+            lookup-rebar-inputs))
 
 ;;;
 ;;; This file is managed by ‘guix import’.  Do NOT add definitions manually.
@@ -41,3 +43,10 @@
 ;;;
 
 (define-mix-inputs lookup-mix-inputs)
+
+
+;;;
+;;; Rebar inputs.
+;;;
+
+(define-rebar-inputs lookup-rebar-inputs)
