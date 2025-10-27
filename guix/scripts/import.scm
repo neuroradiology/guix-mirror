@@ -64,8 +64,8 @@
 (define importers '("composer" "cpan" "cran" "crate" "egg" "elm" "elpa"
                     "gem" "gnu" "go" "hackage" "hexpm" "json" "luanti"
                     "minetest"          ; deprecated
-                    "mix"
-                    "npm-binary" "nuget" "opam" "pypi" "stackage" "texlive"))
+                    "mix" "npm-binary" "nuget" "opam" "pypi" "rebar"
+                    "stackage" "texlive"))
 
 (define (resolve-importer name)
   (let ((module (resolve-interface
@@ -145,7 +145,7 @@ PROC callback."
     ((or ("-i" file importer args ...)
          ("--insert" file importer args ...))
      (let* ((define-prefixes
-              `(,@(if (member importer '("crate" "mix"))
+              `(,@(if (member importer '("crate" "mix" "rebar"))
                       '(define)
                       '())
                 define-public))

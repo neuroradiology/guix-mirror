@@ -1,6 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2016 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2020 Hartmut Goebel <h.goebel@crazy-compilers.com>
+;;; Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -18,19 +19,26 @@
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (guix build-system rebar)
+  #:use-module (guix diagnostics)
+  #:use-module (guix download)
   #:use-module (guix store)
   #:use-module (guix utils)
   #:use-module (guix gexp)
+  #:use-module (guix i18n)
   #:use-module (guix packages)
   #:use-module (guix monads)
   #:use-module (guix search-paths)
   #:use-module (guix build-system)
   #:use-module (guix build-system gnu)
+  #:use-module ((guix build-system mix) #:select (beam-name->package-name
+                                                  hexpm-source))
   #:export (hexpm-uri
             hexpm-package-url
             %rebar-build-system-modules
             rebar-build
-            rebar-build-system))
+            rebar-build-system
+            define-rebar-inputs
+            rebar-inputs))
 
 ;;;
 ;;; Definitions for the hex.pm repository,
@@ -99,6 +107,9 @@ and VERSION."
                        (rebar-flags ''("skip_deps=true" "-vv"))
                        (tests? #t)
                        (test-target "eunit")
+                       (vendorize? #f)
+                       (vendor-symlinks? #t)
+                       (vendor-dir "_checkouts")
                        ;; TODO: install-name  ; default: based on guix package name
                        (install-profile "default")
                        (phases '(@ (guix build rebar-build-system)
@@ -124,6 +135,9 @@ and VERSION."
                       #:rebar-flags #$rebar-flags
                       #:tests? #$tests?
                       #:test-target #$test-target
+                      #:vendorize? #$vendorize?
+                      #:vendor-symlinks? #$vendor-symlinks?
+                      #:vendor-dir #$vendor-dir
                       ;; TODO: #:install-name #$install-name
                       #:install-profile #$install-profile
                       #:phases #$(if (pair? phases)
@@ -150,3 +164,29 @@ and VERSION."
     (name 'rebar)
     (description "The standard Rebar build system")
     (lower lower)))
+
+(define-syntax define-rebar-inputs
+  (syntax-rules (=>)
+    ((_ lookup inputs ...)
+     (define lookup
+       (let ((table (make-hash-table)))
+         (letrec-syntax ((record
+                          (syntax-rules (=>)
+                            ((_) #t)
+                            ((_ (name => lst) rest (... ...))
+                             (begin
+                               (hashq-set! table 'name (filter identity lst))
+                               (record rest (... ...)))))))
+           (record inputs ...)
+           (lambda (name)
+             "Return the inputs for NAME."
+             (hashq-ref table name))))))))
+
+(define* (rebar-inputs name #:key (module '(gnu packages beam-packages)))
+  "Lookup Rebar inputs for NAME defined in MODULE, return an empty list if
+unavailable."
+  (let ((lookup (module-ref (resolve-interface module) 'lookup-rebar-inputs)))
+    (or (lookup name)
+        (begin
+          (warning (G_ "no Rebar inputs available for '~a'~%") name)
+          '()))))
