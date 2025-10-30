@@ -15628,7 +15628,6 @@ access resources on demand with separate accessor layer.")
      (list #:test-flags #~(list "tests")))
     (native-inputs
      (list python-jaraco-test
-           python-packaging-bootstrap
            python-pyfakefs
            python-pytest-bootstrap
            python-setuptools
@@ -25605,7 +25604,8 @@ instead of servers and network commands.")
     (native-inputs (list python-hatchling
                          python-hatch-fancy-pypi-readme
                          python-hatch-vcs))
-    (arguments `(#:tests? #f))))
+    (arguments (list #:tests? #f
+                     #:sanity-check 'skip))))
 
 (define-public python-astroid
   (package

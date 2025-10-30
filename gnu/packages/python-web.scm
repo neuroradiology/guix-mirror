@@ -2714,7 +2714,7 @@ DNS name.")
      (list #:test-backend #~'custom
            #:test-flags #~(list "-m" "aioitertools.tests")))
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core python-packaging))
     (home-page "https://pypi.org/project/aioitertools/")
     (synopsis "Itertools and builtins for AsyncIO and mixed iterables")
     (description

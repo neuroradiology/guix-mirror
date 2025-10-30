@@ -1652,7 +1652,7 @@ interfaces and processes.")
            python-xmlschema))
     (propagated-inputs
      (list python-iniconfig
-           python-packaging-bootstrap
+           python-packaging
            python-pluggy
            python-pygments-bootstrap))    ;it is in installation dependencies
     (home-page "https://docs.pytest.org/en/latest/")

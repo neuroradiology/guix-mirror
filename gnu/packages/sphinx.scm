@@ -394,7 +394,7 @@ configuration from @code{sphinx.toml} situated in the same dir as
     (arguments
      `(#:tests? #f))                    ;XXX: circular dependency on Sphinx
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core python-packaging))
     (home-page "https://github.com/sphinx-doc/sphinxcontrib-applehelp")
     (synopsis "Sphinx extension for creating Apple help books")
     (description
@@ -524,7 +524,7 @@ size responsive web components.")
     (arguments
      `(#:tests? #f))                    ;XXX: circular dependency on Sphinx
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core python-packaging))
     (home-page "https://github.com/sphinx-doc/sphinxcontrib-devhelp")
     (synopsis "Sphinx extension for creating Devhelp documents")
     (description
@@ -597,7 +597,7 @@ users from Sphinx docs.")
     (arguments
      `(#:tests? #f))                    ;XXX: circular dependency on Sphinx
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core python-packaging))
     (home-page "https://github.com/sphinx-doc/sphinxcontrib-htmlhelp")
     (synopsis "Sphinx extension for rendering HTML help files")
     (description
@@ -891,7 +891,7 @@ commands into documents, helping you to keep your command examples up to date.")
     (arguments
      `(#:tests? #f))                    ;XXX: circular dependency on Sphinx
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core python-packaging))
     (home-page "https://github.com/sphinx-doc/sphinxcontrib-qthelp")
     (synopsis "Sphinx extension to output QtHelp documents")
     (description
@@ -913,7 +913,7 @@ documents.")
     (arguments
      `(#:tests? #f))                    ;XXX: circular dependency on Sphinx
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core python-packaging))
     (home-page "https://github.com/sphinx-doc/sphinxcontrib-serializinghtml")
     (synopsis "Sphinx extension to serialize HTML files")
     (description

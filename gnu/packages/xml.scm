@@ -1955,6 +1955,7 @@ The central program included in this package is @code{onsgmls}, which replaces
       #:test-backend #~'unittest))
     (native-inputs
      (list (libc-utf8-locales-for-target (%current-system))
+           python-packaging
            python-setuptools
            python-lxml
            python-xmlschema-bootstrap))
@@ -2156,9 +2157,7 @@ XML data to JSON and other formats.")
    (package/inherit python-xmlschema
      (arguments
       (list #:tests? #f
-            #:phases
-            #~(modify-phases %standard-phases
-                (delete 'sanity-check))))
+            #:sanity-check 'skip))
      (propagated-inputs '()))))
 
 (define-public python-xmltodict

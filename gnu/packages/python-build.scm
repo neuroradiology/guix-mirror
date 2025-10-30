@@ -97,7 +97,8 @@ run simple @code{argparse} parsers from function signatures.")
     (arguments
      (list #:tests? #f)) ;XXX: Cycles with python-jaraco-context
     (native-inputs
-     (list python-setuptools-bootstrap
+     (list python-packaging
+           python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
     (home-page "https://github.com/jaraco/backports.tarfile")
     (synopsis "Backport of CPython tarfile module")
@@ -231,7 +232,7 @@ working with iterables.")
                "and not test_get_owner"))))
     (native-inputs
      (list python-more-itertools
-           python-packaging-bootstrap
+           python-packaging
            python-pygments-bootstrap
            python-pytest-bootstrap
            python-setuptools-bootstrap
@@ -284,7 +285,7 @@ matching of file paths.")
     (arguments (list #:tests? #f))      ; avoid introducing more dependencies.
     (native-inputs
      (list python-hatchling
-           python-hatch-vcs
+           python-hatch-vcs-bootstrap
            python-pytest-bootstrap))
     (home-page "https://github.com/platformdirs/platformdirs")
     (synopsis "Determine the appropriate platform-specific directories")
@@ -312,8 +313,9 @@ platform-specific directories, e.g. the ``user data dir''.")
     (arguments
      (list #:tests? #f)) ;to break cycle with pytest
     (native-inputs
-     (list python-setuptools-bootstrap
-           python-setuptools-scm))
+     (list python-packaging-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
     (home-page "https://pluggy.readthedocs.io/en/latest/")
     (synopsis "Plugin and hook calling mechanism for Python")
     (description
@@ -338,6 +340,7 @@ stripped of Pytest specific details.")
     (build-system pyproject-build-system)
     (native-inputs
      (list python-flit-core
+           python-packaging
            python-pytest-bootstrap))
     (home-page "https://github.com/jupyter/testpath")
     (synopsis "Test utilities for code working with files and commands")
@@ -431,7 +434,7 @@ write-only counterpart to Tomli, which is a read-only TOML parser.")
    (package/inherit python-pygments
      (name "python-pygments-bootstrap")
      (native-inputs
-      (list python-hatchling))
+      (list python-hatchling-bootstrap))
      (arguments `(#:tests? #f))))
 
 (define-public python-pytest-bootstrap
@@ -447,11 +450,11 @@ write-only counterpart to Tomli, which is a read-only TOML parser.")
     (build-system pyproject-build-system)
     (arguments (list #:tests? #f))
     (native-inputs
-     (list python-setuptools-bootstrap
+     (list python-packaging-bootstrap
+           python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
     (propagated-inputs
      (list python-iniconfig
-           python-packaging-bootstrap
            python-pluggy
            python-pygments-bootstrap))  ;it is in installation dependencies
     (home-page "https://docs.pytest.org/en/latest/")
@@ -792,7 +795,6 @@ Python Package Index (PyPI).")
            python-jaraco-test
            python-jaraco-text
            python-more-itertools
-           python-packaging
            python-path
            python-platformdirs-bootstrap
            python-pip
@@ -899,7 +901,8 @@ facilitate packaging Python projects, where packaging includes:
      ;; available on PYTHONPATH.  What search path is consulted by setup.py?
      '(#:tests? #f))
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core
+           python-packaging))
     (home-page "https://github.com/pypa/wheel")
     (synopsis "Format for built Python packages")
     (description
@@ -954,7 +957,7 @@ installed with a newer @code{pip} or with wheel's own command line utility.")
                        (find-files dir ".*")))
                 (list "docs" "htmldoc" "examples")
                 (list doc html-doc examples))))))))
-    (native-inputs (list python-flit-core))
+    (native-inputs (list python-flit-core python-packaging-bootstrap))
     (home-page "https://github.com/pyparsing/pyparsing")
     (synopsis "Python parsing class library")
     (description
@@ -1207,9 +1210,11 @@ specified by PEP 517, @code{flit_core.buildapi}.")
       ;; pyproject-build-system will error handle forms such as
       ;; "module:object", so we set it.
       #:build-backend "setuptools.build_meta"))
+    (native-inputs
+     (list python-pytest-bootstrap))
     (propagated-inputs
-     (list python-packaging-bootstrap
-           python-setuptools-bootstrap))
+     (list python-packaging
+           python-setuptools))
     (home-page "https://github.com/pypa/setuptools_scm/")
     (synopsis "Manage Python package versions in SCM metadata")
     (description
@@ -1311,7 +1316,7 @@ reflected in the package visible to Python, without needing a reinstall.")
     (arguments
      (list #:tests? #f))                  ;to keep dependencies to a minimum
     (propagated-inputs
-     (list python-packaging-bootstrap
+     (list python-packaging
            python-pathspec
            python-pluggy
            python-tomli
@@ -1333,9 +1338,11 @@ has features such as:
 (define-public python-hatchling-bootstrap
   (package/inherit python-hatchling
     (name "python-hatchling-bootstrap")
+    (native-inputs (list python-packaging-bootstrap))
     (propagated-inputs
      (modify-inputs propagated-inputs
-       (replace "python-packaging" python-packaging-bootstrap)))))
+       (delete "python-packaging")
+       (prepend python-packaging-bootstrap)))))
 
 (define-public python-hatch-docstring-description
   (package
@@ -1393,7 +1400,7 @@ parts of files defined using cut-off points or regular expressions.")
         (base32 "083xakilrmy0ymh34s9wm8x8s7s8vn7ij33xz9avn1gxb1bnws1c"))))
     (build-system pyproject-build-system)
     (arguments (list #:tests? #f))      ;avoid extra test dependencies
-    (propagated-inputs (list python-hatchling python-packaging-bootstrap))
+    (propagated-inputs (list python-hatchling python-packaging))
     (home-page "https://github.com/repo-helper/hatch-requirements-txt")
     (synopsis "Hatchling plugin to read requirements.txt")
     (description
@@ -1441,7 +1448,7 @@ version control system (like Git) to determine project versions.")
                 "07spmlkmskwhxc0j5j4ms3w0f6pyv3h8iqwcbahdabklqc0riwgs"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pygments
+     (list python-pygments-bootstrap
            python-pytest-bootstrap
            python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
@@ -1692,7 +1699,8 @@ module with a few extra procedures.")
         (base32 "12bj9za1yp0yn0ppya6a4kwgmh7hvmw64x7ivp4y0sbv20r0vfdq"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest-bootstrap
+     (list python-packaging
+           python-pytest-bootstrap
            python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
     (home-page "https://github.com/jaraco/jaraco.path")
