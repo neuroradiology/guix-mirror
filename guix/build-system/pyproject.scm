@@ -70,6 +70,10 @@ extension, such as '.tar.gz'."
   ;; out setuptools if a different version is required.
   (@* (gnu packages python) python-sans-pip-wrapper))
 
+(define (default-python-packaging)
+  "Return the default guile-json package, resolved lazily."
+  (@* (gnu packages python-build) python-packaging))
+
 (define (pyproject-guile-json)
   "Return the default guile-json package, resolved lazily."
   (@* (gnu packages guile) guile-json-4))
@@ -144,25 +148,26 @@ build-system level.")
 ;; TODO: On the next iteration of python-team, migrate the sanity-check to
 ;; importlib_metadata instead of setuptools.
 (define (default-sanity-check.py)
-  (local-file (search-auxiliary-file "python/sanity-check.py")))
+  (local-file (search-auxiliary-file "python/importlib-sanity-check.py")))
 
 (define* (lower name
                 #:key source inputs native-inputs outputs system target
                 test-backend
+                (sanity-check? #t)
                 (python (default-python))
                 (python-pytest-guix (default-pytest-guix-plugin python))
+                (python-packaging (default-python-packaging))
                 (sanity-check.py (default-sanity-check.py))
                 #:allow-other-keys
                 #:rest arguments)
   "Return a bag for NAME."
   (define private-keywords
     '(#:target #:python #:inputs #:native-inputs
-      #:python-pytest-guix #:sanity-check.py))
+      #:python-packaging #:python-pytest-guix #:sanity-check.py))
   (define native-inputs-labels (map car native-inputs))
   (define has-pytest?
     (or (member "python-pytest-bootstrap" native-inputs-labels)
         (member "python-pytest" native-inputs-labels)))
-
 
   (and (not target)                               ;XXX: no cross-compilation
        (bag
@@ -177,7 +182,14 @@ build-system level.")
                         ,@(standard-packages)))
          (build-inputs
           `(("python" ,python)
-            ("sanity-check.py" ,sanity-check.py)
+            ,@(if sanity-check?
+                  `(("sanity-check.py" ,sanity-check.py)
+                    ,@(if (or (null? inputs)
+                              (member "python-packaging-bootstrap"
+                                      native-inputs-labels))
+                          `()
+                          `(("python-packaging" ,python-packaging))))
+                  `())
             ,@(if (and has-pytest?
                        (match test-backend
                          ((or 'pytest-with-guix-plugin #f) #t)
@@ -192,6 +204,7 @@ build-system level.")
 (define* (pyproject-build name inputs
                           #:key source
                           (tests? #t)
+                          (sanity-check? #t)
                           (configure-flags ''())
                           (backend-path #f)
                           (build-backend #f)
@@ -232,6 +245,7 @@ build-system level.")
                                 (member "python-pytest" labels))
                             #~(#:pytest-guix-options #$pytest-guix-options)
                             #~()))
+                   #:sanity-check? #$sanity-check?
                    #:phases #$(if (pair? phases)
                                   (sexp->gexp phases)
                                   phases)
