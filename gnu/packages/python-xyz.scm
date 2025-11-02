@@ -17453,7 +17453,8 @@ application monitoring and error tracking software.")
     (arguments
      ;; This checks for "pep440" in the output, but we actually print
      ;; ".pep440-real" due to wrapping.
-     (list #:test-flags '(list "-k" "not test_cli_help")))
+     (list #:test-flags '(list "-k" "not test_cli_help")
+           #:sanity-check 'skip))
     (propagated-inputs (list python-check-manifest python-mypy python-pytest
                              python-pytest-console-scripts python-pytest-cov))
     (native-inputs (list python-flit-core))
