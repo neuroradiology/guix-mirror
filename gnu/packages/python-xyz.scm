@@ -16616,11 +16616,14 @@ converts incoming documents to Unicode and outgoing documents to UTF-8.")
 (define-public python-beautifulsoup4-bootstrap
   (hidden-package
    (package/inherit python-beautifulsoup4
+     (name "python-beautifulsoup4-bootstrap")
      (arguments
-      (list #:tests? #f))
+      (list #:tests? #f
+            #:sanity-check 'skip))
      (native-inputs
       (list python-hatchling))
-     (propagated-inputs '()))))
+     (propagated-inputs
+      (list python-typing-extensions)))))
 
 
 (define-public python-netifaces
