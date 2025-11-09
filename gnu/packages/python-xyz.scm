@@ -16245,6 +16245,32 @@ output.")
 PNG and terminal output.")
     (license license:bsd-3)))
 
+(define-public python-qrcodegen
+  (package
+    (name "python-qrcodegen")
+    (version "1.8.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/nayuki/QR-Code-generator")
+              (commit (string-append "v" version))))
+       (sha256
+        (base32 "0dk9ci5gchxa8gh0hyhlj3d5jwxqlnfm85xyp791ldaia14bkj39"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-setuptools))
+    (arguments
+     (list #:tests? #f                  ;No tests.
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'build 'chdir (lambda _ (chdir "python"))))))
+    (home-page "https://www.nayuki.io/page/qr-code-generator-library")
+    (synopsis "QR Code generator")
+    (description
+     "@code{python-qrcodegen} is a QR code generator library in Python.  The
+project also offers Java, Javascript, C, C++, and Rust implementations.")
+    (license license:expat)))
+
 (define-public python-seaborn
   (package
     (name "python-seaborn")
