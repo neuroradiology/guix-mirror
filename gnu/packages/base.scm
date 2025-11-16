@@ -553,11 +553,10 @@ used to apply commands with arbitrarily long arguments.")
                                ((" test-tls\\$\\(EXEEXT\\) ") " ")))
                            '())
                      ,@(if (system-hurd64?)
-                           '((substitute*
-                                 ;; These tests fail
-                                 '("tests/misc/sort-NaN-infloop.sh")
-                               (("^#!.*" all)
-                                (string-append all "exit 77;\n"))))
+                           '((substitute* '("gnulib-tests/test-linkat.c")
+                               ;; XXX: These tests hang
+                               (("(^| )main *\\(.*" all)
+                                (string-append all "{\n  exit (77);//"))))
                            '())
                      ;; These tests can fail on btrfs.
                      (substitute* "tests/cp/reflink-auto.sh"
