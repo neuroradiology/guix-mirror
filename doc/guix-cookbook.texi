@@ -1333,8 +1333,8 @@ working directory."
 
         ;; Preserve timestamps (set to the Epoch) on the copied tree so that
         ;; things work deterministically.
-        (copy-recursively source "."
-                          #:keep-mtime? #t)
+        (copy-file-recursively source "."
+                               #:keep-mtime? #t)
         ;; Make the source checkout files writable, for convenience.
         (for-each (lambda (f)
                     (false-if-exception (make-file-writable f)))
@@ -1429,7 +1429,7 @@ Like @samp{mkdir -p}, which creates all parents as needed.
 Similar to @samp{install} when installing a file to a (possibly
 non-existing) directory.  Guile has @code{copy-file} which works
 like @samp{cp}.
-@item copy-recursively
+@item copy-file-recursively
 Like @samp{cp -r}.
 @item delete-file-recursively
 Like @samp{rm -rf}.

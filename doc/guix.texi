@@ -11599,7 +11599,8 @@ under the same name.
 Make @var{file} writable for its owner.
 @end deffn
 
-@deffn {Procedure} copy-recursively source destination @
+@findex copy-recursively
+@deffn {Procedure} copy-file-recursively source destination @
   [#:log (current-output-port)] [#:follow-symlinks? #f] @
   [#:copy-file copy-file] [#:keep-mtime? #f] [#:keep-permissions? #t] @
   [#:select? (const #t)]
@@ -11614,6 +11615,12 @@ When @var{keep-mtime?} is true, keep the modification time of the files
 in @var{source} on those of @var{destination}.
 When @var{keep-permissions?} is true, preserve file permissions.  Write
 verbose output to the @var{log} port.
+
+@quotation Deprecation warning
+This procedure used to be known as @code{copy-recursively}.  It is still
+available under that name but this old name may be removed in the
+future.
+@end quotation
 @end deffn
 
 @deffn {Procedure} delete-file-recursively dir [#:follow-mounts? #f]

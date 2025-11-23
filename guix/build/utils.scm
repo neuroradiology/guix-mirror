@@ -75,7 +75,8 @@
             mkdir-p
             install-file
             make-file-writable
-            copy-recursively
+            copy-recursively                      ;deprecated
+            copy-file-recursively
             delete-file-recursively
             file-name-predicate
             find-files
@@ -427,13 +428,13 @@ name."
   (let ((stat (lstat file)))                      ;XXX: symlinks
     (chmod file (logior #o600 (stat:perms stat)))))
 
-(define* (copy-recursively source destination
-                           #:key
-                           (log (current-output-port))
-                           (follow-symlinks? #f)
-                           (copy-file copy-file)
-                           keep-mtime? keep-permissions?
-                           (select? (const #t)))
+(define* (copy-file-recursively source destination
+                                #:key
+                                (log (current-output-port))
+                                (follow-symlinks? #f)
+                                (copy-file copy-file)
+                                keep-mtime? keep-permissions?
+                                (select? (const #t)))
   "Copy SOURCE directory to DESTINATION.  Follow symlinks if FOLLOW-SYMLINKS?  is
 true; otherwise, just preserve them.  Call COPY-FILE to copy regular files.  When
 KEEP-MTIME? is true, keep the modification time of the files in SOURCE on those of
@@ -496,6 +497,11 @@ return true."
               "warning: failed to delete ~a: ~a~%"
               file (strerror
                     (system-error-errno args))))))
+
+(define (copy-recursively source destination . args)
+  (issue-deprecation-warning
+   "'copy-recursively' is deprecated in favor of 'copy-file-recursively'")
+  (apply copy-file-recursively source destination args))
 
 (define* (delete-file-recursively dir
                                   #:key follow-mounts?)
