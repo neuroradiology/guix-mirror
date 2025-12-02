@@ -128,6 +128,8 @@
             kmonad-configuration
             kmonad-configuration?
 
+            gpu-screen-recorder-service-type
+
             geoclue-application
             geoclue-configuration
             geoclue-configuration?
@@ -1065,6 +1067,30 @@ screens and scanners.")))
                               kmonad-shepherd-services)))
     (description "Run the @command{kmonad} daemon, which allows customizing
 and extending the functionalities of different keyboards.")))
+
+;;;
+;;; gpu-screen-recorder.
+;;;
+
+(define gpu-screen-recorder-service-type
+  (service-type
+    (name 'gpu-screen-recorder-service)
+    (description "gpu-screen-recorder")
+    (extensions
+      (list
+        (service-extension profile-service-type
+          (const (list gpu-screen-recorder)))
+        (service-extension privileged-program-service-type
+          (const
+            (list
+              (privileged-program
+                (program (file-append gpu-screen-recorder
+                                      "/bin/gsr-kms-server"))
+                (capabilities "cap_sys_admin=ep"))
+              (privileged-program
+                (program (file-append gpu-screen-recorder
+                                      "/bin/gpu-screen-recorder"))
+                (capabilities "cap_sys_admin=ep")))))))))
 
 
 ;;;
