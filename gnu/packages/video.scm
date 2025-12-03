@@ -2568,11 +2568,9 @@ media, 2D/3D graphics and ECMAScript.")
     (description "This is a screen recorder that has minimal impact on system
 performance by recording your monitor using the GPU only, similar to shadowplay
 on windows.
-
 This screen recorder can be used for recording your desktop offline, for live
 streaming and for nvidia shadowplay-like instant replay, where only the last
 few minutes are saved.
-
 This software can also take screenshots.")
     (home-page "https://git.dec05eba.com/gpu-screen-recorder/about/")
     (license license:gpl3)))
