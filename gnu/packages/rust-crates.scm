@@ -6966,6 +6966,10 @@
   (crate-source "cpufeatures" "0.3.0"
                 "00fjhygsqmh4kbxxlb99mcsbspxcai6hjydv4c46pwb67wwl2alb"))
 
+(define rust-cranelift-0.113.1
+  (crate-source "cranelift" "0.113.1"
+                "0l55ivpmn9z8aynfvs3y8z7yd0vjwa4aj863abzbl9cp94814w97"))
+
 (define rust-cranelift-assembler-x64-0.120.2
   (crate-source "cranelift-assembler-x64" "0.120.2"
                 "0s0zdzxlb1q36hj3j129jmbzkbp4rz63qyci50f3b3rdcc33w0m5"))
@@ -6973,6 +6977,10 @@
 (define rust-cranelift-assembler-x64-meta-0.120.2
   (crate-source "cranelift-assembler-x64-meta" "0.120.2"
                 "0rgxwhy904p7nfxs46pm39ir5s8y7q7582habjq6w7wc9hmh3i5i"))
+
+(define rust-cranelift-bforest-0.113.1
+  (crate-source "cranelift-bforest" "0.113.1"
+                "08lmgqggkz5wh2fwcm21ff593bqii48v6x8a4lgmm0lbz4zij2sl"))
 
 (define rust-cranelift-bforest-0.116.1
   (crate-source "cranelift-bforest" "0.116.1"
@@ -6986,6 +6994,10 @@
   (crate-source "cranelift-bforest" "0.82.3"
                 "0x8gi908lmnzkniwizgjjbhjvzcbp4k4fyyk325fgj0ncshs5yiq"))
 
+(define rust-cranelift-bitset-0.113.1
+  (crate-source "cranelift-bitset" "0.113.1"
+                "0y92sipk1fk578zq2dfg1nsw8xvd130x71yn8awplmdrk2ajdjy7"))
+
 (define rust-cranelift-bitset-0.116.1
   (crate-source "cranelift-bitset" "0.116.1"
                 "0d4zvspdxpw8jl1q2zm8n1jrxg6kqmkphjr4rrcp49nflxlkjvkw"))
@@ -6993,6 +7005,10 @@
 (define rust-cranelift-bitset-0.120.2
   (crate-source "cranelift-bitset" "0.120.2"
                 "05sx2xlf4kprly6nri2q1hljryvqsrj543chdmqqmjn6xvljwyyv"))
+
+(define rust-cranelift-codegen-0.113.1
+  (crate-source "cranelift-codegen" "0.113.1"
+                "189pv4wrr5f43vgv991ajn8l08n7yhh61mj80waz9gx8hdy6smj6"))
 
 (define rust-cranelift-codegen-0.116.1
   (crate-source "cranelift-codegen" "0.116.1"
@@ -7008,6 +7024,10 @@
   (crate-source "cranelift-codegen" "0.82.3"
                 "0fzkf4b8xn9n2fm1f9n7zhhqyqnw2w12nzfhmxh3i8iv593r5w96"))
 
+(define rust-cranelift-codegen-meta-0.113.1
+  (crate-source "cranelift-codegen-meta" "0.113.1"
+                "10kh64qzjk27v8a6wfy46vmjm73pv9rij9vai9dcfv136imaiy1d"))
+
 (define rust-cranelift-codegen-meta-0.116.1
   (crate-source "cranelift-codegen-meta" "0.116.1"
                 "1f70xrardmbpvfij1djkavllzrlxy9wi6jkzh9bzq9qvqrqvq169"))
@@ -7019,6 +7039,10 @@
 (define rust-cranelift-codegen-meta-0.82.3
   (crate-source "cranelift-codegen-meta" "0.82.3"
                 "090s1g28wsw28sx9bb3nb8irh716ldz7snvangcx72cvkswdschg"))
+
+(define rust-cranelift-codegen-shared-0.113.1
+  (crate-source "cranelift-codegen-shared" "0.113.1"
+                "0rgbyny2wv04lhqq3gjllm1nvvl313cx642gnz0wgdspd85k8xfg"))
 
 (define rust-cranelift-codegen-shared-0.116.1
   (crate-source "cranelift-codegen-shared" "0.116.1"
@@ -7032,6 +7056,10 @@
   (crate-source "cranelift-codegen-shared" "0.82.3"
                 "1g2hl52ksmxm147nm3n2i348y9vyn5vagdrkjcnv9hcc52ghvz81"))
 
+(define rust-cranelift-control-0.113.1
+  (crate-source "cranelift-control" "0.113.1"
+                "0y0r5ya56c8x4w7dcq5gh94bjrgp9bg8lvy8v2m8cgfjqmdlk11f"))
+
 (define rust-cranelift-control-0.116.1
   (crate-source "cranelift-control" "0.116.1"
                 "1vymgmnqqnmirvkyqraah03hgnjr2wbzqaj7cfali2mxs3335l96"))
@@ -7039,6 +7067,10 @@
 (define rust-cranelift-control-0.120.2
   (crate-source "cranelift-control" "0.120.2"
                 "0md9lqpq0rfywkmp4ckfgk95a1r0sj24rgwdm1d58z71yiq3vm26"))
+
+(define rust-cranelift-entity-0.113.1
+  (crate-source "cranelift-entity" "0.113.1"
+                "1hmiy4gkz6m5h1kl7hs4myy8bp5y1p908z75clckbpw0gca1fg4n"))
 
 (define rust-cranelift-entity-0.116.1
   (crate-source "cranelift-entity" "0.116.1"
@@ -7052,6 +7084,10 @@
   (crate-source "cranelift-entity" "0.82.3"
                 "1kw5j62fcyhs9nf7md8m6jlx1q2k0k39vbqzc027c5l35cbzwfwy"))
 
+(define rust-cranelift-frontend-0.113.1
+  (crate-source "cranelift-frontend" "0.113.1"
+                "1m9x3a2n5rv8ihb0bpgi1lcm1nvrsl0p2qx672xb4k2bpjn04zvj"))
+
 (define rust-cranelift-frontend-0.116.1
   (crate-source "cranelift-frontend" "0.116.1"
                 "0msd90p3p5hs1bl687hf21k2h1zv60vrw32b2y9p6419czhl3b2g"))
@@ -7064,6 +7100,10 @@
   (crate-source "cranelift-frontend" "0.82.3"
                 "1kkdw9n4sh053nwi18c4r2l55l36c3vdvygilx5hxkl05piy61m0"))
 
+(define rust-cranelift-isle-0.113.1
+  (crate-source "cranelift-isle" "0.113.1"
+                "0rs6bdfbzixf8fnxqpr962fr0ash3y3ir87f64jqyx1ww310rc1j"))
+
 (define rust-cranelift-isle-0.116.1
   (crate-source "cranelift-isle" "0.116.1"
                 "0kclhdj14l7av24k2h2hlrm4vkza5pyfzabj196h8w2hdrbhv8hw"))
@@ -7071,6 +7111,18 @@
 (define rust-cranelift-isle-0.120.2
   (crate-source "cranelift-isle" "0.120.2"
                 "11bjvdbyhcp811ys782bhxcbbh8c0jsc57mkjn915m1j6i7al6vi"))
+
+(define rust-cranelift-jit-0.113.1
+  (crate-source "cranelift-jit" "0.113.1"
+                "1za3ssr4nn5phsmghgsyg70fr0wkg52yw1jfiyfbjchzb2pk0ipp"))
+
+(define rust-cranelift-module-0.113.1
+  (crate-source "cranelift-module" "0.113.1"
+                "18gg8hbna21xkbh9djjqzi1cqsji9xafl8gj1lqvw5cay721daka"))
+
+(define rust-cranelift-native-0.113.1
+  (crate-source "cranelift-native" "0.113.1"
+                "1pp812xnkpgvp285bi3vd5bb33i1xl82a5mrpgl2s6kwviwgksmv"))
 
 (define rust-cranelift-native-0.116.1
   (crate-source "cranelift-native" "0.116.1"
@@ -7179,6 +7231,10 @@
 (define rust-crc64fast-nvme-1.2.0
   (crate-source "crc64fast-nvme" "1.2.0"
                 "1cxjv97959wfg4rsdvm5cmdq280a08ja11bzji68j2d8027n6ma9"))
+
+(define rust-crepe-0.1.8
+  (crate-source "crepe" "0.1.8"
+                "1bawxik9dza9a4vp85832vig147mz8hiaffm9jiwcwaw2sjwawm5"))
 
 (define rust-criterion-0.3.6
   (crate-source "criterion" "0.3.6"
@@ -16543,6 +16599,66 @@
   (crate-source "icalendar" "0.16.13"
                 "1r620adkzpyc5vjcgvxxb7pb8zyvmz2gncl6qb5if432hgnblidb"))
 
+(define rust-icicle-cpu-0.1.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-icicle-cpu" "0.1.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
+(define rust-icicle-fuzzing-0.1.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-icicle-fuzzing" "0.1.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
+(define rust-icicle-jit-0.2.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-icicle-jit" "0.2.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
+(define rust-icicle-linux-0.1.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-icicle-linux" "0.1.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
+(define rust-icicle-mem-0.3.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-icicle-mem" "0.3.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
+(define rust-icicle-vm-0.2.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-icicle-vm" "0.2.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
 (define rust-icu-calendar-1.5.2
   (crate-source "icu_calendar" "1.5.2"
                 "1zx8fli5aif3w7zwx5gxijxbsjsphkwr339h99izfdlsgw9v4rbj"))
@@ -24798,6 +24914,16 @@
   (crate-source "pciid-parser" "0.8.0"
                 "0qbfhh10lhn68sssn90nqdjhv8f45p5bdsa0sp6jkwnszhbfh200"))
 
+(define rust-pcode-0.2.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-pcode" "0.2.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
 (define rust-pcre2-0.2.11
   (crate-source "pcre2" "0.2.11"
                 "0rzwjybyi03s336h7kxp25pws77j27vlyx32yrpfxiz0rh7hp5wy"))
@@ -27708,6 +27834,10 @@
   (crate-source "range-traits" "0.3.2"
                 "1ay8ghrp7phr8z1l2kg9fcszwjki5d0s5wfzqw9sjvyp5mrq21fj"))
 
+(define rust-rangemap-1.7.0
+  (crate-source "rangemap" "1.7.0"
+                "0z48jb78vci1inny5nvg83ayf0j1yfa9c2rda5sn5iiyfgmbpfxc"))
+
 (define rust-rangemap-1.7.1
   (crate-source "rangemap" "1.7.1"
                 "0s7am2w72siggn668h03gn3g06gsinv6m1jaaxmnbj59177l6d4p"))
@@ -28275,6 +28405,10 @@
 (define rust-regalloc-0.0.34
   (crate-source "regalloc" "0.0.34"
                 "00ncljiasvlw66avy9756327pcvp3nph0xw3d3f0p65z7qfnni32"))
+
+(define rust-regalloc2-0.10.2
+  (crate-source "regalloc2" "0.10.2"
+                "1w605xdz9rhl52dds4hl41zgd82qhbvbjy859pw0ldrlnaz8v40j"))
 
 (define rust-regalloc2-0.11.2
   (crate-source "regalloc2" "0.11.2"
@@ -31885,6 +32019,36 @@
   (crate-source "sled" "0.34.7"
                 "0dcr2s7cylj5mb33ci3kpx7fz797jwvysnl5airrir9cgirv95kz"
                 #:snippet '(delete-file-recursively "art")))
+
+(define rust-sleigh-compile-0.3.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-sleigh-compile" "0.3.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
+(define rust-sleigh-parse-0.3.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-sleigh-parse" "0.3.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
+
+(define rust-sleigh-runtime-0.1.0.4d7ed93
+  ;; TODO REVIEW: Define standalone package if this is a workspace.
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/icicle-emu/icicle-emu.git")
+          (commit "4d7ed93254a20b7e5c16bd7b0c6b46db49e1c72e")))
+    (file-name (git-file-name "rust-sleigh-runtime" "0.1.0.4d7ed93"))
+    (sha256 (base32 "09g5gp4v18r8f5blzpmgxy7kmgx016zjph2affa5zlxm07d866gk"))))
 
 (define rust-slice-group-by-0.3.1
   (crate-source "slice-group-by" "0.3.1"
@@ -38764,6 +38928,14 @@
   (crate-source "wasmtime-fiber" "33.0.2"
                 "0wv8ymrgvn6k1ld1lzpn3g897paq4y5lpqlhyclj60cc2b96b2fw"))
 
+(define rust-wasmtime-jit-debug-26.0.1
+  (crate-source "wasmtime-jit-debug" "26.0.1"
+                "0hyiv780xmgmrvidy8z2r06a3skkcv2hn87dcmandpkishc02aph"))
+
+(define rust-wasmtime-jit-icache-coherence-26.0.1
+  (crate-source "wasmtime-jit-icache-coherence" "26.0.1"
+                "19816wcpb9l4l4i52a3f21phwmgfynm8yz661ny829gpkajgniys"))
+
 (define rust-wasmtime-jit-icache-coherence-29.0.1
   (crate-source "wasmtime-jit-icache-coherence" "29.0.1"
                 "1la7aw71kavh11d9k9nig7nbv2pd9xq72c99wp1fd4hnw198appc"))
@@ -38787,6 +38959,10 @@
 (define rust-wasmtime-slab-33.0.2
   (crate-source "wasmtime-slab" "33.0.2"
                 "0rgzm9cb4qiwxhkj1wvjaygh5q4mdigrv5xg4i5mr9ddkial1qj8"))
+
+(define rust-wasmtime-versioned-export-macros-26.0.1
+  (crate-source "wasmtime-versioned-export-macros" "26.0.1"
+                "1rvfrb33ji76qpr3r3vjzdfawd1avm2bnls5klinfplygj3zp3nv"))
 
 (define rust-wasmtime-versioned-export-macros-29.0.1
   (crate-source "wasmtime-versioned-export-macros" "29.0.1"
@@ -77791,6 +77967,144 @@
                                    rust-wit-bindgen-0.57.1
                                    rust-yrs-0.26.0
                                    rust-zmij-1.0.21))
+                     (python-angr =>
+                                  (list rust-addr2line-0.24.2
+                                   rust-adler2-2.0.1
+                                   rust-ahash-0.8.12
+                                   rust-anyhow-1.0.98
+                                   rust-arbitrary-1.4.1
+                                   rust-autocfg-1.4.0
+                                   rust-base64-0.21.7
+                                   rust-bitflags-1.3.2
+                                   rust-bitflags-2.9.1
+                                   rust-bstr-1.12.0
+                                   rust-bumpalo-3.18.1
+                                   rust-bytemuck-1.23.1
+                                   rust-bytemuck-derive-1.9.3
+                                   rust-cfg-if-1.0.0
+                                   rust-cpp-demangle-0.4.4
+                                   rust-cranelift-0.113.1
+                                   rust-cranelift-bforest-0.113.1
+                                   rust-cranelift-bitset-0.113.1
+                                   rust-cranelift-codegen-0.113.1
+                                   rust-cranelift-codegen-meta-0.113.1
+                                   rust-cranelift-codegen-shared-0.113.1
+                                   rust-cranelift-control-0.113.1
+                                   rust-cranelift-entity-0.113.1
+                                   rust-cranelift-frontend-0.113.1
+                                   rust-cranelift-isle-0.113.1
+                                   rust-cranelift-jit-0.113.1
+                                   rust-cranelift-module-0.113.1
+                                   rust-cranelift-native-0.113.1
+                                   rust-crc32fast-1.4.2
+                                   rust-crepe-0.1.8
+                                   rust-crunchy-0.2.3
+                                   rust-equivalent-1.0.2
+                                   rust-errno-0.3.13
+                                   rust-fallible-iterator-0.3.0
+                                   rust-fixedbitset-0.4.2
+                                   rust-flate2-1.1.2
+                                   rust-foldhash-0.1.5
+                                   rust-getrandom-0.3.3
+                                   rust-gimli-0.31.1
+                                   rust-half-2.6.0
+                                   rust-hashbrown-0.14.5
+                                   rust-hashbrown-0.15.4
+                                   rust-heck-0.5.0
+                                   rust-icicle-cpu-0.1.0.4d7ed93
+                                   rust-icicle-fuzzing-0.1.0.4d7ed93
+                                   rust-icicle-jit-0.2.0.4d7ed93
+                                   rust-icicle-linux-0.1.0.4d7ed93
+                                   rust-icicle-mem-0.3.0.4d7ed93
+                                   rust-icicle-vm-0.2.0.4d7ed93
+                                   rust-ihex-3.0.0
+                                   rust-indexmap-2.9.0
+                                   rust-indoc-2.0.6
+                                   rust-libc-0.2.172
+                                   rust-linux-raw-sys-0.4.15
+                                   rust-log-0.4.27
+                                   rust-mach2-0.4.3
+                                   rust-memchr-2.7.5
+                                   rust-memmap2-0.9.5
+                                   rust-memoffset-0.9.1
+                                   rust-miniz-oxide-0.8.9
+                                   rust-object-0.36.7
+                                   rust-once-cell-1.21.3
+                                   rust-pcode-0.2.0.4d7ed93
+                                   rust-petgraph-0.6.5
+                                   rust-pin-project-lite-0.2.16
+                                   rust-portable-atomic-1.11.0
+                                   rust-proc-macro-error-1.0.4
+                                   rust-proc-macro-error-attr-1.0.4
+                                   rust-proc-macro2-1.0.95
+                                   rust-pyo3-0.27.2
+                                   rust-pyo3-build-config-0.27.2
+                                   rust-pyo3-ffi-0.27.2
+                                   rust-pyo3-macros-0.27.2
+                                   rust-pyo3-macros-backend-0.27.2
+                                   rust-quote-1.0.40
+                                   rust-r-efi-5.3.0
+                                   rust-rangemap-1.7.0
+                                   rust-regalloc2-0.10.2
+                                   rust-region-3.0.2
+                                   rust-ron-0.8.1
+                                   rust-rustc-demangle-0.1.25
+                                   rust-rustc-hash-2.1.1
+                                   rust-rustix-0.38.44
+                                   rust-ruzstd-0.7.3
+                                   rust-send-wrapper-0.6.0
+                                   rust-serde-1.0.219
+                                   rust-serde-xml-rs-0.6.0
+                                   rust-serde-derive-1.0.219
+                                   rust-sleigh-compile-0.3.0.4d7ed93
+                                   rust-sleigh-parse-0.3.0.4d7ed93
+                                   rust-sleigh-runtime-0.1.0.4d7ed93
+                                   rust-slice-group-by-0.3.1
+                                   rust-smallvec-1.15.1
+                                   rust-stable-deref-trait-1.2.0
+                                   rust-static-assertions-1.1.0
+                                   rust-syn-1.0.109
+                                   rust-syn-2.0.100
+                                   rust-target-lexicon-0.12.16
+                                   rust-target-lexicon-0.13.2
+                                   rust-thiserror-1.0.69
+                                   rust-thiserror-impl-1.0.69
+                                   rust-tracing-0.1.41
+                                   rust-tracing-core-0.1.34
+                                   rust-twox-hash-1.6.3
+                                   rust-typed-arena-2.0.2
+                                   rust-unicode-ident-1.0.18
+                                   rust-unindent-0.2.4
+                                   rust-version-check-0.9.5
+                                   rust-wasi-0.14.2+wasi-0.2.4
+                                   rust-wasmtime-jit-debug-26.0.1
+                                   rust-wasmtime-jit-icache-coherence-26.0.1
+                                   rust-wasmtime-versioned-export-macros-26.0.1
+                                   rust-windows-sys-0.52.0
+                                   rust-windows-sys-0.59.0
+                                   rust-windows-sys-0.60.2
+                                   rust-windows-targets-0.52.6
+                                   rust-windows-targets-0.53.2
+                                   rust-windows-aarch64-gnullvm-0.52.6
+                                   rust-windows-aarch64-gnullvm-0.53.0
+                                   rust-windows-aarch64-msvc-0.52.6
+                                   rust-windows-aarch64-msvc-0.53.0
+                                   rust-windows-i686-gnu-0.52.6
+                                   rust-windows-i686-gnu-0.53.0
+                                   rust-windows-i686-gnullvm-0.52.6
+                                   rust-windows-i686-gnullvm-0.53.0
+                                   rust-windows-i686-msvc-0.52.6
+                                   rust-windows-i686-msvc-0.53.0
+                                   rust-windows-x86-64-gnu-0.52.6
+                                   rust-windows-x86-64-gnu-0.53.0
+                                   rust-windows-x86-64-gnullvm-0.52.6
+                                   rust-windows-x86-64-gnullvm-0.53.0
+                                   rust-windows-x86-64-msvc-0.52.6
+                                   rust-windows-x86-64-msvc-0.53.0
+                                   rust-wit-bindgen-rt-0.39.0
+                                   rust-xml-rs-0.8.26
+                                   rust-zerocopy-0.8.26
+                                   rust-zerocopy-derive-0.8.26))
                      (python-bed-reader =>
                                         (list rust-adler2-2.0.1
                                          rust-android-system-properties-0.1.5
