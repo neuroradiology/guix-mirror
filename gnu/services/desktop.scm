@@ -1072,6 +1072,12 @@ and extending the functionalities of different keyboards.")))
 ;;; gpu-screen-recorder.
 ;;;
 
+(define-record-type* <gpu-screen-recorder-configuration>
+  gpu-screen-recorder-configuration make-gpu-screen-recorder-configuration
+  gpu-screen-recorder-configuration?
+  (gpu-screen-recorder gpu-screen-recorder-package
+                       (default gpu-screen-recorder)))
+
 (define gpu-screen-recorder-service-type
   (service-type
     (name 'gpu-screen-recorder-service)
@@ -1079,16 +1085,16 @@ and extending the functionalities of different keyboards.")))
     (extensions
       (list
         (service-extension profile-service-type
-          (const (list gpu-screen-recorder)))
+          (const (compose list gpu-screen-recorder-package)))
         (service-extension privileged-program-service-type
           (const
             (list
               (privileged-program
-                (program (file-append gpu-screen-recorder
+                (program (file-append gpu-screen-recorder-package
                                       "/bin/gsr-kms-server"))
                 (capabilities "cap_sys_admin=ep"))
               (privileged-program
-                (program (file-append gpu-screen-recorder
+                (program (file-append gpu-screen-recorder-package
                                       "/bin/gpu-screen-recorder"))
                 (capabilities "cap_sys_admin=ep")))))))))
 
