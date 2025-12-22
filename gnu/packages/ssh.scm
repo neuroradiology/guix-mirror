@@ -220,10 +220,27 @@ applications.")
    ;; The installed libssh2.pc file does not include paths to openssl and
    ;; zlib libraries, so we need to propagate the inputs.
    (propagated-inputs (list openssl zlib))
+   (native-inputs (if (and (%current-target-system)
+                           (target-loongarch64?))
+                      (list config)
+                      (list)))
    (arguments
-    (list #:configure-flags #~'("--with-crypto=openssl"
-                                "--disable-static"
-                                "--disable-docker-tests")))
+    (append (if (and (target-loongarch64?)
+                     (%current-target-system))
+                (list #:phases
+                      #~(modify-phases %standard-phases
+                          (add-after 'unpack 'update-config
+                            (lambda* (#:key native-inputs inputs #:allow-other-keys)
+                              (for-each (lambda (file)
+                                          (install-file
+                                           (search-input-file
+                                            (or native-inputs inputs)
+                                            (string-append "/bin/" file)) "."))
+                                        '("config.guess" "config.sub"))))))
+                '())
+            (list #:configure-flags #~'("--with-crypto=openssl"
+                                        "--disable-static"
+                                        "--disable-docker-tests"))))
    (synopsis "Client-side C library implementing the SSH2 protocol")
    (description
     "libssh2 is a library intended to allow software developers access to
