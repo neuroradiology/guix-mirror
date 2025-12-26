@@ -7974,7 +7974,7 @@ lock with a counter.")
 (define-public ruby-oj
   (package
     (name "ruby-oj")
-    (version "3.16.9")
+    (version "3.16.15")
     (source
      (origin
        (method git-fetch)
@@ -7986,7 +7986,7 @@ lock with a counter.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "01zsvzgpn336lk93v8fr4lpjdl28hiq9iddxr7rcra3d28780fzi"))))
+         "0qv38df7xg71l68yqk3ppcqnhkw625620g68abpym73ccaqsd6rk"))))
     (build-system ruby-build-system)
     (arguments
      '(#:test-target "test_all"
@@ -8004,6 +8004,7 @@ lock with a counter.")
                (("bundle exec ") "")))))))
     (native-inputs
      (list bash-minimal bundler ruby-rspec ruby-rake-compiler))
+    (inputs (list ruby-bigdecimal ruby-ostruct))
     (synopsis "JSON parser for Ruby optimized for speed")
     (description
      "Oj is a JSON parser and generator for Ruby, where the encoding and
