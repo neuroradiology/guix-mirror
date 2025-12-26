@@ -2879,7 +2879,7 @@ a Ruby object.")
 (define-public ruby-fakefs
   (package
     (name "ruby-fakefs")
-    (version "2.8.0")
+    (version "3.2.0")
     (home-page "https://github.com/fakefs/fakefs")
     (source (origin
               ;; The Rubygems release does not contain tests.
@@ -2890,7 +2890,7 @@ a Ruby object.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0a3vq6cllml279j77hxipmbln31pjw6di3zdgpzqvhqgazv55v10"))))
+                "0b04i1mxzb3m1q2ijpj15ihc51830zy9axl05f7yknrcjxnbvx0r"))))
     (build-system ruby-build-system)
     (arguments
      '(#:phases (modify-phases %standard-phases
