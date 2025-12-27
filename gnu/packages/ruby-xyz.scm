@@ -5083,7 +5083,7 @@ to check for the presence of header files, constants, and so on.")
 (define-public ruby-msgpack
   (package
     (name "ruby-msgpack")
-    (version "1.7.5")
+    (version "1.8.0")
     (source (origin
               (method git-fetch)        ;for tests
               (uri (git-reference
@@ -5092,13 +5092,16 @@ to check for the presence of header files, constants, and so on.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0d759pjgxgrxw18kmk81yv9brc141b4d8gszlp4vdnpvwvb96nln"))))
+                "0jf6f2byvjaf0a2j3sg7r0g1srzpzzv20vsnjhlczghn0yfs6k6i"))))
     (build-system ruby-build-system)
     (arguments (list #:test-target "spec"))
     (native-inputs
-     (list ruby-rake-compiler
-           ruby-ruby-memcheck
+     (list bundler
+           ruby-benchmark-ips
+           ruby-json
+           ruby-rake-compiler
            ruby-rspec
+           ruby-ruby-memcheck
            ruby-yard))
     (synopsis "Efficient object serialization library for Ruby")
     (description "MessagePack is a binary-based efficient object serialization
