@@ -158,22 +158,14 @@ System Configuration
 * Using security keys::         How to use security keys with Guix System.
 * Dynamic DNS mcron job::       Job to update the IP address behind a DuckDNS host name.
 * Connecting to Wireguard VPN::  Connecting to a Wireguard VPN.
-* Customizing a Window Manager::  Handle customization of a Window manager on Guix System.
 * Running Guix on a Linode Server::  Running Guix on a Linode Server.
 * Running Guix on a Kimsufi Server::  Running Guix on a Kimsufi Server.
 * Setting up a bind mount::     Setting up a bind mount in the file-systems definition.
 * Getting substitutes from Tor::  Configuring Guix daemon to get substitutes through Tor.
 * Setting up NGINX with Lua::   Configuring NGINX web-server to load Lua modules.
 * Music Server with Bluetooth Audio::  Headless music player with Bluetooth output.
-
-Customizing a Window Manager
-
-* StumpWM::
-* Session lock::
-
-Session lock
-
-* Xorg::
+* Customizing StumpWM::                Customizing the Window Manager.
+* Session lock::                       Locking your Xorg Session.
 
 Containers
 
@@ -2996,8 +2988,6 @@ Bluetooth output.
 Customization:
 * Customizing the Kernel::       Creating and using a custom Linux
 kernel on Guix System.
-* Customizing a Window Manager:: Handle customization of a Window
-manager on Guix System.
 * Getting substitutes from Tor:: Configuring Guix daemon to get
 substitutes through Tor.
 
@@ -4003,17 +3993,9 @@ guix system image --image-type=hurd-qcow2 my-hurd-os.scm
 will instead produce a Hurd QEMU image.
 
 
-@node Customizing a Window Manager
-@subsection Customizing a Window Manager
-@cindex wm
-
-@menu
-* StumpWM::
-* Session lock::
-@end menu
-
-@node StumpWM
-@subsection StumpWM
+@node Customizing StumpWM
+@subsection Customizing StumpWM
+@cindex customizing stumpwm
 @cindex stumpwm
 
 You could install StumpWM with a Guix system by adding
