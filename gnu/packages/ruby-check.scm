@@ -849,7 +849,7 @@ rogue test/unit/autorun requires.")
 (define-public ruby-rake
   (package
     (name "ruby-rake")
-    (version "13.3.0")
+    (version "13.4.2")
     (source
      (origin
        (method git-fetch)               ;for tests
@@ -859,7 +859,7 @@ rogue test/unit/autorun requires.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "01ixsz1k6y9ckzmyjmspbi5s213m9b7imglb9iypjmf1nrmsvgkx"))))
+         "1d6gfvqajv4k08i2lxmlvsdbdh4y97ya4d0943z4iglynm1cz1v3"))))
     (build-system ruby-build-system)
     (native-inputs
      (list bundler))
