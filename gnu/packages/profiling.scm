@@ -491,6 +491,8 @@ trace data.")
                                #$(this-package-input "libiberty"))
                 (string-append "--with-libz="
                                #$(this-package-input "zlib"))
+                (string-append "--with-xml="
+                               #$(this-package-input "libxml2"))
                 (string-append "--with-unwind="
                                #$(this-package-input "libunwind"))
                 "--enable-openmp" "--without-dyninst")))
