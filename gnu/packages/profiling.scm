@@ -53,7 +53,8 @@
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
   #:use-module (gnu packages qt)
-  #:use-module (gnu packages xdisorg))
+  #:use-module (gnu packages xdisorg)
+  #:use-module (gnu packages xml))
 
 ;; Fixme: Separate out lib and fix resulting cycle errors; separate libpfm
 ;; output(?); build libmsr and add that component.
@@ -459,3 +460,52 @@ analysis tool suites such as Vampir and TAU due to the usage of the two common
 data formats CUBE4 for profiles and the Open Trace Format 2 (OTF2) for event
 trace data.")
     (license license:bsd-3)))
+
+(define-public extrae
+  (package
+    (name "extrae")
+    (version "5.0.0")
+    (source
+      (origin
+        (method url-fetch)
+        (uri (string-append
+               "https://ftp.tools.bsc.es/extrae/extrae-"
+               version "-src.tar.bz2"))
+        (sha256
+          (base32
+            "0hl000j38x5mvcswk1a0y4nwmsyq1p6srab89sn2a80y5b4sinny"))))
+    (build-system gnu-build-system)
+    (arguments
+      (list
+        #:configure-flags
+        #~(list "--enable-shared" "--disable-static" "--disable-silent-rules"
+                "CFLAGS=-O3 -g -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
+                "CXXFLAGS=-O3 -g" "FFLAGS=-O3 -g" "LDFLAGS=-O3 -g"
+                (string-append "--with-mpi="
+                               #$(this-package-input "openmpi"))
+                (string-append "--with-papi="
+                               #$(this-package-input "papi"))
+                (string-append "--with-bfd="
+                               #$(this-package-input "libbfd"))
+                (string-append "--with-liberty="
+                               #$(this-package-input "libiberty"))
+                (string-append "--with-libz="
+                               #$(this-package-input "zlib"))
+                (string-append "--with-unwind="
+                               #$(this-package-input "libunwind"))
+                "--enable-openmp" "--without-dyninst")))
+    (inputs
+      (list gfortran
+            gawk
+            libpfm4
+            libunwind
+            papi
+            libiberty
+            libbfd
+            libxml2
+            zlib
+            openmpi))
+    (home-page "")
+    (synopsis "")
+    (description "")
+    (license license:lgpl2.1)))
