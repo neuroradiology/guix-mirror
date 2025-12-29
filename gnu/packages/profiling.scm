@@ -297,7 +297,8 @@ project.")))
               (string-append "CXXFLAGS=-I" #$(this-package-input "dbus")
                              "/include/dbus-1.0")
               (string-append "LDFLAGS=-L" #$(this-package-input "dbus")
-                             "/lib"))))
+                             "/lib"))
+      #:parallel-tests? #f))
     (native-inputs
      (list qtbase))
     (inputs
