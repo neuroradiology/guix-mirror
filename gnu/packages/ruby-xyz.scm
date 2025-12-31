@@ -4853,7 +4853,7 @@ temporary files and directories during tests.")
 (define-public ruby-test-unit
   (package
     (name "ruby-test-unit")
-    (version "3.6.0")
+    (version "3.7.7")
     (source (origin
               (method git-fetch)        ;for tests
               (uri (git-reference
@@ -4862,7 +4862,7 @@ temporary files and directories during tests.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0w1m432q3y5v9lkak8yyxadak3z17bsp6afni97i4zjdgfz7niz2"))))
+                "0f552l7i2pwgb19xkr8kr5ivim108gnip3ic6j3p5sb7kk3d6rq6"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -4872,7 +4872,7 @@ temporary files and directories during tests.")
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
-                (invoke "ruby" "test/run-test.rb")))))))
+                (invoke "ruby" "test/run.rb")))))))
     (propagated-inputs
      (list ruby-power-assert))
     (synopsis "Unit testing framework for Ruby")
