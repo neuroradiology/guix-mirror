@@ -1531,13 +1531,13 @@ written in C.")
 (define-public ruby-prawn-svg
   (package
     (name "ruby-prawn-svg")
-    (version "0.37.0")
+    (version "0.40.2")
     (source
      (origin
        (method url-fetch)
        (uri (rubygems-uri "prawn-svg" version))
        (sha256
-        (base32 "0c18drdsms06h5c5hmhdi7sbck72f2sp3sbgwyr7frq65h1xs6r7"))))
+        (base32 "0dl495v6xr083bbbkcc18lx4jyyz90y5lwqh9y2y4rfj1bh3lhr9"))))
     (build-system ruby-build-system)
     (arguments
      (list #:test-target "spec"
