@@ -3780,6 +3780,37 @@ differentiate between installs of Mozilla software in @code{installs.ini} and
 @code{profiles.ini}.")
     (license license:expat)))
 
+(define-public go-github-com-bradfitz-go-tool-cache
+  (package
+    (name "go-github-com-bradfitz-go-tool-cache")
+    (version "0.0.0-20251201194838-fef72b933348")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/bradfitz/go-tool-cache")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mfy2g4p1iyi41hki2w6fqg2zvx2gzprgm1d0q3lcmlnw3hyqf3c"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/bradfitz/go-tool-cache"))
+    (propagated-inputs (list go-github-com-go-jose-go-jose-v4
+                             go-github-com-golang-jwt-jwt-v5
+                             go-github-com-google-go-cmp
+                             go-github-com-prometheus-client-golang
+                             go-github-com-prometheus-client-model
+                             go-modernc-org-sqlite))
+    (home-page "https://github.com/bradfitz/go-tool-cache")
+    (synopsis "Share Go build and test cache across network")
+    (description
+     "This package provides mechanisms to share Go build and test cache across various
+machines across a network, using @code{GOCACHEPROG}.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-brianvoe-gofakeit-v6
   (package
     (name "go-github-com-brianvoe-gofakeit-v6")
