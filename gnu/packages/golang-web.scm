@@ -3893,6 +3893,31 @@ machines across a network, using @code{GOCACHEPROG}.")
                              "TestStructToDateTime")
                        "|"))))))
 
+(define-public go-github-com-bramvdbogaerde-go-scp
+  (package
+    (name "go-github-com-bramvdbogaerde-go-scp")
+    (version "1.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/bramvdbogaerde/go-scp")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "16rf7fzrfhqadlzcxfqi3q7dv73hjmnr4fgad33psrjan1kq5w78"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f ;Tests require network connection
+      #:import-path "github.com/bramvdbogaerde/go-scp"))
+    (propagated-inputs (list go-golang-org-x-crypto))
+    (home-page "https://github.com/bramvdbogaerde/go-scp")
+    (synopsis "Copy files over SCP with Go")
+    (description
+     "This package is a simple scp package to copy files over SSH.")
+    (license license:mpl2.0)))
+
 (define-public go-github-com-brunoscheufler-aws-ecs-metadata-go
   (package
     (name "go-github-com-brunoscheufler-aws-ecs-metadata-go")
