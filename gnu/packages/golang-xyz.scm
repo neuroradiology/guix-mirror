@@ -1748,6 +1748,38 @@ strings for a safe use as command line arguments in the most common POSIX
 shells.")
     (license license:expat)))
 
+(define-public go-github-com-alexbrainman-sspi
+  (package
+    (name "go-github-com-alexbrainman-sspi")
+    (version "0.0.0-20250919150558-7d374ff0d59e")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/alexbrainman/sspi")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1nahd0l0h42gbn3i0xgy6pv8c9z8gqp7i7n722jq1sl90wa5jd65"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          ; flags_test.go references verifySelectiveFlags, which is defined in
+          ; sspi.go, but sspi_test.go already exists. Remove it.
+          (add-after 'unpack 'remove-broken-test
+            (lambda* (#:key tests? import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (delete-file "flags_test.go")))))
+      #:import-path "github.com/alexbrainman/sspi"))
+    (home-page "https://github.com/alexbrainman/sspi")
+    (synopsis "SSPI for Windows")
+    (description
+     "This repository holds Go packages for accessing Security Support Provider
+Interface on Windows.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-alexflint-go-filemutex
   (package
     (name "go-github-com-alexflint-go-filemutex")
