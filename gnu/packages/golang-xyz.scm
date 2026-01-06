@@ -12793,6 +12793,65 @@ underneath and returns only matching files or directories, depending on the
 configuration.")
     (license license:expat)))
 
+(define-public go-github-com-goreleaser-nfpm-v2
+  (package
+    (name "go-github-com-goreleaser-nfpm-v2")
+    (version "2.44.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/goreleaser/nfpm")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "17dmzkvy3ihjjaxi10l9xc1mcg9vmlr2v1xc4a361fa22aqigz0v"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:go go-1.25
+      ; Tests fails due to read-only filesystem
+      #:test-flags
+      #~(list "-skip" (string-join
+                        (list ;"TestDeepPathsWithGlobAndUmask"
+                              "TestPrepareForPackager")
+                        "|"))
+      #:import-path "github.com/goreleaser/nfpm/v2"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-tests
+            (lambda* (#:key import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (substitute*  "rpm/rpm_test.go"
+                  (("/bin/bash") (which "bash")))
+                  (make-file-writable "files/files_test.go")))))))
+    (native-inputs (list go-github-com-caarlos0-go-version
+                         go-github-com-invopop-jsonschema
+                         go-github-com-muesli-mango-cobra
+                         go-github-com-muesli-roff
+                         go-github-com-sassoftware-go-rpmutils
+                         go-github-com-stretchr-testify))
+    (propagated-inputs (list go-dario-cat-mergo
+                             go-github-com-aleksi-pointer
+                             go-github-com-blakesmith-ar
+                             go-github-com-google-rpmpack
+                             go-github-com-goreleaser-chglog
+                             go-github-com-goreleaser-fileglob
+                             go-github-com-klauspost-compress
+                             go-github-com-klauspost-pgzip
+                             go-github-com-masterminds-semver-v3
+                             go-github-com-protonmail-go-crypto
+                             go-github-com-protonmail-gopenpgp-v2
+                             go-github-com-spf13-cobra
+                             go-github-com-ulikunitz-xz
+                             go-gopkg-in-yaml-v3))
+    (home-page "https://github.com/goreleaser/nfpm")
+    (synopsis "Go library to package programs in various Linux formats")
+    (description
+     "This Golang package provides ways to package programs in popular Linux packaging
+formats, such as @code{deb}, @code{rpm}, @code{apk}, @code{ipk} and Arch.")
+    (license license:expat)))
+
 (define-public go-github-com-gorhill-cronexpr
   (package
     (name "go-github-com-gorhill-cronexpr")
