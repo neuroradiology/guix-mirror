@@ -1552,9 +1552,20 @@ on your file system and offers to remove it.  @command{rmlint} can find:
         (base32 "1rrc720ziaf84wz98y414kfjyh80mqb6wsb3x658g9cjhff7vmxk"))))
     (build-system go-build-system)
     (arguments
-     (list
-      #:install-source? #f
-      #:import-path "github.com/gokcehan/lf"))
+     (list #:install-source? #f
+           #:import-path "github.com/gokcehan/lf"
+           #:phases
+           #~(modify-phases %standard-phases
+              (add-after 'install 'install-man-page
+                (lambda* (#:key import-path #:allow-other-keys)
+                  (install-file
+                   (string-append "src/" import-path "/lf.1")
+                   (string-append #$output "/share/man/man1"))))
+              (add-after 'install 'install-desktop-entry
+                (lambda* (#:key import-path #:allow-other-keys)
+                  (install-file
+                   (string-append "src/" import-path "/lf.desktop")
+                   (string-append #$output "/share/applications")))))))
     (native-inputs
      (list go-github-com-djherbis-times
            go-github-com-fsnotify-fsnotify
