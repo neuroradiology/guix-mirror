@@ -47886,6 +47886,45 @@ The bcachefs-tools package to use, used for resizing the bcachefs file system.
 
 @end table
 
+@cindex unattended-reboot-service-type
+@subsubheading Unattended Reboot Service
+
+@defvar unattended-reboot-service-type
+
+This service type lets you reboot a computer on a given schedule.  Additionally,
+it allows specifying a command to be run  before
+rebooting the OS.  It is provided by the @code{(gnu services admin)} module.
+
+@lisp
+(service unattended-reboot-service-type
+         (unattended-reboot-configuration
+          (pre-script
+           (list
+            ;; Back up the system before rebooting.
+            (program-file "backup"
+              #~(begin
+                  (system* "run-my-backup")))))))
+@end lisp
+
+@end defvar
+
+@deftp {Data Type} unattended-reboot-configuration
+Available @code{unattended-reboot-configuration} fields are:
+
+@table @asis
+@item @code{schedule} (type: gexp-or-string)
+A string or a gexp representing the frequency of the reboot.  Gexp must
+evaluate to @code{calendar-event} records or to strings.  Strings must contain
+Vixie cron date lines.
+
+@item @code{pre-script} (default: @code{'()}) (type: list-of-strings-or-file-like-objects)
+A list representing a command and its arguments that will be executed before
+running the @command{reboot} command.
+
+@end table
+
+@end deftp
+
 @cindex Backup
 @subsubheading Backup Services
 
