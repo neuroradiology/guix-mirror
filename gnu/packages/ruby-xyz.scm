@@ -1421,16 +1421,16 @@ Style Sheets (CSS) rule sets in Ruby.")
 (define-public ruby-prism
   (package
     (name "ruby-prism")
-    (version "1.3.0")
+    (version "1.9.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                     (url "https://github.com/ruby/prism.git")
+                     (url "https://github.com/ruby/prism")
                      (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "03bs2gbackc3c3k4p979l2p9v215jb1m5h7b44n6yzh18kaimc85"))))
+                "1iz824419n68s03bj7iyd3gnbmbai1immdn0p71alnhfc7ak9d8k"))))
     (build-system ruby-build-system)
     (arguments
      `(#:phases
