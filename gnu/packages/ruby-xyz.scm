@@ -4890,14 +4890,15 @@ It allows writing tests, checking results and automated testing in Ruby.")
 (define-public ruby-test-unit-ruby-core
   (package
     (name "ruby-test-unit-ruby-core")
-    (version "1.0.5")
+    (version "1.0.14")
     (source
      (origin
        (method url-fetch)
        (uri (rubygems-uri "test-unit-ruby-core" version))
        (sha256
-        (base32 "1i7fa4hlj6xiqvjaikagwrmiyc21jzyswvd4grjbfqysziwsxygc"))))
+        (base32 "08ixsh93x2883d4zlz564cjmrzvklj1ly0dc6675wp4wdiwrgsfj"))))
     (build-system ruby-build-system)
+    (propagated-inputs (list ruby-test-unit))
     (arguments
      (list #:tests? #f))  ; contains no tests
     (synopsis "Additional test assertions for Ruby standard libraries")
