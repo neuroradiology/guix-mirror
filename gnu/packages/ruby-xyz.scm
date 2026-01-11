@@ -4238,7 +4238,7 @@ for breakage.")
 (define-public ruby-connection-pool
   (package
     (name "ruby-connection-pool")
-    (version "2.4.1")
+    (version "2.5.5")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4247,7 +4247,7 @@ for breakage.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1iijshb1n9xl5knvpzzx0vqlw7v7mskiw1cpfj1cmdmssavyhsx5"))))
+                "1j5lksassmiz6aqc058m968jjgial9pc32l3kh1z981wmjn56ba2"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -4259,7 +4259,7 @@ for breakage.")
                 (("require \"standard/rake\"") "")
                 ((":\"standard:fix\",") "")))))))
     (native-inputs
-     (list bundler))
+     (list bundler ruby-minitest))
     (synopsis "Generic connection pool for Ruby")
     (description "Connection_pool provides a generic connection pooling
 interface for Ruby programs.")
