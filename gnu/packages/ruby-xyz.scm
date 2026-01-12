@@ -5488,7 +5488,7 @@ Ruby, but can be used for all programs.")
 (define-public ruby-maxitest
   (package
     (name "ruby-maxitest")
-    (version "6.0.0")
+    (version "6.2.0")
     (home-page "https://github.com/grosser/maxitest")
     (source (origin
               ;; Pull from git because the gem does not contain tests.
@@ -5499,7 +5499,7 @@ Ruby, but can be used for all programs.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "08wwcjlq0gnzfpmf9jxs28x31d62xvx0gbvwrfr923mcn30myxrd"))))
+                "0yf429yjvmvly7ymdxi309sdv9v4afi5i0fsq72fy8s3vl1wpdy7"))))
     (build-system ruby-build-system)
     (arguments
      (list
