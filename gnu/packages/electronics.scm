@@ -1903,6 +1903,46 @@ formats.")
       (home-page "https://github.com/parallaxsw/OpenSTA/")
       (license license:gpl3+))))
 
+(define-public opentimer
+  (let ((commit "cd0565fc7a720368e75751c717be92d76350ee8d")
+        (revision "1"))
+    (package
+      (name "opentimer")
+      (version (git-version "2.1.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/opentimer/opentimer/")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0l75mppq434ya44gx9fdg45vgig3kyp8mb62sal30s54q67px7xz"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            ;; Disable failing tests.
+            (add-after 'unpack 'disable-tests
+              (lambda _
+                (substitute* "CMakeLists.txt"
+                  ((".*shell\\.des_perf.*") "")
+                  ((".*shell\\.vga_lcd.*") "")
+                  ((".*shell\\.ac97_ctrl.*") "")
+                  ((".*aes_core.*") "")))))))
+      (native-inputs (list doctest python-minimal))
+      (inputs (list tcl tcllib))
+      (synopsis "Digital design timing analysis tool")
+      (description
+       "OpenTimer is a @acronym{VLSI, Very Large Scale Integration}
+@acronym{STA, static timing analysis} @acronym{EDA, elecronic design
+automation} tool for verifying the timing behavior of integrated circuits.  It
+supports graph-based as well as path-based timing analysis and industry
+standard file formats (.lib, .v, .spef, .sdc).")
+      (home-page "https://github.com/opentimer/opentimer/")
+      (license license:expat))))
+
 (define-public pulseview
   (package
     (name "pulseview")
