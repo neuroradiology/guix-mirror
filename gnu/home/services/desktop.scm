@@ -29,6 +29,7 @@
   #:autoload   (gnu packages xdisorg) (darkman redshift unclutter)
   #:autoload   (gnu packages xorg) (setxkbmap xmodmap)
   #:use-module (guix diagnostics)
+  #:use-module (guix deprecation)
   #:use-module (guix i18n)
   #:use-module (guix records)
   #:use-module (guix gexp)
@@ -36,7 +37,7 @@
   #:use-module (ice-9 match)
   #:export (home-graphical-session-configuration
             home-graphical-session-service-type
-            home-x11-service-type
+            home-x11-service-type       ;deprecated
 
             home-redshift-configuration
             home-redshift-configuration?
@@ -113,9 +114,10 @@ provide the @code{x11-display} Shepherd service."))
      "Assert the availablity of graphical environments and provide Shepherd
 services for other applications to depend on.")))
 
+;; Deprecated.
 (define (x11-shepherd-service delay)
   (list (shepherd-service
-         (provision '(x11-display))
+         (provision '(graphical-session x11-display))
          (modules '((ice-9 ftw)
                     (ice-9 match)
                     (srfi srfi-1)))
@@ -167,7 +169,8 @@ giving up.\n")
                    #f))
          (respawn? #f))))
 
-(define home-x11-service-type
+(define-deprecated home-x11-service-type
+  home-graphical-session-service-type
   (service-type
    (name 'home-x11-display)
    (extensions (list (service-extension home-shepherd-service-type
@@ -307,11 +310,7 @@ format."))
   (list (shepherd-service
          (documentation "Redshift program.")
          (provision '(redshift))
-
-         ;; Depend on 'x11-display', which sets 'DISPLAY' if an X11 server is
-         ;; available, and fails to start otherwise.
          (requirement '(x11-display))
-
          (modules '((srfi srfi-1)
                     (srfi srfi-26)))
          (start #~(lambda _
@@ -319,13 +318,7 @@ format."))
                      (list #$(file-append
                               (home-redshift-configuration-redshift config)
                               "/bin/redshift")
-                           "-c" #$config-file)
-
-                     ;; Inherit the 'DISPLAY' variable set by 'x11-display'.
-                     #:environment-variables
-                     (cons (string-append "DISPLAY=" (getenv "DISPLAY"))
-                           (remove (cut string-prefix? "DISPLAY=" <>)
-                                   (default-environment-variables))))))
+                           "-c" #$config-file))))
          (stop #~(make-kill-destructor))
          (actions (list (shepherd-configuration-action config-file))))))
 
@@ -333,11 +326,7 @@ format."))
   (service-type
    (name 'home-redshift)
    (extensions (list (service-extension home-shepherd-service-type
-                                        redshift-shepherd-service)
-                     ;; Ensure 'home-x11-service-type' is instantiated so we
-                     ;; can depend on the Shepherd 'x11-display' service.
-                     (service-extension home-x11-service-type
-                                        (const #t))))
+                                        redshift-shepherd-service)))
    (default-value (home-redshift-configuration))
    (description
     "Run Redshift, a program that adjusts the color temperature of display
@@ -407,8 +396,6 @@ according to time of day.")))
   (list
    (shepherd-service
     (provision '(unclutter))
-    ;; Depend on 'x11-display', which sets 'DISPLAY' if an X11 server is
-    ;; available, and fails to start otherwise.
     (requirement '(x11-display))
     (modules '((shepherd support) ;for %user-log-dir
                (srfi srfi-1)
@@ -422,11 +409,6 @@ according to time of day.")))
                  "-idle"
                  (number->string
                   #$(home-unclutter-configuration-idle-timeout config)))
-                ;; Inherit the 'DISPLAY' variable set by 'x11-display'.
-                #:environment-variables
-                (cons (string-append "DISPLAY=" (getenv "DISPLAY"))
-                      (remove (cut string-prefix? "DISPLAY=" <>)
-                              (default-environment-variables)))
                 #:log-file
                 (string-append %user-log-dir "/unclutter.log"))))
     (stop #~(make-kill-destructor)))))
