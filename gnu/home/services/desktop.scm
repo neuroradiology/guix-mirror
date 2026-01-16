@@ -28,11 +28,15 @@
   #:autoload   (gnu packages glib)    (dbus)
   #:autoload   (gnu packages xdisorg) (darkman redshift unclutter)
   #:autoload   (gnu packages xorg) (setxkbmap xmodmap)
+  #:use-module (guix diagnostics)
+  #:use-module (guix i18n)
   #:use-module (guix records)
   #:use-module (guix gexp)
   #:use-module (srfi srfi-1)
   #:use-module (ice-9 match)
-  #:export (home-x11-service-type
+  #:export (home-graphical-session-configuration
+            home-graphical-session-service-type
+            home-x11-service-type
 
             home-redshift-configuration
             home-redshift-configuration?
@@ -55,8 +59,59 @@
 
 
 ;;;
-;;; Waiting for X11.
+;;; Graphical session target.
 ;;;
+
+(define-configuration/no-serialization home-graphical-session-configuration
+  (wayland?
+   (boolean #f)
+   "When setting to @code{#t}, assert the Wayland environment is available and
+provide the @code{wayland-display} Shepherd service.")
+  (x11?
+   (boolean #f)
+   "When setting to @code{#t}, assert the X11 environment is available and
+provide the @code{x11-display} Shepherd service."))
+
+(define home-graphical-session-shepherd
+  (match-record-lambda <home-graphical-session-configuration>
+      (wayland? x11?)
+    (list (shepherd-service
+            (provision
+             (append
+              (if (every not (list wayland? x11?))
+                  (leave (G_ "'~a' requires at least one of '~a' and '~a'~%")
+                         "graphical-session"
+                         "wayland-display"
+                         "x11-display")
+                  '(graphical-session))
+              (if wayland? '(wayland-display) '())
+              (if x11?     '(x11-display)     '())))
+            ;; Only check once.
+            (respawn? #f)
+            (start
+             #~(lambda _
+                 (define (check-display name environment-variable assertion)
+                   (let ((available-display (getenv environment-variable)))
+                     (and assertion
+                          (not available-display)
+                          (error (format #f "no ~a environment" name)))
+                     (or available-display "N/A")))
+
+                 (format #f "Wayland: ~a | X11: ~a"
+                         (check-display "Wayland" "WAYLAND_DISPLAY" #$wayland? )
+                         (check-display "X11"     "DISPLAY"         #$x11?))))
+            (stop #~(const #f))))))
+
+;; See also <https://issues.guix.gnu.org/76619#8>.
+(define home-graphical-session-service-type
+  (service-type
+    (name 'home-graphical-session)
+    (extensions
+     (list (service-extension home-shepherd-service-type
+                              home-graphical-session-shepherd)))
+    (description
+     "Assert the availablity of graphical environments and provide Shepherd
+services for other applications to depend on.")))
 
 (define (x11-shepherd-service delay)
   (list (shepherd-service

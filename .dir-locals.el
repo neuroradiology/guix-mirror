@@ -314,6 +314,7 @@
    (eval . (put 'home-fish-configuration 'scheme-indent-function 0))
    (eval . (put 'home-fish-extension 'scheme-indent-function 0))
    (eval . (put 'home-gpg-agent-configuration 'scheme-indent-function 0))
+   (eval . (put 'home-graphical-session-configuration 'scheme-indent-function 0))
    (eval . (put 'home-inputrc-configuration 'scheme-indent-function 0))
    (eval . (put 'home-kodi-configuration 'scheme-indent-function 0))
    (eval . (put 'home-mcron-configuration 'scheme-indent-function 0))

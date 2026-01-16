@@ -52088,7 +52088,8 @@ environment such as Xorg.
 
 @cindex X Window, for Guix Home services
 @cindex X11, in Guix Home
-@defvar home-x11-service-type
+@defvar home-graphical-session-service-type
+
 This is the service type representing the X Window graphical display
 server (also referred to as ``X11'').
 
@@ -52109,15 +52110,35 @@ and sets the @env{DISPLAY} environment variable of the
 @command{shepherd} process, using its original value if it was already
 set; otherwise, it fails to start.
 
-The service can also be forced to use a given value for @env{DISPLAY},
-like so:
 
-@example
-herd start x11-display :3
-@end example
 
-In the example above, @code{x11-display} is instructed to set
-@env{DISPLAY} to @code{:3}.
+Assert the availablity of graphical environments and provide Shepherd services
+for other applications to depend on (@code{x11-display}, @code{wayland-display},
+and @code{graphical-session} when any of the aforementioned is provided).
+
+The service type will check the assertions at run time and fail when any of the
+environments which is supposed to be available doesn't exist.  This can be
+utilized to prevent graphical applications from launching when using Shepherd
+without a graphical environment.
+
+To use this service type, Shepherd for Guix Home must be launched within a
+graphical session.  This is due to the fact that we can't import environment
+variables into Shepherd's environment after its launching.
+
+@deftp {Data Type} home-graphical-session-configuration
+Available @code{home-graphical-session-configuration} fields are:
+
+@table @asis
+@item @code{wayland?} (default: @code{#f}) (type: boolean)
+When setting to @code{#t}, assert the Wayland environment is available and
+provide the @code{wayland-display} Shepherd service.
+
+@item @code{wayland?} (default: @code{#f}) (type: boolean)
+When setting to @code{#t}, assert the X11 environment is available and provide
+the @code{x11-display} Shepherd service.
+
+@end table
+@end deftp
 @end defvar
 
 @defvar home-redshift-service-type
