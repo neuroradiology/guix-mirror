@@ -5066,7 +5066,7 @@ localization.")
 (define-public ruby-temple
   (package
     (name "ruby-temple")
-    (version "0.10.0")
+    (version "0.10.4")
     (source (origin
               (method git-fetch)        ;for tests
               (uri (git-reference
@@ -5075,7 +5075,7 @@ localization.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0rr9fnlcgj9nm3b6hzzjsvcw8x3y7z48j7slk7xxff2mh8s7y3y0"))))
+                "09ym2pkw8iadfpb6j9i8hpmwyx5sr43smlnw9myhka7x89p8mjhv"))))
     (build-system ruby-build-system)
     (arguments
      (list #:phases
