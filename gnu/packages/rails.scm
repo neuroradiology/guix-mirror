@@ -903,16 +903,16 @@ Rails generators.  An existing user is @code{rspec-rails}, which uses
 (define-public ruby-bootsnap
   (package
     (name "ruby-bootsnap")
-    (version "1.18.6")
+    (version "1.24.3")
     (source (origin
               (method git-fetch)        ;for tests
               (uri (git-reference
-                    (url "https://github.com/Shopify/bootsnap")
+                    (url "https://github.com/rails/bootsnap")
                     (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1dd9qffwhfzd4lzv264mcvx3w8zw4inwywgarfjnwa31nfxwb1r2"))))
+                "009nkg28pk55gab1wrdwrmp3lwrcwim1rzjpzdmm5swr7kc05ii6"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -925,7 +925,9 @@ Rails generators.  An existing user is @code{rspec-rails}, which uses
                 ;; Rubocop and byebug are not actually needed to run the
                 ;; tests.
                 ((".*rubocop.*") "")
-                ((".*byebug.*") ""))))
+                ((".*byebug.*") "")
+                ;; Remove the version constraint on mocha
+                ((".*mocha.*") "gem 'mocha'"))))
           (replace 'replace-git-ls-files
             (lambda _
               (substitute* "bootsnap.gemspec"
@@ -936,7 +938,7 @@ Rails generators.  An existing user is @code{rspec-rails}, which uses
     (synopsis "Accelerator for large Ruby/Rails application")
     (description "Bootsnap is a library that plugs into Ruby, with optional
 support for YAML, to optimize and cache expensive computations.")
-    (home-page "https://github.com/Shopify/bootsnap")
+    (home-page "https://github.com/rails/bootsnap")
     (license license:expat)))
 
 ;;; A private variant used to bootstrap railties.
