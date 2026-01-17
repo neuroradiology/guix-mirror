@@ -7386,7 +7386,7 @@ the pain of Ruby's Struct (or its setters).")
 (define-public ruby-faker
   (package
     (name "ruby-faker")
-    (version "3.2.0")
+    (version "3.6.0")
     (source
      (origin
        (method git-fetch)
@@ -7396,7 +7396,7 @@ the pain of Ruby's Struct (or its setters).")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1wwdwh5qwaxnd9dl6732mj6b953l5r32r4936pj5680963iagq59"))))
+         "1j68v4qiakh8qgbbhjvlcc6drma7pldmv54bb7aa360jr8i0m2bv"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -7410,7 +7410,7 @@ the pain of Ruby's Struct (or its setters).")
     (native-inputs (list ruby-yard ruby-simplecov ruby-timecop))
     (propagated-inputs (list ruby-i18n))
     (synopsis "Library for generating fake data")
-    (description "Faker is a port of Data::Faker from Perl. It is used to
+    (description "Faker is a port of Data::Faker from Perl.  It is used to
 easily generate fake data: names, addresses, phone numbers, etc.")
     (home-page "https://github.com/faker-ruby/faker")
     (license license:expat)))
