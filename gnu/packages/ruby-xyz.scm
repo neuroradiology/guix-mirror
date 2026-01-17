@@ -8701,7 +8701,7 @@ by RuboCop to deal with Ruby's Abstract Syntax Tree (AST), in particular:
 (define-public ruby-rexml
   (package
     (name "ruby-rexml")
-    (version "3.2.5")
+    (version "3.4.4")
     (source
      (origin
        (method git-fetch)               ;no tests in distributed gem
@@ -8710,8 +8710,9 @@ by RuboCop to deal with Ruby's Abstract Syntax Tree (AST), in particular:
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "13n6vaa80drqic2wri4q6k22qzvsn683vp5s8c9dllil6x04kn0x"))))
+        (base32 "1gm1ddnwzpmijxn4m7qqmjs1v4cxsc8dckdc1m41739va4vzfzpi"))))
     (build-system ruby-build-system)
+    (native-inputs (list ruby-test-unit-ruby-core))
     (synopsis "XML toolkit for Ruby")
     (description "Inspired by Electric XML library for Java, REXML aims to be
 easy-to-use API, small and fast.  It supports both tree and stream document
