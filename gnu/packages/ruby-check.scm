@@ -73,13 +73,13 @@
 (define-public bundler
   (package
     (name "bundler")
-    (version "2.6.9")
+    (version "2.7.2")
     (source (origin
               (method url-fetch)
               (uri (rubygems-uri "bundler" version))
               (sha256
                (base32
-                "1sy9alf2pqjpkjwmkfwax242bxjc1c91xk36cwcf2nh5ppzpamm2"))))
+                "0w9q50ybilfyy8pscc97m0s27npnyg42aabab2v93jqs5sgazv0x"))))
     (build-system ruby-build-system)
     (arguments
      '(#:tests? #f)) ; avoid dependency cycles
