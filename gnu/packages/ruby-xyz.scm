@@ -9477,6 +9477,35 @@ wallclock and object allocation samplers.")
       (home-page "https://github.com/tmm1/stackprof")
       (license license:expat))))
 
+(define-public ruby-bigdecimal
+  (package
+    (name "ruby-bigdecimal")
+    (version "4.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ruby/bigdecimal")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0dw7c9pjqxb9p5r2y79f1r5w5i1y96r5f0ppd6p39ghg5476dx43"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'extend-tests
+            (lambda _
+              (setenv "BIGDECIMAL_USE_VP_TEST_METHODS" "true"))))))
+    (native-inputs (list ruby-benchmark-driver ruby-rake ruby-rake-compiler
+                         ruby-test-unit-ruby-core))
+    (synopsis "Arbitrary-precision decimal floating-point numbersfor Ruby")
+    (description "BigDecimal provides an arbitrary-precision decimal
+floating-point number class.")
+    (home-page "https://github.com/ruby/bigdecimal")
+    (license (list license:bsd-2 license:ruby))))
+
 (define-public ruby-bindex
   (package
     (name "ruby-bindex")
