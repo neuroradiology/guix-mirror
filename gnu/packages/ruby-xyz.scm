@@ -15899,7 +15899,7 @@ into Money objects.")
 (define-public ruby-money-open-exchange-rates
   (package
     (name "ruby-money-open-exchange-rates")
-    (version "1.4.0")
+    (version "1.4.2")
     (source
      (origin
        (method git-fetch)
@@ -15910,7 +15910,7 @@ into Money objects.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "11xwqli8snr19k48yh8h77sal5vxd4snzq9gxg08v61f0574m3gw"))))
+        (base32 "1ppwa8pn5p83pw5q4qpkgjrpbgw27ms0vsiy434k5zrdrjkysb38"))))
     (build-system ruby-build-system)
     (native-inputs
      (list
