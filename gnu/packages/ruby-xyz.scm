@@ -15874,13 +15874,16 @@ flexibility.
 (define-public ruby-monetize
   (package
     (name "ruby-monetize")
-    (version "1.11.0")
+    ; v1.13.0 adds a minor breaking change, this will be kept for compatibility
+    ; others not impacted by the change should be able to upgrade straight to
+    ; v2.x.x (see: https://github.com/RubyMoney/monetize/blob/main/CHANGELOG.md)
+    (version "1.12.0")
     (source
       (origin
         (method url-fetch)
         (uri (rubygems-uri "monetize" version))
         (sha256
-          (base32 "0cna2myxdbwfq0gn6k2hgrh368dq7wld3jklm96443ysykd0difn"))))
+          (base32 "16ppa9i0n3kilddb5w8g25y06whyjk0i8jq950k9ld36zfjdcirz"))))
     (build-system ruby-build-system)
     (arguments
      `(#:test-target "spec"))
