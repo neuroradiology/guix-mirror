@@ -5881,6 +5881,36 @@ URIs using the normal URI.parse method.")
     (home-page "https://github.com/dball/data_uri")
     (license license:expat)))
 
+(define-public ruby-deb-version
+  (package
+    (name "ruby-deb-version")
+    (version "1.0.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/captn3m0/ruby-deb-version")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1jjc2h9w5k50j3q5i7rgmnnswx2mnnpc56bccrisl8wvdy6b7ar0"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'reduce-dependencies
+            (lambda _
+              (delete-file "Gemfile"))))))
+    (native-inputs (list ruby-minitest ruby-rubocop ruby-rubocop-rake))
+    (synopsis "Port of Debian Version comparison to Ruby")
+    (description
+     "Port of \"Debian Version\" comparison function to Ruby.  This is based on
+@url{https://www.debian.org/doc/debian-policy/ch-controlfields.html#version,
+Debian Policy Manual} v4.6.20, Section 5.6.12.")
+    (home-page "https://github.com/captn3m0/ruby-deb-version")
+    (license license:expat)))
+
 (define-public ruby-debug
   (package
     (name "ruby-debug")
