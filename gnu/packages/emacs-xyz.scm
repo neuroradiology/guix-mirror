@@ -3033,6 +3033,83 @@ mode line as @samp{[ status | name (primary) secondary ]}.  It can be
 displayed at the bottom or at the top.")
       (license license:gpl3+))))
 
+(define (make-nethack+lisp nethack emacs-nethack)
+  "Create a nethack package variant with nethack-el patches."
+  ;; Compute the patch file name from the nethack package version.
+  (let ((patch-file-name
+         (string-append
+          "/enh-"
+          (string-replace-substring (package-version nethack)
+                                    "." "")
+          ".patch")))
+    (package
+      (inherit nethack)
+      (name (string-append (package-name nethack) "+lisp"))
+      (source
+       (origin
+         (inherit (package-source nethack))
+         (patches
+          (list
+           (file-append (package-source emacs-nethack) patch-file-name)))))
+      (properties '((target . "lisp")))
+      (license
+       (cons
+        ;; nethack-el patches are under 3-clause BSD.
+        license:bsd-3
+        (list (package-license nethack)))))))
+
+(define-public emacs-nethack
+  (let ((version "0.15.0")
+        (revision "0")
+        ;; 0.15.0 fails to start if ~/.nethackrc is missing, use a newer
+        ;; commit until 0.15.1 is out.
+        (commit "dfd8b26bac48b8c59d8bddf79eb9721ad06f98c6"))
+    (package
+      (name "emacs-nethack")
+      (version (git-version version revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/Feyorsh/nethack-el")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0n0ivks7zlqfanzn0yfb5rikaw3br4mxz2h2dc86xfyzcjprnh9y"))))
+      (build-system emacs-build-system)
+      (inputs
+       (list (make-nethack+lisp nethack this-package)))
+      (arguments
+       (list
+        #:include ''("^nethack[^/]*.el$")
+        ;; Tests are tightly coupled to the network, and the only non-network
+        ;; test is broken.
+        #:tests? #f
+        ;; Test command included, should the situation change.
+        #:test-command
+        #~(list
+           "emacs" "--batch"
+           "-l" "test/nethack-tests.el"
+           "--eval" "(ert-run-tests-batch-and-exit)")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'set-nethack-program-path
+              (lambda* (#:key inputs #:allow-other-keys)
+                (emacs-substitute-variables "nethack.el"
+                  ("nethack-program"
+                   (search-input-file inputs "bin/nethack"))))))))
+      (home-page "https://github.com/Feyorsh/nethack-el")
+      (synopsis "Run Nethack inside Emacs")
+      (description
+       "This package provides an Emacs Lisp interface for NetHack, the classic
+single-player dungeon crawling game.")
+      (license
+       (list
+        ;; Emacs Lisp code is under GPL3 or later.
+        license:gpl3+
+        ;; Nethack patches are 3-clause BSD.
+        license:bsd-3)))))
+
 (define-public emacs-nftables-mode
   (package
     (name "emacs-nftables-mode")
