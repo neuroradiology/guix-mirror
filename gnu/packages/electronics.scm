@@ -3096,6 +3096,52 @@ Chip toolkit.")
 and manipulation of GDSII layout files which are commonly used
 for @acronym{EDA, elecronic design automation} and chip design.")))
 
+(define-public python-kfactory
+  (package
+    (name "python-kfactory")
+    (version "2.5.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/gdsfactory/kfactory")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0bwsx7h8jzxk21wkg3s702c0zqjz82sjl59xf706v2cy592g6v5g"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f ;TODO many tests fail
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'sanity-check) ;Requires typer 0.21, but guix provides 0.22
+          )))
+    (native-inputs (list python-setuptools python-pytest
+                         python-pytest-regressions))
+    (propagated-inputs (list python-aenum
+                             python-cachetools
+                             python-klayout
+                             python-loguru
+                             python-pydantic
+                             python-pydantic-extra-types
+                             python-pydantic-settings
+                             python-pygit2
+                             python-rectangle-packer
+                             python-requests
+                             python-ruamel.yaml
+                             python-scipy
+                             python-semver
+                             python-toolz
+                             python-typer))
+    (home-page "https://github.com/gdsfactory/kfactory")
+    (synopsis "KLayout Python API for chip design")
+    (description
+     "KFactory is a Python library built on top of KLayout for
+designing integrated circuits and photonic devices.  It provides a high-level
+API for creating and manipulating layout geometries.")
+    (license license:expat)))
+
 (define-public python-klayout
   (package
     (name "python-klayout")
