@@ -53,6 +53,7 @@
 ;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2026 Daniel Martins <email@danielfm.me>
 ;;; Copyright © 2026 Yappaholic <sav.boyar@gmail.com>
+;;; Copyright © 2026 Gábor Udvari <mail@gaborudvari.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -71,6 +72,7 @@
 
 (define-module (gnu packages rust-apps)
   #:use-module (guix build-system cargo)
+  #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system glib-or-gtk)
   #:use-module (guix build-system meson)
@@ -90,6 +92,7 @@
   #:use-module (gnu packages c)
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages cpp)
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages databases)
@@ -113,6 +116,7 @@
   #:use-module (gnu packages linux)
   #:use-module (gnu packages llvm)
   #:use-module (gnu packages libffi)
+  #:use-module (gnu packages logging)
   #:use-module (gnu packages lua)
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)
@@ -122,6 +126,7 @@
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages protobuf)
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages python)
@@ -133,6 +138,7 @@
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages terminals)
+  #:use-module (gnu packages textutils)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages tree-sitter)
   #:use-module (gnu packages version-control)
@@ -2440,6 +2446,175 @@ Unicode.")
 editor in less than 1024 lines of code with syntax highlighting, search and
 more.")
     (license (list license:expat license:asl2.0))))
+
+(define-public lief-patchelf
+  (package
+    (name "lief-patchelf")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/lief-project/LIEF")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0yhs1x8nli5lhwiq383nnfv8ajgbdidcjckdls1j0zrmyf9kbfa2"))
+       (modules '((guix build utils)))
+       (snippet #~(delete-file-recursively "third-party"))))
+    (outputs '("out" "precompiled" "sdk"))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:imported-modules `(,@%cargo-build-system-modules ,@%cmake-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build cmake-build-system)
+                  (guix build utils))
+      ;; Tests need a 343 MB large binary file collection, and some of the
+      ;; files included are not free software. The download code can be found
+      ;; in tests/dl_samples.py.
+      #:tests? #f
+      #:build-type "Release"
+      #:configure-flags
+      #~(list "-DLIEF_TESTS=OFF"
+              "-DLIEF_PYTHON_API=OFF" ;Separated into the python-lief package
+              "-DLIEF_RUST_API=ON"
+              "-DLIEF_EXTERNAL_SPDLOG=ON"
+              "-DLIEF_OPT_EXTERNAL_EXPECTED=ON"
+              "-DLIEF_OPT_EXTERNAL_SPAN=ON"
+              "-DLIEF_OPT_FROZEN_EXTERNAL=ON"
+              "-DLIEF_OPT_MBEDTLS_EXTERNAL=ON"
+              "-DLIEF_OPT_NLOHMANN_JSON_EXTERNAL=ON"
+              "-DLIEF_OPT_UTFCPP_EXTERNAL=ON"
+              (string-append "-DCMAKE_INSTALL_PREFIX="
+                             (assoc-ref %outputs "sdk")))
+      #:phases (with-extensions (list (cargo-guile-json))
+      #~(modify-phases %standard-phases
+          (add-after 'configure 'prepare-cargo-build-system
+                     (lambda args
+                       (for-each (lambda (phase)
+                                   (format #t
+                                           "Running cargo phase: ~a~%"
+                                           phase)
+                                   (apply (assoc-ref
+                                           cargo:%standard-phases
+                                           phase) args))
+                                 '(prepare-rust-crates
+                                   unpack-rust-crates
+                                   configure
+                                   check-for-pregenerated-files
+                                   patch-cargo-checksums))))
+          (add-after 'install 'finish-sdk-build
+                     (lambda _
+                       (chdir "../source")))
+          (add-after 'finish-sdk-build 'use-guix-vendored-dependencies
+                     (lambda _
+                       ;; Delete Cargo.lock files, the cargo configure phase would do
+                       ;; this, but the package is built from multiple directories.
+                       (delete-file
+                        "api/rust/crates/Cargo.lock")
+                       (delete-file "tools/Cargo.lock")
+                       (substitute* '("api/rust/crates/lief-ffi/Cargo.toml"
+                                      "api/rust/crates/lief-ffigen/Cargo.toml")
+                                    (("git[^,]+,")
+                                     "")
+                                    (("branch[^,]+, (version.*)$" _ end)
+                                     end)
+                                    (("branch = \"([^\"]+)\"" _ branch)
+                                     (string-append "version = \""
+                                                    branch "\"")))
+                       (substitute* "tools/lief-patchelf/Cargo.toml"
+                                    (("path = \"[^\"]+\"")
+                                     (string-append "version = \""
+                                                    #$(package-version
+                                                       this-package)
+                                                    "\"")))))
+          (add-after 'use-guix-vendored-dependencies 'build-lief-ffigen
+                     (lambda* (#:key cargo:cargo-build-flags
+                               #:allow-other-keys #:rest args)
+                       (chdir "api/rust/crates")
+                       ;; Only build lief-ffigen, this is the prerequisite for
+                       ;; everything else.
+                       (apply (assoc-ref
+                               cargo:%standard-phases
+                               'build)
+                              (append args
+                                      (list
+                                       #:cargo-build-flags '
+                                       ("--release" "-p"
+                                        "lief-ffigen"))))
+                       (chdir "../../../")))
+          (add-after 'build-lief-ffigen 'build-rust-precompiled
+                     (lambda _
+                       (setenv "RUSTFLAGS" "-l dylib=spdlog")
+                       ;; First compile the C++ bridge files
+                       (invoke "api/rust/crates/target/release/lief-ffigen"
+                               "--output-dir" "cxx-bridge"
+                               "--source-dir" "api/rust/crates/lief-ffi")
+                       (substitute* '("api/rust/cmake-ffi/rust_cpp_bridge.cpp")
+                                     (("#include \"asm/config.hpp\"")
+                                      "#include <asm/config.hpp>"))
+                       ;; Second, compile the results with CMake
+                       (invoke "cmake"
+                               "-GNinja"
+                               "-S" "api/rust/cmake-ffi"
+                               "-B" "cxx-bridge-build"
+                               (string-append "-DLIEF_DIR=" #$output:sdk "/lib/cmake/LIEF/")
+                               (string-append "-DLIEF_RUST_FFI_SRC=" (getcwd) "/cxx-bridge")
+                               (string-append "-DCMAKE_CXX_FLAGS=-I" (getcwd) "/cxx-bridge")
+                               "-DCMAKE_INSTALL_PREFIX=cxx-bridge-out")
+                       (invoke "ninja" "-C" "cxx-bridge-build/")))
+          (add-after 'build-rust-precompiled 'install-rust-precompiled
+                     (lambda _
+                       (install-file (string-append #$output:sdk
+                                                    "/lib/libLIEF.a")
+                                     (string-append #$output:precompiled
+                                                    "/lib"))
+                       (install-file
+                        "cxx-bridge-build/liblief-sys.a"
+                        (string-append #$output:precompiled
+                                       "/lib"))))
+          (add-after 'install-rust-precompiled 'build-patchelf
+                     (lambda args
+                       ;; The lief-ffi lib checks for some precompiled lief files,
+                       ;; if not found it tries to download them from github.
+                       (setenv "LIEF_RUST_PRECOMPILED"
+                               #$output:precompiled)
+                       (setenv "RUSTFLAGS"
+                               (string-join (list "fmt"
+                                                  "mbedtls"
+                                                  "mbedcrypto"
+                                                  "mbedx509"
+                                                  "spdlog")
+                                            " -l dylib="
+                                            'prefix))
+                       (chdir "tools")
+                       (apply (assoc-ref
+                               cargo:%standard-phases
+                               'build) args)))
+          (add-after 'build-patchelf 'install-patchelf
+                     (lambda _
+                       (install-file
+                        "target/release/lief-patchelf"
+                        (string-append #$output:out "/bin"))))))))
+    (native-inputs (cons* frozen
+                          libexpected-1.2
+                          ninja
+                          nlohmann-json
+                          rust
+                          `(,rust "cargo")
+                          tcb-span
+                          utfcpp-4
+                          (cargo-inputs 'lief-patchelf)))
+    (inputs (list clang-21 fmt-12 mbedtls-4 spdlog-1.17))
+    (home-page "https://lief.re/doc/latest/tools/lief-patchelf/")
+    (synopsis "Tool to work with ELF, PE and MachO executable formats")
+    (description
+     "This package provides a @command{lief-patchelf} command, which
+can be used to modify the interpreter and RPATH of and ELF binary.  It
+maintains the same command-line interface as @command{patchelf} and
+can be used as a replacement.")
+    (license license:asl2.0)))
 
 (define-public lsd
   (package
