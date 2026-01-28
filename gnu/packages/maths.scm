@@ -184,6 +184,7 @@
   #:use-module (gnu packages perl)
   #:use-module (gnu packages prolog)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages protobuf)
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
@@ -191,6 +192,7 @@
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
+  #:use-module (gnu packages regex)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages ruby-check)
   #:use-module (gnu packages ruby-xyz)
@@ -10649,6 +10651,57 @@ integer nonlinear programming (MINLP).  It is a framework for constraint
 integer programming and branch-cut-and-price, allowing total control
 of the solution process and access to detailed information down to the
 internals of the solver.")
+    (license license:asl2.0)))
+
+(define-public or-tools
+  (package
+    (name "or-tools")
+    (version "9.15")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/google/or-tools")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0hb608s6c7aiyr8vaj0gi0jf45z39wvwvrgfq8x5dzgyzy06zszp"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f ;Could not get it to run yet. Will require at least googletest and benchmark.
+      #:configure-flags
+      #~(list "-DBUILD_CXX=ON"
+              "-DBUILD_DEPS=OFF"
+              "-DBUILD_DOTNET=OFF"
+              "-DBUILD_EXAMPLES=OFF"
+              "-DBUILD_JAVA=OFF"
+              "-DBUILD_PYTHON=OFF"
+              "-DBUILD_SAMPLES=OFF"
+              "-DBUILD_SHARED_LIBS=ON"
+              "-DUSE_COINOR=OFF"
+              "-DUSE_CPLEX=OFF"
+              "-DUSE_GLPK=ON"
+              "-DUSE_HIGHS=OFF"
+              "-DUSE_SCIP=ON"
+              (string-append "-DSCIP_DIR="
+                             #$(this-package-input "scip")))))
+    (native-inputs (list patchelf pkg-config))
+    (inputs (list abseil-cpp
+                  eigen
+                  glpk
+                  gmp
+                  mpfr
+                  protobuf-6
+                  re2-next
+                  scip
+                  zlib))
+    (home-page "https://developers.google.com/optimization")
+    (synopsis "Google Operations Research Tools")
+    (description
+     "OR-Tools is an open source software suite for optimization, tuned for
+tackling the world's toughest problems in vehicle routing, flows, integer and
+linear programming, and constraint programming.")
     (license license:asl2.0)))
 
 (define-public scilab
