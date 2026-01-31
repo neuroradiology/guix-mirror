@@ -10,6 +10,7 @@
 ;;; Copyright © 2023 Brian Cully <bjc@spork.org>
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2026 Carlo Zancanaro <carlo@zancanaro.id.au>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -45,6 +46,7 @@
   #:use-module (guix packages)
   #:use-module (guix utils)
   #:use-module (guix deprecation)
+  #:use-module (guix memoization)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages gnome)
@@ -60,6 +62,7 @@
   #:use-module (srfi srfi-71)
   #:use-module (ice-9 vlist)
   #:use-module (ice-9 match)
+  #:use-module (ice-9 hash-table)
   #:autoload   (ice-9 pretty-print) (pretty-print)
   #:export (service-extension
             service-extension?
@@ -91,6 +94,8 @@
             service-back-edges
             instantiate-missing-services
             fold-services
+            resolve-service-extensions
+            find-service
 
             remove-service-extensions
             for-home
@@ -168,17 +173,17 @@
 ;;; derivation that produces the 'system' directory as returned by
 ;;; 'operating-system-derivation'.
 ;;;
-;;; The 'fold-services' procedure can be passed a list of procedures, which it
-;;; "folds" by propagating extensions down the graph; it returns the root
-;;; service after the applying all its extensions.
-;;;
 ;;; Code:
 
 (define-record-type <service-extension>
-  (service-extension target compute)
+  (%service-extension target compute active?)
   service-extension?
   (target  service-extension-target)              ;<service-type>
-  (compute service-extension-compute))            ;params -> params
+  (compute service-extension-compute)             ;params -> params
+  (active? service-extension-active?))            ;params -> boolean
+
+(define* (service-extension target compute #:optional (active? (const #t)))
+  (%service-extension target compute active?))
 
 (define &no-default-value
   ;; Value used to denote service types that have no associated default value.
@@ -296,6 +301,14 @@ for service of type '~a'")
   missing-value-service-error?
   (type     missing-value-service-error-type)
   (location missing-value-service-error-location))
+
+(define (active-service-extensions service)
+  "Return the list of active extensions of SERVICE, according to its current
+service value."
+  (filter (lambda (extension)
+            (let ((active? (service-extension-active? extension)))
+              (active? (service-value service))))
+          (service-type-extensions (service-kind service))))
 
 
 
@@ -1285,6 +1298,17 @@ service type to add particular modules to the set of linux-loadable modules.")))
                         (service-type-name
                          (service-kind service))))))))
 
+(define (ambiguous-target-error service target-type)
+  (raise
+   (condition (&ambiguous-target-service-error
+               (service service)
+               (target-type target-type))
+              (&message
+               (message
+                (format #f
+                        (G_ "more than one target service of type '~a'")
+                        (service-type-name target-type)))))))
+
 (define (service-back-edges services)
   "Return a procedure that, when passed a <service>, returns the list of
 <service> objects that depend on it."
@@ -1309,106 +1333,229 @@ service type to add particular modules to the set of linux-loadable modules.")))
                                  (G_ "more than one target service of type '~a'")
                                  (service-type-name target-type))))))))))
 
-    (fold add-edge edges (service-type-extensions (service-kind service))))
+    (fold add-edge edges (active-service-extensions service)))
 
   (let ((edges (fold add-edges vlist-null services)))
     (lambda (node)
       (reverse (vhash-foldq* cons '() node edges)))))
 
-(define (instantiate-missing-services services)
-  "Return SERVICES, a list, augmented with any services targeted by extensions
-and missing from SERVICES.  Only service types with a default value can be
-instantiated; other missing services lead to a
-'&missing-target-service-error'."
-  (define (adjust-service-list svc result instances)
-    (fold2 (lambda (extension result instances)
-             (define target-type
-               (service-extension-target extension))
+(define (resolve-service-extensions services)
+  "Return SERVICES, a list, with all service extensions resolved.  This
+involves modifying the value of services according to the extensions of the
+other services in the list.
 
-             (match (vhash-assq target-type instances)
-               (#f
-                (let ((default (service-type-default-value target-type)))
-                  (if (eq? &no-default-value default)
-                      (missing-target-error svc target-type)
-                      (let ((new (service target-type)))
-                        (values (cons new result)
-                                (vhash-consq target-type new instances))))))
-               (_
-                (values result instances))))
-           result
-           instances
-           (service-type-extensions (service-kind svc))))
+If an extension targets a service that does not exist then the targeted
+service will be added to the resulting list.  Only service types with a
+default value can be instantiated in this way; other missing services lead to
+a '&missing-target-service-error'."
+  ;; Instantiating services is a hairy business.  Due to the potential for
+  ;; service extensions to be inactive, we need to instantiate resolving the
+  ;; final values of services with the instantiating of new services.
+  ;;
+  ;; This implementation uses a single LOOKUP vhash which does two jobs:
+  ;;
+  ;; 1. Maintain an index of services by their type.  This makes it
+  ;;    straightforward to find all the services of a given type, for
+  ;;    processing the services and for computing extension values.
+  ;;
+  ;; 2. Store the final values for each service, as we progressively compute
+  ;;    them, and make them available to services which are processed later.
+  ;;
+  ;; We use a single vhash called LOOKUP to reduce boilerplate, and because
+  ;; the key ranges are disjoint the two jobs do not interfere with each
+  ;; other.  By convention, all uses of LOOKUP use the same name and shadowing
+  ;; as the values are updated.
+  ;;
+  ;;
+  ;;
+  ;; The process to resolve service values is roughly the following:
+  ;;
+  ;; 1) Assemble a graph of service types according to their (static)
+  ;;    extension types.  This is stored in the service-type-back-edges vhash.
+  ;;
+  ;;    elogind-service-type --extension--> shepherd-root-service-type
+  ;;    cuirass-service-type --extension--> shepherd-root-service-type
+  ;;    cuirass-service-type --extension--> postgresql-service-type
+  ;;    ... and so on ...
+  ;;
+  ;; 2) Go through each of the service types and compute the final value for
+  ;;    each service.  To do this we must first compute final values for any
+  ;;    service which could target the focus service-type with an extension.
+  ;;    In the above example, processing shepherd-root-service-type would
+  ;;    first process elogind-service-type and cuirass-service-type (among
+  ;;    others).  The entry point for this step is process-services-by-type.
+  ;;    For each service we:
+  ;;
+  ;;    a) Extract values from each extension which targets the focus service
+  ;;       type (which we determine using service-type-back-edges).  This is
+  ;;       done in process-service.
+  ;;
+  ;;    b) Add a new entry into LOOKUP mapping the service to a version of
+  ;;       itself with a finalised value.  This is done in process-service.
+  ;;
+  ;;    c) If the current service has an active extension for a service type
+  ;;       with no instance, then add an entry for that service type to LOOKUP
+  ;;       containing a default value.  This is done in add-missing-services.
+  ;;       Note that this may add a new service type which will need to be
+  ;;       processed.
+  ;;
+  ;; 3) Repeat (2) until there are no further service types to process.  Then,
+  ;;    return a list of all the values in LOOKUP associated with a key that
+  ;;    is a service object.
 
-  (let loop ((services services))
-    (define instances
-      (fold (lambda (service result)
-              (vhash-consq (service-kind service) service
-                           result))
-            vlist-null services))
+  (define (vhash-update f key vhash dflt)
+    ;; Update the entry in VHASH for KEY by calling F on it. If the key is not
+    ;; present in VHASH, then F is called with DFLT.
+    (let ((prev (vhash-assoc key vhash)))
+      (if prev
+          (vhash-cons key (f (cdr prev)) vhash)
+          (vhash-cons key (f dflt) vhash))))
 
-    (define adjusted
-      (fold2 adjust-service-list
-             services instances
-             services))
+  (define* (vhash-ref vhash key #:optional (dflt #f))
+    ;; Lookup the (first) value for KEY in VHASH, returing DFLT if no value is
+    ;; found.
+    (let ((entry (vhash-assoc key vhash)))
+      (if entry
+          (values (cdr entry) #t)
+          (values dflt #f))))
 
-    ;; If we instantiated services, they might in turn depend on missing
-    ;; services.  Loop until we've reached fixed point.
-    (if (= (length adjusted) (vlist-length instances))
-        adjusted
-        (loop adjusted))))
+  (define services-by-service-type
+    ;; A vhash mapping from a service-type to a list of services of that type.
+    ;; If a service is instantiated by an extension then it will be added to
+    ;; the appropriate list.
+    (fold (lambda (service vhash)
+            (let ((type (service-kind service)))
+              (vhash-update (cut cons service <>) type vhash '())))
+          vlist-null
+          services))
 
-(define* (fold-services services
-                        #:key (target-type system-service-type))
-  "Fold SERVICES by propagating their extensions down to the root of type
-TARGET-TYPE; return the root service adjusted accordingly."
-  (define dependents
-    (service-back-edges services))
+  (define service-type-back-edges
+    ;; A vhash mapping from a service-type to a list of (service-type .
+    ;; extension) pairs which target the key service-type.
+    (fold (lambda (service-type vhash)
+            (define (add-edges service-type vhash)
+              (fold (lambda (extension vhash)
+                      (add-edges (service-extension-target extension)
+                                 (vhash-update (lambda (list)
+                                                 (if (member (cons service-type extension) list)
+                                                     list
+                                                     (cons (cons service-type extension) list)))
+                                               (service-extension-target extension)
+                                               vhash
+                                               '())))
+                    vhash
+                    (service-type-extensions service-type)))
 
-  (define (matching-extension target)
-    (let ((target (service-kind target)))
-      (match-lambda
-        (($ <service-extension> type)
-         (eq? type target)))))
+            (add-edges service-type vhash))
+          vlist-null
+          (delete-duplicates (map service-kind services))))
 
-  (define (apply-extension target)
-    (lambda (service)
-      (match (find (matching-extension target)
-                   (service-type-extensions (service-kind service)))
-        (($ <service-extension> _ compute)
-         (compute (service-value service))))))
+  (define (compute-extension-values target lookup)
+    ;; Compute the values for all relevant extensions defined on the services
+    ;; in LOOKUP and targeting TARGET.
+    (append-map
+     (match-lambda
+       ((service-type . ($ <service-extension> _ compute active?))
+        (fold (lambda (service values)
+                (let ((resolved-service (vhash-ref lookup service)))
+                  (if (and resolved-service (active? (service-value resolved-service)))
+                      (cons (compute (service-value resolved-service)) values)
+                      values)))
+              '()
+              (vhash-ref lookup service-type '()))))
+     (vhash-ref service-type-back-edges (service-kind target) '())))
 
+  (define (add-missing-services svc lookup)
+    ;; Return a new LOOKUP vhash ensuring that all services targeted by SVC
+    ;; are instantiated.
+    (fold (lambda (extension lookup)
+            (let ((target-type (service-extension-target extension)))
+              (match (vhash-ref lookup target-type '())
+                (()                     ; target does not exist - create it
+                 (let ((default (service-type-default-value target-type)))
+                   (if (eq? &no-default-value default)
+                       (missing-target-error svc target-type)
+                       (vhash-update (cut cons (service target-type) <>) target-type lookup '()))))
+                ((_)                    ; target exists - do nothing
+                 lookup)
+                ((_ _ . _)              ; multiple targets exist - error
+                 (ambiguous-target-error svc target-type)))))
+          lookup
+          (active-service-extensions svc)))
+
+  (define (process-services-by-type service-type lookup)
+    ;; Process all of the service types which have an extension targeting
+    ;; SERVICE-TYPE, then process all of the services of SERVICE-TYPE found in
+    ;; LOOKUP.
+    (if (vhash-ref lookup (cons service-type 'done) #f)
+        lookup
+        ;; Return a new LOOKUP vhash containing a mapping for each service of type
+        ;; service-type.
+        (let* ((lookup (fold (match-lambda*
+                               (((source-type . _) lookup)
+                                (process-services-by-type source-type lookup)))
+                             lookup
+                             (vhash-ref service-type-back-edges service-type '())))
+               (lookup (fold process-service
+                             lookup
+                             (vhash-ref lookup service-type '()))))
+          ;; Set the key (service-type . done) to #t to avoid reprocessing
+          ;; this service type a second time.
+          (vhash-cons (cons service-type 'done) #t lookup))))
+
+  (define (process-service svc lookup)
+    ;; Process SVC, adding the resulting service into the LOOKUP vhash with
+    ;; SVC as its key.  This assumes that all services targeting SVC's
+    ;; service-type have already been processed into LOOKUP.
+    (if (vhash-ref lookup svc)
+        lookup
+        (let* ((extensions (compute-extension-values svc lookup))
+               (extend     (service-type-extend (service-kind svc)))
+               (compose    (service-type-compose (service-kind svc)))
+               (params     (service-value svc))
+               (new-svc
+                ;; Distinguish COMPOSE and EXTEND because PARAMS typically
+                ;; has a different type than the elements of EXTENSIONS.
+                (if extend
+                    (service (service-kind svc)
+                             (extend params (compose extensions)))
+                    svc))
+               (lookup     (vhash-cons svc new-svc lookup)))
+          (add-missing-services new-svc lookup))))
+
+  ;; The LOOKUP vhash here starts as services-by-service-type, but during
+  ;; processing it will gain keys which are services, with fully-processed
+  ;; services as their values.  Processing proceeds by service-type and
+  ;; continues until a fixpoint (i.e. there is no more progress to be made).
+  (let loop ((lookup services-by-service-type))
+    (let ((processed (vhash-fold (lambda (key value lookup)
+                                   (if (service-type? key)
+                                       (process-services-by-type key lookup)
+                                       lookup))
+                                 lookup
+                                 lookup)))
+      (if (eq? processed lookup)
+          ;; Nothing changed, so we're done.  Extract into a list.
+          (vhash-fold (lambda (key value result)
+                        (if (service? key)
+                            (cons value result)
+                            result))
+                      '()
+                      lookup)
+          ;; Something changed.  Continue processing.
+          (loop processed)))))
+
+(define-deprecated/alias instantiate-missing-services resolve-service-extensions)
+
+(define* (find-service target-type services)
+  "Find the single service of TARGET-TYPE in SERVICES, a list of services.
+Raise a &missing-target-service-error if no matching service is found, and an
+&ambiguous-target-service-error if more than one is found."
   (match (filter (lambda (service)
                    (eq? (service-kind service) target-type))
                  services)
     ((sink)
-     ;; Use the state monad to keep track of already-visited services in the
-     ;; graph and to memoize their value once folded.
-     (run-with-state
-         (let loop ((sink sink))
-           (mlet %state-monad ((visited (current-state)))
-             (match (vhash-assq sink visited)
-               (#f
-                (mlet* %state-monad
-                    ((dependents (mapm %state-monad loop (dependents sink)))
-                     (visited    (current-state))
-                     (extensions -> (map (apply-extension sink) dependents))
-                     (extend     -> (service-type-extend (service-kind sink)))
-                     (compose    -> (service-type-compose (service-kind sink)))
-                     (params     -> (service-value sink))
-                     (service
-                      ->
-                      ;; Distinguish COMPOSE and EXTEND because PARAMS typically
-                      ;; has a different type than the elements of EXTENSIONS.
-                      (if extend
-                          (service (service-kind sink)
-                                   (extend params (compose extensions)))
-                          sink)))
-                  (mbegin %state-monad
-                    (set-current-state (vhash-consq sink service visited))
-                    (return service))))
-               ((_ . service)                     ;SINK was already visited
-                (return service)))))
-       vlist-null))
+     sink)
     (()
      (raise
       (make-compound-condition
@@ -1418,24 +1565,20 @@ TARGET-TYPE; return the root service adjusted accordingly."
        (formatted-message (G_ "service of type '~a' not found")
                           (service-type-name target-type)))))
     (x
-     (raise
-      (condition (&ambiguous-target-service-error
-                  (service #f)
-                  (target-type target-type))
-                 (&message
-                  (message
-                   (format #f
-                           (G_ "more than one target service of type '~a'")
-                           (service-type-name target-type)))))))))
+     (ambiguous-target-error #f target-type))))
+
+(define-deprecated (fold-services services #:key (target-type system-service-type))
+  find-service
+  (find-service target-type services))
 
 (define (remove-service-extensions type lst)
   "Return TYPE, a service type, without any of the service extensions
 targeting one of the types in LST."
   (service-type
-   (inherit type)
-   (extensions (remove (lambda (extension)
-                         (memq (service-extension-target extension) lst))
-                       (service-type-extensions type)))))
+    (inherit type)
+    (extensions (remove (lambda (extension)
+                          (memq (service-extension-target extension) lst))
+                        (service-type-extensions type)))))
 
 (define-syntax-parameter for-home?
   ;; Whether the configuration being defined is for a Home service.
