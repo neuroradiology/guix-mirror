@@ -10,6 +10,7 @@
 ;;; Copyright © 2021, 2022 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2021 Brendan Tildesley <mail@brendan.scot>
 ;;; Copyright © 2023 Carlo Zancanaro <carlo@zancanaro.id.au>
+;;; Copyright © 2026 Ingar <ingar@onionmail.info>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -99,6 +100,9 @@
             alist-cons-after
             alist-replace
             modify-phases
+
+            install-shell-completions-copy
+            install-shell-completions-gen
 
             with-atomic-file-replacement
             substitute
@@ -800,6 +804,128 @@ Where every <*-phase-name> is an expression evaluating to a symbol, and
      (alist-cons-before old-phase-name new-phase-name new-phase phases))
     ((_ phases (add-after old-phase-name new-phase-name new-phase))
      (alist-cons-after old-phase-name new-phase-name new-phase phases))))
+
+(define (extras-installation-paths name)
+  `(("bash"    . ,(string-append "share/bash-completion/completions/" name))
+    ("elvish"  . ,(string-append "share/elvish/lib/" name)); TODO: ".elv" extension?
+    ; TODO: "fig"
+    ("fish"    . ,(string-append "share/fish/vendor_completions.d/" name ".fish"))
+    ("nushell" . ,(string-append "share/nushell/vendor/autoload/" name))
+    ; TODO: "tcsh"
+    ("zsh"     . ,(string-append "share/zsh/site-functions/_" name))
+    ; Support common patterns
+    ("man1"    . ,(string-append "share/man/man1/" name ".1"))))
+    ; TODO: man5? (see eza_colors)
+    ; TODO: support directories
+
+(define (create-extras-list-parser name)
+  (define (raise-output-path ID)
+    (raise (format #f "Output path not found in defaults for ~s." ID)))
+
+  (define output-path
+    (extras-installation-paths name))
+
+  (match-lambda
+   ((or (? string? ID)
+        (ID))
+    (list ID #f    (or (assoc-ref output-path ID)
+                       (raise-output-path ID))))
+   ((ID input)
+    (list ID input (or (assoc-ref output-path ID)
+                       (raise-output-path ID))))
+   ((ID input output)
+    (list ID input (or (or output
+                           (assoc-ref output-path ID))
+                       (raise-output-path ID))))))
+
+(define* (install-shell-completions-gen name
+                                        #:key
+                                        (bin (string-append "bin/" name))
+                                        (args '("completion"))
+                                        (output "out")
+                                        (shells '("bash")))
+  "Generate shell completion scripts for each shell using BIN with ARGS
+and install them. The format for a shell is '(shellname arg output). ARG and OUTPUT
+are optional variables, when set to #f or just not part of the list, default
+values are used. If ARG is a string, the command invoked is BIN ARGS ARG.
+If ARG is a list, BIN ARG is invoked."
+
+  (lambda* (#:key native-inputs outputs target #:allow-other-keys)
+    (let ((binary (if target
+                      (search-input-file native-inputs bin)
+                      (search-input-file outputs bin)))
+          (out    (or (assoc-ref outputs output)
+                      (raise (format #f "Output ~s not found." output))))
+          (shells (map (create-extras-list-parser name) shells)))
+      (for-each (match-lambda
+                 ((shell arg path)
+                  (let ((abspath (in-vicinity out path))
+                        (binargs (if (list? arg)
+                                     arg
+                                     (append args (list (or arg shell))))))
+                    (when (string-suffix? "/" abspath)
+                      (raise "Output to a directory not supported for install-shell-completions-gen"))
+                    (mkdir-p (dirname abspath))
+                    (with-output-to-file abspath
+                      (lambda _
+                        (apply invoke binary binargs))))))
+                shells))))
+
+(define* (install-shell-completions-copy name
+                                         #:key
+                                         ;(basepath "")
+                                         (output "out")
+                                         (shells '()))
+  "Copy shell completion scripts for each shell. The format for a shell
+is '(shellname input output). OUTPUT is an optional variable, when set to #f or
+just not part of the list, default values are used. If OUTPUT ends on a '/',
+a directory is assumed and the filename is (basename INPUT).
+Attention, the default value for shells sets the filename based on NAME."
+  (lambda* (#:key outputs #:allow-other-keys)
+    (let ((out    (or (assoc-ref outputs output)
+                      (raise (format #f "Output ~s not found." output))))
+          (shells (map (create-extras-list-parser name) shells)))
+      (for-each
+       (match-lambda
+        ((shell input path)
+         (unless (string? input)
+                 (raise (format #f "Input not specified/not a string for ~a." shell)))
+         (let* ((path (if (string-suffix? "/" path)
+                          (string-append path (basename input))
+                          path))
+                (abspath (in-vicinity out path)))
+           (when (file-exists? input) ; OR SHOULD WE ERROR?
+             (mkdir-p (dirname abspath))
+             (copy-file input abspath)))))
+       shells))))
+
+;; Old experiment. Did both handle the 'copy' case and the 'generate' case,
+;; but resulted in the following confusing code.
+;(define* (install-shell-completions name
+;                                    #:key
+;                                    (bin (string-append "bin/" name))
+;                                    (args '("completion"))
+;                                    (output "out")
+;                                    (shells '("bash" "elvish" "fish" "nushell" "zsh")))
+;
+;
+;  (lambda* (#:key native-inputs outputs target #:allow-other-keys)
+;    (let ((binary (and bin (if target
+;                               (search-input-file native-inputs bin)
+;                               (search-input-file outputs bin))))
+;          (shells (parse-shell-list shells)))
+;      (for-each (match-lambda
+;                 ((shell input path)
+;                  (let* ((out     (or (assoc-ref outputs output)
+;                                      (raise "Output not found")))
+;                         (abspath (in-vicinity out path)))
+;                    (mkdir-p (dirname abspath))
+;                    (if binary
+;                        (with-output-to-file abspath
+;                          (lambda _
+;                            (invoke binary `(,@args ,(or input shell)))))
+;                        (copy-file input abspath)))))
+;       shells))))
 
 
 ;;;
