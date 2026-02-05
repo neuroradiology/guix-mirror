@@ -2316,7 +2316,9 @@ LLVM bitcode files.")
                  (delete "-DBUILD_SHARED_LIBS:BOOL=TRUE"
                          #$flags)))
        ((#:build-type _)
-        "Release")))
+        "Release")
+       ((#:tests? _)
+        #f)))
     (properties `((hidden? . #t) ,@(package-properties llvm-14)))))
 
 (define llvm-cling-base llvm-16)
