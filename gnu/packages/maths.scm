@@ -2472,6 +2472,17 @@ sharing of scientific data.")
             (add-after 'build 'mpi-setup
               #$%openmpi-setup)))))))
 
+(define-public netcdf-parallel-openmpi-without-pnetcdf
+  (package/inherit netcdf-parallel-openmpi
+    (name "netcdf-parallel-openmpi-without-pnetcdf")
+    (inputs (modify-inputs (package-inputs netcdf-parallel-openmpi)
+              (delete "pnetcdf")))
+    (arguments (substitute-keyword-arguments (package-arguments
+                                              netcdf-parallel-openmpi)
+                 ((#:configure-flags flags)
+                  #~(delete "--enable-pnetcdf"
+                            #$flags))))))
+
 (define-public netcdf-fortran
   (package
     (name "netcdf-fortran")
