@@ -106,8 +106,21 @@ subdirectory from XDG_CONFIG_HOME to generate a target path."
            (mkdir-p backup-directory)
            (format #t (G_ "Backing up ~a...") (target-file file))
            (mkdir-p (dirname backup))
-           (copy-file (target-file file) backup)
-           (delete-file (target-file file))
+           (catch 'system-error
+             (lambda ()
+               (rename-file (target-file file) backup))
+             (lambda args
+               (if (= EXDEV (system-error-errno args))
+                   (catch 'system-error
+                     (lambda ()
+                       (copy-file (target-file file) backup)
+                       (delete-file (target-file file)))
+                     (lambda args
+                       (if (= ENOENT (system-error-errno args))
+                           (lambda ()
+                             (delete-file (target-file file)))
+                           (apply throw args))))
+                   (apply throw args))))
            (display (G_ " done\n")))
 
          (define (cleanup-symlinks home-generation)
