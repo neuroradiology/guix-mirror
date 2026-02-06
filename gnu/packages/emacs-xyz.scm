@@ -15080,6 +15080,26 @@ include switching to or killing the buffer.  For package names the actions
 include installing, removing or visiting the homepage.")
     (license license:gpl3+)))
 
+(define-public emacs-embark-consult
+  (package
+    (name "emacs-embark-consult")
+    (version "1.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://elpa.gnu.org/packages/embark-consult-"
+                           version ".tar"))
+       (sha256
+        (base32 "06yh6w4zgvvkfllmcr0szsgjrfhh9rpjwgmcrf6h2gai2ps9xdqr"))))
+    (build-system emacs-build-system)
+    (propagated-inputs (list emacs-compat emacs-embark emacs-consult))
+    (home-page "https://github.com/oantolin/embark")
+    (synopsis "Consult integration for Embark")
+    (description
+     "This package provides integration between Embark and Consult like support for
+consult-line, consult-outline, consult-mark and consult-global-mark and other consult functions.")
+    (license license:gpl3+)))
+
 (define-public emacs-prescient
   (package
     (name "emacs-prescient")
