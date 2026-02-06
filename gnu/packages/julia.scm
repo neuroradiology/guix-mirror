@@ -177,6 +177,11 @@ libraries.  It is also a bit like @code{ldd} and @code{otool -L}.")
            #:phases
            #~(modify-phases %standard-phases
                (delete 'configure)
+               (add-after 'unpack 'restore-old-loading.jl
+                 (lambda _
+                   (substitute* "base/loading.jl"
+                     (("path = locate_package\\(pkg, env\\)")
+                      "path = locate_package(pkg)"))))
                (add-after 'unpack 'prepare-deps
                  (lambda* (#:key inputs #:allow-other-keys)
                    ;; needed by libwhich
