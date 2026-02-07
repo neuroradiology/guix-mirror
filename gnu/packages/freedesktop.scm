@@ -2907,7 +2907,6 @@ to the C library @code{uchardet} to increase performance.")
            python-docopt
            python-keyutils
            python-pygobject
-           python-pyxdg
            python-pyyaml
            udisks))
     (home-page "https://github.com/coldfix/udiskie")
