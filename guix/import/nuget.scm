@@ -44,9 +44,6 @@
   #:use-module (web client)
   #:use-module (web uri)
   #:use-module (json)
-  #:use-module (semver)
-  #:use-module (semver ranges)
-  #:use-module (semver partial)
   #:use-module (guix diagnostics)
   #:use-module (guix i18n)
   #:use-module (guix http-client)
@@ -66,6 +63,17 @@
             %nuget-symbol-packages-url
             nuget->guix-package
             nuget-recursive-import))
+
+;; Autoload Guile-Semver so we only have a soft dependency.
+(module-autoload! (current-module)
+                  '(semver)
+                  '(string->semver semver->string semver-pre semver>?))
+(module-autoload! (current-module)
+                  '(semver ranges)
+                  '(semver-range semver-range-contains?))
+(module-autoload! (current-module)
+                  '(semver partial)
+                  '(string->partial-semver))
 
 ;; copy from guix/import/pypi.scm
 (define non-empty-string-or-false
