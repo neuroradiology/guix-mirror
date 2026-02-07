@@ -582,35 +582,92 @@ interface (FFI) of Guile.")
 (define-public python-gpg
   (package
     (name "python-gpg")
-    (version "1.10.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "gpg" version))
-              (patches (search-patches "python-gpg-setup-72.patch"))
-              (sha256
-               (base32
-                "1ji3ynhp36m1ccx7bmaq75dhij9frpn19v9mpi4aajn8csl194il"))))
+    (version "2.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://dev.gnupg.org/source/gpgmepy")
+              (commit (string-append "gpgmepy-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0hcbf0k483608xrciaq4vis0kyvp4fq1l7mwsmd51jrr18nd9dhw"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f ; No test suite.
+      #:modules '((guix build pyproject-build-system)
+                  ((guix build gnu-build-system) #:prefix gnu:)
+                  (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'set-environment
             (lambda _
-              ;; GPGME is built with large file support, so we need to set
-              ;; _FILE_OFFSET_BITS to 64 in all users of the GPGME library.
-              #$@(if (or (target-x86-32?) (target-arm32?))
-                     #~((substitute* "setup.py"
-                          (("extra_macros = dict\\(\\)")
-                           "extra_macros = { \"_FILE_OFFSET_BITS\": 64 }")))
-                     #~())
-              (substitute* "setup.py"
-                (("cc") (which "gcc"))))))))
+              ;; Select correct compiler.
+              (substitute* "setup.py.in"(("cc") (which "gcc")))))
+          (add-before 'build 'fix-version
+            (lambda _
+              ;; autogen.sh tries to get the exact version from git,
+              ;; and otherwise appends -unknown, which is an Invalid Version
+              ;; in newer setuptools (67.6.1 errors out).
+              (substitute* "autogen.sh" (("tmp=\"-unknown\"") "tmp=\"\""))))
+          (add-before 'build 'bootstrap
+            (lambda args
+              (apply (assoc-ref gnu:%standard-phases 'bootstrap) args)))
+          (add-before 'build 'configure
+            (lambda args
+              (apply (assoc-ref gnu:%standard-phases 'configure) args)))
+          (add-after 'configure 'ensure-gpg-package-dir
+            (lambda _
+              ;; setuptools expects a top-level "gpg/" package directory.
+              ;; In gpgmepy the python sources live in ./src, so provide it.
+              (symlink "src" "gpg")))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "tests"
+                  ;; Most tests fail.
+                  (for-each
+                   (lambda (script)
+                     (invoke "python3" script))
+                   '("t-wrapper.py"
+                     "t-callbacks.py"
+                     "t-data.py"
+                     "t-wrapper.py"
+                     "t-encrypt.py"
+                     "t-encrypt-sym.py"
+                     "t-encrypt-sign.py"
+                     "t-sign.py"
+                     "t-signers.py"
+                     "t-decrypt.py"
+                     "t-verify.py"
+                     "t-decrypt-verify.py"
+                     "t-sig-notation.py"
+                     "t-export.py"
+                     "t-import.py"
+                     "t-edit.py"
+                     "t-keylist.py"
+                     "t-keylist-from-data.py"
+                     "t-wait.py"
+                     "t-encrypt-large.py"
+                     "t-file-name.py"
+                     "t-idiomatic.py"
+                     "t-protocol-assuan.py"
+                     "t-quick-key-creation.py"
+                     "t-quick-subkey-creation.py"
+                     "t-quick-key-manipulation.py"
+                     "t-quick-key-signing.py")))))))))
     (inputs
-     (list gpgme))
+     (list gpgme
+           gnupg))
     (native-inputs
-     (list swig python-setuptools))
+     (list swig
+           pkg-config
+           autoconf
+           automake
+           libtool
+           python
+           python-setuptools))
     (home-page (package-home-page gpgme))
     (synopsis "Python bindings for GPGME GnuPG cryptography library")
     (description "This package provides Python bindings to the GPGME GnuPG
