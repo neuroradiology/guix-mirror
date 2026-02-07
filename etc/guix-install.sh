@@ -219,7 +219,7 @@ Would you like me to fetch it for you?"; then
                    --tries=1 --timeout=30 --no-verbose -O- | gpg --import -; then
                 continue
             fi
-            
+
             key_obtained=false
             # Try to fetch keys from an available keyserver
             for key_server in $PUBLIC_KEYSERVERS; do
@@ -228,7 +228,7 @@ Would you like me to fetch it for you?"; then
                     break
                 fi
             done
-            
+
             if $key_obtained; then
                 continue
             fi
@@ -239,12 +239,12 @@ Would you like me to fetch it for you?"; then
 Fetch it with codeberg username:
 
   wget \"https://codeberg.org/$codeberg_username.gpg\" -O - | \
-sudo -i gpg --import -
+gpg --import -
 
 If this fails, try to fetch it via a keyserver:
 
   for key_server in $PUBLIC_KEYSERVERS; do
-      if sudo -i gpg --keyserver $key_server --recv-key $gpg_key_id; then
+      if gpg --keyserver $key_server --recv-key $gpg_key_id; then
           break
       fi
   done"
