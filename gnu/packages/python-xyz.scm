@@ -37679,8 +37679,10 @@ ISO 8859, etc.).")
        (if (supported-package? python-trustme)
            (list python-trustme)
            '())
+       (if (supported-package? python-cryptography)
+           (list python-cryptography)
+           '())
        (list python-async-generator
-             python-cryptography
              python-jedi
              python-pylint
              python-pytest
