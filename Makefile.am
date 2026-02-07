@@ -396,6 +396,7 @@ MODULES =					\
   guix/scripts/container/exec.scm		\
   guix/scripts/deploy.scm			\
   guix/scripts/time-machine.scm			\
+  guix/scripts/pp-store.scm			\
   guix.scm					\
   $(GNU_SYSTEM_MODULES)
 

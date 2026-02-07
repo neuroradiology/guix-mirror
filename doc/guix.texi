@@ -147,6 +147,7 @@ Copyright @copyright{} 2025 Edouard Klein@*
 Copyright @copyright{} 2025 Rodion Goritskov@*
 Copyright @copyright{} 2025 dan@*
 Copyright @copyright{} 2025 Noé Lopez@*
+Copyright @copyright{} 2025 Yarl Baudig@*
 
 Permission is granted to copy, distribute and/or modify this document
 under the terms of the GNU Free Documentation License, Version 1.3 or
@@ -365,6 +366,7 @@ Utilities
 * Invoking guix container::     Process isolation.
 * Invoking guix weather::       Assessing substitute availability.
 * Invoking guix processes::     Listing client processes.
+* Invoking guix pp-store::      Pretty print store file.
 
 Invoking @command{guix build}
 
@@ -13362,6 +13364,7 @@ the Scheme programming interface of Guix in a convenient way.
 * Invoking guix container::     Process isolation.
 * Invoking guix weather::       Assessing substitute availability.
 * Invoking guix processes::     Listing client processes.
+* Invoking guix pp-store::      Pretty print store file.
 @end menu
 
 @node Invoking guix build
@@ -17557,6 +17560,220 @@ Session_PID: 4278
 @end example
 @end table
 @end table
+
+@node Invoking guix pp-store
+@section Invoking @command{guix pp-store}
+
+@cindex @command{guix pp-store}
+It can be useful too look at store items under @file{/gnu/store/} either
+to understand what is going on or for debugging purpose.  Unfortunately,
+some files are not confortable to read. Take a look at some @file{.drv}
+or @file{-builder} files in the store.
+
+The @command{guix pp-store} might help by pretty print the content of
+such files.
+
+For example with a @file{.drv} file:
+@example
+$ guix pp-store `guix build -d hello`
+Outputs: out: /gnu/store/8qjzxdk26p8c5nyj98s3321vbkmv9za0-hello-2.12.2
+Inputs:
++ /gnu/store/2nhsmzn8hpwmzjvn9q9a060cv131pz20-diffutils-3.12
++ /gnu/store/rnj26qklbw75sn0b74i802acshrijy66-file-5.46
++ /gnu/store/5j353w5171sgv76a7wc8adblxkfcink9-bash-minimal-5.2.37
++ /gnu/store/x7x8y4c3ccn33sq7r9nb77y5d5mz3970-binutils-2.44
++ /gnu/store/1zqziv4s5q2y8d3byhbzfz61hrpy4xrz-linux-libre-headers-6.12.17
++ /gnu/store/5aw37dj7cmrdhl2zzbcb9435m6cal19l-guile-3.0.9
++ /gnu/store/pm409aqyb5i21sf9kn8li31p91sfrj38-gcc-14.3.0
++ /gnu/store/c4xryzrjpr2py7nsa5ghhgfgcf7rb5p4-gzip-1.14
++ /gnu/store/7ykml1rwb7dmgsic1nvcwf3f8sj4wg6g-bzip2-1.0.8
++ /gnu/store/s581y18fra78gmkx3jd3vp0waa0n06iw-findutils-4.10.0
++ /gnu/store/mx9i9dnjx34lkx8k8r79876q2f5dclvr-make-4.4.1
++ /gnu/store/kbfiaf8is3ckml1z3vvggc6gcmjksry7-hello-2.12.2.tar.gz
++ /gnu/store/lq6308980svdhnjma94rlqg1mi365rhl-module-import-compiled
++ /gnu/store/f3qlj9772192qg7gyjl5pa09inx4j66n-sed-4.9
++ /gnu/store/89hni87ymkbsfmcfpvm85vxr4hqpqja2-patch-2.7.6
++ /gnu/store/szv2gf612qpy0kw88ip2bxf2msw4nqks-ld-wrapper-0
++ /gnu/store/4gnbgkqva5jdjl57j4yj6p21qa9p3cf2-grep-3.11
++ /gnu/store/74kzd0881xh5b1b3cdq4pva26pywlpph-xz-5.4.5
++ /gnu/store/5189xfjv3av3djx824k3vplzgam5yk1q-gawk-5.3.0
++ /gnu/store/jhgqcadj85v1408yxlqzw2cm3f24rbgc-tar-1.35
++ /gnu/store/50jqiigxwa1s9xljqrl1wh85yncqnybr-glibc-2.41
++ /gnu/store/j1ap1zbc911dk5wdvbvmy3f9p5sxmk45-glibc-2.41-static
++ /gnu/store/rhxjwb4fwf5955z585mvir1ghi78py2z-coreutils-9.1
++ /gnu/store/7zm002rvw67rkhr52369xywj78qq6bbv-zstd-1.5.6
+Sources:
++ /gnu/store/0r7lmmb9x0rp855mjvhlk2303pgq99a4-module-import
++ /gnu/store/nrwzkwwd3r1pnk0wmafqnvw4ann3s1nr-hello-2.12.2-builder
+System: aarch64-linux
+builder: /gnu/store/5aw37dj7cmrdhl2zzbcb9435m6cal19l-guile-3.0.9/bin/guile
+Args:
++ --no-auto-compile
++ -L
++ /gnu/store/0r7lmmb9x0rp855mjvhlk2303pgq99a4-module-import
++ -C
++ /gnu/store/lq6308980svdhnjma94rlqg1mi365rhl-module-import-compiled
++ /gnu/store/nrwzkwwd3r1pnk0wmafqnvw4ann3s1nr-hello-2.12.2-builder
+Env-Vars:
++ LC_CTYPE=C.UTF-8
++ out=/gnu/store/8qjzxdk26p8c5nyj98s3321vbkmv9za0-hello-2.12.2
+@end example
+
+And with a @file{-builder} file:
+@example
+$ guix pp-store \
+/gnu/store/nrwzkwwd3r1pnk0wmafqnvw4ann3s1nr-hello-2.12.2-builder
+(begin
+  (use-modules
+    (guix build gnu-build-system)
+    (guix build utils))
+  (begin
+    (define %build-inputs
+      '(("source"
+         .
+         "/gnu/store/kbfiaf8is3ckml1z3vvggc6gcmjksry7-hello-2.12.2.tar.gz")
+        ("tar"
+         .
+         "/gnu/store/jhgqcadj85v1408yxlqzw2cm3f24rbgc-tar-1.35")
+        ("gzip"
+         .
+         "/gnu/store/c4xryzrjpr2py7nsa5ghhgfgcf7rb5p4-gzip-1.14")
+        ("bzip2"
+         .
+         "/gnu/store/7ykml1rwb7dmgsic1nvcwf3f8sj4wg6g-bzip2-1.0.8")
+        ("file"
+         .
+         "/gnu/store/rnj26qklbw75sn0b74i802acshrijy66-file-5.46")
+        ("diffutils"
+         .
+         "/gnu/store/2nhsmzn8hpwmzjvn9q9a060cv131pz20-diffutils-3.12")
+        ("patch"
+         .
+         "/gnu/store/89hni87ymkbsfmcfpvm85vxr4hqpqja2-patch-2.7.6")
+        ("findutils"
+         .
+         "/gnu/store/s581y18fra78gmkx3jd3vp0waa0n06iw-findutils-4.10.0")
+        ("gawk"
+         .
+         "/gnu/store/5189xfjv3av3djx824k3vplzgam5yk1q-gawk-5.3.0")
+        ("zstd"
+         .
+         "/gnu/store/7zm002rvw67rkhr52369xywj78qq6bbv-zstd-1.5.6")
+        ("sed"
+         .
+         "/gnu/store/f3qlj9772192qg7gyjl5pa09inx4j66n-sed-4.9")
+        ("grep"
+         .
+         "/gnu/store/4gnbgkqva5jdjl57j4yj6p21qa9p3cf2-grep-3.11")
+        ("xz"
+         .
+         "/gnu/store/74kzd0881xh5b1b3cdq4pva26pywlpph-xz-5.4.5")
+        ("coreutils"
+         .
+         "/gnu/store/rhxjwb4fwf5955z585mvir1ghi78py2z-coreutils-9.1")
+        ("make"
+         .
+         "/gnu/store/mx9i9dnjx34lkx8k8r79876q2f5dclvr-make-4.4.1")
+        ("bash"
+         .
+         "/gnu/store/5j353w5171sgv76a7wc8adblxkfcink9-bash-minimal-5.2.37")
+        ("ld-wrapper"
+         .
+         "/gnu/store/szv2gf612qpy0kw88ip2bxf2msw4nqks-ld-wrapper-0")
+        ("binutils"
+         .
+         "/gnu/store/x7x8y4c3ccn33sq7r9nb77y5d5mz3970-binutils-2.44")
+        ("gcc"
+         .
+         "/gnu/store/pm409aqyb5i21sf9kn8li31p91sfrj38-gcc-14.3.0")
+        ("libc"
+         .
+         "/gnu/store/50jqiigxwa1s9xljqrl1wh85yncqnybr-glibc-2.41")
+        ("libc:static"
+         .
+         "/gnu/store/j1ap1zbc911dk5wdvbvmy3f9p5sxmk45-glibc-2.41-static")
+        ("kernel-headers"
+         .
+         "/gnu/store/1zqziv4s5q2y8d3byhbzfz61hrpy4xrz-linux-libre-headers-6.12.17")))
+    (define %outputs
+      (list (cons "out" ((@ (guile) getenv) "out"))))
+    (define %output (assoc-ref %outputs "out"))
+    (gnu-build
+      #:source
+      "/gnu/store/kbfiaf8is3ckml1z3vvggc6gcmjksry7-hello-2.12.2.tar.gz"
+      #:system
+      "aarch64-linux"
+      #:build
+      "aarch64-unknown-linux-gnu"
+      #:outputs
+      %outputs
+      #:inputs
+      %build-inputs
+      #:search-paths
+      '(("BASH_LOADABLES_PATH"
+         ("lib/bash")
+         ":"
+         directory
+         #f)
+        ("C_INCLUDE_PATH" ("include") ":" directory #f)
+        ("CPLUS_INCLUDE_PATH"
+         ("include/c++" "include")
+         ":"
+         directory
+         #f)
+        ("OBJC_INCLUDE_PATH"
+         ("include")
+         ":"
+         directory
+         #f)
+        ("OBJCPLUS_INCLUDE_PATH"
+         ("include/c++" "include")
+         ":"
+         directory
+         #f)
+        ("LIBRARY_PATH" ("lib" "lib64") ":" directory #f)
+        ("GUIX_LOCPATH" ("lib/locale") ":" directory #f)
+        ("TZDIR" ("share/zoneinfo") #f directory #f))
+      #:phases
+      %standard-phases
+      #:locale
+      "C.UTF-8"
+      #:separate-from-pid1?
+      #t
+      #:bootstrap-scripts
+      %bootstrap-scripts
+      #:configure-flags
+      '()
+      #:make-flags
+      '()
+      #:out-of-source?
+      #f
+      #:tests?
+      #t
+      #:test-target
+      "check"
+      #:parallel-build?
+      #t
+      #:parallel-tests?
+      #t
+      #:patch-shebangs?
+      #t
+      #:license-file-regexp
+      "^(COPYING.*|LICEN[CS]E.*|[Ll]icen[cs]e.*|Copy[Rr]ight(\\.(txt|md))?)$"
+      #:strip-binaries?
+      #t
+      #:validate-runpath?
+      #t
+      #:make-dynamic-linker-cache?
+      #t
+      #:license-file-regexp
+      "^(COPYING.*|LICEN[CS]E.*|[Ll]icen[cs]e.*|Copy[Rr]ight(\\.(txt|md))?)$"
+      #:strip-flags
+      '("--strip-unneeded"
+        "--enable-deterministic-archives")
+      #:strip-directories
+      '("lib" "lib64" "libexec" "bin" "sbin"))))
+@end example
 
 @node Foreign Architectures
 @chapter Foreign Architectures
