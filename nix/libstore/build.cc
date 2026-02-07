@@ -2801,8 +2801,11 @@ void DerivationGoal::startBuilder()
             }
             for (auto & file : files) {
                 if (pathExists(file)) {
-                    ctx.filesInChroot[file] = file;
-                    ctx.readOnlyFilesInChroot.insert(file);
+                    /* Copy files into chroot instead of bind-mounting in case
+                     * they are symbolic links that won't resolve on the
+                     * inside. */
+                    string contents = readFile(file);
+                    writeFile(chrootRootDir + file, contents);
                 }
             }
         }
