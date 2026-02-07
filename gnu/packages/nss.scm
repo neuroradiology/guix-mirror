@@ -103,7 +103,7 @@ in the Mozilla clients.")
 (define-public nss
   (package
     (name "nss")
-    (version "3.101.4")                 ;update to latest ESR release
+    (version "3.112.2")                 ;update to latest ESR release
     (source (origin
               (method url-fetch)
               (uri (let ((version-with-underscores
@@ -114,12 +114,12 @@ in the Mozilla clients.")
                       "nss-" version ".tar.gz")))
               (sha256
                (base32
-                "1sqvh49qi9vq55sbg42c5n0kz6w6ni383hgiyhaym6drsmbzb86a"))
+                "1mbi0awkb93yq2g0ahvq0jfs2lgby0d82q63bwwsxvpd1fyvh690"))
               ;; Create nss.pc and nss-config.
               (patches (search-patches "nss-3.56-pkgconfig.patch"
                                        "nss-getcwd-nonnull.patch"
                                        "nss-increase-test-timeout.patch"
-                                       "nss-disable-broken-tests.patch"))
+                                       "nss-3.115-disable-broken-tests.patch"))
               (modules '((guix build utils)))
               (snippet
                '(begin
