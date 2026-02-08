@@ -22690,6 +22690,26 @@ Singularity/Apptainer for packaging applications.")
 storage system.")
     (license license:bsd-2)))
 
+(define-public go-github-com-blevesearch-goleveldb
+  (package
+    (inherit go-github-com-syndtr-goleveldb)
+    (name "go-github-com-blevesearch-goleveldb")
+    (version "1.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/blevesearch/goleveldb")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0yx4vp60nyn7y5i9nfg0vkm3w62lgbgn16la44xh0yjvacqqbm01"))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments go-github-com-syndtr-goleveldb)
+       ((#:import-path import-path #f)
+        "github.com/blevesearch/goleveldb")))
+    (home-page "https://github.com/blevesearch/goleveldb")))
+
 (define-public go-github-com-tannerryan-ring
   (package
     (name "go-github-com-tannerryan-ring")
