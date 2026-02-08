@@ -1250,7 +1250,7 @@ memory, disks, network and processes.  It's a Python port and continuation of
 (define-public pies
   (package
     (name "pies")
-    (version "1.8")
+    (version "1.9")
     (source
      (origin
        (method url-fetch)
@@ -1258,7 +1258,7 @@ memory, disks, network and processes.  It's a Python port and continuation of
                            version ".tar.bz2"))
        (sha256
         (base32
-         "0v0xcq0mfil440xq2pa5mjkyva5c9ahqda54z5w2ksl2d78v8a35"))
+         "1wqc3nrmp8k1xpn802d4nb4qksb779hkzq5236pzlyd45xsr7n9v"))
        (snippet
         #~(begin
             (use-modules (guix build utils))
