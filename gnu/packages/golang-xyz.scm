@@ -20606,6 +20606,27 @@ servers.")
 Porter Stemming Algorithm.")
       (license license:expat))))
 
+(define-public go-github-com-blevesearch-go-porterstemmer
+  (package
+    (inherit go-github-com-reiver-go-porterstemmer)
+    (name "go-github-com-blevesearch-go-porterstemmer")
+    (version "1.0.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/blevesearch/go-porterstemmer")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0nj448j7kj31vg76xa7nh2i6iz4b4fnvarh0dgsl11ay1pmfhj45"))))
+    (build-system go-build-system)
+    (arguments
+     (substitute-keyword-arguments (package-arguments go-github-com-reiver-go-porterstemmer)
+       ((#:import-path import-path #f)
+        "github.com/blevesearch/go-porterstemmer")))
+    (home-page "https://github.com/blevesearch/go-porterstemmer")))
+
 (define-public go-github-com-relvacode-iso8601
   (package
     (name "go-github-com-relvacode-iso8601")
