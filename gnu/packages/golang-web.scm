@@ -47,6 +47,7 @@
 ;;; Copyright © 2025 Danny Milosavljevic <dannym@friendly-machines.com>
 ;;; Copyright © 2025 Patrick Norton <patrick.147.norton@gmail.com>
 ;;; Copyright © 2025 Jared Klingenberger <jkling@noreply.codeberg.org>
+;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -12749,6 +12750,41 @@ RFC 1014) in Go.")
      "This package provides a Go implementation of Coda Hale's Metrics
 library.")
     (license license:bsd-2)))
+
+(define-public go-github-com-blevesearch-go-metrics
+  (package
+    (inherit go-github-com-rcrowley-go-metrics)
+    (name "go-github-com-blevesearch-go-metrics")
+    (version "0.0.0-20201227073835-cf1acfcdf475")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/blevesearch/go-metrics")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s7zab04slz07c7l4h2cqz62qnqah69r6p157vvbd7725a7wzkr0"))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments go-github-com-rcrowley-go-metrics)
+       ((#:import-path import-path #f)
+        "github.com/blevesearch/go-metrics")
+       ((#:phases phases #~%standard-phases)
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-rcrowley
+              (lambda* (#:key import-path #:allow-other-keys)
+                ;; github.com/blevesearch/go-metrics was forked from
+                ;; github.com/rcrowley/go-metrics, but it seems rcrowley was
+                ;; not replaced everywhere consistently. Fix this.
+                (with-directory-excursion (string-append "src/" import-path)
+                  (substitute* (list "cmd/metrics-bench/metrics-bench.go"
+                                     "cmd/metrics-example/metrics-example.go"
+                                     "exp/exp.go"
+                                     "librato/librato.go"
+                                     "stathat/stathat.go")
+                    (("github.com/rcrowley/go-metrics")
+                     "github.com/blevesearch/go-metrics")))))))))
+    (home-page "https://github.com/blevesearch/go-metrics")))
 
 (define-public go-github-com-realclientip-realclientip-go
   (package
