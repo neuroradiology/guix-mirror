@@ -201,6 +201,7 @@
   #:use-module (gnu packages ruby)
   #:use-module (gnu packages ruby-check)
   #:use-module (gnu packages ruby-xyz)
+  #:use-module (gnu packages rust)
   #:use-module (gnu packages selinux)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sqlite)
@@ -6727,17 +6728,18 @@ file or files to several hosts.")
 (define-public du-dust
   (package
     (name "du-dust")
-    (version "1.2.0")
+    (version "1.2.4")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "du-dust" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "1nx3a1vij6m7jkmjybaxpjmwqygh0byjqis94f8lx02i1yyw2w1d"))))
+        (base32 "0lksdw44s4fwyfscn79f8c8s3a5ijwfbxny539lgq0fsv5nx6bid"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
+           #:rust rust-1.88
            #:phases #~(modify-phases %standard-phases
                         (add-after 'install 'install-extras
                           (lambda* (#:key outputs #:allow-other-keys)
