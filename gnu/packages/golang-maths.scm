@@ -2,6 +2,7 @@
 ;;; Copyright © 2024 Rodion Goritskov <rodion.goritskov@gmail.com>
 ;;; Copyright © 2024 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 IliaLuetin <antonstimmer@gmx.de>
+;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -28,7 +29,9 @@
   #:use-module (gnu packages)
   #:use-module (gnu packages golang)
   #:use-module (gnu packages golang-build)
-  #:use-module (gnu packages golang-compression))
+  #:use-module (gnu packages golang-compression)
+  #:use-module (gnu packages golang-web)
+  #:use-module (gnu packages golang-xyz))
 
 ;;; Commentary:
 ;;;
@@ -152,6 +155,37 @@ in the standard Go @code{math} package.  go-moremath currently focuses on
 statistical routines, with particular focus on high-quality implementations
 and APIs for non-parametric methods.")
     (license license:bsd-3)))
+
+(define-public go-github-com-blevesearch-geo
+  (package
+    (name "go-github-com-blevesearch-geo")
+    (version "0.2.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/blevesearch/geo")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "05vgzxf6g7gmw9wymxxwkq2xxwakr1lrhs2jy6v91k7akgz9alsv"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/blevesearch/geo"
+      #:skip-build? #t))
+    (propagated-inputs
+     (list go-github-com-blevesearch-bleve-index-api
+           go-github-com-json-iterator-go
+           go-github-com-google-go-cmp))
+    (home-page "https://github.com/blevesearch/geo")
+    (synopsis "Go S2 geometry library")
+    (description
+     "This is a library for manipulating geometric shapes.  Unlike many
+geometry libraries, S2 is primarily designed to work with spherical geometry,
+i.e., shapes drawn on a sphere rather than on a planar 2D map.  This makes it
+especially suitable for working with geographic data.")
+    (license license:asl2.0)))
 
 (define-public go-github-com-bmkessler-fastdiv
   (package
