@@ -3293,6 +3293,24 @@ It is documented at
      (list
       #:import-path "github.com/blevesearch/zapx/v13"))))
 
+(define-public go-github-com-blevesearch-zapx-v14
+  (package
+    (inherit go-github-com-blevesearch-zapx-v13)
+    (name "go-github-com-blevesearch-zapx-v14")
+    (version "14.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/blevesearch/zapx")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1n4jzycy0z5iczvv018x6dvkh2nd47vijpx2a669bfdlybxan1cq"))))
+    (arguments
+     (list
+      #:import-path "github.com/blevesearch/zapx/v14"))))
+
 (define-public go-github-com-bmatcuk-doublestar
   (package
     (name "go-github-com-bmatcuk-doublestar")
