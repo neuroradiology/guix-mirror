@@ -3312,12 +3312,12 @@ writing a Guix package.")))
     (inherit guile-g-golf)
     (name "g-golf-adw-1-examples")
     ;; XXX: Update version when we have a recent enough libadwaita.
-    (version "0.8.0")
+    (version "0.8.2")
     (source
      (g-golf-source #:version version
                     #:hash
                     (content-hash
-                     "14b6pjchra0axqifpm90m7jbxla2sarhd7bfhzqbn7d14b74sv2d")))
+                     "10qxhbfdysh4mhw6rxr40lfq24m4smk37cpr4wvjf008s6w7f4nz")))
     (build-system glib-or-gtk-build-system)
     (arguments
      (list
@@ -3340,10 +3340,6 @@ writing a Guix package.")))
                 (chdir "examples/adw-1")
                 ;; Re-use the existing Makefile for its wildcard syntax.
                 (rename-file "Makefile.am" "Makefile")
-                (substitute* "Makefile"
-                  ;; Fix syntax error.
-                  (("hello-world")
-                   "hello-world \\"))
                 ;; Add a rule to install the examples.  We install to the
                 ;; documentation directory where examples are usually located,
                 ;; but we will later create a copy in /bin for `guix shell'.
