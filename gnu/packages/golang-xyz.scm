@@ -17,7 +17,7 @@
 ;;; Copyright © 2020 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2020 Ryan Prior <rprior@protonmail.com>
 ;;; Copyright © 2020, 2021 raingloom <raingloom@riseup.net>
-;;; Copyright © 2021 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2021, 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2021 Collin J. Doering <collin@rekahsoft.ca>
 ;;; Copyright © 2021 Guillaume Le Vaillant <glv@posteo.net>
 ;;; Copyright © 2021 Guix Together <jgart@dismail.de>
@@ -7803,6 +7803,27 @@ file's size
 program's running, don't expect consistent results between platforms
 @end itemize")
     (license license:bsd-3)))
+
+(define-public go-github-com-blevesearch-mmap-go
+  (package
+    (inherit go-github-com-edsrzf-mmap-go)
+    (name "go-github-com-blevesearch-mmap-go")
+    (version "1.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/blevesearch/mmap-go")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1wnjv27jf0lg9vdmcnzc56b5gl7250qiq0y917yc2lghvp3qdafy"))))
+    (build-system go-build-system)
+    (arguments
+     (substitute-keyword-arguments (package-arguments go-github-com-edsrzf-mmap-go)
+       ((#:import-path import-path #f)
+        "github.com/blevesearch/mmap-go")))
+    (home-page "https://github.com/blevesearch/mmap-go")))
 
 (define-public go-github-com-edwvee-exiffix
   (package
