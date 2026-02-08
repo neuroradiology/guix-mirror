@@ -3257,6 +3257,24 @@ It is documented at
 @url{https://github.com/blevesearch/zapx/blob/master/zap.md}.")
     (license license:asl2.0)))
 
+(define-public go-github-com-blevesearch-zapx-v12
+  (package
+    (inherit go-github-com-blevesearch-zapx-v11)
+    (name "go-github-com-blevesearch-zapx-v12")
+    (version "12.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/blevesearch/zapx")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "15n81idz555rvfj8jr2sz18x2s9smvc8x2yj2x97djd9qn8b7b6a"))))
+    (arguments
+     (list
+      #:import-path "github.com/blevesearch/zapx/v12"))))
+
 (define-public go-github-com-bmatcuk-doublestar
   (package
     (name "go-github-com-bmatcuk-doublestar")
