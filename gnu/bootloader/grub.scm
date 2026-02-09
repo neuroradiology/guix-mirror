@@ -191,6 +191,7 @@ prepend to any store file name."
         #~(format #f "
 if loadfont unicode; then
   set gfxmode=~a
+  set gfxpayload=keep
   insmod all_video
   insmod gfxterm
 fi~%"
