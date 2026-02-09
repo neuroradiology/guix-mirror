@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2018-2019, 2021-2022 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2026 Wilko Meyer <w@wmeyer.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -85,6 +86,7 @@
                       (guile #f)
                       (phases '%standard-phases)
                       (outputs '("out"))
+                      (script-dirs '())
                       (search-paths '())
                       (system (%current-system))
                       (source-directory ".")
@@ -118,6 +120,7 @@
                        #:system #$system
                        #:outputs #$(outputs->gexp outputs)
                        #:inputs #$(input-tuples->gexp inputs)
+                       #:script-dirs '#$script-dirs
                        #:search-paths '#$(map search-path-specification->sexp
                                               search-paths)))))
 
@@ -137,6 +140,7 @@
                             (guile #f)
                             source
                             (outputs '("out"))
+                            (script-dirs '())
                             (search-paths '())
                             (native-search-paths '())
 
@@ -182,6 +186,7 @@
                        #:compile-flags #$compile-flags
                        #:inputs %build-target-inputs
                        #:native-inputs %build-host-inputs
+                       #:script-dirs '#$script-dirs
                        #:search-paths '#$(map search-path-specification->sexp
                                               search-paths)
                        #:native-search-paths '#$(map

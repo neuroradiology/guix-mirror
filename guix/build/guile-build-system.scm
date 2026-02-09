@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2018, 2019 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2026 Wilko Meyer <w@wmeyer.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -201,6 +202,31 @@ installed; this is useful for files that are meant to be included."
        #:max-processes (if parallel-build? (parallel-job-count) 1)
        #:report-progress report-build-progress))))
 
+(define* (install-and-wrap-scripts #:key inputs outputs (script-dirs '())
+                                   #:allow-other-keys)
+
+  (define %sh (delay (search-input-file inputs "bin/bash")))
+  (define (sh) (force %sh))
+
+  (let* ((out (assoc-ref outputs "out"))
+         (bin (string-append out "/bin"))
+         (version (target-guile-effective-version))
+         (scm (string-append out "/share/guile/site/" version))
+         (go  (string-append out "/lib/guile/" version "/site-ccache"))
+         (files (append-map (lambda (d) (find-files d ".*" #:directories? #f))
+                            (filter file-is-directory? script-dirs))))
+    (when (pair? files)
+      (mkdir-p bin)
+      (for-each
+       (lambda (f)
+         (install-file f bin)
+         (wrap-program (in-vicinity bin (basename f))
+           #:sh (sh)
+           `("GUILE_LOAD_PATH" ":" prefix (,scm))
+           `("GUILE_LOAD_COMPILED_PATH" ":" prefix (,go))))
+       files))
+    #t))
+
 (define* (install-documentation #:key outputs documentation-file-regexp
                                 #:allow-other-keys)
   "Install files that match DOCUMENTATION-FILE-REGEXP."
@@ -219,6 +245,7 @@ installed; this is useful for files that are meant to be included."
     (replace 'build build)
     (add-after 'build 'install-documentation
       install-documentation)
+    (add-after 'build 'install-and-wrap-scripts install-and-wrap-scripts)
     (delete 'check)
     (delete 'strip)
     (delete 'validate-runpath)
