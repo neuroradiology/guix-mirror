@@ -286,6 +286,8 @@
             greetd-wlgreet-sway-session
             greetd-gtkgreet-sway-session
 
+            plymouth-quit-service-type
+
             %base-services))
 
 ;;; Commentary:
@@ -3140,7 +3142,7 @@ notably to select, copy, and paste text.  The default options use the
 
        (shepherd-service
         (documentation "kmscon virtual terminal")
-        (requirement '(user-processes udev dbus-system))
+        (requirement '(user-processes udev dbus-system plymouth-quit))
         (provision (list (symbol-append 'term- (string->symbol virtual-terminal))))
         (start #~(make-forkexec-constructor
                   #$kmscon-command
@@ -3688,6 +3690,67 @@ to handle."
 
 
 ;;;
+;;; Plymouth quit service.
+;;;
+
+(define plymouth-quit-shepherd-service
+  ;; Shepherd service that tells Plymouth to quit.  This uses the Plymouth
+  ;; boot protocol directly over an abstract Unix socket, avoiding the need
+  ;; for the plymouth package.
+  (shepherd-service
+   (documentation "Tell Plymouth to quit.")
+   (provision '(plymouth-quit))
+   (requirement '(user-processes))
+   (one-shot? #t)
+   (modules '((ice-9 binary-ports)))
+   (start #~(lambda _
+              (let ((sock (socket AF_UNIX SOCK_STREAM 0))
+                    (path "/org/freedesktop/plymouthd"))
+                (catch #t
+                  (lambda ()
+                    (catch 'system-error
+                      (lambda ()
+                        ;; Connect to Plymouth's abstract socket.
+                        ;; Abstract sockets start with a NUL byte.
+                        (connect sock AF_UNIX (string-append "\x00" path))
+                        ;; Set read timeout (5 seconds).
+                        (setsockopt sock SOL_SOCKET SO_RCVTIMEO
+                                    (cons 5 0))
+                        ;; Send quit command with retain-splash=false.
+                        ;; Protocol: 'Q' \x02 (STX=argument follows)
+                        ;;           \x01 (argument length)
+                        ;;           \x00 (retain-splash=false)
+                        (put-bytevector sock #vu8(81 2 1 0))
+                        (force-output sock)
+                        ;; Wait for response.
+                        (get-u8 sock)
+                        (close-port sock))
+                      (lambda args
+                        ;; Connection refused means Plymouth is not running;
+                        ;; that is not an error.
+                        (let ((errno (system-error-errno args)))
+                          (unless (= errno ECONNREFUSED)
+                            (format (current-error-port)
+                                    "plymouth-quit: ~a~%" args)))
+                        (false-if-exception (close-port sock)))))
+                  (lambda (key . args)
+                    (format (current-error-port)
+                            "plymouth-quit: ~a ~a~%" key args)
+                    (false-if-exception (close-port sock)))))
+              #t))
+   (stop #~(const #f))))
+
+(define plymouth-quit-service-type
+  (service-type
+   (name 'plymouth-quit)
+   (extensions
+    (list (service-extension shepherd-root-service-type
+                             (const (list plymouth-quit-shepherd-service)))))
+   (default-value #f)
+   (description "Tell Plymouth to quit and release the display.")))
+
+
+;;;
 ;;; greetd-service-type -- minimal and flexible login manager daemon
 ;;;
 
@@ -4211,7 +4274,7 @@ to handle."
        (shepherd-service
         (documentation "Minimal and flexible login manager daemon")
         (requirement `(pam user-processes host-name udev virtual-terminal
-                           ,@greetd-requirement))
+                           plymouth-quit ,@greetd-requirement))
         (provision (list (symbol-append
                           'term-tty
                           (string->symbol (greetd-terminal-vt tc)))))
@@ -4243,6 +4306,7 @@ login manager daemon.")
   ;; Convenience variable holding the basic services.
   (list (service login-service-type)
 
+        (service plymouth-quit-service-type)
         (service virtual-terminal-service-type)
         (service console-font-service-type
                  (map (lambda (tty)

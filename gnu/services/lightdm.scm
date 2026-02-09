@@ -611,7 +611,7 @@ and all the serialized greeter configurations from CONFIG."
   (list
    (shepherd-service
     (documentation "LightDM display manager")
-    (requirement '(pam dbus-system user-processes host-name))
+    (requirement '(pam dbus-system user-processes host-name plymouth-quit))
     (provision '(lightdm display-manager xorg-server))
     (respawn? #f)
     (start

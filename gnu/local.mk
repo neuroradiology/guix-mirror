@@ -872,6 +872,7 @@ GNU_SYSTEM_MODULES =				\
   %D%/tests/networking.scm			\
   %D%/tests/package-management.scm		\
   %D%/tests/pam.scm				\
+  %D%/tests/plymouth.scm			\
   %D%/tests/reconfigure.scm			\
   %D%/tests/rsync.scm				\
   %D%/tests/samba.scm				\

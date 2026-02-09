@@ -20346,6 +20346,16 @@ The option can be used to provides extra shepherd requirements (for example
 @end table
 @end deftp
 
+@cindex Plymouth
+@defvar plymouth-quit-service-type
+Type of a one-shot service that tells Plymouth to quit and release the
+display.  This service is automatically included in @code{%base-services}
+and is required by display managers (GDM, LightDM, SDDM, SLiM, greetd) and
+GPU-using services (kmscon) to ensure Plymouth has released the graphics
+device before they start.  If Plymouth is not running, the service succeeds
+without doing anything.  This service takes no configuration value.
+@end defvar
+
 @defvar kmscon-service-type
 Type of the service that runs @uref{https://www.freedesktop.org/wiki/Software/kmscon,kmscon},
 which implements virtual console log-in.  The value for this service is a

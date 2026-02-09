@@ -834,7 +834,7 @@ reboot_cmd " shepherd "/sbin/reboot\n"
 
                        (list (symbol-append 'xorg-server-
                                             (string->symbol vt)))))
-           (requirement '(pam user-processes host-name udev))
+           (requirement '(pam user-processes host-name udev plymouth-quit))
            (start
             #~(lambda ()
                 ;; A stale lock file can prevent SLiM from starting, so remove it to
@@ -1309,7 +1309,7 @@ argument.")))
   (list (shepherd-service
          (documentation "Xorg display server (GDM)")
          (provision '(xorg-server))
-         (requirement '(dbus-system pam user-processes host-name udev elogind))
+         (requirement '(dbus-system pam user-processes host-name udev elogind plymouth-quit))
          (start #~(make-forkexec-constructor
                    '(#$(file-append (gdm-configuration-gdm config) "/bin/gdm"))
                    #:environment-variables
