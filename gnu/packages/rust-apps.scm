@@ -2815,6 +2815,10 @@ diagnostics, autocompletion, documentation, and formatting.")
        #:cargo-test-flags '(list "--features" "external-harfbuzz")
        #:phases
        #~(modify-phases %standard-phases
+           (add-after 'check 'install-bin
+             (lambda _
+               (install-file "target/release/tectonic"
+                 (string-append #$output "/bin"))))
            (add-after 'install 'install-doc
              (lambda* (#:key outputs #:allow-other-keys)
                (let* ((out (assoc-ref outputs "out"))
