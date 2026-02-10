@@ -6518,14 +6518,14 @@ across multiple CPU cores.")
 (define-public ruby-parser
   (package
     (name "ruby-parser")
-    (version "3.3.7.0")
+    (version "3.3.11.1")
     (source
      (origin
        (method url-fetch)
        (uri (rubygems-uri "parser" version))
        (sha256
         (base32
-         "16qi2qhpszm842awxghmsp64yvvawafq96w5jw98irz3f4bh2jbl"))))
+         "0m2xqvn1la62hji1mn04y59giikww95p2hs0r4y2rrz3mdxcwyni"))))
     (build-system ruby-build-system)
     (arguments '(#:tests? #f))          ; tests not included in gem
     (native-inputs (list bundler ruby-cliver ruby-simplecov))
