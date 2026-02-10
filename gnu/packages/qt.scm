@@ -4623,7 +4623,7 @@ PyQt6 package.")))
 (define-public python-pyqtwebengine
   (package
     (name "python-pyqtwebengine")
-    (version "5.15.9")
+    (version "5.15.7")
     (source
      (origin
        (method url-fetch)
@@ -4635,7 +4635,7 @@ PyQt6 package.")))
                                  "/PyQtWebEngine-" version ".tar.gz")))
        (sha256
         (base32
-         "0hdr0g0rzlhsnylhfk826pq1lw8p9dqcr8yma2wy9dgjrj6n0ixb"))))
+         "0kca4ajfyhkcblzmaim34hpkcs2fyqvzrg0rjqlar5ig99paq8gi"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python python-sip
