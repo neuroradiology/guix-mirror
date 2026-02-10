@@ -34,9 +34,9 @@
   #:use-module (guix utils)
   #:use-module ((guix licenses) #:prefix license:))
 
-(define-public fusion
+(define-public fusion-fut
   (package
-    (name "fusion")
+    (name "fusion-fut")
     (version "3.2.13")
     (source
      (origin
@@ -74,7 +74,7 @@
                  (string-append prefix a b suffix)))))
           (add-after 'install 'install-doc
             (lambda _
-              (let ((doc (string-append #$output:doc "/share/doc/fusion/")))
+              (let ((doc (string-append #$output:doc "/share/doc/fusion-fut/")))
                 (mkdir-p doc)
                 (copy-recursively "doc" doc)))))))
     (native-inputs
