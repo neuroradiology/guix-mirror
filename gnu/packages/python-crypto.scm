@@ -333,8 +333,7 @@ do what is needed for client/server Kerberos authentication based on
            python-setuptools-scm
            python-wheel))
     (propagated-inputs
-     (list python-importlib-metadata
-           python-jaraco-classes
+     (list python-jaraco-classes
            python-secretstorage))
     (home-page "https://github.com/jaraco/keyring")
     (synopsis "Store and access your passwords safely")
@@ -444,7 +443,7 @@ blake3, a cryptographic hash function.")
     (propagated-inputs
      (list python-pyopenssl python-tldextract))
     (native-inputs
-     (list nss-certs-for-test python-pytest-cov python-setuptools python-wheel))
+     (list nss-certs-for-test python-pytest python-setuptools))
     (home-page "https://github.com/ikreymer/certauth")
     (synopsis "Certificate authority creation tool")
     (description "This package provides a small library, built on top of
@@ -693,7 +692,7 @@ OpenSSL library.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-backend #~'unittest
+      #:tests? #f                       ; No tests.
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'relax-gcc-14-strictness
@@ -1392,26 +1391,6 @@ implements RFC 6125 fully and plans to add other relevant RFCs too.")
      "This package provides a Python wrapper of the C library implementation
 of the CRC32C hashing algorithm.")
     (license license:asl2.0)))
-
-(define-public python-hkdf
-  (package
-    (name "python-hkdf")
-    (version "0.0.3")
-    (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "hkdf" version))
-        (sha256
-         (base32
-          "1jhxk5vhxmxxjp3zj526ry521v9inzzl8jqaaf0ma65w6k332ak2"))))
-    (build-system python-build-system)
-    (native-inputs
-     (list python-nose))
-    (home-page "https://github.com/casebeer/python-hkdf")
-    (synopsis "HMAC-based Extract-and-Expand Key Derivation Function (HKDF)")
-    (description "This package provides a Python implementation of the HMAC Key
-Derivation function (HKDF) defined in RFC 5869.")
-    (license license:bsd-2)))
 
 (define-public python-spake2
   (package

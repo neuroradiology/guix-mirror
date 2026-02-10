@@ -42,6 +42,7 @@
 ;;; Copyright © 2024, 2025 dan <i@dan.games>
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 wvlab <me@wvlab.xyz>
+;;; Copyright © 2025 jgart <jgart@dismail.de>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -327,6 +328,45 @@ some of the freedesktop.org specifications.")
 \"virtual planes\" called layers, set KMS properties on them, and libliftoff
 will pick hardware planes for these layers if possible.")
     (license license:expat)))
+
+(define-public lisgd
+  (package
+    (name "lisgd")
+    (version "0.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.sr.ht/~mil/lisgd")
+              (commit version)))
+       (sha256
+        (base32
+         "0rkm6d3jn0i1fwf5qj47hv8w9aax5fijhccnc6f6v59q3aj5jd4n"))
+       (file-name (git-file-name name version))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ; There are no tests.
+      #:make-flags
+      #~(list
+         (string-append "CC=" #$(cc-for-target))
+         (string-append "PREFIX=" %output)
+         (string-append "CPPFLAGS="
+                        "-DWITH_WAYLAND "
+                        "-I" #$libinput "/include "
+                        "-I" #$wayland "/include")
+         (string-append "LDFLAGS="
+                        "-L" #$libinput "/lib "
+                        "-L" #$wayland "/lib"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)))) ; There is no configure script.
+    (inputs (list libinput libx11 wayland))
+    (home-page "https://git.sr.ht/~mil/lisgd")
+    (synopsis "Bind gestures via libinput touch events")
+    (description "Bind gestures on touchscreens and unsupported gesture
+devices via libinput touch events.")
+    (license (list license:expat license:x11))))
 
 (define-public malcontent
   (package
@@ -1242,14 +1282,17 @@ devices when in power-saver mode.")
 (define-public python-libevdev
   (package
     (name "python-libevdev")
-    (version "0.11")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "libevdev" version))
-              (sha256
-               (base32
-                "03snix86j0angq0lydp29f8833clxq8h0x4spmh8lj7j9mm01jp9"))))
-    (build-system python-build-system)
+    (version "0.13.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://gitlab.freedesktop.org/libevdev/python-libevdev")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1976gqf1rlgv68dc99xzaixa8cy4qrxgn11gh5xgw1ryzs0ps9pp"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:phases
@@ -1258,19 +1301,15 @@ devices when in power-saver mode.")
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "libevdev/_clib.py"
                 (("libevdev.so.2")
-                 (search-input-file inputs "lib/libevdev.so.2")))))
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (invoke "pytest" "-vv" "test")))))))
-    (native-inputs (list python-pytest))
+                 (search-input-file inputs "lib/libevdev.so.2"))))))))
+    (native-inputs (list python-hatchling python-pytest))
     (inputs (list libevdev))
     (home-page "https://gitlab.freedesktop.org/libevdev/python-libevdev")
     (synopsis "Python wrapper for libevdev")
-    (description "This package provides a Python wrapper around
-@code{libevdev}, taking advantage of @code{libevdev}'s advanced event
-handling.  Documentation is available at
-@url{https://python-libevdev.readthedocs.io/en/latest/}.
+    (description
+     "This package provides a Python wrapper around @code{libevdev}, taking
+advantage of @code{libevdev}'s advanced event handling.  Documentation is
+available at @url{https://python-libevdev.readthedocs.io/en/latest/}.
 @code{libevdev} makes it easy to:
 @itemize
 @item read and parse events from an input device;
@@ -2817,7 +2856,7 @@ to the C library @code{uchardet} to increase performance.")
 (define-public udiskie
   (package
     (name "udiskie")
-    (version "2.5.8")
+    (version "2.6.1")
     (source
      (origin
        (method git-fetch)
@@ -2826,7 +2865,7 @@ to the C library @code{uchardet} to increase performance.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ccp55fgmcc4fsd7jsqla6k1m6v8zkn03i4axw446zh2nzxpanhl"))))
+        (base32 "0ngr8sdzd32mxamzfh82ar8m40z52lx91339b7dq3in0cr5r1ynp"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -2834,21 +2873,6 @@ to the C library @code{uchardet} to increase performance.")
       #:test-flags #~(list "test/test_match.py")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'check 'fix-entry-points
-            ;; FIXME: See: <https://codeberg.org/guix/guix/issues/4509>.
-            (lambda _
-              (substitute* (string-append #$output "/bin/.udiskie-real")
-                (("from udiskie.cli import Daemon.main")
-                 "from udiskie.cli import Daemon"))
-              (substitute* (string-append #$output "/bin/.udiskie-info-real")
-                (("from udiskie.cli import Info.main")
-                 "from udiskie.cli import Info"))
-              (substitute* (string-append #$output "/bin/.udiskie-mount-real")
-                (("from udiskie.cli import Mount.main")
-                 "from udiskie.cli import Mount"))
-              (substitute* (string-append #$output "/bin/.udiskie-umount-real")
-                (("from udiskie.cli import Umount.main")
-                 "from udiskie.cli import Umount"))))
           (add-after 'wrap 'wrap-gi-typelib
             (lambda _
               (wrap-program (string-append #$output "/bin/udiskie")
@@ -2868,7 +2892,6 @@ to the C library @code{uchardet} to increase performance.")
            python-docopt
            python-keyutils
            python-pygobject
-           python-pyxdg
            python-pyyaml
            udisks))
     (home-page "https://github.com/coldfix/udiskie")
@@ -3484,7 +3507,7 @@ notifies the user using any notification daemon implementing
 (define-public waypipe
   (package
     (name "waypipe")
-    (version "0.10.5")
+    (version "0.11.0")
     (source
      (origin
        (method git-fetch)
@@ -3493,7 +3516,7 @@ notifies the user using any notification daemon implementing
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1rg9qzsi07b65cdf421895dfy4gkb1kwmkwn3sfx6n7sfr8b1z6a"))
+        (base32 "1vszh1mk71jvyicsnac944jdmldrsaym9n70zjzbvjbliz4pzdsd"))
        (snippet
         #~(begin (use-modules (guix build utils))
                  ;; Fix the cargo flags:
@@ -3531,25 +3554,24 @@ notifies the user using any notification daemon implementing
          (guix build meson-build-system)
          (guix build utils))
        #:phases
-       (with-extensions (list (cargo-guile-json))
-        #~(modify-phases %standard-phases
+       #~(modify-phases %standard-phases
            (add-after 'unpack 'prepare-cargo-build-system
              (lambda args
                (for-each
-                 (lambda (phase)
-                   (apply (assoc-ref cargo:%standard-phases phase)
-                          #:cargo-target #$(cargo-triplet) args))
-                   '(unpack-rust-crates
-                     configure
-                     check-for-pregenerated-files
-                     patch-cargo-checksums))))
+                (lambda (phase)
+                  (apply (assoc-ref cargo:%standard-phases phase)
+                         #:cargo-target #$(cargo-triplet) args))
+                '(unpack-rust-crates
+                  configure
+                  check-for-pregenerated-files
+                  patch-cargo-checksums))))
            (add-after 'unpack 'patch-vulkan
              (lambda* (#:key inputs #:allow-other-keys)
                (substitute* "src/dmabuf.rs"
                  (("Entry::load\\(\\)")
                   (string-append "Entry::load_from(\""
                                  (search-input-file inputs "lib/libvulkan.so")
-                                 "\")")))))))
+                                 "\")"))))))
        #:configure-flags
        #~(list "-Dwith_lz4=enabled"
                "-Dwith_vaapi=enabled"

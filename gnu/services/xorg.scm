@@ -44,7 +44,6 @@
   #:use-module (gnu system privilege)
   #:use-module (gnu services base)
   #:use-module (gnu services dbus)
-  #:use-module (gnu services desktop)
   #:use-module (gnu packages base)
   #:use-module (gnu packages guile)
   #:use-module (gnu packages xorg)
@@ -685,7 +684,11 @@ a `service-extension', as used by `set-xorg-configuration'."
                  (configuration-record
                   (inherit config)
                   (xorg-configuration
-                    (merge-xorg-configurations xorg-configurations)))))))))
+                    (merge-xorg-configurations
+                     (cons ((record-accessor (record-type-descriptor config)
+                                             'xorg-configuration)
+                            config)
+                           xorg-configurations))))))))))
 
 (define (xorg-server-profile-service config)
   ;; XXX: profile-service-type only accepts <package> objects.
@@ -1329,11 +1332,14 @@ argument.")))
                           ((lambda (ls) (string-join ls ":"))
                            (map (lambda (path)
                                   (string-append path "/share"))
+                                ;; NOTE: Add system profile here so that we can
+                                ;; use fonts installed in it.
                                 ;; XXX: Remove gnome-shell below when GDM
                                 ;; can depend on GNOME Shell directly.
-                                (cons #$gnome-shell
-                                      '#$(gdm-configuration-gnome-shell-assets
-                                          config)))))
+                                (cons* "/run/current-system/profile"
+                                       #$gnome-shell
+                                       '#$(gdm-configuration-gnome-shell-assets
+                                           config)))))
                          ;; Add XCURSOR_PATH so that mutter can find its
                          ;; cursors.  gdm doesn't login so doesn't source
                          ;; the corresponding line in /etc/profile.
@@ -1411,14 +1417,14 @@ polkit.addRule(function(action, subject) {
                    "Run the GNOME Desktop Manager (GDM), a program that allows
 you to log in in a graphical session, whether or not you use GNOME."))))
 
-;; Since GDM depends on Rust and Rust is not available on all platforms,
-;; use SDDM as the fall-back display manager.
-;; TODO: Switch the condition to take into account if Rust is supported and
-;; match the configuration in desktop-services-for-system.
+
+;; FIXME: Since GDM depends on more dependencies that do not build on i686,
+;; keep SDDM on it for the time being.
+;; XXX: When changing this, also change desktop-services-for-system
 (define* (set-xorg-configuration config
                                  #:optional
                                  (login-manager-service-type
-                                  (if (target-x86-64?)
+                                  (if (target-64bit?)
                                       gdm-service-type
                                       sddm-service-type)))
   "Tell the log-in manager (of type @var{login-manager-service-type}) to use

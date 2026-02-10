@@ -13,7 +13,7 @@
 ;;; Copyright © 2016, 2017 John Darrington <jmd@gnu.org>
 ;;; Copyright © 2017-2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2017, 2018, 2019 Rutger Helling <rhelling@mykolab.com>
-;;; Copyright © 2017, 2020 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2017, 2020, 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2018–2022, 2024 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018 Kei Kebreau <kkebreau@posteo.net>
 ;;; Copyright © 2018, 2020, 2022 Oleg Pykhalov <go.wigust@gmail.com>
@@ -6520,19 +6520,19 @@ basic eye-candy effects.")
 (define-public xpra
   (package
     (name "xpra")
-    (version "6.3.6")
+    (version "6.4.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-           (url "https://github.com/Xpra-org/xpra.git")
-           (commit (string-append "v" version))))
+              (url "https://github.com/Xpra-org/xpra.git")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0lrhj1xipgx839bvjwp2mbxf72c1c5g3y66vcaqs0zzk50zvyxwi"))
-       (patches (search-patches "xpra-6.0-systemd-run.patch"
-                                "xpra-6.1-install_libs.patch"))))
-    (build-system python-build-system)
+        (base32 "0y6b70g16bh1pbjzmwsrrdjgnm0vgw8ff934n1y69vfb93sdfbc0"))
+       (patches (search-patches "xpra-6.4-systemd-run.patch"
+                                "xpra-6.4-install_libs.patch"))))
+    (build-system pyproject-build-system)
     (inputs
      (list bash-minimal                 ; for wrap-program
            ;; Essential dependencies.
@@ -6572,27 +6572,19 @@ basic eye-candy effects.")
            python-lz4                   ; Faster compression than zlib.
            python-netifaces
            python-pycups))
-    (native-inputs (list pkg-config pandoc python-cython))
+    (native-inputs (list pkg-config pandoc python-cython python-setuptools))
     (arguments
      (list
-      #:configure-flags #~(list "--without-Xdummy"
-                                "--without-Xdummy_wrapper"
-                                "--with-opengl"
-                                "--without-debug"
-                                "--without-strict") ; Ignore compiler warnings.
-      #:modules '((guix build python-build-system)
-                  (guix build utils))
-      ;; Do not run test-cases.  This would rebuild all modules and they seem
-      ;; to require python2.
+      #:configure-flags
+      #~'(("--without-Xdummy" . "")
+          ("--without-Xdummy_wrapper" . "")
+          ("--with-opengl" . "")
+          ("--without-debug" . "")
+          ("--without-strict" . "")) ; Ignore compiler warnings.
+      ;; Do not run test-cases as they seem to require python2.
       #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
-          ;; Must pass the same flags as 'install, otherwise enabled modules may
-          ;; not be built.
-          (replace 'build
-            (lambda* (#:key configure-flags #:allow-other-keys)
-              (apply invoke (append (list "python" "setup.py" "build")
-                                    configure-flags))))
           (add-before 'install 'fix-paths
             (lambda* (#:key inputs #:allow-other-keys)
               ;; Fix binary paths.
@@ -6625,7 +6617,7 @@ basic eye-candy effects.")
                 "EndSection\n\n"))
               (substitute* '("xpra/scripts/config.py"
                              "fs/etc/xpra/conf.d/60_server.conf.in"
-                             "tests/unittests/unit/server/mixins/notification_test.py")
+                             "tests/unittests/unit/server/subsystem/notification_test.py")
                 ;; The trailing -- is intentional, so we only replace it inside
                 ;; a command line.
                 (("dbus-launch --")
@@ -6636,10 +6628,10 @@ basic eye-candy effects.")
                 (("socket-dir.*: \"\",")
                  "socket-dir\"        : \"~/.xpra\","))))
           ;; GTK3 will not be found, if GI can’t find its typelibs.
-          (add-after 'install 'wrap-program
-            (lambda* (#:key outputs #:allow-other-keys)
+          (add-after 'wrap 'wrap-program
+            (lambda _
               ;; XXX: only export typelibs in inputs
-              (wrap-program (search-input-file outputs "bin/xpra")
+              (wrap-program (string-append #$output "/bin/xpra")
                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
     (home-page "https://www.xpra.org/")
     (synopsis "Remote access to individual applications or full desktops")
@@ -6657,7 +6649,7 @@ X11 servers, Windows, or macOS.")
   (package
     (inherit xpra)
     (name "xpra")
-    (version "5.1.3")
+    (version "5.1.4")
     (source
      (origin
        (method git-fetch)
@@ -6666,7 +6658,7 @@ X11 servers, Windows, or macOS.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1046dqfh97l586gzbvcd1vb515na35147jm55i50kc9zkssfmygc"))
+        (base32 "1hb6pjixs85laarypkx6dvb8n9qyahy8v251f71h7qll9l2w8ak0"))
        (patches (search-patches "xpra-5.0-systemd-run.patch"
                                 "xpra-5.0-install_libs.patch"))))))
 
@@ -6674,7 +6666,7 @@ X11 servers, Windows, or macOS.")
 (define-public uim
   (package
     (name "uim")
-    (version "1.8.8")
+    (version "1.9.6")
     (source
      (origin
        (method url-fetch)
@@ -6682,41 +6674,44 @@ X11 servers, Windows, or macOS.")
                            version "/uim-" version ".tar.bz2"))
        (sha256
         (base32
-         "1p7sl0js47ja4glmax93ci59h02ipqw3wxkh4f1qgaz5qjy9nn9l"))))
+         "10wcmc125dqs9rm37l42ry4illqcyqnq92zrqvnk79cj8bxfbw37"))))
     (build-system gnu-build-system)
     (inputs
      (list anthy libedit libxft m17n-lib ncurses))
     (native-inputs
-     `(("emacs" ,emacs-minimal)
-       ("intltool" ,intltool)
-       ("pkg-config" ,pkg-config)))
+     (list emacs
+           intltool
+           pkg-config))
     (arguments
-     `(#:modules ((guix build gnu-build-system)
+     (list
+      #:modules '((guix build gnu-build-system)
                   (guix build utils)
                   (guix build emacs-utils))
-       #:imported-modules (,@%default-gnu-imported-modules
+      #:imported-modules `(,@%default-gnu-imported-modules
                            (guix build emacs-utils))
-       #:configure-flags
-       (list "--with-anthy-utf8"
-             ;; Set proper runpath
-             (string-append "LDFLAGS=-Wl,-rpath=" %output "/lib")
-             "CFLAGS=-O2 -g -fcommon")
-       #:phases
-       (modify-phases %standard-phases
-         ;; Set path of uim-el-agent and uim-el-helper-agent executables
-         (add-after 'configure 'configure-uim-el
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               (emacs-substitute-variables "emacs/uim-var.el"
-                 ("uim-el-agent" (string-append out "/bin/uim-el-agent"))
-                 ("uim-el-helper-agent" (string-append out "/bin/uim-el-helper-agent"))))
-             #t))
-         (add-after 'install 'make-autoloads
-           (lambda* (#:key outputs #:allow-other-keys)
-             (emacs-generate-autoloads
-              ,name (string-append (assoc-ref outputs "out")
-                                   "/share/emacs/site-lisp/uim-el"))
-             #t)))))
+      #:configure-flags
+      #~(list "--with-anthy-utf8"
+              ;; gettext 0.23.1 is strict about file encodings and breaks the
+              ;; build. See https://github.com/uim/uim/issues/221
+              "--disable-nls"
+              ;; Set proper runpath
+              (string-append "LDFLAGS=-Wl,-rpath=" %output "/lib")
+              "CFLAGS=-O2 -g -fcommon")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Set path of uim-el-agent and uim-el-helper-agent executables
+          (add-after 'configure 'configure-uim-el
+            (lambda* (#:key outputs #:allow-other-keys)
+              (emacs-substitute-variables "emacs/uim-var.el"
+                ("uim-el-agent"
+                 (string-append #$output "/bin/uim-el-agent"))
+                ("uim-el-helper-agent"
+                 (string-append #$output "/bin/uim-el-helper-agent")))))
+          (add-after 'install 'make-autoloads
+            (lambda* (#:key outputs #:allow-other-keys)
+              (emacs-generate-autoloads
+               #$name
+               (string-append #$output "/share/emacs/site-lisp/uim-el")))))))
     (home-page "https://github.com/uim/uim")
     (synopsis "Multilingual input method framework")
     (description "Uim is a multilingual input method library and environment.
@@ -6739,28 +6734,28 @@ and embedded platforms.")
   (package/inherit uim
     (name "uim-gtk")
     (inputs
-     `(("gtk" ,gtk+)
-       ("gtk" ,gtk+-2)
-       ,@(package-inputs uim)))
+     (modify-inputs (package-inputs uim)
+       (prepend gtk+ gtk+-2)))
     (arguments
      (substitute-keyword-arguments (package-arguments uim)
        ((#:configure-flags configure-flags)
-        (append configure-flags (list "CFLAGS=-O2 -g -fcommon")))))
+        #~(append #$configure-flags
+                  (list "CFLAGS=-O2 -g -fcommon")))))
     (synopsis "Multilingual input method framework (GTK+ support)")))
 
 (define-public uim-qt
   (package/inherit uim
     (name "uim-qt")
     (inputs
-     `(("qt" ,qtbase-5)
-       ("qtx11extras" ,qtx11extras)
-       ,@(package-inputs uim)))
+     (modify-inputs (package-inputs uim)
+       (prepend qtbase-5 qtx11extras)))
     (arguments
      (substitute-keyword-arguments (package-arguments uim)
        ((#:configure-flags configure-flags)
-        (append configure-flags (list "--with-qt5-immodule"
-                                      "--with-qt5"
-                                      "CPPFLAGS=-fcommon")))))
+        #~(append #$configure-flags
+                  (list "--with-qt5-immodule"
+                        "--with-qt5"
+                        "CPPFLAGS=-fcommon")))))
     (synopsis "Multilingual input method framework (Qt support)")))
 
 (define-public keynav
@@ -7161,21 +7156,20 @@ the server and cleaning up before returning the exit status of the command.")
      (list
       #:imported-modules
       (append %meson-build-system-modules
-              %python-build-system-modules)
+              %pyproject-build-system-modules)
       #:modules
       '((guix build utils)
         (guix build meson-build-system)
-        ((guix build python-build-system) #:prefix python:))
+        ((guix build pyproject-build-system) #:prefix py:))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'enable-bytecode-determinism
-            (assoc-ref python:%standard-phases 'enable-bytecode-determinism))
+            (assoc-ref py:%standard-phases 'enable-bytecode-determinism))
           (add-after 'install 'python-install
             (lambda args
               (for-each
                (lambda (phase)
-                 (apply (assoc-ref python:%standard-phases phase)
-                        args))
+                 (apply (assoc-ref py:%standard-phases phase) args))
                '(add-install-to-pythonpath
                  add-install-to-path
                  wrap))))

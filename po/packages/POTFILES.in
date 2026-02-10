@@ -77,7 +77,6 @@ gnu/packages/conky.scm
 gnu/packages/connman.scm
 gnu/packages/containers.scm
 gnu/packages/convmv.scm
-gnu/packages/cook.scm
 gnu/packages/coq.scm
 gnu/packages/cpio.scm
 gnu/packages/cpp.scm
@@ -199,6 +198,7 @@ gnu/packages/haskell-web.scm
 gnu/packages/haskell-xyz.scm
 gnu/packages/haskell.scm
 gnu/packages/haxe.scm
+gnu/packages/hdl.scm
 gnu/packages/heads.scm
 gnu/packages/hexedit.scm
 gnu/packages/high-availability.scm
@@ -383,7 +383,6 @@ gnu/packages/hardware.scm
 gnu/packages/haskell-apps.scm
 gnu/packages/hunspell.scm
 gnu/packages/icu4c.scm
-gnu/packages/idris.scm
 gnu/packages/idutils.scm
 gnu/packages/image-processing.scm
 gnu/packages/image-viewers.scm

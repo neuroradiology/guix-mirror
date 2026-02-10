@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2015-2025 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2015-2026 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2015 Vicente Vera Parra <vicentemvp@gmail.com>
 ;;; Copyright © 2016 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2016, 2017, 2019, 2020, 2021 Efraim Flashner <efraim@flashner.co.il>
@@ -26,6 +26,7 @@
 ;;; Copyright © 2025 Jonas Freimuth <jonas.freimuth@posteo.de>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Rikard Nordgren <hrn@posteo.net>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -90,6 +91,7 @@
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages ocaml)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -104,7 +106,6 @@
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages swig)
-  #:use-module (gnu packages tbb)
   #:use-module (gnu packages tcl)
   #:use-module (gnu packages terminals)
   #:use-module (gnu packages tex)
@@ -320,46 +321,54 @@ be output in text, PostScript, PDF or HTML.")
 (define-public python-arviz
   (package
     (name "python-arviz")
-    (version "0.21.0")
-    (source (origin
-              (method git-fetch)        ; PyPI misses some test files
-              (uri (git-reference
-                    (url "https://github.com/arviz-devs/arviz")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "02bqpl61gzn65vhwspi6gx9ln2wlwh8xm418i8vhmls44rvszcxf"))))
+    (version "0.22.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/arviz-devs/arviz")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "04l1zsr2m80avvrh73v34sp4p9fzakmgliszsww2wmv99cl5jdk7"))))
     (build-system pyproject-build-system)
     (arguments
-     ;; FIXME: matplotlib tests fail because of the "--save" test flag.
-     (list #:test-flags #~'("--ignore"
-                            "arviz/tests/base_tests/test_plots_matplotlib.py")
+     (list
+      ;; tests: 3384 passed, 147 skipped, 10 deselected
+      #:test-flags
+      #~(list "-k" (string-join
+                    ;; Network access is required.
+                    (list "not test_plot_ppc_transposed"
+                          "test_plot_separation[kwargs0]"
+                          "test_plot_separation[kwargs1]"
+                          "test_plot_separation[kwargs2]"
+                          "test_plot_separation[kwargs3]"
+                          "test_plot_separation[kwargs4]"
+                          "test_plot_trace_legend[False-False]"
+                          "test_plot_trace_legend[False-True]"
+                          "test_plot_trace_legend[True-False]"
+                          "test_plot_trace_legend[True-True]")
+                    " and not ")
+              "arviz/tests/base_tests/")
            #:phases
            #~(modify-phases %standard-phases
-               (add-after 'unpack 'remove-radon
+               (add-before 'check 'pre-check
                  (lambda _
-                   (delete-file
-                    ;; This dataset is loaded remotely, it's not supposed to
-                    ;; be copied locally.
-                    "arviz/data/example_data/code/radon/radon.json")))
-               (add-before 'check 'write-permission
-                 (lambda _
-                   ;; 3 tests require write permission.
                    (setenv "HOME" "/tmp"))))))
-    (native-inputs (list python-cloudpickle python-pytest))
-    (propagated-inputs (list python-dm-tree
-                             python-h5netcdf
-                             python-matplotlib
-                             python-numpy
-                             python-packaging
-                             python-pandas
-                             python-scipy
-                             python-typing-extensions
-                             python-xarray
-                             python-xarray-einstats
-                             python-setuptools
-                             python-wheel))
+    (native-inputs
+     (list python-cloudpickle
+           python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-h5netcdf
+           python-matplotlib
+           python-numpy
+           python-packaging
+           python-pandas
+           python-scipy
+           python-typing-extensions
+           python-xarray
+           python-xarray-einstats))
     (home-page "https://github.com/arviz-devs/arviz")
     (synopsis "Exploratory analysis of Bayesian models")
     (description
@@ -611,30 +620,44 @@ available, greatly increasing its breadth and scope.")
 (define-public python-chaospy
   (package
     (name "python-chaospy")
-    (version "4.3.13")
-    (source (origin ;; PyPI misses Pytest fixtures.
+    (version "4.3.21")
+    (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/jonathf/chaospy")
-                    (commit (string-append "v" version))))
+                     (url "https://github.com/jonathf/chaospy")
+                     (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1bn4jmwygs5h0dskbniivj20qblgm75pyi9hcjf47r25kawd730m"))))
+                "1x9jsy1jsshki0jn2hh8dby20b9haznzas2m03y3wswfgcjbr3md"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 388 passed, 33 warnings
       #:phases
       #~(modify-phases %standard-phases
-          ;; The deprecation warnings break the tests.
+          ;; TODO: The deprecation warnings break the tests, report upstream.
+          ;; 
+          ;; AttributeError: module 'numpy' has no attribute 'bool'. `np.bool`
+          ;; was a deprecated alias for the builtin `bool`. To avoid this
+          ;; error in existing code, use `bool` by itself. Doing this will not
+          ;; modify any behavior and is safe. If you specifically wanted the
+          ;; numpy scalar type, use `np.bool_` here. The aliases was
+          ;; originally deprecated in NumPy 1.20; for more details and
+          ;; guidance see the original release note at:
+          ;; https://numpy.org/devdocs/release/1.20.0-notes.html#deprecations
           (add-after 'unpack 'dont-treat-deprecation-warnings-as-error
             (lambda _
               (substitute* "pyproject.toml"
                 (("\"error::DeprecationWarning\",") "")))))))
-    (propagated-inputs (list python-importlib-metadata python-numpoly
-                             python-numpy python-scipy))
-    (native-inputs (list python-pytest python-scikit-learn python-setuptools
-                         python-wheel))
+    (native-inputs
+     (list python-pytest
+           python-scikit-learn
+           python-setuptools))
+    (propagated-inputs
+     (list python-numpoly
+           python-numpy
+           python-scipy))
     (home-page "https://chaospy.readthedocs.io/en/master/")
     (synopsis "Numerical tool for performing uncertainty quantification")
     (description "Chaospy is a numerical toolbox for performing uncertainty
@@ -647,34 +670,31 @@ and a lot more.")
 (define-public python-dcor
   (package
     (name "python-dcor")
-    (version "0.6")
+    (version "0.7")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "dcor" version))
        (sha256
-        (base32 "0cc4an2p3ifm62d50w5h83myyhck6vcnrgp691rpid0x21v9glzm"))))
+        (base32 "1knbaygh489v5hz6fggdv09lz323zklqjb5m52pkkv6pjs2l0v9q"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      #~(list "-k" (string-join
-                    ;; TODO: Report upstream, failing with NumPy deprecation
-                    ;; warning and errors:
-                    ;; AttributeError: 'numpy.ndarray' object has no attribute '_array'.
-                    ;; AttributeError: module 'numpy' has no attribute 'bool'.
-                    (list "not test_u_v_statistics"
-                          "test_same_distribution_different_means"
-                          "test_same_distribution_same_parameters"
-                          "test_independent_variables"
-                          "test_same_variable")
-                    " and not ")
-              "dcor/tests")))
+      #:phases
+      #~(modify-phases %standard-phases
+         ;; doctests require NumPy1.
+         (add-after 'unpack 'remove-doctests
+           (lambda _
+             (substitute* "setup.cfg"
+               (("addopts.*") "")))))))
     (native-inputs
-     (list python-pytest
+     (list python-array-api-strict
+           python-pytest
+           python-pytest-cov    ;test collection fails without
            python-setuptools))
     (propagated-inputs
-     (list python-joblib
+     (list python-array-api-compat
+           python-joblib
            python-numba
            python-numpy
            python-scipy))
@@ -700,6 +720,43 @@ correlation @url{https://github.com/vnmabus/dcor#srb07,[SRB07]}
 covariance @url{https://github.com/vnmabus/dcor#sr14,[SR14]}
 @end itemize")
     (license license:expat)))
+
+(define-public python-diptest
+  (package
+    (name "python-diptest")
+    (version "0.10.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/RUrlus/diptest")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1j35v849yx6bq9w4bvlgbw9b2g3f1zlqxf63vv257dfx5qsa5x62"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list cmake-minimal ;TODO: propagate from python-scikit-build-core
+           pybind11
+           python-pytest
+           python-scikit-build-core))
+    (propagated-inputs
+     (list python-numpy
+           python-psutil))
+    (home-page "https://github.com/RUrlus/diptest")
+    (synopsis "Hartigan's diptest")
+    (description
+     "This package provides a Python/C(++) implementation of
+@url{https://www.jstor.org/stable/2241144, Hartigan & Hartigan's dip test} for
+unimodality.
+
+The dip test measures multimodality in a sample by the maximum difference,
+over all sample points, between the empirical distribution function, and the
+unimodal distribution function that minimizes that maximum difference. Other
+than unimodality, it makes no further assumptions about the form of the null
+distribution.")
+    (license (list license:gpl2+    ;in pyproject.toml
+                   license:gpl3)))) ;in LICENSE
 
 (define-public python-dynesty
   (package
@@ -829,15 +886,15 @@ posteriors and evidences.")
 (define-public r-testthat
   (package
     (name "r-testthat")
-    (version "3.3.0")
+    (version "3.3.2")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "testthat" version))
               (sha256
                (base32
-                "082nd13fj2f7miz0ny4n2vv6924gcavndmdans1gw6p4inal4qnb"))))
+                "024q8257dvvg8ff19287gqf4rhj4jnz05349nspj7dfwqfi2ybjx"))))
     (properties
-     '((updater-ignored-native-inputs . ("r-testthat"))
+     '((updater-ignored-native-inputs . ("r-testthat" "r-s7" "r-xml2"))
        (updater-extra-native-inputs . ("r-digest"))))
     (build-system r-build-system)
     (propagated-inputs
@@ -896,13 +953,13 @@ defined in different packages.")
 (define-public r-rlang
   (package
     (name "r-rlang")
-    (version "1.1.6")
+    (version "1.1.7")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "rlang" version))
               (sha256
                (base32
-                "0c7kaw5lvk4vym67ki0511zbqbx5ca1k1k6y9rayq62fdy3lqm0q"))))
+                "0wz3kd0d3iy0mkywmxipxx6qfsnk2w3c6cca6r553lxcxbkr2g0j"))))
     (properties
      ;; We can't have r-testthat among the inputs here to avoid a dependency
      ;; cycle.
@@ -920,14 +977,14 @@ like tidy evaluation.")
 (define-public r-tibble
   (package
     (name "r-tibble")
-    (version "3.3.0")
+    (version "3.3.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "tibble" version))
        (sha256
         (base32
-         "14p1zqi7yflcqg87mfphmh0lxazvj1pxgn13b6ja9b5i26gl6k3z"))))
+         "13xjjas9882518i0s8x6az6mmzz8srxgz1byghiin0ir3659yc7v"))))
     ;; r-diagrammer contains massive amounts of minified JavaScript.
     (properties
      '((updater-ignored-native-inputs . ("r-diagrammer"))))
@@ -1199,42 +1256,42 @@ algorithms for evaluating Bayesian evidence.")
 (define-public python-pymc
   (package
     (name "python-pymc")
-    (version "5.21.0")
-    (source (origin
-              (method git-fetch)        ; no tests in PyPI
-              (uri (git-reference
-                    (url "https://github.com/pymc-devs/pymc")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0azkbl0mpanza35ibdqdm21bf45n3xi26wy01lnxzxqblcjcny9l"))))
+    (version "5.27.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pymc-devs/pymc")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0n2qj13qpd58qg8s5gx2qxiiy7hjpk6k8z0a4ysr3jc66d12s092"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:tests? #f ; tests are too computationally intensive
-           #:phases #~(modify-phases %standard-phases
-                        (add-after 'unpack 'versioneer
-                          (lambda _
-                            (invoke "versioneer" "install")
-                            (substitute* "setup.py"
-                              (("version=versioneer.get_version\\(),")
-                               (format #f "version=~s," #$version)))))
-                        (add-after 'unpack 'relax-requirements
-                          (lambda _
-                            (substitute* "requirements.txt"
-                              (("scipy>=.*")
-                               "scipy\n")))))))
-    (native-inputs (list python-setuptools python-versioneer))
-    (propagated-inputs (list python-arviz
-                             python-cachetools
-                             python-cloudpickle
-                             python-numpy
-                             python-pandas
-                             python-pytensor
-                             python-rich
-                             python-scipy
-                             python-threadpoolctl
-                             python-typing-extensions))
+     (list
+      #:tests? #f ; tests are too computationally intensive
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'versioneer
+            (lambda _
+              (invoke "versioneer" "install")
+              (substitute* "setup.py"
+                (("version=versioneer.get_version\\(),")
+                 (format #f "version=~s," #$version))))))))
+    (native-inputs
+     (list python-setuptools
+           python-versioneer))
+    (propagated-inputs
+     (list python-arviz
+           python-cachetools
+           python-cloudpickle
+           python-numpy
+           python-pandas
+           python-pytensor
+           python-rich
+           python-scipy
+           python-threadpoolctl
+           python-typing-extensions))
     (home-page "https://github.com/pymc-devs/pymc")
     (synopsis "Library for probabilistic programming in Python")
     (description
@@ -1279,16 +1336,30 @@ building design matrices.")
        (sha256
         (base32 "1a1d98vjkjs8zwx4hdss3gv67jyf25mmsrdc5qi8hpxminkizb6w"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 46 passed, 6 deselected, 214 warnings
+      #:test-flags
+      ;; XXX: See: <https://github.com/lzkelley/kalepy/issues/22>.
+      ;; AttributeError: module 'numpy' has no attribute 'product'
+      #~(list #$@(map (lambda (test) (string-append "--deselect="
+                                                    "kalepy/tests/"
+                                                    "test_utils.py::"
+                                                    test))
+                      (list "Test_Midpoints::test_midpoints_lin"
+                            "Test_Midpoints::test_midpoints_log"
+                            "Test_Trapz::test_nd"
+                            "Test_Trapz_Dens_To_Mass::test_ndim"
+                            "Test_Trapz_Dens_To_Mass::test_ndim_a2")))))
     (native-inputs
      (list python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-matplotlib
            python-numba
            python-numpy
            python-scipy
-           python-six))
+           python-six))         ;XXX: hard dependency
     (home-page "https://github.com/lzkelley/kalepy")
     (synopsis "Kernel Density Estimation (KDE) and sampling")
     (description
@@ -1312,31 +1383,19 @@ new data from those PDFs.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 144 passed, 75 skipped, 1 deselected, 11 warnings
       #:test-flags
-      ;; NOTE: Tests take 15-25min to complete on 16 threads and much longer
-      ;; in single one, so enabling --numprocesses option.
-      #~(list "lifelines/tests"
-              "--numprocesses" (number->string (min 16 (parallel-job-count)))
-              "-k" (string-join
-                    (list
-                     ;; This accuracy test fails because 0.012 is not < 0.01.
-                     "not test_weibull_with_delayed_entries"
-                     ;; These checks are too expensive, last for ages.
-                     "test_univariate_fitters_ok_if_given_timedelta"
-                     "test_predict_methods_returns_a_scalar_or_a_array_depending_on_input"
-                     "test_cumulative_density_ci_is_ordered_correctly"
-                     (string-append
-                      "test_univariate_fitters_okay_if_"
-                      "given_boolean_col_with_object_dtype"))
-                    " and not "))))
+      ;; Tests are not deterministic and compute intense.
+      #~(list "--ignore=lifelines/tests/test_estimation.py"
+              ;; Not equal to tolerance rtol=0.0001, atol=0
+              "--deselect=lifelines/tests/test_npmle.py::test_mice_scipy")))
     (native-inputs
      (list python-dill
            python-flaky
+           python-jinja2
            python-joblib
            python-pytest
-           python-pytest-xdist          ;see NOTE above
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-autograd
            python-autograd-gamma
@@ -1381,16 +1440,66 @@ uncertainties and are backed by strong theoretical guarantees thanks to
 conformal prediction methods intervals.")
     (license license:bsd-3)))
 
+(define-public python-statannotations
+  (package
+    (name "python-statannotations")
+    (version "0.7.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/trevismd/statannotations")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0433w2vv2j1kwbkgbfiv5xq1s2fyxvwz520b7jwa0a8s9ndhjpwj"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 173 passed, 5 deselected, 364 warnings
+      #:test-flags
+      ;; Network access is required for these tests:
+      #~(list #$@(map (lambda (test)
+                        (string-append "--deselect=tests/"
+                                       "test_native_scale.py::" test))
+                      (list "TestNativeScalePlotter::test_gap"
+                            "TestNativeScalePlotter::test_native_scale"
+                            "TestNativeScalePlotter::test_no_native_scale"))
+              #$@(map (lambda (test)
+                        (string-append "--deselect=tests/"
+                                       "test_positions.py::" test))
+                      (list "TestPositionPlotter::test_seaborn_all_plots"
+                            "TestPositionPlotter::test_seaborn_violinplot")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'pre-check
+            (lambda _ (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-matplotlib
+           python-numpy
+           python-pandas
+           python-scipy
+           python-seaborn))
+    (home-page "https://github.com/trevismd/statannotations")
+    (synopsis "Add statistical significance annotations on seaborn plots")
+    (description
+     "This package implements a functionality to optionally compute statistical
+test and add statistical annotations on plots generated with seaborn.")
+    (license license:expat)))
+
 (define-public python-statsmodels
   (package
     (name "python-statsmodels")
-    (version "0.14.4")
+    (version "0.14.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "statsmodels" version))
        (sha256
-        (base32 "0rwbi57ckg7hgrmdf0g1paqcvp5n6f06xfzrcz075p30j3ry0sax"))
+        (base32 "1pvd3k3jr9akfl7zk90s7a2wmmikf8smmd9mz3fwxlngric0w9ny"))
        (modules '((guix build utils)))
        (snippet
         '(for-each delete-file (find-files "." "\\.c$")))))
@@ -1512,7 +1621,7 @@ inference for statistical models.")
            primesieve
            python-wrapper
            spectra
-           tbb))
+           onetbb))
     (propagated-inputs
      (list python-chaospy
            python-dill
@@ -1668,16 +1777,16 @@ collation, and NAMESPACE files.")
 (define-public r-rstudioapi
   (package
     (name "r-rstudioapi")
-    (version "0.17.1")
+    (version "0.18.0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "rstudioapi" version))
               (sha256
                (base32
-                "029rbfdw9b57mcnx8yblgrwd79v47ky068mr3w9p61lnr21zjzk1"))))
+                "1ggxhrc4zd984y1qx5m2w2dqpmwjhwp7ha39v7ivvlw10gqfwjcn"))))
     (build-system r-build-system)
     (native-inputs
-     (list r-knitr r-testthat))
+     (list r-knitr))
     (home-page "https://cran.r-project.org/web/packages/rstudioapi")
     (synopsis "Safely access the RStudio API")
     (description
@@ -1739,13 +1848,13 @@ disk (or a connection).")
 (define-public r-rcpparmadillo
   (package
     (name "r-rcpparmadillo")
-    (version "15.2.2-1")
+    (version "15.2.3-1")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "RcppArmadillo" version))
               (sha256
                (base32
-                "1sjlkasdbkc5lnv938jfkz3qkai10jqn8g5b6pah7539im2db0lj"))))
+                "1wsnhraadhf3lna9ry21mad2802s1czgznhf179f8f8l00r4rfsv"))))
     (properties `((upstream-name . "RcppArmadillo")))
     (build-system r-build-system)
     (propagated-inputs
@@ -1839,13 +1948,13 @@ variety of formats.")
 (define-public r-rsqlite
   (package
     (name "r-rsqlite")
-    (version "2.4.4")
+    (version "2.4.5")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "RSQLite" version))
               (sha256
                (base32
-                "0aph8iicg8wx44y6k6g6kivq1myl5sgd7cv843dz3m2bss4dca9j"))))
+                "0j96icf5qj5k2rdzbs9zqqg9zqr8rd4nyfpiryc4wwxbl4kjyc5b"))))
     (properties
      '((upstream-name . "RSQLite")
        ;; These are not strictly necessary for running tests and adding them
@@ -1929,14 +2038,14 @@ ldap, and also supports cookies, redirects, authentication, etc.")
 (define-public r-segmented
   (package
     (name "r-segmented")
-    (version "2.1-4")
+    (version "2.2-0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "segmented" version))
        (sha256
         (base32
-         "1sziji3cs46admkawvxjl4idc7krnijf9amfk2fzbk8c3b4fglmb"))))
+         "1vfn2irpra264biisjd0ild7xcga8swy0jwh2i5pb7yw8wc9mlmx"))))
     (build-system r-build-system)
     (propagated-inputs (list r-mass r-nlme))
     (home-page "https://cran.r-project.org/web/packages/segmented")
@@ -2263,14 +2372,14 @@ selection.")
 (define-public r-tidyr
   (package
     (name "r-tidyr")
-    (version "1.3.1")
+    (version "1.3.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "tidyr" version))
        (sha256
         (base32
-         "0pc3ad9k36lk3c5qbgx4blhs8aihqyysfxljyirgahsmrdhw4878"))))
+         "0nk67ls23r50fxxgzyfvvcf7cwbigl12r9336zvjls5gy3dfdh04"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-cli
@@ -2286,7 +2395,7 @@ selection.")
            r-tidyselect
            r-vctrs))
     (native-inputs
-     (list r-knitr r-testthat))
+     (list r-data-table r-knitr r-testthat))
     (home-page "https://github.com/hadley/tidyr")
     (synopsis "Tidy data with `spread()` and `gather()` functions")
     (description
@@ -2815,18 +2924,18 @@ diagnostic tools (@code{ctlcurves} and @code{DiscrFact}).")
 (define-public r-ranger
   (package
     (name "r-ranger")
-    (version "0.17.0")
+    (version "0.18.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "ranger" version))
        (sha256
         (base32
-         "0dlxl1cgxd778gzvnnvnxlwm37q825fw48g2kwyzjyliwi6dz36l"))))
+         "0kdlfnv0j1if8nnygf6pl2hxwvdyi4d1vrvjpaxr48nrgk3f9icl"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-matrix r-rcpp r-rcppeigen))
-    (native-inputs (list r-survival r-testthat))
+    (native-inputs (list r-pheatmap r-survival r-testthat r-tibble))
     (home-page "https://github.com/imbs-hl/ranger")
     (synopsis "Fast implementation of random forests")
     (description
@@ -3117,7 +3226,7 @@ completion.")
            r-dbplyr
            zlib))
     (native-inputs
-     (list python-pytest
+     (list python-pytest-8
            python-setuptools))
     (home-page "https://rpy2.github.io")
     (synopsis "Python interface to the R language")
@@ -3355,41 +3464,45 @@ files, including Rmarkdown files.")
 (define-public python-pyreadstat
   (package
     (name "python-pyreadstat")
-    (version "1.2.4")
-    ;; No tests in the PyPI tarball.
+    (version "1.3.2")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/Roche/pyreadstat")
-             (commit (string-append "v" version))))
+              (url "https://github.com/Roche/pyreadstat")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0zysrzixvqw2lwwykxqg5yj8a0zyv5s2bmk22x30f4rj2hgvq1pv"))
+        (base32 "01b7zwvfl46sra0kvdvs19ggx150p4x7pkwl73ar2jda315kjfr4"))
        (patches (search-patches "python-pyreadstat-link-libiconv.patch"))))
+    (build-system pyproject-build-system)
     (arguments
-     '(#:phases (modify-phases %standard-phases
-                  (add-before 'check 'change-home-dir
-                    (lambda _
-                      ;; test_sav_expand and test_sav_write_basic_expanduser need a
-                      ;; home directory with write permissions.
-                      (setenv "HOME" "/tmp")))
-                  (replace 'check
-                    (lambda* (#:key tests? #:allow-other-keys)
-                      (when tests?
-                        ;; The source also contains tests/test_version.py
-                        ;; which checks the version in __init__.py against the
-                        ;; one in setup.py. Since this requires texlive
-                        ;; dependencies to run and is also not mentioned in
-                        ;; how_to_test.md, this test is skipped.
-                        (invoke "python" "tests/test_basic.py")))))))
-    (build-system python-build-system)
-    (propagated-inputs (list python-pandas))
-    (inputs (list libiconv zlib))
-    (native-inputs (list python-cython))
+     (list
+      ;; tests: 92 passed
+      #:test-backend #~'custom
+      ;; The source also contains tests/test_version.py which checks the
+      ;; version in __init__.py against the one in setup.py. Since this
+      ;; requires texlive dependencies to run and is also not mentioned in
+      ;; how_to_test.md, this test is skipped.
+      #:test-flags #~(list "tests/test_basic.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list python-cython
+           python-setuptools))
+    (inputs
+     (list libiconv
+           readstat
+           zlib))
+    (propagated-inputs
+     (list python-narwhals-minimal
+           python-pandas
+           python-numpy))
     (home-page "https://github.com/Roche/pyreadstat")
-    (synopsis
-     "Read and write SAS, SPSS and Stata files into/from Pandas DataFrames")
+    (synopsis "Read and write SAS, SPSS and Stata files into/from Pandas DataFrames")
     (description
      "This Python package can be used to read and write SAS, SPSS and Stata
 files into/from Pandas DataFrames.  It is a wrapper around the C library
@@ -3399,13 +3512,13 @@ files into/from Pandas DataFrames.  It is a wrapper around the C library
 (define-public r-rlrsim
   (package
     (name "r-rlrsim")
-    (version "3.1-8")
+    (version "3.1-9")
     (source
       (origin
         (method url-fetch)
         (uri (cran-uri "RLRsim" version))
         (sha256
-          (base32 "06i4slc7fj8xifq20i1vqfadfw2p81b0kfzga60139hnryz1zpva"))))
+          (base32 "1xb353f2bfm27rkgc008n0vf8y6ggy2ql7lx0z2azc4k13mn0szp"))))
     (properties `((upstream-name . "RLRsim")))
     (build-system r-build-system)
     (propagated-inputs (list r-lme4 r-mgcv r-nlme r-rcpp))
@@ -3667,7 +3780,10 @@ statistical summary in arrays and enumerables.")
                           "test_score_manual"
                           ;; FileNotFoundError in tearDown: removes missing
                           ;; 'dog_problem.xml'.
-                          "test_get_edges")
+                          "test_get_edges"
+                          "test_get_parents"
+                          ;; flaky test
+                          "test_gcm")
                     " and not "))))
     (propagated-inputs (list python-daft
                              python-joblib

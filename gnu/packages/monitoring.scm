@@ -41,6 +41,7 @@
   #:use-module (guix download)
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix build-system gnu)
@@ -55,6 +56,7 @@
   #:use-module (gnu packages compression)
   #:use-module (gnu packages databases)
   #:use-module (gnu packages django)
+  #:use-module (gnu packages freedesktop) ; libatasmart
   #:use-module (gnu packages gd)
   #:use-module (gnu packages gettext)
   #:use-module (gnu packages gnome)               ;libnotify
@@ -68,6 +70,7 @@
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)
   #:use-module (gnu packages libevent)
+  #:use-module (gnu packages linux)     ; eudev, lm-sensors
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -78,12 +81,271 @@
   #:use-module (gnu packages python-science)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
+  #:use-module (gnu packages qt)
   #:use-module (gnu packages rrdtool)
   #:use-module (gnu packages sphinx)
+  #:use-module (gnu packages sqlite)
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages web)
-  #:use-module (gnu packages xml))
+  #:use-module (gnu packages web)
+  #:use-module (gnu packages xml)
+  #:use-module (gnu packages xorg))
+
+(define aw-source
+  (let ((name "activitywatch")
+        (version "0.13.2"))
+    (origin
+      (method git-fetch)
+      (uri (git-reference
+             (url "https://github.com/ActivityWatch/activitywatch")
+             (commit (string-append "v" version))
+             (recursive? #t)))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32 "0yaa7g35rz9dmgxvahvkfhjpkvmi50rd6bjd9ckxvk7mfs1q0xb7"))
+      (modules '((guix build utils)))
+      (snippet
+       #~(begin
+           ;; Relax platformdirs requirement.
+           (for-each delete-file (find-files "." "poetry\\.lock"))
+           (substitute* "aw-core/pyproject.toml"
+             (("^platformdirs = .*")
+              "platformdirs = \"*\"\n")))))))
+
+(define-public aw-core
+  (package
+    (name "aw-core")
+    (version "0.5.17")
+    (source aw-source)
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:modules
+      '((guix build pyproject-build-system)
+        (guix build utils)
+        (ice-9 ftw)
+        (srfi srfi-1)
+        (srfi srfi-26))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda* (#:key name #:allow-other-keys)
+              ;; All subprojects are in directories that match their name
+              ;; Here name still contains the version suffixed.
+              (and=> (find (cute string-prefix? <> name) (scandir "."))
+                     chdir)))
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" (getcwd)))))))
+    (native-inputs (list python-poetry-core python-pytest))
+    (propagated-inputs
+     (list python-click
+           python-deprecation
+           python-iso8601
+           python-jsonschema
+           python-peewee
+           python-platformdirs
+           python-rfc3339-validator
+           python-strict-rfc3339
+           python-timeslot
+           python-tomlkit))
+    (home-page "https://activitywatch.net/")
+    (synopsis "Core library for ActivityWatch")
+    (description
+     "This package provides the core library for @code{ActivityWatch}.")
+    (license license:mpl2.0)))
+
+(define-public aw-client
+  (package/inherit aw-core
+    (name "aw-client")
+    (version "0.5.15")
+    (arguments
+     (substitute-keyword-arguments (package-arguments aw-core)
+       ((#:test-flags test-flags #~(list))
+        #~(list
+            ;; Most likely requires the server to run.
+           "--deselect=tests/test_client.py::test_full"
+           ;; Tries to read from stdin.
+           "--deselect=tests/test_failqueue.py::test_failqueue"))))
+    (propagated-inputs
+     (list aw-core
+           python-click
+           python-persist-queue
+           python-requests
+           python-tabulate
+           python-typing-extensions))
+    (synopsis "Client library for ActivityWatch")
+    (description
+     "This package provides the c]lient library for @code{ActivityWatch}.")))
+
+(define-public aw-notify
+  (package/inherit aw-core
+    (name "aw-notify")
+    (version "0.0.0")                   ;unreleased.
+    (arguments
+     (substitute-keyword-arguments (package-arguments aw-core)
+       ((#:tests? tests? #t)
+        #f)))                           ;No tests.
+    (synopsis "Notify library for ActivityWatch")
+    (description
+     "This package provides the notify library for @code{ActivityWatch}.")))
+
+(define-public aw-qt
+  (package/inherit aw-core
+    (name "aw-qt")
+    (version "0.1.0")
+    (arguments
+     (substitute-keyword-arguments (package-arguments aw-core)
+       ((#:phases phases #~%standard-phases)
+        #~(modify-phases #$phases
+            ;; (delete 'sanity-check)
+            (add-before 'check 'start-xserver
+              (lambda* (#:key inputs #:allow-other-keys)
+                (let* ((Xvfb (search-input-file inputs "/bin/Xvfb"))
+                       (display ":1")
+                       (command (string-join (list Xvfb display "&") " ")))
+                  (setenv "DISPLAY" display)
+                  (zero? (system command)))))))
+       ((#:test-backend _ #f)
+        #~'custom)
+       ((#:test-flags _ #~(list))
+        #~(list "tests/integration_tests.py"))))
+    (native-inputs
+     (list python-poetry-core xorg-server-for-tests))
+    (propagated-inputs
+     (list aw-core python-click python-pyqt-6))
+    (synopsis "Trayicon for ActivityWatch")
+    (description
+     "This package provides a tray icon for @code{ActivityWatch}.")))
+
+(define-public aw-server-rust
+  (let ((commit "d40d712cff2c1d5621b86e401e32076d2beef737")
+        (revision "1"))
+    (package
+      (name "aw-server-rust")
+      (version "0.13.1")
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/ActivityWatch/aw-server-rust")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1v4693xv99nq0kvclihgxiydnfxpyx748n1siyayw2ifkw9sw64m"))))
+      (build-system cargo-build-system)
+      (arguments
+       (list
+        #:install-source? #f
+        #:cargo-test-flags
+        '(list "--release" "--"
+               ;; Permission errors
+               "--skip=test::test_full"
+               "--skip=datastore_tests::test_datastore_reload"
+               "--skip=dirs::test_get_dirs")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'disable-vendored-features
+              (lambda _
+                (substitute* (find-files "." "Cargo\\.toml")
+                  ((", features = \\[\"vendored\"\\]") ""))))
+            (replace 'install
+              (lambda _
+                (let ((bin (string-append #$output "/bin")))
+                  (install-file "target/release/aw-server" bin)
+                  (install-file "target/release/aw-sync" bin)))))))
+      (native-inputs (list pkg-config))
+      (inputs (cons* openssl sqlite (cargo-inputs 'aw-server-rust)))
+      (home-page "https://activitywatch.net/")
+      (synopsis "Store and retrieve quantified self data")
+      (description
+       "This package provides the ActivityWatch server, for secure storage and
+retrieval of all your quantified self data.")
+      (license license:mpl2.0))))
+
+(define-public aw-watcher-afk
+  (package/inherit aw-core
+    (name "aw-watcher-afk")
+    (version "0.2.0")
+    (arguments
+     (substitute-keyword-arguments (package-arguments aw-core)
+       ((#:tests? tests? #t)
+        #f) ;Most likely requires the server to run.
+       ((#:test-backend _ #f)
+        #~'custom)
+       ((#:test-flags _ #~(list))
+        #~(list "tests/test_continuous_events.py"))))
+    (propagated-inputs
+     (list aw-client python-pynput python-xlib))
+    (synopsis "AFK watcher for ActivityWatch")
+    (description
+     "This package provides a @acronym{AFK, away from keyboard} watcher for
+@code{ActivityWatch}.")))
+
+(define-public aw-watcher-input
+  (package/inherit aw-core
+    (name "aw-watcher-input")
+    (version "0.1.0")
+    (arguments
+     (substitute-keyword-arguments (package-arguments aw-core)
+       ((#:tests? tests? #t)
+        #f)))                           ;No tests.
+    (propagated-inputs
+     (list aw-client aw-watcher-afk))
+    (synopsis "Input watcher for ActivityWatch")
+    (description
+     "This package provide an input watcher for @code{ActivityWatch}.")))
+
+(define-public aw-watcher-window
+  (package/inherit aw-core
+    (name "aw-watcher-window")
+    (version "0.2.0")
+    (arguments
+     (substitute-keyword-arguments (package-arguments aw-core)
+       ((#:tests? tests? #t)
+        #f)))                           ;No tests.
+    (propagated-inputs
+     (list aw-client python-xlib))
+    (synopsis "X11 Window watcher for ActivityWatch")
+    (description
+     "This package provides a X11 window watcher for @code{ActivityWatch}.")))
+
+(define-public aw-watcher-window-wayland
+  (let ((commit "aea9aca029bd33d373bf53946a16dc05ef81e0b3")
+        (revision "0"))
+    (package
+      (name "aw-watcher-window-wayland")
+      (version (git-version "0.1.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri
+          (git-reference
+            (url "https://github.com/ActivityWatch/aw-watcher-window-wayland")
+            (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0viir38q1vr5q2w3kfrz42m1lx9fxvxwq7l939m9sycqzmawi3fy"))))
+      (build-system cargo-build-system)
+      (arguments
+       (list
+        #:install-source? #f
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-aw-requirements
+              (lambda _
+                (substitute* "Cargo.toml"
+                  (("^aw-client-rust = .*")
+                   "aw-client-rust = \"*\"\n")))))))
+      (native-inputs (list pkg-config))
+      (inputs (cons* openssl (cargo-inputs 'aw-watcher-window-wayland)))
+      (home-page "https://activitywatch.net/")
+      (synopsis "Wayland window watcher for ActivityWatch")
+      (description
+       "This package provides a wayland window watcher for
+@code{ActivityWatch}.")
+      (license license:mpl2.0))))
 
 (define-public glances
   (package
@@ -404,38 +666,6 @@ monitoring system.  It can configure and display various aspects of Zabbix
 through a text-based interface.")
     (license license:gpl3+)))
 
-(define-public python-pyzabbix
-  (package
-    (name "python-pyzabbix")
-    (version "1.2.1")
-    (home-page "https://github.com/lukecyca/pyzabbix")
-    ;; No tests on PyPI, use the git checkout.
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference (url home-page) (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "0ad5xac67brmwc3wd0f87pjplly3cqyrz1dp725lzz2hrjgiaqi8"))))
-    (build-system python-build-system)
-    (arguments
-     '(#:phases (modify-phases %standard-phases
-                  (replace 'check
-                    (lambda* (#:key tests? #:allow-other-keys)
-                      (if tests?
-                          (invoke "pytest" "-vv" "tests")
-                          (format #t "test suite not run~%")))))))
-    (native-inputs
-     ;; For tests.
-     (list python-requests-mock python-pytest))
-    (propagated-inputs
-     (list python-packaging python-requests))
-    (synopsis "Python interface to the Zabbix API")
-    (description
-     "@code{pyzabbix} is a Python module for working with the Zabbix API.")
-    (license license:lgpl2.1+)))
-
 (define-public darkstat
   (package
     (name "darkstat")
@@ -521,16 +751,30 @@ network/disk rates.")
 (define-public python-whisper
   (package
     (name "python-whisper")
-    (version "1.1.8")
+    (version "1.1.10")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "whisper" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/graphite-project/whisper")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
         (base32
-         "1bk29w09zcpsv8hp0g0al7nwrxa07z0ycls3mbh83wfavk83aprl"))))
-    (build-system python-build-system)
-    (native-inputs (list python-six))
+         "182phj3z3mxpbla6m2f0pahyvqfn0jdblprvk6xwx39nc939nw0a"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'remove-python-six-dependency
+            (lambda _
+              (substitute* (find-files "." "\\.py$")
+                (("'six'") "")          ; dependency in setup.py
+                (("six\\.moves") "io")
+                (("from six import assertRegex") "")
+                (("assertRegex") ""))))))) ; effectively disable test
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://graphiteapp.org/")
     (synopsis "Fixed size round-robin style database for Graphite")
     (description "Whisper is one of three components within the Graphite
@@ -758,6 +1002,8 @@ written in Go with pluggable metric collectors.")
     (license license:asl2.0)))
 
 (define-public temper-exporter
+  ;; XXX: No release or updates since 2020, consider to remove when starts
+  ;; failing, it might be abandoned project.
   (let ((commit "a87bbab19c05609d62d9e4c7941178700c1ef84d")
         (revision "0"))
     (package
@@ -772,28 +1018,25 @@ written in Go with pluggable metric collectors.")
                 (sha256
                  (base32
                   "0jk3ydi8s14q5kyl9j3gm2zrnwlb1jwjqpg5vqrgkbm9jrldrabc"))))
-      (build-system python-build-system)
+      (build-system pyproject-build-system)
       (arguments
-       '(#:tests? #f                    ; One test failure:
-                                        ; test/test_exporter.py:33:
-                                        ; AssertionError
-         #:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'patch-setup.py
-             (lambda _
-               (substitute* "setup.py"
-                 (("git_ref = .*\n") "git_ref = ''\n"))
-               #t))
-           (add-after 'install 'install-udev-rules
-             (lambda* (#:key outputs #:allow-other-keys)
-               (install-file "debian/prometheus-temper-exporter.udev"
-                             (string-append (assoc-ref outputs "out")
-                                            "/lib/udev/rules.d"))
-               #t)))))
-      (inputs
-       (list python-prometheus-client python-pyudev))
-      (native-inputs
-       (list python-pytest python-pytest-mock python-pytest-runner))
+       (list
+        ;; XXX: pretty-printing AssertionError
+        #:test-flags #~(list "-k" "not test_collection")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-setup.py
+              (lambda _
+                (substitute* "setup.py"
+                  (("git_ref = .*\n")
+                   "git_ref = ''\n"))))
+            (add-after 'install 'install-udev-rules
+              (lambda _
+                (install-file "debian/prometheus-temper-exporter.udev"
+                              (string-append #$output
+                                             "/lib/udev/rules.d")))))))
+      (inputs (list python-prometheus-client python-pyudev))
+      (native-inputs (list python-pytest python-pytest-mock python-setuptools))
       (home-page "https://github.com/yrro/temper-exporter")
       (synopsis "Prometheus exporter for PCSensor TEMPer sensor devices")
       (description
@@ -838,20 +1081,39 @@ devices.")
               (sha256
                (base32
                 "1mh97afgq6qgmpvpr84zngh58m0sl1b4wimqgvvk376188q09bjv"))
-              (patches (search-patches "collectd-5.11.0-noinstallvar.patch"))))
+              (patches (search-patches "collectd-5.11.0-noinstallvar.patch"
+                                       "collectd-5.11.0-python-3.11.patch"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:configure-flags (list "--localstatedir=/var" "--sysconfdir=/etc"
-                               "CFLAGS=-Wno-error=deprecated-declarations")
+     `(#:configure-flags
+       (list
+        "--enable-python"
+        "--enable-sensors"
+        "--enable-smart"
+        "--localstatedir=/var"
+        "--sysconfdir=/etc"
+        "CFLAGS=-Wno-error=deprecated-declarations")
        #:phases (modify-phases %standard-phases
                   (add-before 'configure 'autoreconf
                     (lambda _
                       ;; Required because of patched sources.
                       (invoke "autoreconf" "-vfi"))))))
     (inputs
-     (list rrdtool curl yajl zlib))
+     (list
+      curl
+      rrdtool
+      yajl
+      zlib))
     (native-inputs
-     (list autoconf automake libtool pkg-config))
+     (list
+      autoconf
+      automake
+      eudev
+      libatasmart
+      libtool
+      `(,lm-sensors "lib")
+      pkg-config
+      python-3))
     (home-page "https://collectd.org/")
     (synopsis "Collect system and application performance metrics periodically")
     (description

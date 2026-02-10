@@ -19,7 +19,7 @@
 ;;; Copyright © 2020 TomZ <tomz@freedommail.ch>
 ;;; Copyright © 2020 Jonathan Brielmaier <jonathan.brielmaier@web.de>
 ;;; Copyright © 2020 Michael Rohleder <mike@rohleder.de>
-;;; Copyright © 2020-2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2020-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2021, 2022, 2025 Brendan Tildesley <mail@brendan.scot>
 ;;; Copyright © 2021, 2022, 2023 Guillaume Le Vaillant <glv@posteo.net>
 ;;; Copyright © 2021 Nicolò Balzarotti <nicolo@nixo.xyz>
@@ -318,7 +318,7 @@ window managers, that don't provide Qt integration by themselves.")
 (define-public kddockwidgets
   (package
     (name "kddockwidgets")
-    (version "2.2.1")
+    (version "2.4.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -327,7 +327,7 @@ window managers, that don't provide Qt integration by themselves.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0d0pxynlyfgavf6l1b1z7zpmbrzm96hkphnqnalr7mshm147450g"))))
+                "0yrx6q74xb5ribah0naxln1sx4md9cakwn4jp0wbzapiyigh4apy"))))
     (build-system cmake-build-system)
     (arguments (list #:tests? #f
                      #:configure-flags #~(list
@@ -2734,7 +2734,12 @@ ECMAScript and Qt.")))
                 "002888xfnkxmvn8413fllidl3mm2fcwc4gbzdnbvpjlysaq9f3ig"))))
     (build-system cmake-build-system)
     (arguments
-     (list #:phases
+     (list #:modules '((guix build cmake-build-system)
+                       (guix build qt-utils)
+                       (guix build utils))
+           #:imported-modules `(,@%cmake-build-system-modules
+                                (guix build qt-utils))
+           #:phases
            #~(modify-phases %standard-phases
                (delete 'check)          ;moved after install phase
                (add-after 'install 'check
@@ -2747,8 +2752,13 @@ ECMAScript and Qt.")))
                                           (getenv "QT_PLUGIN_PATH")))
                    (setenv "QML_IMPORT_PATH"
                            (string-append #$output "/lib/qt6/qml:"
-                                          (getenv "QML_IMPORT_PATH"))))))))
-    (inputs (list qtbase qtdeclarative qtshadertools))
+                                          (getenv "QML_IMPORT_PATH")))))
+               (add-after 'check 'qt-wrap
+                 (lambda* (#:key inputs outputs #:allow-other-keys)
+                   (wrap-all-qt-programs #:inputs inputs
+                                         #:outputs outputs
+                                         #:qtbase #$qtbase))))))
+    (inputs (list qtbase qtdeclarative qtshadertools qtwayland))
     (synopsis "Qt module and API for defining 3D content in Qt Quick")
     (description "Qt Quick 3D is a module within the Qt framework that
 provides a high-level interface for creating 3D content for user interfaces.  Its key features include:
@@ -3876,7 +3886,9 @@ web-vitals"                             ;ASL2.0
                     "third_party/libsrtp"
                     "third_party/libsync"
                     "third_party/liburlpattern"
+                    "third_party/libva_protected_content" ;Expat
                     "third_party/libvpx"
+                    "third_party/libvpx/source/libvpx/third_party/x86inc" ;Expat
                     "third_party/libwebm"
                     "third_party/libwebp"
                     "third_party/libx11"
@@ -4057,6 +4069,10 @@ linux/libcurl_wrapper.h"
               ;; done by ffmpeg.
               "-DQT_FEATURE_webengine_proprietary_codecs=ON"
 
+              #$@(if (target-x86-64?)
+                     #~("-DQT_FEATURE_webengine_vaapi=ON")
+                     #~())
+
               ;; Use system libraries where possible (see src/core/CMakeLists.txt).
               "-DQT_FEATURE_webengine_system_alsa=ON"
               "-DQT_FEATURE_webengine_system_ffmpeg=ON"
@@ -4077,7 +4093,6 @@ linux/libcurl_wrapper.h"
               "-DQT_FEATURE_webengine_system_re2=ON"
               "-DQT_FEATURE_webengine_system_zlib=ON"
               "-DQT_FEATURE_webengine_system_glib=ON"
-              "-DQT_FEATURE_webengine_system_libvpx=ON"
               "-DQT_FEATURE_webengine_system_snappy=ON")
       #:phases
       #~(modify-phases %standard-phases
@@ -4168,6 +4183,7 @@ linux/libcurl_wrapper.h"
            libevent
            libgcrypt
            libjpeg-turbo
+           libva
            libvpx
            libwebp
            libx11
@@ -4442,43 +4458,32 @@ module provides support functions to the automatically generated code.")
        (sha256
         (base32 "04a23cgsnx150xq86w1z44b6vr2zyazysy9mqax0fy346zlr77dk"))))
     (build-system gnu-build-system)
-    (native-inputs `(("python" ,python-wrapper)))
-    (propagated-inputs `())
     (arguments
-     `(#:tests? #f ;no check target
-       #:imported-modules ((guix build python-build-system)
-                           ,@%default-gnu-imported-modules)
-       #:modules ((srfi srfi-1)
-                  ((guix build python-build-system)
-                   #:select (python-version))
+     (list
+      #:tests? #f ;no check target
+      #:imported-modules %pyproject-build-system-modules
+      #:modules `((srfi srfi-1)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   ,@%default-gnu-modules)
-       #:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'substitute
-                    (lambda _
-                      (substitute* "siplib/siplib.c"
-                        ;; Replaces the internal data-structure usage
-                        ;; that was removed in python 3.11 with the
-                        ;; new official API call so the code will compile
-                        ;; with python > 3.11
-                        (("frame->f_back")
-                         "PyFrame_GetBack(frame)"))))
-                  (replace 'configure
-                    (lambda* (#:key inputs outputs #:allow-other-keys)
-                      (let* ((out (assoc-ref outputs "out"))
-                             (bin (string-append out "/bin"))
-                             (include (string-append out "/include"))
-                             (python (assoc-ref inputs "python"))
-                             (lib (string-append out "/lib/python"
-                                                 (python-version python)
-                                                 "/site-packages")))
-                        (invoke "python"
-                                "configure.py"
-                                "--bindir"
-                                bin
-                                "--destdir"
-                                lib
-                                "--incdir"
-                                include)))))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'substitute
+            (lambda _
+              (substitute* "siplib/siplib.c"
+                ;; Replaces the internal data-structure usage
+                ;; that was removed in python 3.11 with the
+                ;; new official API call so the code will compile
+                ;; with python > 3.11
+                (("frame->f_back")
+                 "PyFrame_GetBack(frame)"))))
+          (replace 'configure
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (invoke "python" "configure.py"
+                      "--bindir" (string-append #$output "/bin")
+                      "--destdir" (py:site-packages inputs outputs)
+                      "--incdir" (string-append #$output "/include")))))))
+    (native-inputs (list python-wrapper))
+    (propagated-inputs (list))
     (license license:gpl3)))
 
 (define-public python-pyqt
@@ -4615,66 +4620,9 @@ contain over 620 classes.")
 library to be wrapped.  This SIP extension module provides support for the
 PyQt6 package.")))
 
-(define-public python-pyqtwebengine
-  (package
-    (name "python-pyqtwebengine")
-    (version "5.15.9")
-    (source
-     (origin
-       (method url-fetch)
-       ;; The newest releases are only available on PyPI.  Older ones
-       ;; are mirrored at the upstream home page.
-       (uri (list (pypi-uri "PyQtWebEngine" version)
-                  (string-append "https://www.riverbankcomputing.com/static"
-                                 "/Downloads/PyQtWebEngine/" version
-                                 "/PyQtWebEngine-" version ".tar.gz")))
-       (sha256
-        (base32
-         "0hdr0g0rzlhsnylhfk826pq1lw8p9dqcr8yma2wy9dgjrj6n0ixb"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python python-sip
-           python-pyqt-builder
-           ;; qtbase is required for qmake
-           qtbase-5))
-    (inputs
-     `(("python" ,python-wrapper)
-       ("python-sip" ,python-sip)
-       ("python-pyqt" ,python-pyqt)
-       ("qtbase" ,qtbase-5)
-       ("qtsvg-5" ,qtsvg-5)
-       ("qtdeclarative-5" ,qtdeclarative-5)
-       ("qtwebchannel-5" ,qtwebchannel-5)
-       ("qtwebengine-5" ,qtwebengine-5)))
-     (arguments
-      (list
-       #:tests? #f ; No tests.
-       #:configure-flags
-       #~`(("--verbose" . "") ; Print commands run.
-           ("--jobs" . ,(number->string (parallel-job-count))))
-       #:phases
-       #~(modify-phases %standard-phases
-           (add-after 'unpack 'set-include-dirs
-             (lambda* (#:key inputs outputs #:allow-other-keys)
-               (let* ((python (assoc-ref inputs "python"))
-                      (python-pyqt (assoc-ref inputs "python-pyqt"))
-                      (sip-include-dirs (string-append
-                                         python-pyqt "/lib/python"
-                                         (python-version python)
-                                         "/site-packages/PyQt5/bindings")))
-               (setenv "SIP_INCLUDE_DIRS" sip-include-dirs)))))))
-    (home-page "https://www.riverbankcomputing.com/software/pyqtwebengine/intro")
-    (synopsis "Python bindings for QtWebEngine")
-    (description
-     "PyQtWebEngine is a set of Python bindings for The Qt Company's Qt
-WebEngine libraries.  The bindings sit on top of PyQt5 and are implemented as a
-set of three modules.  Prior to v5.12 these bindings were part of PyQt
-itself.")
-    (license license:gpl3)))
-
 (define-public python-pyqtwebengine-6
   (package
-    (inherit python-pyqtwebengine)
+    (name "python-pyqtwebengine")
     (version "6.9.0")
     (source
      (origin
@@ -4688,6 +4636,7 @@ itself.")
         '(substitute* "sip/QtWebEngineCore/qwebengineframe.sip"
            (("#include <qwebengineframe\\.h>" all)
             (string-append "#include <qvariant.h>\n" all))))))
+    (build-system pyproject-build-system)
     (native-inputs (list python python-sip python-pyqt-builder
                          ;; qtbase is required for qmake
                          qtbase))
@@ -4707,10 +4656,13 @@ itself.")
                                                   (python-version python)
                                                   "/site-packages/PyQt6/bindings"))))
                          (setenv "SIP_INCLUDE_DIRS" sip-include-dirs)))))))
+    (home-page "https://www.riverbankcomputing.com/software/pyqtwebengine/intro")
+    (synopsis "Python bindings for QtWebEngine")
     (description
      "PyQtWebEngine is a set of Python bindings for The Qt Company's Qt
 WebEngine libraries.  The bindings sit on top of PyQt6 and are implemented as a
-set of three modules.")))
+set of three modules.")
+    (license license:gpl3)))
 
 (define-public python-pyqt-builder
   (package
@@ -5023,7 +4975,7 @@ applications within subclasses of @code{QOpenGLWidget} and
 (define-public qtkeychain
   (package
     (name "qtkeychain")
-    (version "0.14.3")
+    (version "0.15.0")
     (source
      (origin
        (method git-fetch)
@@ -5033,7 +4985,7 @@ applications within subclasses of @code{QOpenGLWidget} and
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1li40ka0g8v2f1q01gpabpx264wmk5zrv2961sg3byj70kf9fmgv"))))
+         "0j1mn6vl0zc54b0pcffr20sqa5lbiwyi0l6vfa1ad3av0b66h1zy"))))
     (build-system cmake-build-system)
     (native-inputs
      (list pkg-config qttools-5))
@@ -5188,7 +5140,7 @@ that can be only started once per user.
 (define-public qwindowkit
   (package
     (name "qwindowkit")
-    (version "1.0.1")
+    (version "1.5.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5197,12 +5149,12 @@ that can be only started once per user.
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "18yqmfnncah60hpyy7r9pvyhcda0n407wvp5hwinjzicj2ja83v7"))))
+                "1h9w6abdnf5yyyga54caxwn4vihim1400gw3rv8bgf2b7w53chpw"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f                  ;no test suite
            #:configure-flags
-           #~(list "-DQWINDOWKIT_BUILD_STATIC=OFF"))) ;build a shared library
+           #~(list "-DQWINDOWKIT_BUILD_QUICK=ON"))) ;required by Jami
     (native-inputs (list qmsetup))
     (inputs (list qtbase qtdeclarative))
     (home-page "https://github.com/stdware/qwindowkit")
@@ -6259,12 +6211,44 @@ credentials and service-specific settings.")
 
 (define-public libaccounts-qt6
   (package
-    (inherit libaccounts-qt)
     (name "libaccounts-qt6")
-    (native-inputs (modify-inputs (package-native-inputs libaccounts-qt)
-                     (replace "qtbase" qtbase)
-                     (replace "qttools" qttools)))
-    (synopsis "Qt6 bindings for libaccounts-glib")))
+    (version "1.17")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://gitlab.com/accounts-sso/libaccounts-qt")
+                    (commit (string-append "VERSION_" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0859nsksgfrj6ynj74awj1fr6slwcjavs989xc7mbgpvi87n1xlq"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:tests? #f                  ;TODO
+           #:phases
+           #~(modify-phases %standard-phases
+               (replace 'configure
+                 (lambda _
+                   (substitute* "tests/tst_libaccounts.pro"
+                     (("QMAKE_RPATHDIR = \\$\\$\\{QMAKE_LIBDIR\\}")
+                      (string-append "QMAKE_RPATHDIR ="
+                                     #$output "/lib")))
+                   (invoke "qmake"
+                           (string-append "PREFIX=" #$output)
+                           (string-append "LIBDIR=" #$output "/lib")))))))
+    ;; * SignOnQt5 (required version >= 8.55), D-Bus service which performs
+    ;; user authentication on behalf of its clients,
+    ;; <https://gitlab.com/accounts-sso/signond>
+    (native-inputs (list doxygen pkg-config qtbase qttools))
+    (inputs (list glib signond-qt6 libaccounts-glib))
+    (home-page "https://accounts-sso.gitlab.io/")
+    (synopsis "Qt6 bindings for libaccounts-glib")
+    (description
+     "Accounts SSO is a framework for application developers who
+wish to acquire, use and store web account details and credentials.  It
+handles the authentication process of an account and securely stores the
+credentials and service-specific settings.")
+    (license license:lgpl2.1+)))
 
 (define-public libsignon-glib
   (package
@@ -6282,20 +6266,18 @@ credentials and service-specific settings.")
                 "0gnx9gqsh0hcfm1lk7w60g64mkn1iicga5f5xcy1j9a9byacsfd0"))))
     (build-system meson-build-system)
     (arguments
-     (list #:tests? #f                  ;TODO: ninja: no work to do.
-           #:imported-modules `((guix build python-build-system)
-                                ,@%meson-build-system-modules)
-           #:modules '(((guix build python-build-system)
-                        #:select (python-version))
-                       (guix build meson-build-system)
-                       (guix build utils))
-           #:configure-flags
-           #~(list "-Dtests=true"
-                   (string-append "-Dpy-overrides-dir="
-                                  #$output "/lib/python"
-                                  (python-version #$(this-package-input
-                                                     "python"))
-                                  "/site-packages/gi/overrides"))))
+     (list
+      #:tests? #f                  ;TODO: ninja: no work to do.
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '(((guix build pyproject-build-system) #:prefix py:)
+                  (guix build meson-build-system)
+                  (guix build utils))
+      #:configure-flags
+      #~(list "-Dtests=true"
+              (string-append "-Dpy-overrides-dir="
+                             (py:site-packages %build-inputs %outputs)
+                             "/gi/overrides"))))
     (native-inputs (list dbus
                          dbus-test-runner
                          `(,glib "bin")

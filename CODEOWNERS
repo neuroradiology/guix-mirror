@@ -23,6 +23,7 @@ guix/scripts/import/hexpm\.scm                     @guix/beam
 
 gnu/packages/bioinformatics\.scm                   @guix/bioinformatics
 
+gnu/packages/bootstrap\.scm                        @guix/bootstrap
 gnu/packages/commencement\.scm                     @guix/bootstrap
 gnu/packages/mes\.scm                              @guix/bootstrap
 
@@ -34,6 +35,7 @@ gnu/packages/cpp\.scm                              @guix/cpp
 gnu/packages/ninja\.scm                            @guix/cpp
 gnu/packages/valgrind\.scm                         @guix/cpp
 
+etc/teams\.scm                                     @guix/core
 guix/avahi\.scm                                    @guix/core
 guix/base16\.scm                                   @guix/core
 guix/base32\.scm                                   @guix/core
@@ -94,6 +96,7 @@ guix/quirks\.scm                                   @guix/core
 guix/read-print\.scm                               @guix/core
 guix/records\.scm                                  @guix/core
 guix/remote\.scm                                   @guix/core
+guix/remote-procedures\.scm                        @guix/core
 guix/repl\.scm                                     @guix/core
 guix/search-paths\.scm                             @guix/core
 guix/self\.scm                                     @guix/core
@@ -130,12 +133,14 @@ guix/build/utils\.scm                              @guix/core-packages
 guix/build-system/gnu\.scm                         @guix/core-packages
 
 gnu/packages/(.*-|)crypto\.scm$                    @guix/crypto
+gnu/packages/cryptsetup\.scm                       @guix/crypto
 gnu/packages/gnupg\.scm                            @guix/crypto
 gnu/packages/nettle\.scm                           @guix/crypto
 gnu/packages/password-utils\.scm                   @guix/crypto
 gnu/packages/security-token\.scm                   @guix/crypto
 gnu/packages/ssh\.scm                              @guix/crypto
 gnu/packages/tls\.scm                              @guix/crypto
+gnu/packages/vpn\.scm                              @guix/crypto
 
 gnu/packages/debian\.scm                           @guix/debian
 
@@ -146,6 +151,7 @@ gnu/system/examples/lightweight-desktop\.tmpl      @guix/documentation
 gnu/system/examples/desktop\.tmpl                  @guix/documentation
 
 gnu/packages/electronics\.scm                      @guix/electronics
+gnu/packages/hdl\.scm                              @guix/electronics
 gnu/packages/libftdi\.scm                          @guix/electronics
 gnu/packages/engineering\.scm                      @guix/electronics
 gnu/packages/flashing-tools\.scm                   @guix/electronics
@@ -170,6 +176,8 @@ gnu/packages/game-development\.scm                 @guix/games
 gnu/packages/luanti\.scm                           @guix/games
 gnu/packages/esolangs\.scm                         @guix/games
 gnu/packages/motti\.scm                            @guix/games
+gnu/services/games\.scm                            @guix/games
+gnu/tests/games\.scm                               @guix/games
 guix/build/luanti-build-system\.scm                @guix/games
 
 etc/teams/gnome                                    @guix/gnome
@@ -192,6 +200,12 @@ guix/build/go-build-system\.scm                    @guix/go
 guix/import/go\.scm                                @guix/go
 guix/scripts/import/go\.scm                        @guix/go
 tests/import/go\.scm                               @guix/go
+
+gnu/packages/guile\.scm                            @guix/guile
+gnu/packages/guile-wm\.scm                         @guix/guile
+gnu/packages/guile-xyz\.scm                        @guix/guile
+guix/build-system/guile\.scm                       @guix/guile
+guix/build/guile-build-system\.scm                 @guix/guile
 
 gnu/packages/hare\.scm                             @guix/hare
 gnu/packages/hare-apps\.scm                        @guix/hare
@@ -216,6 +230,8 @@ tests/home-services\.scm                           @guix/home
 
 gnu/packages/mpi\.scm                              @guix/hpc
 gnu/packages/oneapi\.scm                           @guix/hpc
+gnu/packages/opencl\.scm                           @guix/hpc
+gnu/packages/parallel\.scm                         @guix/hpc
 gnu/packages/rocm\.scm                             @guix/hpc
 gnu/packages/sycl\.scm                             @guix/hpc
 gnu/packages/tbb\.scm                              @guix/hpc
@@ -229,13 +245,17 @@ gnu/packages/hurd\.scm                             @guix/hurd
 
 gnu/installer(\.scm$|/)                            @guix/installer
 
+gnu/packages/clojure\.scm                          @guix/java
 gnu/packages/java(-.+|)\.scm$                      @guix/java
 gnu/packages/maven(-.+|)\.scm$                     @guix/java
 guix/build/ant-build-system\.scm                   @guix/java
+guix/build/clojure-build-system\.scm               @guix/java
+guix/build/clojure-utils\.scm                      @guix/java
 guix/build/java-utils\.scm                         @guix/java
 guix/build/maven-build-system\.scm                 @guix/java
 guix/build/maven/                                  @guix/java
 guix/build-system/ant\.scm                         @guix/java
+guix/build-system/clojure\.scm                     @guix/java
 guix/build-system/maven\.scm                       @guix/java
 
 gnu/packages/node-xyz\.scm                         @guix/javascript
@@ -269,6 +289,8 @@ gnu/packages/fonts\.scm                            @guix/localization
 gnu/packages/ibus\.scm                             @guix/localization
 
 gnu/packages/lxqt\.scm                             @guix/lxqt
+
+gnu/packages/mate\.scm                             @guix/mate
 
 
 gnu/build/icecat-extension\.scm                    @guix/mozilla
@@ -322,7 +344,7 @@ etc/manifests/release-desktop\.scm                 @guix/release
 
 gnu/packages/diffoscope\.scm                       @guix/reproduciblebuilds
 
-gnu/packages/ruby\.scm                             @guix/ruby
+gnu/packages/(ruby)(-.+|)\.scm$                    @guix/ruby
 guix/build/ruby-build-system\.scm                  @guix/ruby
 guix/build-system/ruby\.scm                        @guix/ruby
 guix/import/gem\.scm                               @guix/ruby

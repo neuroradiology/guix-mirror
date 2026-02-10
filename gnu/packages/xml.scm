@@ -1207,19 +1207,26 @@ XSL-T processor.  It also performs any necessary post-processing.")
 (define-public xmlsec
   (package
     (name "xmlsec")
-    (version "1.3.7")
+    (version "1.3.9")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://www.aleksey.com/xmlsec/download/"
                                   "xmlsec1-" version ".tar.gz"))
               (sha256
                (base32
-                "1shk40mpaqaf05skgyxa7qxgcarjd6i1fadn2sk0b8lakfv96bnq"))))
+                "0bxnz4y097gbx1hx945h7j5pdycwbba3bfgmp6nyd1kbgb6whcd6"))))
     (build-system gnu-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      ;; Enabling dynamic loading requires to set LD_LIBRARY_PATH, instead
+      ;; separate packages are used, so it has no added value.
+      #~(list "--disable-crypto-dl"
+              "--disable-apps-crypto-dl")))
     (propagated-inputs                  ; according to xmlsec1.pc
      (list libxml2 libxslt))
     (inputs
-     (list gnutls libgcrypt libltdl))
+     (list gnutls libgcrypt))
     (native-inputs
      (list pkg-config))
     (home-page "https://www.aleksey.com/xmlsec/")
@@ -1511,18 +1518,28 @@ files.  It is designed to be fast and to handle large input files.")
 (define-public python-defusedxml
   (package
     (name "python-defusedxml")
-    (version "0.7.1")
+    (properties '((commit . "c7445887f5e1bcea470a16f61369d29870cfcfe1")
+                  (revision . "0")))
+    (version (git-version "0.7.1"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "defusedxml" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/tiran/defusedxml")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0s9ym98jrd819v4arv9gmcr6mgljhxd9q866sxi5p4c5n4nh7cqv"))))
+        (base32 "08926fginj14ahbym34va7rawfvnqq46hbfx33g66rw5lajcl4yq"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-backend #~'custom
+      #:test-flags #~(list "tests.py")))
     (home-page "https://github.com/tiran/defusedxml")
     (native-inputs
-     (list python-setuptools
-           python-wheel))
+     (list python-setuptools))
     (synopsis "XML bomb protection for Python stdlib modules")
     (description
      "Defusedxml provides XML bomb protection for Python stdlib modules.")
@@ -1556,14 +1573,14 @@ files.  It is designed to be fast and to handle large input files.")
 (define-public xerces-c
   (package
     (name "xerces-c")
-    (version "3.2.5")
+    (version "3.3.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://apache/xerces/c/3/sources/"
                                   "xerces-c-" version ".tar.xz"))
               (sha256
                (base32
-                "0c42jhnhq63yzvj8whl5dpzf7p1lnd6h00kzpz4ipcj5aq1ycfb2"))))
+                "0rqjqlrd0k8aib8xfql5jsmfw1pjnvdrz5wjql4ylkywhapi4gm8"))))
     (build-system gnu-build-system)
     (arguments
      (let ((system (or (%current-target-system)
@@ -1828,6 +1845,13 @@ modular implementation of XML-RPC for C and C++.")
       #:make-flags #~(list "TESTS_THAT_FAIL=")
       #:phases
       #~(modify-phases %standard-phases
+          #$@(if (target-hurd?)
+                 #~((add-after 'unpack 'patch-hurd
+                      (lambda _
+                        (let ((patch #$(local-file
+                                        (search-patch "opensp-maxpathlen.patch"))))
+                          (invoke "patch" "--force" "-p1" "-i" patch)))))
+                 #~())
           (add-after 'unpack 'delete-configure
             ;; The configure script in the release was made with an older
             ;; Autoconf and lacks support for the `--docdir' option.
@@ -1928,6 +1952,48 @@ because lxml.etree already has its own implementation of XPath 1.0.")
      "The lxml XML toolkit is a Pythonic binding for the C libraries
 libxml2 and libxslt.")
     (license license:bsd-3))) ; and a few more, see LICENSES.txt
+
+(define-public python-lxml-for-texlive
+  (package
+    (name "python-lxml-for-texlive")
+    (version "6.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "lxml" version))
+       (sha256
+        (base32 "14064h0pxdsx36nhyjzrw0v16ygz977qf6l0ydnh5p97pwp8hfib"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      ;; Essentially a lighter copy of the former python-build-system.
+      ;; Using it rather than pyproject-build-system allows to edit the latter
+      ;; without a texlive + haskell world rebuild.
+      #:test-target "test"
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'bootstrap)
+          (delete 'configure)
+          (replace 'build
+            (lambda _
+              (invoke "python" "./setup.py" "build")))
+          (replace 'install
+            (lambda _
+              (invoke "python" "./setup.py" "install"
+                      (string-append "--prefix=" #$output) "--no-compile")
+              (invoke "python" "-m" "compileall"
+                      "--invalidation-mode=unchecked-hash" #$output))))))
+    (native-inputs
+     (list python-wrapper python-setuptools-bootstrap))
+    (inputs
+     (list libxml2 libxslt))
+    (home-page "https://lxml.de/")
+    (synopsis "Python XML processing library")
+    (description
+     "The lxml XML toolkit is a Pythonic binding for the C libraries
+libxml2 and libxslt.  This variant is pinned to be updated less often than
+@code{python-lxml}.")
+    (license license:bsd-3)))
 
 (define-public python-lxml-4.9
   (hidden-package

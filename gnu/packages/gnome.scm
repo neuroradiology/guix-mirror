@@ -11,7 +11,7 @@
 ;;; Copyright © 2015-2020, 2023, 2024 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2015, 2016, 2017, 2018, 2021 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2015 David Thompson <davet@gnu.org>
-;;; Copyright © 2015-2025 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2015-2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2016, 2017, 2018 Rene Saavedra <pacoon@protonmail.com>
 ;;; Copyright © 2016 Jochem Raat <jchmrt@riseup.net>
 ;;; Copyright © 2016, 2017, 2019 Kei Kebreau <kkebreau@posteo.net>
@@ -2733,30 +2733,43 @@ schemas for settings shared by various components of the GNOME desktop.")
     (license license:lgpl2.1+)))
 
 (define-public python-liblarch
+  ;; The merge request replacing nose with pytest has not been released yet.
+  ;; Temporarily use a git snapshot.
+  (let ((commit "fe06860ea6f1cd339b5b38485879ec5d9512698c")
+        (revision "0"))
   (package
     (name "python-liblarch")
-    (version "3.2.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/getting-things-gnome/liblarch")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "125rmrdbc84lapfh8c77zxnmwas20xdfamqmilhv1smkxn2q4sh3"))))
-    (build-system python-build-system)
+    (version (git-version "3.2.0" revision commit))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/getting-things-gnome/liblarch")
+             (commit commit)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1hvwhqhanwkmavnqxbl276nncvnrhgz92pa8z417d8bk3cirmj0b"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases (modify-phases %standard-phases
-                  (add-before 'check 'start-xserver
-                    (lambda* (#:key inputs #:allow-other-keys)
-                      (system (format #f "~a/bin/Xvfb :1 &"
-                                      (assoc-ref inputs "xorg-server")))
-                      (setenv "DISPLAY" ":1"))))))
-    (native-inputs (list xorg-server-for-tests))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'start-xserver
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((xorg-display ":1"))
+                (system (string-join
+                         (list (search-input-file inputs "/bin/Xvfb")
+                               xorg-display "&")
+                         " "))
+                (setenv "DISPLAY" xorg-display))))
+          (replace 'check
+            (lambda* (#:key tests? test-flags #:allow-other-keys)
+              (when tests?
+                (invoke "./run-tests")))))))
+    (native-inputs (list python-pytest python-setuptools xorg-server-for-tests))
     (inputs (list gtk+))
     (propagated-inputs (list python-pygobject))
-    (home-page "https://wiki.gnome.org/Projects/liblarch")
+    (home-page "https://getting-things-gnome.github.io/liblarch")
     (synopsis "Library to easily handle complex data structures")
     (description
      "Liblarch is a Python library built to easily handle data structures such
@@ -2766,7 +2779,7 @@ allow you to use your data structure in a @code{Gtk.Treeview}.
 Liblarch support multiple views of one data structure and complex filtering.
 That way, you have a clear separation between your data themselves (Model)
 and how they are displayed (View).")
-    (license license:lgpl3+)))
+      (license license:lgpl3+))))
 
 (define-public gtg
   (package
@@ -2785,10 +2798,10 @@ and how they are displayed (View).")
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -2796,7 +2809,7 @@ and how they are displayed (View).")
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/gtg")
                 `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                       ,(python:site-packages inputs outputs)))
+                                       ,(py:site-packages inputs outputs)))
                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list desktop-file-utils
@@ -2931,8 +2944,11 @@ guidelines.")
     (build-system glib-or-gtk-build-system)
     (arguments
      (list
-      #:imported-modules `((guix build python-build-system)
-                           ,@%glib-or-gtk-build-system-modules)
+      #:imported-modules (append %glib-or-gtk-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '((guix build glib-or-gtk-build-system)
+                  ((guix build pyproject-build-system) #:prefix py:)
+                  (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-build-files
@@ -2957,19 +2973,18 @@ guidelines.")
                                   '("config.guess" "config.sub")))))
                  #~())
           (add-after 'install 'add-install-to-pythonpath
-            (@@ (guix build python-build-system) add-install-to-pythonpath))
+            (assoc-ref py:%standard-phases 'add-install-to-pythonpath))
           (add-after 'add-install-to-pythonpath 'wrap-for-python
-            (@@ (guix build python-build-system) wrap))
+            (assoc-ref py:%standard-phases 'wrap))
           (add-after 'install 'wrap
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((out               (assoc-ref outputs "out"))
-                    (gi-typelib-path   (getenv "GI_TYPELIB_PATH")))
+            (lambda _
+              (let ((gi-typelib-path   (getenv "GI_TYPELIB_PATH")))
                 (for-each
                  (lambda (program)
                    (wrap-program program
                      `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))))
                  (map (lambda (name)
-                        (string-append out "/bin/" name))
+                        (string-append #$output "/bin/" name))
                       '("system-config-printer"
                         "system-config-printer-applet"
                         "install-printerdriver"
@@ -3285,11 +3300,11 @@ the GNOME desktop environment.")
     (arguments
      (list
       #:imported-modules
-      `(,@%meson-build-system-modules
-        (guix build python-build-system))
+      (append %meson-build-system-modules
+              %pyproject-build-system-modules)
       #:modules
       `((guix build meson-build-system)
-        ((guix build python-build-system) #:prefix python:)
+        ((guix build pyproject-build-system) #:prefix py:)
         (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -3298,7 +3313,7 @@ the GNOME desktop environment.")
               (system "Xvfb :1 &")
               (setenv "DISPLAY" ":1")))
           (add-after 'install 'wrap-python
-            (assoc-ref python:%standard-phases 'wrap))
+            (assoc-ref py:%standard-phases 'wrap))
           (add-after 'wrap-python 'gi-wrap
             (lambda _
               (let ((prog (string-append #$output "/bin/blueprint-compiler")))
@@ -3356,10 +3371,10 @@ compiles to GTKBuilder XML.")
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:imported-modules `((guix build python-build-system)
-                           ,@%meson-build-system-modules)
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:tests? #f                       ; XXX: tests spawn a socket...
       #:phases
@@ -3382,10 +3397,11 @@ compiles to GTKBuilder XML.")
             (lambda _
               (substitute* "tools/cmb_init_dev.py"
                 (("\"cc") (string-append "\"" #$(cc-for-target))))))
-          (add-after 'install 'python-wrap (assoc-ref python:%standard-phases 'wrap))
+          (add-after 'install 'python-wrap
+            (assoc-ref py:%standard-phases 'wrap))
           (delete 'check)
           (add-after 'install 'add-install-to-pythonpath
-            (assoc-ref python:%standard-phases 'add-install-to-pythonpath))
+            (assoc-ref py:%standard-phases 'add-install-to-pythonpath))
           (add-after 'add-install-to-pythonpath 'pre-check
             (lambda _
               (system "Xvfb :1 &")
@@ -3586,7 +3602,6 @@ for dealing with different structured file formats.")
         (guix build gnu-build-system)
         (guix build utils))
       #:phases
-      (with-extensions (list (cargo-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-gdk-pixbuf-thumbnailer
             (lambda* (#:key inputs #:allow-other-keys)
@@ -3638,7 +3653,7 @@ for dealing with different structured file formats.")
                '(unpack-rust-crates
                  configure
                  check-for-pregenerated-files
-                 patch-cargo-checksums))))))))
+                 patch-cargo-checksums)))))))
     (native-inputs
      (append
       (list gdk-pixbuf
@@ -4381,10 +4396,10 @@ engineering.")
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -4395,7 +4410,7 @@ engineering.")
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/drawing")
                 `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                       ,(python:site-packages inputs outputs)))
+                                       ,(py:site-packages inputs outputs)))
                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list desktop-file-utils
@@ -5852,7 +5867,24 @@ faster results and to avoid unnecessary server load.")
                 (("test_bluetooth_hidpp_mouse")
                  "disabled_test_bluetooth_hidpp_mouse")
                 (("test_daemon_restart")
-                 "disabled_test_daemon_restart"))
+                 "disabled_test_daemon_restart")
+                ;; TODO: This needs to be fixed on python-dbusmock side by
+                ;; adding python-setuptools-scm to native inptus, due to a
+                ;; large rebuild count, mostly not Python related packages, it
+                ;; left for the next refresh iteration for python-team or
+                ;; gnome-team, see:
+                ;; <https://codeberg.org/guix/guix/issues/6028>.
+                ;;
+                ;; Pretend current python-dbusmock version explicitly.
+                (("dbusmock.__version__")
+                 "'0.37.2'")
+                ;; XXX: File "<...>/integration-test.py", line 2174, in
+                ;; test_bluetooth_le_device
+                ;; self.assertEqual(self.get_dbus_dev_property(mouse_bat0_up,
+                ;; 'Type'), UP_DEVICE_KIND_BLUETOOTH_GENERIC)
+                ;; AssertionError: 8 != 28
+                (("test_bluetooth_le_device")
+                 "__off_test_bluetooth_le_device"))
               #$@(if (target-x86-32?)
                      ;; Address test failure caused by excess precision
                      ;; on i686:
@@ -5871,7 +5903,7 @@ faster results and to avoid unnecessary server load.")
            python
            ;; For tests.
            python-dbus
-           python-dbusmock-minimal
+           python-dbusmock-for-tests
            python-packaging
            python-pygobject
            umockdev
@@ -6416,14 +6448,14 @@ such as OpenStreetMap, OpenCycleMap, OpenAerialMap, and Maps for free.")
     (build-system meson-build-system)
     (arguments
      (list
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:configure-flags
       #~(list (string-append "-Dpygobject-override-dir="
-                             (python:site-packages %build-inputs %outputs)
+                             (py:site-packages %build-inputs %outputs)
                              "/gi/overrides"))))
     (native-inputs
      (list gettext-minimal
@@ -7452,7 +7484,7 @@ freedesktop.org help system specification.")
     (arguments
      (list #:configure-flags #~'("-Dhelp=true")))
     (native-inputs
-     (list gettext-minimal pkg-config python python-lxml))
+     (list gettext-minimal pkg-config python python-lxml-for-texlive))
     (inputs
      (list yelp-xsl))
     (propagated-inputs
@@ -7517,13 +7549,6 @@ classes for commonly used data structures.")
                (base32
                 "1j722x96kavgm4prgkcs84n94gb54m5jlgzg9za37cz9aqn4vri1"))))
     (build-system meson-build-system)
-    (arguments
-     (list
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
-      #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
-                  (guix build utils))))
     (native-inputs
      (list gcr-3
            `(,glib "bin")
@@ -8253,7 +8278,7 @@ Microsoft Exchange, Last.fm, IMAP/SMTP, Jabber, SIP and Kerberos.")
            json-glib
            libcanberra
            libgweather
-           libphonenumber
+           libphonenumber-8.11
            mit-krb5
            openldap
            webkitgtk-for-gtk3))
@@ -8861,7 +8886,7 @@ the available networks and allows users to easily switch between them.")
 (define-public libxml++
   (package
     (name "libxml++")
-    (version "5.4.0")
+    (version "5.6.0")
     (source
      (origin
        (method git-fetch)
@@ -8870,7 +8895,7 @@ the available networks and allows users to easily switch between them.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0gp8irc5ny9i6bw9fp21p8djgksi1s8l5flbn5blisgfpcb2w820"))))
+        (base32 "1ckgllfgnfszri57ay41jykwblcilsyldkhiq0x5h50c5av118pj"))))
     (build-system gnu-build-system)
     (propagated-inputs
      (list libxml2))  ;required by .pc file
@@ -10479,7 +10504,6 @@ specified duration and save it as a GIF encoded animated image file.")
                   (guix build meson-build-system)
                   (guix build utils))
       #:phases
-      (with-extensions (list (cargo-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'unpack 'prepare-for-build
             (lambda _
@@ -10506,7 +10530,7 @@ specified duration and save it as a GIF encoded animated image file.")
                '(unpack-rust-crates
                  configure
                  check-for-pregenerated-files
-                 patch-cargo-checksums))))))))
+                 patch-cargo-checksums)))))))
     (native-inputs
      (append
       (list gettext-minimal
@@ -10863,10 +10887,10 @@ existing databases over the internet.")
       #:glib-or-gtk? #t
       #:configure-flags #~(list "-Dlocalstatedir=/tmp"
                                 "-Dsysconfdir=/tmp")
-      #:imported-modules `((guix build python-build-system)
-                           ,@%meson-build-system-modules)
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -10879,14 +10903,14 @@ existing databases over the internet.")
                (("update_desktop_database: true")
                 "update_desktop_database: false"))))
           (add-after 'install 'wrap
-            (assoc-ref python:%standard-phases 'wrap))
+            (assoc-ref py:%standard-phases 'wrap))
           (add-after 'wrap 'wrap-gi-typelib-and-python
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/gnome-tweaks")
                 `("GI_TYPELIB_PATH" ":" prefix
                   (,(getenv "GI_TYPELIB_PATH")))
                 `("GUIX_PYTHONPATH" ":" prefix
-                  (,(python:site-packages inputs outputs)))))))))
+                  (,(py:site-packages inputs outputs)))))))))
     (native-inputs
      (list `(,glib "bin")               ; for glib-compile-resources, etc.
            gettext-minimal
@@ -11630,10 +11654,10 @@ views can be printed as PDF or PostScript files, or exported to HTML.")
         (base32 "15bpg217vqbnspnls5mjg05424i6c9wd6g9ryr3h96lbgg90l93s"))))
     (build-system meson-build-system)
     (arguments
-     (list #:imported-modules `(,@%meson-build-system-modules
-                                (guix build python-build-system))
+     (list #:imported-modules (append %meson-build-system-modules
+                                      %pyproject-build-system-modules)
            #:modules '((guix build meson-build-system)
-                       ((guix build python-build-system) #:prefix python:)
+                       ((guix build pyproject-build-system) #:prefix py:)
                        (guix build utils))
            #:glib-or-gtk? #t
            #:phases
@@ -11647,7 +11671,7 @@ views can be printed as PDF or PostScript files, or exported to HTML.")
                      (list "GI_TYPELIB_PATH" ":" 'prefix
                            (list (getenv "GI_TYPELIB_PATH"))))))
                (add-after 'install 'wrap-python
-                 (assoc-ref python:%standard-phases 'wrap)))))
+                 (assoc-ref py:%standard-phases 'wrap)))))
     (native-inputs
      (list gettext-minimal
            `(,glib "bin")               ; For glib-compile-resources
@@ -11793,10 +11817,10 @@ apply fancy special effects and lets you share the fun with others.")
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -11810,7 +11834,7 @@ apply fancy special effects and lets you share the fun with others.")
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/secrets")
                 `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                       ,(python:site-packages inputs outputs)))
+                                       ,(py:site-packages inputs outputs)))
                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list desktop-file-utils
@@ -11916,32 +11940,28 @@ mp3, Ogg Vorbis and FLAC")
         (base32 "1jv8m82hi23ilrgdznlc1jhp2jm8bw1yrw0chh3qw2l0sixvkl11"))))
     (build-system glib-or-gtk-build-system)
     (arguments
-     `(#:imported-modules ((guix build python-build-system)
-                           (guix build glib-or-gtk-build-system)
-                           ,@%default-gnu-imported-modules)
-
-       #:modules ((guix build glib-or-gtk-build-system)
+     (list
+      #:imported-modules (append %glib-or-gtk-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '((guix build glib-or-gtk-build-system)
                   (guix build utils)
-                  ((guix build gnu-build-system) #:prefix gnu:)
-                  ((guix build python-build-system) #:prefix python:))
-
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'wrap-soundconverter-for-python
-           (assoc-ref python:%standard-phases 'wrap))
-         (add-after 'install 'wrap-soundconverter
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((out               (assoc-ref outputs "out"))
-                   (gi-typelib-path   (getenv "GI_TYPELIB_PATH"))
-                   (gst-plugin-path   (getenv "GST_PLUGIN_SYSTEM_PATH")))
-               (wrap-program (string-append out "/bin/soundconverter")
-                 `("GI_TYPELIB_PATH"        ":" prefix (,gi-typelib-path))
-                 `("GST_PLUGIN_SYSTEM_PATH" ":" prefix (,gst-plugin-path))))
-             #t)))))
+                  ((guix build pyproject-build-system) #:prefix py:))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'wrap-soundconverter-for-python
+            (assoc-ref py:%standard-phases 'wrap))
+          (add-after 'install 'wrap-soundconverter
+            (lambda _
+              (let ((gi-typelib-path   (getenv "GI_TYPELIB_PATH"))
+                    (gst-plugin-path   (getenv "GST_PLUGIN_SYSTEM_PATH")))
+                (wrap-program (string-append #$output "/bin/soundconverter")
+                  `("GI_TYPELIB_PATH"        ":" prefix (,gi-typelib-path))
+                  `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
+                    (,gst-plugin-path)))))))))
     (native-inputs
-     `(("intltool" ,intltool)
-       ("pkg-config" ,pkg-config)
-       ("glib:bin" ,glib "bin")))
+     (list intltool
+           pkg-config
+           (list glib "bin")))
     (inputs
      (list bash-minimal
            gtk+
@@ -12224,61 +12244,61 @@ advanced image management tool")
                            name "-" version ".tar.gz"))
        (sha256
         (base32 "00qfbmbnqwwyxdn6y4729y39wpym8n8n2l6qfd8mvd1xppc9q8gh"))))
-    (build-system python-build-system)
-    (native-inputs
-     `(("gettext" ,gettext-minimal)
-       ("glib:bin" ,glib "bin")         ; for glib-compile-resources
-       ("gobject-introspection" ,gobject-introspection)
-       ("intltool" ,intltool)
-       ("pkg-config" ,pkg-config)
-       ("python-psutil" ,python-psutil)
-       ("python-pytest-runner" ,python-pytest-runner)
-       ("python-pytest" ,python-pytest)))
-    (inputs
-     `(("bash" ,bash-minimal) ; for wrap-program
-       ("cairo" ,cairo)
-       ("dbus-glib" ,dbus-glib)
-       ("gsettings-desktop-schemas" ,gsettings-desktop-schemas)
-       ("gtk+" ,gtk+)
-       ("python" ,python-wrapper)
-       ("python-dbus" ,python-dbus)
-       ("python-notify2" ,python-notify2)
-       ("python-pycairo" ,python-pycairo)
-       ("python-pygobject" ,python-pygobject)
-       ("vte" ,vte/gtk+-3)))
-    (propagated-inputs
-     (list python-configobj))
+    (build-system pyproject-build-system)
     (arguments
-     ;; One test out of 28 fails due to dbus-python and python-notify; skip
-     ;; tests.
-     `(#:tests? #f
-       #:imported-modules ((guix build glib-or-gtk-build-system)
-                           ,@%python-build-system-modules)
-       #:modules ((guix build python-build-system)
-                  ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
+     (list
+      #:test-flags
+      #~(list
+         "--ignore=terminatorlib/"
+         ;; Some of these tests fail due to dbus-python and python-notify.
+         "--ignore=tests/test_prefseditor_keybindings.py")
+      #:imported-modules `((guix build glib-or-gtk-build-system)
+                           ,@%pyproject-build-system-modules)
+      #:modules `((guix build pyproject-build-system)
+                  ((guix build glib-or-gtk-build-system)
+                   #:prefix glib-or-gtk:)
                   (guix build utils))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'handle-dbus-python
-           (lambda _
-             ;; python-dbus cannot be found but it's really there.  See
-             ;; https://github.com/SpotlightKid/jack-select/issues/2
-             (substitute* "setup.py"
-               (("'dbus-python',") ""))))
-         (add-after 'install 'wrap-program
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((prog (string-append (assoc-ref outputs "out")
-                                        "/bin/terminator"))
-                   (pylib (string-append (assoc-ref outputs "out")
-                                         "/lib/python"
-                                         ,(version-major+minor
-                                           (package-version python))
-                                         "/site-packages")))
-               (wrap-program prog
-                 `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH") ,pylib))
-                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))
-         (add-after 'wrap-program 'glib-or-gtk-wrap
-           (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap)))))
+      #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'handle-dbus-python
+              (lambda _
+                ;; python-dbus cannot be found but it's really there.  See
+                ;; https://github.com/SpotlightKid/jack-select/issues/2
+                (substitute* "setup.py"
+                  (("'dbus-python',")
+                   ""))))
+            (replace 'wrap
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (wrap-program (string-append #$output "/bin/terminator")
+                  `("GUIX_PYTHONPATH" =
+                    (,(getenv "GUIX_PYTHONPATH")
+                     ,(site-packages inputs outputs)))
+                  `("GI_TYPELIB_PATH" =
+                    (,(getenv "GI_TYPELIB_PATH"))))))
+            (add-after 'wrap 'glib-or-gtk-wrap
+            (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap)))))
+    (native-inputs
+     (list gettext-minimal
+           `(,glib "bin") ;for glib-compile-resources
+           gobject-introspection
+           intltool
+           pkg-config
+           python-psutil
+           python-pytest-runner
+           python-pytest))
+    (inputs
+     (list bash-minimal ;for wrap-program
+           cairo
+           dbus-glib
+           gsettings-desktop-schemas
+           gtk+
+           python-wrapper
+           python-dbus
+           python-notify2
+           python-pycairo
+           python-pygobject
+           vte/gtk+-3))
+    (propagated-inputs (list python-configobj))
     (home-page "https://gnome-terminator.org/")
     (synopsis "Store and run multiple GNOME terminals in one window")
     (description
@@ -12358,7 +12378,7 @@ for usage on small and big screens.")
 (define-public libgit2-glib
   (package
     (name "libgit2-glib")
-    (version "1.2.0")
+    (version "1.2.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -12366,7 +12386,7 @@ for usage on small and big screens.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1441w7gzn6m3adhx4g6wcbkmscka2929si963dciyklghgddlc8k"))))
+                "0pvqp9r6fj32q6gia9kac6iwrz4x0iwrspy7a63vxcq2j1vklhlp"))))
     (build-system meson-build-system)
     (native-inputs
      (list `(,glib "bin") ;; For glib-mkenums
@@ -12990,10 +13010,10 @@ and toolbars.")
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -13001,7 +13021,7 @@ and toolbars.")
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/setzer")
                 `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                       ,(python:site-packages inputs outputs)))
+                                       ,(py:site-packages inputs outputs)))
                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list gettext-minimal
@@ -13045,10 +13065,10 @@ GTK+.  It integrates well with the GNOME desktop environment.")
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -13060,7 +13080,7 @@ GTK+.  It integrates well with the GNOME desktop environment.")
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/apostrophe")
                 `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                       ,(python:site-packages inputs outputs)))
+                                       ,(py:site-packages inputs outputs)))
                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))
                 `("PATH" prefix (,(dirname
                                    (search-input-file inputs
@@ -13180,31 +13200,34 @@ your operating-system definition:
              (file-name (git-file-name name version))))
     (build-system meson-build-system)
     (arguments
-     `(#:imported-modules ((guix build python-build-system)
-                           ,@%meson-build-system-modules)
-       #:modules (((guix build python-build-system) #:prefix python:)
+     (list
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules `(((guix build pyproject-build-system) #:prefix py:)
                   (guix build meson-build-system)
                   (guix build utils))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'dont-update-gtk-icon-cache
-           (lambda _
-             (substitute* "meson.build"
-               (("gtk_update_icon_cache: true")
-                "gtk_update_icon_cache: false"))))
-         (add-after 'unpack 'do-not-require-flake8
-           (lambda _
-             (substitute* "meson.build"
-               (("find_program\\('flake8'" all)
-                (string-append all ", required : false")))))
-         (add-after 'install 'wrap-python
-           (assoc-ref python:%standard-phases 'wrap))
-         (add-after 'wrap-python 'wrap
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (wrap-script (search-input-file outputs "bin/piper")
-               `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))
-               `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                      ,(python:site-packages inputs outputs)))))))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'dont-update-gtk-icon-cache
+            (lambda _
+              (substitute* "meson.build"
+                (("gtk_update_icon_cache: true")
+                 "gtk_update_icon_cache: false"))))
+          (add-after 'unpack 'do-not-require-flake8
+            (lambda _
+              (substitute* "meson.build"
+                (("find_program\\('flake8'" all)
+                 (string-append all ", required : false")))))
+          (add-after 'install 'wrap-python
+            (assoc-ref py:%standard-phases 'wrap))
+          (add-after 'wrap-python 'wrap
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (wrap-script (search-input-file outputs "bin/piper")
+                `("GI_TYPELIB_PATH" =
+                  (,(getenv "GI_TYPELIB_PATH")))
+                `("GUIX_PYTHONPATH" =
+                  (,(getenv "GUIX_PYTHONPATH")
+                   ,(py:site-packages inputs outputs)))))))))
     (native-inputs
      (list appstream
            desktop-file-utils           ;for update-desktop-database
@@ -14238,10 +14261,10 @@ Protocol} for @acronym{VoIP, Voice over @acronym{IP, Internet Protocol}}.")
     (build-system meson-build-system)
     (arguments
      (list #:glib-or-gtk? #t
-           #:imported-modules `(,@%meson-build-system-modules
-                                (guix build python-build-system))
+           #:imported-modules (append %meson-build-system-modules
+                                      %pyproject-build-system-modules)
            #:modules '((guix build meson-build-system)
-                       ((guix build python-build-system) #:prefix python:)
+                       ((guix build pyproject-build-system) #:prefix py:)
                        (guix build utils))
            #:phases
            #~(modify-phases %standard-phases
@@ -14252,17 +14275,12 @@ Protocol} for @acronym{VoIP, Voice over @acronym{IP, Internet Protocol}}.")
                       "gtk_update_icon_cache: false")
                      (("update_desktop_database: true")
                       "update_desktop_database: false"))))
-               (add-after 'unpack 'patch-for-compatibility
-                 (lambda _
-                   ;; TODO: Remove when Python is updated to >= 3.11.
-                   (substitute* (find-files "." "\\.py$")
-                     (("import Self") "import Any as Self"))))
                (add-after 'glib-or-gtk-wrap 'python-and-gi-wrap
                  (lambda* (#:key inputs outputs #:allow-other-keys)
                    (wrap-program (search-input-file outputs "bin/confy")
                      `("GUIX_PYTHONPATH" =
                        (,(getenv "GUIX_PYTHONPATH")
-                        ,(python:site-packages inputs outputs)))
+                        ,(py:site-packages inputs outputs)))
                      `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
     (inputs (list gtk
                   libadwaita

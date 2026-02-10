@@ -41,9 +41,11 @@
 ;;; Copyright © 2024 Clément Lassieur <clement@lassieur.org>
 ;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024 Ashvith Shetty <ashvithshetty10@gmail.com>
-;;; Copyright © 2024, 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2024, 2025-2026 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2025 Roman Scherer <roman@burningswell.com>
 ;;; Copyright © 2025 Liam Hupfer <liam@hpfr.net>
+;;; Copyright © 2026 Janneke Nieuwenhuizen <janneke@gnu.org>
+;;; Copyright © 2026 Nemin <bergengocia@protonmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -85,6 +87,9 @@
   #:use-module (gnu packages curl)
   #:use-module (gnu packages dlang)
   #:use-module (gnu packages docbook)
+  #:use-module (gnu packages elf)
+  #:use-module (gnu packages fcitx5)
+  #:use-module (gnu packages fonts)
   #:use-module (gnu packages fontutils)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages fribidi)
@@ -117,9 +122,12 @@
   #:use-module (gnu packages qt)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sphinx)
+  #:use-module (gnu packages sqlite)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages textutils)
   #:use-module (gnu packages tls)
+  #:use-module (gnu packages version-control)
+  #:use-module (gnu packages vulkan)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
@@ -194,7 +202,7 @@ configurable through a graphical wizard.")
 (define-public termite
   (package
     (name "termite")
-    (version "16.6")
+    (version "16.9")
     (source
       (origin
         (method url-fetch)
@@ -204,7 +212,7 @@ configurable through a graphical wizard.")
               version "/termite-" version ".tar.xz"))
         (sha256
          (base32
-          "1n8x84pkp7l9xl0sd07jbj5gjb574qm3w7656qlnzw8hf9kr69il"))))
+          "1mlb8pl1wknhajz06x8qz2zc2497bg4sy9isra6sdjnz601nlj4m"))))
     (build-system meson-build-system)
     (arguments
      (list #:configure-flags
@@ -219,7 +227,7 @@ configurable through a graphical wizard.")
                  (lambda _
                    (invoke "meson" "install" "--skip-subprojects" "vte"))))))
     (inputs
-     (list gnutls gtk+ pcre2 xdg-utils))
+     (list gnutls gtk+ lz4 pcre2 xdg-utils))
     (native-inputs
      (list (list glib "bin") pkg-config))
     (home-page "https://github.com/aperezdc/termite/")
@@ -233,27 +241,17 @@ managers.")
 (define-public asciinema
   (package
     (name "asciinema")
-    (version "2.4.0")
+    (version "3.0.1")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/asciinema/asciinema")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
+       (method url-fetch)
+       (uri (crate-uri "asciinema" version))
+       (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "0qhf4sc5fl81rpq3rgzy7qcch620dh12scvsbdfczfbyjb10ps2i"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'fix-python-path
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   (substitute* "tests/pty_test.py"
-                     (("python3") (search-input-file inputs "/bin/python3"))))))))
-    (native-inputs
-     (list python-pytest ; For tests.
-           python-setuptools python-wheel))
+        (base32 "1w64inic9z2fb0vwi0a2q8i31d4jsr6n71dg1ixhmmvkdpv7gb1j"))))
+    (build-system cargo-build-system)
+    (native-inputs (list python-minimal)) ;needed for tests
+    (inputs (cargo-inputs 'asciinema))
     (home-page "https://asciinema.org")
     (synopsis "Terminal session recorder")
     (description
@@ -261,6 +259,29 @@ managers.")
 Forget screen recording apps and blurry video.  Enjoy a lightweight, purely
 text-based approach to terminal recording.")
     (license license:gpl3)))
+
+(define-public asciinema-agg
+  (package
+   (name "asciinema-agg")
+   (home-page "https://github.com/asciinema/agg")
+   (version "1.7.0")
+   (source
+    (origin
+     (method git-fetch)
+     (uri (git-reference
+           (url home-page)
+           (commit (string-append "v" version))))
+     (file-name (git-file-name name version))
+     (sha256
+      (base32 "04vbj7mmn8cdgrh1563ghadfanpw4ga1jbm2i7jnp6m69qyafiz9"))))
+   (build-system cargo-build-system)
+   (arguments (list #:install-source? #f))
+   (inputs (cargo-inputs 'asciinema-agg))
+   (synopsis "Asciinema gif generator")
+   (description
+    "Agg is a command-line tool for generating animated GIF files from
+asciinema-created terminal session recordings.")
+   (license license:gpl3)))
 
 (define-public libtsm
   (let ((commit "f70e37982f382b03c6939dac3d5f814450bda253")
@@ -413,14 +434,14 @@ combining, and so on, with a simple interface.")
 (define-public mlterm
   (package
     (name "mlterm")
-    (version "3.9.3")
+    (version "3.9.4")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://sourceforge/mlterm/01release/mlterm-"
                            version "/mlterm-" version ".tar.gz"))
        (sha256
-        (base32 "1nah3fn055njwpr2nfl8zkr5r02n89mxxdxgcjyk9q8x74hngdxm"))))
+        (base32 "0plvbplcz9603ckcxcrssg6zz0p0l35ga7f53hhw2fs4yg2f878p"))))
     (build-system gnu-build-system)
     (arguments
      `(#:tests? #f                      ; no tests
@@ -896,7 +917,7 @@ a server/client mode.")
 (define-public havoc
   (package
     (name "havoc")
-    (version "0.6.0")
+    (version "0.7.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -905,7 +926,7 @@ a server/client mode.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "089maf2xgh9halrccdj6p00l4q573x4f6a29655xb9h3a815s9k0"))))
+                "1c53dddq33b1vij5aa4rkzypgrxcp3hbgh15zb6lgbii12n0fz8y"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -930,7 +951,7 @@ a server/client mode.")
 (define-public sakura
   (package
     (name "sakura")
-    (version "3.8.4")
+    (version "3.8.9")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://launchpad.net/sakura/trunk/"
@@ -938,7 +959,7 @@ a server/client mode.")
                                   ".tar.bz2"))
               (sha256
                (base32
-                "1d8n32xnj21q2xx13xs2r9cfjaq31mxiyhx6d57x9cwnhwb11xn3"))))
+                "09qa1crlml3ib3bc03dg73j950bn0brqm3y7fb8h4a6nbndird2k"))))
     (build-system cmake-build-system)
     (arguments
      '(#:tests? #f))                    ; no check phase
@@ -1359,7 +1380,7 @@ terminal are replicated to the others.
 (define-public tio
   (package
     (name "tio")
-    (version "3.6")
+    (version "3.9")
     (source
      (origin
        (method git-fetch)
@@ -1368,7 +1389,7 @@ terminal are replicated to the others.
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "050zm7nh9niag1amjql859cj3xc9gbidk3zz546h6fhhh3vykmfl"))))
+        (base32 "12g2857gp3g2m5g0zjh0dw752lybcnn6gfs7awrsh603b7iqavzp"))))
     (build-system meson-build-system)
     (native-inputs (list pkg-config))
     (inputs (list glib lua))
@@ -1574,7 +1595,7 @@ and the ability to read and write via stdin and stdout.")
 (define-public roxterm
   (package
     (name "roxterm")
-    (version "3.15.3")
+    (version "3.17.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1583,7 +1604,7 @@ and the ability to read and write via stdin and stdout.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0jsdrs31mwpba851inwxpwnmy74k9nl4hs7bgbhba85dvqpw1xi2"))))
+                "1lr8fd40qwjghmlkfqa8b9c64mlxxfws7diia0rdk88v0cvb3ia0"))))
     (build-system cmake-build-system)
     (arguments
      `(#:tests? #f)) ; No tests
@@ -1591,6 +1612,7 @@ and the ability to read and write via stdin and stdout.")
      (list docbook-xsl
            docbook-xml
            (list glib "bin")
+           gettext-minimal
            libxml2
            libxslt
            pkg-config))
@@ -1649,3 +1671,215 @@ running;
 @item background image for eye candy.
 @end itemize")
     (license license:gpl2+)))
+
+;; See https://github.com/wezterm/wezterm/blob/main/README-DISTRO-MAINTAINER.md
+(define-public wezterm
+  (let ((commit "05343b387085842b434d267f91b6b0ec157e4331")
+        ;; git -c "core.abbrev=8" show -s "--format=%cd" "--date=format:%Y%m%d.%H%M%S"
+        (date "20260117.154428"))
+    (package
+      (name "wezterm")
+      (version (string-append date "." (substring commit 0 8)))
+      (source
+       (origin
+         (method git-fetch)
+         (file-name "wezterm")
+         (uri (git-reference
+                (url "https://github.com/wezterm/wezterm")
+                (commit commit)))
+         (sha256
+          (base32 "1pkng8dvjc917j4i8sly8cz91nx1yh2k83i78rcs43gdxs79gjds"))
+         (modules
+          '((ice-9 match)
+            (guix build utils)))
+         (snippet
+          '(begin
+             ;; Remove bundled dependencies.
+             (for-each
+              delete-file-recursively
+              '("assets/fonts"
+                "assets/macos"
+                "assets/windows"
+                "deps/cairo/cairo"
+                "deps/cairo/pixman"))
+             ;; Link static libraries for dependencies under ./deps.
+             (for-each
+              (match-lambda
+                ((name dependencies)
+                 (with-directory-excursion (in-vicinity "deps" name)
+                   (make-file-writable "build.rs")
+                   (with-output-to-file "build.rs"
+                     (lambda ()
+                       (format #t "\
+// Modified by Guix.
+fn main() {
+~{\
+    println!(\"cargo:rustc-link-lib=~a\");
+~}\
+}~%"
+                               dependencies))))))
+              '(("cairo"      ("cairo" "pixman-1"))
+                ("fontconfig" ("fontconfig"))
+                ("freetype"   ("freetype" "png" "z"))
+                ("harfbuzz"   ("harfbuzz"))))))))
+      (build-system cargo-build-system)
+      (arguments
+       (list
+        #:install-source? #f
+        #:features
+        ''("distro-defaults")
+        #:cargo-test-flags
+        ''("--"
+           ;; Test data differs, probably due to unbundling of fonts.
+           ;; https://codeberg.org/guix/guix/pulls/6020#issuecomment-10364990
+           "--skip=shapecache::test::ligatures_jetbrains")
+        #:modules
+        '((srfi srfi-26)
+          (ice-9 match)
+          (guix build cargo-build-system)
+          (guix build utils))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'use-guix-vendored-dependencies
+              (lambda _
+                ;; Override dependencies declared with git repos / revisions.
+                (substitute* "Cargo.toml"
+                  ;; finl-unicode
+                  ((",  git.*default-features")
+                   ", default-features")
+                  ;; xcb-imdkit-rs.
+                  ((", git.*, rev.*}")
+                   ;; use-system-lib ensures the package won't try pulling in
+                   ;; additional dependencies and instead relies on the inputs
+                   ;; we passed in.
+                   ", features=[\"use-system-lib\"]}"))))
+            (add-after 'unpack 'prepare-build-environment
+              (lambda _
+                (with-output-to-file ".tag"
+                  (lambda ()
+                    (display #$(package-version this-package))))
+                ;; These libraries will be used at runtime.  Add into RUNPATH.
+                (setenv "RUSTFLAGS"
+                        (string-join
+                         '("-C" "link-arg=-lEGL"
+                           "-C" "link-arg=-lvulkan")
+                         " "))))
+            (add-after 'unpack 'fix-font-load-path
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "wezterm-font/src/parser.rs"
+                  (("../../assets/fonts/(.*\\.ttf)" _ font)
+                   (search-input-file
+                    inputs (in-vicinity "share/fonts/truetype" font))))))
+            (replace 'install
+              (lambda* (#:key inputs native-inputs #:allow-other-keys)
+                ;; Binaries
+                (with-directory-excursion "target/release"
+                  (for-each (cut install-file <> (in-vicinity #$output "bin"))
+                            '("wezterm" "wezterm-gui"
+                              "wezterm-mux-server"
+                              "strip-ansi-escapes")))
+
+                ;; Terminfo
+                (with-directory-excursion "termwiz/data"
+                  (let ((terminfo (in-vicinity #$output "share/terminfo"))
+                        (tic (search-input-file
+                              (or native-inputs inputs) "bin/tic")))
+                    (mkdir-p terminfo)
+                    (for-each (cut invoke tic "-x" "-o" terminfo <>)
+                              '("wezterm.terminfo"
+                                ;; Wezterm by default identifies itself as
+                                ;; xterm-256color, which this terminfo provides
+                                ;; despite the "-italic" part.
+                                "xterm-256color-italic.terminfo"))))
+
+                ;; Completions
+                (with-directory-excursion "assets/shell-completion"
+                  (for-each
+                   (match-lambda
+                     ((shell . target)
+                      (let ((path (in-vicinity #$output target)))
+                        (mkdir-p (dirname path))
+                        (copy-file shell path))))
+                   '(("bash" . "share/bash-completion/completions/wezterm")
+                     ("fish" . "share/fish/vendor_completions.d/wezterm.fish")
+                     ("zsh"  . "share/zsh/site-functions/_wezterm"))))
+
+                ;; Integrations
+                (with-directory-excursion "assets/shell-integration"
+                  (let ((profile-d (in-vicinity #$output "etc/profile.d")))
+                    (mkdir-p profile-d)
+                    (install-file "wezterm.sh" profile-d)))
+
+                ;; Icon
+                (with-directory-excursion "assets/icon"
+                  (let ((icons (in-vicinity
+                                #$output "share/icons/hicolor/scalable/apps")))
+                    (mkdir-p icons)
+                    (copy-file
+                     "wezterm-icon.svg"
+                     (in-vicinity icons "org.wezfurlong.wezterm.svg"))))
+
+                ;; Desktop file
+                (install-file "assets/wezterm.desktop"
+                              (in-vicinity #$output "share/applications"))
+                (install-file "assets/wezterm.appdata.xml"
+                              (in-vicinity #$output "share/metainfo"))
+
+                ;; Nautilus extension
+                (install-file
+                 "assets/wezterm-nautilus.py"
+                 (in-vicinity #$output "share/nautilus-python/extensions"))
+
+                ;; Helper script
+                (install-file "assets/open-wezterm-here"
+                              (in-vicinity #$output "bin")))))))
+      (native-inputs (list ncurses pkg-config))
+      (inputs
+       (cons* font-google-noto-emoji
+              font-google-roboto
+              font-jetbrains-mono
+              font-nerd-symbols
+              libgit2
+              libssh
+              libssh2
+              libx11
+              libxcb
+              libxkbcommon
+              mesa
+              openssl
+              sqlite
+              vulkan-loader
+              wayland
+              xcb-imdkit
+              xcb-util
+              xcb-util-image
+              `(,zstd "lib")
+              ;; Replacements for deps/ libraries.
+              cairo
+              fontconfig
+              freetype
+              harfbuzz
+              libpng
+              pixman
+              zlib
+              (cargo-inputs 'wezterm)))
+      (native-search-paths
+       ;; FIXME: This should only be located in 'ncurses'.  Nonetheless it is
+       ;; provided for usability reasons.  See <https://bugs.gnu.org/22138>.
+       (list (search-path-specification
+              (variable "TERMINFO_DIRS")
+              (files '("share/terminfo")))))
+      (home-page "https://wezterm.org/")
+      (synopsis "Cross-platform terminal emulator and multiplexer")
+      (description
+       "WezTerm is a GPU-accelerated terminal emulator and multiplexer that
+features:
+
+@itemize
+@item Multiplex terminal panes, tabs and windows on local and remote hosts, with
+native mouse and scrollback.
+@item Ligatures, color emoji and font fallback, with true color and dynamic
+color schemes.
+@item Hyperlinks.
+@end itemize")
+      (license license:expat))))

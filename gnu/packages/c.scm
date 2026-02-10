@@ -9,7 +9,7 @@
 ;;; Copyright © 2020, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2020, 2021 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2020 Katherine Cox-Buday <cox.katherine.e@gmail.com>
-;;; Copyright © 2020, 2022, 2023 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2020, 2022, 2023, 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2020, 2021 Greg Hogan <code@greghogan.com>
 ;;; Copyright © 2021 David Dashyan <mail@davie.li>
 ;;; Copyright © 2021 Foo Chuan Wei <chuanwei.foo@hotmail.com>
@@ -24,6 +24,8 @@
 ;;; Copyright @ 2022, Kitzman <kitzman@disroot.org>
 ;;; Copyright @ 2025 Dariqq <dariqq@posteo.net>
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -71,6 +73,7 @@
   #:use-module (gnu packages m4)
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
@@ -149,6 +152,59 @@ reference manual.")
 data structure with good performance characteristics for concatenation and
 slicing.")
      (license license:boost1.0))))
+
+(define-public c-siphash
+  (package
+    (name "c-siphash")
+    (version "1.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/c-util/c-siphash")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1igz5nbdm8l0hir5azmjcc46qz9qhrhkr656fzll99vsnja815sb"))))
+    (build-system meson-build-system)
+    (native-inputs
+     (list pkg-config))
+    (propagated-inputs
+     (list c-stdaux))
+    (home-page "https://c-util.github.io/c-siphash/")
+    (synopsis "Streaming-capable SipHash")
+    (description
+     "The c-siphash project is a standalone implementation of SipHash in
+Standard ISO-C11.  It provides a streaming-capable API to compute data hashes
+according to the SipHash algorithm.  For API documentation, see the
+@code{c-siphash.h} header file, as well as the docbook comments for each function.")
+    (license (list license:asl2.0
+                   license:lgpl2.1+))))
+
+(define-public c-stdaux
+  (package
+    (name "c-stdaux")
+    (version "1.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/c-util/c-stdaux")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0kj03iw2sfy3ni6s4p810wkaj561bl8fqqgzyvb48llnkyi6appz"))))
+    (build-system meson-build-system)
+    (home-page "https://c-util.github.io/c-stdaux/")
+    (synopsis "Auxiliary macros and functions for the C standard library")
+    (description
+     "This package provides support macros and auxiliary functions around
+the functionality of common C standard libraries.  This includes helpers for
+the ISO C Standard Library, but also other common specifications like POSIX or
+common extended features of widespread compilers like @code{gcc} and
+@code{clang}.")
+    (license (list license:asl2.0
+                   license:lgpl2.1+))))
 
 (define-public cproc
   (let ((commit "14a8916e23bc6daebcb54f1384fa0eb2455072e3")
@@ -1466,8 +1522,8 @@ Telemetry Transport (MQTT) publish-subscribe messaging protocol.")
 ;;; The package is named orangeduck-mpc to differentiate it from GNU mpc.
 (define-public orangeduck-mpc
   ;; The last release lacks an 'install' target.
-  (let ((commit "7c910e9303833c349f7432188ff77f2745254df2")
-        (revision "0"))
+  (let ((commit "1049534fc56b1971345c7aaa792dea55d6f9b7bc")
+        (revision "1"))
     (package
       (name "orangeduck-mpc")
       (version (git-version "0.9.0" revision commit))
@@ -1479,9 +1535,7 @@ Telemetry Transport (MQTT) publish-subscribe messaging protocol.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "01a4vcxdnz0fbn90c9zc3jzklyqqvp9sfjpjwpq0f5r0l2pp37ad"))
-                (patches
-                 (search-patches "orangeduck-mpc-fix-pkg-config.patch"))))
+                  "1wpxchbjxsyksr8il9pvg195nvqzsjdshzyzwikxda0fss0p7aap"))))
       (build-system gnu-build-system)
       (arguments
        (list #:make-flags #~(list (string-append "CC=" #$(cc-for-target))
@@ -1708,7 +1762,7 @@ string.h, but with a utf8* prefix instead of the str* prefix.")
 (define-public simdutf
   (package
     (name "simdutf")
-    (version "7.2.0")
+    (version "7.7.1")
     (source
      (origin
        (method git-fetch)
@@ -1717,8 +1771,9 @@ string.h, but with a utf8* prefix instead of the str* prefix.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1kw4k3mhkj3bcmfmwwzq76hs2ypg5lrjl4vnp2dfg73vas9v9w35"))))
+        (base32 "0kw4j4qqcfjaii667xa745pklj50m70nqq8cj5agj714acczbk7y"))))
     (build-system cmake-build-system)
+    (arguments (list #:configure-flags #~(list "-DBUILD_SHARED_LIBS=ON")))
     (synopsis "SIMD Unicode validation and transcoding")
     (description
      "simdutf is a C++ library providing Unicode routines (UTF8, UTF16,
@@ -1796,7 +1851,7 @@ SIMD (Single Instruction, Multiple Data) instructions.")
 (define-public ispc
   (package
     (name "ispc")
-    (version "1.19.0")
+    (version "1.29.1")
     (source
      (origin
        (method git-fetch)
@@ -1805,46 +1860,49 @@ SIMD (Single Instruction, Multiple Data) instructions.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0yhcgyzjlrgs920lm0l6kygj2skanfb6qkxbdgm69r8c2xkzkaa3"))))
-    (inputs (list ncurses))
-    (native-inputs (list bison clang flex m4 python))
+        (base32 "02n14684nqbp1sxpnjkg6r9vwpdzqiwwaqxlp9bjykd125834ip2"))))
     (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:configure-flags
+      #~(list (string-append "-DCMAKE_C_COMPILER=" #$(cc-for-target))
+              (string-append "-DCMAKE_CXX_COMPILER=" #$(cxx-for-target))
+              (string-append "-DCLANG_EXECUTABLE="
+                             (assoc-ref %build-inputs "clang")
+                             "/bin/clang")
+              (string-append "-DCLANGPP_EXECUTABLE="
+                             (assoc-ref %build-inputs "clang")
+                             "/bin/clang++"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'patch-curses-requirement
+            (lambda _
+              (substitute* "CMakeLists.txt"
+                (("\\bCURSES_CURSES_LIBRARY\\b")
+                 "CURSES_LIBRARY"))))
+          ;; Note: This works around the following issue:
+          ;; <https://github.com/ispc/ispc/issues/1865>
+          ;; Because GCC in Guix does not have multilib support.
+          (add-before 'configure 'patch-target-archs
+            (lambda _
+              (substitute* "cmake/GenerateBuiltins.cmake"
+                (("\\bforeach \\(bit 32 64\\)")
+                 #$@(if (target-64bit?)
+                        '("foreach (bit 64)")
+                         '("foreach (bit 32)")))
+                (("\\bforeach \\(arch .*?\\)")
+                 #$@(if (target-x86?)
+                        '("foreach (arch \"x86\")")
+                         '("foreach (arch \"arm\")")))
+                (("\\bforeach \\(os_name \"windows\" .*?\\)")
+                 "foreach (os_name \"linux\")")))))))
+    (inputs
+     (list ncurses onetbb))
+    (native-inputs
+     (list bison clang-19 flex m4 python-minimal-wrapper))
     (supported-systems
      '("x86_64-linux" "i686-linux" "aarch64-linux" "armhf-linux"))
-    (arguments
-     `(#:tests? #f
-       #:configure-flags
-       `(,,(string-append "-DCMAKE_C_COMPILER=" (cc-for-target))
-         ,,(string-append "-DCMAKE_CXX_COMPILER=" (cxx-for-target))
-         ,(string-append "-DCLANG_EXECUTABLE="
-                         (assoc-ref %build-inputs "clang")
-                         "/bin/clang")
-         ,(string-append "-DCLANGPP_EXECUTABLE="
-                         (assoc-ref %build-inputs "clang")
-                         "/bin/clang++"))
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'patch-curses-requirement
-           (lambda _
-             (substitute* "CMakeLists.txt"
-               (("\\bCURSES_CURSES_LIBRARY\\b")
-                "CURSES_LIBRARY"))))
-         ;; Note: This works around the following issue:
-         ;; <https://github.com/ispc/ispc/issues/1865>
-         ;; Because GCC in Guix does not have multilib support.
-         (add-before 'configure 'patch-target-archs
-           (lambda _
-             (substitute* "cmake/GenerateBuiltins.cmake"
-               (("\\bforeach \\(bit 32 64\\)")
-                ,(if (target-64bit?)
-                     "foreach (bit 64)"
-                     "foreach (bit 32)"))
-               (("\\bforeach \\(arch .*?\\)")
-                ,(if (target-x86?)
-                     "foreach (arch \"x86\")"
-                     "foreach (arch \"arm\")"))
-               (("\\bforeach \\(os_name \"windows\" .*?\\)")
-                "foreach (os_name \"linux\")")))))))
     (synopsis "Implicit SPMD Program Compiler")
     (description
      "ISPC is a compiler for a variant of the C programming language, with

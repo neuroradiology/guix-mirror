@@ -28,6 +28,7 @@
 ;;; Copyright © 2025 Anderson Torres <anderson.torres.8519@gmail.com>
 ;;; Copyright © 2025 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2025 dan <i@dan.games>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -94,6 +95,7 @@
   #:use-module (gnu packages maths)
   #:use-module (gnu packages mpi)
   #:use-module (gnu packages nss)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages opencl)
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages perl)
@@ -114,7 +116,6 @@
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages statistics)
   #:use-module (gnu packages swig)
-  #:use-module (gnu packages tbb)
   #:use-module (gnu packages textutils)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages version-control)
@@ -321,7 +322,7 @@ licences similar to the Modified BSD licence."))))
     (native-inputs
      ;; XXX: OCIO has unit tests for OpenShadingLanguage, but they fail.
      ;; They also require OIIO, but OCIO is an optional dependency to it.
-     (list pybind11-2.10 python-wrapper))
+     (list pybind11 python-wrapper))
     (inputs
      (list expat
            freeglut
@@ -471,7 +472,7 @@ many popular formats.")
      ;; 'find_package(THEORA)', which in turns looks for libogg.  Likewise for
      ;; TBB.
      (list libogg
-           tbb))
+           onetbb))
     (home-page "https://vtk.org/")
     (synopsis "Libraries for 3D computer graphics")
     (description
@@ -1221,7 +1222,7 @@ recalculates.")
            qtwebengine
            sdl2
            sqlite
-           tbb
+           onetbb
            utfcpp
            zlib))
     (home-page "https://www.paraview.org/")
@@ -1387,7 +1388,6 @@ libraries designed for computer vision research and implementation.")
                 "-DBUILD_TESTING=OFF")
 
         #:phases
-        (with-extensions (list (pyproject-guile-json))
         #~(modify-phases %standard-phases
             (add-after 'unpack 'do-not-tune
               (lambda _
@@ -1447,7 +1447,7 @@ libraries designed for computer vision research and implementation.")
               (lambda* (#:key inputs outputs tests? #:allow-other-keys)
                 (when tests?
                   (py:add-installed-pythonpath inputs outputs)
-                  (invoke "python3" "-c" "import itk"))))))))
+                  (invoke "python3" "-c" "import itk")))))))
       (inputs (list eigen
                     expat
                     fftw
@@ -1460,7 +1460,7 @@ libraries designed for computer vision research and implementation.")
                     opencl-icd-loader
                     perl
                     python
-                    tbb
+                    onetbb
                     vxl-1
                     zlib))
       (native-inputs
@@ -1612,26 +1612,35 @@ combine the information contained in both.")
 |MeshWorkspace|SegmentationMesh|VolumeRendering|Reloading|4DToMC|MCTo4D\
 |DeformationGrid)")
                  ""))))
-          (add-after 'unpack 'make-reproducible
-            (lambda _
-              (substitute* "CMakeLists.txt"
-                (("TODAY\\(SNAP_VERSION_COMPILE_DATE\\)")
-                 "SET(SNAP_VERSION_COMPILE_DATE \"(removed for reproducibility)\")"))))
           (add-after 'unpack 'prepare-submodules
             (lambda _
-              (rmdir "Submodules/c3d")
-              (symlink #$(this-package-native-input "c3d-checkout")
-                       "Submodules/c3d")
+              ;; Copy submodule instead of symlink because it is patched in
+              ;; 'make-reproducible phase.
+              (copy-recursively #$(this-package-native-input "c3d-checkout")
+                                "Submodules/c3d")
               (rmdir "Submodules/digestible")
               (symlink #$(this-package-native-input "digestible-checkout")
                        "Submodules/digestible")
-              (rmdir "Submodules/greedy")
-              (symlink #$(this-package-native-input "greedy-checkout")
-                       "Submodules/greedy")))
+              (copy-recursively #$(this-package-native-input "greedy-checkout")
+                                "Submodules/greedy")))
           (add-after 'unpack 'remove-bundled-jsoncpp
             (lambda _
               (substitute* "CMakeLists.txt"
                 (("  Common/JSon/jsoncpp\\.cpp") ""))))
+          (add-after 'prepare-submodules 'make-reproducible
+            (lambda _
+              (substitute* "CMakeLists.txt"
+                (("TODAY\\(SNAP_VERSION_COMPILE_DATE\\)")
+                 "SET(SNAP_VERSION_COMPILE_DATE \"(removed for reproducibility)\")"))
+              (substitute* "Common/SNAPCommon.cxx.in"
+                (("@CMAKE_HOST_SYSTEM@ @CMAKE_HOST_SYSTEM_PROCESSOR@")
+                 "(removed for reproducibility)"))
+              (substitute* "Submodules/c3d/ConvertImageVersion.cxx.in"
+                (("@CONVERT3D_VERSION_COMPILE_DATE@")
+                 "(removed for reproducibility)"))
+              (substitute* "Submodules/greedy/src/GreedyVersion.cxx.in"
+                (("@GREEDY_VERSION_COMPILE_DATE@")
+                 "(removed for reproducibility)"))))
           (add-before 'check 'prepare-tests
             (lambda _
               ;; Needed by at least one test.
@@ -1645,7 +1654,17 @@ combine the information contained in both.")
                  (list (string-append #$(this-package-input "qtbase")
                                       "/lib/qt6/plugins")
                        (string-append #$(this-package-input "qtdeclarative")
-                                      "/lib/qt6/plugins")))))))))
+                                      "/lib/qt6/plugins")
+                       (string-append #$(this-package-input "qtwayland")
+                                      "/lib/qt6/plugins"))))
+              ;; The application uses argv[0] to locate itself.  The wrapper
+              ;; generated by wrap-program uses 'exec -a "${0##*/}"' which sets
+              ;; argv[0] to just "itksnap" without a path, causing "Error
+              ;; locating executable" on startup.  Remove the -a flag so
+              ;; argv[0] contains the full path to .itksnap-real.
+              (substitute* (string-append #$output "/bin/itksnap")
+                (("exec -a \"\\$\\{0##\\*/\\}\" ")
+                 "exec ")))))))
     (inputs
      (list curl
            freetype
@@ -1657,6 +1676,7 @@ combine the information contained in both.")
            mesa-opencl
            qtbase
            qtdeclarative
+           qtwayland
            vtk))
     (native-inputs
      (list
@@ -1772,6 +1792,7 @@ substituted by matching images.")
          ("libtiff" ,libtiff)
          ("qtbase" ,qtbase-5)
          ("qtsvg-5" ,qtsvg-5)
+         ("qtwayland-5" ,qtwayland-5)
          ("zlib" ,zlib)))
       (arguments
        `(#:phases
@@ -1948,14 +1969,6 @@ purposes.")
        (sha256
         (base32 "0z7nwnvqh3hbbccf7v56398aiiwqs68kyrgc5vsmmh1cp4pwrgnb"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               ;; LookupError: Error getting the version from source `vcs`:
-               ;; setuptools-scm was unable to detect version for <...>
-               (add-after 'unpack 'pretend-version
-                 (lambda _
-                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-pytest
            python-hatchling
@@ -1990,11 +2003,16 @@ segmentation.")
       ;; these tests.
       '(list "--ignore=pims/tests/test_common.py"
              "--ignore=pims/tests/test_imseq.py"
-             "--ignore=pims/tests/test_norpix.py")))
+             "--ignore=pims/tests/test_norpix.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "setup.py"
+                (("'slicerator>=.*',")
+                 "'slicerator',")))))))
     (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
+     (list python-pytest python-setuptools))
     (propagated-inputs
      (list python-imageio python-numpy python-slicerator))
     (home-page "https://github.com/soft-matter/pims")

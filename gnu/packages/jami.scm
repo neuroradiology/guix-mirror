@@ -2,7 +2,7 @@
 ;;; Copyright © 2019 Pierre Neidhardt <mail@ambrevar.xyz>
 ;;; Copyright © 2020 Vincent Legoll <vincent.legoll@gmail.com>
 ;;; Copyright © 2019, 2020 Jan Wielkiewicz <tona_kosmicznego_smiecia@interia.pl>
-;;; Copyright © 2020-2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2020-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -26,6 +26,7 @@
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages backup)
   #:use-module (gnu packages base)
+  #:use-module (gnu packages c)
   #:use-module (gnu packages check)
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages documentation)
@@ -43,6 +44,7 @@
   #:use-module (gnu packages networking)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages python)
   #:use-module (gnu packages qt)
@@ -63,7 +65,7 @@
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages)
   #:use-module (guix build-system copy)
-  #:use-module (guix build-system gnu)
+  #:use-module (guix build-system meson)
   #:use-module (guix build-system qt)
   #:use-module (guix download)
   #:use-module (guix gexp)
@@ -78,9 +80,9 @@
 
 ;;; When updating Jami, make sure that the patches used for ffmpeg-jami are up
 ;;; to date with those listed in
-;;; <https://review.jami.net/plugins/gitiles/jami-daemon/+/refs/heads/master/contrib/src/ffmpeg/rules.mak>.
-(define %jami-nightly-version "20251003.0")
-(define %jami-daemon-commit "afe2446133eb3c9279e42b0d1dcfdd9a3c76a35f")
+;;; <https://git.jami.net/savoirfairelinux/jami-daemon/-/blob/master/contrib/src/ffmpeg/rules.mak>.
+(define %jami-nightly-version "20260206.0")
+(define %jami-daemon-commit "55dd53736b9e6cd7204cc17e01d10d8a9276618f")
 
 (define-public libjami
   (package
@@ -89,46 +91,31 @@
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://review.jami.net/jami-daemon")
-                    (commit %jami-daemon-commit)))
+                     (url "https://review.jami.net/jami-daemon")
+                     (commit %jami-daemon-commit)))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "05vjykg3nzf91bwzrhh95c6mndiz5n6gz204y2nrfrszx161irh9"))))
-    (outputs '("out" "bin" "debug"))    ;"bin' contains jamid
-    (build-system gnu-build-system)
+                "13ira3yb3qwlk9gcd4slbdvrjfabdg5vbgdwsrqrp66m8ylvmnd7"))))
+    ;; Reduce the output by about 2 MiB by splitting the seldom used 'jamid'
+    ;; daemon binary to the "bin" output.
+    (outputs '("out" "bin" "debug"))
+    (build-system meson-build-system)
     (arguments
      (list
-      ;; XXX: The test suites reportedly takes 2 h 30 to run by upstream's CI.
-      ;; Many tests also fail, within and without the containerized
-      ;; environment.  Some issues have recently been fixed, so try again in
-      ;; the next release.
+      #:configure-flags
+      #~(list "-Dinterfaces=library,dbus"
+              ;; The test suite currently fails to build (see:
+              ;; <https://git.jami.net/savoirfairelinux/jami-daemon/-/issues/1168>).
+              "-Dtests=false")
       #:tests? #f
-      ;; The agent links the daemon binary with libguile, which enables the
-      ;; execution of test plans described in Scheme.  It may be useful in
-      ;; user scripts too, until more general purpose Scheme bindings are made
-      ;; available (see: test/agent/README.md).
-      ;; FIXME: compiling the agent currently fails (see:
-      ;; https://git.jami.net/savoirfairelinux/jami-daemon/-/issues/1139).
-      #:configure-flags #~(list "--disable-agent" "--enable-debug")
-      #:make-flags #~(list"V=1")        ;build verbosely
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'change-directory/maybe
             (lambda _
               ;; Allow building from the tarball or a git checkout.
               (false-if-exception (chdir "daemon"))))
-          (add-after 'install 'delete-static-libraries
-            ;; Remove 100+ MiB of static libraries.  "--disable-static" cannot
-            ;; be used as the test suite requires access to private symbols
-            ;; not included in the shared library.
-            (lambda _
-              (for-each delete-file
-                        (find-files (string-append #$output "/lib")
-                                    "\\.a$"))))
           (add-after 'install 'move-jamid
-            ;; This reduces the size of the main output, due to not depending
-            ;; on sdbus-c++.
             (lambda* (#:key outputs #:allow-other-keys)
               (let ((libexec (string-append #$output:bin "/libexec"))
                     (share (string-append #$output:bin "/share")))
@@ -137,18 +124,29 @@
                              (string-append libexec "/jamid"))
                 (mkdir-p share)
                 (rename-file (search-input-directory outputs "share/dbus-1")
-                             (string-append share "/dbus-1"))))))))
+                             (string-append share "/dbus-1")))))
+          (add-after 'install 'sanitize-jami.pc
+            (lambda* (#:key outputs #:allow-other-keys)
+              ;; The Meson-generated pkg-config file adds most inputs to
+              ;; Requires.private, which is unnecessary for our shared library
+              ;; use and would require propagating them.
+              (substitute* (search-input-file outputs "lib/pkgconfig/jami.pc")
+                (("^Requires.private:.*") "")))))))
+    (native-inputs
+     (list cppunit
+           perl                         ;to generate manpages with pod2man
+           pkg-config
+           which))
     (inputs
      (list alsa-lib
            asio
            dhtnet
            eudev
            ffmpeg-jami
-           ;guile-3.0
            jack-1
            jsoncpp
            libarchive
-           libgit2-1.8
+           libgit2
            libnatpmp
            libsecp256k1
            libupnp
@@ -159,16 +157,9 @@
            sdbus-c++
            speex
            speexdsp
+           simdutf
            webrtc-audio-processing-0.3
            yaml-cpp))
-    (native-inputs
-     (list autoconf
-           automake
-           cppunit
-           libtool
-           perl                         ;to generate manpages with pod2man
-           pkg-config
-           which))
     (synopsis "Jami core library and daemon")
     (description "This package provides a library and daemon implementing the
 Jami core functionality.  Jami is a secure and distributed voice, video and
@@ -231,13 +222,10 @@ QSortFilterProxyModel conveniently exposed for QML.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1ivgs7ckc5wcjlg1p2v7nsw4skcr2hfgv7yk9kx1hd4pbiknr6hk"))
+                "1dcx4ckfrr9as2697vk20mmxcxq591hzim0dka9yxjspfkkkcbmh"))
               (patches (search-patches
-                        "jami-unbundle-dependencies.patch"
-                        "jami-libjami-headers-search.patch"
-                        "jami-qwindowkit.patch"
-                        "jami-skip-tests-requiring-internet.patch"
-                        "jami-find-package-avutil.patch"))))
+                        "jami-libjami-cmake.patch"
+                        "jami-avutil-link.patch"))))
     (build-system qt-build-system)
     (outputs '("out" "debug"))
     (arguments
@@ -251,9 +239,6 @@ QSortFilterProxyModel conveniently exposed for QML.")
               ;; Disable the webengine since it grows the closure size by
               ;; about 450 MiB and requires more resources.
               "-DWITH_WEBENGINE=OFF"
-              ;; Use libwrap to link directly to libjami instead of
-              ;; communicating via D-Bus to jamid, the Jami daemon.
-              "-DENABLE_LIBWRAP=ON"
               ;; Ensure FetchContent contribs are looked from the system.
               "-DFETCHCONTENT_TRY_FIND_PACKAGE_MODE=ALWAYS")
       #:phases
@@ -267,7 +252,7 @@ QSortFilterProxyModel conveniently exposed for QML.")
               ;; This works around the lack of configuration for the X11
               ;; push-to-talk feature, which is auto-detected via the
               ;; XDG_SESSION_TYPE environment variable (see:
-              ;; https://git.jami.net/savoirfairelinux/jami-client-qt/-/issues/1504).
+              ;; <https://git.jami.net/savoirfairelinux/jami-client-qt/-/issues/1504>).
               (setenv "XDG_SESSION_TYPE" "x11")))
           (replace 'check
             (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
@@ -288,9 +273,9 @@ QSortFilterProxyModel conveniently exposed for QML.")
 
                   ;; The QML test suite is currently disabled as it segfaults
                   ;; (see:
-                  ;; https://git.jami.net/savoirfairelinux/jami-client-qt/-/issues/1631).
-                  ;; (display "Running functional tests...\n") (apply invoke
-                  ;; "ctest" "-R" "Qml_Tests" ctest-args)
+                  ;; <https://git.jami.net/savoirfairelinux/jami-client-qt/-/issues/1631>).
+                  ;;(display "Running functional tests...\n")
+                  ;;(apply invoke "ctest" "-R" "Qml_Tests" ctest-args)
                   )))))))
     (native-inputs
      (list git-minimal
@@ -311,7 +296,6 @@ QSortFilterProxyModel conveniently exposed for QML.")
            libxkbcommon
            md4c
            network-manager
-           qrencode
            qt5compat
            qtdeclarative
            qtmultimedia
@@ -334,8 +318,8 @@ P2P-DHT.")
 
 (define-public jami-docs
   ;; There aren't any tags, so use the latest commit.
-  (let ((revision "4")
-        (commit "d7930e51a50a8a5f1cec0fe186dbc3e5b9143294"))
+  (let ((revision "5")
+        (commit "f95825cdda2570d0c30d0fdf076186fe72da71b1"))
     (package
       (name "jami-docs")
       (version (git-version "0.0.0" revision commit))
@@ -347,7 +331,7 @@ P2P-DHT.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "12g17yl78vhkjn97x62dlxjijhkhbrzvxk4g1jm5s1cxrrqg2bg2"))))
+                  "1f92l4ym14w8j70x9b4nybvpb967sv6359vjdxnqd71b6pal8pjr"))))
       (build-system copy-build-system)
       (arguments
        (list

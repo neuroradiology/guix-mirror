@@ -712,6 +712,7 @@ and generic API, and was originally intended for use with dynamic web
 applications.")
     (license license:bsd-3)))
 
+;; See: <https://codeberg.org/guix/guix/issues/6122>.
 (define-public libmemcached
   (package
     (name "libmemcached")
@@ -738,7 +739,7 @@ applications.")
            bison
            flex
            perl
-           python-sphinx)) ;to build the HTML doc.
+           python-sphinx-6)) ;to build the HTML doc.
     (inputs
      (list libevent cyrus-sasl))
     (outputs '("out" "doc"))
@@ -837,7 +838,7 @@ they exist.")
            python-httpx
            python-jinja2
            python-nodeenv
-           python-pydantic-2
+           python-pydantic
            python-tomlkit
            python-typing-extensions))
     (home-page "https://github.com/RobertCraigie/prisma-client-py")
@@ -1326,8 +1327,9 @@ Language.")
                            "--testcase-timeout=40"
                            "--suite-timeout=600"
                            "--parallel" (number->string (if parallel-tests?
-                                                          (parallel-job-count)
-                                                          1))
+                                                            ;; See guix/guix#5680.
+                                                            (min 64 (parallel-job-count))
+                                                            1))
                            ;; Skip the replication tests: they are very I/O
                            ;; intensive and frequently causes indeterministic
                            ;; failures even on powerful hardware.
@@ -1405,6 +1407,7 @@ as a drop-in replacement of MySQL.")
 
 (define-public mariadb-embedded
   (package/inherit mariadb
+    (name "mariadb-embedded")
     (arguments
      (substitute-keyword-arguments (package-arguments mariadb)
        ((#:configure-flags flags)
@@ -2322,34 +2325,6 @@ for example from a shell script.")
      "Sqitch is a standalone change management system for database schemas,
 which uses SQL to describe changes.")
     (license license:x11)))
-
-(define-public sqlcrush
-  ;; Unfortunately, there is no proper upstream release and may never be.
-  (let ((commit "502a583e97a84efdeb48e59f1bfe403daa9681ee")
-        (revision "2"))
-    (package
-      (name "sqlcrush")
-      (version (git-version "0.1.5" revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://github.com/coffeeandscripts/sqlcrush")
-                      (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "0x2q4m9ryw68kifalnm3x4bv9v2xrc2ffsiap8m9wnw6lf1h05la"))))
-      (build-system python-build-system)
-      (inputs
-       (list python-psycopg2 python-pymysql python-sqlalchemy))
-      (home-page "https://github.com/coffeeandscripts/sqlcrush")
-      (synopsis "Text console-based database viewer and editor")
-      (description
-       "SQLcrush lets you view and edit a database directly from the text
-console through an ncurses interface.  You can explore each table's structure,
-browse and edit the contents, add and delete entries, all while tracking your
-changes.")
-      (license license:gpl3+)))) ; no headers, see README.md
 
 (define-public tdb
   (package
@@ -3713,7 +3688,7 @@ can autogenerate peewee models using @code{pwiz}, a model generator.")
 (define-public python-pypika-tortoise
   (package
     (name "python-pypika-tortoise")
-    (version "0.3.2")
+    (version "0.6.3")
     (source
      (origin
        (method git-fetch)
@@ -3722,10 +3697,17 @@ can autogenerate peewee models using @code{pwiz}, a model generator.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1pz7i9vgjwzzvacjjkvr5xbcmphn52xv993zbks602is844k0pp0"))))
+        (base32 "0czxc4im7iik9igqzwvxfjbyn66avmr8a1bcvcsxpzd22ywiycis"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 904 passed, 1 deselected
+      #:test-flags
+      ;; FileNotFoundError: [Errno 2] No such file or directory: 'uvx'
+      #~(list "--deselect=tests/test_poetry_add.py::test_added_by_poetry_v2")))
     (native-inputs
-     (list python-poetry-core python-pytest))
+     (list python-pdm-backend
+           python-pytest))
     (home-page "https://github.com/tortoise/pypika-tortoise")
     (synopsis "Pypika fork for tortoise-orm")
     (description "Pypika-tortoise is a fork of pypika which has been
@@ -3890,47 +3872,47 @@ of PyMySQL.  @code{aiomysql} tries to preserve the same API as the
 (define-public python-tortoise-orm
   (package
     (name "python-tortoise-orm")
-    (version "0.22.2")
+    (version "0.25.3")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/tortoise/tortoise-orm")
-             (commit version)))
+              (url "https://github.com/tortoise/tortoise-orm")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1xzwywvb3898hm41vwkzn785ziqprxh6lcf0lpmrgfcsc9qnnhzk"))))
+        (base32 "1b1a20cnhaj7rcdp5l1r5nvd6x1amybgynwpd3cnskpvzqjinsyl"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 1280 passed, 104 skipped, 4 xfailed, 9 warnings
       #:test-flags
-      #~(list "-k" (string-join
-                    (list "not test_enum"  ; Fixed in the next release.
-                          ;; tortoise.exceptions.OperationalError
-                          "test_delete"
-                          "test_delete_limit"
-                          "test_delete_limit_order_by"
-                          "test_update_with_limit_ordering")
-                    " and not "))))
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              "--ignore=tests/benchmarks/"
+              ;; FileNotFoundError: [Errno 2] No such file or directory: 'uvx'
+              "--deselect=tests/test_version.py::test_added_by_poetry_v2")))
     (native-inputs
-     (list python-asyncodbc
+     (list python-cython
            python-fastapi
-           python-poetry-core
-           python-psycopg
-           python-psycopg-pool
-           python-pydantic-2
-           python-pyodbc
-           python-pytest))
+           python-pdm-backend
+           python-pydantic
+           python-pytest
+           python-pytest-xdist))
     (propagated-inputs
-     (list python-aiomysql
-           python-aiosqlite
-           python-asyncmy
-           python-asyncpg
-           python-ciso8601
+     (list python-aiosqlite
+           python-anyio
            python-iso8601
            python-pypika-tortoise
            python-pytz
-           python-rapidjson
+           ;; [optional]
+           python-aiomysql     ;tortoise/backends/mysql/client.py
+           python-asyncodbc    ;tortoise/backends/odbc/client.py
+           python-asyncpg      ;tortoise/backends/asyncpg/client.py
+           python-ciso8601
+           python-orjson
+           python-psycopg      ;tortoise/backends/psycopg/client.py
+           python-psycopg-pool ;
+           python-pyodbc       ;tortoise/backends/oracle/client.py
            python-uvloop))
     (home-page "https://github.com/tortoise/tortoise-orm")
     (synopsis "Asynchronous Object Relational Mapper (ORM) for Python")
@@ -3990,7 +3972,7 @@ similarity distances for scementic search using embeddings.")
     (native-inputs
      (list python-cryptography
            python-pdm-backend
-           python-pydantic-2
+           python-pydantic
            python-pydantic-settings
            python-pytest
            python-pytest-asyncio
@@ -4342,27 +4324,6 @@ patterns, designed for efficient and high-performing database access, adapted
 into a simple and Pythonic domain language.")
     (license license:expat)))
 
-(define-public python-sqlalchemy-stubs
-  (package
-    (name "python-sqlalchemy-stubs")
-    (version "0.4")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "sqlalchemy-stubs" version))
-       (sha256
-        (base32
-         "1bppjmv7v7m0q8gwg791pgxbx4ay7mna0zq204pn9vw28kfxcrf6"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-mypy python-typing-extensions))
-    (home-page "https://github.com/dropbox/sqlalchemy-stubs")
-    (synopsis "SQLAlchemy stubs and mypy plugin")
-    (description "This package contains type stubs and a mypy plugin to
-provide more precise static types and type inference for SQLAlchemy
-framework.")
-    (license license:asl2.0)))
-
 (define-public python-sqlalchemy-utils
   (package
     (name "python-sqlalchemy-utils")
@@ -4667,8 +4628,8 @@ into Python.")
        (sha256
         (base32 "1njzxi130bbix53wl0gcsvryk1b2cazq0s2701jbkf6nvr3ywpyy"))))
     (build-system pyproject-build-system)
-    (arguments (list #:test-backend #~'unittest))
-    (native-inputs (list python-flit-core))
+    (native-inputs (list python-flit-core python-packaging))
+    (propagated-inputs (list python-typing-extensions))
     (home-page "https://github.com/jreese/aiosqlite")
     (synopsis "Asyncio bridge for sqlite3")
     (description
@@ -5007,7 +4968,7 @@ parsing code in hiredis.  It primarily speeds up parsing of multi bulk replies."
 (define-public python-fakeredis
   (package
     (name "python-fakeredis")
-    (version "2.31.2")
+    (version "2.33.0")
     (source
      (origin
        (method git-fetch)
@@ -5016,24 +4977,22 @@ parsing code in hiredis.  It primarily speeds up parsing of multi bulk replies."
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ccywkm42drm2l1l2a1r6v5y5sycsbfbdlgvrrlr5a9ns9s1sb7s"))))
+        (base32 "02zi7dl4dm90z4aiadq8bba4vjhrpj8ns34ziazqcxlm72pyzxms"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 2652 passed, 319 skipped, 194 deselected, 24 warnings
       #:test-flags
       #~(list "-m" "not slow"
-              ;; XXX: Requires additional valkey package,
-              ;; but not the one in this module.
-              "--ignore-glob=test/test_valkey/*"
-              ;; XXX: Unclear why these tests fail. Wrong Redis version?
               "-k" (string-join
-                    (list "not test_acl_cat"
-                          "test_acl_log_auth_exist"
-                          "test_acl_log_invalid_key"
-                          "test_acl_log_invalid_channel"
-                          "test_client_list"
-                          "test_client_info"
-                          "test_client_id")
+                    ;; redis.exceptions.ResponseError: unknown command
+                    ;; 'evalsha', with args beginning with:
+                    (list "not test_async_lock[fake_resp2]"
+                          "test_async_lock[fake_resp3]"
+                          ;; AssertionError: Commands not found in category
+                          ;; b'write'...
+                          "test_acl_cat[StrictRedis2]"
+                          "test_acl_cat[StrictRedis3]")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
@@ -5043,13 +5002,16 @@ parsing code in hiredis.  It primarily speeds up parsing of multi bulk replies."
               (when tests?
                 (invoke "redis-server" "--daemonize" "yes"
                         "--port" "6390")))))))
-    (native-inputs (list python-hatchling python-pytest
-                         python-pytest-asyncio python-pytest-mock
-                         redis))
+    (native-inputs
+     (list python-hatchling
+           python-pytest
+           python-pytest-asyncio
+           python-pytest-mock
+           redis))
     (propagated-inputs
      (list python-redis
            python-sortedcontainers
-           python-typing-extensions))
+           python-valkey))
     (home-page "https://github.com/cunla/fakeredis-py")
     (synopsis "Fake implementation of redis API for testing purposes")
     (description
@@ -5065,54 +5027,45 @@ reasonable substitute.")
 (define-public python-redis
   (package
     (name "python-redis")
-    (version "5.2.0")
-    (source (origin
-              ;; The PyPI archive lacks some test resources such as the TLS
-              ;; certificates under docker/stunnel/keys.
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/redis/redis-py")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0f38s704gpm8ra6vdrqhicfq7m77in60kbgcmhvmviq9qj6v3505"))))
+    (version "7.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/redis/redis-py")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0c2794r5xcqdqaqr1vr3ibi6lb5rvxg002ichjb42xhlbpd4860j"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-flags
-      #~(list "-m"
-              ;; These tests are disabled in the official CI run (see:
-              ;; https://raw.githubusercontent.com/redis/redis-py/master/
-              ;; .github/workflows/install_and_test.sh).
-              (string-append "not onlycluster "
-                             "and not redismod "
-                             "and not ssl "
-                             "and not graph")
-              "-k" (string-join
-                    (list
-                     ;; The autoclaim test fails with "AssertionError: assert
-                     ;; [b'0-0', [], []] == [b'0-0', []]".
-                     "not test_xautoclaim "
-                     ;; These tests cause the following error: "Error 111
-                     ;; connecting to localhost:6380. Connection refused."
-                     ;; (see: https://github.com/redis/redis-py/issues/2109).
-                     "test_sync"
-                     "test_psync"
-                     ;; Same with: "Error 111 connecting to
-                     ;; localhost:6479. Connection refused."
-                     "test_tfcall"
-                     "test_tfunction_load_delete"
-                     "test_tfunction_list"
-                     ;; AssertionError: assert 3 == 2
-                     "test_acl_list"
-                     ;; XXX: This test occasionally fails on i686-linux
-                     #$@(if (target-x86-32?)
-                            '("test_geopos")
-                            '()))
-                    " and not "))
+      #~(list
+         ;; These tests are disabled in the official CI run (see:
+         ;; https://raw.githubusercontent.com/redis/redis-py/master/
+         ;; .github/workflows/install_and_test.sh).
+         "-m" "not onlycluster and not redismod and not ssl"
+         "--ignore=tests/test_scenario"
+         "--ignore=tests/test_asyncio/test_scenario"
+         ;; XXX: Those tests require the unpackaged "pybreaker".
+         "--ignore=tests/test_multidb"
+         "--ignore=tests/test_asyncio/test_multidb"
+         ;; XXX: Those tests require the unpackaged "redis_entraid".
+         "--ignore=tests/test_credentials.py"
+         "--ignore=tests/test_asyncio/test_credentials.py"
+         ;; XXX: Those test fail with ConnectionError.
+         "--ignore=tests/test_sentinel.py"
+         "--ignore=tests/test_asyncio/test_sentinel.py"
+         "--deselect=tests/test_commands.py::TestRedisCommands::test_psync"
+         "--deselect=tests/test_commands.py::TestRedisCommands::\
+test_xgroup_create_entriesread")
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-coverage-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((".*coverage.*") ""))))
           ;; Tests require a running Redis server.
           (add-before 'check 'start-redis
             (lambda* (#:key tests? #:allow-other-keys)
@@ -5121,13 +5074,12 @@ reasonable substitute.")
                         "--enable-debug-command" "yes"
                         "--enable-module-command" "local")))))))
     (native-inputs
-     (list python-numpy
+     (list python-hatchling
+           python-mock
+           python-numpy
            python-pytest
-           python-pytest-asyncio-0.23
-           python-pytest-cov
+           python-pytest-asyncio
            python-pytest-timeout
-           python-setuptools
-           python-wheel
            redis))
     (propagated-inputs
      (list python-async-timeout))
@@ -5137,25 +5089,23 @@ reasonable substitute.")
      "This package provides a Python interface to the Redis key-value store.")
     (license license:expat)))
 
-(define-deprecated-package python-aioredis
-  python-redis)
-
 (define-public python-rq
   (package
     (name "python-rq")
-    (version "2.3.1")
+    (version "2.6.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/rq/rq")
-             (commit (string-append "v" version))))
+              (url "https://github.com/rq/rq")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1w9aqvbvh1mfpgng0mdcskxl5y3ybcqqai5dnwgvg18am0xxhya6"))))
+        (base32 "0n2bn9awd3sbl9bkz0h7y8c356w0n7fdhifzfvzylrx2jggczv73"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 520 passed, 16 skipped, 76 warnings
       #:phases #~(modify-phases %standard-phases
                    (add-before 'check 'start-redis
                      (lambda _
@@ -5167,7 +5117,9 @@ reasonable substitute.")
            python-pytest
            redis))
     (propagated-inputs
-     (list python-click python-redis))
+     (list python-click
+           python-croniter
+           python-redis))
     (home-page "https://python-rq.org/")
     (synopsis "Simple job queues for Python")
     (description
@@ -5180,41 +5132,68 @@ is designed to have a low barrier to entry.")
   (package
     (name "python-rq-scheduler")
     (version "0.14")
-    (home-page "https://github.com/rq/rq-scheduler")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url home-page)
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "09fh9m2vcl1jndq35xp1x0j8ih009r71qmhn2pkl93fykrqfavyn"))))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/rq/rq-scheduler")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "09fh9m2vcl1jndq35xp1x0j8ih009r71qmhn2pkl93fykrqfavyn"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 60 passed, 15 deselected, 12 warnings
       #:test-flags
-      #~(list "-k" (string-append "not test_cron"
-                                  " and not test_job_creation_with"
-                                  " and not test_job_with_crontab"))
-      #:phases #~(modify-phases %standard-phases
-                   (add-before 'check 'start-redis
-                     (lambda _
-                       (invoke "redis-server" "--daemonize" "yes")))
-                   (add-after 'unpack 'loosen-requirements
-                     (lambda _
-                       (substitute* "setup.py"
-                         (("crontab>=[0-9.]*")
-                          "python-crontab")))))))
+      #~(list #$@(map (lambda (test) (string-append "--deselect="
+                                                    "tests/test_scheduler.py"
+                                                    "::TestScheduler::"
+                                                    test))
+                      ;; OSError: Read crontab <...>: mcron: Only root can use
+                      ;; the -u option.
+                      (list "test_cron_sets_default_result_ttl_to_minus_1"
+                            "test_cron_sets_default_ttl_to_none"
+                            "test_cron_sets_provided_result_ttl"
+                            "test_cron_sets_provided_ttl"
+                            "test_crontab_persisted_correctly"
+                            "test_crontab_persisted_correctly_with_local_timezone"
+                            "test_crontab_rescheduled_correctly_with_local_timezone"
+                            "test_crontab_schedules_correctly"
+                            "test_crontab_sets_default_result_ttl"
+                            "test_crontab_sets_description"
+                            "test_crontab_sets_id"
+                            "test_crontab_sets_timeout"
+                            "test_job_with_crontab_get_rescheduled"))
+              #$@(map (lambda (test) (string-append "--deselect="
+                                                    "tests/test_callbacks.py"
+                                                    "::JobCallbackTestCase::"
+                                                    test))
+                      ;; AssertionError: <object object at 0x7ffff7599c10> !=
+                      ;; None
+                      (list "test_job_creation_with_failure_callback"
+                            "test_job_creation_with_success_callback")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'start-redis
+            (lambda _
+              (invoke "redis-server" "--daemonize" "yes")))
+          (add-after 'unpack 'loosen-requirements
+            (lambda _
+              ;; crontab package is python_crontab in PyPI.
+              (substitute* "setup.py"
+                (("crontab>=[0-9.]*")
+                 "python-crontab")))))))
     (native-inputs
-     (list python-crontab
-           python-freezegun
-           python-pytest
+     (list python-pytest
            python-setuptools
-           python-wheel
            redis))
     (propagated-inputs
-     (list python-croniter python-rq))
+     (list python-crontab
+           python-freezegun
+           python-dateutil
+           python-rq))
+    (home-page "https://github.com/rq/rq-scheduler")
     (synopsis "Job scheduling capabilities for RQ (Redis Queue)")
     (description
      "This package provides job scheduling capabilities to @code{python-rq}
@@ -5224,13 +5203,13 @@ is designed to have a low barrier to entry.")
 (define-public python-sqlparse
   (package
     (name "python-sqlparse")
-    (version "0.5.3")
+    (version "0.5.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "sqlparse" version))
        (sha256
-        (base32 "0wljxh3lh2zndy7amziwd3572cwwbmzzq6yyvgn1c2vayn3pgxh9"))))
+        (base32 "13pj7ylwm8w35nd8hz64grx5sk69qxk01lqh7gvgv1c51fdll3g2"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
@@ -5498,138 +5477,6 @@ language-bindings for structure manipulation.  It also provides IPC and common
 algorithm implementations.")
     (license license:asl2.0)))
 
-(define-public apache-arrow-for-ceph
-  (package
-    (name "apache-arrow")
-    (version "6.0.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/apache/arrow")
-             (commit (string-append "apache-arrow-" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "0mcw361akqw4sxnnpnr9c9v1zk4hphk6gcq763pcb19yzljh88ig"))))
-    (build-system cmake-build-system)
-    (arguments
-     `(#:tests? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'enter-source-directory
-           (lambda _ (chdir "cpp")))
-         (add-after 'unpack 'set-env
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "cpp/src/parquet/parquet.pc.in"
-               (("includedir=\\$\\{prefix\\}/")
-                "includedir="))
-             (substitute* "cpp/cmake_modules/ThirdpartyToolchain.cmake"
-               (("set\\(xsimd_SOURCE.*") ""))
-             (setenv "BOOST_ROOT" (assoc-ref inputs "boost"))
-             (setenv "BROTLI_HOME" (assoc-ref inputs "brotli"))
-             (setenv "FLATBUFFERS_HOME" (assoc-ref inputs "flatbuffers"))
-             (setenv "RAPIDJSON_HOME" (assoc-ref inputs "rapidjson")))))
-       #:build-type "Release"
-       #:configure-flags
-       (list "-DARROW_PYTHON=ON"
-             "-DARROW_GLOG=ON"
-             ;; Parquet options
-             "-DARROW_PARQUET=ON"
-             "-DPARQUET_BUILD_EXECUTABLES=ON"
-             ;; The maintainers disallow using system versions of
-             ;; jemalloc:
-             ;; https://issues.apache.org/jira/browse/ARROW-3507. This
-             ;; is unfortunate because jemalloc increases performance:
-             ;; https://arrow.apache.org/blog/2018/07/20/jemalloc/.
-             "-DARROW_JEMALLOC=OFF"
-
-             ;; The CMake option ARROW_DEPENDENCY_SOURCE is a global
-             ;; option that instructs the build system how to resolve
-             ;; each dependency. SYSTEM = Finding the dependency in
-             ;; system paths using CMake's built-in find_package
-             ;; function, or using pkg-config for packages that do not
-             ;; have this feature
-             "-DARROW_DEPENDENCY_SOURCE=SYSTEM"
-             "-Dxsimd_SOURCE=SYSTEM"
-
-             "-DARROW_RUNTIME_SIMD_LEVEL=NONE"
-             "-DARROW_SIMD_LEVEL=NONE"
-             "-DARROW_PACKAGE_KIND=Guix"
-
-             ;; Split output into its component packages.
-             (string-append "-DCMAKE_INSTALL_PREFIX="
-                            (assoc-ref %outputs "lib"))
-             (string-append "-DCMAKE_INSTALL_RPATH="
-                            (assoc-ref %outputs "lib")
-                            "/lib")
-             (string-append "-DCMAKE_INSTALL_BINDIR="
-                            (assoc-ref %outputs "out")
-                            "/bin")
-             (string-append "-DCMAKE_INSTALL_INCLUDEDIR="
-                            (assoc-ref %outputs "include")
-                            "/share/include")
-
-             "-DARROW_WITH_SNAPPY=ON"
-             "-DARROW_WITH_ZLIB=ON"
-             "-DARROW_WITH_ZSTD=ON"
-             "-DARROW_WITH_LZ4=ON"
-             "-DARROW_COMPUTE=ON"
-             "-DARROW_CSV=ON"
-             "-DARROW_DATASET=ON"
-             "-DARROW_FILESYSTEM=ON"
-             "-DARROW_HDFS=ON"
-             "-DARROW_JSON=ON"
-             ;; Arrow Python C++ integration library (required for
-             ;; building pyarrow). This library must be built against
-             ;; the same Python version for which you are building
-             ;; pyarrow. NumPy must also be installed. Enabling this
-             ;; option also enables ARROW_COMPUTE, ARROW_CSV,
-             ;; ARROW_DATASET, ARROW_FILESYSTEM, ARROW_HDFS, and
-             ;; ARROW_JSON.
-             "-DARROW_PYTHON=ON"
-
-             ;; Building the tests forces on all the
-             ;; optional features and the use of static
-             ;; libraries.
-             "-DARROW_BUILD_TESTS=OFF"
-             "-DBENCHMARK_ENABLE_GTEST_TESTS=OFF"
-             ;;"-DBENCHMARK_ENABLE_TESTING=OFF"
-             "-DARROW_BUILD_STATIC=OFF")))
-    (inputs
-     (list boost
-           brotli
-           bzip2
-           double-conversion
-           gflags
-           glog
-           grpc
-           protobuf
-           python
-           python-numpy
-           rapidjson
-           re2
-           snappy
-           xsimd))
-    ;; These are all listed under Requires.private in arrow.pc
-    (propagated-inputs
-     (list (list apache-thrift "lib")
-           lz4
-           utf8proc
-           zlib
-           (list zstd "lib")))
-    (native-inputs
-     (list pkg-config))
-    (outputs '("out" "lib" "include"))
-    (home-page "https://arrow.apache.org/")
-    (synopsis "Columnar in-memory analytics")
-    (description "Apache Arrow is a columnar in-memory analytics layer
-designed to accelerate big data.  It houses a set of canonical in-memory
-representations of flat and hierarchical data along with multiple
-language-bindings for structure manipulation.  It also provides IPC and common
-algorithm implementations.")
-    (license license:asl2.0)))
-
 (define-public python-pyarrow
   (package
     (inherit apache-arrow)
@@ -5701,52 +5548,38 @@ other traditional Python scientific computing packages.")
 (define-public python-fastparquet
   (package
     (name "python-fastparquet")
-    (version "2024.11.0")
+    (version "2025.12.0")
     (source
      (origin
-       ;; Fastparquet uses setuptools-scm to find the current version. This
-       ;; only works when we use the PyPI tarball, which does not contain
-       ;; tests. Instead, we use the git-fetch method and set the version via
-       ;; envar.
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/dask/fastparquet")
-             (commit version)))
+              (url "https://github.com/dask/fastparquet")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0dhmyag06d073g1q58npbcikr9hjd6jgf05721gkl6m1gsprv7hq"))))
+        (base32 "15zd2khsazrbi6p4lzbwp2x96sk2zk2adxj3905wac9xzwlkbvrc"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 382 passed, 124 skipped, 2 warnings
       #:test-flags
       #~(list "--numprocesses" (number->string (parallel-job-count)))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
+          (add-after 'unpack 'remove-dependencies-on-git
             (lambda _
               (substitute* "setup.py"
-                ;; Remove dependencies on git.
-                (("^.*\"git\", \"status\".*$") "")
-                ;; Guix is only compatible with a single version of numpy
-                ;; at a time. We can safely remove this dependency.
-                (("'oldest-supported-numpy'") ""))))
-          (add-before 'build 'pretend-version
-            ;; The version string is usually derived via setuptools-scm, but
-            ;; without the git metadata available, the version string is set
-            ;; to '0.0.0'.
+                (("^.*\"git\", \"status\".*$") ""))))
+          (add-before 'check 'remove-local-source
             (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
-          (add-before 'check 'build-cython-extensions
-            ;; Cython extensions need to be built for the check phase.
-            (lambda _
-              (invoke "python" "setup.py" "build_ext" "--inplace"))))))
+              (copy-recursively "fastparquet/test" "test")
+              (delete-file-recursively "fastparquet"))))))
     (native-inputs
      (list python-cython
            python-pytest
            python-pytest-xdist
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-cramjam
            python-fsspec
@@ -6086,7 +5919,7 @@ a Gtk.Grid Widget.")
 (define-public sqlitebrowser
   (package
     (name "sqlitebrowser")
-    (version "3.13.0")
+    (version "3.13.1")
     (source
      (origin
        (method git-fetch)
@@ -6095,17 +5928,30 @@ a Gtk.Grid Widget.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0v4a59lgqng9hqvbc2k504aclinpwpk8hi6ckirbr6m1pnf26kfr"))
+        (base32 "0615yks1krwjw4l1xxahn9j6qbd7cs8dxza7kc73hc5wr0xng5kf"))
        (modules '((guix build utils)))
        (snippet
         '(begin
-           (delete-file-recursively "libs/qcustomplot-source/")
-           (delete-file-recursively "libs/qhexedit/")
-           (delete-file-recursively "libs/qscintilla")))))
+           ;; Delete bundled dependencies, available as Guix packages.
+           (for-each delete-file-recursively
+                     (list "libs/json"
+                           "libs/qcustomplot-source"
+                           "libs/qhexedit"
+                           "libs/qscintilla"))
+           ;; Patch #includes to be able to use Guix's nlohmann-json
+           (with-directory-excursion "src"
+             (substitute* (list "RemoteCommitsModel.h"
+                                "RemoteLocalFilesModel.h"
+                                "RemoteModel.h"
+                                "RemotePushDialog.cpp"
+                                "RemoteNetwork.cpp"
+                                "RemoteDock.cpp"
+                                "ExportDataDialog.cpp"
+                                "EditDialog.cpp")
+               (("json\\.hpp") "nlohmann/json.hpp")))))))
     (build-system qt-build-system)
     (arguments
      (list #:configure-flags
-           ;; TODO: Unbundle json (nlohmann-json).
            #~(list (string-append "-DQSCINTILLA_INCLUDE_DIR="
                                   #$(this-package-input "qscintilla")
                                   "/include/Qsci")
@@ -6117,8 +5963,9 @@ a Gtk.Grid Widget.")
            qhexedit
            qscintilla
            qtbase-5
+           qtwayland-5
            sqlite))
-    (native-inputs (list qttools-5))
+    (native-inputs (list nlohmann-json qttools-5))
     (home-page "https://sqlitebrowser.org/")
     (synopsis "Visual database browser and editor for SQLite")
     (description "Sqlitebrowser lets you create, design, and edit database files
@@ -6131,7 +5978,7 @@ compatible with SQLite using a graphical user interface.")
 (define-public sqlitestudio
   (package
     (name "sqlitestudio")
-    (version "3.4.18")
+    (version "3.4.19")
     (source
      (origin
        (method git-fetch)
@@ -6140,7 +5987,7 @@ compatible with SQLite using a graphical user interface.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1chsm4hxy483hz569ywacysg4dh9ijis060s4rgydkgk49bbb2si"))))
+        (base32 "1fvyd2l1pbpl4jgn7vp8j2gsmw0sbfzidyv3k87xm6a2d7i680yc"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -6274,6 +6121,31 @@ relational databases are in general.")
     (synopsis "SQL language server written in Go")
     (description
      "This package implements the @acronym{LSP, Language Server Protocol} for SQL.")
+    (license license:expat)))
+
+(define-public python-dbutils
+  (package
+    (name "python-dbutils")
+    (version "3.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/WebwareForPython/DBUtils")
+              (commit
+               (string-append "Release-"
+                              (string-join (string-split version #\.) "_")))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1x2bqqlp6ahm8k8d0f1g3l0fcsjala3z6jdmcwhwkbh0agg8agff"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
+    (home-page "https://github.com/WebwareForPython/DBUtils")
+    (synopsis "Database connections for multi-threaded environments")
+    (description
+     "This package provides tooling for solid, persistent and pooled
+connections to a database that can be used in all kinds of multi-threaded
+environments.")
     (license license:expat)))
 
 (define-public python-dogpile-cache

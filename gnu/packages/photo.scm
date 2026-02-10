@@ -109,7 +109,7 @@
 (define-public rapid-photo-downloader
   (package
     (name "rapid-photo-downloader")
-    (version "0.9.36")
+    (version "0.9.37a5")
     (source
      (origin
        (method git-fetch)
@@ -118,7 +118,7 @@
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1x4hgsxyn6nf12whwmmaxh447n88diix5wazcwv4hqm6mip8hnbw"))))
+        (base32 "0pb7gfsbgq9zl6yiapmaax814c0ydkl75xj8025mqygy3lmm9mba"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -171,8 +171,10 @@
      (list file
            intltool
            gobject-introspection
-           python-pytest
-           python-setuptools))
+           python-hatchling
+           python-hatch-argparse-manpage
+           python-hatch-gettext
+           python-pytest))
     (inputs
      (list bash-minimal ;for wrap-program
            gdk-pixbuf
@@ -190,6 +192,7 @@
            python-pyqt
            python-pygobject
            python-gphoto2
+           python-pillow
            python-pyzmq
            python-tornado
            python-psutil
@@ -549,7 +552,6 @@ scene to produce an image that looks much like a tone-mapped image.")
           #~'("-DBUILD_FOR_SSE=OFF" "-DBUILD_FOR_SSE2=OFF"))
       #:tests? #f ; There are no tests to run.
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-egg
             (lambda _
@@ -565,7 +567,7 @@ scene to produce an image that looks much like a tone-mapped image.")
                               (,(getenv "GUIX_PYTHONPATH")
                                ,(py:site-packages inputs outputs)))))
                         (list "bin/lensfun-update-data"
-                              "bin/lensfun-add-adapter"))))))))
+                              "bin/lensfun-add-adapter")))))))
     (native-inputs
      (list pkg-config))
     (inputs
@@ -909,7 +911,7 @@ off' shooting directly from the controlling computer.")
 (define-public hugin
   (package
     (name "hugin")
-    (version "2024.0.1")
+    (version "2025.0.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://sourceforge/hugin/hugin/hugin-"
@@ -917,7 +919,7 @@ off' shooting directly from the controlling computer.")
                                   "/hugin-" version ".tar.bz2"))
               (sha256
                (base32
-                "1r57bgq9dr2wi182vl6qm2kgaz2f6wz8sxikr14k3djfxgg0rv0k"))))
+                "0ydb28wj9jxmrini64sm7n42i4iqi2yg9yhnz33qr158lqrypy3w"))))
     (build-system cmake-build-system)
     (native-inputs
      (list gettext-minimal pkg-config))

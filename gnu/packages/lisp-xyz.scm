@@ -122,6 +122,7 @@
   #:use-module (gnu packages package-management)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
+  #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages rsync)
@@ -563,7 +564,7 @@ offers them both in non-modifying and modifying versions where applicable.")
 (define-public sbcl-40ants-doc
   (package
     (name "sbcl-40ants-doc")
-    (version "0.24.1")
+    (version "0.25.0")
     (source
      (origin
        (method git-fetch)
@@ -571,7 +572,7 @@ offers them both in non-modifying and modifying versions where applicable.")
               (url "https://github.com/40ants/doc")
               (commit (string-append "v" version))))
        (sha256
-        (base32 "04hhf16ylv417xz2jvf6s0ybbv0pwjscarvqnpbn8by4wmchvkjl"))
+        (base32 "1h8xrnlfplk2dk6v3miwzwwqnygbhba0nvdsbij5gfac4k898n1r"))
        (file-name (git-file-name "cl-40ants-doc" version))))
     (build-system asdf-build-system/sbcl)
     (arguments
@@ -686,7 +687,7 @@ system, and additional features in the full system.")
           (base32 "06lby4i6xbbgs7kgb0f3fqybvyskyg6djhrf967lnysv7hn3zpg9"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("closer-mop" ,sbcl-closer-mop)))
+       (list sbcl-closer-mop))
       (arguments
        `(#:asd-systems '("abstract-classes" "singleton-classes")))
       (home-page "https://bitbucket.org/eeeickythump/cl-abstract-classes")
@@ -698,6 +699,9 @@ abstract, final and singleton classes.")
 
 (define-public ecl-abstract-classes
   (sbcl-package->ecl-package sbcl-abstract-classes))
+
+(define-public clasp-abstract-classes
+  (sbcl-package->clasp-package sbcl-abstract-classes))
 
 (define-public cl-abstract-classes
   (sbcl-package->cl-source-package sbcl-abstract-classes))
@@ -825,10 +829,10 @@ code.")
                (chdir "acl-compat")
                #t)))))
       (inputs
-       `(("puri" ,sbcl-puri)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("ironclad" ,sbcl-ironclad)
-         ("cl-fad" ,sbcl-cl-fad)))
+       (list sbcl-puri
+             sbcl-cl-ppcre
+             sbcl-ironclad
+             sbcl-cl-fad))
       (home-page "https://sourceforge.net/projects/portableaserve/")
       (synopsis "AllegroServe, a web server written in Common Lisp")
       (description
@@ -884,7 +888,7 @@ implementation, but they will work.")
 (define-public sbcl-adopt
   (package
     (name "sbcl-adopt")
-    (version "1.2.0")
+    (version "1.3.0")
     (source
      (origin
        (method git-fetch)
@@ -893,7 +897,7 @@ implementation, but they will work.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-adopt" version))
        (sha256
-        (base32 "16kzkai96qk7vmclp8wxc9aghhnisw8gg9s7hra68300bgj86wzr"))))
+        (base32 "01frfns7xddb785vrlksm5v0wy57bybhfijziw8mk58xpb45q0mz"))))
     (build-system asdf-build-system/sbcl)
     (native-inputs (list sbcl-1am))
     (inputs (list sbcl-bobbin sbcl-split-sequence))
@@ -1267,18 +1271,18 @@ new fiends in addition to old friends like @command{aif} and
            "047ga2c38par2xbgg4qx6hwv06qhf1c1f67as8xvir6s80lip1km"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("drakma" ,sbcl-drakma)
-         ("fare-utils" ,sbcl-fare-utils)
-         ("iterate" ,sbcl-iterate)
-         ("metabang-bind" ,sbcl-metabang-bind)
-         ("named-readtables" ,sbcl-named-readtables)
-         ("split-sequence" ,sbcl-split-sequence)
-         ("static-vectors" ,sbcl-static-vectors)
-         ("trivial-garbage" ,sbcl-trivial-garbage)
-         ("trivial-utf-8" ,sbcl-trivial-utf-8)))
+       (list sbcl-alexandria
+             sbcl-cffi
+             sbcl-cl-ppcre
+             sbcl-drakma
+             sbcl-fare-utils
+             sbcl-iterate
+             sbcl-metabang-bind
+             sbcl-named-readtables
+             sbcl-split-sequence
+             sbcl-static-vectors
+             sbcl-trivial-garbage
+             sbcl-trivial-utf-8))
       (native-inputs
        (list sbcl-lisp-unit))
       (arguments
@@ -1328,8 +1332,8 @@ computer known.")
     (inherit sbcl-antik-base)
     (name "sbcl-antik")
     (inputs
-     `(("antik-base" ,sbcl-antik-base)
-       ("gsll" ,sbcl-gsll)))
+     (list sbcl-antik-base
+           sbcl-gsll))
     (arguments
      '(#:asd-systems '("antik"
                        "science-data")
@@ -1432,8 +1436,9 @@ APL.")
 (define-public cl-april
   (sbcl-package->cl-source-package sbcl-april))
 
-(define-public ecl-april
-  (sbcl-package->ecl-package sbcl-april))
+;; TODO: Build fails.
+;; (define-public ecl-april
+;;   (sbcl-package->ecl-package sbcl-april))
 
 (define-public sbcl-archive
   (let ((commit "631271c091ed02994bec3980cb288a2cf32c7cdc")
@@ -1502,9 +1507,9 @@ archives such as those generated by the tar and cpio programs on Unix.")
       (native-inputs
        (list sbcl-fiveam))
       (inputs
-       `(("cl-ppcre" ,sbcl-cl-ppcre)
-         ("collectors" ,sbcl-collectors)
-         ("swank" ,sbcl-slime-swank)))
+       (list sbcl-cl-ppcre
+             sbcl-collectors
+             sbcl-slime-swank))
       (home-page "https://github.com/AccelerationNet/arnesi")
       (synopsis "Common Lisp utility suite")
       (description
@@ -1722,8 +1727,8 @@ Common Lisp (ASDF) projects from the command line.")
           (base32 "1w56c9yjjydjshsgqxz57qlp2v3r4ilbisnsgiqphvxnhvd41y0v"))))
       (build-system asdf-build-system/sbcl)
       (native-inputs
-       `(("fare-utils" ,sbcl-fare-utils)
-         ("hu.dwim.stefil" ,sbcl-hu.dwim.stefil)))
+       (list sbcl-fare-utils
+             sbcl-hu.dwim.stefil))
       (home-page "https://gitlab.common-lisp.net/asdf/asdf-finalizers")
       (synopsis "Enforced calling of finalizers for Lisp code")
       (description "This library allows you to implement and enforce proper
@@ -1844,7 +1849,7 @@ extension.")
                  (("\\(asdf:oos 'asdf:load-op :ptester\\)") ""))
                #t)))))
       (inputs
-       `(("acl-compat" ,sbcl-acl-compat)))
+       (list sbcl-acl-compat))
       (home-page
        "https://franz.com/support/documentation/current/doc/aserve/aserve.html")
       (synopsis "AllegroServe, a web server written in Common Lisp")
@@ -2270,8 +2275,8 @@ makes use of CLOS for event handling.")
           (base32 "0wjmwn06fjpw0rlpaksf3ab727p8fnzj58z7jajl3m0wqd4ii74w"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("cl-base64" ,sbcl-cl-base64)
-         ("cl-base58" ,sbcl-cl-base58)))
+       (list sbcl-cl-base64
+             sbcl-cl-base58))
       (home-page "https://github.com/thephoeron/bit-smasher/")
       (synopsis "Handle bit vectors, bit vector arithmetic, and type conversions")
       (description
@@ -2317,20 +2322,20 @@ decimals, and hexadecimal notation.")
                (chdir "src")
                #t)))))
       (native-inputs
-       `(("cl-store" ,sbcl-cl-store)
-         ("fiveam" ,sbcl-fiveam)
-         ("unit-test" ,sbcl-unit-test)))
+       (list sbcl-cl-store
+             sbcl-fiveam
+             sbcl-unit-test))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("bordeaux-threads" ,sbcl-bordeaux-threads)
-         ("closer-mop" ,sbcl-closer-mop)
-         ("cl-interpol" ,sbcl-cl-interpol)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("cxml" ,sbcl-cxml)
-         ("flexi-streams" ,sbcl-flexi-streams)
-         ("md5" ,sbcl-md5)
-         ("trivial-utf-8" ,sbcl-trivial-utf-8)
-         ("yason" ,sbcl-yason)))
+       (list sbcl-alexandria
+             sbcl-bordeaux-threads
+             sbcl-closer-mop
+             sbcl-cl-interpol
+             sbcl-cl-ppcre
+             sbcl-cxml
+             sbcl-flexi-streams
+             sbcl-md5
+             sbcl-trivial-utf-8
+             sbcl-yason))
       (home-page "https://github.com/hanshuebner/bknr-datastore")
       (synopsis "In-memory database for Common Lisp")
       (description
@@ -3189,20 +3194,20 @@ purpose of financial calculations.")
           (base32 "1wvjm9m1fnapg0r9imhhcwgnhhqkkccnj3c0iw9yg1f72d7zhm2w"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("ningle" ,cl-ningle)
-         ("lack" ,sbcl-lack)
-         ("cl-project" ,sbcl-cl-project)
-         ("dbi" ,sbcl-dbi)
-         ("sxql" ,sbcl-sxql)
-         ("cl-syntax" ,sbcl-cl-syntax)
-         ("myway" ,sbcl-myway)
-         ("quri" ,sbcl-quri)))
+       (list cl-ningle
+             sbcl-lack
+             sbcl-cl-project
+             sbcl-dbi
+             sbcl-sxql
+             sbcl-cl-syntax
+             sbcl-myway
+             sbcl-quri))
       (native-inputs
-       `(("usocket" ,sbcl-usocket)
-         ("dexador" ,sbcl-dexador)
-         ("lack" ,sbcl-lack)
-         ("trivial-types" ,sbcl-trivial-types)
-         ("prove" ,sbcl-prove)))
+       (list sbcl-usocket
+             sbcl-dexador
+             sbcl-lack
+             sbcl-trivial-types
+             sbcl-prove))
       (arguments
        `(#:asd-systems '("caveman2"
                          "caveman2-db"
@@ -3237,7 +3242,7 @@ web applications.  Caveman2 has three design goals:
     (inherit
      (sbcl-package->cl-source-package sbcl-caveman))
     (propagated-inputs
-     `(("ningle" ,cl-ningle)))))
+     (list cl-ningle))))
 
 (define-public ecl-caveman
   (sbcl-package->ecl-package sbcl-caveman))
@@ -3381,16 +3386,16 @@ of Cephes special functions.")
         (base32 "0izbw2advqm3wailj3dpq6zqfrfirwn14pw5qmqh8i71r51xwmm2"))))
      (build-system asdf-build-system/sbcl)
      (inputs
-      `(("alexandria" ,sbcl-alexandria)
-        ("bordeaux-threads" ,sbcl-bordeaux-threads)
-        ("cffi" ,sbcl-cffi)
-        ("cl-opengl" ,sbcl-cl-opengl)
-        ("cl-ppcre" ,sbcl-cl-ppcre)
-        ("documentation-utils" ,sbcl-documentation-utils)
-        ("float-features" ,sbcl-float-features)
-        ("ieee-floats" ,sbcl-ieee-floats)
-        ("split-sequence" ,sbcl-split-sequence)
-        ("varjo" ,sbcl-varjo)))
+      (list sbcl-alexandria
+            sbcl-bordeaux-threads
+            sbcl-cffi
+            sbcl-cl-opengl
+            sbcl-cl-ppcre
+            sbcl-documentation-utils
+            sbcl-float-features
+            sbcl-ieee-floats
+            sbcl-split-sequence
+            sbcl-varjo))
      (propagated-inputs
       (list sbcl-quickproject))
      (home-page "https://github.com/cbaggers/cepl")
@@ -3803,8 +3808,8 @@ too.")
         (base32 "0lr134l16mjcgdj3fm2yff4chlfbihn1sji7q80y7lnr176zgs7d"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("chemical-compounds" ,sbcl-chemical-compounds)
-       ("periodic-table" ,sbcl-periodic-table)))
+     (list sbcl-chemical-compounds
+           sbcl-periodic-table))
     (arguments
      `(#:phases
        (modify-phases %standard-phases
@@ -3837,6 +3842,9 @@ This package provides the text-based interface for Chemboy.")
 (define-public ecl-chemboy
   (sbcl-package->ecl-package sbcl-chemboy))
 
+(define-public clasp-chemboy
+  (sbcl-package->clasp-package sbcl-chemboy))
+
 (define-public sbcl-chemical-compounds
   (package
     (name "sbcl-chemical-compounds")
@@ -3851,7 +3859,7 @@ This package provides the text-based interface for Chemboy.")
         (base32 "12fd8a6ay5qlsq4givzgh9d55mbg4ci2vvmymig6pjl2ms64v0pf"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("periodic-table" ,sbcl-periodic-table)))
+     (list sbcl-periodic-table))
     (arguments
      `(#:phases
        (modify-phases %standard-phases
@@ -3942,18 +3950,18 @@ the format used by the popular compression tool bzip2.")
       (arguments
        `(#:asd-systems '("chirp-core" "chirp-dexador" "chirp-drakma" "chirp")))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("babel" ,sbcl-babel)
-         ("cl-base64" ,sbcl-cl-base64)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("dexador" ,sbcl-dexador)
-         ("drakma" ,sbcl-drakma)
-         ("flexi-streams" ,sbcl-flexi-streams)
-         ("ironclad" ,sbcl-ironclad)
-         ("local-time" ,sbcl-local-time)
-         ("split-sequence" ,sbcl-split-sequence)
-         ("uuid" ,sbcl-uuid)
-         ("yason" ,sbcl-yason)))
+       (list sbcl-alexandria
+             sbcl-babel
+             sbcl-cl-base64
+             sbcl-cl-ppcre
+             sbcl-dexador
+             sbcl-drakma
+             sbcl-flexi-streams
+             sbcl-ironclad
+             sbcl-local-time
+             sbcl-split-sequence
+             sbcl-uuid
+             sbcl-yason))
       (home-page "https://codeberg.org/shinmera/chirp")
       (synopsis "Twitter client library for Common Lisp")
       (description
@@ -4032,7 +4040,7 @@ by Ruby's @code{Chronic}.")
 (define-public sbcl-chunga
   (package
     (name "sbcl-chunga")
-    (version "1.1.7")
+    (version "1.1.9")
     (source
      (origin
        (method git-fetch)
@@ -4041,7 +4049,7 @@ by Ruby's @code{Chronic}.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0jzn3nyb3f22gm983rfk99smqs3mhb9ivjmasvhq9qla5cl9pyhd"))))
+        (base32 "17jswsp31dh1jpg2n60nn34wxf4z6vvxjq1avy50z9fnzywvikyi"))))
     (build-system asdf-build-system/sbcl)
     (inputs
      (list sbcl-trivial-gray-streams))
@@ -4293,8 +4301,8 @@ reset to 0 and you're able to read it again.")
          (base32 "0f09nsndxa90acm71zd4qdnp40v705a4sqm04mnv9x76h6dlggmz"))))
      (build-system asdf-build-system/sbcl)
      (inputs
-      `(("cl-ppcre" ,sbcl-cl-ppcre)
-        ("esrap" ,sbcl-esrap)))
+      (list sbcl-cl-ppcre
+            sbcl-esrap))
      (arguments
       `(#:asd-systems '("abnf")))
      (home-page "https://github.com/dimitri/cl-abnf")
@@ -4580,17 +4588,17 @@ tables.")
            "11xi9dxb8mjgwzrkj88i0xkgk26z9w9ddxzbv6xsvfc1d4x5cf4x"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("babel" ,sbcl-babel)
-         ("bordeaux-threads" ,sbcl-bordeaux-threads)
-         ("cffi" ,sbcl-cffi)
-         ("cl-libuv" ,sbcl-cl-libuv)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("fast-io" ,sbcl-fast-io)
-         ("openssl" ,openssl)
-         ("static-vectors" ,sbcl-static-vectors)
-         ("trivial-features" ,sbcl-trivial-features)
-         ("trivial-gray-streams" ,sbcl-trivial-gray-streams)
-         ("vom" ,sbcl-vom)))
+       (list sbcl-babel
+             sbcl-bordeaux-threads
+             sbcl-cffi
+             sbcl-cl-libuv
+             sbcl-cl-ppcre
+             sbcl-fast-io
+             openssl
+             sbcl-static-vectors
+             sbcl-trivial-features
+             sbcl-trivial-gray-streams
+             sbcl-vom))
       (arguments
        `(#:asd-systems '("cl-async"
                          "cl-async-repl"
@@ -5085,32 +5093,30 @@ is a library for creating graphical user interfaces.")
   (sbcl-package->ecl-package sbcl-cl-cffi-gtk))
 
 (define-public sbcl-cl-change-case
-  (let ((commit "45c70b601125889689e0c1c37d7e727a3a0af022")
-        (revision "1"))
-    (package
-      (name "sbcl-cl-change-case")
-      (version (git-version "0.2.0" revision commit))
-      (home-page "https://github.com/rudolfochrist/cl-change-case")
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url home-page)
-               (commit commit)))
-         (file-name (git-file-name "cl-change-case" version))
-         (sha256
-          (base32 "0qmk341zzcsbf8sq0w9ix3r080zg4ri6vzxym63lhdjfzwz3y8if"))))
-      (build-system asdf-build-system/sbcl)
-      (inputs
-       (list sbcl-cl-ppcre sbcl-cl-ppcre-unicode))
-      (native-inputs
-       (list sbcl-fiveam))
-      (synopsis
-       "Convert Common Lisp strings between camelCase, PascalCase and more")
-      (description
-       "@code{cl-change-case} is a library to convert strings between
+  (package
+    (name "sbcl-cl-change-case")
+    (version "1.0")
+    (home-page "https://github.com/rudolfochrist/cl-change-case")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url home-page)
+              (commit version)))
+       (file-name (git-file-name "cl-change-case" version))
+       (sha256
+        (base32 "1zm34q3n3qaz06y6x3j73mnh67bw2k5xdpbflj5hhxqwakyfv50m"))))
+    (build-system asdf-build-system/sbcl)
+    (inputs
+     (list sbcl-cl-ppcre sbcl-cl-ppcre-unicode))
+    (native-inputs
+     (list sbcl-fiveam))
+    (synopsis
+     "Convert Common Lisp strings between camelCase, PascalCase and more")
+    (description
+     "@code{cl-change-case} is a library to convert strings between
 camelCase, PascalCase, snake_case, param-case, CONSTANT_CASE and more.")
-      (license license:llgpl))))
+    (license license:llgpl)))
 
 (define-public cl-change-case
   (sbcl-package->cl-source-package sbcl-cl-change-case))
@@ -5135,9 +5141,9 @@ camelCase, PascalCase, snake_case, param-case, CONSTANT_CASE and more.")
           (base32 "1jczaypa9dhxr34yyhsxb6lrdnircjx8am4iqkc3shfpjn32q323"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("ncurses" ,ncurses)))
+       (list sbcl-alexandria
+             sbcl-cffi
+             ncurses))
       (arguments
        '(#:phases
          (modify-phases %standard-phases
@@ -5482,11 +5488,11 @@ decisions becomes significantly easier.")
           (base32
            "090g7z75h98zvc1ldx0vh4jn4086dhjm2w30jcwkq553qmyxwl8h"))))
       (inputs
-       `(("proc-parse" ,sbcl-proc-parse)
-         ("alexandria" ,sbcl-alexandria)
-         ("quri" ,sbcl-quri)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("local-time" ,sbcl-local-time)))
+       (list sbcl-proc-parse
+             sbcl-alexandria
+             sbcl-quri
+             sbcl-cl-ppcre
+             sbcl-local-time))
       (native-inputs
        (list sbcl-prove))
       (arguments
@@ -5520,8 +5526,8 @@ cookie headers, cookie creation, cookie jar creation and more.")
            "1cqdhdjxffgfs116l1swjlsmcbly0xgcgrckvaajd566idj9yj4l"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-cont" ,sbcl-cl-cont)))
+       (list sbcl-alexandria
+             sbcl-cl-cont))
       (native-inputs
        (list sbcl-prove))
       (arguments
@@ -5660,9 +5666,9 @@ portability, and boilerplate reduction in CSS.")
        ;; See: https://github.com/AccelerationNet/cl-csv/pull/34
        `(#:tests? #f))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-interpol" ,sbcl-cl-interpol)
-         ("iterate" ,sbcl-iterate)))
+       (list sbcl-alexandria
+             sbcl-cl-interpol
+             sbcl-iterate))
       (native-inputs
        (list sbcl-lisp-unit2))
       (synopsis "Common lisp library for comma-separated values")
@@ -5846,9 +5852,9 @@ sequences based on the Python difflib module.")
                   (which "df")))
                #t)))))
       (inputs
-       `(("cl-ppcre" ,sbcl-cl-ppcre)
-         ("cffi" ,sbcl-cffi)
-         ("grep" ,grep)))
+       (list sbcl-cl-ppcre
+             sbcl-cffi
+             grep))
       (home-page "https://github.com/muyinliu/cl-diskspace")
       (synopsis "Disk space information library for Common Lisp")
       (description
@@ -6000,7 +6006,7 @@ that and not limited to a certain server or text format.")
 (define-public sbcl-cl-environments
   (package
     (name "sbcl-cl-environments")
-    (version "0.4")
+    (version "0.5")
     (source
      (origin
        (method git-fetch)
@@ -6009,7 +6015,7 @@ that and not limited to a certain server or text format.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-environments" version))
        (sha256
-        (base32 "10jxj043d2dw5vc0i0lz0lsa4qszn8him5is8jdhl4nsyfcazmky"))))
+        (base32 "0597q1j2scal8sx0rcx9c0nazai3p1d72wmzssb9rx0fa7vpr6ij"))))
     (build-system asdf-build-system/sbcl)
     (inputs
      (list sbcl-alexandria sbcl-anaphora sbcl-collectors sbcl-optima))
@@ -6102,7 +6108,7 @@ Common Lisp.")
 (define-public sbcl-cl-fast-ecs
   (package
     (name "sbcl-cl-fast-ecs")
-    (version "0.8.0")
+    (version "0.9.1")
     (source
      (origin
        (method git-fetch)
@@ -6111,7 +6117,7 @@ Common Lisp.")
              (commit version)))
        (file-name (git-file-name "cl-fast-ecs" version))
        (sha256
-        (base32 "09fv58pgfa1byplzzh4mzriwwnnn5i2ib8z19dbnbl7y8zy568hi"))))
+        (base32 "0s2pc1ffbddjsvc92pdd4wlv1353byaar60kmn4zcnwy5g9p81nv"))))
     (build-system asdf-build-system/sbcl)
     (native-inputs
      (list graphviz-minimal
@@ -6159,9 +6165,9 @@ built at runtime.")
           (base32 "0xgmhx766q4nmrvn5z7ag3ikpr9phlh8ypi8b14azshq9lqbq0m7"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("usocket" ,sbcl-usocket)
-         ("cffi" ,sbcl-cffi)
-         ("fcgi" ,fcgi)))
+       (list sbcl-usocket
+             sbcl-cffi
+             fcgi))
       (arguments
        `(#:phases
          (modify-phases %standard-phases
@@ -6317,6 +6323,55 @@ Macros and symbol-macros are fully expanded and all special forms, except
        ;; An error occurred during initialization: COMPILE-FILE-ERROR while...
        ;; See <https://github.com/alex-gutev/cl-form-types/issues/22>.
        '(#:tests? #f)))))
+
+(define-public sbcl-cl-forms
+  (let ((commit "680953089c4a4d6201e639ac8188c46656d3f693")
+        (revision "0"))
+    (package
+      (name "sbcl-cl-forms")
+      (version (git-version "0.0.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/mmontone/cl-forms")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "19bmcvg89ydgkz1rjds0q0ydrpj4dxcvgnqgjjkbsi1h8yw18fsj"))))
+      (build-system asdf-build-system/sbcl)
+      (native-inputs (list sbcl-fiveam sbcl-trivial-open-browser))
+      (inputs (list sbcl-alexandria
+                    sbcl-cl-ppcre
+                    sbcl-ironclad
+                    sbcl-uuid
+                    sbcl-clavier
+                    sbcl-fmt
+                    sbcl-cl-str
+                    sbcl-cl-base64
+                    sbcl-cl-css
+                    sbcl-cl-who
+                    sbcl-djula
+                    sbcl-hunchentoot
+                    sbcl-lack
+                    sbcl-ningle
+                    sbcl-cl-peppol))
+      (arguments
+       '(#:asd-systems '("cl-forms" "cl-forms.core" "cl-forms.who"
+                         "cl-forms.djula" "cl-forms.ningle" "cl-forms.peppol")))
+      (home-page "https://github.com/mmontone/cl-forms")
+      (synopsis "Web forms handling library for Common Lisp")
+      (description
+       "@code{cl-forms} provides functionality for managing web forms in
+Common Lisp.
+
+It supports various field types (string, boolean, integer, email,
+password, and more) and allows rendering through multiple backends,
+such as @code{cl-who} and @code{djula}.")
+      (license license:expat))))
+
+(define-public cl-forms
+  (sbcl-package->cl-source-package sbcl-cl-forms))
 
 (define-public sbcl-cl-freetype2
   (let ((commit "8bcb232b319a66fb700eaea88d0b308a837bce04")
@@ -6506,11 +6561,11 @@ objects.")
                  (("libglfw.so.3" _)
                   (search-input-file inputs "/lib/libglfw.so.3"))))))))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("cl-opengl" ,sbcl-cl-opengl)
-         ("glfw" ,glfw)
-         ("trivial-main-thread" ,sbcl-trivial-main-thread)))
+       (list sbcl-alexandria
+             sbcl-cffi
+             sbcl-cl-opengl
+             glfw
+             sbcl-trivial-main-thread))
       (home-page "https://github.com/AlexCharlton/cl-glfw3")
       (synopsis "Common Lisp bindings to GLFW version 3.x")
       (description
@@ -7551,10 +7606,10 @@ for Common Lisp, using the HTTP API for (almost) everything, except for pubsub
       (native-inputs
        (list sbcl-rt))
       (inputs
-       `(("cl+ssl" ,sbcl-cl+ssl)
-         ("flexi-streams" ,sbcl-flexi-streams)
-         ("split-sequence" ,sbcl-split-sequence)
-         ("usocket" ,sbcl-usocket)))
+       (list sbcl-cl+ssl
+             sbcl-flexi-streams
+             sbcl-split-sequence
+             sbcl-usocket))
       (arguments
        `(#:asd-test-systems '("cl-irc-test")))
       (synopsis "IRC client library for Common Lisp")
@@ -7813,11 +7868,11 @@ be used with @code{cl-yacc}.")
                    (("lib \".so\"" all)
                     (string-append "\"" allegro-lib-path "\"" " lib \".so\"")))))))))
       (inputs
-       `(("allegro" ,allegro)
-         ("cffi" ,sbcl-cffi)
-         ("float-features" ,sbcl-float-features)
-         ("trivial-garbage" ,sbcl-trivial-garbage)
-         ("trivial-main-thread" ,sbcl-trivial-main-thread)))
+       (list allegro
+             sbcl-cffi
+             sbcl-float-features
+             sbcl-trivial-garbage
+             sbcl-trivial-main-thread))
       (home-page "https://github.com/resttime/cl-liballegro")
       (synopsis "Allegro 5 game programming library bindings for Common Lisp")
       (description
@@ -7883,9 +7938,9 @@ format.")
            "1kwix4si8a8hza34ab2k7whrh7z0yrmx39v2wc3qblv9m244jkh1"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("libuv" ,libuv)))
+       (list sbcl-alexandria
+             sbcl-cffi
+             libuv))
       (arguments
        `(#:phases
          (modify-phases %standard-phases
@@ -7928,16 +7983,16 @@ format.")
           (base32 "09049c13cfp5sc6x9lrw762jd7a9qkfq5jgngqgrzn4kn9qscarw"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("flexi-streams" ,sbcl-flexi-streams)
-         ("garbage-pools" ,sbcl-garbage-pools)
-         ("iterate" ,sbcl-iterate)
-         ("metabang-bind" ,sbcl-metabang-bind)
-         ("puri" ,sbcl-puri)
-         ;; Non-Lisp inputs:
-         ("libxml2" ,libxml2)
-         ("libxslt" ,libxslt)))
+       (list sbcl-alexandria
+             sbcl-cffi
+             sbcl-flexi-streams
+             sbcl-garbage-pools
+             sbcl-iterate
+             sbcl-metabang-bind
+             sbcl-puri
+             ;; Non-Lisp inputs:
+             libxml2
+             libxslt))
       (native-inputs
        (list sbcl-lift))
       (arguments
@@ -8019,8 +8074,8 @@ child nodes enumeration, etc.
       (native-inputs
        (list sbcl-fiveam))
       (inputs
-       `(("cffi" ,sbcl-cffi)
-         ("libyaml" ,libyaml)))
+       (list sbcl-cffi
+             libyaml))
       (arguments
        '(#:phases
          (modify-phases %standard-phases
@@ -8054,8 +8109,8 @@ For a YAML parser and emitter using this, check out cl-yaml.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/fukamachi/cl-locale")
-               (commit commit)))
+                (url "https://github.com/fukamachi/cl-locale")
+                (commit commit)))
          (file-name (git-file-name "cl-locale" version))
          (sha256
           (base32 "1rhannhpsw1yg1fpflam483a3w9qb1izgyvmnmiddv3dn4qsmn9p"))))
@@ -8063,13 +8118,13 @@ For a YAML parser and emitter using this, check out cl-yaml.")
       (arguments
        '(#:asd-systems '("cl-locale-test" "cl-locale")))
       (native-inputs
-       `(("prove" ,sbcl-prove)
-         ("flexi-streams" ,sbcl-flexi-streams)))
+       (list sbcl-prove
+             sbcl-flexi-streams))
       (inputs
-       `(("anaphora" ,sbcl-anaphora)
-         ("arnesi" ,sbcl-arnesi)
-         ("cl-annot" ,sbcl-cl-annot)
-         ("cl-syntax" ,sbcl-cl-syntax)))
+       (list sbcl-anaphora
+             sbcl-arnesi
+             sbcl-cl-annot
+             sbcl-cl-syntax))
       (home-page "https://github.com/fukamachi/cl-locale")
       (synopsis "Internalization library for Common Lisp")
       (description
@@ -8826,8 +8881,8 @@ cl-plumbing libraries.")
       (native-inputs
        (list sbcl-prove))
       (inputs
-       `(("cl-libsvm-format" ,sbcl-cl-libsvm-format)
-         ("cl-store" ,sbcl-cl-store)))
+       (list sbcl-cl-libsvm-format
+             sbcl-cl-store))
       (home-page "https://github.com/masatoi/cl-online-learning")
       (synopsis "Online Machine Learning for Common Lisp")
       (description
@@ -8873,12 +8928,12 @@ online linear classification written in Common Lisp.")
                  (("libglut.so" all)
                   (search-input-file inputs "/lib/libglut.so"))))))))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("float-features" ,sbcl-float-features)
-         ("freeglut" ,freeglut)
-         ("glu" ,glu)
-         ("mesa" ,mesa)))
+       (list sbcl-alexandria
+             sbcl-cffi
+             sbcl-float-features
+             freeglut
+             glu
+             mesa))
       (home-page "https://github.com/3b/cl-opengl")
       (synopsis "Common Lisp bindings to OpenGL, GLU and GLUT APIs")
       (description
@@ -9134,6 +9189,39 @@ files.")
 (define-public ecl-cl-pdf
   (sbcl-package->ecl-package sbcl-cl-pdf))
 
+(define-public sbcl-cl-peppol
+  (let ((commit "d1c9571e58240022929226481526cc268a6c6ac7")
+        (revision "0"))
+    (package
+      (name "sbcl-cl-peppol")
+      (version (git-version "0.0.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/mmontone/cl-peppol")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "076wvjc666v76k3z62h1360qhh3hw4xkrvzhfdz6anvq9vl13klm"))))
+      (build-system asdf-build-system/sbcl)
+      (inputs (list sbcl-cxml sbcl-xpath))
+      (arguments
+       '(#:asd-systems '("peppol")))
+      (home-page "https://github.com/mmontone/cl-peppol")
+      (synopsis "OpenPEPPOL electronic invoicing code lists for Common Lisp")
+      (description
+       "@code{cl-peppol} provides access to code lists extracted from the OpenPEPPOL
+standard for electronic business and invoicing in Europe.")
+      (license license:expat))))
+
+;; No ECL variant: tests fail because xpath returns 11 instead of the
+;; expected 11.0d0. Possible incompatibility in numeric type handling.
+;; This problem also affects dependent packages.
+
+(define-public cl-peppol
+  (sbcl-package->cl-source-package sbcl-cl-peppol))
+
 (define-public sbcl-cl-permutation
   (let ((commit "20c10e9ca56452d2fafc3ec0984dcdf78b4f4b19")
         (revision "0"))
@@ -9213,45 +9301,43 @@ using bindings to the portaudio library.")
   (sbcl-package->ecl-package sbcl-cl-portaudio))
 
 (define-public sbcl-cl-posix-mqueue
-  (let ((commit "8977370c7206d1f62bd1be80f4254af40654b83f")
-        (revision "1"))
-    (package
-      (name "sbcl-cl-posix-mqueue")
-      (version (git-version "0.1.2" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/xFA25E/cl-posix-mqueue")
-               (commit commit)))
-         (file-name (git-file-name "cl-posix-mqueue" version))
-         (sha256
-          (base32 "04519rg8vc782z097dzlb8nx0skab2fy2zd0m60r6mz2nw8xdvh6"))))
-      (build-system asdf-build-system/sbcl)
-      (arguments
-       `(#:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'patch-librt-path
-             (lambda* (#:key inputs #:allow-other-keys)
-               (substitute* "src/spec.lisp"
-                 (("librt.so" all)
-                  (string-append (assoc-ref inputs "glibc") "/lib/" all))))))))
-      (native-inputs
-       `(("cl-ppcre" ,sbcl-cl-ppcre)
-         ("rove" ,sbcl-rove)))
-      (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("babel" ,sbcl-babel)
-         ("cffi" ,sbcl-cffi)
-         ("glibc" ,glibc)
-         ("local-time" ,sbcl-local-time)))
-      (home-page "https://github.com/xFA25E/cl-posix-mqueue")
-      (synopsis "Common Lisp binding to POSIX mqueue")
-      (description
-       "This package provides Common Lisp bindings to POSIX message queue, an
+  (package
+    (name "sbcl-cl-posix-mqueue")
+    (version "0.1.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/xFA25E/cl-posix-mqueue")
+              (commit version)))
+       (file-name (git-file-name "cl-posix-mqueue" version))
+       (sha256
+        (base32 "1c6002yqliqqwsnn08bx9n9ap7nx8ypjxnvhp65g01fqdcx7bpq7"))))
+    (build-system asdf-build-system/sbcl)
+    (arguments
+     `(#:phases
+       (modify-phases %standard-phases
+         (add-after 'unpack 'patch-librt-path
+           (lambda* (#:key inputs #:allow-other-keys)
+             (substitute* "src/spec.lisp"
+               (("librt.so" all)
+                (string-append (assoc-ref inputs "glibc") "/lib/" all))))))))
+    (native-inputs
+     (list sbcl-cl-ppcre
+           sbcl-rove))
+    (inputs
+     (list sbcl-alexandria
+           sbcl-babel
+           sbcl-cffi
+           glibc
+           sbcl-local-time))
+    (home-page "https://github.com/xFA25E/cl-posix-mqueue")
+    (synopsis "Common Lisp binding to POSIX mqueue")
+    (description
+     "This package provides Common Lisp bindings to POSIX message queue, an
 @acronym{IPC, Inter-Process Communication} method that is easy to use and quick
 to setup.")
-      (license license:gpl3))))
+    (license license:gpl3)))
 
 (define-public cl-posix-mqueue
   (sbcl-package->cl-source-package sbcl-cl-posix-mqueue))
@@ -9415,10 +9501,10 @@ for drawning progress bars")
           (base32 "1rmh6s1ncv8s2yrr14ja9wisgg745sq6xibqwb341ikdicxdp26y"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("cl-emb" ,sbcl-cl-emb)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("local-time" ,sbcl-local-time)
-         ("prove" ,sbcl-prove)))
+       (list sbcl-cl-emb
+             sbcl-cl-ppcre
+             sbcl-local-time
+             sbcl-prove))
       (arguments
        ;; Tests depend on caveman, which in turns depends on cl-project.
        '(#:tests? #f))
@@ -9634,13 +9720,13 @@ density, distribution and quantiles for these distributions.")
            "0wqh4dxy5hrvm14jgyfypwhdw35f24rsksid4blz5a6l2z16rlmq"))))
       (build-system asdf-build-system/sbcl)
       (native-inputs
-       `(("prove" ,sbcl-prove)
-         ("trivial-garbage" ,sbcl-trivial-garbage)))
+       (list sbcl-prove
+             sbcl-trivial-garbage))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-libsvm-format" ,sbcl-cl-libsvm-format)
-         ("cl-online-learning" ,sbcl-cl-online-learning)
-         ("lparallel" ,sbcl-lparallel)))
+       (list sbcl-alexandria
+             sbcl-cl-libsvm-format
+             sbcl-cl-online-learning
+             sbcl-lparallel))
       (arguments
        `(#:tests? #f)) ; The tests download data from the Internet
       (synopsis "Random Forest and Global Refinement for Common Lisp")
@@ -9726,11 +9812,11 @@ Raylib game development library.")
                 (string-append (assoc-ref inputs "librdkafka") "/lib/"
                                all))))))))
     (inputs
-     `(("bordeaux-threads" ,sbcl-bordeaux-threads)
-       ("cffi" ,sbcl-cffi)
-       ("librdkafka" ,librdkafka)
-       ("lparallel" ,sbcl-lparallel)
-       ("trivial-garbage" ,sbcl-trivial-garbage)))
+     (list sbcl-bordeaux-threads
+           sbcl-cffi
+           librdkafka
+           sbcl-lparallel
+           sbcl-trivial-garbage))
     (home-page "https://github.com/SahilKang/cl-rdkafka")
     (synopsis "Common Lisp client library for Apache Kafka")
     (description "A Common Lisp client library for Apache Kafka.")
@@ -9759,9 +9845,9 @@ Raylib game development library.")
           (base32 "14iskvqfw71ssaav483vmqw62lrpznysjs800gjjppxs785p1fa0"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("readline" ,readline)))
+       (list sbcl-alexandria
+             sbcl-cffi
+             readline))
       (arguments
        '(#:phases
          (modify-phases %standard-phases
@@ -10046,7 +10132,7 @@ and can be used in conjunction with other FFI wrappers like cl-charms.")
       (native-inputs
        (list sbcl-prove))
       (inputs
-       `(("ppcre" ,sbcl-cl-ppcre)))
+       (list sbcl-cl-ppcre))
       (home-page "https://github.com/EuAndreh/cl-slug")
       (synopsis "Multi-language slug formatter")
       (description
@@ -10168,12 +10254,12 @@ Common Lisp.")
          "08iv7b4m0hh7qx2cvq4f510nrgdld0vicnvmqsh9w0fgrcgmyg4k"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("iterate" ,sbcl-iterate)
-       ("cffi" ,sbcl-cffi)
-       ("sqlite" ,sqlite)))
+     (list sbcl-iterate
+           sbcl-cffi
+           sqlite))
     (native-inputs
-     `(("fiveam" ,sbcl-fiveam)
-       ("bordeaux-threads" ,sbcl-bordeaux-threads)))
+     (list sbcl-fiveam
+           sbcl-bordeaux-threads))
     (arguments
      `(#:asd-systems '("sqlite")
        #:phases
@@ -10354,9 +10440,9 @@ ability to store all Common Lisp data types into streams.")
               (file-name (git-file-name name version))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("cl-ppcre" ,sbcl-cl-ppcre)
-       ("cl-ppcre-unicode" ,sbcl-cl-ppcre-unicode)
-       ("cl-change-case" ,sbcl-cl-change-case)))
+     (list sbcl-cl-ppcre
+           sbcl-cl-ppcre-unicode
+           sbcl-cl-change-case))
     (native-inputs
      (list sbcl-prove))
     (arguments
@@ -10420,23 +10506,23 @@ arrows.")
        (origin
          (method hg-fetch)
          (uri (hg-reference
-               (url "https://github.com/vityok/cl-string-match")
-               (changeset changeset)))
+                (url "https://github.com/vityok/cl-string-match")
+                (changeset changeset)))
          (sha256
           (base32
            "01wn5qx562w43ssy92xlfgv79w7p0nv0wbl76mpmba131n9ziq2y"))
          (file-name (git-file-name "cl-string-match" version))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("babel" ,sbcl-babel)
-         ("iterate" ,sbcl-iterate)
-         ("jpl-queues" ,sbcl-jpl-queues)
-         ("jpl-util" ,sbcl-jpl-util)
-         ("mgl-pax" ,sbcl-mgl-pax)
-         ("parse-float" ,sbcl-parse-float)
-         ("proc-parse" ,sbcl-proc-parse)
-         ("yacc" ,sbcl-cl-yacc)))
+       (list sbcl-alexandria
+             sbcl-babel
+             sbcl-iterate
+             sbcl-jpl-queues
+             sbcl-jpl-util
+             sbcl-mgl-pax
+             sbcl-parse-float
+             sbcl-proc-parse
+             sbcl-cl-yacc))
       ;; TODO: Tests are not evaluated properly.
       (native-inputs
        ;; For testing:
@@ -10574,10 +10660,10 @@ rendering of the XML Infoset.")
         (base32 "17ran8xp77asagl31xv8w819wafh6whwfc9p6dgx22ca537gyl4y"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("cl-annot" ,sbcl-cl-annot)
-       ("cl-interpol" ,sbcl-cl-interpol)
-       ("named-readtables" ,sbcl-named-readtables)
-       ("trivial-types" ,sbcl-trivial-types)))
+     (list sbcl-cl-annot
+           sbcl-cl-interpol
+           sbcl-named-readtables
+           sbcl-trivial-types))
     (arguments
      '(#:asd-systems '("cl-syntax"
                        "cl-syntax-annot"
@@ -10776,8 +10862,8 @@ implementations of TLS, RFC5246, ASN.1, x{501,509}, and PKCS{1,3,5,8}.")
        ;; cl-typegraph
        `(#:tests? #f))
       (inputs
-       `(("cl-pdf" ,sbcl-cl-pdf)
-         ("xmls" ,sbcl-xmls)))
+       (list sbcl-cl-pdf
+             sbcl-xmls))
       (home-page "https://github.com/mbattyani/cl-typesetting")
       (synopsis "Stand-alone Common Lisp typesetting system")
       (description
@@ -11055,7 +11141,7 @@ generation as well as numerous distributions.")
          "04lhwi0kq8pkwhgd885pk80m1cp9sfvjjn5zj70s1dnckibhdmqh"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("zpb-ttf" ,sbcl-zpb-ttf)))
+     (list sbcl-zpb-ttf))
     (arguments
      '(#:asd-systems '("cl-vectors"
                        "cl-paths"
@@ -11358,7 +11444,7 @@ power of CXML is available when necessary.")
 (define-public sbcl-cl-yacc
   (package
     (name "sbcl-cl-yacc")
-    (version "0.3")
+    (version "0.4")
     (source
      (origin
        (method git-fetch)
@@ -11367,7 +11453,7 @@ power of CXML is available when necessary.")
              (commit (string-append "cl-yacc-" version))))
        (sha256
         (base32
-         "16946pzf8vvadnyfayvj8rbh4zjzw90h0azz2qk1mxrvhh5wklib"))
+         "1l5nmgdmb7w0pabqc6dk09saj85a4x9ijfhhc2fjxl0gln7rncjz"))
        (file-name (string-append "cl-yacc-" version "-checkout"))))
     (build-system asdf-build-system/sbcl)
     (arguments
@@ -11599,11 +11685,11 @@ Common Lisp folders on a per-application or per-library basis.")
           (base32 "0fdr9nqfmmpxm6hvjdxi1jkclya9xlnrw1yc3cn1m4ww3f50p31m"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("iterate" ,sbcl-iterate)
-         ("cl-syntax" ,sbcl-cl-syntax)))
+       (list sbcl-iterate
+             sbcl-cl-syntax))
       (native-inputs
-       `(("cl-unit" ,sbcl-clunit)
-         ("check-it" ,sbcl-check-it)))
+       (list sbcl-clunit
+             sbcl-check-it))
       (arguments
        `(#:phases
          (modify-phases %standard-phases
@@ -11996,34 +12082,32 @@ terminals.")
   (sbcl-package->ecl-package sbcl-clinenoise))
 
 (define-public sbcl-clingon
-  (let ((commit "f2a730f1073e41d78557019085fbb0c662fd3189")
-        (revision "1"))
-    (package
-      (name "sbcl-clingon")
-      (version (git-version "0.5.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/dnaeon/clingon")
-               (commit commit)))
-         (file-name (git-file-name "cl-clingon" version))
-         (sha256
-          (base32 "0p8i9bkzzy4v0pg15dldrl73xri4kxyxa7si82bawh1dnnm53jgc"))))
-      (build-system asdf-build-system/sbcl)
-      (native-inputs
-       (list sbcl-rove))
-      (inputs
-       (list sbcl-bobbin
-             sbcl-cl-reexport
-             sbcl-split-sequence
-             sbcl-with-user-abort))
-      (arguments
-       (list #:tests? #f)) ; FIXME: Tests run forever
-      (home-page "https://github.com/dnaeon/clingon")
-      (synopsis "Command-line option parsing library for Common Lisp")
-      (description
-       "@code{clingon} is a command-line option parsing library for Common
+  (package
+    (name "sbcl-clingon")
+    (version "0.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/dnaeon/clingon")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name "cl-clingon" version))
+       (sha256
+        (base32 "1a31xjvdgikarafhy8f11pprqgw55yv57ahd4j71k124lxrz8wfz"))))
+    (build-system asdf-build-system/sbcl)
+    (native-inputs
+     (list sbcl-rove))
+    (inputs
+     (list sbcl-bobbin
+           sbcl-cl-reexport
+           sbcl-split-sequence
+           sbcl-with-user-abort))
+    (arguments
+     (list #:tests? #f)) ; FIXME: Tests run forever
+    (home-page "https://github.com/dnaeon/clingon")
+    (synopsis "Command-line option parsing library for Common Lisp")
+    (description
+     "@code{clingon} is a command-line option parsing library for Common
 Lisp.  Its features include:
 @itemize
 @item Support for subcommands
@@ -12052,7 +12136,7 @@ command is executed
 by developing a new option kind, or even a new mechanism for initializing
 options, e.g., by looking up an external key/value store
 @end itemize")
-      (license license:bsd-2))))
+    (license license:bsd-2)))
 
 (define-public cl-clingon
   (sbcl-package->cl-source-package sbcl-clingon))
@@ -12332,20 +12416,19 @@ Common Lisp.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/sharplispers/closure-common")
-               (commit commit)))
+                (url "https://github.com/sharplispers/closure-common")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
           (base32
            "0k5r2qxn122pxi301ijir3nayi9sg4d7yiy276l36qmzwhp4mg5n"))))
       (inputs
-       `(("trivial-gray-streams" ,sbcl-trivial-gray-streams)
-         ("babel" ,sbcl-babel)))
+       (list sbcl-trivial-gray-streams
+             sbcl-babel))
       (synopsis "Support Common Lisp library for CXML")
       (description "Closure-common is an internal helper library.  The name
 Closure is a reference to the web browser it was originally written for.")
-      ;; TODO: License?
-      (license #f))))
+      (license license:llgpl))))
 
 (define-public sbcl-closure-template
   ;; There are no releases since 2015.
@@ -12523,14 +12606,14 @@ interfaces as well as a functional and an object oriented interface.")
   (package
     (inherit (sbcl-package->cl-source-package sbcl-clsql))
     (native-inputs
-     `(("rt" ,cl-rt)))
+     (list cl-rt))
     (inputs
      (list (list mariadb "dev") postgresql sqlite zlib))
     (propagated-inputs
-     `(("cffi" ,cl-cffi)
-       ("md5" ,cl-md5)
-       ("postmodern" ,cl-postmodern)
-       ("uffi" ,cl-uffi)))
+     (list cl-cffi
+           cl-md5
+           cl-postmodern
+           cl-uffi))
     (arguments
      `(#:phases
        ;; asdf-build-system/source has its own phases and does not inherit
@@ -13509,31 +13592,30 @@ numbers in Common Lisp.")
   (sbcl-package->ecl-package sbcl-computable-reals))
 
 (define-public sbcl-concrete-syntax-tree
-  (let ((commit "37291727196a3bc88a7be67c1427c52078d4b82c")
-        (revision "0"))
-    (package
-      (name "sbcl-concrete-syntax-tree")
-      (version (git-version "0.2.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/s-expressionists/Concrete-Syntax-Tree")
-               (commit commit)))
-         (file-name (git-file-name "cl-concrete-syntax-tree" commit))
-         (sha256
-          (base32 "15q9jyqsh2z921li9my8c840cj2ci7k217x5frfiyk0kymkx4rgv"))))
-      (build-system asdf-build-system/sbcl)
-      (inputs
-       (list sbcl-acclimation))
-      (arguments
-       '(#:asd-systems '("concrete-syntax-tree"
-                         "concrete-syntax-tree-destructuring"
-                         "concrete-syntax-tree-source-info")))
-      (home-page "https://github.com/s-expressionists/Concrete-Syntax-Tree")
-      (synopsis "Parse Common Lisp code into a concrete syntax tree")
-      (description
-       "This library is intended to solve the problem of source tracking for
+  (package
+    (name "sbcl-concrete-syntax-tree")
+    (version "0.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/s-expressionists/Concrete-Syntax-Tree")
+              (commit version)))
+       (file-name (git-file-name "cl-concrete-syntax-tree" version))
+       (sha256
+        (base32 "05cl83fhn4a4y492f8sq29560jgbg26c5wz5aqawz5gw3riz0n4b"))))
+    (build-system asdf-build-system/sbcl)
+    (native-inputs (list sbcl-fiveam))
+    (inputs
+     (list sbcl-acclimation))
+    (arguments
+     '(#:asd-systems '("concrete-syntax-tree"
+                       "concrete-syntax-tree-destructuring"
+                       "concrete-syntax-tree-source-info")))
+    (home-page "https://github.com/s-expressionists/Concrete-Syntax-Tree")
+    (synopsis "Parse Common Lisp code into a concrete syntax tree")
+    (description
+     "This library is intended to solve the problem of source tracking for
 Common Lisp code.
 
 By \"source tracking\", it is meant that code elements that have a known
@@ -13546,7 +13628,7 @@ does not impose a particular structure of this information.  Instead, it
 provides utilities for manipulating source code in the form of what is called
 concrete syntax trees (CSTs for short) that preserve this information about
 the origin.")
-      (license license:bsd-2))))
+    (license license:bsd-2)))
 
 (define-public cl-concrete-syntax-tree
   (sbcl-package->cl-source-package sbcl-concrete-syntax-tree))
@@ -13590,7 +13672,7 @@ table.")
 (define-public sbcl-conduit-packages
   (package
    (name "sbcl-conduit-packages")
-   (version "2.0.0")
+   (version "5.0.0")
    (source
      (origin
        (method git-fetch)
@@ -13599,7 +13681,7 @@ table.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-conduit-packages" version))
        (sha256
-        (base32 "1n783in84mrk9lnc3nshwsgxhb8y0dk6ys9z6jlxkv0jpjxhpjjc"))))
+        (base32 "10dr3982924n37dnch6mxhqav6w5aglf5gqbs90ja6qc4kf8shhz"))))
    (build-system asdf-build-system/sbcl)
    (arguments '(#:asd-systems '("org.tfeb.conduit-packages")))
    (synopsis "Conduit packages for Common Lisp")
@@ -13676,10 +13758,10 @@ additional form that is considered as a candidate for a constant.")
       (home-page "https://github.com/numcl/constantfold")
       (license license:lgpl3+)
       (inputs
-       `(("trivia" ,sbcl-trivia)
-         ("alexandria" ,sbcl-alexandria)
-         ("iterate" ,sbcl-iterate)
-         ("lisp-namespace" ,sbcl-lisp-namespace)))
+       (list sbcl-trivia
+             sbcl-alexandria
+             sbcl-iterate
+             sbcl-lisp-namespace))
       (native-inputs
        (list sbcl-fiveam)))))
 
@@ -14235,10 +14317,10 @@ manipulations as the composition of more primitive operations.")
        ;; All test cases test a function that has been removed.
        `(#:tests? #f))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("parse-number" ,sbcl-parse-number)
-         ("puri" ,sbcl-puri)))
+       (list sbcl-alexandria
+             sbcl-cl-ppcre
+             sbcl-parse-number
+             sbcl-puri))
       (native-inputs
        (list sbcl-lift))
       (home-page "https://github.com/archimag/data-sift")
@@ -14273,20 +14355,20 @@ library inspired by @code{cl-data-format-validation} and WTForms validators.")
           (base32 "16b78kzmglp2a4nxlxxl7rpf5zaibsgagn0p3c56fsxvx0c4hszv"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("iterate" ,sbcl-iterate)
-         ("optima" ,sbcl-optima)
-         ("trivial-types" ,sbcl-trivial-types)
-         ("closer-mop" ,sbcl-closer-mop)
-         ("cl-syntax" ,sbcl-cl-syntax)
-         ("sxql" ,sbcl-sxql)
-         ("dbi" ,sbcl-dbi)
-         ("babel" ,sbcl-babel)
-         ("local-time" ,sbcl-local-time)
-         ("function-cache" ,sbcl-function-cache)
-         ("jonathan" ,sbcl-jonathan)
-         ("kebab" ,sbcl-kebab)
-         ("log4cl" ,sbcl-log4cl)))
+       (list sbcl-alexandria
+             sbcl-iterate
+             sbcl-optima
+             sbcl-trivial-types
+             sbcl-closer-mop
+             sbcl-cl-syntax
+             sbcl-sxql
+             sbcl-dbi
+             sbcl-babel
+             sbcl-local-time
+             sbcl-function-cache
+             sbcl-jonathan
+             sbcl-kebab
+             sbcl-log4cl))
       (native-inputs
        (list sbcl-prove))
       (arguments
@@ -14338,8 +14420,8 @@ database files (dbf and db3 files).")
   (sbcl-package->ecl-package sbcl-db3))
 
 (define-public sbcl-dbi
-  (let ((commit "be4df4f236391f4e4150a1fe77f8acc92b9f3996")
-        (revision "3"))
+  (let ((commit "5cf8b754affee7b20782e64ac7c80db9a45e488b")
+        (revision "4"))
     (package
       (name "sbcl-dbi")
       (version (git-version "0.11.1" revision commit))
@@ -14347,24 +14429,24 @@ database files (dbf and db3 files).")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/fukamachi/cl-dbi")
-               (commit commit)))
+                (url "https://github.com/fukamachi/cl-dbi")
+                (commit commit)))
          (file-name (git-file-name "cl-dbi" version))
          (sha256
-          (base32 "0n3lh0rng5gbbb9aqcrszvc99f80j5zk1hdrcvz20qg6c31hhjl6"))))
+          (base32 "19kai3kd061valrr3v31shrizyh9qsyxmcl034b16zllqjrnmyi7"))))
       (build-system asdf-build-system/sbcl)
       (native-inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("rove" ,sbcl-rove)
-         ("trivial-types" ,sbcl-trivial-types)))
+       (list sbcl-alexandria
+             sbcl-rove
+             sbcl-trivial-types))
       (inputs
-       `(("bordeaux-threads" ,sbcl-bordeaux-threads)
-         ("cl-mysql" ,sbcl-cl-mysql)
-         ("cl-sqlite" ,sbcl-cl-sqlite)
-         ("closer-mop" ,sbcl-closer-mop)
-         ("postmodern" ,sbcl-postmodern)
-         ("split-sequence" ,sbcl-split-sequence)
-         ("trivial-garbage" ,sbcl-trivial-garbage)))
+       (list sbcl-bordeaux-threads
+             sbcl-cl-mysql
+             sbcl-cl-sqlite
+             sbcl-closer-mop
+             sbcl-postmodern
+             sbcl-split-sequence
+             sbcl-trivial-garbage))
       (arguments
        `(#:asd-systems '("dbi"
                          "dbd-mysql"
@@ -14522,7 +14604,7 @@ of a symbol.")
 (define-public sbcl-definitions-systems
   (package
     (name "sbcl-definitions-systems")
-    (version "2.0.1")
+    (version "3.0")
     (source
      (origin
        (method git-fetch)
@@ -14531,7 +14613,7 @@ of a symbol.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-definitions-systems" version))
        (sha256
-        (base32 "009392mj0qdq4jy0dw5r41schnygwj286759yvyg7xja30a0psfq"))))
+        (base32 "0wly8hr9gfxhdz4l46xsh4vj99q9aq7p3cfsglbgv19kdsvv217r"))))
     (build-system asdf-build-system/sbcl)
     (native-inputs
      (list sbcl-parachute))
@@ -15367,7 +15449,7 @@ coloured printing via @code{cl-ansi-text} and readline completion.")
           (base32 "1k9lkchwyi2xhygp2v8ifq3kg1l3wcnihhzgr06jrivjxgdqpc1a"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("metatilities-base" ,sbcl-metatilities-base)))
+       (list sbcl-metatilities-base))
       (arguments
        ;; NOTE: (Sharlatan-20210106222900+0000) Circular dependencies and failing
        ;; test suites. lift-standard.config contains references to deprecated
@@ -15611,8 +15693,8 @@ the concrete syntax tree library.")
           (base32 "19yh5ihirzi1d8xqy1cjqipzd6ly3245cfxa5s9xx496rryz0s01"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("enchant" ,enchant)
-         ("cffi" ,sbcl-cffi)))
+       (list enchant
+             sbcl-cffi))
       (arguments
        `(#:phases
          (modify-phases %standard-phases
@@ -15712,7 +15794,7 @@ detect the suitable metaclass by analyzing the @code{defclass} form.")
 (define-public sbcl-enhanced-eval-when
   (package
     (name "sbcl-enhanced-eval-when")
-    (version "1.0")
+    (version "2.0")
     (source
      (origin
        (method git-fetch)
@@ -15721,11 +15803,9 @@ detect the suitable metaclass by analyzing the @code{defclass} form.")
              (commit (string-append "v" version))))
           (file-name (git-file-name "cl-enhanced-eval-when" version))
           (sha256
-           (base32 "1ws1v297plcbqmcvckg7vqzzgnrwfyx5kd7281r1wrhc26998rx2"))))
+           (base32 "1l7n04pzcwsxvw6m4pcksmlx525ijbgh5n28h56clpvpwlwnzjs3"))))
     (build-system asdf-build-system/sbcl)
-    ;; https://github.com/Hexstream/enhanced-eval-when/issues/1
-    (arguments
-     (list #:tests? #f)) ; There are no tests in version 1.0.
+    (native-inputs (list sbcl-parachute))
     (home-page "https://www.hexstreamsoft.com/libraries/enhanced-eval-when/")
     (synopsis "Shortcuts for EVAL-WHEN")
     (description
@@ -16346,9 +16426,9 @@ great for REPL interaction and debugging.")
          (sha256
           (base32 "1g6q11l50kgija9f55lzqpcwvaq0ljiw8v1j265hnyg6nahjwjvg"))))
       (inputs
-       `(("fare-utils" ,sbcl-fare-utils)
-         ("named-readtables" ,sbcl-named-readtables)
-         ("optima" ,sbcl-optima)))
+       (list sbcl-fare-utils
+             sbcl-named-readtables
+             sbcl-optima))
       (arguments
        ;; XXX: Circular dependencies: Tests depend on subsystems,
        ;; which depend on the main systems.
@@ -16471,8 +16551,8 @@ perform a variety of optimizations.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/fukamachi/fast-http")
-               (commit commit)))
+                (url "https://github.com/fukamachi/fast-http")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
           (base32 "0al2g7g219jjljsf7b23pbilpgacxy5as5gs2nqf76b5qni396mi"))))
@@ -16480,8 +16560,8 @@ perform a variety of optimizations.")
       (arguments
        '(#:asd-systems '("fast-http-test" "fast-http")))
       (native-inputs
-       `(("sbcl-prove" ,sbcl-prove)
-         ("cl-syntax" ,sbcl-cl-syntax)))
+       (list sbcl-prove
+             sbcl-cl-syntax))
       (inputs
        (list sbcl-alexandria sbcl-proc-parse sbcl-xsubseq
              sbcl-smart-buffer sbcl-cl-utilities))
@@ -17057,8 +17137,8 @@ a sequence (or chain) of such elements.")
   (sbcl-package->cl-source-package sbcl-flexichain))
 
 (define-public sbcl-float-features
-  (let ((commit "c1f86aea91cfaa3aa59799162be23ef8a12b199d")
-        (revision "2"))
+  (let ((commit "daecae28000ea0eac49065a86c7eed727fe450db")
+        (revision "3"))
     (package
       (name "sbcl-float-features")
       (version (git-version "1.0.0" revision commit))
@@ -17066,22 +17146,22 @@ a sequence (or chain) of such elements.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Shinmera/float-features")
-               (commit commit)))
+                (url "https://codeberg.org/shinmera/float-features")
+                (commit commit)))
          (file-name (git-file-name "float-features" version))
          (sha256
-          (base32 "0vqm9xhn2i4vbjrxnp4hr1l3lydjflhjykdz6cmqg2j48c5kh3g3"))))
+          (base32 "0749spr7b6scclj49jhpz9pzhzr8lka0krp0x71b0lnyx0x6a6f4"))))
       (build-system asdf-build-system/sbcl)
+      (native-inputs (list sbcl-parachute))
+      (inputs
+       (list sbcl-documentation-utils
+             sbcl-trivial-features))
       (synopsis "Common Lisp IEEE float portability library")
       (description
        "Portability library for IEEE float features that are not
 covered by the Common Lisp standard.")
       (home-page "https://github.com/Shinmera/float-features")
-      (license license:zlib)
-      (inputs
-       `(("documentation-utils" ,sbcl-documentation-utils)))
-      (arguments
-       `(#:tests? #f)))))
+      (license license:zlib))))
 
 (define-public cl-float-features
   (sbcl-package->cl-source-package sbcl-float-features))
@@ -17112,8 +17192,8 @@ covered by the Common Lisp standard.")
       ;; COMMONQT which is not packed yet and required tweaks with QT. Remove
       ;; this when it's ready.
       (inputs
-       `(("closer-mop" ,sbcl-closer-mop)
-         ("documentation-utils" ,sbcl-documentation-utils)))
+       (list sbcl-closer-mop
+             sbcl-documentation-utils))
       (home-page "https://shinmera.github.io/flow/")
       (synopsis "Tools for the representation of graphs and flowcharts")
       (description
@@ -18337,13 +18417,13 @@ Lisp, inspired by BODOL (@url{https://github.com/bodil/BODOL}).")
       (native-inputs
        (list sbcl-stefil))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-heap" ,sbcl-cl-heap)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("curry-compose-reader-macros" ,sbcl-curry-compose-reader-macros)
-         ("metabang-bind" ,sbcl-metabang-bind)
-         ("named-readtables" ,sbcl-named-readtables)
-         ("yason" ,sbcl-yason)))
+       (list sbcl-alexandria
+             sbcl-cl-heap
+             sbcl-cl-ppcre
+             sbcl-curry-compose-reader-macros
+             sbcl-metabang-bind
+             sbcl-named-readtables
+             sbcl-yason))
       (arguments
        '(#:asd-systems '("graph"
                          "graph/dot"
@@ -18380,8 +18460,8 @@ path, maximum flow, minimum spanning tree, etc.).")
            "1czw7nr0dwfps76h8hjvglk1wdh53yqbfbvv30whwbgqx33iippz"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("cl-async-future" ,sbcl-cl-async-future)
-         ("cl-cont" ,sbcl-cl-cont)))
+       (list sbcl-cl-async-future
+             sbcl-cl-cont))
       (native-inputs
        (list sbcl-prove))
       (arguments
@@ -18430,13 +18510,13 @@ possible.")
       (native-inputs
        (list sbcl-lisp-unit))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("antik-base" ,sbcl-antik-base)
-         ("cffi" ,sbcl-cffi)
-         ("gsl" ,gsl)
-         ("metabang-bind" ,sbcl-metabang-bind)
-         ("trivial-features" ,sbcl-trivial-features)
-         ("trivial-garbage" ,sbcl-trivial-garbage)))
+       (list sbcl-alexandria
+             sbcl-antik-base
+             sbcl-cffi
+             gsl
+             sbcl-metabang-bind
+             sbcl-trivial-features
+             sbcl-trivial-garbage))
       (arguments
        `(#:tests? #f
          #:phases
@@ -18527,12 +18607,12 @@ type correctness in Common Lisp.  It is based on CLtL2 extensions.")
       (home-page "https://github.com/numcl/gtype")
       (license license:lgpl3+)
       (inputs
-       `(("trivialib.type-unify" ,sbcl-trivialib-type-unify)
-         ("trivial-cltl2" ,sbcl-trivial-cltl2)
-         ("trivia" ,sbcl-trivia)
-         ("alexandria" ,sbcl-alexandria)
-         ("iterate" ,sbcl-iterate)
-         ("type-r" ,sbcl-type-r)))
+       (list sbcl-trivialib-type-unify
+             sbcl-trivial-cltl2
+             sbcl-trivia
+             sbcl-alexandria
+             sbcl-iterate
+             sbcl-type-r))
       (native-inputs
        (list sbcl-fiveam)))))
 
@@ -19202,44 +19282,40 @@ bound to whatever value was in the same place in the URL (as a string).")
   (sbcl-package->ecl-package sbcl-hunchensocket))
 
 (define-public sbcl-hunchentoot
-  ;; NOTE: (Sharlatan-20220520T213309+0100): The latest commit fixed tests,
-  ;; switch to the version tag when release is ready.
-  (let ((commit "76862391040c20255c7275e815c2175e46bfd080")
-        (revision "1"))
-    (package
-      (name "sbcl-hunchentoot")
-      (version (git-version "1.3.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/edicl/hunchentoot")
-               (commit commit)))
-         (file-name (git-file-name "cl-hunchentoot" version))
-         (sha256
-          (base32 "1h7ggmmzvgwr4p6j3ai0dqrw30q5309l13w4c03gqrapvwrb65l0"))))
-      (build-system asdf-build-system/sbcl)
-      (native-inputs
-       (list sbcl-cl-who sbcl-drakma))
-      (inputs
-       (list sbcl-chunga
-             sbcl-cl-base64
-             sbcl-cl-fad
-             sbcl-cl-ppcre
-             sbcl-flexi-streams
-             sbcl-cl+ssl
-             sbcl-md5
-             sbcl-rfc2388
-             sbcl-trivial-backtrace
-             sbcl-usocket))
-      (home-page "https://edicl.github.io/hunchentoot/")
-      (synopsis "Web server written in Common Lisp")
-      (description
-       "Hunchentoot is a web server written in Common Lisp and at the same
+  (package
+    (name "sbcl-hunchentoot")
+    (version "1.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/edicl/hunchentoot")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name "cl-hunchentoot" version))
+       (sha256
+        (base32 "0g4lh26l2vd10ilk1hrfmpj6hpjb986jp191ha2j6p2q1pil3kgc"))))
+    (build-system asdf-build-system/sbcl)
+    (native-inputs
+     (list sbcl-cl-who sbcl-drakma))
+    (inputs
+     (list sbcl-chunga
+           sbcl-cl-base64
+           sbcl-cl-fad
+           sbcl-cl-ppcre
+           sbcl-flexi-streams
+           sbcl-cl+ssl
+           sbcl-md5
+           sbcl-rfc2388
+           sbcl-trivial-backtrace
+           sbcl-usocket))
+    (home-page "https://edicl.github.io/hunchentoot/")
+    (synopsis "Web server written in Common Lisp")
+    (description
+     "Hunchentoot is a web server written in Common Lisp and at the same
 time a toolkit for building dynamic websites.  As a stand-alone web server,
 Hunchentoot is capable of HTTP/1.1 chunking (both directions), persistent
 connections (keep-alive), and SSL.")
-      (license license:bsd-2))))
+    (license license:bsd-2)))
 
 (define-public cl-hunchentoot
   (sbcl-package->cl-source-package sbcl-hunchentoot))
@@ -19766,6 +19842,45 @@ and @code{kqueue(2)}), a pathname library and file-system utilities.")
 (define-public ecl-iolib
   (sbcl-package->ecl-package sbcl-iolib))
 
+(define-public sbcl-cl-iparse
+  (let ((commit "d1cc4caf25ab4c05bc96e7a7306ee3803289f13f")
+        (revision "0"))
+    (package
+      (name "sbcl-cl-iparse")
+      (version (git-version "0.1.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/atgreen/cl-iparse")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0y5x2bg7plx5famv7w0lkhvwl0ya8majzq4swilhl5w3a1mz3360"))))
+      (inputs
+       (list sbcl-alexandria
+             sbcl-cl-ppcre
+             sbcl-closer-mop
+             sbcl-fset))
+      (build-system asdf-build-system/sbcl)
+      (arguments
+       '(#:asd-systems '("iparse")))
+      (home-page "https://github.com/atgreen/cl-iparse")
+      (synopsis "Common Lisp port of Clojure's instaparse")
+      (description
+       "Common Lisp port of Clojure's instaparse parser library - GLL parsing
+with EBNF/ABNF support.")
+      (license license:epl1.0))))
+
+(define-public cl-iparse
+  (sbcl-package->cl-source-package sbcl-cl-iparse))
+
+(define-public ecl-cl-iparse
+  (sbcl-package->ecl-package sbcl-cl-iparse))
+
+(define-public clasp-cl-iparse
+  (sbcl-package->clasp-package sbcl-cl-iparse))
+
 (define-public sbcl-ironclad
   (package
     (name "sbcl-ironclad")
@@ -20044,8 +20159,8 @@ TurboJPEG API for compressing and decompressing JPEG images.")
          "1wvvv7j117h9a42qaj1g4fh4mji28xqs7s60rn6d11gk9jl76h96"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("jpl-util" ,sbcl-jpl-util)
-       ("bordeaux-threads" ,sbcl-bordeaux-threads)))
+     (list sbcl-jpl-util
+           sbcl-bordeaux-threads))
     (arguments
      ;; Tests seem to be broken.
      `(#:tests? #f))
@@ -20388,10 +20503,10 @@ defined.")
           (base32 "0j5haabnvj0vz0rx9mwyfsb3qzpga9nickbjw8xs6vypkdzlqv1b"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("cl-ppcre" ,sbcl-cl-ppcre)
-         ("alexandria" ,sbcl-alexandria)
-         ("cl-interpol" ,sbcl-cl-interpol)
-         ("split-sequence" ,sbcl-split-sequence)))
+       (list sbcl-cl-ppcre
+             sbcl-alexandria
+             sbcl-cl-interpol
+             sbcl-split-sequence))
       (native-inputs
        (list sbcl-prove))
       (arguments
@@ -20897,9 +21012,9 @@ Lem to manage packages within the user configuration directory.")
        ;;   required by #<SYSTEM "let-over-lambda">
        `(#:tests? #f))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("named-readtables" ,sbcl-named-readtables)))
+       (list sbcl-alexandria
+             sbcl-cl-ppcre
+             sbcl-named-readtables))
       (native-inputs
        (list sbcl-prove))
       (home-page "https://github.com/thephoeron/let-over-lambda")
@@ -20983,8 +21098,8 @@ not counting tests)
                  (("libev.so" _)
                   (search-input-file inputs "/lib/libev.so"))))))))
       (inputs
-       `(("cffi" ,sbcl-cffi)
-         ("libev" ,libev)))
+       (list sbcl-cffi
+             libev))
       (home-page "https://github.com/fukamachi/lev")
       (synopsis "Common Lisp bindings for libev")
       (description "This package provides Common Lisp bindings for libev.")
@@ -21338,6 +21453,9 @@ instead of symbols.")
 
 (define-public ecl-list-named-class
   (sbcl-package->ecl-package sbcl-list-named-class))
+
+(define-public clasp-list-named-class
+  (sbcl-package->clasp-package sbcl-list-named-class))
 
 (define-public sbcl-listopia
   (package
@@ -22181,7 +22299,7 @@ determination library using @emph{magic} numbers.")
 (define-public sbcl-magicl
   (package
     (name "sbcl-magicl")
-    (version "0.11.0")
+    (version "0.9.1")
     (source
      (origin
        (method git-fetch)
@@ -22190,7 +22308,7 @@ determination library using @emph{magic} numbers.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-magicl" version))
        (sha256
-        (base32 "10scw5qhrgjhfrlia5iqn2yy2zj1d57m45g479vg56lw849whscw"))))
+        (base32 "0x9p55qin399jhr5md88nij8fv78b64xjhww7ys364pkjnx8ak9v"))))
     (build-system asdf-build-system/sbcl)
     (native-inputs (list gfortran sbcl-fiasco))
     (inputs
@@ -22430,10 +22548,10 @@ addition, removal, and random selection.")
       (native-inputs
        (list sbcl-fiveam))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-str" ,sbcl-cl-str)
-         ("named-readtables" ,sbcl-named-readtables)
-         ("trivial-gray-streams" ,sbcl-trivial-gray-streams)))
+       (list sbcl-alexandria
+             sbcl-cl-str
+             sbcl-named-readtables
+             sbcl-trivial-gray-streams))
       (home-page "https://github.com/moderninterpreters/markup")
       (synopsis "Reader-macro to read HTML tags inside of Common Lisp code")
       (description
@@ -22710,8 +22828,8 @@ RFC 1321 by R. Rivest, published April 1992.")
      (list ecl-flexi-streams))))
 
 (define-public sbcl-messagebox
-  (let ((commit "ea3688d9a9954bee7079c0173bc7b3f327021e9f")
-        (revision "1"))
+  (let ((commit "0bdec8ee00619a7a516b89628811793908d1e926")
+        (revision "2"))
     (package
       (name "sbcl-messagebox")
       (version (git-version "1.0.0" revision commit))
@@ -22719,11 +22837,11 @@ RFC 1321 by R. Rivest, published April 1992.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Shinmera/messagebox")
-               (commit commit)))
+                (url "https://codeberg.org/shinmera/messagebox")
+                (commit commit)))
          (file-name (git-file-name "messagebox" version))
          (sha256
-          (base32 "0jkbzlca0wvspgsfj0b0hjwlyyy8jlywsldsbkp79q48fc3aa8jd"))))
+          (base32 "0i8j8sxggsqlglyyinjcgpris02s2vwc7rsmgn10slp03nqfhdc0"))))
       (build-system asdf-build-system/sbcl)
       (arguments
        `(#:phases
@@ -22735,10 +22853,10 @@ RFC 1321 by R. Rivest, published April 1992.")
                   (string-append "\"" (assoc-ref inputs "zenity")
                                  "/bin/zenity\""))))))))
       (inputs
-       `(("documentation-utils" ,sbcl-documentation-utils)
-         ("trivial-features" ,sbcl-trivial-features)
-         ("zenity" ,zenity)))
-      (home-page "https://shinmera.github.io/messagebox/")
+       (list sbcl-documentation-utils
+             sbcl-trivial-features
+             zenity))
+      (home-page "https://shinmera.com/docs/messagebox/")
       (synopsis "Display a native GUI message box")
       (description
        "This is a small library to display a native GUI message box.  This can be
@@ -23046,7 +23164,7 @@ latitude/longitude and MGRS.")
 (define-public sbcl-misc-extensions
   (package
     (name "sbcl-misc-extensions")
-    (version "4.0.3")
+    (version "4.2.3")
     (source
      (origin
        (method git-fetch)
@@ -23056,7 +23174,7 @@ latitude/longitude and MGRS.")
        (file-name (git-file-name "cl-misc-extensions" version))
        (sha256
         (base32
-         "02hw5k7zfzs736dhpcii8ncvx3ia4l5byw5ngzmhydqscbi4hcvc"))))
+         "0q46hr75kzrqwg83f05ymxfd9k6dky6mm3c05xm8b2ryywhikzf7"))))
     (build-system asdf-build-system/sbcl)
     (synopsis "Collection of small macros and extensions for Common Lisp")
     (description
@@ -23313,8 +23431,8 @@ place.")
           (base32 "1zys29rfkb649rkgl3snxhajk8d5yf7ryxkrwy020kwdh7zdsg7d"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("documentation-utils" ,sbcl-documentation-utils)
-         ("trivial-package-local-nicknames" ,sbcl-trivial-package-local-nicknames)))
+       (list sbcl-documentation-utils
+             sbcl-trivial-package-local-nicknames))
       (home-page "https://shinmera.github.io/modularize/")
       (synopsis "Common Lisp modularization framework")
       (description
@@ -23501,9 +23619,9 @@ which may be useful when building slightly complex systems.")
                (substitute* "montezuma.asd"
                  ((":force t") "")))))))
       (inputs
-       `(("babel" ,sbcl-babel)
-         ("cl-fad" ,sbcl-cl-fad)
-         ("cl-ppcre" ,sbcl-cl-ppcre)))
+       (list sbcl-babel
+             sbcl-cl-fad
+             sbcl-cl-ppcre))
       (native-inputs
        (list sbcl-trivial-timeout))
       (home-page "https://github.com/sharplispers/montezuma")
@@ -23544,7 +23662,7 @@ library for Ruby, which is itself based on the Lucene library for Java.")
           (base32 "1q12bqjbj47lx98yim1kfnnhgfhkl80102fkgp9pdqxg0fp6g5fc"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("closer-mop" ,sbcl-closer-mop)))
+       (list sbcl-closer-mop))
       (native-inputs
        (list sbcl-lift))
       (arguments
@@ -23601,11 +23719,11 @@ MOP easier to use.")
           (base32 "09i50adppgc1ybm3ka9vbindhwa2x29f9n3n0jkrryymdhb8zknm"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("cffi" ,sbcl-cffi)
-         ("freetds" ,freetds)
-         ("garbage-pools" ,sbcl-garbage-pools)
-         ("iterate" ,sbcl-iterate)
-         ("parse-number" ,sbcl-parse-number)))
+       (list sbcl-cffi
+             freetds
+             sbcl-garbage-pools
+             sbcl-iterate
+             sbcl-parse-number))
       (arguments
        `(#:phases
          (modify-phases %standard-phases
@@ -24080,7 +24198,7 @@ especially in a multi-threaded context.")
 (define-public sbcl-net.didierverna.asdf-flv
   (package
     (name "sbcl-net.didierverna.asdf-flv")
-    (version "2.1")
+    (version "2.2")
     (source
      (origin
        (method git-fetch)
@@ -24089,7 +24207,7 @@ especially in a multi-threaded context.")
              (commit (string-append "version-" version))))
        (file-name (git-file-name "asdf-flv" version))
        (sha256
-        (base32 "1fi2y4baxan103jbg4idjddzihy03kwnj2mzbwrknw4d4x7xlgwj"))))
+        (base32 "10hfwi6jz10kvd6g82nj31qqihk1mxh95prlpmchhycirjq16ji8"))))
     (build-system asdf-build-system/sbcl)
     (synopsis "Common Lisp ASDF extension to provide support for file-local variables")
     (description "ASDF-FLV provides support for file-local variables through
@@ -24515,8 +24633,9 @@ ones.")
 (define-public cl-nodgui
   (sbcl-package->cl-source-package sbcl-nodgui))
 
-(define-public ecl-nodgui
-  (sbcl-package->ecl-package sbcl-nodgui))
+;; TODO: Build fails.
+;; (define-public ecl-nodgui
+;;   (sbcl-package->ecl-package sbcl-nodgui))
 
 (define-public sbcl-nontrivial-gray-streams
   (let ((commit "7ed842fe98f6ebafd472a5768e28d0c35f82114e")
@@ -24629,17 +24748,17 @@ symbols.")
       (native-inputs
        (list sbcl-fiveam))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-randist" ,sbcl-cl-randist)
-         ("constantfold" ,sbcl-constantfold)
-         ("float-features" ,sbcl-float-features)
-         ("function-cache" ,sbcl-function-cache)
-         ("gtype" ,sbcl-gtype)
-         ("iterate" ,sbcl-iterate)
-         ("lisp-namespace" ,sbcl-lisp-namespace)
-         ("specialized-function" ,sbcl-specialized-function)
-         ("trivia" ,sbcl-trivia)
-         ("type-r" ,sbcl-type-r)))
+       (list sbcl-alexandria
+             sbcl-cl-randist
+             sbcl-constantfold
+             sbcl-float-features
+             sbcl-function-cache
+             sbcl-gtype
+             sbcl-iterate
+             sbcl-lisp-namespace
+             sbcl-specialized-function
+             sbcl-trivia
+             sbcl-type-r))
       (home-page "https://numcl.github.io/numcl/")
       (synopsis "Numpy clone in Common Lisp")
       (description
@@ -25036,8 +25155,8 @@ macros for the Opticl image processing library.")
           (base32
            "1yw4ymq7ms89342kkvb3aqxgv0w38m9kd8ikdqxxzyybnkjhndal"))))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("closer-mop" ,sbcl-closer-mop)))
+       (list sbcl-alexandria
+             sbcl-closer-mop))
       (native-inputs
        (list sbcl-eos))
       (arguments
@@ -25263,25 +25382,25 @@ It has extensive support for Guix, among others:
           (base32 "1maqm53yhlhaa3cka8xcc4sq24ifrr4y3y0s5dyyn682xsh14hb4"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("babel" ,sbcl-babel)
-         ("bit-smasher" ,sbcl-bit-smasher)
-         ("bordeaux-threads" ,sbcl-bordeaux-threads)
-         ("cl-strftime" ,sbcl-cl-strftime)
-         ("cmd" ,sbcl-cmd)
-         ("drakma" ,sbcl-drakma)
-         ("exit-hooks" ,sbcl-exit-hooks)
-         ("fset" ,sbcl-fset)
-         ("local-time" ,sbcl-local-time)
-         ("lparallel" ,sbcl-lparallel)
-         ("md5" ,sbcl-md5)
-         ("murmurhash" ,sbcl-cl-murmurhash)
-         ("named-readtables" ,sbcl-named-readtables)
-         ("ppcre" ,sbcl-cl-ppcre)
-         ("serapeum" ,sbcl-serapeum)
-         ("trivia" ,sbcl-trivia)
-         ("trivial-file-size" ,sbcl-trivial-file-size)))
+       (list sbcl-babel
+             sbcl-bit-smasher
+             sbcl-bordeaux-threads
+             sbcl-cl-strftime
+             sbcl-cmd
+             sbcl-drakma
+             sbcl-exit-hooks
+             sbcl-fset
+             sbcl-local-time
+             sbcl-lparallel
+             sbcl-md5
+             sbcl-cl-murmurhash
+             sbcl-named-readtables
+             sbcl-cl-ppcre
+             sbcl-serapeum
+             sbcl-trivia
+             sbcl-trivial-file-size))
       (propagated-inputs
-       `(("quickproject" ,sbcl-quickproject)))
+       (list sbcl-quickproject))
       (native-inputs
        (list sbcl-fiveam))
       (arguments
@@ -25469,7 +25588,7 @@ high-level way.  This library provides such operators.")
       (native-inputs
        (list sbcl-lisp-unit))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)))
+       (list sbcl-alexandria))
       (home-page "https://github.com/soemraws/parse-float")
       (synopsis "Parse a floating point value from a string in Common Lisp")
       (description
@@ -25521,7 +25640,7 @@ JavaScript (ECMAScript 3).  It has basic support for ECMAScript 5.")
 (define-public sbcl-parse-number
   (package
     (name "sbcl-parse-number")
-    (version "1.7")
+    (version "1.8")
     (source
      (origin
        (method git-fetch)
@@ -25531,7 +25650,7 @@ JavaScript (ECMAScript 3).  It has basic support for ECMAScript 5.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0sk06ib1bhqv9y39vwnnw44vmbc4b0kvqm37xxmkxd4dwchq82d7"))))
+         "1yh54v02i9b55bmkfkz59qd14irw8llasp48drbilkbz1az1qg2p"))))
     (build-system asdf-build-system/sbcl)
     (home-page "https://www.cliki.net/PARSE-NUMBER")
     (synopsis "Parse numbers")
@@ -25618,10 +25737,10 @@ features.  Any resemblance to esrap-liquid is merely coincidental.")
       ;;  `(("hu.dwim.stefil" ,sbcl-hu.dwim.stefil)
       ;;    ("infix" ,sbcl-femlisp)))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("cl-containers" ,sbcl-cl-containers)
-         ("cl-ppcre" ,sbcl-cl-ppcre)
-         ("iterate" ,sbcl-iterate)))
+       (list sbcl-alexandria
+             sbcl-cl-containers
+             sbcl-cl-ppcre
+             sbcl-iterate))
       (home-page "https://github.com/Ramarren/cl-parser-combinators")
       (synopsis "Parser combinators in Common Lisp")
       (description
@@ -26089,8 +26208,8 @@ between S-expressions and the Plump DOM.")
                                  (assoc-ref inputs "libpng")
                                  "/lib/libpng\""))))))))
       (inputs
-       `(("cffi" ,sbcl-cffi)
-         ("libpng" ,libpng)))
+       (list sbcl-cffi
+             libpng))
       (home-page "https://github.com/ljosa/cl-png")
       (synopsis "Read and write PNG file format")
       (description
@@ -26150,14 +26269,14 @@ Portable Network Graphics file format.")
           (base32 "0s94fdbrbqj12qvgyn2g4lfwvz7qhhzbclrpz5ni7adwxgrmvxl1"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("3bz" ,sbcl-3bz)
-         ("alexandria" ,sbcl-alexandria)
-         ("cffi" ,sbcl-cffi)
-         ("mmap" ,sbcl-mmap)
-         ("parse-float" ,sbcl-parse-float)
-         ("static-vectors" ,sbcl-static-vectors)
-         ("swap-bytes" ,sbcl-swap-bytes)
-         ("zpb-exif" ,sbcl-zpb-exif)))
+       (list sbcl-3bz
+             sbcl-alexandria
+             sbcl-cffi
+             sbcl-mmap
+             sbcl-parse-float
+             sbcl-static-vectors
+             sbcl-swap-bytes
+             sbcl-zpb-exif))
       (arguments
        ;; Test suite disabled because of a dependency cycle.
        ;; pngload tests depend on opticl which depends on pngload.
@@ -26832,18 +26951,18 @@ pattern-matching-like, but a char-by-char procedural parser.")
          "0fzczls2kfgdx18pja4lqxjrz72i583185d8nq0pb3s331hhzh0z"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("alexandria" ,sbcl-alexandria)
-       ("bordeaux-threads" ,sbcl-bordeaux-threads)
-       ("cffi" ,sbcl-cffi)
-       ("cl-fad" ,sbcl-cl-fad)
-       ("cl-ppcre" ,sbcl-cl-ppcre)
-       ("drakma" ,sbcl-drakma)
-       ("hunchentoot" ,sbcl-hunchentoot)
-       ("local-time" ,sbcl-local-time)
-       ("quantile-estimator" ,sbcl-quantile-estimator)
-       ("salza2" ,sbcl-salza2)
-       ("split-sequence" ,sbcl-split-sequence)
-       ("trivial-utf-8" ,sbcl-trivial-utf-8)))
+     (list sbcl-alexandria
+           sbcl-bordeaux-threads
+           sbcl-cffi
+           sbcl-cl-fad
+           sbcl-cl-ppcre
+           sbcl-drakma
+           sbcl-hunchentoot
+           sbcl-local-time
+           sbcl-quantile-estimator
+           sbcl-salza2
+           sbcl-split-sequence
+           sbcl-trivial-utf-8))
     (arguments
      '(#:asd-systems '("prometheus"
                        "prometheus.collectors.sbcl"
@@ -27181,12 +27300,12 @@ writing code that contains string literals that contain code themselves.")
           (base32 "19mdhxhzzghlmff1fic4chg5iz0psglkim09z6dgpijm26biny05"))))
       (build-system asdf-build-system/sbcl)
       (native-inputs
-       `(("bordeaux-threads" ,sbcl-bordeaux-threads)
-         ("fiveam" ,sbcl-fiveam)
-         ("let-plus" ,sbcl-let-plus)))
+       (list sbcl-bordeaux-threads
+             sbcl-fiveam
+             sbcl-let-plus))
       (inputs
-       `(("cffi" ,sbcl-cffi)
-         ("zeromq" ,zeromq)))
+       (list sbcl-cffi
+             zeromq))
       (arguments
        `(#:phases (modify-phases %standard-phases
                     (add-after 'unpack 'fix-paths
@@ -27333,7 +27452,7 @@ Streams in ICDE’05.")
            "0wdhfnzi4v6d97pggzj2aw55si94w4327br94jrmyvwf351wqjvv"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("bordeaux-threads" ,sbcl-bordeaux-threads)))
+       (list sbcl-bordeaux-threads))
       (arguments
        '(#:asd-systems '("queues"
                          "queues.simple-queue"
@@ -27403,8 +27522,8 @@ operations on the Quicklisp download statistics.")
         (base32 "1szs8p2wr1yr9mjmj3h3557l6wxzzga0iszimb68z0hb1jj3lva6"))))
     (build-system asdf-build-system/sbcl)
     (inputs
-     `(("cl-fad" ,sbcl-cl-fad)
-       ("html-template" ,sbcl-html-template)))
+     (list sbcl-cl-fad
+           sbcl-html-template))
     (home-page "https://xach.com/lisp/quickproject/")
     (synopsis "Create Common Lisp project skeletons")
     (description
@@ -27845,13 +27964,13 @@ whichever package you switch to.")
                   (string-append (assoc-ref inputs "libcap")
                                  "/lib/libcap.so"))))))))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("bordeaux-threads" ,sbcl-bordeaux-threads)
-         ("cffi" ,sbcl-cffi)
-         ("data-sift" ,sbcl-data-sift)
-         ("hunchentoot" ,sbcl-hunchentoot)
-         ("libcap" ,libcap)
-         ("routes" ,sbcl-routes)))
+       (list sbcl-alexandria
+             sbcl-bordeaux-threads
+             sbcl-cffi
+             sbcl-data-sift
+             sbcl-hunchentoot
+             libcap
+             sbcl-routes))
       (home-page "https://github.com/archimag/restas")
       (synopsis "Common Lisp web framework")
       (description "@code{RESTAS} is a Common Lisp web application framework.")
@@ -27958,9 +28077,9 @@ process form data posted with HTTP POST method using enctype
                (substitute* "routes.asd"
                  ((" :force t") "")))))))
       (inputs
-       `(("iterate" ,sbcl-iterate)
-         ("puri" ,sbcl-puri)
-         ("split-sequence" ,sbcl-split-sequence)))
+       (list sbcl-iterate
+             sbcl-puri
+             sbcl-split-sequence))
       (native-inputs
        (list sbcl-lift))
       (home-page "https://github.com/archimag/cl-routes")
@@ -28096,8 +28215,8 @@ Rucksack with some enhancements.")
                ;; disabled, so let's delete it.
                (delete-file "rutilsx-test.asd"))))))
       (inputs
-       `(("closer-mop" ,sbcl-closer-mop)
-         ("named-readtables" ,sbcl-named-readtables)))
+       (list sbcl-closer-mop
+             sbcl-named-readtables))
       (home-page "https://github.com/vseloved/rutils")
       (synopsis "Radical Utilities for Common Lisp")
       (description "RUTILS is a syntactic utilities package for Common Lisp.")
@@ -29304,7 +29423,7 @@ running into parallelism problems when having to change directory.")
 (define-public sbcl-simple-matrix
   (package
     (name "sbcl-simple-matrix")
-    (version "3.7")
+    (version "3.13")
     (source
      (origin
        (method git-fetch)
@@ -29313,7 +29432,7 @@ running into parallelism problems when having to change directory.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-simple-matrix" version))
        (sha256
-        (base32 "05yk7813rba8kfwr8kcf1qm3dif7nf0rs3s0m5jfw7z0i1fg9jxf"))))
+        (base32 "0a6lkig2vm63z3v1ng5b16wcn5np5b8zirkad7vf50rz3518qav9"))))
     (build-system asdf-build-system/sbcl)
     (native-inputs (list sbcl-fiveam))
     (synopsis "Matrix library for Common Lisp")
@@ -29370,7 +29489,7 @@ library are feedforward neural networks trained using backpropagation.")
 (define-public sbcl-simple-optimization
   (package
     (name "sbcl-simple-optimization")
-    (version "1.1")
+    (version "2.0")
     (source
      (origin
        (method git-fetch)
@@ -29379,7 +29498,7 @@ library are feedforward neural networks trained using backpropagation.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-simple-optimization" version))
        (sha256
-        (base32 "1ljzd7j1xak54l53vjdda7w7fcx9di5536kqa4hdp1s4269zch53"))))
+        (base32 "0hfqz960vj510cbx8p7g677mqbabzf6s9l8mzd0cp6f2gaz0dm00"))))
     (build-system asdf-build-system/sbcl)
     (native-inputs (list sbcl-fiveam))
     (inputs (list sbcl-simple-matrix))
@@ -29430,6 +29549,7 @@ forms in parallel.")
   (sbcl-package->ecl-package sbcl-simple-parallel-tasks))
 
 (define-public sbcl-simple-rgb
+  ;; Last versioned release is from 2008.
   (let ((commit "ba9b0689362c28aa6a91c0636796c6c372657293")
         (revision "1"))
     (package
@@ -30134,12 +30254,12 @@ code.  The main target of this macro is speed.")
       (home-page "https://github.com/numcl/specialized-function")
       (license license:lgpl3+)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("iterate" ,sbcl-iterate)
-         ("lisp-namespace" ,sbcl-lisp-namespace)
-         ("trivia" ,sbcl-trivia)
-         ("trivial-cltl2" ,sbcl-trivial-cltl2)
-         ("type-r" ,sbcl-type-r)))
+       (list sbcl-alexandria
+             sbcl-iterate
+             sbcl-lisp-namespace
+             sbcl-trivia
+             sbcl-trivial-cltl2
+             sbcl-type-r))
       (native-inputs
        (list sbcl-fiveam)))))
 
@@ -30424,7 +30544,7 @@ and comparison operations when used heavily in numeric code.")
 (define-public sbcl-static-vectors
   (package
     (name "sbcl-static-vectors")
-    (version "1.8.9")
+    (version "1.9.3")
     (source
      (origin
        (method git-fetch)
@@ -30433,7 +30553,7 @@ and comparison operations when used heavily in numeric code.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "079qa20lhanzsz1qf4iags91n0ziylbjgbcymm5a5qj7yryas4fw"))))
+        (base32 "1sn37hyf6x56irn2qqc51ncqswa3n94j6cxwcj2ixgxmszcyzx5h"))))
     (native-inputs
      (list sbcl-fiveam))
     (inputs
@@ -30922,8 +31042,8 @@ If features:
            "16fshnxp9212503z1vjlmx5pafv14bzpihn486x1ljakqjigfnfz"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("iterate" ,sbcl-iterate)))
+       (list sbcl-alexandria
+             sbcl-iterate))
       (arguments
        ;; There is a cyclical dependency between symbol-munger and lisp-unit2.
        ;; See https://github.com/AccelerationNet/symbol-munger/issues/4
@@ -32599,8 +32719,8 @@ implementation, for example drawing calls of GUI applications.")
   (sbcl-package->ecl-package sbcl-trivial-main-thread))
 
 (define-public sbcl-trivial-mimes
-  (let ((commit "a741fc2f567a4f86b853fd4677d75e62c03e51d9")
-        (revision "2"))
+  (let ((commit "8b1ea1291ef53d55730d2288332656a98068d7e5")
+        (revision "3"))
     (package
       (name "sbcl-trivial-mimes")
       (version (git-version "1.1.0" revision commit))
@@ -32608,17 +32728,17 @@ implementation, for example drawing calls of GUI applications.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Shinmera/trivial-mimes")
+               (url "https://shinmera.com/project/trivial-mimes")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "00kcm17q5plpzdj1qwg83ldhxksilgpcdkf3m9azxcdr968xs9di"))))
+          (base32 "0dhvrrjh11kcqxv6yi8y6ihcrwirviadlmb3a7m6jvbkj9zfs30v"))))
       (build-system asdf-build-system/sbcl)
       (native-inputs
        (list sbcl-hu.dwim.stefil))
       (inputs
        (list sbcl-cl-fad))
-      (home-page "https://shinmera.github.io/trivial-mimes/")
+      (home-page "https://shinmera.com/docs/trivial-mimes/")
       (synopsis "Tiny Common Lisp library to detect mime types in files")
       (description
        "This is a teensy library that provides some functions to determine the
@@ -33156,10 +33276,10 @@ correctly.")
       (home-page "https://github.com/guicho271828/trivialib.type-unify")
       (license license:lgpl3+)
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("trivia" ,sbcl-trivia)
-         ("introspect-environment" ,sbcl-introspect-environment)
-         ("type-r" ,sbcl-type-r)))
+       (list sbcl-alexandria
+             sbcl-trivia
+             sbcl-introspect-environment
+             sbcl-type-r))
       (native-inputs
        (list sbcl-fiveam))
       (arguments
@@ -33229,9 +33349,9 @@ optimization policies.")
           (base32
            "12wsga0pwjkkr176lnjwkmmlm3ccp0n310sjj9h20lk53iyd0z69"))))
       (inputs
-       `(("alexandria" ,sbcl-alexandria)
-         ("introspect-environment" ,sbcl-introspect-environment)
-         ("trivia.trivial" ,sbcl-trivia.trivial)))
+       (list sbcl-alexandria
+             sbcl-introspect-environment
+             sbcl-trivia.trivial))
       (native-inputs
        (list sbcl-fiveam))
       (synopsis "Type inference utility on unary predicates for Common Lisp")
@@ -33275,8 +33395,8 @@ the elements in compound type specifier, e.g. @code{dimensions} in
       (home-page "https://github.com/guicho271828/type-r")
       (license license:lgpl3+)
       (inputs
-       `(("trivia" ,sbcl-trivia)
-         ("alexandria" ,sbcl-alexandria)))
+       (list sbcl-trivia
+             sbcl-alexandria))
       (native-inputs
        (list sbcl-fiveam)))))
 
@@ -33463,7 +33583,7 @@ RFC7564.")
           (base32 "1xlkaqmjcpkiv2xl2s2pvvrv976dlc846wm16s1lj62iy1315i49"))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("bordeaux-threads" ,sbcl-bordeaux-threads)))
+       (list sbcl-bordeaux-threads))
       (arguments
        '(#:asd-systems '("ubiquitous"
                          "ubiquitous-concurrent")))
@@ -34019,16 +34139,16 @@ algorithms.")
              #t))))
       (build-system asdf-build-system/sbcl)
       (inputs
-       `(("overlord" ,sbcl-overlord)
-         ("trivial-macroexpand-all" ,sbcl-trivial-macroexpand-all)
-         ("local-time" ,sbcl-local-time)
-         ("parse-js" ,sbcl-parse-js)
-         ("trivia" ,sbcl-trivia)
-         ("trivial-garbage" ,sbcl-trivial-garbage)
-         ("named-readtables" ,sbcl-named-readtables)
-         ("alexandria" ,sbcl-alexandria)
-         ("serapeum" ,sbcl-serapeum)
-         ("trivial-gray-streams" ,sbcl-trivial-gray-streams)))
+       (list sbcl-overlord
+             sbcl-trivial-macroexpand-all
+             sbcl-local-time
+             sbcl-parse-js
+             sbcl-trivia
+             sbcl-trivial-garbage
+             sbcl-named-readtables
+             sbcl-alexandria
+             sbcl-serapeum
+             sbcl-trivial-gray-streams))
       (arguments
        ;; Circular dependency: Tests depend on core-lisp
        ;; (http://github.com/ruricolist/core-lisp) which depends on
@@ -34784,42 +34904,41 @@ JSON interchange format.")
   (sbcl-package->clasp-package sbcl-yason))
 
 (define-public sbcl-yxorp
-  (let ((commit "c306898a467995e123a22316c9b79fcac442415b")
-        (revision "4"))
-    (package
-      (name "sbcl-yxorp")
-      (version (git-version "0.4" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/charJe/cl-yxorp")
-               (commit commit)))
-         (file-name (git-file-name "cl-yxorp" version))
-         (sha256
-          (base32 "0ll1s9w29yhhgqssgiw58fcapw4n040gkvpz4sxwv3q2v60rbidj"))))
-      (build-system asdf-build-system/sbcl)
-      (inputs
-       (list sbcl-chipz
-             sbcl-chunga
-             sbcl-cl+ssl
-             sbcl-binding-arrows
-             sbcl-cl-str
-             sbcl-usocket
-             sbcl-flexi-streams
-             sbcl-rutils
-             sbcl-salza2
-             sbcl-trivial-garbage))
-      (home-page "https://github.com/charje/cl-yxorp")
-      (synopsis
-       "Reverse proxy server written in and configurable in Common Lisp")
-      (description
-       "This is a reverse proxy server written in and configurable in
+  (package
+    (name "sbcl-yxorp")
+    (version "1.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.sr.ht/~charje/cl-yxorp")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name "cl-yxorp" version))
+       (sha256
+        (base32 "0kgam9l7gmnknhphk8xc4n09bgfkhmpns5nw41vgbm5is9ixsxw7"))))
+    (build-system asdf-build-system/sbcl)
+    (inputs
+     (list sbcl-chipz
+           sbcl-chunga
+           sbcl-cl+ssl
+           sbcl-binding-arrows
+           sbcl-cl-str
+           sbcl-usocket
+           sbcl-flexi-streams
+           sbcl-rutils
+           sbcl-salza2
+           sbcl-smart-buffer
+           sbcl-trivial-garbage))
+    (home-page "https://github.com/charje/cl-yxorp")
+    (synopsis
+     "Reverse proxy server written in and configurable in Common Lisp")
+    (description
+     "This is a reverse proxy server written in and configurable in
 Common Lisp.  It supports WebSocket, HTTP, HTTPS, HTTP to HTTPS
 redirecting, port and host forwarding configuration using a real programming
 language, HTTP header and body manipulation (also using a real programming
 language).")
-      (license license:agpl3))))
+    (license license:agpl3)))
 
 (define-public cl-yxorp
   (sbcl-package->cl-source-package sbcl-yxorp))
@@ -35078,7 +35197,7 @@ Zombie Raptor game engine project.")
 (define-public sbcl-zs3
   (package
    (name "sbcl-zs3")
-   (version "1.3.3")
+   (version "1.3.4")
    (source
     (origin
      (method git-fetch)
@@ -35088,7 +35207,7 @@ Zombie Raptor game engine project.")
        (commit (string-append "release-" version))))
      (file-name (git-file-name "zs3" version))
      (sha256
-      (base32 "186v95wgsj2hkxdw2jl9x1w4fddjclp7arp0rrd9vf5ly8h8sbf3"))))
+      (base32 "1vr9l0hjjmcs24xfjz1s63jfj2261rlzhjvj5f4vblqi0yc96ir5"))))
    (build-system asdf-build-system/sbcl)
    (inputs
     (list sbcl-drakma
@@ -35192,7 +35311,7 @@ compression/decompression using bindings to the libzstd C library.")
 (define-public sbcl-cl-transducers
   (package
     (name "sbcl-cl-transducers")
-    (version "1.3.0")
+    (version "1.5.1")
     (source
      (origin
        (method git-fetch)
@@ -35201,7 +35320,7 @@ compression/decompression using bindings to the libzstd C library.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0p7fqkmv0rfi5d7mmm9600qpix003bqr7as148pk157s1d44vncg"))))
+        (base32 "12zbzcmly6gb9xbhidymp966hw26a2h6wfdmi83ynwldc8wfnlwm"))))
     (build-system asdf-build-system/sbcl)
     (arguments
      '(#:asd-systems '("transducers" "transducers/jzon" "transducers/fset")))

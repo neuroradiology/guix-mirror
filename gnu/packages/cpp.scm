@@ -8,7 +8,7 @@
 ;;; Copyright © 2019 Jan Wielkiewicz <tona_kosmicznego_smiecia@interia.pl>
 ;;; Copyright © 2020, 2021 Nicolò Balzarotti <nicolo@nixo.xyz>
 ;;; Copyright © 2020 Roel Janssen <roel@gnu.org>
-;;; Copyright © 2020, 2021, 2023, 2024, 2025 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2020, 2021, 2023-2026 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2020 Brice Waegeneire <brice@waegenei.re>
 ;;; Copyright © 2020, 2021, 2022, 2024, 2025 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2020, 2022 Marius Bakke <marius@gnu.org>
@@ -31,7 +31,7 @@
 ;;; Copyright © 2022 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2022-2025 David Elsing <david.elsing@posteo.net>
 ;;; Copyright © 2022-2024 Zheng Junjie <873216071@qq.com>
-;;; Copyright © 2022, 2023, 2024 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2022-2024, 2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2022 Antero Mejr <antero@mailbox.org>
 ;;; Copyright © 2023, 2025 Sughosha <Sughosha@disroot.org>
 ;;; Copyright © 2023, 2024, 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
@@ -50,6 +50,8 @@
 ;;; Copyright © 2024, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2025 Philippe Swartvagher <phil.swart@gmx.fr>
+;;; Copyright © 2025 Murilo <murilo@disroot.org>
+;;; Copyright © 2026 Justin Veilleux <terramorpha@cock.li>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -102,6 +104,7 @@
   #:use-module (gnu packages disk)
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages fontutils)
+  #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages gl)
   #:use-module (gnu packages glib)
@@ -121,10 +124,12 @@
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
+  #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages popt)
   #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages pulseaudio)
+  #:use-module (gnu packages samba)
   #:use-module (gnu packages sdl)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages tex)
@@ -328,6 +333,31 @@ navigation, and handling of incoming packets.")
 This project is maintained by Kitware in support of ITK, the Insight
 Segmentation and Registration Toolkit.")
   (license license:asl2.0)))
+
+(define-public collada-dom
+  (package
+    (name "collada-dom")
+    (version "2.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/rdiankov/collada-dom.git")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1npz3yynv02g7w70c39zqn5w0g4sb438bmkkw0x7gj8cknjnwv9z"))
+       (patches (search-patches "collada-dom-boost.patch"))))
+    (build-system cmake-build-system)
+    (arguments (list #:tests? #f))      ; No tests present
+    (native-inputs (list pkg-config))
+    (inputs (list boost libxml2 minizip zlib))
+    (home-page "https://github.com/rdiankov/collada-dom")
+    (synopsis "COLLADA DOM C++ library")
+    (description "COLLADA-DOM is a C++ library for loading
+and saving COLLADA documents that can contain 2D, 3D, physics
+and other types of content.")
+    (license license:expat)))
 
 (define-public cpp-utilities
   (package
@@ -819,6 +849,33 @@ combination of these streams.")
 enabled in different parts of your code.")
       (license license:zlib)))
 
+(define-public xbyak
+  (package
+    (name "xbyak")
+    (version "7.30")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/herumi/xbyak")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "0rb0q5i3lj2jfrkmkxcgbczflw05p1x9fdpwrhv7gng7vp2byydw"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      ;; No tests are registered with CTest; the test/ directory contains
+      ;; shell scripts that are not integrated into the CMake build.
+      #:tests? #f))
+    (native-inputs
+     (list pkg-config))
+    (synopsis "JIT assembler for x86(IA-32)/x64(AMD64/x86-64) architecture")
+    (description "Xbyak is a C++ header-only JIT assembler for x86(IA-32),
+x64(AMD64/x86-64) architecture.  It supports MASM/NASM-like syntax and
+advanced instruction sets including AVX-512, APX, and AVX10.2.")
+    (home-page "https://github.com/herumi/xbyak")
+    (license license:bsd-3)))
+
 (define-public xdgpp
   (let ((commit "f01f810714443d0f10c333d4d1d9c0383be41375")
         (revision "0"))
@@ -947,7 +1004,7 @@ library for SIMD (Single Instruction, Multiple Data) with runtime dispatch.")
 (define-public hyprgraphics
   (package
     (name "hyprgraphics")
-    (version "0.4.0")
+    (version "0.5.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -958,7 +1015,7 @@ library for SIMD (Single Instruction, Multiple Data) with runtime dispatch.")
               (snippet #~(substitute* "CMakeLists.txt" (("libjxl_cms") "")))
               (sha256
                (base32
-                "1jii9l9qbksp6x1vwbm84a985hy9q9xcpl703bliprd5rkpi6w96"))))
+                "1l8yfnv1vs6iqnh7r73yyfkbl8l61mqpmpyhri65sqwvplkgw41i"))))
     (build-system cmake-build-system)
     (native-inputs (list gcc-15 pkg-config))
     (inputs (list cairo
@@ -982,7 +1039,7 @@ utilities used across the hypr* ecosystem.")
 (define-public hyprlang
   (package
     (name "hyprlang")
-    (version "0.6.7")
+    (version "0.6.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -991,19 +1048,8 @@ utilities used across the hypr* ecosystem.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0n64jq9jdabyx76sax0fb45jg92708488733c2m6zsf84r6nv2g7"))))
+                "06wiizy73f0x6zj1ar878gm1w9zam1gmgjw0ybixj3qag0gxqv34"))))
     (build-system cmake-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-cross-compilation
-            (lambda _
-              (substitute* "CMakeLists.txt"
-                (("find_package.PkgConfig" all)
-                 (string-append
-                  "set(PKG_CONFIG_EXECUTABLE " #$(pkg-config-for-target) ")\n"
-                  all))))))))
     (native-inputs (list gcc-15 pkg-config))
     (inputs (list hyprutils))
     (home-page "https://wiki.hypr.land/Hypr-Ecosystem/hyprlang/")
@@ -1016,7 +1062,7 @@ language used in Hyprland.")
 (define-public hyprutils
   (package
     (name "hyprutils")
-    (version "0.10.4")
+    (version "0.11.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1025,20 +1071,9 @@ language used in Hyprland.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "08b65pssaci780rgb5qgqc61zvbxmb9qda4gb58j8nh9yi3ya0jx"))))
+                "1ymiqzncppdik8lw3ad7xaqig6c7bjcy7crcwbq3rjfk2hrc8rmc"))))
     (build-system cmake-build-system)
-    (arguments
-     (list
-      #:tests? #f ; No tests in Release build type
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-cross-compilation
-            (lambda _
-              (substitute* "CMakeLists.txt"
-                (("find_package.PkgConfig" all)
-                 (string-append
-                  "set(PKG_CONFIG_EXECUTABLE " #$(pkg-config-for-target) ")\n"
-                  all))))))))
+    (arguments (list #:tests? #f)) ; No tests in Release build type
     (native-inputs (list gcc-15 pkg-config))
     (inputs (list pixman))
     (home-page "https://github.com/hyprwm/hyprutils")
@@ -1046,6 +1081,102 @@ language used in Hyprland.")
     (description
      "This package provides a C++ library for utilities used across Hyprland
 ecosystem.")
+    (license license:bsd-3)))
+
+(define-public hyprtoolkit
+  (package
+    (name "hyprtoolkit")
+    (version "0.5.3")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/hyprwm/hyprtoolkit")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0jjb1bf55270r3qc3fzxd1l3ahqsbgs948z46qi9niapa3gx1zli"))))
+    (build-system cmake-build-system)
+    (arguments (list #:tests? #f)) ; No tests in Release build type
+    (native-inputs (list pkg-config hyprwayland-scanner))
+    (inputs
+      (list aquamarine
+            cairo
+            googletest
+            hyprgraphics
+            hyprlang
+            hyprutils
+            iniparser
+            mesa
+            libglvnd
+            libxkbcommon
+            pango
+            pixman
+            wayland
+            wayland-protocols))
+    (home-page "https://github.com/hyprwm/hyprtoolkit")
+    (synopsis "Modern C++ Wayland-native GUI toolkit")
+    (description "This package provides a C++ toolkit for making wayland GUI
+apps.")
+    (license license:bsd-3)))
+
+(define-public hyprwire
+  (package
+    (name "hyprwire")
+    (version "0.2.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/hyprwm/hyprwire")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0rzclhk42x9im9n6fz2bj98l9lb7jhl3vijvck4rj6yhb80kvli0"))))
+    (build-system cmake-build-system)
+    (arguments (list #:tests? #f)) ; There are no tests
+    (native-inputs (list pkg-config gcc-15))
+    (inputs
+      (list hyprutils
+            libffi
+            pugixml))
+    (home-page "https://github.com/hyprwm/hyprwire")
+    (synopsis "Fast and consistent wire protocol for IPC")
+    (description "This package provides a fast and consistent wire protocol,
+and its implementation.  This is essentially a method for processes to talk to
+each other.")
+    (license license:bsd-3)))
+
+(define-public hyprland-guiutils
+  (package
+    (name "hyprland-guiutils")
+    (version "0.2.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/hyprwm/hyprland-guiutils")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0x5757ch8rvgbph66fkf5cg39r37isvfy450429746xmajsy0qa7"))))
+    (build-system cmake-build-system)
+    (arguments (list #:tests? #f)) ; There are no tests
+    (native-inputs (list pkg-config gcc-15))
+    (inputs
+      (list aquamarine
+            cairo
+            hyprgraphics
+            hyprlang
+            hyprtoolkit
+            hyprutils
+            mesa
+            libxkbcommon
+            pixman))
+    (home-page "https://github.com/hyprwm/hyprland-guiutils")
+    (synopsis "Hyprland GUI utilities")
+    (description "This package provides GUI utilities for hyprland.  It is the
+successor of hyprland-qtutils.")
     (license license:bsd-3)))
 
 (define-public xsimd-benchmark
@@ -1192,6 +1323,32 @@ The @code{unordered_*} containers are guaranteed perfect (no hash
 collision) and the extra storage is linear with respect to the number of
 keys.")
       (license license:asl2.0))))
+
+(define-public glaze
+  (package
+    (name "glaze")
+    (version "7.0.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/stephenberry/glaze")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1plzxrpk470yqm0pzdw5ghc39jvcafn2xj90hk4gpy7r82wvwfhs"))))
+    (build-system cmake-build-system)
+    (arguments
+      (list #:tests? #f
+            #:configure-flags
+            ;; Building tests require fetching external libraries
+            #~(list "-DBUILD_TESTING=OFF")))
+    (home-page "https://github.com/stephenberry/glaze")
+    (synopsis "Fast, in memory, JSON and reflection library for modern C++")
+    (description "Glaze is an in-memory JSON and reflection library for modern
+C++.  It also provides support for BEVE, CBOR, CSV, MessagePack, TOML, YAML,
+and EETF.")
+    (license license:expat)))
 
 (define-public json-dto
   (package
@@ -1567,32 +1724,36 @@ lock-free fixed size queue written in C++11.")
     (license license:expat)))
 
 (define-public syscmdline
-  (package
-    (name "syscmdline")
-    (version "0.0.1.4")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/SineStriker/syscmdline")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "00n9vkyymp1dzixxl93f6pkpd3ndsk1vib7shhlxv4zvy5hjqhqw"))))
-    (build-system cmake-build-system)
-    (arguments
-     (list #:configure-flags
-           #~(list "-DSYSCMDLINE_BUILD_STATIC=OFF" ;build a shared library
-                   "-DSYSCMDLINE_BUILD_TESTS=ON")
-           #:phases #~(modify-phases %standard-phases
-                        (replace 'check
-                          ;; There isn't currently any exposed test target.
-                          (lambda* (#:key tests? #:allow-other-keys)
-                            (when tests?
-                              (invoke "bin/tst_basic")))))))
-    (home-page "https://github.com/SineStriker/syscmdline")
-    (synopsis "C++ advanced command line parser")
-    (description "SysCmdLine is a C++ command line parser that is inspired by
+  (let ((commit "0c9f3de8b11bd2f33b03bea5521bf446af4ead69")
+        (revision "0"))
+    (package
+      (name "syscmdline")
+      ;; The version string is taken from
+      ;; <https://raw.githubusercontent.com/SineStriker/syscmdline/refs/heads/main/CMakeLists.txt>.
+      (version (git-version "1.0.0.0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/SineStriker/syscmdline")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "168dij7p2kjl0qs3k5lzrnbzf2s2mbfpm83jimk028whx8cbv4jh"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list #:configure-flags
+             #~(list "-DSYSCMDLINE_BUILD_STATIC=OFF" ;build a shared library
+                     "-DSYSCMDLINE_BUILD_TESTS=ON")
+             #:phases #~(modify-phases %standard-phases
+                          (replace 'check
+                            ;; There isn't currently any exposed test target.
+                            (lambda* (#:key tests? #:allow-other-keys)
+                              (when tests?
+                                (invoke "bin/tst_basic")))))))
+      (home-page "https://github.com/SineStriker/syscmdline")
+      (synopsis "C++ advanced command line parser")
+      (description "SysCmdLine is a C++ command line parser that is inspired by
 @code{QCommandLineParser} from Qt and @code{System.CommandLine} from C#.  It
 has features such as:
 @itemize
@@ -1607,7 +1768,7 @@ has features such as:
 @item Highly configurable
 @item Friendly interface
 @end itemize")
-    (license license:expat)))
+      (license license:expat))))
 
 (define-public gperftools
   (package
@@ -1755,64 +1916,32 @@ using the string similarity calculations from FuzzyWuzzy.")
 (define-public cpplint
   (package
     (name "cpplint")
-    (version "2.0.0")
+    (version "2.0.2")
     (source
      (origin
        (method git-fetch)
-       ;; Fetch from github instead of pypi, since the test cases are not in
-       ;; the pypi archive.
        (uri (git-reference
-             (url "https://github.com/cpplint/cpplint")
-             (commit version)))
+              (url "https://github.com/cpplint/cpplint")
+              (commit version)))
        (sha256
-        (base32 "06km4wh4944az1hk61g5w8pjhbvbccpgarz1dy7vhwkhfvmvggnk"))
+        (base32 "0n9v4zayxp2r6lhmsi4xpk5lnjs4x6h6p7isr86xyhm7mjxd7jp1"))
        (file-name (git-file-name name version))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:modules `((srfi srfi-1)
-                       (srfi srfi-26)
-                       ,@%pyproject-build-system-modules)
-           #:phases
-           #~(modify-phases (@ (guix build pyproject-build-system) %standard-phases)
-               (add-after 'unpack 'patch-build-system
-                 (lambda _
-                   (substitute* "pyproject.toml"
-                     (("setuptools\\.build_meta:__legacy__")
-                      "setuptools.build_meta"))))
-               (add-before 'wrap 'reduce-GUIX_PYTHONPATH
-                 (lambda _
-                   ;; Hide the transitive native inputs from GUIX_PYTHONPATH
-                   ;; to prevent them from ending up in the run-time closure.
-                   ;; See also <https://bugs.gnu.org/25235>.
-                   (let ((transitive-native-inputs
-                          '#$(match (package-transitive-native-inputs
-                                     this-package)
-                               (((labels packages) ...) packages))))
-                     ;; Save the original PYTHONPATH because we need it for
-                     ;; tests later.
-                     (setenv "TMP_PYTHONPATH" (getenv "GUIX_PYTHONPATH"))
-                     (setenv "GUIX_PYTHONPATH"
-                             (string-join
-                              (filter (lambda (path)
-                                        (not (any (cut string-prefix? <> path)
-                                                  transitive-native-inputs)))
-                                      (search-path-as-string->list
-                                       (getenv "GUIX_PYTHONPATH")))
-                              ":")))))
-               (add-after 'wrap 'reset-GUIX_PYTHONPATH
-                 (lambda _
-                   (setenv "GUIX_PYTHONPATH"
-                           (getenv "TMP_PYTHONPATH")))))))
+     (list
+      ;; tests: 222 passed
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((" \"pytest-cov\", ") "")
+                ((" --cov-fail-under=90 --cov=cpplint") "")))))))
     (native-inputs
-     (list python-coverage
-           python-parameterized
-           python-pytest
-           python-pytest-cov
-           python-pytest-runner
+     (list python-pytest
            python-pytest-timeout
            python-setuptools
-           python-testfixtures
-           python-wheel))
+           python-testfixtures))
     (home-page "https://github.com/cpplint/cpplint")
     (synopsis "Static code checker for C++")
     (description "@code{cpplint} is a command-line tool to check C/C++ files
@@ -3222,8 +3351,11 @@ syntax with variables, conditions, functions and more.")
   (package
     (inherit jsonnet)
     (name "python-jsonnet")
-    (build-system python-build-system)
-    (arguments '())
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:test-flags #~(list "--ignore=case_studies/")))
+    (native-inputs (modify-inputs (package-native-inputs jsonnet)
+                     (append python-pyyaml python-pytest python-setuptools)))
     (synopsis "Python bindings for Jsonnet, the data templating language")
     (description "This package provides a Python library named @code{_jsonnet}
 which can evaluate Jsonnet files and expressions.")))
@@ -3542,9 +3674,9 @@ different floating point sizes and complex transformations.")
       (license license:bsd-3))))
 
 (define-public priocpp
-  ;; XXX: No releases.
-  (let ((commit "214a0ff789d5c58e76d870fe2e75f98857991855")
-        (revision "0"))
+  ;; Latest release is from 2022-08-14.
+  (let ((commit "ea15402adcd0d9191dc29ca6f7e4dd0bff67b9b5")
+        (revision "1"))
     (package
       (name "priocpp")
       (version (git-version "0.0.0" revision commit))
@@ -3556,15 +3688,15 @@ different floating point sizes and complex transformations.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0ksrgajcwqvim5ymxikj26akza3sbhvx3kn4n9xib6r57131kq2m"))))
+          (base32 "0x4cgivaprj5c74yyyzny5dsg288w9y8sf21h79sl9r303ins867"))))
       (build-system cmake-build-system)
       (arguments
        (list
         #:configure-flags
         #~(list "-DBUILD_TESTS=ON")))
-      (inputs (list fmt-8 logmich))
+      (inputs (list fmt-10 logmich))
       (native-inputs (list googletest pkg-config tinycmmc))
-      ;; XXX: CMake-built dependents currently require propagation.
+      ;; TODO: cmake-built dependents currently require propagation -- why?
       (propagated-inputs (list jsoncpp sexp-cpp))
       (home-page "https://github.com/Grumbel/priocpp")
       (synopsis "Property input/output for C++")
@@ -3994,16 +4126,16 @@ features:
 (define-public juce
   (package
     (name "juce")
-    (version "8.0.6")
+    (version "8.0.12")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/juce-framework/JUCE")
-                    (commit version)))
+                     (url "https://github.com/juce-framework/JUCE")
+                     (commit version)))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1n2w571wc7fl178x5ynxiaxvhjvqskfwnd0x295yzr6vpc35a1mv"))))
+                "0m4kbpwg2gblnilly0h2a3rr7f7lb13gsx4fvs2mnvyvy6jfbbls"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f                  ;no test suite
@@ -4013,20 +4145,17 @@ features:
                (add-after 'unpack 'patch-paths
                  (lambda* (#:key inputs #:allow-other-keys)
                    (substitute*
-                       (find-files "." "jucer_ProjectExport_CodeBlocks.h$")
-                     (("/usr/include/freetype2")
-                      (search-input-directory inputs "/include/freetype2")))
-                   (substitute*
-                       (find-files "." "juce_linux_Fonts.cpp$")
+                       (find-files "." "juce_Fonts_linux.cpp$")
                      (("fonts\\.conf\" };")
                       (string-append
-                       "fonts.conf\"\n\""
+                       "fonts.conf\",\n\""
                        (search-input-file inputs "/etc/fonts/fonts.conf")
                        "\"\n};"))))))))
     (native-inputs
      (list alsa-lib
            curl
-           jack-1
+           jack-2
+           ladspa
            libx11
            pkg-config
            webkitgtk-with-libsoup2))

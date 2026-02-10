@@ -319,6 +319,7 @@ setting @env{LUA_PATH} and @env{LUA_CPATH} in glirc's run-time environment.")
            qtmultimedia-5
            qtscript-5
            qtsvg-5
+           qtwayland-5
            sonnet
            zlib))
     (home-page "https://quassel-irc.org/")
@@ -640,7 +641,7 @@ highlighted.
        #:phases
        (modify-phases %standard-phases
          (delete 'configure))))         ; No ./configure script
-    (home-page "https://mcpcpc.github.io/kirc/")
+    (home-page "https://kirc.dev/")
     (synopsis "IRC client written in POSIX C99")
     (description "Kirc is an Internet Relay Chat (IRC) client.  It includes
 support for Simple Authentication and Security Layer (SASL), the

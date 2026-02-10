@@ -7,6 +7,7 @@
 ;;; Copyright © 2021 Léo Le Bouter <lle-bout@zaclys.net>
 ;;; Copyright © 2022 Christopher Baines <mail@cbaines.net>
 ;;; Copyright © 2023 Frank Pursel <frank.pursel@gmail.com>
+;;; Copyright © 2024, 2025 Hartmut Goebel <h.goebel@crazy-compilers.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -733,12 +734,279 @@ changes of the Plexus fork. It is an implementation of the XMLPULL V1 API
 (parser only).")
     (license (license:non-copyleft "file://LICENSE.txt"))))
 
+;;; ----- Apache Axiom ------
 
+(define %axiom-version "1.4.0")
 
+(define axiom-source
+  (let ((version %axiom-version))
+    (origin
+      (method url-fetch)
+      (uri (string-append "mirror://apache/ws/axiom/" version
+                          "/axiom-" version "-src.zip"))
+      (sha256
+       (base32
+        "0wig9s1s089d0zq8kjny1f34za23vb47k515iab72bnkq62bbm8y")))))
 
+(define-public java-axiom-api
+  (package
+    (name "java-axiom-api")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "axiom-api/src/main"
+       #:test-dir "axiom-api/src/test"
+       #:tests? #f  ;; tests requre too many yet unpackaged packages
+       #:jar-name "axiom-api.jar"))
+    (native-inputs
+     (list java-axiom-base64-utils
+           java-axiom-xml-utils
+           java-commons-logging-minimal
+           java-jakarta-activation-api
+           java-jaxen
+           java-mime4j-core
+           java-osgi-framework
+           java-osgi-util-tracker
+           java-stax2-api
+           unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "API for Apache Axiom – StAX-based XML Infoset compliant object model")
+    (description "Apache Axiom provides an XML Infoset compliant object model
+implementation which supports on-demand building of the object tree.  It
+supports a novel \"pull-through\" model which allows one to turn off the tree
+building and directly access the underlying pull event stream using the StAX
+API.  It also has built in support for XML Optimized Packaging (XOP) and MTOM,
+the combination of which allows XML to carry binary data efficiently and in a
+transparent manner.  The combination of these is an easy to use API with a very
+high performant architecture.
 
+This package provides the API for Apache Axiom.")
+    (license license:asl2.0)))
 
+(define-public java-axiom-base64-utils
+  (package
+    (name "java-axiom-base64-utils")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "components/base64-utils/src/main"
+       #:tests? #f  ;; has no tests
+       #:jar-name "axiom-base64-utils.jar"))
+    (native-inputs
+     (list unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "Apache Axiom base64 decoder and encoder")
+    (description "This package provides utility methods to work with base64
+encoded data.")
+    (license license:asl2.0)))
 
+(define-public java-axiom-core-mixins
+  (package
+    (name "java-axiom-core-mixins")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "mixins/core-mixins/src/main"
+       #:tests? #f  ;; has no tests
+       #:jar-name "axiom-core-mixins.jar"))
+    (native-inputs
+     (list java-axiom-api
+           java-axiom-core-streams
+           java-axiom-xml-utils
+           java-axiom-weaver-annotations
+           unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "Common classes for Apache Axiom core.")
+    (description "This package contains mixins and implementation classes used
+by core of Apache Axiom.")
+    (license license:asl2.0)))
 
+(define-public java-axiom-core-streams
+  (package
+    (name "java-axiom-core-streams")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "components/core-streams/src/main"
+       #:test-dir "components/core-streams/src/test"
+       #:tests? #f  ;; require too many yet unpackaged packages
+       #:jar-name "axiom-core-streams.jar"))
+    (inputs
+     (list java-axiom-base64-utils
+           java-axiom-xml-utils
+           java-commons-logging-minimal
+           unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "Stream classes used by Apache Axiom")
+    (description "This package provides stream classes used by the core or
+Apache Axiom.")
+    (license license:asl2.0)))
 
+(define-public java-axiom-dom-mixins
+  (package
+    (name "java-axiom-dom-mixins")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "mixins/dom-mixins/src/main"
+       #:test-dir "mixins/dom-mixins/src/test"
+       #:tests? #f  ;; require too many yet unpackaged packages
+       #:jar-name "axiom-dom-mixins.jar"))
+    (native-inputs
+     (list java-axiom-api
+           java-axiom-core-mixins
+           java-axiom-om-mixins
+           java-axiom-xml-utils
+           java-axiom-weaver-annotations
+           unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "Implementation of the Axiom API that also implements DOM")
+    (description "This package contains mixins and implementation classes for Apache Axiom that
+also implement DOM.")
+    (license license:asl2.0)))
 
+(define-public java-axiom-impl
+  (package
+    (name "java-axiom-impl")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "implementations/axiom-impl/src/main"
+       #:test-dir "implementations/axiom-impl/src/test"
+       #:tests? #f  ;; tests require too many yet unpackaged packages
+       #:jar-name "axiom-impl.jar"))
+    (native-inputs
+     (list java-axiom-api
+           java-axiom-core-mixins
+           java-axiom-core-streams
+           java-axiom-om-mixins
+           java-axiom-weaver-annotations
+           java-commons-logging-minimal
+           java-woodstox-core
+           unzip))
+    (propagated-inputs
+     (list java-axiom-api))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "Default implementation of the Axiom API")
+    (description "Apache Axiom provides an XML Infoset compliant object model
+implementation which supports on-demand building of the object tree.  It
+supports a novel \"pull-through\" model which allows one to turn off the tree
+building and directly access the underlying pull event stream using the StAX
+API.  It also has built in support for XML Optimized Packaging (XOP) and MTOM,
+the combination of which allows XML to carry binary data efficiently and in a
+transparent manner.  The combination of these is an easy to use API with a
+very high performant architecture.
+
+This package provides the API for Apache Axiom.")
+    (license license:asl2.0)))
+
+(define-public java-axiom-om-mixins
+  (package
+    (name "java-axiom-om-mixins")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "mixins/om-mixins/src/main"
+       #:test-dir "mixins/om-mixins/src/test"
+       #:tests? #f  ;; tests requre too many yet unpackaged packages
+       #:jar-name "axiom-om-mixins.jar"))
+    (native-inputs
+     (list java-axiom-api
+           java-axiom-base64-utils
+           java-axiom-core-streams
+           java-axiom-core-mixins
+           java-axiom-xml-utils
+           java-axiom-weaver-annotations
+           java-commons-logging-minimal
+           unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "Common classes for Apache Axiom LLOM and DOOM.")
+    (description "This package contains mixins and implementation classes
+shared by the object model implementations LLOM and DOOM.")
+    (license license:asl2.0)))
+
+(define-public java-axiom-weaver-annotations
+  (package
+    (name "java-axiom-weaver-annotations")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "axiom-weaver-annotations/src/main"
+       #:tests? #f  ;; has no tests
+       #:jar-name "axiom-weaver-annotations.jar"))
+    (native-inputs
+     (list unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "Annotation for Apache Axiom Weaver")
+    (description "This package provides annotation classes for Apache Axiom
+Weaver.")
+    (license license:asl2.0)))
+
+(define-public java-axiom-xml-utils
+  (package
+    (name "java-axiom-xml-utils")
+    (version %axiom-version)
+    (source axiom-source)
+    (build-system ant-build-system)
+    (arguments
+     `(#:source-dir "components/xml-utils/src/main"
+       #:test-dir "components/xml-utils/src/test"
+       #:tests? #f ;; require too many yet unpackaged packages
+       #:jar-name "axiom-xml-utils.jar"))
+    (native-inputs
+     (list unzip))
+    (home-page "https://ws.apache.org/axiom/")
+    (synopsis "XML utilities for Apache Axiom Weaver")
+    (description "This package provides XML utilities used by Apache Axiom
+Weaver, anyhow not depending on depending on the Axiom API.")
+    (license license:asl2.0)))
+
+;;; ----- Saxon HE ------
+
+(define-public java-saxon-he-10
+  ;; This is the last version not depending (indirectly via
+  ;; org.xmlresolver.xmlresolver and jing) on itself.
+  (package
+    (name "java-saxon-he")
+    (version "10.9")
+    ;; See <https://codeberg.org/guix/guix/pulls/5264#issuecomment-9492950> on
+    ;; why Maven Central is used in favor of
+    ;; <https://github.com/Saxonica/Saxon-HE> or
+    ;; <https://saxonica.plan.io/projects/saxonmirrorhe/repository>.
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://repo1.maven.org/maven2/"
+                                  "net/sf/saxon/Saxon-HE/" version
+                                  "/Saxon-HE-" version "-sources.jar"))
+              (sha256
+               (base32
+                "17dx6w48ka3d1g20qisvafbc1rmnvfg0vnm8zfz4vkhqfjbkp6j8"))))
+    (build-system ant-build-system)
+    (arguments
+     `(#:tests? #f  ;; tests are not included in release archives
+       #:jar-name "saxon-he.jar"))
+    (native-inputs (list unzip))
+    (inputs
+     (list java-axiom-impl
+           java-dom4j
+           java-jdom2
+           java-xom))
+    (propagated-inputs ;; upstream delivers these in its distribution archive
+     (list java-apache-xml-commons-resolver
+           java-jline-2))
+    (home-page "https://www.saxonica.com/")
+    (synopsis "Saxon XSLT and XQuery Processor")
+    (description "Saxon provides a XSLT 3.0, XQuery 3.1, and XPath 3.1
+processor.  This package provides the open source edition, called
+\"Home Edition (HE)\" for Java.  The Home Edition implements
+aforementioned standards at the basic level of conformance defined by
+W3C.")
+    (license license:mpl2.0)))

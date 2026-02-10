@@ -15,7 +15,7 @@
 ;;; Copyright © 2020 Vincent Legoll <vincent.legoll@gmail.com>
 ;;; Copyright © 2020, 2021 Paul Garlick <pgarlick@tourbillion-technology.com>
 ;;; Copyright © 2021, 2022 Maxim Cournoyer <maxim@guixotic.coop>
-;;; Copyright © 2021-2025 Nicolas Goaziou <mail@nicolasgoaziou.fr>
+;;; Copyright © 2021-2026 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2021 Leo Le Bouter <lle-bout@zaclys.net>
 ;;; Copyright © 2021 Xinglu Chen <public@yoctocell.xyz>
 ;;; Copyright © 2021 Ivan Gankevich <i.gankevich@spbu.ru>
@@ -96,6 +96,7 @@
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages plotutils)
   #:use-module (gnu packages python)
+  #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
@@ -26410,7 +26411,7 @@ a stave line with song lyrics.")
            #~(list "lily-glyph-commands.py"
                    "lily-image-commands.py"
                    "lily-rebuild-pdfs.py")))
-    (inputs (list python))
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/lilyglyphs")
     (synopsis "Access Lilypond fragments and glyphs, in LaTeX")
     (description
@@ -39264,6 +39265,14 @@ Symbats3 neopagan dingbats fonts.")
 SymPy commands and format the result with some adjustments in formatting.")
     (license license:lppl1.3c)))
 
+;;; TODO: texlive-sympytexpackage provides sympytex.py; running that gives:
+;;;
+;;; This file is part of the SympyTeX package.
+;;; It is not meant to be called directly.
+;;
+;;; This file will be used by Sympy scripts generated from a LaTeX document
+;;; using the sympytex package. Keep it somewhere where Sympy and Python can
+;;; find it and it will automatically be imported.
 (define-public texlive-sympytexpackage
   (package
     (name "texlive-sympytexpackage")
@@ -45462,7 +45471,7 @@ formed by TeX and Metafont.  No external preprocessor is needed.")
     (properties '((updater-extra-inputs "python")))
     (build-system texlive-build-system)
     (arguments (list #:link-scripts #~(list "de-macro")))
-    (inputs (list python))
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/de-macro")
     (synopsis "Expand private macros in a document")
     (description
@@ -46484,7 +46493,7 @@ support SVG fonts are enabled to render the graphics properly.")
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
     (arguments (list #:link-scripts #~(list "ebong.py")))
-    (inputs (list python))
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/ebong")
     (synopsis "Utility for writing Bengali in Rapid Roman Format")
     (description
@@ -52333,7 +52342,7 @@ to a file; the author recommends typesetting in landscape orientation.")
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
     (arguments (list #:link-scripts #~(list "latex-papersize.py")))
-    (inputs (list python))
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/latex-papersize")
     (synopsis "Calculate LaTeX settings for any font and paper size")
     (description
@@ -55476,6 +55485,9 @@ of PiCTeX.")
                 "17szwcnwm0fc7vis8mjx8rjwmpxp6n3vlm54myajlbhvx6vw62b8"))))
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
+    ;; Compiling a document that uses mercatormap will generate a Python file
+    ;; which is subsequently ran by 'python'.
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/mercatormap")
     (synopsis
      "Spherical Mercator coordinate systems and Web Mercator tile integration")
@@ -59041,7 +59053,7 @@ some change in the source.  The TeX invocation itself need not change.")
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
     (arguments (list #:link-scripts #~(list "texliveonfly.py")))
-    (inputs (list python))
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/texliveonfly")
     (synopsis "On-the-fly download of missing TeX live packages")
     (description
@@ -77415,31 +77427,20 @@ dynamic bibliography sets and many other features.")
 (define-public rubber
   (package
     (name "rubber")
-    (version "1.6.0")
+    (version "1.6.7")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://gitlab.com/latex-rubber/rubber/")
-                    (commit version)))
+                     (url "https://gitlab.com/latex-rubber/rubber/")
+                     (commit version)))
               (file-name (git-file-name name version))
               (sha256
-               (base32
-                "0kndj42f87042x44p4jqwcf44bhpvhfqi2ilhh8sl09px2rm0qzl"))))
+               (base32 "1yls8pc6idr8cr5cqf74mk5hzyxdcq85dasw68xv91gqsxag1p70"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'build)
-          ;; setup.py script does not support one of the Python build
-          ;; system's default flags, "--single-version-externally-managed".
-          (replace 'install
-            (lambda _
-              (invoke "python" "setup.py" "install"
-                      (string-append "--prefix=" #$output)
-                      "--root=/"))))))
     (native-inputs
-     (list texinfo (texlive-local-tree (list texlive-texinfo))))
+     (list python-hatchling
+           texinfo
+           (texlive-local-tree (list texlive-texinfo))))
     (inputs (list python-wrapper))
     (home-page "https://gitlab.com/latex-rubber/rubber/")
     (synopsis "Wrapper for LaTeX and friends")
@@ -77677,6 +77678,7 @@ and Karl Berry.")
            python
            qtbase-5
            qtsvg-5
+           qtwayland-5
            zlib))
     (native-inputs
      (list python pkg-config))
@@ -78384,7 +78386,7 @@ file in a single compilation run.")
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
     (arguments (list #:link-scripts #~(list "depythontex.py" "pythontex.py")))
-    (inputs (list python))
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/pythontex")
     (synopsis "Run Python from within a document, typesetting the results")
     (description
@@ -84228,26 +84230,27 @@ configuration of its own fixed names, using @file{.mld} files.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1yxiy8jhrbjj0ixl5rm5s35sdx3y6qq98x704w761rsnva282q8c"))))
+                "1yxiy8jhrbjj0ixl5rm5s35sdx3y6qq98x704w761rsnva282q8c"))
+              (modules '((guix build utils)))
+              (snippet
+                ;; Remove scripts/ directory containing Python scripts and
+                ;; wheels.  Install these via propagated-inputs instead.
+                #~(delete-file-recursively "scripts"))))
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
     (arguments
      (list
-      #:link-scripts #~(list "latexminted.py")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'link-scripts 'wrap-latexminted
-            ;; `latexminted' relies on SELFAUTOLOC to locate `kpsewhich', but
-            ;; this variable is bogus in Guix because binaries are scattered
-            ;; across multiple directories.  This phase sets SELFAUTOLOC to
-            ;; the specific directory containing `kpsewhich'.
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              ;; XXX: Use `wrap-program' rather than `wrap-script' because
-              ;; with the latter, ".whl" files are not properly recognized.
-              (wrap-program (search-input-file outputs "bin/latexminted")
-                `("SELFAUTOLOC" =
-                  (,(dirname (search-input-file inputs "bin/kpsewhich"))))))))))
-    (inputs (list python))
+          (add-after 'unpack 'fix-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "source/latex/minted/minted.dtx"
+                (("detokenize\\{latexminted\\}")
+                 (string-append
+                   "detokenize{"
+                   (search-input-file inputs "/bin/latexminted")
+                   "}"))))))))
+    (inputs (list python python-latexminted))
     (propagated-inputs
      (list texlive-catchfile
            texlive-etoolbox
@@ -84512,7 +84515,7 @@ of the more popular packages, thus simplifying document sources.")
                             (find-files "../share/texmf-dist/scripts"
                                         "\\.(pl|py)$")))))))))
     (native-inputs (list texlive-easydtx))
-    (inputs (list perl python))
+    (inputs (list perl python-wrapper))
     (home-page "https://ctan.org/pkg/memoize")
     (synopsis
      "Externalization of graphics and memoization of compilation results")
@@ -93848,7 +93851,7 @@ in terms of the collating order of the text being processed.")
               ;; HOME and therefore TEXMFVAR are unavailable.  Use a local
               ;; TEXMFVAR instead.
               (lambda _
-                (setenv "TEXMFVAR" (string-append (getcwd) "/texmf-var"))))
+                (setenv "TEXMFVAR" "/tmp")))
             (add-before 'install 'create-missing-directory
               ;; XXX: Install process does not create this directory.
               (lambda _
@@ -102368,8 +102371,10 @@ multiple authors, unreleased changes, and yanked (revoked) releases.")
                 "1vi8fjvnchz6711fb1knh6yy3p7yhjphc32rpga1jbrmj33ycg43"))))
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
+    (inputs (list python-wrapper))
     (arguments
-     (list #:phases
+     (list #:link-scripts #~(list "pyMergeChanges.py")
+           #:phases
            ;; "changes.ins" writes files to "./examples" and "./regression".
            ;; Create these directories first to prevent an error.
            #~(modify-phases %standard-phases
@@ -122706,8 +122711,10 @@ each corresponding part in parallel.")
                 "1s7vdypyrkvg4c17qgwy8x9d6jkjkr29cjgzg9lx2iq1zaw178zb"))))
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
+    (inputs (list python-wrapper))
     (home-page "https://ctan.org/pkg/parades")
     (synopsis "Tabulators and space between paragraphs in galley approach")
+    ;; parades.py is in doc/latex/parades, but does not seem intended to run
     (description
      "The LaTeX package @code{paravesp} controls the spaces above and below
 paragraphs.  The Python script @file{parades.py} generates paragraph styles

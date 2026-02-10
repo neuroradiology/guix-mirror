@@ -63,6 +63,7 @@
   #:use-module (gnu packages golang-web)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages password-utils)
+  #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages specifications)
   #:use-module (gnu packages tls))
@@ -627,6 +628,64 @@ Cryptography (ECC).")
      "This package provides a drop-in replacement of the Golang standard
 @code{encoding/base64} library.")
     (license (list license:asl2.0 license:asl2.0))))
+
+(define-public go-github-com-codahale-rfc6979
+  (package
+    (name "go-github-com-codahale-rfc6979")
+    (version "0.0.0-20141003034818-6a90f24967eb")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/codahale/rfc6979")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "07p51hmvvzvn84mg1c3kmp799j7jf7w15770qw8qz9q7j8frx03f"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/codahale/rfc6979"))
+    (home-page "https://github.com/codahale/rfc6979")
+    (synopsis "Deterministic ECDSA signatures in Go")
+    (description
+     "This package implements @url{https://www.rfc-editor.org/rfc/rfc6979, RFC
+6979}, which describes how to generate deterministic ECDSA signatures.
+Deterministic signatures remove the need for a random number generator during
+signing.")
+    (license license:isc)))
+
+(define-public go-github-com-containers-libtrust
+  (package
+    (name "go-github-com-containers-libtrust")
+    (version "0.0.0-20230121012942-c1716e8a8d01")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/containers/libtrust")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xlyiravmpryz4piaczjwg09q599nfxr3vlgnbv55x3jvy71j0yg"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; tlsdemo contains demo executables (separate main packages) which
+            ;; are meant to be run with "go run"--not compiled together.
+            (delete-file-recursively "tlsdemo")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/containers/libtrust"))
+    (home-page "https://github.com/containers/libtrust")
+    (synopsis "Primitives for identity and authorization for containers")
+    (description
+     "Libtrust is a library for managing authentication and authorization
+using public key cryptography.  It provides authorization and access control
+through a distributed trust graph.  It's maintained fork of
+@url{https://github.com/docker-archive-public/docker.libtrust}.")
+    (license license:asl2.0)))
 
 (define-public go-github-com-containers-ocicrypt
   (package
@@ -2282,6 +2341,45 @@ done by Marc Stevens and Dan Shumow, and can be found at:
 @@url{https://github.com/cr-marcstevens/sha1collisiondetection,https://github.com/cr-marcstevens/sha1collisiondetection}.")
     (license license:asl2.0)))
 
+(define-public go-github-com-proglottis-gpgme
+  (package
+    (name "go-github-com-proglottis-gpgme")
+    (version "0.1.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/proglottis/gpgme")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bjnwiakwvkp013q032xzyhm56hxgydjwy61dl3f34flsj7f6z7w"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/proglottis/gpgme"
+      #:test-flags
+      #~(list "-skip" (string-join
+                       ;; Tests require gpg-connect-agent and GPG v1.x
+                       (list "TestContext_Encrypt"
+                             "TestContext_Decrypt"
+                             "TestContext_DecryptVerify"
+                             "TestContext_Sign")
+                       "|"))))
+    ;; XXX: Any inputs should be propagated for Go libraries, it's a current
+    ;; limitation of go-build-system, see alternative proposal:
+    ;; <https://codeberg.org/guix/guix/pulls/88>.
+    (propagated-inputs
+     (list gpgme
+           pkg-config))
+    (home-page "https://github.com/proglottis/gpgme")
+    (synopsis "Go bindings for GPGME")
+    (description
+     "This package provides Go bindings for GPGME, the GnuPG Made Easy
+library.  It allows Go programs to use GPG for encryption, decryption,
+signing, and verification operations.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-protonmail-bcrypt
   (package
     (name "go-github-com-protonmail-bcrypt")
@@ -2474,6 +2572,37 @@ Boneh and Victor Shoup's cryptography book} (pg 789, PAKE2 protocol).")
     (description
      "Boiler-plate to securely @url{https://en.wikipedia.org/wiki/Random_seed,
 seed} Go's random number generator (if possible).")
+    (license license:expat)))
+
+(define-public go-github-com-secure-systems-lab-go-securesystemslib
+  (package
+    (name "go-github-com-secure-systems-lab-go-securesystemslib")
+    (version "0.10.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/secure-systems-lab/go-securesystemslib")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0x5ln3k4lvh5vpva7j9i9ncxyhxflb4ml41d9q6xipnvv5cbr3i9"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/secure-systems-lab/go-securesystemslib"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-codahale-rfc6979
+           go-golang-org-x-crypto))
+    (home-page "https://github.com/secure-systems-lab/go-securesystemslib")
+    (synopsis "Common cryptographic routines for secure systems")
+    (description
+     "This package provides a Go implementation of common cryptographic
+routines used in secure systems.  It includes support for various signature
+schemes and key management utilities.")
     (license license:expat)))
 
 (define-public go-github-com-serialx-hashring
@@ -2681,6 +2810,114 @@ to support the streaming mode required by Go's standard Hash interface.")
  RFC 7512} - the PKCS #11 URI Scheme; and
 @url{https://www.rfc-editor.org/errata/rfc7512, errata} specifications.")
     (license license:asl2.0)))
+
+(define-public go-github-com-tink-crypto-tink-go-v2
+  (package
+    (name "go-github-com-tink-crypto-tink-go-v2")
+    (version "2.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/tink-crypto/tink-go")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1g0a9f8a3fa860121ib2s3w7r97cdq90fxk31blzrqnxi79ghy8i"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/tink-crypto/tink-go/v2"
+      ;; XXX: Tests try to download JSON data from
+      ;; <https://github.com/C2SP/wycheproof>, similar like in
+      ;; go-golang-org-x-crypto package, limit to subdirs which do not require
+      ;; test data.
+      #:test-subdirs
+      #~(list "aead/xaesgcm"
+              "core/cryptofmt"
+              "hybrid/hpke"
+              "hybrid/internal/ecies"
+              "insecurecleartextkeyset"
+              "internal/config"
+              "internal/config/daeadconfig"
+              "internal/config/hybridconfig"
+              "internal/config/jwtmacconfig"
+              "internal/config/jwtsignatureconfig"
+              "internal/config/keyderivationconfig"
+              "internal/config/macconfig"
+              "internal/config/prfconfig"
+              "internal/config/signatureconfig"
+              "internal/config/streamingaeadconfig"
+              "internal/ec"
+              "internal/internalregistry"
+              "internal/jwk"
+              "internal/keygenregistry"
+              "internal/legacykeymanager"
+              "internal/mac/hmac"
+              "internal/outputprefix"
+              "internal/prefixmap"
+              "internal/primitiveregistry"
+              "internal/registryconfig"
+              "internal/signature/ecdsa"
+              "internal/signature/mldsa"
+              "internal/signature/slhdsa"
+              "internal/testing/stubkeymanager"
+              "internal/tinkerror"
+              "jwt/jwtecdsa"
+              "jwt/jwthmac"
+              "jwt/jwtrsassapkcs1"
+              "jwt/jwtrsassapss"
+              "keyderivation/internal/keyderivers"
+              "keyderivation/prfbasedkeyderivation"
+              "mac/internal/mactest"
+              "secretdata"
+              "signature/mldsa"
+              "signature/rsassapkcs1"
+              "signature/rsassapss"
+              "signature/slhdsa"
+              "streamingaead/subtle"
+              "streamingaead/subtle/noncebased"
+              "subtle/random"
+              "testing/fakekms"
+              "testing/fakemonitoring"
+              "testkeyset"
+              "testutil/hybrid")))
+    (propagated-inputs
+     (list go-github-com-google-go-cmp
+           go-golang-org-x-crypto
+           go-google-golang-org-protobuf))
+    (home-page "https://github.com/tink-crypto/tink-go")
+    (synopsis "Go implementation of Tink")
+    (description
+     "This package provides a Go implementation of
+@url{https://github.com/tink-crypto, Tink} cryptographic library.")
+    (license license:asl2.0)))
+
+(define-public go-github-com-titanous-rocacheck
+  (package
+    (name "go-github-com-titanous-rocacheck")
+    (version "0.0.0-20171023193734-afe73141d399")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/titanous/rocacheck")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1xb0hii3dffi88hczd81jb5p1hi7yk1davlsfz6q2xiza03x95dg"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/titanous/rocacheck"))
+    (home-page "https://github.com/titanous/rocacheck")
+    (synopsis "Check RSA keys for ROCA vulnerability")
+    (description
+     "Rocacheck is a Go library for checking RSA public keys for the ROCA
+vulnerability (CVE-2017-15361) that affected certain Infineon cryptographic
+libraries and smart cards.")
+    (license license:bsd-3)))
 
 (define-public go-github-com-tjfoc-gmsm
   (package

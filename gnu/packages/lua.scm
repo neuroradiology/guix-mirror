@@ -22,9 +22,10 @@
 ;;; Copyright © 2023 Valter Nazianzeno <manipuladordedados@gmail.com>
 ;;; Copyright © 2023 Timo Wilken <guix@twilken.net>
 ;;; Copyright © 2024 Jan Wielkiewicz <tona_kosmicznego_smiecia@interia.pl>
-;;; Copyright © 2024 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2024, 2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Zheng Junjie <z572@z572.online>
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2025 Aaron Boyd <aaron.boyd.org@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -67,11 +68,13 @@
   #:use-module (gnu packages gperf)
   #:use-module (gnu packages gnupg)
   #:use-module (gnu packages gtk)
+  #:use-module (gnu packages haskell-xyz)
   #:use-module (gnu packages libevent)
   #:use-module (gnu packages libffi)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages m4)
   #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages ninja)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages rdf)
@@ -394,6 +397,241 @@ directory structure and file attributes.")
 
 (define-public lua5.2-filesystem
   (make-lua-filesystem "lua5.2-filesystem" lua-5.2))
+
+(define-public lua-bee
+  ;; There are no releases; use the commit known to work with the packaged
+  ;; luamake.
+  (let ((commit "fe3feb2b62e8f0179dad5abb438ed4df39f675d4")
+        (revision "0"))
+    (package
+      (name "lua-bee")
+      (version (git-version "0.0.0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/actboy168/bee.lua/")
+                       (commit commit)
+                       ;; Requires a few git submodules such as the Lua
+                       ;; sources to patch and a few source libraries.
+                       (recursive? #t)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "1iv4cdkgcs123zw67ngq4jfbp7p7hkmj8zg2lbblipmm0hivhbd2"))))
+      (build-system gnu-build-system)
+      (arguments
+       (list
+        ;; TODO: Re-enable the tests after luamake can use a newer bee commit
+        ;; (see:
+        ;; <https://github.com/actboy168/bee.lua/commit/679c566f0f26bcf0c19e37066e678993122e1f34>).
+        #:tests? #f
+        #:phases
+        #~(modify-phases %standard-phases
+            (delete 'configure)
+            (replace 'build
+              (lambda* (#:key parallel-build? #:allow-other-keys)
+                (invoke "luamake"
+                        "-EXE" "lua"
+                        "-notest"
+                        "-j" (if parallel-build?
+                                 (number->string (parallel-job-count))
+                                 "1")
+                        "-v")))
+            (replace 'check
+              (lambda* (#:key parallel-tests? tests? #:allow-other-keys)
+                (when tests?
+                  (invoke "luamake"
+                          "-EXE" "lua"
+                          "-j" (if parallel-tests?
+                                   (number->string (parallel-job-count))
+                                   "1")
+                          "test" "-v"))))
+            (replace 'install
+              (lambda _
+                (install-file "build/bin/lua"
+                              (string-append #$output "/bin"))
+                (install-file "build/bin/bee.so"
+                              (string-append #$output "/lib/")))))))
+      (native-inputs (list luamake))
+      (home-page "https://github.com/actboy168/bee.lua/")
+      (synopsis "Lua runtime with a few extra features")
+      (description "The Bee Lua runtime implements a few extra features
+such as:
+@itemize
+@item Deterministic tables traversal
+@item Enable @code{lua_assert} in debug mode
+@item Add error hook (for debugger)
+@item Add resume/yield hook (for debugger)
+@item Disable tail calls in debug mode (for debugger)
+@end itemize")
+      (license license:expat))))
+
+(define-public luamake
+  (package
+    (name "luamake")
+    (version "1.7")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/actboy168/luamake")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "075sp8dpcb81kwrpp843f1y00kvaqan09np6spf6b72z5dhf6aiw"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'copy-lua-bee-sources
+            (lambda* (#:key native-inputs inputs #:allow-other-keys)
+              (copy-recursively (dirname
+                                 (search-input-directory
+                                  (or native-inputs inputs) "bee"))
+                                "bee.lua")))
+          (add-after 'unpack 'patch-commands
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "scripts/action.lua"
+                (("\"ninja\"")
+                 (format #f "~s" (search-input-file inputs "bin/ninja"))))))
+          (delete 'configure)
+          (replace 'build
+            (lambda* (#:key parallel-build? #:allow-other-keys)
+              (invoke "compile/build.sh" "-j"
+                      (if parallel-build?
+                          (number->string (parallel-job-count))
+                          "1")
+                      "notest" "-v")))
+          (replace 'check
+            (lambda* (#:key parallel-tests? tests? #:allow-other-keys)
+              (when tests?
+                (invoke "compile/build.sh" "-j"
+                        (if parallel-tests?
+                            (number->string (parallel-job-count))
+                            "1")
+                        "test" "-v"))))
+          (replace 'install
+            (lambda _
+              (let ((bin (string-append #$output "/bin"))
+                    (lib (string-append #$output "/lib/luamake")))
+                (install-file "luamake" lib)
+                (install-file "main.lua" lib)
+                (copy-recursively "scripts"
+                                  (string-append lib "/scripts"))
+                (copy-recursively "tools"
+                                  (string-append lib "/tools"))
+                (mkdir bin)
+                (symlink (string-append lib "/luamake")
+                         (string-append bin "/luamake"))))))))
+    (native-inputs (list (package-source lua-bee)
+                         ninja))
+    (inputs (list ninja))
+    (home-page "https://github.com/actboy168/luamake")
+    (synopsis "Make-inspired configuration and build system")
+    (description "Luamake is a platform independent configuration and
+build system that uses the standard Lua command-line interpreter.")
+    (license license:expat)))
+
+(define-public lua-language-server
+  (package
+    (name "lua-language-server")
+    (version "3.16.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/LuaLS/lua-language-server")
+                     (commit version)
+                     ;; There are quite a few bundled Lua libraries under the
+                     ;; '3rd' and 'meta/3rd' directories; most are currently
+                     ;; not packaged in Guix, and they all track exact
+                     ;; commits, so it would be annoying to maintain them as
+                     ;; separate origins (on top of having to patch the build
+                     ;; system to unbundle them).
+                     (recursive? #t)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0kbbwz9cjw9b8sii2hki51s968n551r8z46h9gp9bd2m3g3l1l75"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      ;; The test suite currently fails with luamake apparently attempting to
+      ;; find the bee.so shared object (see:
+      ;; <https://github.com/LuaLS/lua-language-server/issues/3325>).
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (replace 'build
+            (lambda* (#:key parallel-build? #:allow-other-keys)
+              (invoke "luamake"
+                      "-notest"
+                      "-j" (if parallel-build?
+                               (number->string (parallel-job-count))
+                               "1")
+                      "-v")))
+          (replace 'check
+            (lambda* (#:key parallel-tests? tests? #:allow-other-keys)
+              (when tests?
+                (invoke "luamake"
+                        "-j" (if parallel-tests?
+                                 (number->string (parallel-job-count))
+                                 "1")
+                        "test" "-v"))))
+          (replace 'install
+            ;; This is inspired by the package definition in Slackware.
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((bin (string-append #$output "/bin"))
+                     (lib (string-append #$output
+                                         "/libexec/lua-language-server"))
+                     (lib/bin (string-append lib "/bin")))
+                ;; XXX: The binary expects some odd layout to find its resources,
+                ;; hence the bin subdirectory under libexec.
+                (mkdir-p lib)
+                (for-each (lambda (x)
+                            (copy-recursively x (string-append lib "/" x)))
+                          (list "bin"
+                                "debugger.lua"
+                                "locale"
+                                "main.lua"
+                                "meta"
+                                "script"))
+                ;; Create a custom wrapper, adjusted to log elsewhere than in
+                ;; its read-only location under the store.
+                (mkdir bin)
+                (call-with-output-file (string-append bin "/lua-language-server")
+                  (lambda (p)
+                    (format p "#!~a
+exec ~a --logpath=\"/tmp/runtime-$USER/lua-language-server/log\" \
+--metapath=\"/tmp/runtime-$USER/lua-language-server/meta\" \"$@\""
+                            (search-input-file inputs "bin/sh")
+                            (string-append lib/bin
+                                           "/lua-language-server"))))
+                (chmod (string-append bin "/lua-language-server") #o755)))))))
+    (native-inputs (list luamake))
+    (inputs (list bash-minimal))        ;for the wrapper
+    (home-page "https://github.com/LuaLS/lua-language-server")
+    (synopsis "Lua language server")
+    (description "The Lua language server provides various language
+ features for Lua to make development easier and faster, including:
+@itemize
+@item Support for all recent versions of Lua, including LuaJIT
+@item Jump to definition
+@item Dynamic type checking
+@item Find references
+@item Diagnostics/Warnings
+@item Syntax checking
+@item Element renaming
+@item Hover to view details on variables, functions, and more
+@item Auto-completion
+@item Support for libraries
+@item Code formatting
+@item Spell checking
+@item Custom plugins
+@item Documentation generation
+@end itemize")
+    (license license:expat)))
 
 (define (make-lua-ossl name lua)
   (package
@@ -931,7 +1169,7 @@ on numbers.")
 (define-public lutok
   (package
     (name "lutok")
-    (version "0.4")
+    (version "0.6.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -940,13 +1178,13 @@ on numbers.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0a2vc2wy5hasw69h1mz768ywx6c4ccl9jzzd4ixddwba3z3ha03b"))))
+                "1hk8shp1vkxa09qxaafcfrgc9098cr75n5zc192bv8yjyvz0hvc3"))))
     (build-system gnu-build-system)
     ;; Disable the test suite to avoid a circular dependency on kyua.
     (arguments (list #:tests? #f))
     (native-inputs (list autoconf automake libtool pkg-config))
     (inputs (list atf))
-    (propagated-inputs (list lua-5.2))  ;included in c_gate.hpp
+    (propagated-inputs (list lua-5.4))  ;included in c_gate.hpp
     (home-page "https://github.com/freebsd/lutok")
     (synopsis "Lightweight C++ API for Lua")
     (description "Lutok is a lightweight C++ API library for Lua.
@@ -1310,6 +1548,37 @@ multiple local rocks trees.")
 (define-public luarocks
   (make-luarocks "luarocks" lua))
 
+(define-public dkjson
+  (package
+    (name "dkjson")
+    (version "2.8")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://dkolf.de/dkjson-lua/dkjson-" version ".lua"))
+       (sha256
+        (base32 "0i3x9qzx2m25fpf1pd6j45imm1gpykpjxibbvfi9bcwgd1hg2fzb"))))
+    (build-system trivial-build-system)
+    (arguments
+     (list
+      #:modules '((guix build utils))
+      #:builder
+      #~(begin
+          (use-modules (guix build utils))
+          (let* ((luajit-major+minor
+                  #$(version-major+minor (package-version lua)))
+                 (lua-dir
+                  (string-append #$output "/share/lua/" luajit-major+minor)))
+            (mkdir-p lua-dir)
+            (copy-file #$source (string-append lua-dir "/dkjson.lua"))))))
+    (inputs (list lua))
+    (synopsis "JSON module for Lua")
+    (description
+     "dkjson is a lua module for processing json in lua. It can handle tasks
+ like encoding or decoding JSON objects to and from lua tables.")
+    (home-page "https://dkolf.de/dkjson-lua/")
+    (license license:expat)))
+
 (define-public fennel
   (package
     (name "fennel")
@@ -1448,3 +1717,67 @@ This compiler does the opposite of what the Fennel compiler does.")
      "Fnlfmt is a tool for automatically formatting Fennel code in a consistent
 way, following established lisp conventions.")
     (license license:lgpl3+)))
+
+(define-public fennel-ls
+  (package
+    (name "fennel-ls")
+    (version "0.2.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://git.sr.ht/~xerool/fennel-ls")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1fyyd6yg8xrb572hvk76yi9ga1ysrn6j40phf8ickav3s28i4k85"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags #~(list "VENDOR=false")
+      #:tests? #f                ; tests require additional dependencies
+      #:phases 
+      #~(let ((luajit-major+minor
+               #$(version-major+minor (package-version lua))))
+         (modify-phases %standard-phases
+          (delete 'configure)
+          (add-before 'build 'rm-vendored-deps
+            (lambda _
+              (delete-file-recursively "fennel")
+              (delete-file-recursively "deps/")))
+          (add-before 'build 'set-lua-path
+            (lambda _
+              (setenv "LUA_PATH"
+                      (string-join
+                       (list
+                        (string-append
+                         #$fennel "/share/lua/" luajit-major+minor "/?.lua")
+                        (string-append
+                         #$dkjson "/share/lua/" luajit-major+minor "/?.lua")
+                        "?.lua")
+                       ";"))))
+          (replace 'install
+            (lambda _
+              (install-file "fennel-ls"
+                            (string-append #$output "/bin"))))
+          (add-after 'install 'wrap
+            (lambda _
+              (wrap-program (string-append #$output "/bin/fennel-ls")
+                `("LUA_PATH" ";" suffix
+                  (,(string-append
+                     #$fennel
+                     "/share/lua/"
+                     luajit-major+minor
+                     "/?.lua")
+                   ,(string-append
+                     #$dkjson
+                     "/share/lua/"
+                     luajit-major+minor
+                     "/?.lua"))))))))))
+    (inputs (list bash-minimal lua fennel pandoc dkjson))
+    (synopsis "Language server for Fennel")
+    (description
+     "Fennel Language Server is a language server for the Fennel programming
+ language.")
+    (home-page "https://git.sr.ht/~xerool/fennel-ls")
+    (license license:expat)))

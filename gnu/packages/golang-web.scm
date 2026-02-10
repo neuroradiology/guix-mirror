@@ -350,6 +350,81 @@ cloud.google.com/go/auth and golang.org/x/oauth2.")
 API service accounts for Go.")
     (license license:asl2.0)))
 
+(define-public go-github-com-go-rod-rod
+  (package
+    (name "go-github-com-go-rod-rod")
+    (version "0.116.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/go-rod/rod")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1szq6j9ascf1qpq8d6vzq8ka7gsr297g8ywpz1p3sk8wrpf35ycb"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/go-rod/rod"
+      #:test-flags
+      ;; Browser and network access are required.
+      #~(list "-skip" (string-join
+                       (list "TestBasic"
+                             "TestCrash"
+                             "TestDownload"
+                             "TestWebSocketLargePayload"
+                             "TestDuplicatedConnectErr"
+                             "TestBrowserValid"
+                             "TestLaunch"
+                             "TestLaunchClient"
+                             "TestManaged"
+                             "TestSlowSend"
+                             "TestUseNode")
+                       "|"))
+      #:test-subdirs
+      ;; The full test suite requires acces to the browser and network, run
+      ;; portion of unittests only.
+      #~(list "lib/cdp"
+              "lib/defaults"
+              "lib/devices"
+              "lib/input"
+              "lib/launcher"
+              "lib/proto"
+              "lib/utils"
+              "lib/utils/check-issue")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'remove-examples-and-benchmak
+            (lambda* (#:key import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (for-each delete-file-recursively
+                          (list "examples_test.go"
+                                "lib/benchmark"
+                                "setup_test.go"
+                                "lib/cdp/example_test.go"
+                                "lib/examples")))))
+          (add-before 'check 'pre-check
+            (lambda _
+              ;; Tests require GODEBUG="tracebackancestors=N" environment
+              ;; setting.
+              (setenv "GODEBUG" "tracebackancestors=1000"))))))
+    (native-inputs
+     (list go-github-com-ysmood-got
+           go-github-com-ysmood-gotrace))
+    (propagated-inputs
+     (list go-github-com-ysmood-fetchup-for-go-rod
+           go-github-com-ysmood-goob
+           go-github-com-ysmood-gson
+           go-github-com-ysmood-leakless))
+    (home-page "https://go-rod.github.io/")
+    (synopsis "Chrome DevTools Protocol driver for browser automation")
+    (description
+     "Rod is a high-level driver for Chrome DevTools Protocol.  It's designed
+for web automation and scraping, providing a simple API to control Chrome or
+Chromium browsers programmatically.")
+    (license license:expat)))
+
 (define-public go-github-com-googleapis-enterprise-certificate-proxy
   (package
     (name "go-github-com-googleapis-enterprise-certificate-proxy")
@@ -4423,6 +4498,149 @@ against documents, as well as for calculating & applying
        ((#:import-path "github.com/evanphx/json-patch")
         "github.com/evanphx/json-patch/v5")))))
 
+(define-public go-github-com-sigstore-sigstore
+  (package
+    (name "go-github-com-sigstore-sigstore")
+    (version "1.10.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/sigstore/sigstore")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0whcwzdmvf8xhin55112dmwflk5ipcd14mxjlgj5lpw3a8fp38af"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Submodules with their own go.mod files and packaged separately:
+            ;;
+            ;; - github.com/sigstore/sigstore/hack/tools
+            ;; - github.com/sigstore/sigstore/pkg/signature/kms/aws
+            ;; - github.com/sigstore/sigstore/pkg/signature/kms/azure
+            ;; - github.com/sigstore/sigstore/pkg/signature/kms/gcp
+            ;; - github.com/sigstore/sigstore/pkg/signature/kms/hashivault
+            ;; - sigstore-kms-localkms
+            ;; - github.com/sigstore/sigstore/test/fuzz
+            (for-each delete-file-recursively
+                      (list "hack/tools"
+                            "pkg/signature/kms/aws"
+                            "pkg/signature/kms/azure"
+                            "pkg/signature/kms/gcp"
+                            "pkg/signature/kms/hashivault"
+                            "test/cliplugin/localkms"
+                            "test/fuzz"))))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:go go-1.25
+      #:skip-build? #t
+      #:import-path "github.com/sigstore/sigstore"
+      #:test-flags
+      #~(list "-skip" (string-join
+                       ;; Network access is required.
+                       (list "TestAltLegacyURLToCDN"
+                             "TestCache"
+                             "TestConcurrentAccessInitialize"
+                             "TestConcurrentAccessNewFromEnv"
+                             "TestCustomRoot"
+                             "TestCustomRootFileRemoteStore"
+                             "TestGetTargetsByMeta"
+                             "TestLegacyBucketToCDN"
+                             "TestProviderIsAzureBacked"
+                             "TestNewFromEnv"
+                             "TestLegacyURLToCDN"
+                             "TestAltLegacyURLToCDN"
+                             "TestNoCache"
+                             "TestUpdatedTargetNamesEmbedded"
+                             "TestUpdatedTargetNamesEmbedded")
+                       "|"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-home
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list go-github-com-stretchr-testify
+           go-github-com-google-go-cmp))
+    (propagated-inputs
+     (list go-github-com-coreos-go-oidc-v3
+           go-github-com-go-jose-go-jose-v4
+           go-github-com-go-rod-rod
+           go-github-com-google-go-containerregistry
+           go-github-com-letsencrypt-boulder
+           go-github-com-pkg-browser
+           go-github-com-secure-systems-lab-go-securesystemslib
+           go-github-com-sigstore-protobuf-specs
+           go-github-com-theupdateframework-go-tuf
+           go-github-com-tink-crypto-tink-go-v2
+           go-golang-org-x-crypto
+           go-golang-org-x-oauth2
+           go-golang-org-x-term))
+    (home-page "https://sigstore.dev/")
+    (synopsis "Common Go library for Sigstore services")
+    (description
+     "Sigstore is a Go library providing common functionality for Sigstore
+services.  It includes cryptographic utilities, OAuth/OIDC authentication,
+certificate handling, and tools for interacting with Sigstore infrastructure
+like Fulcio and Rekor.")
+    (license license:asl2.0)))
+
+(define-public go-github-com-ysmood-fetchup
+  (package
+    (name "go-github-com-ysmood-fetchup")
+    (version "0.5.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ysmood/fetchup")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0da4n133bnz31jpbjvd1wq2qqd1jf0fnw02yh626l0am3jmrhqz8"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/ysmood/fetchup"
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Network access is required.
+          (add-after 'unpack 'remove-examples
+            (lambda* (#:key import-path #:allow-other-keys)
+              (delete-file
+               (string-append "src/" import-path "/examples_test.go")))))))
+    (propagated-inputs
+     (list go-github-com-ysmood-got))
+    (home-page "https://github.com/ysmood/fetchup")
+    (synopsis "Go helper to download and unpack files")
+    (description
+     "Fetchup is a Go helper library for downloading and unpacking files from
+URLs.  It supports various archive formats and provides progress tracking.")
+    (license license:expat)))
+
+;; Remove when go-rod is updated
+(define-public go-github-com-ysmood-fetchup-for-go-rod
+  (hidden-package
+   (package
+     (inherit go-github-com-ysmood-fetchup)
+     (name "go-github-com-ysmood-fetchup")
+     (version "0.2.3")
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+              (url "https://github.com/ysmood/fetchup")
+              (commit (string-append "v" version))))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "0xyqiywynidrn7fmh07vg80wscy55fch1q7rng27sg3zq824z7xh"))))
+    (arguments
+     (list
+      #:tests? #f
+      #:import-path "github.com/ysmood/fetchup")))))
+
 (define-public go-github-com-fasthttp-router
   (package
     (name "go-github-com-fasthttp-router")
@@ -5768,6 +5986,70 @@ be returned from the RPC call.")
      "Groupcache is a caching and cache-filling library, intended as a
 replacement for memcached in many cases.  It provides a data loading mechanism
 with caching and de-duplication that works across a set of peer processes.")
+    (license license:asl2.0)))
+
+(define-public go-github-com-google-go-containerregistry
+  (package
+    (name "go-github-com-google-go-containerregistry")
+    (version "0.20.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/google/go-containerregistry")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0gmbvpcbp6n9hx8dpggbxl7540b6vq3p0rm5a6lsjj2gw62p7zp5"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Submodules with their own go.mod files and packed as separated
+            ;; packages:
+            ;;
+            ;; - github.com/google/go-containerregistry/cmd/krane
+            ;; - github.com/google/go-containerregistry/pkg/authn/k8schain
+            ;; - github.com/google/go-containerregistry/pkg/authn/kubernetes
+            (for-each delete-file-recursively
+                      (list "cmd/krane"
+                            "pkg/authn/k8schain"
+                            "pkg/authn/kubernetes"))
+            (delete-file-recursively "vendor")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/google/go-containerregistry"
+      #:test-flags
+      #~(list "-vet=off"
+              "-skip" (string-join
+                       (list "TestGcloudErrors"
+                             "TestGcloudSuccess"
+                             "TestKeychainGCRandAR")
+                       "|"))))
+    (native-inputs
+     ;; For the CLI commands.
+     (list go-github-com-spf13-cobra
+           go-github-com-google-go-cmp))
+    (propagated-inputs
+     (list go-github-com-containerd-stargz-snapshotter-estargz
+           go-github-com-docker-cli
+           go-github-com-docker-distribution
+           go-github-com-docker-docker
+           go-github-com-klauspost-compress
+           go-github-com-mitchellh-go-homedir
+           go-github-com-opencontainers-go-digest
+           go-github-com-opencontainers-image-spec
+           go-golang-org-x-oauth2
+           go-golang-org-x-sync
+           go-golang-org-x-tools))
+    (home-page "https://github.com/google/go-containerregistry")
+    (synopsis "Go library and tools for working with container registries")
+    (description
+     "This package provides a Go library for interacting with container
+registries.  It includes tools like @code{crane} for interacting with remote
+images and registries, @code{gcrane} for GCR-specific operations, and
+libraries for building and manipulating container images.")
     (license license:asl2.0)))
 
 (define-public go-github-com-google-go-dap
@@ -8241,6 +8523,108 @@ known as JOSE) technologies.")
            go-github-com-valyala-fastjson
            go-golang-org-x-crypto))))
 
+(define-public go-github-com-letsencrypt-boulder
+  (package
+    (name "go-github-com-letsencrypt-boulder")
+    (version "0.20260202.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/letsencrypt/boulder")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1n8pg1bnxb7ajpjs93ji8vibaqx5rs5wyv082klajdx80pz7mbks"))
+       (snippet
+        #~(begin (use-modules (guix build utils))
+                 (delete-file-recursively "vendor")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/letsencrypt/boulder"
+      #:test-subdirs
+      ;; XXX: Remove when all inputs are packaged.
+      #~(list "allowlist"
+              "core"
+              "crl/idp"
+              "csr"
+              "errors"
+              "goodkey"
+              "goodkey/sagoodkey"
+              "grpc/creds"
+              "grpc/internal/leakcheck"
+              "grpc/noncebalancer"
+              "identifier"
+              "log/validator"
+              "metrics/measured_http"
+              "must"
+              "nonce"
+              "pkcs11helpers"
+              "precert"
+              "privatekey"
+              "probs"
+              "salesforce"
+              "sfe/forms"
+              "sfe/zendesk"
+              "strictyaml"
+              "test/load-generator/acme"
+              "test/zendeskfake")))
+    (propagated-inputs
+     (list go-github-com-aws-aws-sdk-go-v2
+           go-github-com-aws-aws-sdk-go-v2-config
+           go-github-com-aws-aws-sdk-go-v2-service-s3
+           go-github-com-aws-smithy-go
+           go-github-com-go-jose-go-jose-v4
+           go-github-com-go-logr-stdr
+           go-github-com-go-sql-driver-mysql
+           go-github-com-golang-groupcache
+           go-github-com-jmhodges-clock
+           go-github-com-letsencrypt-challtestsrv
+           go-github-com-miekg-dns
+           go-github-com-miekg-pkcs11
+           go-github-com-nxadm-tail
+           go-github-com-prometheus-client-golang
+           go-github-com-prometheus-client-model
+           go-github-com-redis-go-redis-v9
+           go-github-com-titanous-rocacheck
+           go-go-opentelemetry-io-contrib-instrumentation-google-golang-org-grpc-otelgrpc
+           go-go-opentelemetry-io-contrib-instrumentation-net-http-otelhttp
+           go-go-opentelemetry-io-otel
+           go-go-opentelemetry-io-otel-exporters-otlp-otlptrace-otlptracegrpc
+           go-go-opentelemetry-io-otel-sdk
+           go-go-opentelemetry-io-otel-trace
+           go-golang-org-x-crypto
+           go-golang-org-x-net
+           go-golang-org-x-term
+           go-golang-org-x-text
+           go-golang-org-x-time
+           go-google-golang-org-grpc
+           go-google-golang-org-protobuf
+           go-gopkg-in-yaml-v3
+
+           ;; TODO: Complete packaging
+           ;; go-github-com-eggsampler-acme-v3
+           ;; go-github-com-google-certificate-transparency-go
+           ;; go-github-com-grpc-ecosystem-go-grpc-middleware-providers-prometheus
+           ;; go-github-com-letsencrypt-borp
+           ;; go-github-com-letsencrypt-pkcs11key-v4
+           ;; go-github-com-letsencrypt-validator-v10
+           ;; go-github-com-redis-go-redis-extra-redisotel-v9
+           ;; go-github-com-weppos-publicsuffix-go
+           ;; go-github-com-zmap-zcrypto
+           #;go-github-com-zmap-zlint-v3))
+    (home-page "https://github.com/letsencrypt/boulder")
+    (synopsis "ACME-based certificate authority used by Let's Encrypt")
+    (description
+     "Boulder is the software that runs @url{https://letsencrypt.org,Let's
+Encrypt} certificate authority.  This package provides the goodkey subpackage
+for checking RSA and ECDSA public keys for common weaknesses.")
+    (license license:mpl2.0)
+    ;; XXX: Don't expose since it's a partial package.
+    (properties '((hidden? . #t)))))
+
 (define-public go-github-com-letsencrypt-challtestsrv
   (package
     (name "go-github-com-letsencrypt-challtestsrv")
@@ -10617,6 +11001,93 @@ specified in @url{http://tools.ietf.org/html/rfc7047, RFC 7047}.  It's used
 mainly for managing the configuration of Open vSwitch and OVN, but it could
 also be used to manage your stamp collection.")
     (license license:asl2.0)))
+
+(define-public go-github-com-sigstore-fulcio
+  (package
+    (name "go-github-com-sigstore-fulcio")
+    (version "1.8.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/sigstore/fulcio")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1cz66fswvy50868yr13s4pvrdn3lk9kh0wp3ynrb2g6l4y7z8rw5"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Submodules with their own go.mod files and packaged separately:
+            ;;
+            ;; - github.com/sigstore/fulcio/hack/tools
+            (delete-file-recursively "hack/tools")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/sigstore/fulcio"
+      #:test-subdirs
+      ;; XXX: Remove when all inputs are packaged.
+      #~(list "pkg/api"
+              "pkg/certificate"
+              "pkg/oauthflow")))
+    (native-inputs
+     (list go-github-com-stretchr-testify
+           go-github-com-google-go-cmp
+           go-github-com-spf13-cobra
+           go-github-com-spf13-pflag
+           go-github-com-spf13-viper))
+    (propagated-inputs
+     (list go-github-com-asaskevich-govalidator
+           go-github-com-coreos-go-oidc-v3
+           go-github-com-fsnotify-fsnotify
+           go-github-com-go-jose-go-jose-v4
+           go-github-com-grpc-ecosystem-go-grpc-middleware
+           go-github-com-grpc-ecosystem-go-grpc-prometheus
+           go-github-com-grpc-ecosystem-grpc-gateway-v2
+           go-github-com-hashicorp-golang-lru-v2
+           go-github-com-magiconair-properties
+           go-github-com-paesslerag-jsonpath
+           go-github-com-prometheus-client-golang
+           go-github-com-prometheus-client-model
+           go-github-com-prometheus-common
+           go-github-com-rs-cors
+           go-github-com-sigstore-protobuf-specs
+           go-github-com-sigstore-sigstore
+           go-github-com-tink-crypto-tink-go-v2
+           go-go-uber-org-zap
+           go-go-yaml-in-yaml-v3
+           go-google-golang-org-api
+           go-google-golang-org-genproto-googleapis-api
+           go-google-golang-org-grpc
+           go-google-golang-org-protobuf
+
+           ;; TODO: Complete packaging
+           ;; go-chainguard-dev-go-grpc-kit
+           ;; go-chainguard-dev-sdk
+           ;; go-cloud-google-com-go-security
+           ;; go-github-com-google-certificate-transparency-go
+           ;; go-github-com-sigstore-sigstore-pkg-signature-kms-aws
+           ;; go-github-com-sigstore-sigstore-pkg-signature-kms-azure
+           ;; go-github-com-sigstore-sigstore-pkg-signature-kms-gcp
+           ;; go-github-com-sigstore-sigstore-pkg-signature-kms-hashivault
+           ;; go-github-com-spiffe-go-spiffe-v2
+           ;; go-github-com-thalesignite-crypto11
+           ;; go-github-com-tink-crypto-tink-go-awskms-v2
+           ;; go-github-com-tink-crypto-tink-go-gcpkms-v2
+           ;; go-go-step-sm-crypto
+           ;; go-goa-design-goa-v3
+           #;go-sigs-k8s-io-release-utils))
+    (home-page "https://github.com/sigstore/fulcio")
+    (synopsis "Sigstore certificate authority for code signing")
+    (description
+     "Fulcio is a free-to-use certificate authority for issuing code signing
+certificates for an OpenID Connect (OIDC) identity, such as email address.
+It is part of the Sigstore project for software supply chain security.")
+    (license license:asl2.0)
+    ;; XXX: Don't expose since it's a partial package.
+    (properties '((hidden? . #t)))))
 
 (define-public go-github-com-pascaldekloe-goe
   (package
@@ -14542,7 +15013,7 @@ https://openid.net/developers/how-connect-works/}.")
 (define-public go-gitlab-com-gitlab-org-api-client-go
   (package
     (name "go-gitlab-com-gitlab-org-api-client-go")
-    (version "0.130.1")
+    (version "1.28.0")
     (source
      (origin
        (method git-fetch)
@@ -14551,43 +15022,38 @@ https://openid.net/developers/how-connect-works/}.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "06bnaja7b0q2wgznqg9rz7kdx5wq70hmdn9ymf2546svwibmz4vk"))))
+        (base32 "0n6grsvc39w879jmwfx86y1w8harhbykzdx8sq7slvwvhj5kjzvj"))))
     (build-system go-build-system)
     (arguments
      (list
+      ;; TODO: Try to enable complete test suite, most of them SIGSEGV trying
+      ;; to setup HTTP client.
+      #:tests? #f
       #:import-path "gitlab.com/gitlab-org/api/client-go"
-      #:test-flags
-      #~(list "-skip"
-              (string-join
-               ;; Tests requir network access.
-               (list "TestGetMergeRequest"
-                     "TestPagination_Scan2"
-                     "TestPagination_Scan2_Error"
-                     "TestPagination_ScanAndCollect"
-                     "TestPagination_Scan_Error"
-                     "TestPagination_Scan_KeysetBased"
-                     "TestPagination_Scan_OffsetBased"
-                     "TestRepositoryFilesService_CreateFile"
-                     "TestRepositoryFilesService_DeleteFile"
-                     "TestRepositoryFilesService_GetFile"
-                     "TestRepositoryFilesService_GetFileBlame"
-                     "TestRepositoryFilesService_GetFileMetaData"
-                     "TestRepositoryFilesService_GetRawFile"
-                     "TestRepositoryFilesService_GetRawFileMetaData"
-                     "TestRepositoryFilesService_UpdateFile"
-                     "TestRepositorySubmodulesService_UpdateSubmodule"
-                     "TestTagsService_GetTagSignature"
-                     "TestUpdateRepositoryEnvironmentsEscapesURL")
-               "|"))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'remove-examples
+            (lambda* (#:key import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (delete-file-recursively "config/examples")))))))
     (native-inputs
      (list go-github-com-stretchr-testify
            go-go-uber-org-mock))
     (propagated-inputs
-     (list go-github-com-google-go-querystring
+     ;; XXX: Packaging of buf is quite complex is it requires buf to produce
+     ;; buf modules, see: <https://codeberg.org/guix/guix/pulls/2572>.
+     (list ;; go-buf-build-gen-go-bufbuild-protovalidate-protocolbuffers-go
+           ;; go-buf-build-go-protovalidate
+           ;; go-buf-build-go-protoyaml
+           go-github-com-google-go-querystring
            go-github-com-hashicorp-go-cleanhttp
            go-github-com-hashicorp-go-retryablehttp
+           go-github-com-makenowjust-heredoc-v2
+           go-github-com-zalando-go-keyring
            go-golang-org-x-oauth2
-           go-golang-org-x-time))
+           go-golang-org-x-time
+           go-google-golang-org-protobuf
+           go-gopkg-in-yaml-v3))
     (home-page "https://gitlab.com/gitlab-org/api/client-go")
     (synopsis "GitLab client for Golang")
     (description

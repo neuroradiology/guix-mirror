@@ -62,17 +62,20 @@
   #:use-module (guix utils)
   #:use-module ((guix licenses) #:prefix license:))
 
-(define-public php
+;; current PHP version
+;; actively supported until: 31 Dec 2027
+;; security support until: 31 Dec 2029
+(define-public php-8.5
   (package
     (name "php")
-    (version "8.3.28")
+    (version "8.5.2")
     (home-page "https://www.php.net/")
     (source
      (origin
        (method url-fetch)
        (uri (string-append home-page "distributions/" "php-" version ".tar.xz"))
        (sha256
-        (base32 "09i368m6mlq364z6rfb6nvvk2ncmwbwhn74989i3i2hr607qdqr5"))
+        (base32 "1wc12f5s2cxgys59qxkm6hxl8yx48bpmhj6n1lwzf1i81aqajxfb"))
        (modules '((guix build utils)))
        (snippet
         '(with-directory-excursion "ext"
@@ -378,3 +381,32 @@ systems, web content management systems and web frameworks.")
                    license:lgpl2.1+     ;ext/bcmath/libbcmath
                    license:bsd-2        ;ext/fileinfo/libmagic
                    license:expat))))                             ; ext/date/lib
+
+;; php should always point to the latest php version
+(define-public php php-8.5)
+
+;; older supported php version
+;; actively supported until: 31 Dec 2026
+;; security support until: 31 Dec 2028
+(define-public php-8.4
+  (package
+    (inherit php-8.5)
+    (home-page "https://www.php.net/")
+    (version "8.4.17")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append home-page "distributions/" "php-" version ".tar.xz"))
+       (sha256
+        (base32 "1yhbigrhy9k7cnbzbrfjr6dxhs8ixf1i5mi1x755hq988zik9ci8"))
+       (modules '((guix build utils)))
+       (snippet
+        '(with-directory-excursion "ext"
+           (for-each delete-file-recursively
+                     ;; Some of the bundled libraries have no proper upstream.
+                     ;; Ideally we'd extract these out as separate packages:
+                     ;; "mbstring/libmbfl"
+                     ;; "date/lib"
+                     ;; "bcmath/libbcmath"
+                     ;; "fileinfo/libmagic" ; a patched version of libmagic
+                     '("gd/libgd" "pcre/pcre2lib"))))))))

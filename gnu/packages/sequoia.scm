@@ -1,6 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2019, 2020, 2021 Hartmut Goebel <h.goebel@crazy-compilers.com>
-;;; Copyright © 2021, 2023-2025 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2021, 2023-2026 Efraim Flashner <efraim@flashner.co.il>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -19,6 +19,7 @@
 
 (define-module (gnu packages sequoia)
   #:use-module (guix build-system cargo)
+  #:use-module (guix build-system copy)
   #:use-module (guix build-system trivial)
   #:use-module (guix download)
   #:use-module (guix git-download)
@@ -53,6 +54,11 @@
     (build-system cargo-build-system)
     (arguments
      (list
+       #:imported-modules (append %copy-build-system-modules
+                                  %cargo-build-system-modules)
+       #:modules '((guix build cargo-build-system)
+                   ((guix build copy-build-system) #:prefix copy:)
+                   (guix build utils))
        #:install-source? #f
        #:features '(list "crypto-nettle")
        #:cargo-test-flags
@@ -65,47 +71,42 @@
               "--skip=gpg::quick::add_key_default_default_iso_date"
               "--skip=gpg::quick::generate_key_default_default_iso_date"
               "--skip=gpg::sign"
-              "--skip=gpg::verify")
+              "--skip=gpg::verify"
+              ;; These tests fail a certain amount of time after the release.
+              "--skip=gpg::decrypt::general_purpose_cv25519"
+              "--skip=gpg::decrypt::general_purpose_p256"
+              "--skip=gpg::decrypt::general_purpose_p384"
+              "--skip=gpg::decrypt::general_purpose_p521"
+              "--skip=gpg::decrypt::general_purpose_rsa2k"
+              "--skip=gpg::decrypt::general_purpose_rsa3k"
+              "--skip=gpg::decrypt::general_purpose_rsa4k"
+              "--skip=gpg::decrypt::restricted_agent")
        #:phases
        #~(modify-phases %standard-phases
            (add-after 'unpack 'set-asset-out-dir
              (lambda _
                (setenv "ASSET_OUT_DIR" "target/assets")))
            (add-after 'install 'install-more
-             (lambda* (#:key outputs #:allow-other-keys)
-               (let* ((out (assoc-ref outputs "out"))
-                      (share (string-append out "/share"))
-                      (bash-completions-dir
-                        (string-append out "/etc/bash_completion.d"))
-                      (zsh-completions-dir
-                        (string-append share "/zsh/site-functions"))
-                      (fish-completions-dir
-                        (string-append share "/fish/vendor_completions.d"))
-                      (elvish-completions-dir
-                        (string-append share "/elvish/lib"))
-                      (man1 (string-append share "/man/man1")))
-                 ;; The completions are generated in build.rs.
-                 (mkdir-p bash-completions-dir)
-                 (mkdir-p elvish-completions-dir)
-                 (for-each (lambda (file)
-                             (install-file file man1))
-                           (find-files "target/assets/man-pages" "\\.1$"))
-                 (copy-file "target/assets/shell-completions/gpg-sq.bash"
-                            (string-append bash-completions-dir "/gpg-sq"))
-                 (copy-file "target/assets/shell-completions/gpgv-sq.bash"
-                            (string-append bash-completions-dir "/gpgv-sq"))
-                 (copy-file "target/assets/shell-completions/gpg-sq.elv"
-                            (string-append elvish-completions-dir "/gpg-sq"))
-                 (copy-file "target/assets/shell-completions/gpgv-sq.elv"
-                            (string-append elvish-completions-dir "/gpgv-sq"))
-                 (install-file "target/assets/shell-completions/_gpg-sq"
-                               zsh-completions-dir)
-                 (install-file "target/assets/shell-completions/_gpgv-sq"
-                               zsh-completions-dir)
-                 (install-file "target/assets/shell-completions/gpg-sq.fish"
-                               fish-completions-dir)
-                 (install-file "target/assets/shell-completions/gpgv-sq.fish"
-                               fish-completions-dir)))))))
+             (lambda args
+               (apply (assoc-ref copy:%standard-phases 'install)
+                      #:install-plan
+                      '(("target/assets/man-pages" "share/man/man1"
+                         #:include-regexp ("\\.1$"))
+                        ("target/assets/shell-completions/gpg-sq.bash"
+                         "share/bash-completion/completions/gpg-sq")
+                        ("target/assets/shell-completions/gpgv-sq.bash"
+                         "share/bash-completion/completions/gpgv-sq")
+                        ("target/assets/shell-completions/gpg-sq.elv"
+                         "share/elvish/lib/gpg-sq")
+                        ("target/assets/shell-completions/gpgv-sq.elv"
+                         "share/elvish/lib/gpgv-sq")
+                        ("target/assets/shell-completions"
+                         "share/fish/vendor_completions.d"
+                         #:include-regexp ("\\.fish$"))
+                        ("target/assets/shell-completions"
+                         "share/zsh/site-functions"
+                         #:include-regexp ("^_gpg")))
+                      args))))))
     (inputs
      (cons* nettle openssl sqlite (cargo-inputs 'sequoia-chameleon-gnupg)))
     (native-inputs
@@ -135,7 +136,12 @@ This Guix package is built to use the nettle cryptographic library.")
         (base32 "01aph6n9lj7qcz1n8gr6q48an4ypn9d6xzxfprwpw80wv9ibc12w"))))
     (build-system cargo-build-system)
     (arguments
-     `(#:install-source? #f
+     `(#:imported-modules ((guix build copy-build-system)
+                           ,@%cargo-build-system-modules)
+       #:modules ((guix build cargo-build-system)
+                  ((guix build copy-build-system) #:prefix copy:)
+                  (guix build utils))
+       #:install-source? #f
        #:features '("crypto-nettle"
                     "sequoia-keystore/gpg-agent"
                     "sequoia-keystore/openpgp-card"
@@ -156,32 +162,20 @@ This Guix package is built to use the nettle cryptographic library.")
                       "--path" "." "--root" (assoc-ref outputs "out")
                       "--features" (string-join features))))
          (add-after 'install 'install-more
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (bash-completions-dir
-                     (string-append out "/etc/bash_completion.d"))
-                    (zsh-completions-dir
-                     (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                     (string-append share "/fish/vendor_completions.d"))
-                    (elvish-completions-dir
-                     (string-append share "/elvish/lib"))
-                    (man1 (string-append share "/man/man1")))
-               ;; The completions are generated in build.rs.
-               (mkdir-p bash-completions-dir)
-               (mkdir-p elvish-completions-dir)
-               (for-each (lambda (file)
-                           (install-file file man1))
-                         (find-files "target/assets/man-pages" "\\.1$"))
-               (copy-file "target/assets/shell-completions/sq.bash"
-                          (string-append bash-completions-dir "/sq"))
-               (install-file "target/assets/shell-completions/_sq"
-                             zsh-completions-dir)
-               (install-file "target/assets/shell-completions/sq.fish"
-                             fish-completions-dir)
-               (copy-file "target/assets/shell-completions/sq.elv"
-                          (string-append elvish-completions-dir "/sq"))))))))
+           (lambda args
+             (apply (assoc-ref copy:%standard-phases 'install)
+                    #:install-plan
+                    '(("target/assets/man-pages" "share/man/man1"
+                       #:include-regexp ("\\.1$"))
+                      ("target/assets/shell-completions/sq.bash"
+                       "share/bash-completion/completions/sq")
+                      ("target/assets/shell-completions/sq.elv"
+                       "share/elvish/lib/sq")
+                      ("target/assets/shell-completions/sq.fish"
+                       "share/fish/vendor_completions.d/")
+                      ("target/assets/shell-completions/_sq"
+                       "share/zsh/site-functions/"))
+                    args))))))
     (inputs
      (cons* nettle openssl pcsc-lite sqlite (cargo-inputs 'sequoia-sq)))
     (native-inputs
@@ -212,39 +206,32 @@ gpg-agent, openpgp-card and softkeys keystore backends.")
     (native-inputs
      (list clang pkg-config))
     (arguments
-     `(#:install-source? #f
+     `(#:imported-modules ((guix build copy-build-system)
+                           ,@%cargo-build-system-modules)
+       #:modules ((guix build cargo-build-system)
+                  ((guix build copy-build-system) #:prefix copy:)
+                  (guix build utils))
+       #:install-source? #f
        #:phases
        (modify-phases %standard-phases
          (add-after 'unpack 'set-asset-out-dir
            (lambda _
              (setenv "ASSET_OUT_DIR" "target/assets")))
          (add-after 'install 'install-more
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (bash-completions-dir
-                     (string-append out "/etc/bash_completion.d"))
-                    (zsh-completions-dir
-                     (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                     (string-append share "/fish/vendor_completions.d"))
-                    (elvish-completions-dir
-                     (string-append share "/elvish/lib"))
-                    (man1 (string-append share "/man/man1")))
-               ;; The completions are generated in build.rs.
-               (mkdir-p bash-completions-dir)
-               (mkdir-p elvish-completions-dir)
-               (for-each (lambda (file)
-                           (install-file file man1))
-                         (find-files "target/assets/man-pages" "\\.1$"))
-               (copy-file "target/assets/shell-completions/sqv.bash"
-                          (string-append bash-completions-dir "/sqv"))
-               (install-file "target/assets/shell-completions/_sqv"
-                             zsh-completions-dir)
-               (install-file "target/assets/shell-completions/sqv.fish"
-                             fish-completions-dir)
-               (copy-file "target/assets/shell-completions/sqv.elv"
-                          (string-append elvish-completions-dir "/sqv"))))))))
+           (lambda args
+             (apply (assoc-ref copy:%standard-phases 'install)
+                    #:install-plan
+                    '(("target/assets/man-pages" "share/man/man1"
+                       #:include-regexp ("\\.1$"))
+                      ("target/assets/shell-completions/sqv.bash"
+                       "share/bash-completion/completions/sqv")
+                      ("target/assets/shell-completions/sqv.elv"
+                       "share/elvish/lib/sqv")
+                      ("target/assets/shell-completions/sqv.fish"
+                       "share/fish/vendor_completions.d/")
+                      ("target/assets/shell-completions/_sqv"
+                       "share/zsh/site-functions/"))
+                    args))))))
     (home-page "https://sequoia-pgp.org/")
     (synopsis "Simple OpenPGP signature verification program")
     (description "@code{sqv} verifies detached OpenPGP signatures.  It is a

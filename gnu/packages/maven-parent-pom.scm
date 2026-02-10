@@ -100,6 +100,10 @@
   (make-apache-parent-pom
     "29" "0fj078bgzs0r24x66ph5bbwkkc5s9d1qh57hmlpisg4mdi0l48s9"))
 
+(define-public apache-parent-pom-33
+  (make-apache-parent-pom
+    "33" "06qpsnrqf8459aficmbdhad7ldv8k48dqwxivd7r7knlssmlqsww"))
+
 (define* (make-apache-commons-parent-pom version hash parent
                                          #:key (tag-prefix "commons-parent-"))
   (hidden-package
@@ -160,6 +164,12 @@
   (make-apache-commons-parent-pom
     "52" "0fb6id9cs9944fjlirjc07bf234bwi96i642px09m9nrfj338n5d"
     apache-parent-pom-23
+    #:tag-prefix "rel/commons-parent-"))
+
+(define-public apache-commons-parent-pom-78
+  (make-apache-commons-parent-pom
+    "78" "0zpyncll0qb821ki2hdf8329r5q0vxcrr7svrh3659gza9g2fz2l"
+    apache-parent-pom-33
     #:tag-prefix "rel/commons-parent-"))
 
 (define-public java-weld-parent-pom

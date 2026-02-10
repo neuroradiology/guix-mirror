@@ -8,7 +8,7 @@
 ;;; Copyright © 2017 Nikita <nikita@n0.is>
 ;;; Copyright © 2017, 2018, 2020–2022 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018, 2024 Ricardo Wurmus <rekado@elephly.net>
-;;; Copyright © 2018, 2019, 2020, 2021, 2023 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2018-2021, 2023, 2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2019, 2020, 2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2020 Roel Janssen <roel@gnu.org>
 ;;; Copyright © 2020, 2021, 2024 Nicolas Goaziou <mail@nicolasgoaziou.fr>
@@ -541,12 +541,7 @@ Kit for OpenType (AFDKO) @command{tx} tool.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags #~(list "--pyargs" "compreffor")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #:test-flags #~(list "--pyargs" "compreffor")))
     (native-inputs
      (list python-cython
            python-pytest
@@ -650,13 +645,6 @@ to generate OpenType font binaries from Unified Font Objects (UFOs).")
        (sha256
         (base32 "0g8vpwn4flg0rj7ar8wl9xlpjhcgiz01p56fzkjdlf2jqb36akyy"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs (list python-fonttools-minimal))
     (native-inputs
      (list python-pytest
@@ -781,10 +769,7 @@ process.  FontParts is the successor of RoboFab.")
               (substitute* "freetype/raw.py"
                 (("ctypes.util.find_library\\('freetype'\\)")
                  (format #f "'~a/~a'" #$(this-package-input "freetype")
-                         "lib/libfreetype.so")))))
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                         "lib/libfreetype.so"))))))))
     (native-inputs
      (list python-pytest
            python-setuptools
@@ -812,15 +797,6 @@ high-level API is bound.")
                (base32
                 "193h5ixq9p9m2kwz8srfw61rzgqg6gishlndqm759cymwax0cibi"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            ;; The version string is usually derived via setuptools-scm, but
-            ;; without the git metadata available this fails.
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-setuptools-scm
            python-setuptools
@@ -894,9 +870,6 @@ different scripts and languages.")
      (list
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'unpack 'unbundle-opentype-sanitizer
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "setup.py"
@@ -1141,12 +1114,7 @@ tools can generate partial instances.
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-backend #~'unittest
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #:test-backend #~'unittest))
     (native-inputs (list python-setuptools python-setuptools-scm unzip))
     (home-page "https://github.com/unified-font-object/ufoNormalizer")
     (synopsis "Script to normalize @acronym{UFO, Unified Font Object} data")
@@ -1316,32 +1284,38 @@ TTF (TrueType/OpenType Font) files.")
                 "1l718n4k4widx49xz7qrj4mybzb8q67kp2jw7f47604ips4654mf"))
               (modules '((guix build utils)))
               (snippet
-               '(begin
-                  ;; Remove trailing backslashes in the sed expression of the
-                  ;; 'install' rule since sed would otherwise fail.
-                  (substitute* "Makefile"
-                    (("\\|;\\\\[[:space:]]*$") "|; "))
-                  #t))))
+               #~(begin
+                   ;; Include <unistd.h> for the 'getopt' declaration.
+                   (substitute* "t1asm.c"
+                     (("#include <stdio.h>" all)
+                      (string-append all "\n"
+                                     "#include <unistd.h>\n")))
+
+                   ;; Remove trailing backslashes in the sed expression of the
+                   ;; 'install' rule since sed would otherwise fail.
+                   (substitute* "Makefile"
+                     (("\\|;\\\\[[:space:]]*$") "|; "))
+                   #t))))
     (build-system gnu-build-system)
     (arguments
-     '(#:tests? #f                                ;no tests
-       #:phases (modify-phases %standard-phases
-                  (replace 'configure
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (let ((out (assoc-ref outputs "out")))
-                        (substitute* "Makefile"
-                          (("INSTDIR =.*")
-                           (string-append "INSTDIR = " out "\n"))
-                          (("OWNER = .*")
-                           "OWNER = `id -un`\n")
-                          (("GROUP = .*")
-                           "GROUP = `id -g`\n"))
-                        #t)))
-                  (replace 'build
-                    (lambda _
-                      (invoke "make" "-j"
-                              (number->string (parallel-job-count))
-                              "all" "CC=gcc"))))))
+     (list #:tests? #f ;no tests
+           #:phases
+           #~(modify-phases %standard-phases
+               (replace 'configure
+                 (lambda* (#:key outputs #:allow-other-keys)
+                   (let ((out (assoc-ref outputs "out")))
+                     (substitute* "Makefile"
+                       (("INSTDIR =.*")
+                        (string-append "INSTDIR = " out "\n"))
+                       (("OWNER = .*")
+                        "OWNER = `id -un`\n")
+                       (("GROUP = .*")
+                        "GROUP = `id -g`\n")) #t)))
+               (replace 'build
+                 (lambda _
+                   (invoke "make" "-j"
+                           (number->string (parallel-job-count))
+                           "all" "CC=gcc"))))))
     (inputs (list perl))
     (synopsis "Convert TrueType fonts to Postscript Type 1")
     (description
@@ -1992,13 +1966,6 @@ API-compatible with defcon.")
         (sha256
          (base32 "1zx4xas6qcpp54d1vcfy5wjv17aazkpfmb7hkjy99g47xsi6crrh"))))
      (build-system pyproject-build-system)
-     (arguments
-      (list
-       #:phases
-       #~(modify-phases %standard-phases
-           (add-after 'unpack 'set-version
-             (lambda _
-               (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
      (propagated-inputs (list python-fontpens-bootstrap python-fonttools))
      (native-inputs
       (list python-pytest
@@ -2044,9 +2011,6 @@ UFO3 as described by the UFO font format.")
      (list
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (with-directory-excursion "tests"
@@ -2206,11 +2170,12 @@ work well with other GTK desktop environments.")
        ("gettext" ,gettext-minimal)))
     (inputs
      `(("cairo" ,cairo)
-       ("bash-minimal", bash-minimal)
+       ("bash-minimal" ,bash-minimal)
        ("fontconfig" ,fontconfig)
        ("freetype" ,freetype)
        ("glib" ,glib)
        ("pango" ,pango)
+       ("perl" ,perl)                   ;needed for pdfoutline
        ("perl-pdf-api2" ,perl-pdf-api2)
        ("perl-libintl-perl" ,perl-libintl-perl)
        ("unicode-blocks"
@@ -2227,7 +2192,10 @@ work well with other GTK desktop environments.")
     (synopsis "PDF and PostScript font samples generator")
     (description "This package provides a tool that can be used to make font
 samples that show coverage of the font and are similar in appearance to
-Unicode Charts.  It was developed for use with DejaVu Fonts project.")
+Unicode Charts.  It was developed for use with DejaVu Fonts project.
+
+This package also includes the @command{pdfoutline} script, which can be used
+to modify outlines (machine-readable tables of contents) in PDF files.")
     (license license:gpl3+)))
 
 (define-public libraqm

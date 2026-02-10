@@ -42,6 +42,58 @@
 (channel-news
  (version 0)
 
+ (entry (commit "6d4cb99a15da7f4fd55f956c55f4f4aacfcc7742")
+        (title
+         (en "@code{%desktop-services} now includes GDM on AArch64")
+         (de "@code{%desktop-services} enthält jetzt GDM auf AArch64")
+         (pt "@code{%desktop-services} agora inclui GDM no AArch64"))
+        (body
+         (en "On Guix System in an operating system configuration, your value for the
+@code{services} field is based on @code{%desktop-services} for desktop
+machines.
+
+The @code{%desktop-services} contains a login manager that is
+architecture-dependent.  Previously, GDM has been used on x86_64 and SDDM on
+other architectures.
+
+Now, GDM is used on all 64-bit architectures.  This affects only AArch64 in
+the end, as other 64-bit architectures aren't mature enough to use
+%desktop-services, yet.
+
+In case you're on AArch64 and you've changed the login manager, you will have
+to adapt your config to remove @code{gdm-service-type} instead of
+@code{sddm-service-type}.")
+         (de "Auf Guix System liegen in einer Betriebssystemkonfiguration Ihrem
+Wert des @code{services}-Feldes auf Desktop-Maschinen die
+@code{%desktop-services} zugrunde.
+
+Zu den @code{%desktop-services} gehört eine Anmeldeverwaltung, die sich je nach
+Architektur unterscheidet. Bisher wurde GDM auf x86_64 benutzt und SDDM auf
+anderen Architekturen.
+
+Ab jetzt wird GDM auf allen 64-Bit-Architekturen benutzt. Das betrifft
+letztlich nur AArch64, weil andere 64-Bit-Architecturen bisher noch nicht weit
+genug fortgeschritten sind, um die %desktop-services zu benutzen.
+
+Falls Sie auf AArch64 sind und die Anmeldeverwaltung geändert haben, müssen Sie
+Ihre Konfiguration ändern und dort @code{gdm-service-type} entfernen statt
+@code{sddm-service-type}.")
+         (pt "Em uma configuração de sistema operacional do Guix System, seu
+valor para o campo @code{services} é baseado em @code{%desktop-services} para
+máquinas desktop.
+
+@code{%desktop-services} contém um gerenciador de login dependente de
+arquitetura.  Anteriormente, GDM fora usado em x86_64 e SDDM nas demais.
+
+Agora, GDM é usado em todas as arquiteturas de 64 bits. Esta mudança afeta
+apenas a AArch64 no frigir dos ovos, dado que as demais arquiteturas de 64
+bits não são maduras o bastante para usar @code{%desktop-services}, por
+enquanto.
+
+No caso de você estar em um AArch64 e ter modificado o gerenciador de login,
+você terá que adaptar sua configuração para remover @code{gdm-service-type} em
+vez de @code{sddm-service-type}.")))
+
  (entry (commit "d3b79beaa806452dceaffb8b211b69dc4c346aba")
         (title
          (en "Linux-libre 5.4 no longer supported")

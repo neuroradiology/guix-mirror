@@ -21,7 +21,7 @@
 ;;; Copyright © 2020 pukkamustard <pukkamustard@posteo.net>
 ;;; Copyright © 2021 Ellis Kenyő <me@elken.dev>
 ;;; Copyright © 2021 Maxime Devos <maximedevos@telenet.be>
-;;; Copyright © 2021, 2022 Brendan Tildesley <mail@brendan.scot>
+;;; Copyright © 2021, 2022, 2025 Brendan Tildesley <mail@brendan.scot>
 ;;; Copyright © 2022 Allan Adair <allan@adair.no>
 ;;; Copyright © 2022, 2024-2025 Maxim Cournoyer <maxim@guixoic.coop>
 ;;; Copyright © 2022 Denis 'GNUtoo' Carikli <GNUtoo@cyberdimension.org>
@@ -30,6 +30,8 @@
 ;;; Copyright © 2024, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Robin Templeton <robin@guixotic.coop>
+;;; Copyright © 2026 Hennadii Stepanov <hebasto@gmail.com>
+;;; Copyright © 2026 Noé Lopez <noelopez@free.fr>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -143,6 +145,49 @@
 CRC32C algorithm, which is specified in RFC 3720, section 12.1.")
     (license license:bsd-3)))
 
+(define-public crcpp
+  (package
+    (name "crcpp")
+    (version "1.2.1.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/d-bahr/CRCpp.git")
+                     (commit (string-append "release-" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "005hc25srr4r80md57cg9fax98c8n57ljrhxyw0chjlyq3c0d07n"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-pkgconfig-description
+            (lambda _
+              (let ((dir (string-append #$output "/lib/pkgconfig")))
+                (mkdir-p (string-append dir))
+                (with-output-to-file (string-append dir "/CRCpp.pc")
+                  (lambda _
+                    (simple-format #t "\
+prefix=~a
+includedir=${prefix}/include
+
+Name: ~a
+Description: CRC (cyclic redundancy check) library for C++
+Version: ~a
+Cflags: -I${includedir}"
+                                   #$output #$name #$version)))))))))
+    (home-page "https://github.com/d-bahr/CRCpp")
+    (synopsis "@acronym{CRC, cyclic redundancy check} library for C++")
+    (description "CRC++ is a C++ library for calculating cyclic redundancy
+checks.  It supports bit-by-bit and byte-by-byte calculation of full and
+multipart CRCs.  It aims to have highly optimized algorithms that can run
+branchless for projects with a need for efficiency.  Many common CRCs are
+provided out-of-the-box, such as CRC-32 (used in PKZip and Ethernet),
+CRC-XMODEM, and CRC-CCITT.")
+    (license license:bsd-3)))
+
 (define-public libblake3
   (package
     (name "libblake3")
@@ -196,9 +241,9 @@ fast, secure, parallelizable, capable of incremental updates.")
       (outputs '("out" "python" "doc"))
       (arguments
        (list #:imported-modules (append %cmake-build-system-modules
-                                        %python-build-system-modules)
+                                        %pyproject-build-system-modules)
              #:modules '((guix build cmake-build-system)
-                         ((guix build python-build-system) #:prefix python:)
+                         ((guix build pyproject-build-system) #:prefix python:)
                          (guix build utils))
              #:configure-flags #~(list "-DENABLE_STATIC=OFF")
              #:phases
@@ -1581,7 +1626,7 @@ non-encrypted files.")
 (define-public cryfs
   (package
     (name "cryfs")
-    (version "0.11.4")
+    (version "1.0.1")
     (source
      (origin
        (method url-fetch)
@@ -1589,52 +1634,53 @@ non-encrypted files.")
              "https://github.com/cryfs/cryfs/releases/download/"
              version "/cryfs-" version ".tar.xz"))
        (sha256
-        (base32 "0a48qijfrd02ianp19x3kz24w1pgigmlxdr5nks0gag7z5b2s7m7"))))
+        (base32 "1va8l8yfyi895604i8npq2b5ha0ixiqydlrq2nck2106w52wrm3s"))
+       (patches (search-patches
+                 ;; https://github.com/cryfs/cryfs/pull/494
+                 "cryfs-boost-1.88-fix.patch"
+                 ;; https://github.com/cryfs/cryfs/pull/500
+                 "cryfs-boost-1.89-fix.patch"))))
     (build-system cmake-build-system)
     (arguments
      '(#:modules ((guix build cmake-build-system)
                   (guix build utils)
                   (srfi srfi-1))
        #:configure-flags
-        ;; Note: This also disables checking for security issues.
-       `("-DCRYFS_UPDATE_CHECKS=OFF"
-         ;; This helps us use some dependencies from Guix instead of conan.
-         ;; crypto++ is still bundled: https://github.com/cryfs/cryfs/issues/369
-         ;; Googletest is also since I wasn't sure how to unbundle that.
-         ,(string-append "-DDEPENDENCY_CONFIG=" (getcwd)
-                         "/cmake-utils/DependenciesFromLocalSystem.cmake"))
+       ;; Note: This also disables checking for security issues.
+       '("-DCRYFS_UPDATE_CHECKS=OFF"
+         "-DBUILD_TESTING=ON")
+       ;; crypto++ is still bundled: https://github.com/cryfs/cryfs/issues/369
        #:phases
        (modify-phases %standard-phases
          (add-before 'configure 'fix-up
            (lambda* (#:key tests? #:allow-other-keys)
-             ;; Remove junk directory that breaks the build
-             (chdir "..") (delete-file-recursively ".circleci")
+             (chdir "..") ; We end up in .github somehow
              ;; Install documentation with Guix defaults.
              (substitute* "doc/CMakeLists.txt"
                (("CONFIGURATIONS Release")
                 "CONFIGURATIONS Release RelWithDebInfo"))
-             (when tests?
-               (substitute* "CMakeLists.txt"
-                 (("option.BUILD_TESTING .build test cases. OFF.")
-                  "option(BUILD_TESTING \"build test cases\" ON)")))))
+             ;; Disable Fuse tests.
+             (substitute* "test/cryfs-cli/CMakeLists.txt"
+               (("CliTest_IntegrityCheck.cpp") "")
+               (("CliTest_Setup.cpp") "")
+               (("CliTest_WrongEnvironment.cpp") "")
+               (("CryfsUnmountTest.cpp") ""))))
          (replace 'check
            (lambda* (#:key tests? #:allow-other-keys)
              (when tests?
-               (let ((tests (find-files "." "-test$")))
-                 ;; XXX: Disable failing tests. Unfortunately there are a
-                 ;; few. Some only fail in the build environment due to
-                 ;; FUSE not being available.
+               (setenv "HOME" "/tmp")
+               (let ((tests (find-files "test/" "-test$")))
+                 ;; SignalHandler/SignalCatcher tests fails
+                 ;; Fuse tests can't run in build env.
                  (for-each invoke
                            (lset-difference string-contains
                                             tests
                                             '("cpp-utils-test"
-                                              "cryfs-cli-test"
-                                              "blobstore-test"
                                               "fspp-test"))))))))))
     (native-inputs
-     (list pkg-config python-wrapper))
+     (list googletest pkg-config python-wrapper))
     (inputs
-     (list boost-1.83 curl fuse-2 range-v3 spdlog))
+     (list boost curl fuse-2 range-v3 spdlog))
     (home-page "https://www.cryfs.org/")
     (synopsis "Encrypted FUSE filesystem for the cloud")
     (description "CryFS encrypts your files, so you can safely store them anywhere.
@@ -1643,7 +1689,8 @@ others.  CryFS creates an encrypted userspace filesystem that can be mounted
 via FUSE without root permissions.  It is similar to EncFS, but provides
 additional security and privacy measures such as hiding file sizes and directory
 structure.  However CryFS is not considered stable yet by the developers.")
-    (license license:lgpl3+)))
+    (license license:lgpl3+)
+    (properties `((tunable? . #t)))))
 
 (define-public b3sum
   (package
@@ -1712,19 +1759,40 @@ SunMD5, sha1crypt, NT, bsdicrypt, bigcrypt, and descrypt.")
     (home-page "https://github.com/besser82/libxcrypt")
     (license license:lgpl2.1)))
 
+(define-public libxcrypt-without-failure-tokens
+  ;; This version of libxcrypt is used for guile-2.2.4, which is used in Guix
+  ;; v1.0.0 and thus needs to be supported for guix time-machine.
+  ;;
+  ;; Guile uses the 'crypt' hashing function that used to be provided by glibc,
+  ;; but was moved to libxcrypt around glibc 2.39.  However, the crypt function
+  ;; in libxcrypt works differently for invalid salt values: libxcrypt returnns
+  ;; the failure token "*0" for (crypt "pass" "$X$abc"), where glibc raised
+  ;; "Invalid argument" (EINVAL).  The --disable-failure-tokens flag lets
+  ;; libxcrypt behave in the same way as glibc.
+  ;;
+  ;; Guile 2.2.4 explicitly checks for the glibc behavior of crypt, and thus
+  ;; needs libxcrypt to be compiled with --disable-failure-tokens.
+  (hidden-package
+   (package/inherit libxcrypt
+     (name "libxcrypt-without-failure-tokens")
+     (arguments
+      (substitute-keyword-arguments (package-arguments libxcrypt)
+        ((#:configure-flags flags #~'())
+         #~(cons* "--disable-failure-tokens" #$flags)))))))
+
 (define-public keychain
   (package
     (name "keychain")
-    (version "2.9.6")
+    (version "2.9.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/funtoo/keychain")
+                    (url "https://github.com/danielrobbins/keychain")
                     (commit version)))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0nj5rq9vzvf5g8axmicy5zfcjir7a6fr1ai4ha3cpqj4zgridga7"))))
+                "1ps1hm6xf12agbrgw3jpja28q6b52cpa0fgsvkyhp4j1b2hfhkf6"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1751,7 +1819,7 @@ with various operating systems (including GNU/Linux and HURD) and
 shells (like bourne-compatible, csh-compatible and fish shells).  By
 default Keychain will only start ssh-agent, but it can also be
 configured to start gpg-agent.")
-    (home-page "https://www.funtoo.org/Keychain")
+    (home-page "https://github.com/danielrobbins/keychain")
     (license license:gpl2)))
 
 (define-public libdigidocpp
@@ -1786,3 +1854,31 @@ configured to start gpg-agent.")
 signatures used by the Estonian ID card infrastructure.  This library allows
 for creation and reading of DigiDoc files.")
     (license license:lgpl2.1+)))
+
+(define-public osslsigncode
+  (package
+    (name "osslsigncode")
+    (version "2.12")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mtrojnar/osslsigncode")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "000balq0cw49jra9gvr8dk8x7ns9gd77qim3z8qci5rrkjbb8nai"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:parallel-tests? #f))
+    (inputs (list openssl zlib))
+    (native-inputs (list python-cryptography python-minimal-wrapper))
+    (home-page "https://github.com/mtrojnar/osslsigncode")
+    (synopsis
+     "Authenticode signing for PE, CAB, CAT, MSI, APPX and script files")
+    (description
+     "osslsigncode is a small tool that implements part of the
+functionality of the Microsoft tool signtool.exe - more exactly the Authenticode
+signing and timestamping.  It is based on OpenSSL.")
+    (license license:gpl3+)))

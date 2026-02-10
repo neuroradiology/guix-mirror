@@ -75,6 +75,7 @@
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages docbook)
   #:use-module (gnu packages elf)
+  #:use-module (gnu packages file)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages gawk)
@@ -118,6 +119,7 @@
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages rsync)
+  #:use-module (gnu packages serialization)
   #:use-module (gnu packages sssd)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages textutils)
@@ -127,6 +129,7 @@
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages vim)
   #:use-module (gnu packages web)
+  #:use-module (gnu packages xiph)
   #:use-module (gnu packages xml))
 
 (define-public autofs
@@ -719,34 +722,34 @@ from a mounted file system.")
     (home-page "http://www.gphoto.org/proj/gphotofs/")
     (license license:gpl2+)))
 
-(define bcachefs-tools-rust-target
+(define (bcachefs-tools-rust-target)
   (platform-rust-target (lookup-platform-by-target-or-system
                          (or (%current-target-system)
                              (%current-system)))))
 
-(define bcachefs-tools-target/release
-  (string-append "target/" bcachefs-tools-rust-target "/release"))
+(define (bcachefs-tools-target/release)
+  (string-append "target/" (bcachefs-tools-rust-target) "/release"))
 
-(define bcachefs-tools-cargo-args
+(define (bcachefs-tools-cargo-args)
   ;; Distinct from -MAKE-FLAGS for use with ‘cargo test’ in 'check.
   #~(list "--release"
-          (string-append "--target=" #$bcachefs-tools-rust-target)))
+          (string-append "--target=" #$(bcachefs-tools-rust-target))))
 
 ;; XXX We want to share common make flags across different packages & phases,
 ;; but the cargo-build-system doesn't allow #:make-flags.
-(define bcachefs-tools-make-flags
+(define (bcachefs-tools-make-flags)
   ;; These result of these flags should be as minimal as possible.
   ;; Enable any optional features in the bcachefs-tools package instead.
   #~(list (string-append "CARGO_BUILD_ARGS="
-                         (string-join #$bcachefs-tools-cargo-args " "))
+                         (string-join #$(bcachefs-tools-cargo-args) " "))
           (string-append "CC=" #$(cc-for-target))
           (string-append "PKG_CONFIG=" #$(pkg-config-for-target))))
 
-(define bcachefs-tools-make-install-flags
+(define (bcachefs-tools-make-install-flags)
   #~(cons* (string-append "PREFIX=" #$output)
            "INITRAMFS_DIR=$(PREFIX)/share/initramfs-tools"
            "PKGCONFIG_UDEVRULESDIR=$(PREFIX)/lib/udev/rules.d"
-           #$bcachefs-tools-make-flags))
+           #$(bcachefs-tools-make-flags)))
 
 (define bcachefs-tools-minimal
   ;; This ‘minimal’ package is not *that* minimal, and not different enough to
@@ -755,7 +758,7 @@ from a mounted file system.")
   ;; completions by running a native bcachefs binary at build time.
   (package
     (name "bcachefs-tools-minimal")
-    (version "1.11.0")
+    (version "1.35.1")
     (source
      (origin
        (method git-fetch)
@@ -764,7 +767,7 @@ from a mounted file system.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0m6z8z1cv78ay9yspypgr0kv70ck4wpln5n44f6n57i7sihqhrrg"))))
+        (base32 "1jn7fqlvhr0iazfx31wamvmf3qmgrzlf9ghvz8qazk8b6ipv77fn"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -775,6 +778,11 @@ from a mounted file system.")
       #:vendor-dir "../guix-vendor"
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'add-version
+            (lambda _
+              (with-output-to-file ".version"
+                (lambda ()
+                  (display #$version)))))
           (replace 'build
             (lambda* (#:key parallel-build? #:allow-other-keys)
               (apply invoke "make"
@@ -782,19 +790,23 @@ from a mounted file system.")
                               (number->string (parallel-job-count))
                               "1")
                      (string-append "VERSION=" #$version)
-                     #$bcachefs-tools-make-flags)))
+                     #$(bcachefs-tools-make-flags))))
           (add-before 'install 'patch-install
             ;; ‘make install’ hard-codes target/release/bcachefs, which is
             ;; incorrect when passing --target, as required to cross-compile or
             ;; even just link statically.  We always pass it, so always patch.
+            ;; 'make install' also always installs sources for kernel module
+            ;; build, which is packaged separately in Guix, so disable here.
             (lambda _
               (substitute* "Makefile"
+                (("install: all install_dkms")
+                 "install: all")
                 (("target/release")
-                 #$bcachefs-tools-target/release))))
+                 #$(bcachefs-tools-target/release)))))
           (replace 'install
             (lambda _
               (apply invoke "make" "install"
-                     #$bcachefs-tools-make-install-flags))))))
+                     #$(bcachefs-tools-make-install-flags)))))))
     (native-inputs
      (list pkg-config))
     (inputs
@@ -828,30 +840,26 @@ performance and other characteristics.")
 
 (define-public bcachefs-tools
   ;; The final public package with shell completion even when cross-compiling,
-  ;; as well as optional features such as FUSE (‘bcachefs fusemount’).
+  ;; as well as optional features.
   (package
     (inherit bcachefs-tools-minimal)
     (name "bcachefs-tools")
     (arguments
      (substitute-keyword-arguments
-	 (package-arguments bcachefs-tools-minimal)
+         (package-arguments bcachefs-tools-minimal)
        ((#:modules modules '())
-	`(,@modules
-	  (guix build cargo-build-system)
+        `(,@modules
+          (guix build cargo-build-system)
           (guix build utils)
           (srfi srfi-26)))
        ((#:phases phases #~%standard-phases)
-	#~(modify-phases #$phases
-            (add-before 'build 'enable-fuse
-              (lambda _
-                ;; This must be an environment variable, not a make flag!
-                (setenv "BCACHEFS_FUSE" "1")))
-	    (add-after 'install 'install-completions
+        #~(modify-phases #$phases
+            (add-after 'install 'install-completions
               (lambda* (#:key native-inputs #:allow-other-keys)
                 (define bcachefs
                   (or (false-if-exception (search-input-file native-inputs
                                                              "sbin/bcachefs"))
-                      (string-append #$bcachefs-tools-target/release
+                      (string-append #$(bcachefs-tools-target/release)
                                      "/bcachefs")))
 
                 (define (output-completions shell file)
@@ -870,12 +878,9 @@ performance and other characteristics.")
                              "share/zsh/site-functions/_bcachefs")))))))))
     (native-inputs
      (append (package-native-inputs bcachefs-tools-minimal)
-	     (if (%current-target-system)
-		 (list bcachefs-tools-minimal)
-		 (list))))
-    (inputs
-     (modify-inputs (package-inputs bcachefs-tools-minimal)
-       (append fuse)))))
+             (if (%current-target-system)
+                 (list bcachefs-tools-minimal)
+                 (list))))))
 
 (define-public bcachefs-tools-minimal/static
   ;; The static variant is public for consistency with the other file system
@@ -889,6 +894,14 @@ performance and other characteristics.")
      (substitute-keyword-arguments (package-arguments bcachefs-tools-minimal)
        ((#:phases phases #~%standard-phases)
         #~(modify-phases #$phases
+            (add-after 'unpack 'patch-makefile
+              (lambda _
+                ;; Change in v1.13.0 (commit 3666da87) adds
+                ;; default-linker-libraries to RUSTFLAGS which breaks
+                ;; static builds by trying to link against libc
+                (substitute* "Makefile"
+                  (("export RUSTFLAGS:=\\$\\(RUSTFLAGS\\) -C default-linker-libraries")
+                    "export RUSTFLAGS:=$(RUSTFLAGS)"))))
             (add-after 'configure 'set-rust-flags
               (lambda _
                 (setenv "RUSTFLAGS" (string-join
@@ -905,16 +918,16 @@ performance and other characteristics.")
                                 "1")
                        (string-append "VERSION="
                                       #$(package-version this-package))
-                       #$bcachefs-tools-make-flags)))
+                       #$(bcachefs-tools-make-flags))))
             (replace 'check
               (lambda* (#:key tests? #:allow-other-keys)
                 (when tests?
-                  (apply invoke "cargo" "test" #$bcachefs-tools-cargo-args))))
+                  (apply invoke "cargo" "test" #$(bcachefs-tools-cargo-args)))))
             (replace 'install
               (lambda _
                 (apply invoke "make" "install"
                        (string-append "PREFIX=" #$output)
-                       #$bcachefs-tools-make-install-flags)))))))
+                       #$(bcachefs-tools-make-install-flags))))))))
     (inputs (modify-inputs (package-inputs bcachefs-tools-minimal)
               (prepend `(,eudev "static")
                        `(,keyutils "static")
@@ -952,7 +965,7 @@ minimal bcachefs-tools package.  It is meant to be used in initrds.")
 (define-public bcachefs-linux-module
   (package
     (name "bcachefs-linux-module")
-    (version "1.33.0")
+    (version "1.35.1")
     (source
      (origin
        (method git-fetch)
@@ -961,7 +974,7 @@ minimal bcachefs-tools package.  It is meant to be used in initrds.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "05lqw3mxi73nm1q4qv43p9hyiwi2hdx4nc9fzm7rxwip6ys1kqkd"))))
+        (base32 "1jn7fqlvhr0iazfx31wamvmf3qmgrzlf9ghvz8qazk8b6ipv77fn"))))
     (build-system linux-module-build-system)
     (arguments
      (list
@@ -969,13 +982,14 @@ minimal bcachefs-tools package.  It is meant to be used in initrds.")
       #:source-directory "build/src/fs/bcachefs"
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'add-version
+            (lambda _
+              (with-output-to-file ".version"
+                (lambda ()
+                  (display #$version)))))
           (add-after 'unpack 'patch-source
-            (lambda* (#:key version #:allow-other-keys)
+            (lambda _
               (substitute* "Makefile"
-                ;; Remove unnecessary dependency on cargo
-                (("^VERSION=\\$.*$")
-                 (string-append "VERSION=\""
-                                #$version "\""))
                 ;; Remove unnecessary dependencies
                 (("^.*PKG_CONFIG.*$")
                  ""))))
@@ -1194,7 +1208,7 @@ files mistakenly overwritten or destroyed just a few seconds ago.")
 (define-public disorderfs
   (package
     (name "disorderfs")
-    (version "0.6.0")
+    (version "0.6.2")
     (source
      (origin
        (method git-fetch)
@@ -1204,12 +1218,12 @@ files mistakenly overwritten or destroyed just a few seconds ago.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "14x57qnqifx6hal1yb2bnrda9l12z19vhqlq850qax23z362q53q"))))
+         "03bz03y7dx5hqv1c1vl7l1axzjr86cd2cddl1qkyqf8vsrn4ds6m"))))
     (build-system gnu-build-system)
     (native-inputs
      (list pkg-config))
     (inputs
-     (list fuse-2 attr))
+     (list fuse-3.18 attr))
     (arguments
      `(#:phases (modify-phases %standard-phases
                   (delete 'configure))  ; no configure script
@@ -1718,7 +1732,7 @@ with the included @command{xfstests-check} helper.")
 (define-public zfs
   (package
     (name "zfs")
-    (version "2.3.4")
+    (version "2.4.0")
     (outputs '("out" "module" "src"))
     (source
      (origin
@@ -1727,7 +1741,7 @@ with the included @command{xfstests-check} helper.")
                            "/download/zfs-" version
                            "/zfs-" version ".tar.gz"))
        (sha256
-        (base32 "15d47y4alicdl99pjidks9p1hqk9glz5y0w024d1ccq16v7rghwy"))))
+        (base32 "1vn9fnpi279vb5y3pdplshq6qy2hixg7vr73q1a5bnbi1bg17pvv"))))
     (build-system linux-module-build-system)
     (arguments
      (list
@@ -2404,7 +2418,7 @@ spend on disk between being written and being deduplicated.")
 (define-public dwarfs
   (package
     (name "dwarfs")
-    (version "0.6.2")
+    (version "0.14.1")
     (source (origin
               (method url-fetch)
               ;; The release archive is needed so that version.h is included.
@@ -2412,30 +2426,44 @@ spend on disk between being written and being deduplicated.")
                                   version "/dwarfs-" version ".tar.xz"))
               (sha256
                (base32
-                "1kncxf85gsj3anck8ccjmxn2azp5ifqbgkiky2kharmvphkbmfcv"))
+                "1i990m6radrzdc1ccy9j7kr4vgy30h3sfljmq27myahl5rzz4332"))
               (snippet
                #~(begin
                    (use-modules (guix build utils))
                    ;; Prefer system libraries instead of submodules.
-                   ;; TODO: Package fbthrift.
-                   ;; TODO: Can we use Guix own folly?  There is no CMake option for it.
-                   ;; TODO: Package parallel-hashmap.
+                   ;; TODO: Package fbthrift. (only source is needed)
+                   ;; TODO: Package fsst.
+                   ;; TODO: Package ricepp.
+                   ;; NOTE: Packaging folly seperately and unbundling isn't
+                   ;; necessary since a fork is used.
                    (for-each delete-file-recursively
                              '(;; "fbthrift"
-                               ;; "folly"
-                               ;; "parallel-hashmap"
-                               "xxHash"
-                               "zstd"))))))
+                               ;; "ricepp"
+                               ;; "fsst"
+                               "fast_float"))))))
     (build-system cmake-build-system)
     (arguments
-     '(#:tests? #f ; TODO: 1 test fails because 'modprobe fuse' needs privileged access.
-       #:configure-flags
-       (list "-DPREFER_SYSTEM_ZSTD=ON"
-             "-DPREFER_SYSTEM_XXHASH=ON"
-             "-DPREFER_SYSTEM_GTEST=ON"
-             "-DWITH_TESTS=ON"
-             ;; Disable man pages since ronn fails to run without hpricot.
-             "-DWITH_MAN_PAGES=OFF")))
+     (list
+      #:tests? #f
+      #:configure-flags
+      #~(list "-DPREFER_SYSTEM_FAST_FLOAT=ON"
+              "-DPREFER_SYSTEM_GTEST=ON"
+              "-DWITH_TESTS=OFF"
+              ;; Disable man pages since ronn fails to run without hpricot.
+              "-DWITH_MAN_PAGES=OFF")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; these tests require a FUSE device to work, so disable
+          ;; FIXME: this doesn't work so all tests are disabled above.
+          (add-before 'check 'set-test-filter
+            (lambda _
+              (let* ((privileged-tests
+                      '("dwarfs/tools_test.end_to_end/*"
+                        "dwarfs/tools_test.mutating_and_error_ops/*"
+                        "dwarfs/tools_test.categorize/*"))
+                     (filter (string-append "-" ;"-" disables all following tests
+                                            (string-join privileged-tests ":"))))
+                (setenv "GTEST_FILTER" filter)))))))
     (native-inputs
      (list
       ;; FIXME: Building with ronn fails because hpricot is missing from Guix.
@@ -2444,14 +2472,21 @@ spend on disk between being written and being deduplicated.")
      (list
       boost
       double-conversion
-      fmt
+      fast-float
+      file                              ;for libmagic
+      flac
+      fmt-10
       fuse
       gflags
       jemalloc
       libarchive
       libunwind
       lz4
+      nlohmann-json
       openssl
+      parallel-hashmap
+      range-v3
+      utfcpp
       xxhash
       xz
       `(,zstd "lib")))

@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2012, 2013, 2018, 2019, 2020, 2023 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2012-2013, 2018-2020, 2023, 2025 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2016 Jelle Licht <jlicht@fsfe.org>
 ;;; Copyright © 2016 David Craven <david@craven.ch>
 ;;; Copyright © 2017, 2019, 2020, 2022, 2023, 2024, 2025 Ricardo Wurmus <rekado@elephly.net>
@@ -42,7 +42,8 @@
   #:use-module (guix packages)
   #:use-module (guix deprecation)
   #:use-module (guix diagnostics)
-  #:use-module (guix discovery)
+  #:autoload   (guix discovery) (fold-module-public-variables)
+  #:autoload   (guix describe) (modules-from-current-profile)
   #:use-module (guix build-system)
   #:use-module (guix git)
   #:use-module (guix hash)
@@ -201,24 +202,28 @@ thrown."
       ;; Fallback.
       (string-suffix? ".git" url)))
 
-(define (download-git-repository url ref)
+(define* (download-git-repository url ref #:key recursive?)
   "Fetch the given REF from the Git repository at URL.  Return three values :
 the commit hash, the downloaded directory and its content hash."
   (with-store store
     (let (((values checkout commit-hash)
-           (latest-repository-commit store url #:ref ref)))
+           (latest-repository-commit store url #:ref ref
+                                     #:recursive? recursive?)))
       (values commit-hash
               checkout
               (bytevector->nix-base32-string
                (query-path-hash store checkout))))))
 
-(define (git-origin url commit hash)
+(define* (git-origin url commit hash #:key recursive?)
   "Simple helper to generate a Git origin s-expression."
   `(origin
      (method git-fetch)
      (uri (git-reference
             (url ,(and (not (eq? url 'null)) url))
-            (commit ,commit)))
+            (commit ,commit)
+            ,@(if recursive?
+                  '(recursive? #t)
+                  '())))
      (file-name (git-file-name name version))
      (sha256
       (base32 ,hash))))
@@ -600,9 +605,7 @@ APPEND-VERSION?/string is a string, append this string."
         ,guix-package))))
 
 (define (build-system-modules)
-  (all-modules (map (lambda (entry)
-                      `(,entry . "guix/build-system"))
-                    %load-path)))
+  (modules-from-current-profile "guix/build-system"))
 
 (define (lookup-build-system-by-name name)
   "Return a <build-system> value for the symbol NAME, representing the name of

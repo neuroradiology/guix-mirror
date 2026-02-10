@@ -203,13 +203,13 @@ your project into different processes.")
 (define-public python-django
   (package
     (name "python-django")
-    (version "5.2.8")
+    (version "5.2.11")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "django" version))
        (sha256
-        (base32 "0zvc8p4brwbj4yy8jxcannjfnik2xh4vis04c3x2r6mvlmk4h993"))))
+        (base32 "1lq2dynfw6jmvzrzgfrlij2qnxcksaxgnrfr0pj3bvmrv0m2jbbz"))))
     (build-system pyproject-build-system)
     (arguments
      '(#:test-flags
@@ -270,8 +270,7 @@ your project into different processes.")
            python-pyyaml
            python-setuptools
            ;; optional for tests: python-selenium
-           python-tblib
-           python-wheel))
+           python-tblib))
     (propagated-inputs
      (list python-asgiref
            python-sqlparse
@@ -295,20 +294,23 @@ any Web site.  Django focuses on automating as much as possible and adhering
 to the @dfn{don't repeat yourself} (DRY) principle.")
     (license license:bsd-3)
     (properties `((cpe-name . "django")
-                  ;; This CVE seems fixed since 4.2.1.
-                  (lint-hidden-cve . ("CVE-2023-31047"))))))
+                  (lint-hidden-cve
+                   ;; This CVE seems fixed since 5.2.1.
+                   . ("CVE-2025-32873"
+                      ;; This CVE is fixed in 4.1.9.
+                      "CVE-2023-31047"))))))
 
 (define-public python-django-4
   (package
     (inherit python-django)
     (name "python-django-4")
-    (version "4.2.27")
+    (version "4.2.28")
     (source
       (origin
         (method url-fetch)
         (uri (pypi-uri "django" version))
         (sha256
-         (base32 "14jvv95nw76fz8v0gzqdn6xwicqdn91glpjcb4vfxld3ykhgnrdq"))))
+         (base32 "1znc2q1m9p2kxz1rkfkh2hg2sx6i3aqv72zsraad7bci364cvfd4"))))
     (arguments
      (substitute-keyword-arguments (package-arguments python-django)
        ((#:phases phases)
@@ -340,40 +342,45 @@ with a @var{CACHE_URL} environment variable.")
 (define-public python-django-configurations
   (package
     (name "python-django-configurations")
-    (version "2.4.1")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "django-configurations" version))
-              (sha256
-               (base32
-                "11chll26iqqy5chyx62hya20cadk10nm2la7sch7pril70a5rhm6"))))
+    (version "2.5.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jazzband/django-configurations")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zmaczfd3y6fsb80i4w5v4zjv8hk36v51p943ag5dk4745r4p050"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'skip-bad-test
-                 (lambda _
-                   (substitute* "tests/test_values.py"
-                     (("test_database_url_value") "_test_database_url_value"))))
-               (replace 'check
-                 (lambda* (#:key tests? #:allow-other-keys)
-                   (when tests?
-                     ;; Taken from tox.ini.
-                     (setenv "DJANGO_SETTINGS_MODULE" "tests.settings.main")
-                     (setenv "DJANGO_CONFIGURATION" "Test")
-                     (setenv "PYTHONPATH"
-                             (string-append ".:" (getenv "GUIX_PYTHONPATH")))
-                     (invoke "django-cadmin" "test" "-v2")))))))
-    (propagated-inputs
-     (list python-django-4))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'skip-bad-test
+            (lambda _
+              (substitute* "tests/test_values.py"
+                (("test_database_url_value")
+                 "__off_test_database_url_value"))))
+          (add-before 'build 'set-environemnt
+            (lambda _
+              (setenv "DJANGO_SETTINGS_MODULE" "tests.settings.main")
+              (setenv "DJANGO_CONFIGURATION" "Test")))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (setenv "PYTHONPATH"
+                        (string-append ".:" (getenv "GUIX_PYTHONPATH")))
+                (invoke "django-cadmin" "test" "-v2")))))))
     (native-inputs
      (list python-dj-database-url
            python-dj-email-url
            python-dj-search-url
            python-django-cache-url
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-django))
     (home-page "https://django-configurations.readthedocs.io/")
     (synopsis "Helper module for organizing Django settings")
     (description
@@ -695,7 +702,7 @@ them do this.")
 (define-public python-django-allauth
   (package
     (name "python-django-allauth")
-    (version "65.9.0")
+    (version "65.13.1")
     (source
      (origin
        (method git-fetch)
@@ -704,31 +711,26 @@ them do this.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03a7175748533rw6h3grfpv86i3qb31ixw0kb2kj90gc77sh1sw2"))))
+        (base32 "1w98sd0hj96qgxqa6q7a80h5w800yshqlhli2pplkwb5bqkqwq5n"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 1812 passed, 9 warnings
       #:test-flags
       ;; XXX: KeyError: location
-      #~(list "--ignore=allauth/socialaccount/providers/openid/tests.py")
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; FIXME: This should be fixed in python-xmlsec
-          (add-before 'check 'pre-check
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((lib (search-input-file inputs "lib/libxmlsec1-openssl.so")))
-                (setenv "LD_LIBRARY_PATH"
-                        (dirname lib))))))))
+      #~(list "--ignore=allauth/socialaccount/providers/openid/tests.py")))
     (propagated-inputs
      (list python-asgiref
            python-django
+           ;; [optional]
            python-fido2
+           python-oauthlib
            python-openid
            python-pyjwt
+           python-python3-saml ;TODO: rename to Guix name format
+           python-pyyaml
            python-qrcode
-           python-requests
-           python-requests-oauthlib
-           python-python3-saml))
+           python-requests))
     (inputs (list xmlsec-openssl))
     (native-inputs
      (list tzdata-for-tests
@@ -1088,16 +1090,17 @@ entries, photos, book chapters, or anything else.")
 (define-public python-django-ninja
   (package
     (name "python-django-ninja")
-    (version "1.4.3")
+    (version "1.5.1")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "django_ninja" version))
               (sha256
                (base32
-                "0f5hgjkavvk1csb1yl34scqai3ljjhh93k5kbqm8s8hclry4fvg4"))))
+                "1iqp3c4gxvskw1xdi9bqzpz2rw6779ydkd6czp3382fncj5adkba"))))
     (build-system pyproject-build-system)
+    ;; tests: 670 passed, 1 skipped, 53 warnings
     (propagated-inputs
-     (list python-django python-pydantic-2))
+     (list python-django python-pydantic))
     (native-inputs
      (list python-flit-core
            python-psycopg2
@@ -1267,37 +1270,38 @@ server headers required for Cross-Origin Resource Sharing (CORS).")
 (define-public python-django-rq
   (package
     (name "python-django-rq")
-    (version "3.0.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "django-rq" version))
-              (sha256
-               (base32
-                "1b371w4cdjlz83i2sg4gpx0z3svl3bfrn6zfy661374hv62xpnkv"))))
+    (version "3.2.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ui/django-rq")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zdzbg7ld7325x5c8rl9n08w5n1srxfrwn54gfm8b04k4hbw9axw"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      #~(list "-k" "not test_scheduled_jobs and not test_started_jobs")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'pre-check
+          (add-before 'check 'start-redis
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
-                (invoke "redis-server" "--daemonize" "yes")
-                (setenv "DJANGO_SETTINGS_MODULE" "django_rq.tests.settings")
-                (setenv "PYTHONPATH" (getcwd))))))))
+                (invoke "redis-server" "--daemonize" "yes")))))))
     (native-inputs
      (list python-django-redis
            python-pytest
            python-pytest-django
            python-rq-scheduler
-           python-setuptools
-           python-wheel
+           python-hatchling
            redis
            tzdata-for-tests))
     (propagated-inputs
-     (list python-django python-redis python-rq python-pyaml))
+     (list python-django
+           python-redis
+           python-rq
+           python-pyaml))
     (home-page "https://github.com/ui/django-rq")
     (synopsis "Django integration with RQ")
     (description
@@ -1359,7 +1363,6 @@ using Python multiprocessing.")
                              python-django-q-sentry
                              python-django-redis
                              python-hiredis
-                             python-importlib-metadata
                              python-iron-mq
                              python-psutil
                              python-pymongo
@@ -1608,9 +1611,6 @@ Django projects, which allows association of a number of tags with any
 provides features like a Web-browsable API and authentication policies.")
     (license license:bsd-2)))
 
-(define-deprecated-package python-djangorestframework
-  python-django-rest-framework)
-
 (define-public python-django-sekizai
   (package
     (name "python-django-sekizai")
@@ -1755,13 +1755,16 @@ template tag.")
 (define-public python-django-dbbackup
   (package
     (name "python-django-dbbackup")
-    (version "4.3.0")
+    (version "5.1.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "django_dbbackup" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Archmonger/django-dbbackup")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1p66xs6c2sw1l2zlskpa64zslyawlpgv0vn2l86g4rxizp6chj9m"))))
+        (base32 "1iapp6kln4sc459w97x2hzdz471d4c2ikqwq556c6bqafdgh8brn"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1770,26 +1773,15 @@ template tag.")
           (add-before 'check 'pre-check
             (lambda _
               ;; To write a .env file.
-              (setenv "HOME" "/tmp")
-              ;; 'env' command is not available in the build environment.
-              (substitute* "dbbackup/tests/test_connectors/test_base.py"
-                (("def test_run_command_with_parent_env")
-                 "def _test_run_command_with_parent_env"))))
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (setenv "DJANGO_SETTINGS_MODULE" "dbbackup.tests.settings")
-                (invoke "django-admin" "test" "dbbackup/tests"
-                        "--pythonpath=.")))))))
+              (setenv "HOME" "/tmp"))))))
     (native-inputs (list gnupg
                          python-dotenv
                          python-gnupg
+                         python-hatchling
                          python-pytest
                          python-pytz
-                         python-setuptools
                          python-testfixtures
-                         python-tzdata
-                         python-wheel))
+                         python-tzdata))
     (propagated-inputs (list python-django))
     (home-page "https://github.com/Archmonger/django-dbbackup")
     (synopsis "Backup and restore a Django project database and media")
@@ -2061,6 +2053,12 @@ image files already supported by it.")
        (sha256
         (base32 "06h4g50qy1h77b4n28xbyzl2wvsblzs9qi63d7kvvm9x8n8whz92"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; Skip test that fails on later Python versions; code itself seems fine.
+      ;; See: <https://github.com/joke2k/django-environ/issues/574>.
+      #:test-flags
+      #~(list "-k" "not test_db_parsing")))
     (native-inputs (list python-pytest
                          python-setuptools
                          python-wheel))

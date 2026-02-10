@@ -934,14 +934,57 @@ commonly called @code{ftoa} or @code{dtoa}.")
     (build-system glib-or-gtk-build-system)
     (arguments
      (list
-      #:imported-modules `((guix build python-build-system)
-                           ,@%glib-or-gtk-build-system-modules)
-      #:modules `(((guix build python-build-system) #:select (python-version))
+      #:imported-modules (append %glib-or-gtk-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules `(((guix build pyproject-build-system) #:prefix py:)
                   (ice-9 textual-ports)
                   (srfi srfi-1)
                   (srfi srfi-26)
                   ,@%glib-or-gtk-build-system-default-modules)
       #:tests? #f                       ; Building the tests already fails.
+      #:configure-flags
+      #~(list
+         "--enable-release-build"
+         "--with-vendor=GNU Guix"
+         ;; Without the SAL logging system enabled, LibreOffice is utterly
+         ;; silent.  Setting the environment variable 'SAL_INFO=+INFO' can be
+         ;; useful to debug problems.
+         "--enable-sal-log"
+         ;; Avoid using all cpu cores by default
+         (format #f "--with-parallelism=~d" (parallel-job-count))
+         "--disable-fetch-external"     ; disable downloads
+         "--with-system-libs"           ; enable all --with-system-* flags
+         (string-append "--with-boost-libdir="
+                        (dirname
+                         (search-input-file %build-inputs
+                                            "lib/libboost_system.so")))
+         ;; The fonts require an external tarball (crosextrafonts).
+         ;; They should not be needed when system fonts are available.
+         "--without-fonts"
+         ;; With java, the build fails since sac.jar is missing.
+         "--without-java"
+         ;; FIXME: Enable once the corresponding inputs are packaged.
+         "--disable-coinmp"
+         "--disable-skia"
+         ;; This could (Debian does this) be a separate output containing only
+         ;; program/libfirebird_sdbclo.so, if there's a way to point to it.
+         "--enable-firebird-sdbc"
+         ;; XXX: PDFium support requires fetching an external tarball and
+         ;; patching the build scripts to work with GCC5.  Try enabling this
+         ;; when our default compiler is >=GCC 6.
+         "--disable-pdfium"
+         "--without-doxygen"
+         ;; Avoid linker errors about non-virtual thunks on i686-linux.
+         "--enable-lto"
+         ;; Avoid errors rebuilding the Gtk icon cache, at least on i686-linux.
+         "--without-galleries"
+         "--enable-build-opensymbol"
+         ;; Avoid CVE tests.
+         "--disable-cve-tests"
+         ;; Do not try to write to the store.
+         "--enable-readonly-installset"
+         ;; XXX: This flag should speed-up builds.
+         "--disable-dependency-tracking")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'insert-external-tarballs
@@ -1004,13 +1047,9 @@ commonly called @code{ftoa} or @code{dtoa}.")
           (add-after 'install 'bin-and-desktop-install
             ;; Create 'soffice' and 'libreoffice' symlinks to the executable
             ;; script.
-            (lambda _
+            (lambda* (#:key inputs outputs #:allow-other-keys)
               (let* ((out #$output)
-                     (python-libdir
-                      (string-append out "/lib/python"
-                                     (python-version
-                                      #$(this-package-input "python"))
-                                     "/site-packages/")))
+                     (python-site (py:site-packages inputs outputs)))
                 (define (symlink-output src dst)
                   (mkdir-p (dirname (string-append out dst)))
                   (symlink (string-append out src) (string-append out dst)))
@@ -1042,16 +1081,16 @@ commonly called @code{ftoa} or @code{dtoa}.")
                     (lambda _
                       (let ((file (get-string-all (current-input-port))))
                         (with-output-to-file
-                            (string-append python-libdir name ".py")
+                            (string-append python-site "/" name ".py")
                           (lambda _
-                            (format (current-output-port) "~a"
-                                    (string-append
-                                     "import sys, os\n"
-                                     "sys.path.append('"
-                                     out "/lib/libreoffice/program" "')\n"
-                                     "os.putenv('URE_BOOTSTRAP', 'vnd.sun.star.pathname:"
-                                     out "/lib/libreoffice/program/fundamentalrc')\n\n"
-                                     file)))))))
+                            (format (current-output-port) "\
+import sys, os
+sys.path.append('~a/lib/libreoffice/program')
+os.putenv('URE_BOOTSTRAP', \
+'vnd.sun.star.pathname:~a/lib/libreoffice/program/fundamentalrc')
+
+~a"
+                                    out out file))))))
                   (delete-file
                    (string-append out "/lib/libreoffice/program/" name ".py")))
                 (symlink-output "/lib/libreoffice/program/soffice"
@@ -1069,54 +1108,11 @@ commonly called @code{ftoa} or @code{dtoa}.")
                 (mkdir-p (string-append out "/share/icons/hicolor"))
                 (copy-recursively "sysui/desktop/icons/hicolor"
                                   (string-append out "/share/icons/hicolor"))
-                (mkdir-p python-libdir)
+                (mkdir-p python-site)
                 (for-each install-python-script
                           '("access2base" "mailmerge" "msgbox" "officehelper"
                             "pythonloader" "pythonscript" "scriptforge"
-                            "unohelper" "uno"))))))
-      #:configure-flags
-      #~(list
-         "--enable-release-build"
-         "--with-vendor=GNU Guix"
-         ;; Without the SAL logging system enabled, LibreOffice is utterly
-         ;; silent.  Setting the environment variable 'SAL_INFO=+INFO' can be
-         ;; useful to debug problems.
-         "--enable-sal-log"
-         ;; Avoid using all cpu cores by default
-         (format #f "--with-parallelism=~d" (parallel-job-count))
-         "--disable-fetch-external"     ; disable downloads
-         "--with-system-libs"           ; enable all --with-system-* flags
-         (string-append "--with-boost-libdir="
-                        (dirname
-                         (search-input-file %build-inputs
-                                            "lib/libboost_system.so")))
-         ;; The fonts require an external tarball (crosextrafonts).
-         ;; They should not be needed when system fonts are available.
-         "--without-fonts"
-         ;; With java, the build fails since sac.jar is missing.
-         "--without-java"
-         ;; FIXME: Enable once the corresponding inputs are packaged.
-         "--disable-coinmp"
-         "--disable-skia"
-         ;; This could (Debian does this) be a separate output containing only
-         ;; program/libfirebird_sdbclo.so, if there's a way to point to it.
-         "--enable-firebird-sdbc"
-         ;; XXX: PDFium support requires fetching an external tarball and
-         ;; patching the build scripts to work with GCC5.  Try enabling this
-         ;; when our default compiler is >=GCC 6.
-         "--disable-pdfium"
-         "--without-doxygen"
-         ;; Avoid linker errors about non-virtual thunks on i686-linux.
-         "--enable-lto"
-         ;; Avoid errors rebuilding the Gtk icon cache, at least on i686-linux.
-         "--without-galleries"
-         "--enable-build-opensymbol"
-         ;; Avoid CVE tests.
-         "--disable-cve-tests"
-         ;; Do not try to write to the store.
-         "--enable-readonly-installset"
-         ;; XXX: This flag should speed-up builds.
-         "--disable-dependency-tracking")))
+                            "unohelper" "uno"))))))))
     (native-inputs
      (list bison
            cppunit

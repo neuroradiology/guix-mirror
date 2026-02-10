@@ -90,6 +90,7 @@
   #:use-module (gnu packages tex)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages polkit)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-crypto)
@@ -113,32 +114,24 @@
        (file-name (git-file-name name version))
        (sha256
         (base32 "0j3xw2s44dpphdyy5bnf33s4b2y25p8igdc7lidmsrhh4afv7rp9"))))
-    (build-system gnu-build-system)
+    (build-system meson-build-system)
     (arguments
      (list
-      #:configure-flags
-      #~(list (string-append "--enable-usbdropdir="
-                             #$output
-                             "/pcsc/drivers"))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-Makefile
-            (lambda _
-              (substitute* "src/Makefile.am"
-                (("/bin/echo") (which "echo"))))))))
+        (add-after 'unpack 'patch-data-paths
+          (lambda _
+            (substitute* "meson.build"
+              (("pcsc_dep\\.get_variable\\('usbdropdir'\\)")
+                (string-append "'" #$output "/pcsc/drivers'"))
+              (("udev\\.get_variable\\(pkgconfig: 'udevdir'\\)")
+                (string-append "'" #$output "/lib/udev/'"))))))))
     (native-inputs
-     (list autoconf
-           autoconf-archive
-           automake
-           flex
-           libtool
+     (list flex
            perl
-           pkg-config
-           python-wrapper
-           which
            pkg-config))
     (inputs
-     (list libusb pcsc-lite zlib))
+     (list libusb pcsc-lite eudev zlib))
     (home-page "https://ccid.apdu.fr/")
     (synopsis "PC/SC driver for USB smart card devices")
     (description
@@ -257,24 +250,39 @@ with a PKCS #11 Cryptographic Token Interface.")
 (define-public pcsc-lite
   (package
     (name "pcsc-lite")
-    (version "2.0.0")
+    (version "2.4.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://pcsclite.apdu.fr/files/"
-                                  "pcsc-lite-" version ".tar.bz2"))
+                                  "pcsc-lite-" version ".tar.xz"))
               (sha256
                (base32
-                "0mlk32gpzmzjf5v8qn56lpyyba625jzzw8rkrmpyvr8h8nvf5hyn"))))
-    (build-system gnu-build-system)
+                "1wf4h5gvl100mpcp8v9py5k7k87c7dw3c4crrfz3s4lym4bp0c12"))))
+    (build-system meson-build-system)
     (arguments
-     `(#:configure-flags '("--enable-usbdropdir=/var/lib/pcsc/drivers"
-                           "--disable-libsystemd")))
+     (list
+      #:configure-flags #~(list "-Dusbdropdir=/var/lib/pcsc/drivers"
+                                "-Dlibsystemd=false")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-policy-dir
+            (lambda _
+              (substitute* "meson.build"
+                (("install_dir : polkit_dep\\.get_variable\\('policydir'\\)")
+                 (string-append "install_dir : '"
+                                #$output "/share/polkit-1/actions'")))
+              (substitute* "src/libredirect.c"
+                (("libpcsclite_real.so.1")
+                 (string-append #$output "/lib/libpcsclite_real.so.1")))
+              (substitute* "src/spy/libpcscspy.c"
+                (("libpcsclite_real.so.1")
+                 (string-append #$output "/lib/libpcsclite_real.so.1"))))))))
     (native-inputs
      (list flex
            perl                         ;for pod2man
            pkg-config))
     (inputs
-     (list python eudev))
+     (list python eudev polkit))
     (home-page "https://pcsclite.apdu.fr/")
     (synopsis "Middleware to access a smart card using PC/SC")
     (description
@@ -1077,6 +1085,7 @@ devices.")
            qtscxml
            qtdeclarative
            qtshadertools
+           qtwayland
            qtwebsockets
            qtgraphicaleffects
            pcsc-lite
@@ -1107,7 +1116,7 @@ phone and a running pcscd service are required.")
 (define-public libfido2
   (package
     (name "libfido2")
-    (version "1.12.0")
+    (version "1.16.0")
     (source
      (origin
        (method git-fetch)
@@ -1115,19 +1124,14 @@ phone and a running pcscd service are required.")
              (url "https://github.com/Yubico/libfido2")
              (commit version)))
        (file-name (git-file-name name version))
-       (sha256 (base32 "123rysl21bmgk6rmpgg5s21a5ksmxnn1hc32ws88h7z0q4icvj87"))))
+       (sha256 (base32 "17m0xvj52nx4yyvljrdxnliblpjnsw716zy0jagc33zflrs4a9jh"))))
     (native-inputs (list pkg-config))
     (inputs (list eudev libcbor openssl zlib))
     (build-system cmake-build-system)
     (arguments
      (list
       #:configure-flags
-      #~(list (string-append
-               "-DPKG_CONFIG_EXECUTABLE="
-               (search-input-file %build-inputs
-                                  (string-append
-                                   "/bin/" #$(pkg-config-for-target))))
-              (string-append "-DUDEV_RULES_DIR=" #$output "/lib/udev/rules.d"))
+      #~(list (string-append "-DUDEV_RULES_DIR=" #$output "/lib/udev/rules.d"))
       ;; regress tests enabled only for debug builds
       #:tests? #f))
     (synopsis "Library functionality and command-line tools for FIDO devices")

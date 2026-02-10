@@ -4,6 +4,7 @@
 ;;; Copyright © 2017 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2020 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2025 Dariqq <dariqq@posteo.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -21,6 +22,7 @@
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (guix build-system cmake)
+  #:use-module (ice-9 match)
   #:use-module (guix store)
   #:use-module (guix gexp)
   #:use-module (guix utils)
@@ -45,11 +47,50 @@
 (define* (cmake-system-name-for-target
           #:optional (target (or (%current-target-system)
                                  (%current-system))))
-  (cond ((target-hurd? target)  "GNU")
-        ((target-linux? target) "Linux")
-        ((target-mingw? target) "Windows")
-        ;; For avr, or1k-elf, xtensa-ath9k-elf
-        (else "Generic")))
+  (match target
+    ((? target-hurd?)  "GNU")
+    ((? target-linux?) "Linux")
+    ((? target-mingw?) "Windows")
+    ;; For avr, or1k-elf, xtensa-ath9k-elf
+    (_ "Generic")))
+
+(define* (cmake-system-processor-for-target
+          #:optional (target (or (%current-target-system)
+                                 (%current-system))))
+  (match target
+    ((? target-x86-32?)      (substring target 0 4))
+    ((? target-x86-64?)      "x86_64")
+    ((? target-arm32?)       "armv7")
+    ((? target-aarch64?)     "aarch64")
+    ((? target-loongarch64?) "loongarch64")
+    ((? target-ppc64le?)     "ppc64le")
+    ((? target-ppc32?)       "ppc")
+    ((? target-riscv64?)     "riscv64")
+    ((? target-mips64el?)    "mips64el")
+    ((? target-avr?)         "avr")
+    (_                       (car (string-split target #\-)))))
+
+(define* (make-toolchain-alist target)
+  `((CMAKE_SYSTEM_NAME . ,(cmake-system-name-for-target target))
+    (CMAKE_SYSTEM_PROCESSOR . ,(cmake-system-processor-for-target target))
+    (CMAKE_C_COMPILER . ,(cc-for-target target))
+    (CMAKE_CXX_COMPILER . ,(cxx-for-target target))
+    (PKG_CONFIG_EXECUTABLE . ,(pkg-config-for-target target))))
+
+(define (make-cmake-toolchain target)
+  (computed-file (string-append target "-toolchain.cmake")
+                 #~(begin
+                     (use-modules (ice-9 match))
+                     (call-with-output-file #$output
+                       (lambda (port)
+                         (define (cmake-set-value key value)
+                           (format port "set(~a ~s)~%" key value))
+                         (for-each
+                          (match-lambda
+                            ((key . value)
+                             (cmake-set-value key value)))
+                          '#$(make-toolchain-alist target)))))))
+
 
 (define %cmake-build-system-modules
   ;; Build-side modules imported by default.
@@ -233,6 +274,9 @@ provides a 'CMakeLists.txt' file as its build system."
   "Cross-build NAME using CMAKE for TARGET, where TARGET is a GNU triplet and
 with INPUTS.  This assumes that SOURCE provides a 'CMakeLists.txt' file as its
 build system."
+  (define toolchain
+    (make-cmake-toolchain target))
+
   (define builder
     (with-imported-modules imported-modules
       #~(begin
@@ -264,12 +308,8 @@ build system."
                                                  search-path-specification->sexp
                                                  native-search-paths)
                        #:phases #$phases
-                       #:configure-flags `(#$(string-append "-DCMAKE_C_COMPILER="
-                                                            (cc-for-target target))
-                                           #$(string-append "-DCMAKE_CXX_COMPILER="
-                                                            (cxx-for-target target))
-                                           #$(string-append "-DCMAKE_SYSTEM_NAME="
-                                                            (cmake-system-name-for-target target))
+                       #:configure-flags `(,(string-append "-DCMAKE_TOOLCHAIN_FILE="
+                                                           #+toolchain)
                                            ,@#$(if (pair? configure-flags)
                                                    (sexp->gexp configure-flags)
                                                    configure-flags))

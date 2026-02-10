@@ -451,6 +451,7 @@ games, and tools.")
            kitemmodels
            kservice
            libostree     ;required by flatpak
+           wayland       ;required by flatpak
            qtdeclarative
            qtsvg))
     (home-page "https://invent.kde.org/plasma/flatpak-kcm")
@@ -1475,7 +1476,7 @@ you login.")
       #:test-exclude
       (string-append "("
                      (string-join
-                         '(;; Fails on an Apple M1 (aarch64) with the following error:
+                         `(;; Fails on an Apple M1 (aarch64) with the following error:
                            ;; TestColorspaces::roundtripConversion fails
                            "kwin-testColorspaces"
 
@@ -1517,7 +1518,9 @@ you login.")
                            "kwin-testFractionalRepaint"
                            "kwin-testDrmLegacy"
                            "kwin-testInputCapture"
-                           "kwin-testMockDrm")
+                           "kwin-testMockDrm"
+                           "kwin-testSecurityContext"
+                           "kwin-testXwaylandSelection")
                          "|")
                      ")")
       #:phases
@@ -2085,7 +2088,6 @@ the KDE Plasma 6 desktop.")
                          ;; require QtWaylandScanner
                          qtwayland))
     (inputs (list packagekit-qt6
-                  signon-plugin-oauth2
                   signond-qt6
                   attica
                   appstream-qt6
@@ -2187,11 +2189,17 @@ the KDE Plasma 6 desktop.")
     (arguments
      (list #:qtbase qtbase
            #:test-exclude
+           ;; The tst_calibrationtool test fails on aarch64 due to floating-point
+           ;; precision: QMatrix4x4 comparison fails with tiny differences
+           ;; (1.11759e-08 instead of exact 0).
            (string-append "("
-                          (string-join '("positionertest"
+                          (string-join `("positionertest"
                                          "kcm-keyboard-keyboard_memory_\
 persister_test"
-                                         "foldermodeltest")
+                                         "foldermodeltest"
+                                         ,@(if (target-aarch64?)
+                                               '("tst_calibrationtool")
+                                               '()))
                                        "|")
                           ")")
            #:phases
@@ -2552,7 +2560,7 @@ PulseAudio.")
     (inputs (list ki18n kitemmodels kwindowsystem kio
                   oath-toolkit
                   plasma5support
-                  qgpgme-qt6))
+                  qgpgme))
     (propagated-inputs
      ;; QML modules need to be propagated so that QML files can find them in
      ;; $QML_IMPORT_PATH.

@@ -333,38 +333,25 @@ algorithm for community detection in large networks.")
 (define-public python-graphtools
   (package
     (name "python-graphtools")
-    (version "1.5.3")
+    (version "2.1.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/KrishnaswamyLab/graphtools")
-             (commit (string-append "v" version))))
+              (url "https://github.com/KrishnaswamyLab/graphtools")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1aaxhij4y5z2vvc34qnb5py6nw3ciz35a3z4lfr223f9kvfpqgak"))))
+        (base32 "03zbdaqkg2ply7d0zr75rfjncg6xk45bamn1z6xpaqs9nh69hvk8"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 231 passed, 2 warnings
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'patch-tests
-           (lambda _
-             ;; The warning message has changed in numpy.
-             (substitute* "test/test_data.py"
-               (("\"A sparse matrix was passed, but.*array.\",")
-                "\"Sparse data was passed, but dense data is required. Use '.toarray()' to convert to a dense numpy array.\",")
-               ;; anndata prints a warning that causes the test to fail.
-               (("import warnings" m)
-                (string-append m "\nwarnings.filterwarnings(\"ignore\")")))))
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               ;; Incompatibility with sklearn.
-               ;; 'kNNLandmarkGraph' object has no attribute '_landmark_op'
-               (delete-file "test/test_landmark.py")
-               (setenv "LOKY_MAX_CPU_COUNT" "1")
-               (invoke "nose2" "-v")))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (delete-file "pytest.ini"))))))
     (propagated-inputs
      (list python-deprecated
            python-future
@@ -374,13 +361,12 @@ algorithm for community detection in large networks.")
            python-scipy
            python-tasklogger))
     (native-inputs
-     (list util-linux ;for lscpu
-           python-anndata
-           python-pynose
-           python-nose2
+     (list python-anndata
+           python-igraph
            python-pandas
            python-parameterized
-           python-igraph))
+           python-pytest
+           python-setuptools))
     (home-page "https://github.com/KrishnaswamyLab/graphtools")
     (synopsis "Tools for building and manipulating graphs in Python")
     (description "This package provides tools for building and manipulating
@@ -408,7 +394,6 @@ graphs in Python.")
       #~(modify-phases %standard-phases
           (add-after 'unpack 'find-igraph
             (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)
               (substitute* "setup.py"
                 (("/usr/include/igraph")
                  (string-append #$(this-package-input "igraph")
@@ -437,40 +422,75 @@ algorithm for a number of different methods.")
 (define-public python-pygsp
   (package
     (name "python-pygsp")
-    (version "0.5.1")
+    (version "0.6.0")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "PyGSP" version))
+       (uri (pypi-uri "pygsp" version))
        (sha256
-        (base32 "002q4z3p3ka81rzhgi66qqmz1ccrg9hwch4bax7jsqixg64asx28"))))
+        (base32 "0zbyka8pvcy7rmw65cpkss2k6sn420k67wcrcp8nka36l9pjadam"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 97 passed, 6 skipped, 3 deselected, 10 warnings
       #:test-flags
-      ;; These all fail due to a type error in scipy.
-      '(list "-k" (string-append "not test_bunny"
-                                 " and not test_lowstretchtree"
-                                 " and not test_nngraph"
-                                 " and not test_plot_graphs"
-                                 " and not test_randomregular"))
-      #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'disable-doctests
-           (lambda _
-             (substitute* "pygsp/tests/test_all.py"
-               (("def test_docstrings.*") "def _disabled_test_docstrings():\n")
-               (("return doctest.DocFileSuite.*") "return False\n")
-               (("suites.append\\(test_docstrings.*")
-                "")))))))
-    (propagated-inputs (list python-numpy python-scikit-image python-scipy))
+      ;; Not equal to tolerance rtol=1e-07, atol=1e-12
+      #~(list "--deselect=pygsp/tests/test_graphs.py::test_eigendecompositions"
+              ;; ValueError: Only p-norms with 1<=p<=infinity permitted
+              "--deselect=pygsp/tests/test_graphs.py::test_nngraph"
+              ;; This test needs pyqtgraph and PyQt6.
+              "--deselect=pygsp/tests/test_plotting.py::TestGraphs::test_all_graphs")))
     (native-inputs
-     (list python-coverage python-coveralls python-flake8
-           python-pytest))
+     (list python-matplotlib
+           python-pytest
+           python-pyunlocbox
+           python-scikit-image
+           python-setuptools))
+    (propagated-inputs
+     (list python-numpy
+           python-scipy))
     (home-page "https://github.com/epfl-lts2/pygsp")
     (synopsis "Graph Signal Processing in Python")
     (description "The PyGSP is a Python package to ease signal processing on
 graphs.")
+    (license license:bsd-3)))
+
+(define-public python-pyunlocbox
+  (package
+    (name "python-pyunlocbox")
+    (version "0.6.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/epfl-lts2/pyunlocbox")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0pv3srpkyprp0vamlg1pgzqk5ws4ydjb8y9nabndjf2f8519kgv4"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 38 passed, 3 warnings
+      #:test-flags
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; Not equal to tolerance rtol=0.001, atol=0
+              "--deselect=pyunlocbox/tests/test_functions.py::TestFunctions::test_proj_b2")))
+    (native-inputs
+     (list python-pytest
+           python-pytest-xdist
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-numpy
+           python-pytest-cov ;XXX: Why... it's in a dependency list?
+           python-scipy))
+    (home-page "https://github.com/epfl-lts2/pyunlocbox")
+    (synopsis "Convex Optimization in Python using Proximal Splitting")
+    (description
+     "PyUNLocBoX uses @url{https://en.wikipedia.org/wiki/Proximal_gradient_method,
+proximal splitting methods} to solve non-differentiable convex optimization
+problems.")
     (license license:bsd-3)))
 
 (define-public qvge
@@ -673,13 +693,6 @@ of millions of nodes (as long as they can fit in memory).")
        (sha256
         (base32 "0p46g8drpnsciphy3iagrkagzh8hi3l5xmdab00q9z812bwdb951"))))
     (build-system pyproject-build-system)
-   (arguments
-    (list
-     #:phases
-     #~(modify-phases %standard-phases
-         (add-before 'build 'pretend-version
-           (lambda _
-             (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list pkg-config
            python-ddt

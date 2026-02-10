@@ -39,7 +39,7 @@
 ;;; Copyright © 2023 Attila Lendvai <attila@lendvai.name>
 ;;; Copyright © 2024 Saku Laesvuori <saku@laesvuori.fi>
 ;;; Copyright © 2024 Sharlatan Hellseher <sharlatanus@gmail.com>
-;;; Copyright © 2025 Hennadii Stepanov <hebasto@gmail.com>
+;;; Copyright © 2025-2026 Hennadii Stepanov <hebasto@gmail.com>
 ;;; Copyright © 2025 James Smith <jsubuntuxp@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -111,6 +111,7 @@
   #:use-module (gnu packages haskell-check)
   #:use-module (gnu packages haskell-web)
   #:use-module (gnu packages haskell-xyz)
+  #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages iso-codes)
   #:use-module (gnu packages jemalloc)
   #:use-module (gnu packages libedit)
@@ -158,7 +159,7 @@
   ;; <https://bitcoincore.org/en/lifecycle/#schedule>.
   (package
     (name "bitcoin-core")
-    (version "30.0")
+    (version "30.2")
     (source (origin
               (method url-fetch)
               (uri
@@ -166,14 +167,16 @@
                               version "/bitcoin-" version ".tar.gz"))
               (sha256
                (base32
-                "0x39bqd9ql7b6s7sj8ws8gw6g4nbgf6cplnys2lrmvfza56jliwv"))))
+                "1jw4djh22v0nih0n7irdbknfbqavlc4l3b8176b5qgc88a60pl3g"))))
     (build-system qt-build-system)
     (arguments
-     (list #:configure-flags
+     (list #:qtbase qtbase
+           #:configure-flags
            #~(list
               "-DBUILD_GUI=ON"
               "-DBUILD_BENCH=ON"
               "-DWITH_ZMQ=ON")
+           #:qtbase qtbase
            #:phases
            #~(modify-phases %standard-phases
                (add-before 'build 'set-no-git-flag
@@ -199,7 +202,7 @@
            capnproto
            libevent
            qrencode
-           qtbase
+           qtwayland
            sqlite
            zeromq))
     (home-page "https://bitcoincore.org/")
@@ -211,6 +214,36 @@ central authority: managing transactions and issuing money are carried out
 collectively by the network.  Bitcoin Core is the reference implementation
 of the bitcoin protocol.  This package provides the Bitcoin Core command
 line client and a client based on Qt.")
+    (license license:expat)))
+
+(define-public bitcoin-knots
+  (package
+    (inherit bitcoin-core)
+    (name "bitcoin-knots")
+    (version "29.2.knots20251110")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append
+                    "https://bitcoinknots.org/files/" (version-major version)
+                    ".x/" version "/bitcoin-" version ".tar.gz"))
+              (sha256
+               (base32
+                "04kh88xklyq5w2x0zykfas6ssxajp1z33c2899fq342jnfr510b6"))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments bitcoin-core)
+       ((#:qtbase original-flags #f)
+        qtbase-5)))
+    (native-inputs
+     (modify-inputs (package-native-inputs bitcoin-core)
+       (delete qttools)
+       (append imagemagick
+               librsvg
+               qttools-5)))
+    (home-page "https://bitcoinknots.org")
+    (synopsis "Enhanced Bitcoin node/wallet based on Bitcoin Core")
+    (description "Bitcoin Knots connects to the Bitcoin peer-to-peer network
+to download and fully validate blocks and transactions.  It also includes a
+wallet and graphical user interface.")
     (license license:expat)))
 
 (define-public bitcoin-cash-node
@@ -392,43 +425,43 @@ and dynamically with report tools based on filtering and graphical charts.")
         (base32 "023265i1hd009jwsb8qpjgz8jjqn601rkk7fy1c0dklli7hbykna"))))
     (build-system cmake-build-system)
     (arguments
-     `(#:modules (,@%cmake-build-system-modules
-                  ((guix build python-build-system) #:select (python-version)))
-       #:imported-modules (,@%cmake-build-system-modules
-                           (guix build python-build-system))
-       #:configure-flags
-       `("-DBUILD_DOCS:BOOL=ON"
-         "-DBUILD_WEB_DOCS:BOOL=ON"
-         "-DUSE_PYTHON:BOOL=ON"
-         "-DCMAKE_INSTALL_LIBDIR:PATH=lib")
-       #:phases
-       (modify-phases (@ (guix build cmake-build-system) %standard-phases)
-         (add-after 'unpack 'fix-python-installation-directory
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             ;; By default the package attempts to install its Python bindings
-             ;; to the Python store directory, which obviously does not work.
-             ;; Passing -DPython_SITEARCH in #:configure-flags has no effect.
-             (let ((python-version (python-version (assoc-ref inputs "python")))
-                   (out (assoc-ref outputs "out")))
-               (substitute* "src/CMakeLists.txt"
-                 (("DESTINATION \\$\\{Python_SITEARCH\\}")
-                  (string-append "DESTINATION " out "/lib/python"
-                                 python-version "/site-packages"))))))
-         (add-before 'configure 'install-examples
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((examples (string-append (assoc-ref outputs "out")
-                                            "/share/doc/ledger/examples")))
-               (install-file "test/input/sample.dat" examples)
-               (install-file "test/input/demo.ledger" examples)
-               (install-file "contrib/report" examples))))
-         (add-after 'build 'build-doc
-           (lambda _ (invoke "make" "doc")))
-         (add-before 'check 'check-setup
-           ;; One test fails if it can't set the timezone.
-           (lambda* (#:key inputs #:allow-other-keys)
-             (setenv "TZDIR"
-                     (search-input-directory inputs
-                                             "share/zoneinfo")))))))
+     (list
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '((guix build cmake-build-system)
+                  (guix build utils)
+                  ((guix build pyproject-build-system) #:prefix py:))
+      #:configure-flags
+      #~(list "-DBUILD_DOCS:BOOL=ON"
+              "-DBUILD_WEB_DOCS:BOOL=ON"
+              "-DUSE_PYTHON:BOOL=ON"
+              "-DCMAKE_INSTALL_LIBDIR:PATH=lib")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-python-installation-directory
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              ;; By default the package attempts to install its Python bindings
+              ;; to the Python store directory, which obviously does not work.
+              ;; Passing -DPython_SITEARCH in #:configure-flags has no effect.
+              (substitute* "src/CMakeLists.txt"
+                (("DESTINATION \\$\\{Python_SITEARCH\\}")
+                 (string-append "DESTINATION "
+                                (py:site-packages inputs outputs))))))
+          (add-before 'configure 'install-examples
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((examples (string-append (assoc-ref outputs "out")
+                                             "/share/doc/ledger/examples")))
+                (install-file "test/input/sample.dat" examples)
+                (install-file "test/input/demo.ledger" examples)
+                (install-file "contrib/report" examples))))
+          (add-after 'build 'build-doc
+            (lambda _ (invoke "make" "doc")))
+          (add-before 'check 'check-setup
+            ;; One test fails if it can't set the timezone.
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "TZDIR"
+                      (search-input-directory inputs
+                                              "share/zoneinfo")))))))
     (inputs
      (list boost-1.83
            gmp
@@ -653,13 +686,13 @@ do so.")
 (define-public electrum-aionostr
   (package
     (name "electrum-aionostr")
-    (version "0.0.11")
+    (version "0.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "electrum_aionostr" version))
        (sha256
-        (base32 "10fgidah8ca59j3gssg9b434j49c1dd9cs3224nanjsxwl0ivsqf"))))
+        (base32 "117cgcll1p726qf8ar6mv1a4lgadkyf8c6l520p2g21367lghx1p"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -674,8 +707,7 @@ do so.")
                   python-electrum-ecc))
     (native-inputs (list python-click
                          python-pytest
-                         python-setuptools
-                         python-wheel))
+                         python-setuptools))
     (home-page "https://github.com/spesmilo/electrum-aionostr")
     (synopsis "Asyncio nostr client")
     (description "This package is a fork of @code{aionostr} that does not
@@ -685,20 +717,16 @@ require Coincurve.")
 (define-public electrum
   (package
     (name "electrum")
-    (version "4.6.1")
+    (version "4.7.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "https://download.electrum.org/"
-                           version "/Electrum-"
-                           version ".tar.gz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/spesmilo/electrum.git")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1h7z019sp99csrj1djmhlm9y7vyyzl7wvar7z9x4jx59lmmvs1xs"))
-       (modules '((guix build utils)))
-       (snippet
-        '(begin
-           ;; Delete the bundled dependencies.
-           (delete-file-recursively "packages")))))
+        (base32 "15rkinaknaw199wrqcknnjy8989z1hwdcb3b4pdfd24fzkppa1kv"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -719,7 +747,7 @@ require Coincurve.")
           (add-before 'check 'set-home
             (lambda _ ; 3 tests run mkdir
               (setenv "HOME" "/tmp"))))))
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+    (native-inputs (list python-pytest python-setuptools))
     (inputs
      (list electrum-aionostr
            python-aiohttp
@@ -760,36 +788,36 @@ other machines/servers.  Electrum does not download the Bitcoin blockchain.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "11xhlssr7bvdv3p256k87y35vjzyfd93p72w8f2xy7j5jh6abhp1"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:tests? #f                       ; no tests
-      #:modules '((guix build python-build-system)
+      #:imported-modules `(,@%pyproject-build-system-modules
+                           (guix build qt-utils))
+      #:modules '((guix build pyproject-build-system)
                   (guix build qt-utils)
                   (guix build utils))
-      #:imported-modules `(,@%python-build-system-modules
-                           (guix build qt-utils))
       #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'create-output-directories
-            (lambda _
-              ;; setup.py installs to ~/.local/share if this doesn't exist.
-              (mkdir-p (string-append #$output "/share"))))
-          (add-after 'unpack 'use-libsecp256k1-input
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* "electroncash/secp256k1.py"
-                (("libsecp256k1.so.0")
-                 (search-input-file inputs "lib/libsecp256k1.so.0")))))
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "contrib/requirements/requirements.txt"
-                (("python-dateutil<2\\.9")
-                 "python-dateutil"))))
-          (add-after 'install 'wrap-qt
-            (lambda* (#:key outputs inputs #:allow-other-keys)
-              (let ((out (assoc-ref outputs "out")))
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'create-output-directories
+              (lambda _
+                ;; setup.py installs to ~/.local/share if this doesn't exist.
+                (mkdir-p (string-append #$output "/share"))))
+            (add-after 'unpack 'use-libsecp256k1-input
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "electroncash/secp256k1.py"
+                  (("libsecp256k1.so.0")
+                   (search-input-file inputs "lib/libsecp256k1.so.0")))))
+            (add-after 'unpack 'relax-requirements
+              (lambda _
+                (substitute* "contrib/requirements/requirements.txt"
+                  (("python-dateutil<2\\.9")
+                   "python-dateutil"))))
+            (add-after 'install 'wrap-qt
+              (lambda* (#:key inputs #:allow-other-keys)
                 (wrap-qt-program "electron-cash"
-                                 #:output out #:inputs inputs)))))))
+                               #:output #$output #:inputs inputs))))))
+    (native-inputs (list python-setuptools))
     (inputs
      (list bash-minimal
            libevent
@@ -832,7 +860,7 @@ blockchain.")
   ;; the system's dynamically linked library.
   (package
     (name "monero")
-    (version "0.18.4.4")
+    (version "0.18.4.5")
     (source
      (origin
        (method git-fetch)
@@ -850,7 +878,7 @@ blockchain.")
             delete-file-recursively
             '("external/miniupnp" "external/rapidjson"))))
        (sha256
-        (base32 "0f5b8yvrfhxc86ws3nfz0v6prl9n2nq9hvwlc2wcgspp8lbl26j8"))))
+        (base32 "1lf3rss9y34g51hxqny8vcp8hayv0r3lsndxl85gciqxgb0ls7dz"))))
     (build-system cmake-build-system)
     (native-inputs
      (list doxygen
@@ -937,7 +965,7 @@ the Monero command line client and daemon.")
 (define-public monero-gui
   (package
     (name "monero-gui")
-    (version "0.18.4.4")
+    (version "0.18.4.5")
     (source
      (origin
        (method git-fetch)
@@ -953,7 +981,7 @@ the Monero command line client and daemon.")
            ;; See the 'extract-monero-sources' phase.
            (delete-file-recursively "monero")))
        (sha256
-        (base32 "0bvd3mv0ahkfx2k2n6z5n7mnksd75h859ji32a4d74vaizc04igm"))))
+        (base32 "02qlm0caqscq5ms4gd3ckipsq90gvhjprqdcnpcxwdp3fa16749i"))))
     (build-system qt-build-system)
     (native-inputs
      `(,@(package-native-inputs monero)
@@ -1149,11 +1177,10 @@ Ledger Nano as a hardware SSH/GPG agent.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "1mblx4favmw4nf7k9rfl00ivv77kgdiwghyz4xv5cp0v410kjaqc"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:tests? #f))        ; No test suite.
-    (inputs
-     `(("python-tkinter" ,python "tk")))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; No test suite.
+    (native-inputs (list python-setuptools))
+    (inputs (list (list python "tk")))
     (home-page "https://github.com/rendaw/trezor-gpg-pinentry-tk")
     (synopsis "GPG pinentry program for use with @code{trezor-agent}")
     (description
@@ -1229,13 +1256,7 @@ of Bitcoin BIP-0039.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$version))))))
+      #:tests? #f))
     (native-inputs (list python-setuptools python-setuptools-scm python-wheel))
     (propagated-inputs (list python-bleak
                              python-pyelftools
@@ -1336,23 +1357,22 @@ TREZOR Hardware Wallet.")
 (define-public python-keepkey
   (package
     (name "python-keepkey")
-    (version "6.0.3")
+    (version "7.2.1")
     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "keepkey" version))
-        (sha256
-          (base32
-            "0z3d0m6364v9dv0njs4cd5m5ai6j6v35xaaxfxl90m9vmyxy81vd"))))
-    (build-system python-build-system)
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/keepkey/python-keepkey")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "00hqppdj3s9y25x4ad59y8axq94dd4chhw9zixq32sdrd9v8z55a"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (delete 'check)
-         (add-after 'install 'check
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (add-installed-pythonpath inputs outputs)
-             (apply invoke "python" (find-files "tests/unit" "\\.py$")))))))
+     (list
+      #:test-backend #~'custom
+      #:test-flags #~(find-files "tests/unit" "\\.py$")))
+    (native-inputs (list python-setuptools))
     (propagated-inputs
      (list python-ecdsa python-hidapi python-libusb1 python-mnemonic
            python-protobuf))
@@ -1584,7 +1604,7 @@ Luhn and family of ISO/IEC 7064 check digit algorithms.")
         (base32 "16d0q1yzrh9fn6ybbsvhr9wbgld27rvn152w4wdcibidq2jbi0s2"))))
     (build-system pyproject-build-system)
     (native-inputs (list python-hatchling python-hatch-vcs python-pytest
-                         python-pydantic-2))
+                         python-pydantic))
     (propagated-inputs (list python-importlib-resources python-pycountry
                              python-rstr python-typing-extensions))
     (home-page "http://github.com/mdomke/schwifty/")
@@ -1610,6 +1630,15 @@ money transfer.")
        (sha256
         (base32 "1ysh9b5lzg053hv4iw3zbn7hid05qssiwmrl8sir8qlk958r8x60"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("mnemonic =.*")
+                 "mnemonic = '*'")))))))
     (native-inputs
      (list python-poetry-core
            python-pytest))
@@ -2017,95 +2046,19 @@ This includes components like The Hub and Indexer which and various others
 that allows you to run services and through them access the Bitcoin Cash networks.")
     (license license:gpl3+)))
 
-
 (define-public beancount
   (package
     (name "beancount")
-    (version "2.3.6")
+    (version "3.2.0")
     (source
      (origin
-       (method git-fetch) ; no test data files in PyPI archive
+       (method git-fetch)
        (uri (git-reference
              (url "https://github.com/beancount/beancount")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1slxsjw29cyr2kbirdpijhpqspk55k38rpmk3zc02pr1wll62qsv"))
-       (patches (search-patches "beancount-disable-googleapis-fonts.patch"))
-       (modules '((guix build utils)))
-       (snippet
-        #~(begin
-            ;; Remove broken experiments.
-            (delete-file-recursively "experiments")
-            ;; Remove bundled packages.
-            (delete-file-recursively "third_party")))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list
-         ;; These tests require network.
-         "--ignore=beancount/web/web_test.py"
-         "-k" (string-join
-               (list "not test_parse_stdin" ; ModuleNotFoundError: 'pytest'
-                     "test_setup" ; AssertionError: 5 not greater than 20
-                     ;; Require network
-                     "test_bake_archive__known"
-                     "test_bake_directory")
-               " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "setup.py"
-                ;; Use compatible fork, and do not fail during sanity check.
-                (("\"pdfminer2\",") ""))))
-          (add-before 'check 'build-extensions
-            (lambda _
-              (invoke "python" "setup.py" "build_ext" "--inplace"))))))
-    (native-inputs
-     (list gnupg
-           python-pdfminer-six
-           python-pytest
-           python-setuptools
-           python-wheel))
-    (propagated-inputs
-     (list python-beautifulsoup4
-           python-bottle
-           python-chardet
-           python-dateutil
-           python-google-api-client
-           python-google-auth-oauthlib
-           python-lxml
-           python-magic
-           python-oauth2client
-           python-ply
-           python-requests))
-    (home-page "https://beancount.github.io/")
-    (synopsis "Command-line double-entry accounting tool")
-    (description
-     "Beancount is a double-entry bookkeeping computer language that lets you
-define financial transaction records in a text file, read them in memory,
-generate a variety of reports from them, and provides a web interface.")
-    (license license:gpl2)))
-
-(define-public beancount-3
-  (package
-    (name "beancount")
-    (version "3.1.0")
-    (source
-     (origin
-       (method git-fetch) ; Pypi archive doesn't contain the test suite.
-       (uri (git-reference
-             (url "https://github.com/beancount/beancount")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0pzbhlsvch4n48rqkbff1v1rbk3gm05w0fbd2p97vdmrmlxaa33d"))
-       (modules '((guix build utils)))
-       (snippet #~(substitute* "pyproject.toml"
-                    (("regex >=2022.9.13")
-                     "regex >=2022.1.18")))))
+        (base32 "0830wx1brzq74kf3m4dzc015n4922qmvvw9n89fkcbc3d5swi8n4"))))
     (arguments
      (list
       #:test-flags
@@ -2121,7 +2074,7 @@ generate a variety of reports from them, and provides a web interface.")
            gnupg
            meson
            ninja
-           python-meson-python
+           python-meson
            python-pytest
            python-setuptools
            python-wheel))
@@ -2138,6 +2091,8 @@ define financial transaction records in a text file, read them in memory,
 generate a variety of reports from them, and provides a web interface.")
     (license license:gpl2)))
 
+(define-deprecated/public-alias beancount-3 beancount)
+
 (define-public beanquery
   (package
     (name "beanquery")
@@ -2153,8 +2108,13 @@ generate a variety of reports from them, and provides a web interface.")
                     (("tatsu-lts")
                      "tatsu")))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; Whitespace differences in these tests.
+      #~(list "--ignore=beanquery/query_render_test.py")))
     (propagated-inputs
-     (list beancount-3
+     (list beancount
            python-click
            python-dateutil
            python-tatsu))
@@ -2182,7 +2142,7 @@ it can easily generate custom reports specific to accounting purposes.")
         (base32 "0zlanw88dq7czgsdvqwz2fgxamyrfnx15ymv4d7fnjrj04glpg47"))))
     (build-system pyproject-build-system)
     (propagated-inputs
-     (list beancount-3
+     (list beancount
            python-beautifulsoup4
            python-chardet
            python-petl
@@ -2216,7 +2176,7 @@ from account statements and other documents and for managing documents.")
                      ;; <https://github.com/beancount/fava/issues/2153>).
                      #~(list "-k" "not options-/long-example/api/options")))
     (propagated-inputs
-     (list beancount-3
+     (list beancount
            beanquery
            python-babel
            python-beangulp
@@ -2242,35 +2202,30 @@ software Beancount with a focus on features and usability.")
     (license license:expat)))
 
 (define-public emacs-beancount
-  (package
-    (name "emacs-beancount")
-    (version "0.9.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/beancount/beancount-mode")
-             (commit version)))
-       (sha256
-        (base32
-         "01ivxgv1g0pkr0xi43366pghc3j3mmhk5bshis6kkn04bq04cx7f"))
-       (file-name (git-file-name name version))))
-    (build-system emacs-build-system)
-    (arguments
-     (list #:test-command #~(list "make" "test")
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'adjust-available-beancount-options
-                 (lambda _
-                   (substitute* "beancount.el"
-                     (("\"account_unrealized_gains\"") "")))))))
-    (native-inputs
-     (list beancount))
-    (home-page "https://github.com/beancount/beancount-mode")
-    (synopsis "Emacs mode for Beancount")
-    (description
-     "Emacs-beancount is an Emacs mode for the Beancount accounting tool.")
-    (license license:gpl3+)))
+  (let ((commit "8a564f5a26e6245860188ebf71db0262dd78e068")
+        (revision "0"))
+    (package
+      (name "emacs-beancount")
+      (version (git-version "0.9.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/beancount/beancount-mode")
+                (commit commit)))
+         (sha256
+          (base32 "0affr04pa9gi9ddv1jqf7nwnpira7wdlm8aa293xqlzlb93bgfv2"))
+         (file-name (git-file-name name version))))
+      (build-system emacs-build-system)
+      (arguments
+       (list #:test-command #~(list "make" "test")))
+      (native-inputs
+       (list beancount))
+      (home-page "https://github.com/beancount/beancount-mode")
+      (synopsis "Emacs mode for Beancount")
+      (description
+       "Emacs-beancount is an Emacs mode for the Beancount accounting tool.")
+      (license license:gpl3+))))
 
 (define-public hledger-web
   (package
@@ -2463,29 +2418,23 @@ analysis of financial market data.")
 (define-public python-mt-940
   (package
     (name "python-mt-940")
-    (version "4.23.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/WoLpH/mt940.git")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0z9w1qalcphsck3j6vkrs7k47ah9zq2rv0lm9nmcsgwpyp59qkyf"))))
+    (version "4.30.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/WoLpH/mt940.git")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13g5338aa8vgkx8g94vz5d8ynfq3jndvyh1nz6dlhw4axwr4x8dp"))))
     (properties '(("upstream-name" #{.}# "mt-940")))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases (modify-phases %standard-phases
-                  (replace 'check
-                    (lambda* (#:key tests? inputs outputs #:allow-other-keys)
-                      (when tests?
-                        ;; Remove custom --cov flags.
-                        (delete-file "pytest.ini")
-                        (invoke "pytest" "-vv")))))))
-    (native-inputs (list python-flake8
-                         python-pytest
-                         python-pyyaml))
+     (list
+      #:test-flags
+      #~(list "-c" "/dev/null")))       ; Remove custom --cov flags.
+    (native-inputs (list python-pytest python-pyyaml python-setuptools))
     (home-page "https://mt940.readthedocs.io/")
     (synopsis "Python parser for MT940-encoded SWIFT data")
     (description
@@ -2505,7 +2454,10 @@ and manipulation.")
        (sha256
         (base32 "1m507a7l78k378a9r8xq61bcllyvxsrl02ivbk78i9dxd097xvcv"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-setuptools-67 python-wheel-0.40))
+    (arguments
+     (list
+      #:test-backend #~'unittest))
+    (native-inputs (list python-setuptools))
     (home-page "http://mt940.b2ck.com/")
     (synopsis "A simple module to parse MT940 files")
     (description "This package provides a simple module to parse MT940
@@ -2515,7 +2467,7 @@ files.")
 (define-public xmrig
   (package
     (name "xmrig")
-    (version "6.24.0")
+    (version "6.25.0")
     (source
      (origin
        (method git-fetch)
@@ -2523,7 +2475,7 @@ files.")
              (url "https://github.com/xmrig/xmrig")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
-       (sha256 (base32 "10q91sh29hlb7yd4lkfjsrk16qgb2j1z19ac77c9y7ccfci97f01"))
+       (sha256 (base32 "0hchl2vwsn7aps6y1zjhxczm8l8lvl5ac8hblwl3qj0y2n7iszjz"))
        (modules '((guix build utils)))
        (snippet
         ;; TODO: Try to use system libraries instead of bundled ones in
@@ -2572,7 +2524,7 @@ mining.")
 (define-public p2pool
   (package
     (name "p2pool")
-    (version "4.12")
+    (version "4.13")
     (source
      (origin
        (method git-fetch)
@@ -2581,7 +2533,7 @@ mining.")
              (commit (string-append "v" version))
              (recursive? #t)))
        (file-name (git-file-name name version))
-       (sha256 (base32 "0s2bx8yjyd4qspidrly4082b6h4sbkn26dy1cpbsj7cvv3m3gdv2"))
+       (sha256 (base32 "1flpr0kzyl72hm5vjs9jixiv8fdhvwchlz3p2banb8naxlpads0x"))
        (modules '((guix build utils)))
        (snippet
         #~(for-each delete-file-recursively

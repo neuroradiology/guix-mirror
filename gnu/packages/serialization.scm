@@ -80,14 +80,14 @@
 (define-public avro-cpp
   (package
     (name "avro-cpp")
-    (version "1.12.0")
+    (version "1.12.1")
     (source (origin
               (method url-fetch)
               (uri (string-append
                     "mirror://apache/avro/avro-" version
                     "/avro-src-" version ".tar.gz"))
               (sha256
-               (base32 "0ywg7s7m7ngiddcg78hwb34c49yjzal6glcckinvcik2fr9nmg88"))))
+               (base32 "0bkd05q0pgir09ngyjrm4hhh9l5828xzrzd65salzw0dhp04g3i6"))))
     (build-system cmake-build-system)
     (arguments
      (list #:phases
@@ -100,7 +100,7 @@
                      (("^FetchContent_MakeAvailable\\(fmt\\)")
                       "find_package(fmt REQUIRED)")))))))
     (inputs
-     (list boost-1.83 fmt snappy))
+     (list boost-1.88 fmt snappy zlib))
     (home-page "https://avro.apache.org/")
     (synopsis "Data serialization system")
     (description "Apache Avro is a data serialization system.  Avro provides:
@@ -528,8 +528,9 @@ character limit for implicit keys.")
     (license license:expat)))
 
 (define-public yaml-cpp
-  (let ((commit "2f86d13775d119edbb69af52e5f566fd65c6953b")
-        (revision "0"))
+  ;; The last release is from 2023.
+  (let ((commit "c7aa78d294bbe499c1ebc0abfa1e103490c8525f")
+        (revision "1"))
     (package
       (name "yaml-cpp")
       (version (git-version "0.8.0" revision commit))
@@ -543,7 +544,7 @@ character limit for implicit keys.")
          (snippet #~(delete-file-recursively "test/googletest-1.13.0"))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "12ncx2hlsl5vp9yfja6myxalg85j0kgxwbargn37yiwi8rn17m8s"))))
+          (base32 "1ivjnp3hh746csc66x5ycrbv9psb09idfi5g4rsi7h0ljlag6whr"))))
       (build-system cmake-build-system)
       (arguments
        '(#:configure-flags '("-DYAML_BUILD_SHARED_LIBS=ON"
@@ -675,7 +676,7 @@ This package also provides @samp{kdlpp}, a C++20 wrapper around @samp{ckdl}.")
 (define-public capnproto
   (package
     (name "capnproto")
-    (version "1.2.0")
+    (version "1.3.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -683,7 +684,7 @@ This package also provides @samp{kdlpp}, a C++20 wrapper around @samp{ckdl}.")
                     version ".tar.gz"))
               (sha256
                (base32
-                "1vs2zpk4l55hb4lq4kldbwdqcjnwm1jblhcaqxmii9dxrd7f807d"))))
+                "0211a9c394l9lfb8ixdsimpwh6kj7xxy05xfaryq66js955853q9"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -746,7 +747,6 @@ RPC system.  Think JSON, except binary.  Or think Protocol Buffers, except faste
     (native-inputs (list python-attrs
                          python-gcovr
                          python-msgpack
-                         python-mypy
                          python-pytest
                          python-setuptools-scm
                          python-versioneer

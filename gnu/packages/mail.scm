@@ -60,11 +60,13 @@
 ;;; Copyright © 2024, 2025 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Tanguy Le Carrour <tanguy@bioneland.org>
-;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2025-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 Jelle Licht <jlicht@fsfe.org>
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Zacchaeus <eikcaz@zacchae.us>
 ;;; Copyright © 2025 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
+;;; Copyright © 2026 Sergey Trofimov <sarg@sarg.org.ru>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1139,7 +1141,7 @@ MIME-encoded email package.")
       (license license:bsd-3))))
 
 (define-public mailcap
-  (let* ((version "2.1.53")
+  (let* ((version "2.1.54")
          (tag ;; mailcap tags their releases like this: rMajor-minor-patch
           (string-append "r" (string-join (string-split version #\.) "-"))))
     (package
@@ -1149,25 +1151,28 @@ MIME-encoded email package.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://pagure.io/mailcap.git")
-               (commit tag)))
+                (url "https://pagure.io/mailcap.git")
+                (commit tag)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "14939pq7h25rh9100z72vzzx810yqg98im9gz2fbhh47iaj1wrbb"))))
+          (base32 "163kf88spdvywhym08487ia7y88dq7mn93hz8q4qa1wjha4rhb5n"))))
       (build-system gnu-build-system)
       (arguments
-       '(#:phases
-         (modify-phases %standard-phases
-           (delete 'configure)
-           (add-before 'install 'set-dest-dir
-             (lambda* (#:key outputs #:allow-other-keys)
-               (let ((out (assoc-ref outputs "out")))
-                 (setenv "DESTDIR" out)
-                 (substitute* "Makefile"
-                   (("/usr") ""))       ; This allows the man page to install.
-                 #t))))))
-      (native-inputs
-       (list python))           ; for tests
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            (delete 'configure)
+            (add-before 'install 'patch-xdg-open-references
+              (lambda _
+                (substitute* "mailcap"
+                  ;; If /usr/bin/xdg-open does not exists.
+                  (("/usr/bin/xdg-open") "/usr/bin/env xdg-open"))))
+            (add-before 'install 'set-dest-dir
+              (lambda _
+                (setenv "DESTDIR" #$output)
+                (substitute* "Makefile"
+                  (("/usr") "")))))))   ; This allows the man page to install.
+      (native-inputs (list python))     ; for tests
       (synopsis "MIME type associations for file types")
       (description
        "This package provides MIME type associations for file types.")
@@ -1281,69 +1286,67 @@ repository and Maildir/IMAP as LOCAL repository.")
   offlineimap3)
 
 (define-public emacs-mew
-  (let ((commit "35772ee0b44dd7e56b0f3899b27fa545b2bc6f03")
-        (revision "1"))
-    (package
-      (name "emacs-mew")
-      (version (git-version "6.9" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/kazu-yamamoto/Mew")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "0xazygwdc328m5l31rxjazq9giv2xrygp2p2q455lf3jhdxwq1km"))))
-      (build-system gnu-build-system)
-      (arguments
-       (let ((icon-dir  #~(string-append #$output "/share/mew")))
-         (list
-          #:modules '((guix build gnu-build-system)
-                      (guix build utils)
-                      ((guix build emacs-build-system) #:prefix emacs:)
-                      (guix build emacs-utils))
-          #:imported-modules %emacs-build-system-modules
-          #:tests? #f
-          #:configure-flags
-          #~(list (string-append "--with-elispdir="
-                                 (emacs:elpa-directory #$output))
-                  (string-append "--with-etcdir=" #$icon-dir))
-          #:phases
-          #~(modify-phases %standard-phases
-              (add-after 'configure 'patch-mew-icon-directory
-                (lambda _
-                  (emacs-substitute-sexps "elisp/mew-key.el"
-                    ("(def.* mew-icon-directory"
-                     `(progn
-                       (add-to-list 'image-load-path 'mew-icon-directory)
-                       ,#$icon-dir)))))
-              (add-after 'unpack 'generate-autoloads
-                (lambda _
-                  (emacs-generate-autoloads "mew" "elisp")
-                  (substitute* "elisp/mew-autoloads.el"
-                    ((";; no-byte-compile.*") ""))
-                  ;; Add generated autoloads to Makefile, so they get compiled
-                  (substitute* "elisp/Makefile"
-                    (("OBJS =") "OBJS = mew-autoloads.elc")
-                    (("SRCS =") "SRCS = mew-autoloads.el"))))))))
-      (native-inputs
-       (list emacs))
-      (propagated-inputs
-       (list ruby        ; to set GEM_PATH so ruby-sqlite3 is found at runtime
-             ruby-sqlite3))            ; optional for the database of messages
-      (home-page "https://mew.org")
-      (synopsis "Emacs e-mail client")
-      (description "Mew (Messaging in the Emacs World) is a user interface
+  (package
+    (name "emacs-mew")
+    (version "6.10")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/kazu-yamamoto/Mew")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "13ajr51yk2hcfiq532cayb0kvpdb3psf877cxl6qwx0pgaf1qm57"))))
+    (build-system gnu-build-system)
+    (arguments
+     (let ((icon-dir  #~(string-append #$output "/share/mew")))
+       (list
+        #:modules '((guix build gnu-build-system)
+                    (guix build utils)
+                    ((guix build emacs-build-system) #:prefix emacs:)
+                    (guix build emacs-utils))
+        #:imported-modules %emacs-build-system-modules
+        #:tests? #f
+        #:configure-flags
+        #~(list (string-append "--with-elispdir="
+                               (emacs:elpa-directory #$output))
+                (string-append "--with-etcdir=" #$icon-dir))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'configure 'patch-mew-icon-directory
+              (lambda _
+                (emacs-substitute-sexps "elisp/mew-key.el"
+                  ("(def.* mew-icon-directory"
+                   `(progn
+                     (add-to-list 'image-load-path 'mew-icon-directory)
+                     ,#$icon-dir)))))
+            (add-after 'unpack 'generate-autoloads
+              (lambda _
+                (emacs-generate-autoloads "mew" "elisp")
+                (substitute* "elisp/mew-autoloads.el"
+                  ((";; no-byte-compile.*") ""))
+                ;; Add generated autoloads to Makefile, so they get compiled
+                (substitute* "elisp/Makefile"
+                  (("OBJS =") "OBJS = mew-autoloads.elc")
+                  (("SRCS =") "SRCS = mew-autoloads.el"))))))))
+    (native-inputs
+     (list emacs))
+    (propagated-inputs
+     (list ruby          ; to set GEM_PATH so ruby-sqlite3 is found at runtime
+           ruby-sqlite3))              ; optional for the database of messages
+    (home-page "https://mew.org")
+    (synopsis "Emacs e-mail client")
+    (description "Mew (Messaging in the Emacs World) is a user interface
 for text messages, multimedia messages (MIME), news articles and
 security functionality including PGP, S/MIME, SSH, and SSL.")
-      (license license:bsd-3))))
+    (license license:bsd-3)))
 
 (define-public mu
   (package
     (name "mu")
-    (version "1.12.14")
+    (version "1.12.15")
     (source
      (origin
        (method git-fetch)
@@ -1352,11 +1355,11 @@ security functionality including PGP, S/MIME, SSH, and SSL.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "188l9h2smmq6x16l9kjbjk4rbyxgz552kiwr3j1y981cl0nndli2"))))
+        (base32 "191q23nj690bn4cbb26yf7pw5ihb1xmbna6ccdrkkf4m19yrxr12"))))
     (build-system meson-build-system)
     (native-inputs
      (list pkg-config
-           emacs                      ; TODO: use emacs-minimal next release
+           emacs-minimal
            gnupg                      ; for tests
            tzdata-for-tests           ; for tests
            texinfo))
@@ -1373,7 +1376,9 @@ security functionality including PGP, S/MIME, SSH, and SSL.")
                            (guix build guile-build-system)
                            (guix build emacs-utils))
       #:configure-flags
-      #~(list (format #f "-Dguile-extension-dir=~a/lib" #$output))
+      #~(list (format #f "-Dguile-extension-dir=~a/lib" #$output)
+              "-Dreadline=enabled"
+              "-Dtests=enabled")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'fix-ffi
@@ -1406,7 +1411,7 @@ attachments, create new maildirs, and so on.")
 (define-public alot
   (package
     (name "alot")
-    (version "0.11")
+    (version "v0.12")
     (source
      (origin
        (method git-fetch)
@@ -1415,31 +1420,58 @@ attachments, create new maildirs, and so on.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "19rn587n81gwx1f49bvm34m60708h5z47hcgiaqlpsznbv792xlr"))))
+        (base32 "018zqpjrl3cggj1myysjj04a054mg890khhdh1qjmd70k8l3w1di"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; TODO: Tests fail with error: alot.settings.errors.ConfigError:
-      ;; failed to read notmuch config with command
-      ;;
-      ;; CI is complex, see: <.github/workflows/test.yml>.
-      #:tests? #f
+      ;; tests: 334 passed, 4 deselected, 9 xfailed, 29 warnings, 11 subtests
+      #:test-flags
+      #~(list
+         "-k" (string-join
+               ;; alot.settings.errors.ConfigError: failed to read notmuch
+               ;; config with command ...
+               (list "not test_read_notmuch_config_doesnt_exist"
+                     "test_reading_synchronize_flags_from_notmuch_config"
+                     "test_reload_notmuch_config"
+                     "test_save_named_query")
+               " and not "))
       #:phases
       #~(modify-phases %standard-phases
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "pyproject.toml"
-               ;; python-gpg is added and it's on the latest version.
-               (("gpg>1.10.0") "gpg")))))))
+          (add-after 'unpack 'include-defaults
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("setuptools_scm]")
+                 "setuptools.package-data]\nalot = [\"defaults/*\"]\n"))))
+          (add-after 'unpack 'fix-share-path
+            (lambda _
+              (substitute* "alot/settings/manager.py"
+                (("/usr/share")
+                 (string-append #$output "/share")))))
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                ;; python-gpg is added and it's on the latest version from
+                ;; PyPI, where Git provides v2.0.0, see:
+                ;; <https://codeberg.org/guix/guix/pulls/2812>.
+                (("gpg>1.10.0") "gpg"))))
+          (add-after 'install 'install-themes
+            (lambda _
+              (let ((share (string-append #$output "/share/alot")))
+                (mkdir-p share)
+                (copy-recursively "extra/themes" share)))))))
     (native-inputs
-     (list procps
+     (list gawk
+           procps
+           python-pytest
+           python-setuptools-scm
            python-setuptools))
     (inputs
      (list gnupg
            python-configobj
            python-gpg
-           python-notmuch2
            python-magic
+           python-notmuch2
+           ;; python-standard-mailcap ;Python > 3.12
            python-twisted
            python-urwid
            python-urwidtrees))
@@ -3088,16 +3120,14 @@ converts them to maildir format directories.")
 (define-public mblaze
   (package
     (name "mblaze")
-    (version "1.2")
+    (version "1.4")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/leahneukirchen/mblaze")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
+       (method url-fetch)
+       (uri (string-append "https://leahneukirchen.org/releases/"
+                           name "-" version ".tar.gz"))
        (sha256
-        (base32 "0fa8s9dp5ilwmfcwkx72x2b5i0maa5sl97hv2cdknqmc27gv0b1c"))))
+        (base32 "06x4k1zvhzzk9gwz84hp2c5ijrxf0w54lgwcsgin66g3z6rz5dkv"))))
     (outputs '("out" "contrib"))
     (build-system gnu-build-system)
     (inputs (list bash-minimal
@@ -3800,8 +3830,8 @@ which sends emails to HyperKitty, the official Mailman3 web archiver.")
 (define-public python-hyperkitty
   ;; 1.3.12 was released in 2024 where master provides comparability with
   ;; Django 5, use the latest commit instead of the tag for now.
-  (let ((commit "9a008473fadb95370cd54b0782df9fb956e323c0")
-        (revision "0"))
+  (let ((commit "640d66de417c7d127c8a3ff478228f2edbe9928c")
+        (revision "1"))
   (package
     (name "python-hyperkitty")
     (version (git-version "1.3.12" revision commit))
@@ -3816,14 +3846,19 @@ which sends emails to HyperKitty, the official Mailman3 web archiver.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:phases
-      '(modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (invoke "example_project/manage.py" "test"
-                       "--settings=hyperkitty.tests.settings_test"
-                       "--pythonpath=.")))))))
+      ;; tests: 362 passed, 3 skipped, 2 deselected, 2 xfailed, 10 warnings
+      #:test-flags
+      #~(list #$@(map (lambda (test)
+                        (string-append "--deselect=hyperkitty/tests/views/"
+                                       "test_accounts.py"
+                                       "::AccountViewsTestCase::"
+                                       test))
+                      ;; django.template.exceptions.TemplateDoesNotExist:
+                      ;; socialaccount/snippets/login_extra.html
+                      (list "test_login_page"
+                            ;; django.template.exceptions.TemplateDoesNotExist:
+                            ;; socialaccount/snippets/login_extra.html
+                            "test_redirect_to_login")))))
     (propagated-inputs
      (list python-dateutil
            python-django
@@ -3837,7 +3872,6 @@ which sends emails to HyperKitty, the official Mailman3 web archiver.")
            python-django-rest-framework
            python-elasticsearch
            python-flufl-lock
-           python-isort
            python-lxml
            python-mailmanclient
            python-mistune
@@ -3849,6 +3883,8 @@ which sends emails to HyperKitty, the official Mailman3 web archiver.")
      (list tzdata-for-tests
            python-beautifulsoup4
            python-pdm-backend
+           python-pytest
+           python-pytest-django
            python-whoosh))
     (home-page "https://gitlab.com/mailman/hyperkitty")
     (synopsis "Web interface to access GNU Mailman v3 archives")
@@ -3888,7 +3924,6 @@ some configuration.")
            python-django-mailman3))
     (native-inputs
      (list python-beautifulsoup4
-           python-isort
            python-mock
            python-pdm-backend
            python-pytest

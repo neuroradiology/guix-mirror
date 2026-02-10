@@ -26,7 +26,7 @@
 ;;; Copyright © 2018, 2020-2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2018, 2020, 2021, 2022 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2018 Pierre Neidhardt <mail@ambrevar.xyz>
-;;; Copyright © 2019-2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2019-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2019 Vasile Dumitrascu <va511e@yahoo.com>
 ;;; Copyright © 2019 Julien Lepiller <julien@lepiller.eu>
 ;;; Copyright © 2019 Timotej Lazar <timotej.lazar@araneo.si>
@@ -119,6 +119,7 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
   #:use-module (gnu packages boost)
+  #:use-module (gnu packages c)
   #:use-module (gnu packages check)
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages code)
@@ -440,10 +441,46 @@ local filesystem.  It splits the file into blocks, hashes them, and compares
 them in order to efficiently transfer a minimal amount of data.")
     (license (list license:gpl2 license:gpl3))))
 
+(define-public libpisp
+  (package
+    (name "libpisp")
+    (version "1.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/raspberrypi/libpisp")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mm3f4fjj87kl1h1xjfjjfr1vz5avqja3hxly2mp264w9zmra33j"))))
+    (build-system meson-build-system)
+    (arguments
+     (list #:configure-flags #~(list "-Dlogging=disabled")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'install 'fix-pkg-config
+                 ;; Remove nlohmann_json from Requires.private since the
+                 ;; nlohmann-json package doesn't provide a pkg-config file.
+                 ;; This is safe because nlohmann-json is header-only.
+                 (lambda _
+                   (substitute* (string-append #$output
+                                               "/lib/pkgconfig/libpisp.pc")
+                     (("Requires.private:.*") "")))))))
+    (inputs (list nlohmann-json))
+    (native-inputs (list pkg-config))
+    (home-page "https://github.com/raspberrypi/libpisp")
+    (synopsis "Helper library for Raspberry Pi ISP configuration")
+    (description
+     "libpisp is a helper library to generate run-time configuration for the
+Raspberry Pi ISP (PiSP), consisting of the Frontend and Backend hardware
+components.")
+    (license license:bsd-2)))
+
 (define-public libcamera
   (package
     (name "libcamera")
-    (version "0.3.1")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -456,27 +493,29 @@ them in order to efficiently transfer a minimal amount of data.")
        (file-name
         (git-file-name name version))
        (sha256
-        (base32 "15wgy6dc56dwjyasw6w6x6d4j8475clbrxkgphc2zly6232ds7mw"))))
+        (base32 "0g6rphsa1hi9y22l2vw5cj75bf57clq3cggviwd1bnjhpp61nryc"))))
     (build-system meson-build-system)
     (outputs '("out" "doc" "gst" "tools"))
     (arguments
      (list #:glib-or-gtk? #t         ; To wrap binaries and/or compile schemas
            #:configure-flags
-           #~(list (string-append "-Dbindir="
-                                  (assoc-ref %outputs "tools") "/bin")
-
-                   ;; In 0.3.1 release simple pipeline wasn't enabled for
-                   ;; x86_64 by mistake, it's enabled a couple commits later.
-                   ;; Remove this expression on the next release.
-                   #$@(if (target-x86-64?)
-                          '("-Dpipelines=ipu3,vimc,uvcvideo,simple")
-                          '())
+           #~(list (string-append "-Dbindir=" #$output:tools "/bin")
                    "-Dudev=enabled"
-                   "-Dtest=true" "-Dv4l2=true"
-                   ;; XXX: Requires bundled pybind11.
-                   "-Dpycamera=disabled")
+                   "-Dv4l2=true"
+                   "-Dtest=true")
            #:phases
            #~(modify-phases %standard-phases
+               (add-after 'unpack 'set-sphinx-theme
+                 ;; sphinx_book_theme requires node for packaging
+                 ;; use the default sphinx theme instead
+                 (lambda _
+                   (substitute* "Documentation/conf.py.in"
+                     (("sphinx_book_theme") "alabaster"))))
+               (add-after 'unpack 'disable-gstreamer-tests
+                 ;; these require /dev/udmabuf
+                 (lambda _
+                   (substitute* "test/meson.build"
+                     (("subdir\\('gstreamer'\\)") ""))))
                #$@(if (target-aarch64?)
                       #~((add-after 'unpack 'disable-problematic-tests
                            (lambda _
@@ -492,17 +531,14 @@ them in order to efficiently transfer a minimal amount of data.")
                                 "")))))
                       #~())
                (add-after 'install 'move-doc-and-gst
-                 (lambda* (#:key outputs #:allow-other-keys)
-                   (let* ((out (assoc-ref outputs "out"))
-                          (doc (assoc-ref outputs "doc"))
-                          (gst (assoc-ref outputs "gst")))
-                     (mkdir-p (string-append doc "/share"))
-                     (rename-file (string-append out "/share/doc")
-                                  (string-append doc "/share/doc"))
-                     (mkdir-p (string-append gst "/lib"))
-                     (rename-file
-                      (string-append out "/lib/gstreamer-1.0")
-                      (string-append gst "/lib/gstreamer-1.0"))))))))
+                 (lambda _
+                   (mkdir-p (string-append #$output:doc "/share"))
+                   (rename-file (string-append #$output "/share/doc")
+                                (string-append #$output:doc "/share/doc"))
+                   (mkdir-p (string-append #$output:gst "/lib"))
+                   (rename-file
+                    (string-append #$output "/lib/gstreamer-1.0")
+                    (string-append #$output:gst "/lib/gstreamer-1.0")))))))
     (native-inputs
      (list googletest
            graphviz                     ;for 'dot'
@@ -510,17 +546,26 @@ them in order to efficiently transfer a minimal amount of data.")
            pkg-config
            python-wrapper
            python-sphinx
+           python-sphinxcontrib-doxylink
            python-pyyaml))
     (inputs
-     (list eudev
-           glib
-           gst-plugins-base
-           libevent
-           libtiff
-           libyaml
-           python-jinja2
-           python-ply
-           qtbase))
+     (append
+      (list eudev
+            glib
+            gst-plugins-base
+            libevent
+            libjpeg-turbo
+            libtiff
+            libyaml
+            libyuv
+            pybind11
+            python-jinja2
+            python-ply
+            qtbase)
+      ;; libpisp is only needed for the rpi/pisp pipeline on ARM.
+      (if (target-arm?)
+          (list libpisp)
+          '())))
     (synopsis "Camera stack and framework")
     (description "LibCamera is a complex camera support library for GNU+Linux,
 Android, and ChromeOS.")
@@ -785,29 +830,34 @@ It also includes some SCTP-related helper utilities.")
 (define-public python-pysctp
   (package
     (name "python-pysctp")
-    (version "0.6.1")
+    (version "0.7.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pysctp" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/p1sec/pysctp")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "14h2qlmfi24bizhvvqkfqfa78pzm3911ibrzy9k94i97xy1978dy"))))
-    (build-system python-build-system)
-    (inputs
-     (list lksctp-tools))
+        (base32 "03nw6szak7xdcndyg0m62l4lmkv2bl8ixl7pa0ximwlk4v26wc2w"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f  ;; tests require network
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'patch-setup.py
-           (lambda _
-             (substitute* "setup.py"
-               (("include_dirs\\s*=.*")
-                (string-append "include_dirs = ['.'] + '"
-                               (getenv "C_INCLUDE_PATH") "'.split(':'),"))
-               (("library_dirs\\s*=.*")
-                (string-append "library_dirs = '"
-                               (getenv "LIBRARY_PATH") "'.split(':'),"))))))))
+     (list
+      #:tests? #f ;tests require network
+      #:test-backend #~'unittest
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-setup.py
+            (lambda _
+              (substitute* "setup.py"
+                (("include_dirs\\s*=.*")
+                 (string-append "include_dirs = ['.'] + '"
+                                (getenv "C_INCLUDE_PATH") "'.split(':'),"))
+                (("library_dirs\\s*=.*")
+                 (string-append "library_dirs = '"
+                                (getenv "LIBRARY_PATH") "'.split(':'),"))))))))
+    (native-inputs (list python-setuptools))
+    (inputs (list lksctp-tools))
     (home-page "https://github.com/p1sec/pysctp")
     (synopsis "Python module for the SCTP protocol stack and library")
     (description "@code{pysctp} implements the SCTP socket API.  You need a
@@ -1291,26 +1341,29 @@ useful for making transparent firewalls.")
 (define-public pproxy
   (package
     (name "pproxy")
-    (version "2.7.8")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pproxy" version))
-              (sha256
-               (base32
-                "1j4nv72i77i2j5nl9ymzpk4m98qih3naihfrqjghrc9b7g0krdzs"))))
-    (build-system python-build-system)
+    (version "2.7.9")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference (url "https://github.com/qwj/python-proxy")
+                           (commit version)))
+       (file-name (git-file-name name version))
+       (sha256 (base32 "0crr6b9v5fvy2js1fqjngj3axr962p1yayrxsnf3fpzdc99mnv0d"))))
+    (build-system pyproject-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (replace 'check
-                 (lambda* (#:key tests? #:allow-other-keys)
-                   (when tests?
-                     (with-directory-excursion "tests"
-                       (for-each (lambda (file)
-                                   (invoke "python" file))
-                                 ;; XXX: The api_ tests require network access
-                                 ;; so we only run the cipher tests for now.
-                                 (find-files "." "^cipher_.*\\.py$")))))))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "tests"
+                  (for-each (lambda (file)
+                              (invoke "python" file))
+                            ;; XXX: The api_ tests require network access
+                            ;; so we only run the cipher tests for now.
+                            (find-files "." "^cipher_.*\\.py$")))))))))
+    (native-inputs (list python-setuptools))
     (inputs
      (list python-asyncssh
            python-daemon
@@ -1617,8 +1670,8 @@ the IETF as @url{https://www.rfc-editor.org/rfc/rfc7252, RFC 7252}.")
 
 (define-public libnatpmp
   ;; Install the latest commit as it provides a pkg-config (.pc) file.
-  (let ((base-version "20230423")
-        (commit "6a850fd2bd9b08e6edc886382a1dbae2a7df55ec")
+  (let ((base-version "20250404")       ;date of last commit
+        (commit "134fc89e2781e154e40042641f4d8bcbe42579f1")
         (revision "0"))
     (package
       (name "libnatpmp")
@@ -1631,7 +1684,7 @@ the IETF as @url{https://www.rfc-editor.org/rfc/rfc7252, RFC 7252}.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "18hf9a3i3mncl3w80nzi1684iac3by86bv0hgmbm1v2w8gbfjyw0"))))
+                  "1cs975a7q1v1mml8yd9x15w0pscq3192d15fpa6mgy1kgh7lzpqd"))))
       (build-system cmake-build-system)
       (arguments
        (list
@@ -1664,7 +1717,7 @@ written in the C programming language.")
 (define-public librdkafka
   (package
     (name "librdkafka")
-    (version "1.4.2")
+    (version "1.6.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1673,7 +1726,7 @@ written in the C programming language.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "05mgrdzacn9kdpr68r5j0cvsvl54s52glnsc1ww9rcxx6p7hq1ly"))))
+                "0i9p85icn53vw4h9m2ryl02bljzsy4zshwn8n2x8i2cb1g3p70qj"))))
     (build-system gnu-build-system)
     (arguments
      '(#:phases
@@ -2188,7 +2241,7 @@ application stack itself.")
 (define-public httpstat
   (package
     (name "httpstat")
-    (version "1.3.1")
+    (version "1.3.2")
     (source
      (origin
        (method git-fetch)
@@ -2197,23 +2250,29 @@ application stack itself.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0cw8299a080m42slsimz31xs0gjnh833gpbj2dsr4hkcinrn4iyd"))))
-    (build-system python-build-system)
-    (inputs (list curl))
+        (base32 "1z0m00wzbd1y9knypvw425h4qjqyp4x162j7crpgmfic1wpwbqbl"))))
+    (build-system pyproject-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'fix-curl-path
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "httpstat.py"
-               (("ENV_CURL_BIN.get\\('curl'\\)")
-                (string-append "ENV_CURL_BIN.get('"
-                               (assoc-ref inputs "curl")
-                               "/bin/curl')"))
-               ;; "curl -w time_*" units seems to have
-               ;; changed from seconds to nanoseconds.
-               (("d\\[k\\] \\* 1000") "d[k] / 1000"))
-             #t)))))
+     (list
+      #:tests? #f ; Tests require network access.
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'fix-curl-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "httpstat.py"
+                (("ENV_CURL_BIN.get\\('curl'\\)")
+                 (format #f "ENV_CURL_BIN.get(~s)"
+                         (search-input-file inputs "/bin/curl")))
+                ;; "curl -w time_*" units seems to have
+                ;; changed from seconds to nanoseconds.
+                (("d\\[k\\] \\* 1000")
+                 "d[k] / 1000")) #t))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "bash" "httpstat_test.sh")))))))
+    (native-inputs (list python-setuptools))
+    (inputs (list curl))
     (home-page "https://github.com/reorx/httpstat")
     (synopsis "Visualize curl statistics")
     (description
@@ -3133,6 +3192,11 @@ a per-application basis whenever a new outbound connection is attempted.")
     (arguments
      (list
       #:tests? #f ; TODO: Fix virustotal test (upstream)
+      #:modules '((guix build pyproject-build-system)
+                  (guix build qt-utils)
+                  (guix build utils))
+      #:imported-modules `(,@%pyproject-build-system-modules
+                           (guix build qt-utils))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'chdir
@@ -3158,7 +3222,12 @@ a per-application basis whenever a new outbound connection is attempted.")
                           (substitute* name
                             (("^import ui_pb2")
                              "from . import ui_pb2")))
-                        (find-files "opensnitch/proto" "ui_pb2_grpc.py")))))))
+                        (find-files "opensnitch/proto" "ui_pb2_grpc.py"))))
+          (add-after 'install-rc 'wrap-qt
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-qt-program "opensnitch-ui"
+                               #:output #$output
+                               #:inputs inputs))))))
     (native-inputs
      (list python-setuptools
            python-wheel
@@ -3172,6 +3241,7 @@ a per-application basis whenever a new outbound connection is attempted.")
            python-protobuf
            python-requests
            python-slugify
+           qtsvg-5
            qtwayland-5))
     (synopsis "UI for @code{opensnitch}")))
 
@@ -3275,18 +3345,22 @@ IPFIX, RSPAN, CLI, LACP, 802.1ag).")
   (package
     (name "python-ipy")
     (version "1.01")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "IPy" version))
-              (sha256
-               (base32
-                "06nclwafzsbi8ls019ry1xnfhgwc5103g8lgav54mmd2vr0sgv7d"))))
-    (build-system python-build-system)
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/autocracy/python-ipy/")
+             (commit (string-append "IPy-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "106rirmirlpb5ppznn3fd8189a8z02zf99jvk6j4hcq05ajclfc6"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://github.com/autocracy/python-ipy/")
     (synopsis "Python class and tools for handling IP addresses and networks")
-    (description "The @code{IP} class allows a comfortable parsing and
-handling for most notations in use for IPv4 and IPv6 addresses and
-networks.")
+    (description
+     "The @code{IP} class allows a comfortable parsing and handling for most
+notations in use for IPv4 and IPv6 addresses and networks.")
     (license license:bsd-3)))
 
 (define-public speedtest-cli
@@ -4165,7 +4239,7 @@ and targeted primarily for asynchronous processing of HTTP-requests.")
 (define-public opendht
     (package
       (name "opendht")
-      (version "3.5.4")
+      (version "3.7.0rc8")             ;jami depends on this RC
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
@@ -4174,33 +4248,28 @@ and targeted primarily for asynchronous processing of HTTP-requests.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "1qy5fvz4rr480n0sa81n3rx5zskpgk7zqip12b9ly8hk43mxsycs"))))
+                  "0ysfwrqjh6mpy6zycmd3ljsd63ap8i4psgnr25vp0xqbjrfz6rf6"))))
       (outputs '("out" "python" "tools" "debug"))
-      (build-system gnu-build-system)
+      (build-system meson-build-system)
       (arguments
        (list
-        #:imported-modules `((guix build python-build-system) ;for site-packages
-                             ,@%default-gnu-imported-modules)
-        #:modules '(((guix build python-build-system) #:prefix python:)
-                    (guix build gnu-build-system)
-                    (guix build utils))
+        #:modules '((guix build meson-build-system)
+                    (guix build utils)
+                    (ice-9 ftw)
+                    (srfi srfi-26))
         #:configure-flags
-        #~(list "--disable-static"        ;to reduce size
-                "--enable-tests"
-                "--enable-proxy-server"
-                "--enable-push-notifications"
-                "--enable-proxy-server-identity"
-                "--enable-proxy-client")
+        #~(list "-Dproxy_client=enabled"
+                "-Dproxy_server=enabled"
+                "-Dpush_notifications=enabled")
         #:phases
         #~(modify-phases %standard-phases
             (add-after 'unpack 'disable-problematic-tests
               (lambda _
-                ;; The dhtrunnertester test suite includes 'testListen', which
-                ;; is sensitive to the performance/load of the machine it runs
-                ;; on, introducing nondeterminism (see:
-                ;; https://github.com/savoirfairelinux/opendht/issues/626).
-                (substitute* "tests/Makefile.am"
-                  (("\\bdhtrunnertester\\.(h|cpp)\\b")
+                (substitute* "meson.build"
+                  ;; The 'peerdiscovery' test fails even outside of the build
+                  ;; environment (see:
+                  ;; <https://github.com/savoirfairelinux/opendht/issues/819#issuecomment-3701328516>).
+                  (("test\\('PeerDiscovery', test_peerdiscovery)")
                    ""))))
             (add-after 'unpack 'relax-test-timeouts
               (lambda _
@@ -4210,60 +4279,23 @@ and targeted primarily for asynchronous processing of HTTP-requests.")
                 (substitute* "tests/httptester.cpp"
                   (("std::chrono::seconds\\(10)")
                    "std::chrono::seconds(30)"))))
-            (add-after 'unpack 'fix-python-installation-prefix
-              ;; Specify the installation prefix for the compiled Python module
-              ;; that would otherwise attempt to installs itself to Python's own
-              ;; site-packages directory.
-              (lambda _
-                (substitute* "python/Makefile.am"
-                  (("--root=\\$\\(DESTDIR)/")
-                   (string-append "--root=/ --single-version-externally-managed "
-                                  "--prefix=" #$output:python)))))
-            (add-after 'unpack 'specify-runpath-for-python-module
-              (lambda _
-                (substitute* "python/setup.py.in"
-                  (("extra_link_args=\\[(.*)\\]" _ args)
-                   (string-append "extra_link_args=[" args
-                                  ", '-Wl,-rpath=" #$output "/lib']")))))
-            ;; This is due to an upstream issue:
-            ;; https://git.jami.net/savoirfairelinux/opendht/-/issues/69
-            (add-after 'unpack 'fix-llhttp-lib-substitution
-              (lambda _
-                (substitute* "configure.ac"
-                  (("http_lib")
-                   "llhttp_lib")
-                  (("-lllhttp")
-                   ", libllhttp"))))
-            ;; TODO: build with liburing, requires cmake or meson.
-            (add-after 'unpack 'pkgconfig-disable-iouring
-              (lambda _
-                ;; This one causes configure error in dhtnet.
-                (substitute* "opendht.pc.in"
-                  (("@iouring_lib@")
-                   ""))))
-            (replace 'check
-              (lambda* (#:key tests? #:allow-other-keys)
-                (when tests?
-                  (invoke "tests/opendht_unit_tests"))))
-            (add-before 'bootstrap 'delete-autogen.sh
-              (lambda _
-                ;; The autogen.sh script lacks a shebang, cannot be executed
-                ;; directly.  Let the bootstrap phase invoke autoreconf itself.
-                (delete-file "autogen.sh")))
-            (add-after 'install 'move-and-wrap-tools
+            (add-after 'install 'move-tools
               (lambda* (#:key inputs outputs #:allow-other-keys)
-                (let* ((tools (assoc-ref outputs "tools"))
-                       (dhtcluster (string-append tools "/bin/dhtcluster"))
-                       (site-packages (python:site-packages inputs outputs)))
+                (let* ((tools #$output:tools))
                   (mkdir tools)
                   (rename-file (string-append #$output "/bin")
-                               (string-append tools "/bin"))
-                  ;; TODO: Contribute a patch to python/Makefile.am to
-                  ;; automate this.
-                  (copy-file "python/tools/dhtcluster.py" dhtcluster)
-                  (chmod dhtcluster #o555)
-                  (wrap-program dhtcluster
-                    `("GUIX_PYTHONPATH" prefix (,site-packages)))))))))
+                               (string-append tools "/bin")))))
+            (add-after 'install 'move-python-bindings
+              (lambda _
+                (let* ((python-dir (car
+                                    (scandir (string-append #$output "/lib")
+                                             (cut string-prefix? "python" <>))))
+                       (dest (string-append #$output:python "/lib/"
+                                            python-dir)))
+                  (mkdir-p (dirname dest))
+                  (rename-file (string-append #$output "/lib/" python-dir)
+                               dest)))))))
+      (native-inputs (list cppunit pkg-config python python-cython))
       (inputs
        (list bash-minimal
              fmt
@@ -4271,23 +4303,16 @@ and targeted primarily for asynchronous processing of HTTP-requests.")
       (propagated-inputs
        (list msgpack-cxx                  ;included in several installed headers
              restinio                     ;included in opendht/http.h
-             ;; The following are listed in the 'Requires.private' field of
-             ;; opendht.pc:
+             ;; The following are listed in the Requires/Requires.private
+             ;; field of opendht.pc:
              argon2
              gnutls
              jsoncpp
-             llhttp
+             ;; liburing causes issues (see
+             ;; <https://git.jami.net/savoirfairelinux/jami-client-qt/-/issues/2179>).
              nettle
              openssl                      ;required for the DHT proxy
-             python))
-      (native-inputs
-       (list autoconf
-             automake
-             pkg-config
-             python
-             python-cython
-             libtool
-             cppunit))
+             simdutf))
       (home-page "https://github.com/savoirfairelinux/opendht/")
       (synopsis "Lightweight Distributed Hash Table (DHT) library")
       (description "OpenDHT provides an easy to use distributed in-memory data
@@ -4317,13 +4342,13 @@ A very simple IM client working over the DHT.
 
 (define-public dhtnet
   ;; There is no tag nor release; use the latest available commit.
-  (let ((revision "5")
-        (commit "f925f5200539d4e1ee6176d828ae08a8a6c3890a"))
+  (let ((revision "1")
+        (commit "cff03260fa037f59d6768bac26014b01c07b3fb9"))
     (package
       (name "dhtnet")
       ;; The base version is taken from the CMakeLists.txt file (see:
-      ;; https://review.jami.net/plugins/gitiles/dhtnet/+/master/CMakeLists.txt#3).
-      (version (git-version "0.0.1" revision commit))
+      ;; <https://github.com/savoirfairelinux/dhtnet/blob/master/CMakeLists.txt#L3>)
+      (version (git-version "0.1.0" revision commit))
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
@@ -4332,7 +4357,7 @@ A very simple IM client working over the DHT.
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "1dkxs4w6k8ajn8ndy5gp4qg7yvl2z6jf72wxx71panvgy8lrc6y3"))))
+                  "0niwiczniffgy2ffngxj6abjcxdrhn52i0375072r03sirhj5jlb"))))
       (outputs (list "out" "debug"))
       (build-system cmake-build-system)
       (arguments
@@ -4363,6 +4388,7 @@ A very simple IM client working over the DHT.
              fmt
              msgpack-cxx
              opendht
+             libnatpmp
              libupnp
              pjproject-jami
              readline
@@ -4435,19 +4461,23 @@ powerful route filtering syntax and an easy-to-use configuration interface.")
 (define-public iwd
   (package
     (name "iwd")
-    (version "3.9")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://git.kernel.org/pub/scm/network/wireless/iwd.git")
-                     (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0kk88ipi901gibz7275rh6p9hplh5xg00b4bxf3i51wyml3id39m"))))
+    (version "3.10")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.kernel.org/pub/scm/network/wireless/iwd.git")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1dxzz99fwyf1ssjgx57z4nik1xk4nr2ryywq8mpzbvxsdhs82fmb"))))
     (build-system gnu-build-system)
     (inputs
-     (list dbus ell (package-source ell) openresolv readline))
+     (list dbus
+           ell (package-source ell)
+           openresolv
+           readline))
     (native-inputs
      (list autoconf
            automake
@@ -4457,44 +4487,45 @@ powerful route filtering syntax and an easy-to-use configuration interface.")
            python-docutils
            openssl))
     (arguments
-     (list #:configure-flags
-           #~(list "--disable-systemd-service"
-                   "--enable-external-ell"
-                   "--enable-hwsim"
-                   "--enable-tools"
-                   "--enable-wired"
-                   "--localstatedir=/var"
-                   (string-append "--with-dbus-datadir=" #$output "/share/")
-                   (string-append "--with-dbus-busdir="
-                                  #$output "/share/dbus-1/system-services"))
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'copy-ell-header-files
-                 ;; Copy into the source tree two of ell's private header files
-                 ;; that it shares with iwd, as is required to build with the
-                 ;; "--enable-external-ell" configure option.  See the
-                 ;; definition of "ell_shared" in iwd's Makefile.am.
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   (let ((ell-header-dir (search-input-directory inputs "/ell"))
-                         (target-dir "ell"))
-                     (mkdir target-dir)
-                     (for-each
-                      (lambda (file-name)
-                        (copy-file (string-append ell-header-dir "/" file-name)
-                                   (string-append target-dir "/" file-name)))
-                      '("asn1-private.h" "useful.h")))))
-               (add-after 'unpack 'patch-resolvconf-path
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   (substitute* "src/resolve.c"
-                     (("getenv\\(\"PATH\"\\)")
-                      (format #f "\"~a\""
-                              (dirname (search-input-file
-                                        inputs "sbin/resolvconf")))))))
-               (add-after 'configure 'patch-Makefile
-                 (lambda _
-                   (substitute* "Makefile"
-                     ;; Don't try to 'mkdir /var'.
-                     (("\\$\\(MKDIR_P\\) -m 700") "true")))))))
+     (list
+      #:configure-flags
+      #~(list "--disable-systemd-service"
+              "--enable-external-ell"
+              "--enable-hwsim"
+              "--enable-tools"
+              "--enable-wired"
+              "--localstatedir=/var"
+              (string-append "--with-dbus-datadir=" #$output "/share/")
+              (string-append "--with-dbus-busdir="
+                             #$output "/share/dbus-1/system-services"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'copy-ell-header-files
+            ;; Copy into the source tree two of ell's private header files
+            ;; that it shares with iwd, as is required to build with the
+            ;; "--enable-external-ell" configure option.  See the
+            ;; definition of "ell_shared" in iwd's Makefile.am.
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((ell-header-dir (search-input-directory inputs "/ell"))
+                    (target-dir "ell"))
+                (mkdir target-dir)
+                (for-each
+                 (lambda (file-name)
+                   (copy-file (string-append ell-header-dir "/" file-name)
+                              (string-append target-dir "/" file-name)))
+                 '("asn1-private.h" "useful.h")))))
+          (add-after 'unpack 'patch-resolvconf-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "src/resolve.c"
+                (("getenv\\(\"PATH\"\\)")
+                 (format #f "\"~a\""
+                         (dirname (search-input-file
+                                   inputs "sbin/resolvconf")))))))
+          (add-after 'configure 'patch-Makefile
+            (lambda _
+              (substitute* "Makefile"
+                ;; Don't try to 'mkdir /var'.
+                (("\\$\\(MKDIR_P\\) -m 700") "true")))))))
     (home-page "https://iwd.wiki.kernel.org/")
     (synopsis "iNet Wireless Daemon")
     (description "iwd is a wireless daemon for Linux that aims to replace WPA
@@ -4632,18 +4663,23 @@ module @code{batman-adv}, for Layer 2.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "1v14pafdd2nzd63kpf7aijpqf5dribxij3ynx5q1232y1ci4wf14"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'install-man-page
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (man (string-append out "/share/man")))
-               (invoke "make" "doc/pagekite.1")
-               (install-file "doc/pagekite.1" (string-append man "/man1"))))))))
-    (inputs
-     (list python-six python-socksipychain))
+     (list
+      #:tests? #f                     ; Tests require extensive configuration.
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-man-page
+            (lambda _
+              (invoke "make" "doc/pagekite.1")
+              (install-file "doc/pagekite.1"
+                            (string-append #$output "/share/man/man1"))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "make" "test")))))))
+    (native-inputs (list perl python-setuptools))
+    (inputs (list python-six python-socksipychain))
     (home-page "https://pagekite.net/")
     (synopsis "Make localhost servers publicly visible")
     (description

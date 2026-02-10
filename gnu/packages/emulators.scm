@@ -14,7 +14,7 @@
 ;;; Copyright © 2020 Jakub Kądziołka <kuba@kadziolka.net>
 ;;; Copyright © 2020 Christopher Howard <christopher@librehacker.com>
 ;;; Copyright © 2021 Felipe Balbi <balbi@kernel.org>
-;;; Copyright © 2021, 2024 Felix Gruber <felgru@posteo.net>
+;;; Copyright © 2021, 2024, 2025 Felix Gruber <felgru@posteo.net>
 ;;; Copyright © 2021, 2024-2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2021 Guillaume Le Vaillant <glv@posteo.net>
 ;;; Copyright © 2023 c4droid <c4droid@foxmail.com>
@@ -26,6 +26,8 @@
 ;;; Copyright © 2025 Andrew Wong <wongandj@icloud.comg>
 ;;; Copyright © 2025 Anderson Torres <anderson.torres.8519@gmail.com>
 ;;; Copyright © 2025 Laura Kirsch <laurakirsch240406@gmail.com>
+;;; Copyright © 2026 Nikita Alkhovik <forgoty13@gmail.com>
+;;; Copyright © 2026 Justin Veilleux <terramorpha@cock.li>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -104,6 +106,7 @@
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)
   #:use-module (gnu packages ninja)
+  #:use-module (gnu packages parallel)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages pulseaudio)
@@ -122,13 +125,14 @@
   #:use-module (gnu packages tls)
   #:use-module (gnu packages toolkits)
   #:use-module (gnu packages upnp)
+  #:use-module (gnu packages version-control)
   #:use-module (gnu packages video)
   #:use-module (gnu packages vulkan)
+  #:use-module (gnu packages web)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xiph)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
-  #:use-module (gnu packages web)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system glib-or-gtk)
@@ -561,7 +565,7 @@ It aims to support Nintendo DSi and 3DS as well.")
              googletest
              pkg-config
              python-minimal
-             python-numpy))
+             python-numpy-1))
       (inputs
        (list alsa-lib
              ao
@@ -1110,6 +1114,7 @@ The following systems are supported:
              ncurses
              qtbase
              qtmultimedia
+             qtwayland
              sdl2
              sqlite
              zlib))
@@ -1158,7 +1163,7 @@ The following systems are supported:
 (define-public sameboy
   (package
     (name "sameboy")
-    (version "0.16.3")
+    (version "1.0.2")
     (source
      (origin
        (method git-fetch)
@@ -1167,7 +1172,7 @@ The following systems are supported:
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1jdjg59vzzkbi3c3qaxpsxqx955sb86cd3kcypb0nhjxbnwac1di"))))
+        (base32 "0pwnik37c3sgvib5xbadwbq2mjjvgxilhig09rjb3xp5i1d7ykja"))))
     (build-system gnu-build-system)
     (native-inputs
      (list rgbds pkg-config))
@@ -1860,6 +1865,175 @@ System (NES/Famicom) emulator Nestopia, with enhancements from members of the
 emulation community.  It provides highly accurate emulation.")
     (license license:gpl2+)))
 
+(define-public nx-tzdb
+  (package
+    (name "nx-tzdb")
+    (version "121125")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://git.crueter.xyz/misc/tzdb_to_nx")
+                    (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "0fqxvwdlqysgdb0vhb6jvk8mw0f2r6hc6hckw1bsw58z71s5248h"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      ;; No tests.
+      #:tests? #f
+      #:configure-flags
+      #~(list
+         ;; Use Guix's tzdata instead of building from the tz submodule.
+         (string-append "-DTZDB2NX_ZONEINFO_DIR="
+                        #$(this-package-native-input "tzdata")
+                        "/share/zoneinfo")
+         (string-append "-DTZDB2NX_VERSION=" #$version))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'build 'build-tzdb
+            (lambda _
+              ;; Build the x80e target which converts timezone data.
+              (invoke "make" "x80e")))
+          (replace 'install
+            (lambda _
+              (let ((nx-dir (string-append (getcwd) "/src/tzdb/nx")))
+                (copy-recursively nx-dir #$output)))))))
+    (native-inputs
+     (list git-minimal tzdata))
+    (synopsis "Nintendo Switch timezone database")
+    (description "This package provides timezone data in the format expected by
+Nintendo Switch emulators.  It converts standard IANA timezone data to the
+Nintendo Switch's proprietary format.")
+    (home-page "https://git.crueter.xyz/misc/tzdb_to_nx")
+    ;; The converter is MIT licensed; the generated data is public domain.
+    (license (list license:expat license:public-domain))))
+
+(define-public mcl-cpp-for-eden
+  (let ((commit "7b08d83418f628b800dfac1c9a16c3f59036fbad"))
+    (package
+      (name "mcl-cpp-for-eden")
+      (version (git-version "0.1.12" "0" commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/azahar-emu/mcl")
+                       ;; This commit is pinned by Eden's dependency specification
+                       ;; in src/dynarmic/externals/cpmfile.json for compatibility.
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32 "1hpjhknx02vwmc1bm8i1zzr6dvskhlm5bvd8ii9bca9kacxa4cxr"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list
+        ;; No tests.
+        #:tests? #f
+        #:configure-flags
+        ;; MCL_INSTALL generates installation targets for headers and CMake
+        ;; config files; it defaults to ON only when built as the master
+        ;; project, so we enable it explicitly.
+        #~(list "-DMCL_INSTALL=ON")))
+      (inputs
+       (list fmt))
+      (synopsis "C++20 utilities collection, patched for Eden")
+      (description "MCL is a collection of C++20 utilities which is common to a
+number of merry's projects.  It provides bit manipulation, intrinsics, type
+traits, and other utility functions.  This version includes patches from Eden
+to avoid macro conflicts.")
+      (home-page "https://github.com/azahar-emu/mcl")
+      (license license:expat))))
+
+(define-public eden
+  (package
+    (name "eden")
+    (version "0.1.1")
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://git.eden-emu.dev/eden-emu/eden")
+               (commit (string-append "v" version))))
+        (file-name (git-file-name "eden" version))
+        (sha256
+         (base32 "013594cqgagawpss2h1j5ixsrs7qp6wgqpsbyls6z7z0j7nyhjmn"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      ;; Tests require packaging additional dependencies (oaknut) and fail
+      ;; to build on x86 systems.
+      #:tests? #f
+      #:configure-flags
+      #~(list
+         ;; Use system libraries instead of bundled copies.
+         "-DCPMUTIL_FORCE_SYSTEM=ON"
+         ;; Prevent CMake from downloading dependencies during build.
+         "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+         "-DCPM_DOWNLOAD_ALL=OFF"
+         ;; Enable the Qt frontend with translations and web applet.
+         "-DENABLE_QT=ON"
+         "-DENABLE_QT_TRANSLATION=ON"
+         "-DYUZU_USE_QT_WEB_ENGINE=ON"
+         ;; Disable web services (telemetry, etc.).
+         "-DENABLE_WEB_SERVICE=OFF"
+         ;; Update checker is not useful in Guix.
+         "-DENABLE_UPDATE_CHECKER=OFF"
+         ;; Disable OpenSSL to avoid the cpp-httplib dependency.  This means
+         ;; the emulator will use the 'none' SSL backend, which returns errors
+         ;; for all SSL/TLS operations.  Games requiring online connectivity
+         ;; (multiplayer, leaderboards, DLC checks) will not function, but
+         ;; offline/single-player games are unaffected.
+         "-DENABLE_OPENSSL=OFF"
+         ;; Use our nx-tzdb package for timezone data.
+         (string-append "-DYUZU_TZDB_PATH="
+                        #$(this-package-input "nx-tzdb")))))
+    (inputs
+     (list
+      boost
+      cubeb
+      enet
+      ffmpeg
+      fmt
+      frozen
+      gamemode
+      glslang
+      libusb
+      lz4
+      mbedtls
+      mcl-cpp-for-eden
+      nlohmann-json
+      nx-tzdb
+      opus
+      qt5compat
+      qtbase
+      qttools
+      qtwebengine
+      quazip
+      sdl2
+      simpleini
+      sirit
+      spirv-headers
+      spirv-tools
+      stb
+      unordered-dense
+      vulkan-headers
+      vulkan-memory-allocator
+      vulkan-utility-libraries
+      xbyak
+      zlib
+      (list zstd "lib")))
+    (native-inputs
+     (list pkg-config))
+    (synopsis "Nintendo Switch emulator")
+    (description "Eden is a Nintendo Switch emulator derived from Yuzu and
+Sudachi.  It is written in C++ with portability in mind and is capable of
+running most commercial games at full speed.
+
+This emulator requires encryption keys and firmware files obtained from a
+Nintendo Switch console.")
+    (home-page "https://git.eden-emu.dev/eden-emu/eden")
+    (license license:gpl3+)))
+
 (define (make-libretro-beetle-psx name hw)
   (let ((commit "80d3eba272cf6efab6b76e4dc44ea2834c6f910d")
 	(revision "0"))
@@ -2004,7 +2178,7 @@ libretro API, based on Mupen64Plus.  It incorporates the following projects:
 (define-public retroarch-assets
   (package
     (name "retroarch-assets")
-    (version "1.20.0")
+    (version "1.22.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2013,7 +2187,7 @@ libretro API, based on Mupen64Plus.  It incorporates the following projects:
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0ngbc2wmqgz5davan7rnvqapai5wc8j9afylff1yzlk3lgsjlv1x"))))
+                "04gbsn5lwc9ampyssl898v4p9myhwfqy3x7hyx9si8l1x9z60k6j"))))
     (build-system gnu-build-system)
     (arguments
      (list #:tests? #f                  ;no test suite
@@ -2029,7 +2203,7 @@ generate the various User Experience (UX) environments.")
 (define-public libretro-core-info
   (package
     (name "libretro-core-info")
-    (version "1.21.1")
+    (version "1.22.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2038,7 +2212,7 @@ generate the various User Experience (UX) environments.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "12yramra6hd33g094krygq2a5h7mjkh0nh5d8qny4b6f61fxaxwk"))))
+                "1csx200ajl6ncrhi20l9f9qjv73402w28lyi88lsly0j65rknz4v"))))
     (build-system copy-build-system)
     (arguments
      (list #:install-plan #~'(("." "lib/libretro/"
@@ -2056,7 +2230,7 @@ metadata about each known libretro core.  The snapshot is taken from the
 (define-public libretro-database
   (package
     (name "libretro-database")
-    (version "1.21.1")
+    (version "1.22.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2065,7 +2239,7 @@ metadata about each known libretro core.  The snapshot is taken from the
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1grkdg6k6dclwrh286dins4k50mp0wf3bvddikaspl309dldjrgw"))))
+                "03jb9gr11xiphnnwdqqk8k5g8s9s026k46dv94h67cshlbl59n52"))))
     (build-system gnu-build-system)
     (arguments (list #:tests? #f
                      #:make-flags #~(list (string-append "PREFIX=" #$output))))
@@ -2094,7 +2268,7 @@ Various scripts that are used to maintain the database files.
 (define-public retroarch-joypad-autoconfig
   (package
     (name "retroarch-joypad-autoconfig")
-    (version "1.21.1")
+    (version "1.22.0")
     (source
      (origin
        (method git-fetch)
@@ -2104,7 +2278,7 @@ Various scripts that are used to maintain the database files.
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "06mii4zpkrwxiw9qhfvjzri8q8fps1b96nkxp7px2w7cgdl4kg68"))))
+         "0fcc15j6lblngkx0n85x68x01c4qc24xc0pw05gc5pg2xgg4m3wg"))))
     (build-system gnu-build-system)
     (arguments
      (list #:tests? #f                  ;no meaningful test suite
@@ -2824,7 +2998,7 @@ GLSL (@file{.slang}) shaders for use with RetroArch.")
 (define-public retroarch-minimal
   (package
     (name "retroarch-minimal")
-    (version "1.21.0")
+    (version "1.22.2")
     (source
      (origin
        (method git-fetch)
@@ -2855,7 +3029,7 @@ GLSL (@file{.slang}) shaders for use with RetroArch.")
        (patches (search-patches "retroarch-unbundle-spirv-cross.patch"))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "17l3x77vd52g7zq62g3j1jxr51ksmdnxif1qh671qi19fsd19v1r"))))
+        (base32 "1xbipxg5g53f68cbki61qj86096l87x0mrwzbgrv6mcf3sif0y7v"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -2864,6 +3038,8 @@ GLSL (@file{.slang}) shaders for use with RetroArch.")
       #~(modify-phases %standard-phases
           (replace 'configure
             (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "input/bsv/uint32s_index.c"
+                (("#include <xxHash/xxhash\\.h>") "#include <xxhash.h>"))
               ;; Hard-code some store file names.
               (substitute* "gfx/common/vulkan_common.c"
                 (("libvulkan.so")
@@ -2904,6 +3080,7 @@ GLSL (@file{.slang}) shaders for use with RetroArch.")
                ;; These are disabled to avoid requiring the bundled
                ;; dependencies.
                "--disable-7zip"
+               "--disable-chd"
                "--disable-cheevos"
                "--disable-crtswitchres"
                "--disable-discord"
@@ -2912,7 +3089,8 @@ GLSL (@file{.slang}) shaders for use with RetroArch.")
                "--disable-stb_font"
                "--disable-stb_image"
                "--disable-stb_vorbis"
-               "--disable-xdelta"))))))
+               "--disable-xdelta"
+               "--disable-zstd"))))))
     (native-inputs
      (list pkg-config
            wayland-protocols
@@ -2945,6 +3123,7 @@ GLSL (@file{.slang}) shaders for use with RetroArch.")
            v4l-utils
            vulkan-loader
            wayland
+           xxhash
            zlib))
     (native-search-paths
      (list (search-path-specification
@@ -3599,11 +3778,11 @@ improvements.")
       (license license:gpl2+))))
 
 (define-public pcsx2-patches
-  (let ((commit "2fdc835f0725b318efcdaae84db1c73a9139b6f6")
+  (let ((commit "10239de1539668c347e8e9478a3b13913808c0b2")
         (revision "0"))
     (package
       (name "pcsx2-patches")
-      (version (git-version "2025.10.24" revision commit))
+      (version (git-version "2025.12.11" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -3612,7 +3791,7 @@ improvements.")
 	       (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0qn9jwk983hxzrf2x550wcb9l782618lm662w5fb6cw81bbrv5is"))))
+          (base32 "07f18xrn60sizgjhq99rq1q69ay9pss00y8b4c3ky9i94xjfxq5x"))))
       (build-system copy-build-system)
       (arguments
        (list
@@ -3644,27 +3823,88 @@ de-interlacing patches for use with PCSX2.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "0nr53cjifqwnz3icxsj01yd3aw1vfsfxga4zz5zi8aqr175mvq27"))
-       (modules '((guix build utils)))
+       (modules '((guix build utils)
+                  (ice-9 ftw)
+                  (srfi srfi-26)))
        (snippet
         #~(begin
-            (substitute* "pcsx2/Pcsx2Config.cpp"
-	      (("Path::Canonicalize\\(Path::GetDirectory\\(program_path\\)\\);")
-	       "Path::Canonicalize(
-((std::string)Path::GetDirectory(program_path)).append(\"/../share/\"));"))
-            (delete-file-recursively "3rdparty/d3d12memalloc")
-            (delete-file-recursively "3rdparty/winpixeventruntime")
-            (delete-file-recursively "3rdparty/winwil")))))
+            (substitute* "cmake/Pcsx2Utils.cmake"
+              (("(PCSX2_GIT_REV \")Unknown" _ prefix)
+               (string-append prefix #$version "-guix")))
+            (delete-file "3rdparty/include/Packet32.h") ;"not open source"
+            ;; XXX: 'delete-all-but' is copied from the turbovnc package.
+            (define (delete-all-but directory . preserve)
+              (with-directory-excursion directory
+                (let* ((pred (negate (cut member <>
+                                          (cons* "." ".." preserve))))
+                       (items (scandir "." pred)))
+                  (for-each (cut delete-file-recursively <>) items))))
+            (delete-all-but
+             "3rdparty"
+             ;; asl2.0 and cc0
+             "glad"                     ;Is tailored.
+             ;; bsd-3
+             "libchdr"                  ;Not packaged in guix.
+             "vixl"                     ;Not packaged in guix.
+             "xbyak"                    ;Just includes.
+             ;; bsd-4 (pcap) and bsd-2 (xxhash)
+             "include"                  ;Just includes.
+             ;; expat
+             "ccc"                      ;Is tailored.
+             "cubeb"                    ;Is tailored.
+             "discord-rpc"              ;Not packaged in guix.
+             "imgui"                    ;Is tailored.
+             "rapidyaml"                ;Not packaged in guix.
+             "rcheevos"                 ;Does not have a linkable binary.
+             "simpleini"                ;Is tailored (GetKeyCount).
+             "zydis"                    ;Could not link.
+             ;; gpl2+
+             "freesurround"             ;Unclear what upstream is.
+             ;; lgpl2.0+
+             "demangler"                ;Is tailored.
+             ;; public-domain
+             "lzma"                     ;Does not have a linkable library.
+             ;; silofl1.1
+             "promptfont")              ;Unclear what upstream is.
+            (substitute* "CMakeLists.txt"
+              (("add_subdirectory\\(3rdparty/googletest)")
+               "find_package(GTest REQUIRED)"))
+            (substitute* "cmake/SearchForStuff.cmake"
+              (("add_subdirectory\\(3rdparty/cpuinfo EXCLUDE_FROM_ALL\\)")
+               "find_package(cpuinfo REQUIRED)")
+              (("disable_compiler_warnings_for_target\\(cpuinfo\\)") "")
+              (("add_subdirectory\\(3rdparty/fast_float EXCLUDE_FROM_ALL\\)")
+               "find_package(FastFloat REQUIRED)")
+              (("add_subdirectory\\(3rdparty/fmt EXCLUDE_FROM_ALL\\)")
+               "find_package(fmt REQUIRED)")
+              (("disable_compiler_warnings_for_target\\(fmt\\)") "")
+              (("add_subdirectory\\(3rdparty/libzip EXCLUDE_FROM_ALL\\)")
+               "find_package(libzip REQUIRED)")
+              (("add_subdirectory\\(3rdparty/rapidjson EXCLUDE_FROM_ALL\\)")
+               "find_package(RapidJSON REQUIRED)")
+              (("add_subdirectory\\(3rdparty/soundtouch EXCLUDE_FROM_ALL\\)")
+               "pkg_check_modules(SoundTouch REQUIRED soundtouch)")
+              (("add_subdirectory\\(3rdparty/vulkan EXCLUDE_FROM_ALL\\)")
+               "find_package(VulkanMemoryAllocator REQUIRED)
+find_package(VulkanHeaders REQUIRED)"))
+            ;Specifically, line 213.
+            (substitute* "common/CMakeLists.txt"
+              (("fast_float") ""))
+            (substitute* "pcsx2/CMakeLists.txt"
+              (("SoundTouch::SoundTouch") "SoundTouch")
+              (("\
+target_link_libraries\\(PCSX2_FLAGS INTERFACE vulkan-headers\\)") ""))
+            (substitute* "pcsx2/Host/AudioStream.cpp"
+              (("SoundTouch.h") "soundtouch/SoundTouch.h"))))))
     (build-system cmake-build-system)
     (arguments
      (list
-      #:parallel-build? #t
       #:configure-flags
       #~(list "-DCMAKE_C_COMPILER=clang"
               "-DCMAKE_CXX_COMPILER=clang++"
-              "-DCMAKE_PREFIX_PATH=\"$PWD/deps\""
-              "-GNinja")
-      #:imported-modules `((guix build copy-build-system)
-                           ,@%cmake-build-system-modules)
+              "-GNinja"
+              "-DPACKAGE_MODE=ON"
+              "-DUSE_LINKED_FFMPEG=ON")
       #:phases
       #~(modify-phases %standard-phases
           (replace 'build
@@ -3673,52 +3913,52 @@ de-interlacing patches for use with PCSX2.")
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests? (invoke "ninja" "unittests"))))
-          (replace 'install
-            (lambda* args
-              (apply
-               (assoc-ref (@ (guix build copy-build-system) %standard-phases)
-                          'install)
-               #:install-plan
-               '(("bin/pcsx2-qt" "bin/")
-                 ("bin/resources" "share/")
-                 ("bin/translations" "share/")
-                 ("../source/.github/workflows/scripts/linux/pcsx2-qt.desktop"
-                  "share/applications/"))
-               args)))
           (add-after 'install 'install-patches
-            (lambda* (#:key inputs #:allow-other-keys)
-              (install-file (search-input-file %build-inputs "/patches.zip")
-                            (string-append #$output "/share/resources")))))))
+            (lambda _
+              (symlink
+               (search-input-file %build-inputs "/patches.zip")
+               (string-append
+                #$output "/share/PCSX2/resources/patches.zip")))))))
     (inputs (list (module-ref
                    (resolve-interface '(gnu packages debug)) 'libbacktrace)
                   `(,zstd-1.5.7 "lib")
+                  cpuinfo
                   curl
                   dbus
                   eudev
+                  fast-float
                   ffmpeg
                   freetype
+                  fmt-11
                   kddockwidgets
-                  libaio
                   libjpeg-turbo
                   libpcap
-                  libpng-for-pcsx2
+                  libpng-next
                   libwebp
+                  libxi
                   libxrandr
+                  libzip
                   lz4
                   pcsx2-patches
-                  plutovg
                   plutosvg
+                  plutovg
                   qtbase
                   qtdeclarative
                   qtsvg
                   qttools
-                  qtwayland
+                  rapidjson
                   sdl3
                   shaderc
+                  soundtouch
                   vulkan-headers
-                  wayland
-                  libxi))
-    (native-inputs (list clang-17 extra-cmake-modules ninja pkg-config))
+                  wayland))
+    (native-inputs
+     (list clang-17
+           extra-cmake-modules
+           googletest
+           ninja
+           pkg-config
+           vulkan-memory-allocator))
     (home-page "https://pcsx2.net")
     (synopsis "PlayStation 2 (PS2) emulator")
     (description
@@ -3727,7 +3967,17 @@ emulator.  Its purpose is to emulate the PS2's hardware, using a combination
 of MIPS CPU interpreters, recompilers and a virtual machine which manages
 hardware states and PS2 system memory.  This allows you to play PS2 games on
 your PC, with many additional features and benefits.")
-    (license license:gpl3+)))
+    (license (list license:gpl3+        ;main code
+                   ;; code in 3rdparty/
+                   license:asl2.0
+                   license:bsd-2
+                   license:bsd-3
+                   license:bsd-4
+                   license:cc0
+                   license:expat
+                   license:lgpl2.0+
+                   license:public-domain
+                   license:silofl1.1))))
 
 (define-public rpcs3
   ;; NB: When updating to a new release, don't forget to check if any more
@@ -4303,6 +4553,44 @@ Though originally a fork, Nestopia JG has become the de facto upstream branch
 of the Nestopia emulator.")
     (license (list license:gpl2+        ;this project
                    license:lgpl2.1+)))) ;nes_ntsc source files
+
+(define-public libretro-nestopia
+  (let ((commit "473d3072be67fa2542ca833c274ef6682cf0f0bc")
+        (revision "0"))
+    (package
+      (inherit jg-nestopia)
+      (name "libretro-nestopia")
+      (version (git-version "2.0" ;from libretro/libretro_core_options.h
+                            revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/libretro/nestopia")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "01gfwm6ig9ih4yw34fw4hdg6qsyzyjx3v4rvzb0bwk31453v9vhx"))))
+      (arguments
+       (list
+        #:tests? #f ;no test suite
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'change-to-build-dir
+              (lambda _
+                (chdir "libretro")))
+            (delete 'configure)
+            (replace 'install
+              (lambda _
+                (let ((out (string-append #$output "/lib/libretro")))
+                  (mkdir-p out)
+                  (install-file "nestopia_libretro.so" out)))))))
+      (synopsis "Libretro port of Nestopia NES/Famicom emulator")
+      (description
+       "This is the libretro port of the Nestopia emulator, based on the de
+facto upstream Nestopia JG fork, which lives at:
+https://gitlab.com/jgemu/nestopia.  The libretro port contains an additional
+overclocking feature."))))
 
 (define-public jg-cega
   (package

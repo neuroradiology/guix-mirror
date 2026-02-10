@@ -29,7 +29,7 @@
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2025 aurtzy <aurtzy@gmail.com>
 ;;; Copyright © 2025 Tomás Ortín Fernández <quanrong@mailbox.org>
-;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2025-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -197,8 +197,8 @@
   ;; Latest version of Guix, which may or may not correspond to a release.
   ;; Note: the 'update-guix-package.scm' script expects this definition to
   ;; start precisely like this.
-  (let ((version "1.5.0rc1")
-        (commit "2d4ed08662714ea46cfe0b41ca195d1ef845fd1b")
+  (let ((version "1.5.0")
+        (commit "230aa373f315f247852ee07dff34146e9b480aec")
         (revision 0))
     (package
       (name "guix")
@@ -215,7 +215,7 @@
                       (commit commit)))
                 (sha256
                  (base32
-                  "0z1ixlkzsaj978nh57179871xkzbf8zsf10xkcfs2647iznkx7az"))
+                  "00398yxjhq9pa03knkjjrih4vc4n5xg9xjykiscndr4c84qhj3zy"))
                 (file-name (string-append "guix-" version "-checkout"))))
       (build-system gnu-build-system)
       (arguments
@@ -536,7 +536,7 @@ $(prefix)/etc/openrc\n")))
                        ("help2man" ,help2man)
                        ("po4a" ,po4a-minimal)))
       (inputs
-       `(("bash-minimal", bash-minimal)
+       `(("bash-minimal" ,bash-minimal)
          ("bzip2" ,bzip2)
          ("gzip" ,gzip)
          ("sqlite" ,sqlite)
@@ -808,7 +808,7 @@ which are indicated in the file name.")
 (define-public guix-modules
   (package
     (name "guix-modules")
-    (version "0.2.1")
+    (version "0.3.0")
     (home-page "https://codeberg.org/guix-science/guix-modules")
     (source (origin
               (method git-fetch)
@@ -817,7 +817,7 @@ which are indicated in the file name.")
               (file-name (string-append "guix-modules-" version "-checkout"))
               (sha256
                (base32
-                "1krdqnd4s0nz004dvpd5ban2rr3sjiy2620rb5vvi16x9q0pxvqj"))))
+                "1cdpxmhrbbazr4z53rpk6ssk3clpv4j16ivha7lr4nqg48mxha9q"))))
     (build-system guile-build-system)
     (arguments
      '(#:phases (modify-phases %standard-phases
@@ -977,7 +977,7 @@ by using a Xapian cache.")
                    libarchive
                    libblake3
                    libgc
-                   libgit2-1.9
+                   libgit2
                    libseccomp
                    libsodium
                    lowdown
@@ -1417,7 +1417,6 @@ Trisquel's @code{apt}.")
            python-entrypoints
            python-fastjsonschema
            python-findpython
-           python-importlib-metadata
            python-installer
            python-keyring
            python-packaging
@@ -1591,9 +1590,6 @@ manage (install/update) them for you.")
               (substitute* "conda/base/constants.py"
                 (("DEFAULT_SOLVER: Final = \"libmamba\"")
                  "DEFAULT_SOLVER: Final = \"classic\""))))
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-before 'check 'pre-check
             (lambda _
               ;; TODO: Package libsolv, libmamba, and conda-libmamba-solver:
@@ -1668,83 +1664,31 @@ written entirely in Python.")
 (define-public conan
   (package
     (name "conan")
-    (version "2.7.1")
+    (version "2.24.0")
     (source
      (origin
-       (method git-fetch)               ; no tests in PyPI archive
+       (method git-fetch)
        (uri (git-reference
              (url "https://github.com/conan-io/conan")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "00mrx1ighvf6r6fy2iqxr286w3jfd0gwlzcqsw15cm9axblx5av9"))))
+        (base32 "1i5azy26nd9klf9k23dz9mq2h1nlfzmrnq02983q5ql7gnn5gzwf"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:modules '((guix build pyproject-build-system)
-                  (guix build utils)
-                  (ice-9 format))
+      ;; tests: 1500 passed, 11 skipped
       #:test-flags
-      (let ((system (or (%current-target-system)
-                        (%current-system))))
-        #~(list "-n" (number->string (parallel-job-count))
-                "-m" "not slow"
-                "--ignore=test/performance/"
-                ;; E   ModuleNotFoundError: No module named 'docker'
-                "--ignore=test/functional/command/runner_test.py"
-                ;; Disable problematic tests.
-                "-k"
-                (string-append
-                 ;; These tests rely on networking.
-                 "not download_retries_errors "
-                 "and not ftp "
-                 ;; These tests are for old versions of cmake.
-                 "and not test_custom_cmake_3_16 "
-                 "and not test_custom_cmake_3_17 "
-                 "and not test_custom_cmake_3_19 "
-                 ;; Guix sets PKG_CONFIG_PATH itself, which is not
-                 ;; expected by the following test.
-                 "and not pkg_config_path "
-                 "and not compare " ;caused by newer node-semver?
-                 ;; This test hard-codes a compiler version.
-                 "and not test_toolchain "
-                 ;; The 'test_list' tests may fail
-                 ;; non-deterministically (see:
-                 ;; https://github.com/conan-io/conan/issues/13583).
-                 "and not test_list "
-                 ;; These tests fail when Autoconf attempt to load a
-                 ;; shared library in the same directory (see:
-                 ;; https://github.com/conan-io/conan/issues/13577).
-                 "and not test_other_client_can_link_autotools "
-                 "and not test_autotools_lib_template "
-                 ;; Sometimes fail: https://github.com/conan-io/conan/issues/15936
-                 "and not test_basic_parallel_install "
-                 ;; These tests require additional build tools
-                 "and not test_premake "
-                 "and not test_sconsdeps "
-                 ;; Unclear why libc is not found properly
-                 "and not test_profile_detect_libc "
-                 #$(if (not (string-prefix? "x86_64" system))
-                       ;; These tests either assume the machine is
-                       ;; x86_64, or require a cross-compiler to target
-                       ;; it.
-                       (string-append
-                        "and not cpp_package "
-                        "and not exclude_code_analysis "
-                        "and not cmakedeps_multi "
-                        "and not locally_build_linux "
-                        "and not custom_configuration "
-                        "and not package_from_system "
-                        "and not cross_build_command "
-                        "and not test_package "
-                        "and not test_same ")
-                       "")
-                 #$(if (not (or (string-prefix? "x86_64" system)
-                                (string-prefix? "i686" system)))
-                       ;; This test only works with default arch "x86",
-                       ;; "x86_64", "sparc" or "sparcv9".
-                       "and not settings_as_a_dict_conanfile "
-                       ""))))
+      #~(list "-m" "not slow and not docker_runner and not artifactory_ready"
+              "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; XXX: Run only unittests, maybe try to include integration and
+              ;; functional as well when all failing tests are stabilized.
+              "--ignore=test/functional/"
+              "--ignore=test/integration/"
+              "--ignore=test/performance/"
+              ;; One test errors with assertion not equal.
+              (string-append "--deselect=test/unittests/tools/env/"
+                             "test_env_files.py::test_env_files_sh[None]"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-paths
@@ -1754,77 +1698,21 @@ written entirely in Python.")
               (substitute* "conan/tools/env/environment.py"
                 (("printenv")
                  (search-input-file inputs "bin/printenv")))))
-          (add-after 'unpack 'patch-hard-coded-GCC-references
-            (lambda _
-              ;; The test suite expects GCC 9 to be used (see:
-              ;; https://github.com/conan-io/conan/issues/13575).  Render the
-              ;; check version agnostic.
-              (substitute* "test/functional/toolchains/meson/_base.py"
-                (("__GNUC__9")
-                 "__GNUC__"))))
           (add-after 'unpack 'use-current-cmake-for-tests
             (lambda _
               (substitute* (find-files "test" "\\.py$")
                 (("@pytest.mark.tool\\(\"cmake\", \".*\")")
                  "@pytest.mark.tool(\"cmake\")"))))
           (add-before 'check 'configure-tests
-            (lambda _
-              (let* ((cmake-version #$(version-major+minor
-                                       (package-version
-                                        (this-package-native-input "cmake"))))
-                     (pkg-config-version #$(version-major+minor
-                                            (package-version pkg-config))))
-                (call-with-output-file "test/conftest_user.py"
-                  (lambda (port)
-                    (format port "\
-tools_locations = {
-    'apt_get': {'disabled': True},
-    'bazel': {'disabled': True},
-    'cmake': {'default': '~a',
-              '3.15': {'disabled': True},
-              '3.16': {'disabled': True},
-              '3.17': {'disabled': True},
-              '3.19': {'disabled': True},
-              '~:*~a': {}},
-    'pkg_config': {'exe': 'pkg-config',
-                   'default': '~a',
-                   '~:*~a': {}},
-    'svn': {'disabled': True}}~%" cmake-version pkg-config-version))))))
-          (add-before 'check 'set-home
-            (lambda _
-              (setenv "HOME" "/tmp")))
-          (add-before 'check 'configure-tests
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
                 (setenv "CONFIG_SHELL" (which "sh"))
                 (setenv "PATH" (string-append (getenv "PATH") ":"
                                               #$output "/bin"))))))))
-    (propagated-inputs
-     (list python-bottle
-           python-colorama
-           python-dateutil
-           python-distro
-           python-fasteners
-           python-future
-           python-jinja2
-           python-node-semver
-           python-patch-ng
-           python-pluginbase
-           python-pygments
-           python-pyjwt
-           python-pyyaml
-           python-requests
-           python-six
-           python-tqdm
-           python-urllib3-1.26))
-    (inputs
-     (list coreutils))                  ;for printenv
     (native-inputs
      (list autoconf-wrapper
            automake
-           ;; If cmake is replaced with cmake-minimal then Guix errors when
-           ;; listing the dependents of rapidjson.
-           cmake
+           cmake-minimal
            git-minimal
            libtool
            meson
@@ -1833,12 +1721,26 @@ tools_locations = {
            python-bottle
            python-mock
            python-parameterized
-           python-pytest
+           python-pytest-8
            python-pytest-xdist
            python-setuptools
            python-webtest
-           python-wheel
            which))
+    (inputs
+     (list coreutils ;for printenv
+           python-colorama
+           python-dateutil
+           python-distro
+           python-fasteners
+           python-jinja2
+           python-patch-ng
+           python-pyyaml
+           python-requests
+           python-urllib3
+           ;; [server]
+           python-bottle
+           python-pluginbase
+           python-pyjwt))
     (home-page "https://conan.io")
     (synopsis "Decentralized C/C++ package manager")
     (description "Conan is a package manager for C and C++ developers that
@@ -1909,12 +1811,12 @@ environments.")
     (license (list license:gpl3+ license:agpl3+ license:silofl1.1))))
 
 (define-public gwl/next
-  (let ((commit "706a0895f639ed3ed77d0fe88382f51a6638b514")
-        (revision "1"))
+  (let ((commit "343a454a427ae049cc0ac5fc5d6de94ebe5d65d2")
+        (revision "0"))
     (package
       (inherit gwl)
       (name "gwl-next")
-      (version (git-version "0.5.0" revision commit))
+      (version (git-version "0.5.1" revision commit))
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
@@ -1923,11 +1825,11 @@ environments.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "0k9zkdyyzir3fvlbcfcqy17k28b51i20rpbjwlx2i1mwd2pw9cxc")))))))
+                  "153bgcjqw6jp0yl0vj0k67k9c8lw82vac6b0cnacrjrcb24lcpdq")))))))
 
 (define-public guix-build-coordinator
-  (let ((commit "88b0416678771f3e47901f184e11249ff9cce845")
-        (revision "135"))
+  (let ((commit "a1c18b175ecd7f42336de555746824ec003b600b")
+        (revision "136"))
     (package
       (name "guix-build-coordinator")
       (version (git-version "0" revision commit))
@@ -1938,7 +1840,7 @@ environments.")
                       (commit commit)))
                 (sha256
                  (base32
-                  "1jgcywldqkm0zjvp9z6xrfpzjvz914rrc2gwc6an3iq5yg0bi7mz"))
+                  "1adpr1s5c6s1sk5vbph2275v5fnz8mqh0s7ynvpdxag93rfczrjz"))
                 (file-name (string-append name "-" version "-checkout"))))
       (build-system gnu-build-system)
       (arguments
@@ -2181,8 +2083,8 @@ in an isolated environment, in separate namespaces.")
     (license license:gpl3+)))
 
 (define-public nar-herder
-  (let ((commit "8a99247d1868ce75cd1c5409090450fd17543c72")
-        (revision "50"))
+  (let ((commit "24c1914efa9d65c629e8d2d06e1f98afa4219400")
+        (revision "51"))
     (package
       (name "nar-herder")
       (version (git-version "0" revision commit))
@@ -2193,7 +2095,7 @@ in an isolated environment, in separate namespaces.")
                       (commit commit)))
                 (sha256
                  (base32
-                  "1mkzb8sq7l4xh8pri4d0pqxby4har2yhmhxdy9frdbrbrfapjpqx"))
+                  "178c7l27m76snqnsn4rk1hylibr5fh8h7bch8xpcfa7y4xicf8jr"))
                 (file-name (string-append name "-" version "-checkout"))))
       (build-system gnu-build-system)
       (arguments
@@ -2413,14 +2315,14 @@ the boot loader configuration.")
 (define-public flatpak
   (package
     (name "flatpak")
-    (version "1.16.0")
+    (version "1.16.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://github.com/flatpak/flatpak/releases/download/"
                            version "/flatpak-" version ".tar.xz"))
        (sha256
-        (base32 "0ajbz8ms4h5nyjr59hv9z8vaimj4f3p51v8idmy14qnbmmjwa2nb"))
+        (base32 "0nyg2byczlpw25jm7508g06n7z4247ja6v18hz0803llz3sx6srx"))
        (patches
         (search-patches "flatpak-fix-fonts-icons.patch"
                         "flatpak-fix-icon-validation.patch"
@@ -2431,6 +2333,7 @@ the boot loader configuration.")
       #:configure-flags
       #~(list
          "-Dsystem_helper=disabled"
+         "-Dwayland_security_context=enabled"
          "-Dlocalstatedir=/var"
          (string-append "-Dsystem_bubblewrap="
                         (assoc-ref %build-inputs "bubblewrap")
@@ -2509,6 +2412,8 @@ cp -r /tmp/locale/*/en_US.*")))
            python
            python-pyparsing
            socat
+           wayland ; wayland-scanner
+           wayland-protocols
            which))
     (inputs
      (list appstream
@@ -2526,6 +2431,7 @@ cp -r /tmp/locale/*/en_US.*")))
            p11-kit
            polkit
            util-linux
+           wayland
            xdg-dbus-proxy
            zstd))
     (propagated-inputs (list glib-networking

@@ -58,6 +58,16 @@ for TRIPLET."
                         (&unsupported-cross-compilation-target-error
                          (build-system meson-build-system)
                          (target triplet)))))))
+    (kernel . ,(cond ((target-hurd? triplet) "gnu")
+                     ((target-linux? triplet) "linux")
+                     ((target-mingw? triplet) "nt")
+                     ((target-avr? triplet) "none")
+                     (else
+                      (raise
+                       (condition
+                        (&unsupported-cross-compilation-target-error
+                         (build-system meson-build-system)
+                         (target triplet)))))))
     (cpu_family . ,(cond ((target-x86-32? triplet) "x86")
                          ((target-x86-64? triplet) "x86_64")
                          ((target-arm32? triplet) "arm")
@@ -99,11 +109,14 @@ the ‘binaries’ section of the cross file when cross-compiling for
 TRIPLET."
   `((c . ,(cc-for-target triplet))
     (cpp . ,(cxx-for-target triplet))
-    (pkgconfig . ,(pkg-config-for-target triplet))
+    (pkg-config . ,(pkg-config-for-target triplet))
     (objcopy . ,(string-append triplet "-objcopy"))
     (ar . ,(string-append triplet "-ar"))
     (ld . ,(string-append triplet "-ld"))
-    (strip . ,(string-append triplet "-strip"))))
+    (strip . ,(string-append triplet "-strip"))
+    ,@(if (target-mingw? triplet)
+          `((windres . ,(string-append triplet "-windres")))
+          '())))
 
 (define (make-built-in-options-alist triplet)
   (if (target-avr? triplet)
@@ -113,7 +126,7 @@ TRIPLET."
        '()))
 
 (define (make-cross-file triplet)
-  (computed-file "cross-file"
+  (computed-file (string-append "cross-" triplet ".ini")
     (with-imported-modules '((guix build meson-configuration))
       #~(begin
           (use-modules (guix build meson-configuration))

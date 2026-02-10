@@ -42,6 +42,7 @@
 ;;; Copyright © 2025 Josep Bigorra <jjbigorra@gmail.com>
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright © 2025 Ghislain Vaillant <ghislain.vaillant@inria.fr>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -86,6 +87,7 @@
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages guile)
   #:use-module (gnu packages imagemagick)
+  #:use-module (gnu packages linux)
   #:use-module (gnu packages lua)
   #:use-module (gnu packages man)
   #:use-module (gnu packages maths)
@@ -97,6 +99,7 @@
   #:use-module (gnu packages popt)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
+  #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
@@ -121,6 +124,7 @@
   #:use-module (guix build-system copy)
   #:use-module (guix build-system guile)
   #:use-module (guix build-system meson)
+  #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix build-system qt)
   #:use-module (guix build-system scons)
@@ -270,7 +274,7 @@ library.  It supports almost all PNG features and is extensible.")
    (license license:zlib)
    (home-page "http://www.libpng.org/pub/png/libpng.html")))
 
-(define-public libpng-for-pcsx2
+(define-public libpng-next
   (package
     (inherit libpng)
     (version "1.6.50")
@@ -1476,7 +1480,7 @@ from Lisp and S-expressions, building pixel perfect badges.")
                   libtiff
                   openexr-2
                   python-wrapper
-                  python-numpy-2
+                  python-numpy
                   zlib))
     (native-inputs (list doxygen python-sphinx))
     (synopsis "Computer vision library")
@@ -1605,17 +1609,20 @@ channels.")
 (define-public exiv2
   (package
     (name "exiv2")
-    (version "0.27.5")
+    (version "0.28.7")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "https://www.exiv2.org/builds/exiv2-" version
-                           "-Source.tar.gz"))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/exiv2/exiv2")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1qm6bvj28l42km009nc60gffn1qhngc0m2wjlhf90si3mcc8d99m"))))
+        (base32 "1l0f8dijv4r09fqj9cas7bv2y6xdnvy4ch1agc80nwyk726czfbb"))))
     (build-system cmake-build-system)
     (arguments
      (list
+      #:tests? #f ;no tests
       #:configure-flags
       #~(list "-DEXIV2_BUILD_UNIT_TESTS=ON"
               ;; darktable needs BMFF to support
@@ -1656,7 +1663,7 @@ channels.")
                          (("retval = \\[1\\]") "retval = [0]")))))
                  '()))))
     (propagated-inputs
-     (list expat zlib))
+     (list brotli expat libinih zlib))
     (native-inputs
      (list googletest python))
     (home-page "https://www.exiv2.org/")
@@ -1680,6 +1687,20 @@ and XMP metadata of images in various formats.")
        ((#:phases phases)
         #~(modify-phases #$phases
             (delete 'delete-static-libraries)))))))
+
+(define-public exiv2-0.27
+  (package/inherit exiv2
+    (name (package-name exiv2))
+    (version "0.27.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/exiv2/exiv2")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1a3g7qly75zidj2xjfx1548h6az8sda79cpwvfknsjy3n8d5aay7"))))))
 
 (define-public devil
   (package
@@ -1882,22 +1903,28 @@ PNG, and performs PNG integrity checks and corrections.")
 (define-public imgp
   (package
     (name "imgp")
-    (version "2.9")
+    ;; 2.9 was released in 2023
+    (properties '((commit . "00b2b520964f22ca5b6e0c7d7cb07ce7a755cea7")
+                  (revision . "0")))
+    (version (git-version "2.9"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "imgp" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jarun/imgp")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0avdgr4fx643jg9wzwm65y14s56bnrn3hmkw7v0mcyvxn88vxwiq"))))
-    (build-system python-build-system)
+        (base32 "1rgm52agxrc8sirm72ksg6c2zpibjh4kvx1b2c59vx5inb33kfdh"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f                      ;there are no tests
-       #:phases
-       (modify-phases %standard-phases
-         ;; setup.py expects the file to be named 'imgp'.
-         (add-after 'unpack 'rename-imgp
-           (lambda _
-             (rename-file "imgp.py" "imgp"))))))
+     (list #:test-backend #~'custom
+           ;; There are no actual tests, taken from project's Makefile.
+           #:test-flags #~(list "-m" "imgp" "--help")))
+    (native-inputs
+     (list python-setuptools))
     (inputs
      (list python-pillow))
     (home-page "https://github.com/jarun/imgp")
@@ -1967,26 +1994,7 @@ is hereby granted."))))
                #$@(if (or (target-ppc32?)
                           (target-riscv64?))
                       '("-DFLOATTEST=NO")
-                      '())
-               ;; The build system probes for the current CPU, but
-               ;; that fails when cross-compiling.
-               #$@(let ((target (%current-target-system)))
-                    (if target
-                        (cond ((string-prefix? "arm" target)
-                               '("-DCMAKE_SYSTEM_PROCESSOR=arm"))
-                              ((string-prefix? "aarch64" target)
-                               '("-DCMAKE_SYSTEM_PROCESSOR=aarch64"))
-                              ((string-prefix? "i686" target)
-                               '("-DCMAKE_SYSTEM_PROCESSOR=x86"))
-                              ((string-prefix? "x86_64" target)
-                               '("-DCMAKE_SYSTEM_PROCESSOR=x86_64"))
-                              ;; 32-bit and 64-bit
-                              ((string-prefix? "powerpc" target)
-                               '("-DCMAKE_SYSTEM_PROCESSOR=powerpc"))
-                              ((string-prefix? "riscv64" target)
-                               '("-DCMAKE_SYSTEM_PROCESSOR=riscv64"))
-                              (else '()))
-                        '())))))
+                      '()))))
     (home-page "https://libjpeg-turbo.org/")
     (synopsis "SIMD-accelerated JPEG image handling library")
     (description "libjpeg-turbo is a JPEG image codec that accelerates baseline
@@ -2288,7 +2296,7 @@ Features:
 (define-public swappy
   (package
     (name "swappy")
-    (version "1.5.1")
+    (version "1.8.0")
     (source
      (origin
        (method git-fetch)
@@ -2297,7 +2305,7 @@ Features:
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0fh85brivyz9knby9cda4jd1kw6kkxzbqz9rf2y8i5q8vz5yywzx"))))
+        (base32 "0drihlsc193dzffnllpjwhq5n6j7m5pix1wxgnkgp4x3nvmvkxxc"))))
     (build-system meson-build-system)
     (native-inputs
      (list pkg-config scdoc
@@ -2395,28 +2403,28 @@ identical visual appearance.")
 
 (define-public grim
   (package
-   (name "grim")
-   (version "1.4.1")
-   (source
-    (origin
-     (method git-fetch)
-     (uri (git-reference
-           (url "https://git.sr.ht/~emersion/grim")
-           (commit (string-append "v" version))))
-     (file-name (git-file-name name version))
-     (sha256
-      (base32 "1snp4qlj05d0nx4f0qr8kywv0i1xcw5i278ybng1rand2alhkjz5"))))
-   (build-system meson-build-system)
-   (native-inputs (append (if (%current-target-system)
-                              ;; For wayland-scanner.
-                              (list pkg-config-for-build wayland)
-                              '())
-                          (list pkg-config scdoc)))
-   (inputs (list pixman libpng libjpeg-turbo wayland wayland-protocols))
-   (home-page "https://wayland.emersion.fr/grim/")
-   (synopsis "Create screenshots from a Wayland compositor")
-   (description "grim can create screenshots from a Wayland compositor.")
-   (license license:expat)))
+    (name "grim")
+    (version "1.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://gitlab.freedesktop.org/emersion/grim/")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1rabva3x203hbsnmad6zrvlpxadmxw1zmd42i3pjk05pnk73mym0"))))
+    (build-system meson-build-system)
+    (native-inputs (append (if (%current-target-system)
+                               ;; For wayland-scanner.
+                               (list pkg-config-for-build wayland)
+                               '())
+                           (list pkg-config scdoc)))
+    (inputs (list pixman libpng libjpeg-turbo wayland wayland-protocols))
+    (home-page "https://gitlab.freedesktop.org/emersion/grim")
+    (synopsis "Create screenshots from a Wayland compositor")
+    (description "grim can create screenshots from a Wayland compositor.")
+    (license license:expat)))
 
 (define-public slurp
   (package
@@ -3079,17 +3087,30 @@ your terminal.")
 (define-public libyuv
   (package
     (name "libyuv")
-    (version "2021.4")
+    (version "1922")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
 	     (url "https://chromium.googlesource.com/libyuv/libyuv")
-	     (commit "4620f1705822fd6ab99939f43ce63099bd3d9ae0")))
+             ;; corresponds to version increase in include/libyuv/version.h
+             (commit "500f45652c459cfccd20f83f297eb66cb7b015cb")))
        (sha256
-	(base32 "17vdm2g5qvrby7xa3agiqwh7ips33dxg6sw18s3q2xkfil4xw3mm"))))
+        (base32 "0lmmag8rlpsbq5qg7cv89dcm5j7r0rbbsmjnkg8f5ld29mdd50y3"))))
     (build-system cmake-build-system)
-    (arguments (list #:tests? #f))
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DUNIT_TEST=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda _
+              ;; tests are configured in GN instead of ctest
+              ;; invoke them manually
+              (invoke "./libyuv_unittest"))))))
+    (inputs (list libjpeg-turbo))
+    (native-inputs (list googletest))
     (home-page "https://chromium.googlesource.com/libyuv/libyuv/")
     (synopsis "YUV scaling and conversion functionality")
     (description "libyuv is an open source project that includes YUV scaling and
@@ -3102,3 +3123,9 @@ filter.
 @item Rotate by 90/180/270 degrees to adjust for mobile devices in portrait mode.
 @end itemize")
     (license license:expat)))
+
+(define-public libyuv-prev
+  (package
+    (inherit libyuv)
+    (version "2021.4")
+    (properties `((superseded . ,libyuv)))))

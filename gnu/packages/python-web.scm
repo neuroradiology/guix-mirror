@@ -84,9 +84,10 @@
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Hugo Buddelmeijer <hugo@buddelmeijer.nl>
-;;; Copyright © 2025 Artur Wroblewski <wrobell@riseup.net>
-;;; Copyright © 2025 Allan Adair <allan@adair.no>
+;;; Copyright © 2025-2026 Artur Wroblewski <wrobell@riseup.net>
+;;; Copyright © 2025, 2026 Allan Adair <allan@adair.no>
 ;;; Copyright © 2025 Aaron Covrig <aaron.covrig.us@ieee.org>
+;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -310,6 +311,29 @@ broad range of notification services, such as Telegram, Discord, Slack, Amazon
 SNS, Gotify, etc.")
     (license license:bsd-2)))
 
+(define-public python-asyncudp
+  (package
+    (name "python-asyncudp")
+    (version "0.11.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/eerimoq/asyncudp")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i2s8mmmggzq6vk5aldz3g85jnqfbgxfqi60wl58jpn2lbr8fqlr"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
+    (home-page (git-reference-url (origin-uri source)))
+    (synopsis "High level UDP sockets for asyncio")
+    (description
+     "This package provides a Python library offering high level UDP sockets
+for asyncio.  Import it alongside asyncio and use its API to send and receive
+UDP packets.")
+    (license license:expat)))
+
 (define-public python-behave-web-api
   (package
     (name "python-behave-web-api")
@@ -339,7 +363,7 @@ JSON APIs with Behave.")
 (define-public python-blacksheep
   (package
     (name "python-blacksheep")
-    (version "2.4.2")
+    (version "2.4.6")
     (source
      (origin
        (method git-fetch)
@@ -348,11 +372,11 @@ JSON APIs with Behave.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0v9pkg3ffxxcdc8ynjjh5fgis5m49m65sbrgcrghmz0xkik5ny5w"))))
+        (base32 "120q6hrhfjxdsqav8h5z8yqfi0iiacwxbkryjk7kb20ic2879vqh"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 1675 passed, 3 skipped
+      ;; tests: 1821 passed
       ;;
       ;; Run all unit tests, but do not run integration tests from `itests`
       ;; directory.
@@ -378,8 +402,11 @@ JSON APIs with Behave.")
            python-setuptools))
     (propagated-inputs
      (list python-certifi
+           python-essentials
            python-essentials-openapi
            python-guardpost
+           python-httptools
+           python-rodi
            python-itsdangerous))
     (home-page "https://github.com/Neoteroi/BlackSheep")
     (synopsis "Asynchronous framework to build event based web applications")
@@ -433,7 +460,8 @@ and JSON.
      (list ;; python-azure-identity
            python-dotenv
            python-flit-core
-           python-pydantic-2
+           python-psutil
+           python-pydantic
            python-pytest
            python-pytest-cases
            python-pytest-xdist
@@ -470,7 +498,7 @@ services.")
     (native-inputs
      (list python-bottle
            python-mock
-           python-pytest
+           python-pytest-8
            python-pytest-cov
            python-pytest-mock
            python-setuptools))
@@ -521,7 +549,7 @@ extracting, creating, and converting between formats.")
         (base32 "1zgymnk6k984h2wfdpp0vws2ihwqrr9lmxhrij9zs5q5140q61vq"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-packaging python-tomli))
-    (native-inputs (list python-flit-core))
+    (native-inputs (list python-flit-core python-pytest))
     (home-page "https://dependency-groups.readthedocs.io/")
     (synopsis "Tools and library for resolving PEP 735 Dependency Group data")
     (description
@@ -645,7 +673,6 @@ indexes.")
                              python-typing-extensions))
     (native-inputs
      (list nss-certs-for-test
-           python-covdefaults
            python-hatchling
            python-hatch-vcs
            python-httpx
@@ -810,13 +837,11 @@ eSign REST API.  Send, sign, and approve documents using this client.")
       #:tests? #f
       #:phases #~(modify-phases %standard-phases (delete 'sanity-check))))
     (native-inputs
-     (list python-setuptools
-           python-wheel))
+     (list python-setuptools))
     (propagated-inputs
      (list python-cryptography
            python-dnspython
            python-future
-           python-publicsuffix
            python-publicsuffixlist))
     (home-page "https://github.com/Domain-Connect/domainconnect_python")
     (synopsis "Client library for Domain Connect protocol")
@@ -1060,6 +1085,35 @@ to anything else.")
 fort ok https://github.com/thadeusb/flask-cache.")
     (license license:bsd-3)))
 
+(define-public python-flask-paginate
+  (package
+    (name "python-flask-paginate")
+    (version "2024.4.12")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/lixxu/flask-paginate")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1q4ajwk0pzc6934g07gdryjcwi6rd9iqcwv5g5s718dfx2bj1831"))))
+    (arguments
+     (list #:test-backend #~'custom
+           #:test-flags #~(list "tests/tests.py")))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-flask))
+    (home-page "https://github.com/lixxu/flask-paginate")
+    (synopsis "Simple paginate support for Flask")
+    (description
+     "Flask-paginate is a simple pagination extension for Flask which is
+inspired by Ruby's will_paginate library.  It supports several CSS frameworks.")
+    (license license:bsd-3)))
+
 (define-public python-gdown
   (package
     (name "python-gdown")
@@ -1134,7 +1188,7 @@ formats (PDF/XML/CSV).")
 (define-public python-guardpost
   (package
     (name "python-guardpost")
-    (version "1.0.3")
+    (version "1.0.4")
     (source
      (origin
        (method git-fetch)
@@ -1143,7 +1197,7 @@ formats (PDF/XML/CSV).")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1q09w953d4cjjvp8pp3kkkhw0y9kq2jgj6fihdz9np55pwxkfd15"))))
+        (base32 "1xsakqn36g2h1s5rnbaf1lasx1jn4skqhmb8kdl1k4pgxp5sczyy"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1151,14 +1205,16 @@ formats (PDF/XML/CSV).")
       ;; <https://github.com/Neoteroi/GuardPost/issues/18>.
       #:test-flags '(list "--ignore=tests/test_jwts.py")))
     (native-inputs
-     (list python-cryptography
-           python-flask
+     (list python-flask
            python-hatchling
-           python-pyjwt
            python-pytest
            python-pytest-asyncio))
     (propagated-inputs
-     (list python-rodi))
+     (list python-rodi
+           ;; [optional]
+           python-cryptography
+           python-essentials
+           python-pyjwt))
     (home-page "https://github.com/Neoteroi/GuardPost/")
     (synopsis
      "Authentication and authorization framework for Python applications")
@@ -1354,10 +1410,9 @@ of a fake DNS resolver.")
            python-fastapi
            python-jedi
            python-jinja2
-           python-mypy
            python-numpy
            python-pillow
-           python-pydantic-2
+           python-pydantic
            python-pytest
            python-pytest-asyncio
            python-pytest-cov
@@ -1383,13 +1438,13 @@ datasets and other repos on the @url{huggingface.co} hub.")
 (define-public python-kubernetes
   (package
     (name "python-kubernetes")
-    (version "34.1.0")
+    (version "35.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "kubernetes" version))
        (sha256
-        (base32 "04ir03887spls3wqspvbsivqjrbwz0innn86mkrs546jnnqfvs4g"))))
+        (base32 "1vh9bzq175fzv9av3v37lcfh37yzss2d9vxrb0a84fa2ji2d601x"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1410,7 +1465,7 @@ datasets and other repos on the @url{huggingface.co} hub.")
            python-requests
            python-requests-oauthlib
            python-six           ;XXX: hard dependency
-           python-urllib3-1.26  ;sanity check, requires urllib3<2.4.0,>=1.24.2
+           python-urllib3
            python-websocket-client))
     (home-page "https://github.com/kubernetes-client/python")
     (synopsis "Python client for Kubernetes")
@@ -1846,19 +1901,27 @@ API rules.")
 (define-public python-frozenlist
   (package
     (name "python-frozenlist")
-    ;; XXX: Any newer versions fail to build, check why.
-    (version "1.3.3")
+    (version "1.8.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "frozenlist" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/aio-libs/frozenlist")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0sispcpras096fxrd0i35qs25fqy4r0x8v1d6f40pag845bwbg2q"))))
+        (base32 "0r1kxf5b562zrn04nl912i6a8y1fyc891l1284v0zj9llb97limy"))))
+    ;; XXX: Without "wheel", the 'install phase can't find the wheel.
+    (outputs (list "out" "wheel"))
     (build-system pyproject-build-system)
+    ;; The configuration contains explicit calls to pytest_cov.
+    (arguments (list #:test-flags #~(list "-c" "/dev/null")))
     (native-inputs
-     (list python-pytest
+     (list python-cython
+           python-expandvars
+           python-pytest
            python-setuptools
-           python-wheel))
+           python-tomli))
     (home-page "https://github.com/aio-libs/frozenlist")
     (synopsis "List-like data structure for Python")
     (description "@code{frozenlist.FrozenList} is a list-like structure which
@@ -1869,29 +1932,29 @@ by calling @code{FrozenList.freeze}.")
 (define-public python-aiobotocore
   (package
     (name "python-aiobotocore")
-    (version "2.25.1")
+    (version "3.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "aiobotocore" version))
        (sha256
-        (base32 "1g7dv81bw7vq55gv3c5jxdw7wp7dp6dwjbh79y3fiv6ppwwyg6za"))))
+        (base32 "0bcmnbm30hwaks8l895j8xy08cil0dpjcfpidg2qjawbs4a9s0ra"))))
     (build-system pyproject-build-system)
     (arguments
-     (list
-      ;; TODO: Too many tests fail seemingly because they need Internet access.
-      #:tests? #false))
-    (propagated-inputs (list python-aiohttp
-                             python-aioitertools
-                             python-botocore
-                             python-jmespath
-                             python-multidict
-                             python-dateutil
-                             python-urllib3
-                             python-wrapt))
+     ;; TODO: Tests need some setupt, see Makefile.
+     (list #:tests? #f))
     (native-inputs
      (list python-setuptools))
-    (home-page "https://pypi.org/project/aiobotocore/")
+    (propagated-inputs
+     (list python-aiohttp
+           python-aioitertools
+           python-botocore
+           python-dateutil
+           python-jmespath
+           python-multidict
+           python-typing-extensions
+           python-wrapt))
+    (home-page "https://github.com/aio-libs/aiobotocore")
     (synopsis "Async client for AWS services using botocore and aiohttp")
     (description "This package provides an async client for Amazon services
 using botocore and aiohttp/asyncio.  This library is a mostly full featured
@@ -1973,13 +2036,16 @@ for adding, removing and dropping callbacks.")
 (define-public python-aiohttp
   (package
     (name "python-aiohttp")
-    (version "3.11.11")
+    ;; TODO: Newer versions require zlib-ng:
+    ;; <https://github.com/zlib-ng/zlib-ng>,
+    ;; <https://github.com/pycompression/python-zlib-ng>.
+    (version "3.11.18")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "aiohttp" version))
        (sha256
-        (base32 "0gihj076nm3863sqfnbh786621w1ad7lj7fq88d85wzbwvqwfjdv"))
+        (base32 "12jmkxkc5nnk6ma6m7rrs0w4vzswfc47ffxn5m0pwav1708nx1df"))
        (snippet
         #~(begin
             (use-modules ((guix build utils)))
@@ -1990,8 +2056,10 @@ for adding, removing and dropping callbacks.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 3045 passed, 32 skipped, 29 xfailed, 2 subtests passed
       #:test-flags
       '(list
+        "--numprocesses" (number->string (parallel-job-count))
         ;; This tests requires the 'proxy.py' module, not yet packaged.
         "--ignore=tests/test_proxy_functional.py"
         ;; These tests need brotli.
@@ -2028,6 +2096,12 @@ for adding, removing and dropping callbacks.")
          "and not test_add_static_path_resolution"))
       #:phases
       '(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "setup.cfg"
+                (("--numprocesses=auto") "")
+                (("-p pytest_cov") "")
+                (("--cov.*") ""))))
          (add-after 'unpack 'fix-tests
            (lambda _
              ;; Make sure the timestamp of this file is > 1990, because a few
@@ -2047,7 +2121,6 @@ for adding, removing and dropping callbacks.")
     (propagated-inputs
      (list python-aiohappyeyeballs
            python-aiosignal
-           python-async-timeout
            python-attrs
            python-frozenlist
            python-multidict
@@ -2057,13 +2130,12 @@ for adding, removing and dropping callbacks.")
      (list gunicorn-bootstrap
            python-cython
            python-freezegun
+           python-isal
            python-pytest
-           python-pytest-cov
            python-pytest-mock
            python-pytest-xdist
            python-re-assert
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (home-page "https://github.com/aio-libs/aiohttp/")
     (synopsis "Async HTTP client/server framework (asyncio)")
     (description "@code{aiohttp} is an asynchronous HTTP client/server
@@ -2384,7 +2456,9 @@ stream is an enhanced asynchronous iterable.")
                (base32 "146mhkn3zp2bqf7j6r3chdlvfzgs5x1lrnqahsllgjdyl20bshy3"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-mypy python-pytest python-pytest-asyncio python-setuptools
+     (list python-pytest
+           python-pytest-asyncio
+           python-setuptools
            python-wheel))
     (home-page "https://github.com/django/asgiref/")
     (synopsis "ASGI specs, helper code, and adapters")
@@ -2611,7 +2685,7 @@ routes using HTTP Digest Authentication.")
     (propagated-inputs
      (list python-boto3
            python-jsonschema
-           python-pydantic-2
+           python-pydantic
            python-typing-extensions))
     (home-page "https://github.com/aws/serverless-application-model")
     (synopsis "Transform AWS SAM templates into AWS CloudFormation templates")
@@ -2765,15 +2839,7 @@ SRP} support.")
      (list
       ;; 214 tests pass, 50 fail; many fail because of required Internet
       ;; access or because of assumptions about the location of test files.
-      #:tests? #false
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; FIXME: This should be fixed in python-xmlsec
-          (add-before 'check 'pre-check
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((lib (search-input-file inputs
-                                            "lib/libxmlsec1-openssl.so")))
-                (setenv "LD_LIBRARY_PATH" (dirname lib))))))))
+      #:tests? #false))
     (native-inputs
      (list python-freezegun
            python-poetry-core))
@@ -2904,6 +2970,35 @@ decode and default on encode.
 the CloudFormation spec and additional checks.  Includes checking valid values
 for resource properties and best practices.")
     (license license:expat)))
+
+(define-public python-pyzabbix
+  (package
+    (name "python-pyzabbix")
+    (version "1.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/lukecyca/pyzabbix")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dbs3bz1mjlvlg46ikhg5j7agwni61ljlpiziknklv95yp29n86v"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:test-flags #~(list "tests")))
+    (native-inputs
+     (list python-pytest
+           python-requests-mock
+           python-setuptools))
+    (propagated-inputs
+     (list python-packaging
+           python-requests))
+    (home-page "https://github.com/lukecyca/pyzabbix")
+    (synopsis "Python interface to the Zabbix API")
+    (description
+     "@code{pyzabbix} is a Python module for working with the Zabbix API.")
+    (license license:lgpl2.1+)))
 
 (define-public python-requests-cache
   (package
@@ -3147,7 +3242,7 @@ origin than that of the web application.")
     (propagated-inputs
      (list python-orderedmultidict python-six))
     (native-inputs
-     (list python-flake8 python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools python-wheel))
     (home-page "https://github.com/gruns/furl")
     (synopsis "URL manipulation in Python")
     (description "Furl provides an easy-to-use alternative to the
@@ -3332,6 +3427,7 @@ program would be built.")
            (lambda _
              (substitute* "setup.cfg"
                (("(pip|setuptools)") "")))))
+      ;; tests: 951 passed, 23 skipped, 6 deselected, 4 xfailed, 122 warnings
       #:test-flags
       ;; test_plugins_cli.py communicates through subprocesses
       ;;   mocking stdin, which does not work in the build container.
@@ -3339,14 +3435,20 @@ program would be built.")
       ;; test_binary.py fails for an unknown reason.
       #~(list "--ignore=tests/test_plugins_cli.py"
               "--ignore=tests/test_ssl.py"
-              "--ignore=tests/test_binary.py")))
+              "--ignore=tests/test_binary.py"
+              ;; Assertion failed to compare Unicode characters.
+              (string-append
+               "--deselect=tests/test_encoding.py"
+               "::test_terminal_output_request_charset_detection")
+              (string-append
+               "--deselect=tests/test_encoding.py"
+               "::test_terminal_output_response_charset_detection"))))
     (native-inputs (list python-pytest
                          python-pytest-httpbin
                          python-pytest-mock
                          python-responses
                          python-setuptools
-                         python-werkzeug
-                         python-wheel))
+                         python-werkzeug))
     (propagated-inputs
      (list python-charset-normalizer
            python-defusedxml
@@ -3502,7 +3604,7 @@ JWE, JWK, JWA, and JWT.")
            python-setuptools))
     (propagated-inputs
      (list python-cryptography
-           python-deprecated))
+           python-typing-extensions))
     (home-page "https://github.com/latchset/jwcrypto")
     (synopsis "Implementation of JOSE Web standards")
     (description
@@ -3551,7 +3653,7 @@ Encryption} (JOSE) Web Standards.")
           (base32 "00msypxf5dm57gyfp3jxvjinigi4km84v33w83635pms9li2k3y7"))))
       (build-system pyproject-build-system)
       (native-inputs
-       (list python-pytest
+       (list python-pytest-8
              python-setuptools))
       (inputs
        (list pcre))
@@ -3588,8 +3690,6 @@ CSS3 that adds programming capabilities and some other syntactic sugar.")
              (setenv "TZ" "UTC")
              (setenv "TZDIR"
                      (search-input-directory inputs "share/zoneinfo")))))))
-    (propagated-inputs
-     (list python-importlib-metadata))
     (native-inputs
      (list python-bson
            python-ecdsa
@@ -3612,6 +3712,43 @@ CSS3 that adds programming capabilities and some other syntactic sugar.")
      "This package provides a Python library for serializing any arbitrary
 object graph to and from JSON.")
     (license license:bsd-3)))
+
+(define-public python-mcp
+  (package
+    (name "python-mcp")
+    (version "1.25.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "mcp" version))
+       (sha256
+        (base32 "00k87bl4jvnh7hrmicwb2m715fwccvvlanwf8cnlwdphxdhh6can"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; XXX: 186 failed, 648 passed, 94 skipped, 54 errors
+      ;; A lot of tests fail for unclear reasons.
+      #:tests? #f))
+    (propagated-inputs (list python-httpx python-pydantic))
+    (native-inputs
+     (list python-hatchling
+           python-httpx-sse
+           python-jsonschema
+           python-pydantic-settings
+           python-pytest
+           python-pytest-examples
+           python-pytest-xdist
+           python-sse-starlette
+           python-starlette
+           python-typer
+           python-typing-inspection
+           python-uvicorn))
+    (home-page "https://modelcontextprotocol.io")
+    (synopsis "Model Context Protocol SDK")
+    (description
+     "This package provides a Python Software Development Kit for the Model
+Context Protocol (MCP).")
+    (license license:expat)))
 
 (define-public python-mechanicalsoup
   (package
@@ -3920,7 +4057,7 @@ both of which are installed automatically if you install this library.")
 (define-public python-flask-cors
   (package
     (name "python-flask-cors")
-    (version "6.0.1")
+    (version "6.0.2")
     (source
      (origin
        (method git-fetch)               ;no tests in PyPI archive
@@ -3929,8 +4066,18 @@ both of which are installed automatically if you install this library.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "01w77vfbzw994dpz6aw4vzy75nrykk6jgilc3qm2d543vjizjaf9"))))
+        (base32 "02y740h951dscgkm7ghsss1bc0m8ymsfdpsimm1j0nkl0zjl6sgm"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-version
+            (lambda _
+              ;; Otherwise sanity-check of dependents will fail.
+              (substitute* "pyproject.toml"
+                (("version = \"0\\.0\\.1\"" all)
+                 (string-append "version = \"" #$version "\""))))))))
     (native-inputs
      (list python-pytest
            python-setuptools))
@@ -4592,7 +4739,7 @@ with very acceptable performance.")
      (list python-cloudpathlib
            python-confection
            python-packaging
-           python-pydantic-2
+           python-pydantic
            python-requests
            python-smart-open
            python-srsly
@@ -4736,7 +4883,7 @@ service.")
      (list python-aiohttp
            python-distro
            python-httpx
-           python-pydantic-2
+           python-pydantic
            python-requests
            python-tqdm
            python-typing-extensions))
@@ -5209,9 +5356,7 @@ RFC6455, regardless of your programming paradigm.")
         (base32 "13v6cy4frvnddv9zak06a4lmwxp121hjyfrlapxfmb7m3i8qrm02"))))
     (build-system pyproject-build-system)
     ;; Propagate because Hypercorn also exposes functionality over a module.
-    (propagated-inputs (list python-exceptiongroup
-                             python-h11
-                             python-taskgroup
+    (propagated-inputs (list python-h11
                              python-h2
                              python-priority
                              python-tomli
@@ -5232,9 +5377,6 @@ wsproto libraries and inspired by Gunicorn.  It supports HTTP/1, HTTP/2,
 WebSockets (over HTTP/1 and HTTP/2), ASGI/2, and ASGI/3 specifications.  It
 can utilise asyncio, uvloop, or trio worker types.")
     (license license:expat)))
-
-(define-deprecated-package python-hypercorn
-  hypercorn)
 
 (define-public python-querystring-parser
   (package
@@ -5274,8 +5416,37 @@ data.")
 
 (define-public python-tornado
   (package
-    ;; TODO: Try to refresh and check all dependents.
     (name "python-tornado")
+    (version "6.4.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "tornado" version))
+       (sha256
+        (base32 "02v2mlvr58xg0l0gh08nswl53z73wkf23sziggypk63ffjsdbflj"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; AttributeError: 'TestIOStreamWebMixin' object has no attribute 'io_loop'
+      #~(list "--ignore=tornado/test/iostream_test.py")))
+    (native-inputs
+     (list python-certifi
+           python-pytest
+           python-setuptools))
+    (home-page "https://www.tornadoweb.org/")
+    (synopsis "Python web framework and asynchronous networking library")
+    (description
+     "Tornado is a Python web framework and asynchronous networking library,
+originally developed at FriendFeed.  By using non-blocking network I/O,
+Tornado can scale to tens of thousands of open connections, making it ideal
+for long polling, WebSockets, and other applications that require a long-lived
+connection to each user.")
+    (license license:asl2.0)))
+
+(define-public python-tornado-5
+  (package
+    (inherit python-tornado)
     (version "5.1.1")
     (source
      (origin
@@ -5315,47 +5486,10 @@ data.")
                        "--verbose=yes")))))))
     (native-inputs
      (list python-certifi
-           python-setuptools))
-    (home-page "https://www.tornadoweb.org/")
-    (synopsis "Python web framework and asynchronous networking library")
-    (description
-     "Tornado is a Python web framework and asynchronous networking library,
-originally developed at FriendFeed.  By using non-blocking network I/O,
-Tornado can scale to tens of thousands of open connections, making it ideal
-for long polling, WebSockets, and other applications that require a long-lived
-connection to each user.")
-    (license license:asl2.0)))
+           python-setuptools))))
 
-(define-public python-tornado-6
-  (package
-    (name "python-tornado")
-    (version "6.4.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "tornado" version))
-       (sha256
-        (base32 "02v2mlvr58xg0l0gh08nswl53z73wkf23sziggypk63ffjsdbflj"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      ;; AttributeError: 'TestIOStreamWebMixin' object has no attribute 'io_loop'
-      #~(list "--ignore=tornado/test/iostream_test.py")))
-    (native-inputs
-     (list python-certifi
-           python-pytest
-           python-setuptools
-           python-wheel))
-    (home-page "https://www.tornadoweb.org/")
-    (synopsis "Python web framework and asynchronous networking library")
-    (description
-     "Tornado is a Python web framework and asynchronous networking library,
-originally developed at FriendFeed.  By using non-blocking network I/O,
-Tornado can scale to tens of thousands of open connections, making it ideal
-for long polling, WebSockets, and other applications that require a long-lived
-connection to each user.")
-    (license license:asl2.0)))
+;; XXX: Deprecated on <2026-01-23>.
+(define-deprecated/public-alias python-tornado-6 python-tornado)
 
 (define-public python-tornado-http-auth
   (package
@@ -6522,9 +6656,6 @@ APIs.")
 than Python’s urllib2 library.")
     (license license:asl2.0)))
 
-(define-deprecated/public-alias python-requests-next
-  python-requests)                     ;may be removed after 2025-12-01
-
 (define-public python-requests-kerberos
   (package
     (name "python-requests-kerberos")
@@ -6578,9 +6709,6 @@ python-requests.")
      "This Python package lets you use the @code{requests} library to talk
 HTTP via a UNIX domain socket.")
     (license license:asl2.0)))
-
-(define-deprecated-package python-requests-unixsocket
-  python-requests-unixsocket2)
 
 (define-public python-requests-ntlm
   (package
@@ -6898,52 +7026,6 @@ used as authentication in IMAP mail servers.")
 OAuth request-signing logic.")
     (license license:bsd-3)))
 
-(define-public python-rauth
-  (package
-    (name "python-rauth")
-    (version "0.7.3")
-    (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "rauth" version))
-        (sha256
-         (base32
-          "02kv8w8l98ky223avyq7vw7x1f2ya9chrm59r77ylq45qb0xnk2j"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:test-target "check"))
-    (propagated-inputs
-     (list python-requests))
-    (home-page "https://github.com/litl/rauth")
-    (synopsis "Python library for OAuth 1.0/a, 2.0, and Ofly")
-    (description
-     "Rauth is a Python library for OAuth 1.0/a, 2.0, and Ofly.  It also
-provides service wrappers for convenient connection initialization and
-authenticated session objects providing things like keep-alive.")
-    (license license:expat)))
-
-(define-public python-unalix
-  (package
-    (name "python-unalix")
-    (version "0.9")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/AmanoTeam/Unalix")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0h8wc1axv26h753a8brc6dccqndx005c2bhr09gwg5c1hj9zsfml"))))
-    (build-system pyproject-build-system)
-    (native-inputs (list python-pytest python-setuptools))
-    (home-page "https://pypi.org/project/Unalix/")
-    (synopsis "Python library for removing tracking fields from URLs")
-    (description "Unalix is a library written in Python implementing the
-specification used by the @url{https://github.com/ClearURLs/Addon, ClearURLs}
-addon for removing tracking fields from URLs.")
-    (license license:lgpl3+)))
-
 (define-public python-urllib3
   (package
     (name "python-urllib3")
@@ -7087,23 +7169,23 @@ opt.override_default_trust_store_from_path(None, os.getenv('SSL_CERT_FILE')) if 
   (package
     ;; Note: updating awscli typically requires updating botocore as well.
     (name "awscli")
-    (version "1.42.61")
+    (version "1.43.11")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/aws/aws-cli")
-             (commit version)))
+              (url "https://github.com/aws/aws-cli")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1fbqh4w7jj5abn87nbhyir25hdviirj0lblcdsqqkadcjh67877h"))))
+        (base32 "1idvcnc6jw7xr1jqpza472ksj3i2kyk0bv8wr7acz3xnba1v8xmi"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 2692 passed, 40 warnings 
+      ;; tests: 2715 passed, 32 warnings
       #:test-flags
       #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Compete test suite is huge and compute hungry, run just unit
+              ;; Complete test suite is huge and compute hungry, run just unit
               ;; tests.
               "--ignore=tests/dependencies"
               "--ignore=tests/functional"
@@ -7316,7 +7398,6 @@ WSGI.")
      (list python-asgiref               ;async extra
            python-click
            python-blinker
-           python-importlib-metadata
            python-itsdangerous
            python-jinja2
            python-werkzeug))
@@ -7663,7 +7744,7 @@ provide an easy-to-use Python interface for building OAuth1 and OAuth2 clients."
      ;; It's too much work to package CherryPy for now.
      `(#:tests? #f))
     (propagated-inputs
-     (list python-filelock python-lockfile python-msgpack python-requests))
+     (list python-filelock python-msgpack python-requests))
     (native-inputs
      (list python-flit-core))
     (home-page "https://github.com/ionrock/cachecontrol")
@@ -7767,13 +7848,13 @@ that may possibly end up in the main package.")
 (define-public python-s3fs
   (package
     (name "python-s3fs")
-    (version "2025.9.0")
+    (version "2026.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "s3fs" version))
        (sha256
-        (base32 "0c5w09ryyfwlrqbhxgn1yl2kl1ksmz2481vjs1l4k9lyy5z2ai3d"))))
+        (base32 "17fhx4qnpcwhrfckn27wdjvlxink1kcpaiganxij4fjmp7gm58xp"))))
     (build-system pyproject-build-system)
     ;; TODO: Many tests fail with "No such file or directory" raised by the
     ;; HTTP client.
@@ -7793,18 +7874,19 @@ S3.")
 (define-public python-s3transfer
   (package
     (name "python-s3transfer")
-    (version "0.14.0")
+    (version "0.16.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "s3transfer" version))
        (sha256
-        (base32 "09a17scf96zfdw2chb22yyvmnj4anfijgkncfi89id68wxj25wgg"))))
+        (base32 "087rmdwsn9drkh5rwwbfym5p8qvirc8gllnd54i7j9c04q9hz6cf"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 630 passed, 51 skipped
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; Tests require networking.
               "--ignore" "tests/integration")))
     (native-inputs
@@ -8189,7 +8271,7 @@ jspacker or CSS tidy.  It also supports URL rewriting in CSS files.")
                          python-opentelemetry-sdk
                          python-orjson
                          python-pytest
-                         python-pytest-asyncio
+                         python-pytest-asyncio-0.26
                          ;; python-pytest-cov
                          python-pytest-httpbin
                          python-pytest-httpserver
@@ -8435,25 +8517,6 @@ Templates.")
               (uri (pypi-uri "uritemplate" version))
               (sha256
                (base32 "1bkwmgr0ia9gcn4bszs2xlvml79f0bi2s4a87xg22ky9rq8avy2s"))))))
-
-(define-public python-publicsuffix
-  (package
-    (name "python-publicsuffix")
-    (version "1.1.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "publicsuffix" version))
-              (sha256
-               (base32
-                "1adx520249z2cy7ykwjr1k190mn2888wqn9jf8qm27ly4qymjxxf"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:tests? #f)) ; tests use the internet
-    (home-page "https://www.tablix.org/~avian/git/publicsuffix.git")
-    (synopsis "Get suffix for a domain name")
-    (description "Get a public suffix for a domain name using the Public Suffix
-List.")
-    (license license:expat)))
 
 (define-public python-publicsuffix2
   (package
@@ -8845,7 +8908,7 @@ for httplib2 transport.")
 (define-public python-google-auth-oauthlib
   (package
     (name "python-google-auth-oauthlib")
-    (version "1.2.3")
+    (version "1.2.4")
     (home-page
      "https://github.com/GoogleCloudPlatform/\
 google-auth-library-python-oauthlib")
@@ -8857,7 +8920,7 @@ google-auth-library-python-oauthlib")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1f269aaj02403shbj0iz4w16wwxr6im5fl42dkkk4mf2jw8ns46l"))))
+        (base32 "1j25kdbs2j1x23pdv4n49xl9pz2ppn55vsav65ir796kq4lf9nca"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-google-auth python-requests-oauthlib))
     (native-inputs
@@ -9205,16 +9268,7 @@ library to create slugs from unicode strings while keeping it DRY.")
      ;; This file requires Selenium.
      (list #:test-flags #~(list "--ignore" "tests/test_iframe.py"
                                 ;; This test passes but is very slow.
-                                "-k" "not test_color_brewer_extendability")
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'build 'pretend-version
-                 ;; The version string is usually derived via setuptools-scm,
-                 ;; but without the git metadata available, the version string
-                 ;; is set to '0.0.0'.
-                 (lambda _
-                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                           #$(package-version this-package)))))))
+                                "-k" "not test_color_brewer_extendability")))
     (propagated-inputs (list python-jinja2))
     (native-inputs
      (list python-numpy
@@ -9484,7 +9538,7 @@ and fairly speedy.")
 (define-public python-httptools
   (package
     (name "python-httptools")
-    (version "0.6.4")
+    (version "0.7.1")
     (source
      (origin
        ;; PyPI tarball comes with a vendored http-parser and no tests.
@@ -9494,7 +9548,7 @@ and fairly speedy.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "05zsa77jlm2h9z0vfj6gdqklj3pbzbijhk5s9b3q7iaxl347hwzc"))
+        (base32 "0j9c1av3y1smg6lgh0i031l07i9plzbvv14jj53vpzm35sy7kbl7"))
        (modules '((guix build utils)))
        (snippet
         #~(begin (delete-file-recursively "vendor")))))
@@ -9966,6 +10020,36 @@ Plus all the standard features of requests:
      (propagated-inputs
       (modify-inputs (package-propagated-inputs python-httpx)
         (replace "python-httpcore"  python-httpcore-bootstrap))))))
+
+(define-public python-httpx-sse
+  (package
+    (name "python-httpx-sse")
+    (version "0.4.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/florimondmanca/httpx-sse")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zliqd1rkvc0mjppscvqmg8j17hsiwvxn439yhn6qbjvk5ydncz8"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; XXX: Avoids python-pytest-cov dependency.
+      #:test-flags #~(list "-c" "/dev/null")))
+    (native-inputs
+     (list python-pytest
+           python-pytest-asyncio
+           python-setuptools
+           python-setuptools-scm
+           python-sse-starlette))
+    (propagated-inputs (list python-httpx))
+    (home-page "https://github.com/florimondmanca/httpx-sse")
+    (synopsis "Consume Server-Sent Event (SSE) messages with HTTPX.")
+    (description "Consume Server-Sent Event (SSE) messages with HTTPX.")
+    (license license:expat)))
 
 (define-public python-wsgiprox
   (package
@@ -11793,7 +11877,7 @@ Python.")
            python-typing-extensions))
     (native-inputs
      (list python-flask
-           python-pytest
+           python-pytest-8
            python-pytest-aiohttp
            python-pytest-asyncio
            python-pytest-trio
@@ -11871,13 +11955,13 @@ Client Library for Python.")
 (define-public python-google-auth
   (package
     (name "python-google-auth")
-    (version "2.41.1")
+    (version "2.48.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "google_auth" version))
        (sha256
-        (base32 "1lmzkiq3gvpgf0k9kxlyjm4g5vjam7v183c7i1zcpw31kqgpnsxp"))))
+        (base32 "1kj1r3vp2jk2wv1mc0a5lpdnsivsqciah68ajhyql86k1imp0zjg"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -11886,19 +11970,18 @@ Client Library for Python.")
       '(list "--ignore=tests/transport/test__mtls_helper.py")))
     (propagated-inputs
      (list python-aiohttp
-           python-cachetools
+           python-cryptography
            python-pyasn1-modules
            python-requests
            python-rsa
            python-urllib3))
     (native-inputs
      (list nss-certs-for-test
+           python-aiohttp
            python-aioresponses
-           python-cryptography
            python-flask
            python-freezegun
            python-grpcio
-           python-mock
            python-oauth2client
            python-packaging
            python-pyjwt
@@ -11907,8 +11990,11 @@ Client Library for Python.")
            python-pytest-asyncio
            python-pytest-localserver
            python-pyu2f
+           python-requests
            python-responses
-           python-setuptools))
+           python-rsa
+           python-setuptools
+           python-urllib3))
     (home-page "https://github.com/googleapis/google-auth-library-python")
     (synopsis "Google Authentication Library")
     (description "This library simplifies using Google's various
@@ -11982,7 +12068,7 @@ the @code{googleapis/api-common-protos} repository.")
 (define-public python-google-api-core
   (package
     (name "python-google-api-core")
-    (version "2.28.1")
+    (version "2.29.0")
     (source
      (origin
        (method git-fetch)
@@ -11991,7 +12077,7 @@ the @code{googleapis/api-common-protos} repository.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1h12187s5jlj3x6gl13byfwkr2mnyiabyc6i74kc6bazz3r4iizx"))))
+        (base32 "0ahs8abyl7719paarlnspqp8yds149w7vm3w7zz6f7q04sscd862"))))
     (build-system pyproject-build-system)
     (propagated-inputs
      (list python-google-auth
@@ -12115,12 +12201,7 @@ Python.")
               "--deselect=tests/test_smart_open.py::ParseUriTest::test_gs_uri_contains_question_mark"
               "--deselect=tests/test_smart_open.py::ParseUriTest::test_gs_uri_contains_slash"
               "--deselect=tests/test_smart_open.py::ParseUriTest::test_scheme"
-              "--ignore=tests/test_gcs.py")
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-before 'build 'set-version
-              (lambda _
-                (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+              "--ignore=tests/test_gcs.py")))
     (propagated-inputs
      (list python-azure-common
            python-azure-core
@@ -12259,10 +12340,13 @@ can be handled by the @code{colorsys} module in the Python standard library.")
       #~(modify-phases %standard-phases
           (add-before 'build 'relax-requirements
             (lambda _
-              ;; "packaging ~= 23.0",
               (substitute* "pyproject.toml"
+                ;; packaging ~= 23.0
                 (("\"packaging .*\",")
-                 "")))))))
+                 "")
+                ;; rich~=13.0
+                (("\"rich .*\",")
+                 "\"rich\",")))))))
     (native-inputs
      (list nss-certs-for-test
            python-pytest
@@ -12507,7 +12591,6 @@ as Flask.")
            python-pytest-trio))
     (propagated-inputs
      (list hypercorn
-           python-exceptiongroup
            python-quart
            python-trio))
     (home-page "https://github.com/pgjones/quart-trio")
@@ -12886,27 +12969,6 @@ resources using Web Application Description Language (WADL) files as guides.")
 @end itemize")
     (license license:expat)))
 
-(define-public python-pysimplesoap
-  (package
-    (name "python-pysimplesoap")
-    (version "1.16.2")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "PySimpleSOAP" version))
-              (sha256
-               (base32
-                "1qb7dn8m1cjwzql7vqj9i1hsscb7nyhimmlp45jrpzxds38g9fxi"))))
-    (build-system python-build-system)
-    (arguments
-     (list #:tests? #f))               ;tests fail due to attempted web access
-    (home-page "https://github.com/pysimplesoap/pysimplesoap")
-    (synopsis "Simple and lightweight SOAP library for Python")
-    (description
-     "This package provides a simple and lightweight Python SOAP library for
-client and server webservices interfaces, aimed to be as small and easy as
-possible, supporting most common functionality.")
-    (license license:lgpl3+)))
-
 (define-public python-http-client
   (package
     (name "python-http-client")
@@ -12978,10 +13040,58 @@ SendGrid Web API v3.  Version 3+ of the library provides full support for all
 SendGrid Web API v3 endpoints, including the new v3 /mail/send.")
     (license license:expat)))
 
+(define-public python-sse-starlette
+  (package
+    (name "python-sse-starlette")
+    (version "3.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/sysid/sse-starlette")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0cs4218jc8fa9x362vdigdpz2nn1l4qav9yizj3psklvwiq2z1as"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list
+         ;; XXX: Server fails to start.
+         "--ignore=tests/experimentation/test_multiple_consumers_asyncio.py"
+         "--ignore=tests/experimentation/test_multiple_consumers_threads.py"
+         ;; XXX: Missing test dependency.
+         "--ignore=tests/integration/test_multiple_consumers.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("\"anyio>=.*\"")
+                 "\"anyio\"")))))))
+    (propagated-inputs (list python-anyio python-starlette))
+    (native-inputs
+     (list python-asgi-lifespan
+           python-async-timeout
+           python-httpx
+           python-portend
+           python-pytest
+           python-pytest-asyncio
+           python-psutil
+           python-setuptools
+           python-tenacity
+           python-uvicorn))
+    (home-page "https://github.com/sysid/sse-starlette")
+    (synopsis "SSE plugin for Starlette")
+    (description
+     "This package provides SSE plugin for Starlette.")
+    (license license:bsd-3)))
+
 (define-public python-starlette
   (package
     (name "python-starlette")
-    (version "0.42.0")
+    (version "0.49.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -12990,7 +13100,7 @@ SendGrid Web API v3 endpoints, including the new v3 /mail/send.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0r46v6b687pqr4sjcv0rwd1ln248fnx0xkawbn945r04pg7c999q"))))
+                "0w9cyaxpc2p99hqrfw164iypacx3i1gsmn2z0xywgd21alva82ji"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-anyio
                              python-typing-extensions
@@ -13154,51 +13264,56 @@ Amazon S3 or any other external service.")
 (define-public python-fastapi
   (package
     (name "python-fastapi")
-    (version "0.115.6")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "fastapi" version))
-              (sha256
-               (base32
-                "0m36nyldk0640mbsysm446bz6rfynpjsm5lajmra8kn1vmx6zi4y"))))
+    (version "0.128.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "fastapi" version))
+       (sha256
+        (base32 "0nk4ybvzv3bcgv5plbg3infykp19p1wryhpy1zk6n2pirvhpkh8w"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 1126 passed, 12 skipped, 2 deselected
       #:test-flags
-      ;; Argument() missing 1 required positional argument: 'default'
-      '(list "--ignore=tests/test_fastapi_cli.py"
-             ;; cannot import name 'StaticPool' from 'sqlalchemy'
-             "--ignore-glob=tests/test_tutorial/*"
-             ;; FIXME: Unclear why these 8 tests fail.
-             "--ignore=tests/test_dependency_contextmanager.py")
-      #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "pyproject.toml"
-               (("<0.42.0") "<=0.42.0")))))))
-    (propagated-inputs (list python-email-validator
-                             python-fastapi-cli
-                             python-httpx
-                             python-itsdangerous
-                             python-jinja2
-                             python-multipart
-                             python-orjson
-                             python-pydantic-2
-                             python-pydantic-settings
-                             python-pyyaml
-                             python-starlette
-                             python-typing-extensions
-                             python-ujson
-                             python-uvicorn))
+      #~(list
+         ;; cannot import name 'StaticPool' from 'sqlalchemy'
+         "--ignore=tests/test_tutorial/"
+         ;; Some snapshots have incorrect values.
+         "--deselect=tests/test_schema_compat_pydantic_v2.py::test_openapi_schema"
+         ;; Argument() missing 1 required positional argument: 'default'
+         "--ignore=tests/test_fastapi_cli.py")))
     (native-inputs
-     (list python-dirty-equals
+     (list python-anyio
+           python-dirty-equals
            python-flask
            python-inline-snapshot
            python-pdm-backend
+           ;; python-pwdlib
            python-pyjwt
            python-pytest
-           python-sqlalchemy))
+           python-sqlalchemy
+           ;; python-sqlmodel
+           python-types-orjson
+           python-types-ujson))
+    (propagated-inputs
+     (list python-starlette
+           python-pydantic
+           python-typing-extensions
+           python-annotated-doc
+           ;; [optional]
+           python-email-validator
+           python-fastapi-cli
+           python-httpx
+           python-itsdangerous
+           python-jinja2
+           python-multipart
+           python-orjson
+           python-pydantic-extra-types
+           python-pydantic-settings
+           python-pyyaml
+           python-ujson
+           python-uvicorn))
     (home-page "https://github.com/tiangolo/fastapi")
     (synopsis "Web framework based on type hints")
     (description "FastAPI provides a web API framework based on pydantic and
@@ -13221,7 +13336,7 @@ starlette.")
     (build-system pyproject-build-system)
     (propagated-inputs
      (list python-fastapi python-itsdangerous
-           python-pydantic-2))
+           python-pydantic))
     (native-inputs
      (list python-poetry-core
            python-pytest))
@@ -13236,7 +13351,7 @@ pattern.")
 (define-public python-fastapi-pagination-minimal
   (package
     (name "python-fastapi-pagination-minimal")
-    (version "0.12.34")
+    (version "0.15.6")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -13245,15 +13360,15 @@ pattern.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "004w9h4ana0p766n7f0z0n06v1472yjci1hvbys9gncpclcc49gj"))))
+                "1ndazaqi1na0lj6fi42d7mi9lmpxdak0wq0pd97fb3b23ml8rlg6"))))
     (build-system pyproject-build-system)
     ;; We run the tests in python-fastapi-pagination only.
     (arguments (list #:tests? #false))
     ;; These are the only required dependencies,
     ;; please add all optional dependencies to the
     ;; full python-fastapi-pagination below.
-    (propagated-inputs (list python-fastapi python-pydantic-2))
-    (native-inputs (list python-poetry-core))
+    (propagated-inputs (list python-fastapi python-pydantic))
+    (native-inputs (list python-hatchling))
     (home-page "https://github.com/uriyyo/fastapi-pagination")
     (synopsis "FastAPI pagination library")
     (description "@code{fastapi-pagination} is a Python library designed to
@@ -13270,7 +13385,6 @@ return paginated responses to your clients.")
      (list
       #:test-flags
       #~(list "--asyncio-mode=auto"
-              "--unit-tests"
               "--ignore=tests/ext"
               ;; Netwok access is required.
               "-k" (string-join
@@ -13286,7 +13400,7 @@ return paginated responses to your clients.")
              ;; We don't have a package for python-cassandra or motor, but we
              ;; also don't need them as we only run the unit tests anyway.
              (substitute* "tests/conftest.py"
-               (("from cassandra.cluster.*") "")
+               (("from cassandra.*") "")
                (("from motor.*") "")))))))
     (propagated-inputs
      (modify-inputs (package-propagated-inputs
@@ -13295,7 +13409,7 @@ return paginated responses to your clients.")
                 python-databases
                 python-django
                 python-fastapi
-                python-pydantic-2
+                python-pydantic
                 python-sqlalchemy
                 (package
                   (inherit python-tortoise-orm)
@@ -13312,9 +13426,10 @@ return paginated responses to your clients.")
      (list python-aiosqlite
            python-asgi-lifespan
            python-asyncpg
+           python-dirty-equals
            python-faker
+           python-hatchling
            python-httpx
-           python-poetry-core
            python-pytest
            python-pytest-asyncio
            python-sqlalchemy

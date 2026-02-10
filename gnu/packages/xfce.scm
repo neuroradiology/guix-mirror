@@ -96,7 +96,7 @@
 (define-public libxfce4util
   (package
     (name "libxfce4util")
-    (version "4.20.0")
+    (version "4.20.1")
     (source
      (origin
        (method git-fetch)
@@ -105,7 +105,7 @@
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0r24hx200jvixn8rhcg0cbvv6b3jc4hj1iw2bkvmrcf74m4ck9nj"))))
+        (base32 "1wwiwq4hiww25lrjmjcbibc8j1xg4c5n3q4nd9zk91hdzrxgjm22"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -170,7 +170,7 @@ storage system.")
 (define-public libxfce4ui
   (package
     (name "libxfce4ui")
-    (version "4.20.0")
+    (version "4.20.2")
     (source
      (origin
        (method git-fetch)
@@ -179,7 +179,7 @@ storage system.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ps8sq8g43dx12qp0shrdb45bjrfhhgkziscj5jnrzfhy6j9mqrk"))))
+        (base32 "1nyi2h27c2gsin7l4jm42cl386z1zvki38nc60pzzmmvdlkypi1n"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -204,7 +204,7 @@ to share commonly used Xfce widgets among the Xfce applications.")
 (define-public catfish
   (package
     (name "catfish")
-    (version "4.20.0")
+    (version "4.20.1")
     (source
      (origin
        (method git-fetch)
@@ -213,7 +213,7 @@ to share commonly used Xfce widgets among the Xfce applications.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1vyf62n8j2pgxd30j8hf1x6d0yz8r86ng39p9smfpq7m3vll8i7c"))))
+        (base32 "0b2p3d4zbx2k8qacamlxcmx91h6sgqz5is7dpc9bj926rnfjwc4r"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -258,7 +258,7 @@ it to your needs by using several command line options.")
 (define-public elementary-xfce-icon-theme
   (package
     (name "elementary-xfce-icon-theme")
-    (version "0.20.1")
+    (version "0.21")
     (source
      (origin
        (method git-fetch)
@@ -267,7 +267,7 @@ it to your needs by using several command line options.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1vv0fsi8myyhxc0miaphhkl4w8g0zkbirrarclbxpahp1pmxw3g1"))))
+        (base32 "12092hb0sfb3b2ly649x45q1907rkgm1j8ipq7wdj2y2l7pwphwx"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -359,7 +359,7 @@ merging features essential for loading menus modified with menu editors.")
 (define-public tumbler
   (package
     (name "tumbler")
-    (version "4.20.0")
+    (version "4.20.1")
     (source
      (origin
        (method git-fetch)
@@ -368,7 +368,7 @@ merging features essential for loading menus modified with menu editors.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "18bp1ckv6mzbxhbk7aqp2mxbni1pw8hv8rzxmc9xx488dxs0qq8s"))))
+        (base32 "1dh7hk6979053wjs0qly3s3y9kvd67yi9dinn2mllsn2vca412d7"))))
     (build-system gnu-build-system)
     (native-inputs (list xfce4-dev-tools))
     (propagated-inputs (list glib)) ;required by tumbler-1.pc
@@ -395,7 +395,7 @@ management D-Bus specification.")
 (define-public libxfce4windowing
   (package
     (name "libxfce4windowing")
-    (version "4.20.2")
+    (version "4.20.5")
     (source
      (origin
        (method git-fetch)
@@ -404,7 +404,7 @@ management D-Bus specification.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "151bs8rf0q3cln28lla5yk254dr75b508a0611crfavqrsrn23az"))))
+        (base32 "1m84xwqvwy00irqr6ndl1473naxr74sssbr0kqmd59x2y15vlnsd"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -429,7 +429,7 @@ windowing-system-independent manner.")
 (define-public xfce4-panel
   (package
     (name "xfce4-panel")
-    (version "4.20.3")
+    (version "4.20.6")
     (source
      (origin
        (method git-fetch)
@@ -438,7 +438,7 @@ windowing-system-independent manner.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0fmybf6caqdqgw68z7nn4c7a6wxn896niw50m8zf3div8d9s7ddl"))))
+        (base32 "0a630r1grpw8vbp52icqs6y3a06bysqxdryx0rrx4i5fr3wqby69"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -478,7 +478,7 @@ applications menu, workspace switcher and more.")
 (define-public xfce4-battery-plugin
   (package
     (name "xfce4-battery-plugin")
-    (version "1.1.6")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch)
@@ -487,7 +487,7 @@ applications menu, workspace switcher and more.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1bd912j22pf6rmqvkc80g5axjil88pbzxqa68krw65l11v73icmm"))))
+        (base32 "0r0x37m3gq4nyh6bxqk3yypzgx37jl7rsyw28xk7xs192r0pd313"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -506,7 +506,7 @@ applications menu, workspace switcher and more.")
 (define-public xfce4-clipman-plugin
   (package
     (name "xfce4-clipman-plugin")
-    (version "1.6.7")
+    (version "1.7.0")
     (source
      (origin
        (method git-fetch)
@@ -515,7 +515,7 @@ applications menu, workspace switcher and more.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0spg9mdlcx98kjisv0c9axp7knhh8am5dqfa2lspj1jbgvah1dwi"))))
+        (base32 "16cxxlwhi54zl2lzbcmaag80mrwhmw64adyv6zj0lkb7j8fb3mn3"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -535,7 +535,7 @@ matching them against regular expressions.")
 (define-public xfce4-pulseaudio-plugin
   (package
     (name "xfce4-pulseaudio-plugin")
-    (version "0.4.9")
+    (version "0.5.1")
     (source
      (origin
        (method git-fetch)
@@ -545,7 +545,7 @@ matching them against regular expressions.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1hmajys3g56xlpja9hx0rvap54bw0g6vmirh068zn5004wg7i6kc"))))
+        (base32 "1nrhbz78kgx02a77djyxh75w9iwncjbxg39msys6vnapknb3xbyk"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -598,7 +598,7 @@ seamlessly with the tiling window manager i3.")
 (define-public xfce4-whiskermenu-plugin
   (package
     (name "xfce4-whiskermenu-plugin")
-    (version "2.9.1")
+    (version "2.10.0")
     (source
      (origin
        (method git-fetch)
@@ -608,7 +608,7 @@ seamlessly with the tiling window manager i3.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0alxsb1lzlpzwpy4ra26n16inz906r2ssdqjrq6jjwh5gw44lz08"))))
+        (base32 "0wv7ixp3kmfscfyvp37bsaymva2bjlvdqijwywj1sax6zsq04l6q"))))
     (build-system cmake-build-system)
     (native-inputs
      (list gettext-minimal pkg-config))
@@ -634,7 +634,7 @@ applications, and includes a search bar to search for applications.")
 (define-public xfce4-xkb-plugin
   (package
     (name "xfce4-xkb-plugin")
-    (version "0.8.5")
+    (version "0.9.0")
     (source
      (origin
        (method git-fetch)
@@ -644,7 +644,7 @@ applications, and includes a search bar to search for applications.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1iai2myz1zj5vvbl3lz8r50bhv103avfjdc233gqa933wwxgwvd0"))))
+        (base32 "0l8vq3z69d3n2nh76r92bcbflrzafw1a3qnf4sjvrwfpkqm59ff8"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -703,7 +703,7 @@ your system in categories, so you can quickly find and launch them.")
 (define-public xfce4-session
   (package
     (name "xfce4-session")
-    (version "4.20.0")
+    (version "4.20.3")
     (source
      (origin
        (method git-fetch)
@@ -712,7 +712,7 @@ your system in categories, so you can quickly find and launch them.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0zzmszwm22nnwybagnvan62qbqcgcr7fnp288qcr9bkkag5y8zcs"))
+        (base32 "06sv5l2xwganjvsvvla0nvblyrhl8xrm8fwgl2hf33i4c2k6rx8x"))
        (modules '((guix build utils)))
        (snippet
         '(begin
@@ -774,7 +774,7 @@ allows you to shut down the computer from Xfce.")
 (define-public xfce4-settings
   (package
     (name "xfce4-settings")
-    (version "4.20.1")
+    (version "4.20.3")
     (source
      (origin
        (method git-fetch)
@@ -783,7 +783,7 @@ allows you to shut down the computer from Xfce.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1hk8jsiczpzvm7zs79g5jk6amg988rg1w1ir4z3x0yklqgalw4gl"))
+        (base32 "1my9ml90lzj2yp21v6sh0sl0gki8blbq44s1psv2fsi8b8nq033m"))
        (patches (search-patches "xfce4-settings-defaults.patch"))))
     (build-system gnu-build-system)
     (arguments
@@ -900,7 +900,7 @@ and import the new pictures from your camera.")
 (define-public thunar-archive-plugin
   (package
     (name "thunar-archive-plugin")
-    (version "0.5.3")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -910,7 +910,7 @@ and import the new pictures from your camera.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1aqvfgn2www5m9764ldafcv5wsknhsdy2hibikzxhpbzd51c8j7l"))))
+        (base32 "1k8f6096g5f5y0qp0gwa7rp113ky5ql5j9izxx0sl065mh9f8qpx"))))
     (build-system gnu-build-system)
     (native-inputs (list xfce4-dev-tools))
     (inputs (list exo thunar gtk+))
@@ -924,7 +924,7 @@ archive files using the file context menus in the Thunar file manager.")
 (define-public thunar-shares-plugin
   (package
     (name "thunar-shares-plugin")
-    (version "0.4.0")
+    (version "0.5.0")
     (source
      (origin
        (method git-fetch)
@@ -934,7 +934,7 @@ archive files using the file context menus in the Thunar file manager.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1m4xdmfs6zcxsq96p0wgwgqv2av7bqqsbpsrbqkq78mrmn9533nl"))))
+        (base32 "1abcgbc91w0hdpbw1ydy0vw8f02v0rpjmn6309dmkjqb19mcaqmi"))))
     (build-system gnu-build-system)
     (native-inputs (list autoconf-2.71 xfce4-dev-tools))
     (inputs (list thunar gtk+ xfconf))
@@ -949,7 +949,7 @@ Samba from Thunar (the Xfce file manager) without requiring root access.")
 (define-public thunar-media-tags-plugin
   (package
     (name "thunar-media-tags-plugin")
-    (version "0.5.0")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -959,7 +959,7 @@ Samba from Thunar (the Xfce file manager) without requiring root access.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "091i975aazkhkxyh0h0msyqkkr1z2dfy068syaawcisyaw1h2mpg"))))
+        (base32 "1q0429iwy0wskvcqbqkv98bjg2cd57mq9sp8r10iljw9my0h2jm8"))))
     (build-system gnu-build-system)
     (native-inputs (list xfce4-dev-tools))
     (inputs (list exo gtk+ thunar taglib))
@@ -974,7 +974,7 @@ tags-based file renaming from inside Thunar Bulk Renamer.")
 (define-public thunar-vcs-plugin
   (package
     (name "thunar-vcs-plugin")
-    (version "0.3.0")
+    (version "0.4.0")
     (source
      (origin
        (method git-fetch)
@@ -984,7 +984,7 @@ tags-based file renaming from inside Thunar Bulk Renamer.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0n07d8v7spn2ys1nz9yb5szj9jkd1y7frzq203v5ys9gifa7mnvv"))))
+        (base32 "1hxhja1qi1k9p064g573vb5w5h0b8acfxvr1ri6p5zrsirmd7r2n"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -996,6 +996,7 @@ tags-based file renaming from inside Thunar Bulk Renamer.")
      (list exo
            gtk+
            thunar
+           libxfce4ui
            libxfce4util
            apr
            apr-util
@@ -1166,7 +1167,7 @@ devices and folders.")
 (define-public gigolo
   (package
     (name "gigolo")
-    (version "0.5.4")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -1176,7 +1177,7 @@ devices and folders.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1688j4c7d1vzglx9a8a32gy17yfqwrha7p0r272hrhz009jza6w1"))))
+        (base32 "0sw111icmzrrv3ksc6l7vhckzjwpkm299rmrx9r6w4s3zdb668dp"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -1195,7 +1196,7 @@ local and remote file systems and manage bookmarks of such.")
 (define-public parole
   (package
     (name "parole")
-    (version "4.18.2")
+    (version "4.20.0")
     (source
      (origin
        (method git-fetch)
@@ -1205,7 +1206,7 @@ local and remote file systems and manage bookmarks of such.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1yzqry3pbgn413nflw7a8cm3xdq96w5pj41b04p5drr7qs44d1qb"))))
+        (base32 "0cb9blcbxyb80cql1dldh5qgsqp53nf2c4x43xdwwd3zwsr1jp13"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1244,7 +1245,7 @@ features playback of local media files, DVD/CD and live streams.")
 (define-public xfce4-terminal
   (package
     (name "xfce4-terminal")
-    (version "1.1.4")
+    (version "1.1.5")
     (source
      (origin
        (method git-fetch)
@@ -1254,7 +1255,7 @@ features playback of local media files, DVD/CD and live streams.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "16rcp2f6wh8vdzppkv2xgqlqffg85azi3vdvl90xn2r4ixyrzfas"))))
+        (base32 "11xs71vhz1anyyd41fzm2rz99w6pmv1wszyyjfz8xfg6932ypmd8"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -1278,7 +1279,7 @@ on your desktop.")
 (define-public xfce4-dict
   (package
     (name "xfce4-dict")
-    (version "0.8.8")
+    (version "0.8.9")
     (source
      (origin
        (method git-fetch)
@@ -1288,7 +1289,7 @@ on your desktop.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1y9ggn3c0ngn621ljmb2ahavr27sksld48z2qs470zcjwiw48nlx"))))
+        (base32 "0w24pnvhl73dwb8jr88vs20xmqivjzfacr67g9w4c6b0z6f56pkj"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1310,17 +1311,17 @@ plugin for the Xfce panel.")
 (define-public xfdashboard
   (package
     (name "xfdashboard")
-    (version "1.0.0")
+    (version "1.1.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
              (url (string-append "https://gitlab.xfce.org/apps/"
                                  name))
-             (commit version)))
+             (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1blydl57xzqndcj1dkfxbmsaad27s7mqwwj3mmidz2dx9cikabl8"))))
+        (base32 "04jg2d5hxb0hlcrkb262hrk510a29alpjcdvrdrfw21rxrxyxi0g"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -1439,7 +1440,7 @@ inhibit interface which allows applications to prevent automatic sleep.")
 (define-public ristretto
   (package
     (name "ristretto")
-    (version "0.13.3")
+    (version "0.13.4")
     (source
      (origin
        (method git-fetch)
@@ -1448,7 +1449,7 @@ inhibit interface which allows applications to prevent automatic sleep.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0bbcq5spqirh21p0s7vy9na58inz47nsj59asdka35qnvr20g4vh"))))
+        (base32 "0q93qkpqgf39cg5fn5nc74qkx3dy5dr9ywjbldjyq42ysxjn4jaz"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -1456,7 +1457,7 @@ inhibit interface which allows applications to prevent automatic sleep.")
     (native-inputs
      (list xfce4-dev-tools))
     (inputs
-     (list gtk+ libexif libxfce4ui tumbler))
+     (list exo gtk+ libexif libxfce4ui tumbler))
     (home-page "https://docs.xfce.org/apps/ristretto/start")
     (synopsis "Fast and lightweight picture-viewer")
     (description
@@ -1470,7 +1471,7 @@ the desktop wallpaper.")
 (define-public xfce4-taskmanager
   (package
     (name "xfce4-taskmanager")
-    (version "1.5.8")
+    (version "1.6.0")
     (source
      (origin
        (method git-fetch)
@@ -1479,7 +1480,7 @@ the desktop wallpaper.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0dmfbxnnyfv6n55krvjmgx8niv96xkpsf3il0bdmk928hzazhqh3"))))
+        (base32 "1zsgvwwy8i5p7g212icdalfpwp205zh7n574r9wwcpwf57nij2qx"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -1505,7 +1506,7 @@ memory usage graphically, and it can display processes as a tree.")
 (define-public orage
   (package
     (name "orage")
-    (version "4.20.0")
+    (version "4.20.2")
     (source
      (origin
        (method git-fetch)
@@ -1514,7 +1515,7 @@ memory usage graphically, and it can display processes as a tree.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0z32b2wg2pfwcvpp81dmdlnwqxnh7ps08mr13syzl7v0qj29p9jm"))))
+        (base32 "0yrd0sllkp064g2cv2h3rlr79z26jzh1s9wpmclz2pcfi5aiwpl9"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1564,7 +1565,7 @@ sending standard messages over D-Bus using the
 (define-public xfburn
   (package
     (name "xfburn")
-    (version "0.7.2")
+    (version "0.8.0")
     (source
      (origin
        (method git-fetch)
@@ -1573,7 +1574,7 @@ sending standard messages over D-Bus using the
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "18i25n81qzgb77w5vc6n4hwnw893204az8c1bg5k9229sz28r7vq"))))
+        (base32 "1x6kx4f29cv69yj6llf0hwijr656wdcmhi5paj15wlmm3i9j6hyp"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -1604,7 +1605,7 @@ of data to either CD/DVD/BD.")
 (define-public mousepad
   (package
     (name "mousepad")
-    (version "0.6.3")
+    (version "0.6.5")
     (source
      (origin
        (method git-fetch)
@@ -1613,7 +1614,7 @@ of data to either CD/DVD/BD.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1pchp4jdy7xfgb0bk4pv06bphs6lmf1lr3ykyq2f351s5wqp2nrg"))))
+        (base32 "0yp0y7bkc9395r9ay70qvrzxkv466w55v05l132phlhair0jjb77"))))
     (build-system gnu-build-system)
     (arguments
      '(#:configure-flags '("--enable-maintainer-mode" ;for mousepad-marshal.c
@@ -1644,7 +1645,7 @@ of data to either CD/DVD/BD.")
 (define-public xfce4-screenshooter
   (package
    (name "xfce4-screenshooter")
-   (version "1.11.1")
+   (version "1.11.3")
    (source
     (origin
       (method git-fetch)
@@ -1653,8 +1654,8 @@ of data to either CD/DVD/BD.")
             (commit (string-append name "-" version))))
       (file-name (git-file-name name version))
       (sha256
-       (base32 "1wxgc84f5kgs896mjpn2sq7ikh3gpfyilpqfarmlzpmpmmhgvppw"))))
-   (build-system gnu-build-system)
+       (base32 "1ynh4i25fzswwskyvw25rw03kd25rj1169ifhmqcdp50hzj67psl"))))
+   (build-system meson-build-system)
    (native-inputs
     (list xfce4-dev-tools))
    (inputs
@@ -1672,7 +1673,7 @@ A plugin for the Xfce panel is also available.")
 (define-public xfce4-screensaver
   (package
     (name "xfce4-screensaver")
-    (version "4.18.4")
+    (version "4.20.1")
     (source
      (origin
        (method git-fetch)
@@ -1681,20 +1682,10 @@ A plugin for the Xfce panel is also available.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09wbr3p325w9mcmragxi3rkvlrdapmrmlpgj5wshh9dv52pn8k5y"))))
-    (build-system gnu-build-system)
+        (base32 "05c1qncnfq6vyil5li6kn5a9yd74r9m7nh9hfbkzh16ajiyvmlqm"))))
+    (build-system meson-build-system)
     (arguments
-     `(#:configure-flags '("--enable-maintainer-mode")
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'fix-dbus-1-path
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (dbus-dir (string-append out "/share/dbus-1/services")))
-               (substitute* "configure"
-                 (("DBUS_SESSION_SERVICE_DIR=.*")
-                  (string-append "DBUS_SESSION_SERVICE_DIR="
-                                 dbus-dir)))))))))
+     (list #:configure-flags #~(list "-Dsession-manager=elogind")))
     (native-inputs
      (list xfce4-dev-tools))
     (inputs
@@ -1717,7 +1708,7 @@ A plugin for the Xfce panel is also available.")
 (define-public xfce4-volumed-pulse
   (package
     (name "xfce4-volumed-pulse")
-    (version "0.2.5")
+    (version "0.3.0")
     (source
      (origin
        (method git-fetch)
@@ -1726,7 +1717,7 @@ A plugin for the Xfce panel is also available.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0vr20rm81kd0av85zvfghzbczs4ahkxi1n4qn4hikqnb67iwrcq3"))))
+        (base32 "01m8cim3c3g1pq2haxacwpcg5nsdk2hq5plcxiicy3jdbazfmnsd"))))
     (build-system glib-or-gtk-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1743,7 +1734,7 @@ A plugin for the Xfce panel is also available.")
 (define-public xfce4-cpugraph-plugin
   (package
     (name "xfce4-cpugraph-plugin")
-    (version "1.2.11")
+    (version "1.3.0")
     (source
      (origin
        (method git-fetch)
@@ -1753,7 +1744,7 @@ A plugin for the Xfce panel is also available.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1z3vbpn6ylx32fnncswi0ghp01bpxqvs0idmr8fc3rl546pgmqa3"))))
+        (base32 "1xqihcnpz2548832f9lcs4aflk0s2jz88n16i80i0rnark22hw11"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1775,7 +1766,7 @@ core or CPU.")
 (define-public xfce4-eyes-plugin
   (package
     (name "xfce4-eyes-plugin")
-    (version "4.6.2")
+    (version "4.7.0")
     (source
      (origin
        (method git-fetch)
@@ -1785,7 +1776,7 @@ core or CPU.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1wwfxhaxp6r8g4jvj5ax7a3djh4q896ilxdfdcx6n67qzs5ksq8h"))))
+        (base32 "0h502l590qyypsaaivhzw3shl59im8194wk5gnfswyhadz336zd0"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1827,7 +1818,7 @@ and a calendar appears when you left-click on it.")
 (define-public xfce4-calculator-plugin
   (package
     (name "xfce4-calculator-plugin")
-    (version "0.7.3")
+    (version "0.8.0")
     (source
      (origin
        (method git-fetch)
@@ -1837,7 +1828,7 @@ and a calendar appears when you left-click on it.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1jdsd3qswzv5kvh1ybpmfz79nqwlfh34r9bhhvw5j71339mcpzf9"))))
+        (base32 "17hyghl2swj7mn7f5vrd0cd1kxvdsbgbf6v1s4iyras83vzdh9c8"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1854,7 +1845,7 @@ precedence rules, and the following functions and common constants.")
 (define-public xfce4-cpufreq-plugin
   (package
     (name "xfce4-cpufreq-plugin")
-    (version "1.2.9")
+    (version "1.3.0")
     (source
      (origin
        (method git-fetch)
@@ -1864,7 +1855,7 @@ precedence rules, and the following functions and common constants.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0m90li6lq7d4fvv3pvqvyhd13pijcmz5ipfnr1z7a0jhjkskabjq"))))
+        (base32 "14c70j8gpqwzy1k2nkzdfgkryhy98y9hy9d2y1991n1c6cxj1790"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1880,7 +1871,7 @@ governor and frequencies supported and used by your system.")
 (define-public xfce4-diskperf-plugin
   (package
     (name "xfce4-diskperf-plugin")
-    (version "2.7.1")
+    (version "2.8.0")
     (source
      (origin
        (method git-fetch)
@@ -1890,7 +1881,7 @@ governor and frequencies supported and used by your system.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0fav30y6r08yyrrm0yzi9jrn6af6hw8qk7wk7pd172ajqgcyp4ai"))))
+        (base32 "0i4imw3s4gymqmns0z1k33prlxywk1sg9q66nws7d9xnv58v5f70"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1906,7 +1897,7 @@ performance (bytes transferred per second).")
 (define-public xfce4-fsguard-plugin
   (package
     (name "xfce4-fsguard-plugin")
-    (version "1.1.4")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch)
@@ -1916,7 +1907,7 @@ performance (bytes transferred per second).")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0df9gs9wjmnb2889a0ssfjvjviswcjkcq6f8211fyzzqaj2gn9n0"))))
+        (base32 "1bfdi1wa6zsbvzybf0sv8iczzd987mhkqzfmhkhjh1dcdvfghl1f"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1935,7 +1926,7 @@ be clicked to open the chosen mount point.")
 (define-public xfce4-genmon-plugin
   (package
     (name "xfce4-genmon-plugin")
-    (version "4.2.1")
+    (version "4.3.0")
     (source
      (origin
        (method git-fetch)
@@ -1945,7 +1936,7 @@ be clicked to open the chosen mount point.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ap5qn2g1f4n3m30h9i0x2h8r84cfdh6pylnp0jc7r9gy910mxgm"))))
+        (base32 "0h4aivfdjzc2k6j6x0a4hikgpz9c7myh2kr9vax3v2mvmi81wmai"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -1965,7 +1956,7 @@ button and a personalized tooltip.")
 (define-public xfce4-mailwatch-plugin
   (package
     (name "xfce4-mailwatch-plugin")
-    (version "1.3.2")
+    (version "1.4.0")
     (source
      (origin
        (method git-fetch)
@@ -1975,7 +1966,7 @@ button and a personalized tooltip.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0dad2nl8y5v2y4xcp1lp51s0n1yb7v706igs5w2xrfsp7gp19d98"))))
+        (base32 "14kwwnnzgr9qkvdncgf4fwzgazml1l1gl68qf4s9jx44flkrdijx"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2000,7 +1991,7 @@ multi-mailbox mail watcher.  Currently, the protocols supported are:
 (define-public xfce4-mpc-plugin
   (package
     (name "xfce4-mpc-plugin")
-    (version "0.5.5")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -2010,7 +2001,7 @@ multi-mailbox mail watcher.  Currently, the protocols supported are:
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1hxpxvlbz0dmfy8d7kay9c08nx9bs19sqrgpzw2f64jfznv0xaay"))))
+        (base32 "1hd21n6vc0lzy00aa2wyb2hyrqydbli2cpidlfx668ajvnzbxfr4"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2043,7 +2034,7 @@ right-click menu
 (define-public xfce4-mount-plugin
   (package
     (name "xfce4-mount-plugin")
-    (version "1.1.7")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch)
@@ -2053,7 +2044,7 @@ right-click menu
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1s3882dv4a9wmfcjjgn2yk6naswsgfy5cr2ql0wmdgzzg4s3pwl7"))))
+        (base32 "0ggra3r1k9jv2dz69ajmgzvcwknkxsjib3khns2csbm74snjcf7n"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2071,7 +2062,7 @@ mounted or when unmounting fails.")
 (define-public xfce4-netload-plugin
   (package
     (name "xfce4-netload-plugin")
-    (version "1.4.2")
+    (version "1.5.0")
     (source
      (origin
        (method git-fetch)
@@ -2081,7 +2072,7 @@ mounted or when unmounting fails.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ck3mdwhj7pzrb1xhynyp4550x27bvlja9z50as30mi070vn92l3"))))
+        (base32 "0jm6cksjp5h8za8bsy4b6ky96zbq625pr6yblfg4z0w74cydz6c9"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2097,7 +2088,7 @@ interfaces of your choice in the panel.")
 (define-public xfce4-places-plugin
   (package
     (name "xfce4-places-plugin")
-    (version "1.8.4")
+    (version "1.9.0")
     (source
      (origin
        (method git-fetch)
@@ -2107,7 +2098,7 @@ interfaces of your choice in the panel.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09yqnya7hr4vr6pn4ddzs7vx8582yyf1wrrwd1fmd81f7mdns1w7"))))
+        (base32 "13q4l6n2h2fdbk83dibvyhkhc8i2jg8cm9dlxkyr8hrwng1lnzn1"))))
     (build-system gnu-build-system)
     (native-inputs
      (list desktop-file-utils xfce4-dev-tools))
@@ -2135,7 +2126,7 @@ opens up a menu with the following:
 (define-public xfce4-smartbookmark-plugin
   (package
     (name "xfce4-smartbookmark-plugin")
-    (version "0.5.3")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -2145,7 +2136,7 @@ opens up a menu with the following:
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0rm2yii0xas9n3aqsq6lb378czcylm8xcb2ng7lnl2r5l8qyb9m4"))))
+        (base32 "1ld8xpfadh68p4ikzdicrhgv56arbalmi94wqcv14kmsmjh1df1g"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2191,7 +2182,7 @@ freedesktop.org specification.")
 (define-public xfce4-stopwatch-plugin
   (package
     (name "xfce4-stopwatch-plugin")
-    (version "0.5.2")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -2201,7 +2192,7 @@ freedesktop.org specification.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "12b6r9vmqqwqdk8pwbi6xgcfbwvw26lz298b3k53aajvy80lxgql"))))
+        (base32 "05hfwikmn8a13fjyx4lcyms05mnwhvzl5xkk0miih79a3m7jkd7c"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2216,7 +2207,7 @@ freedesktop.org specification.")
 (define-public xfce4-systemload-plugin
   (package
     (name "xfce4-systemload-plugin")
-    (version "1.3.3")
+    (version "1.4.0")
     (source
      (origin
        (method git-fetch)
@@ -2226,7 +2217,7 @@ freedesktop.org specification.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ds1z5zwsrk6m4sxa5fnaqk19vhiy1z7xjn91q1z03cys6j3a025"))))
+        (base32 "0fs63sbr4cp9ncjfv98z0az416llnjgdqgsfcvbfmbi1xwifdrwi"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2243,7 +2234,7 @@ swap space and the system uptime in the Xfce4 panel.")
 (define-public xfce4-time-out-plugin
   (package
     (name "xfce4-time-out-plugin")
-    (version "1.1.4")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch)
@@ -2253,7 +2244,7 @@ swap space and the system uptime in the Xfce4 panel.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1fk3h968yp9hq707na2kj1fvqa0dg1pqzy3g987if1sjw1w2d1qm"))))
+        (base32 "1cda3qyg7dzvk9bwc54pnwm8p5yi5hs3xs5f1wg31cm7gi5al9w7"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2271,7 +2262,7 @@ time.")
 (define-public xfce4-timer-plugin
   (package
     (name "xfce4-timer-plugin")
-    (version "1.7.3")
+    (version "1.8.0")
     (source
      (origin
        (method git-fetch)
@@ -2281,7 +2272,7 @@ time.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1110s55h4lsspdmyl58cbzfy57gfh8871b1213xjgk3i3q7nmqgc"))))
+        (base32 "058y1im94jdsc7na36s105xhiqfx188dsb3h64hjzj8kwkbx1gax"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2298,7 +2289,7 @@ period.")
 (define-public xfce4-verve-plugin
   (package
     (name "xfce4-verve-plugin")
-    (version "2.0.4")
+    (version "2.1.0")
     (source
      (origin
        (method git-fetch)
@@ -2308,7 +2299,7 @@ period.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "023d1vv0qa9ig8k15m7bl0b9hgqg7c7lf1w7d8av2y2g7xi8ljwg"))))
+        (base32 "0mrfd19fxdd20f8fnjrj650l1jknjna7am9ifpin2ww12xha654v"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2331,7 +2322,7 @@ for the Xfce panel.  It supports several features, such as:
 (define-public xfce4-wavelan-plugin
   (package
     (name "xfce4-wavelan-plugin")
-    (version "0.6.4")
+    (version "0.7.0")
     (source
      (origin
        (method git-fetch)
@@ -2341,7 +2332,7 @@ for the Xfce panel.  It supports several features, such as:
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0hw1xglcq9niacmnb6masnx8b7vs0z38pbnbviy388mvj5bx54dm"))))
+        (base32 "17bg3v0drhrs7sx2w2a3aajlfsbhn2zn94479380kpj05jacmjlg"))))
     (build-system gnu-build-system)
     (native-inputs
      (list xfce4-dev-tools))
@@ -2357,7 +2348,7 @@ lan interface (signal state, signal quality, network name (SSID)).")
 (define-public xfce4-weather-plugin
   (package
     (name "xfce4-weather-plugin")
-    (version "0.11.3")
+    (version "0.12.0")
     (source
      (origin
        (method git-fetch)
@@ -2367,7 +2358,7 @@ lan interface (signal state, signal quality, network name (SSID)).")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1cxv5p1472vgy2nks9145m8yajsxrc1a83pmqpmnmvpyyandbdml"))))
+        (base32 "1bayqxs75innmwb7b2gn32dwrmw8sn1i5jgg9l7qfhj97l9scndn"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
@@ -2417,13 +2408,14 @@ local weather in the panel, using forecast data provided by the
                          libxslt
                          meson
                          pkg-config))
-    (inputs (list glib python))
+    (inputs (list glib))
     (propagated-inputs
      (list
       ;; required by 'xdt-autogen'
       autoconf automake gtk-doc/stable intltool libtool
       ;; required by 'xdt-depends.m4'
       (list glib "bin") ;for glib-genmarshal
+      python            ;for xdt-gen-visibility
       pkg-config))
     (home-page "https://docs.xfce.org/xfce/xfce4-dev-tools/")
     (synopsis "Xfce developer tools")

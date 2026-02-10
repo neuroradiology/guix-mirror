@@ -59,6 +59,7 @@
   #:use-module (guix utils)
   #:use-module (gnu packages)
   #:use-module (gnu packages admin)
+  #:use-module (gnu packages authentication)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
@@ -66,6 +67,7 @@
   #:use-module (gnu packages dns)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages crypto)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages flex)
@@ -81,10 +83,13 @@
   #:use-module (gnu packages groff)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages guile)
+  #:use-module (gnu packages hardware)
+  #:use-module (gnu packages kerberos)
   #:use-module (gnu packages libevent)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages networking)
   #:use-module (gnu packages nss)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -124,24 +129,22 @@
            (delete-file-recursively "branding/thirdparty")
            (call-with-output-file "pkg/config/version/version.go"
              (lambda (port)
-               (format port "package version\n")
-               (format port "\n")
-               (format port (string-append "var VERSION = \"" ,version "\""))))
-           #t))))
+               (format port "package version~%~% var VERSION = ~s"
+                       version)))))))
     (build-system go-build-system)
     (arguments
      `(#:imported-modules
        ((guix build cmake-build-system)
         (guix build copy-build-system)
-        (guix build python-build-system)
         (guix build qt-build-system)
         (guix build qt-utils)
-        ,@%go-build-system-modules)
+        ,@%go-build-system-modules
+        ,@%pyproject-build-system-modules)
        #:modules
        (((guix build copy-build-system)
          #:prefix copy:)
-        ((guix build python-build-system)
-         #:prefix python:)
+        ((guix build pyproject-build-system)
+         #:prefix py:)
         ((guix build qt-build-system)
          #:prefix qt:)
         (guix build utils)
@@ -171,29 +174,14 @@
                       (policy-dir (string-append out "/share/polkit-1/actions"))
                       (policy-file "se.leap.bitmask.policy")
                       (policy-path (string-append policy-dir "/" policy-file))
-                      (ip (string-append (assoc-ref inputs "iproute")
-                                         "/sbin/ip"))
-                      (iptables (string-append (assoc-ref inputs "iptables")
-                                               "/sbin/iptables"))
-                      (ip6tables (string-append (assoc-ref inputs "iptables")
-                                                "/sbin/ip6tables"))
-                      (sysctl (string-append (assoc-ref inputs "procps")
-                                             "/sbin/sysctl"))
-                      (pkttyagent (string-append (assoc-ref inputs "polkit")
-                                                 "/bin/pkttyagent"))
-                      (openvpn (string-append (assoc-ref inputs "openvpn")
-                                              "/sbin/openvpn"))
+                      (pkttyagent (search-input-file inputs "/bin/pkttyagent"))
+                      (openvpn (search-input-file inputs "/sbin/openvpn"))
                       (bitmask-root (string-append (assoc-ref outputs "out")
                                                    "/sbin/bitmask-root")))
                  (substitute* (find-files "." "(\\.go$|\\.policy$|bitmask-root)")
-                   (("swhich\\(\"ip\"\\)")
-                    (string-append "\"" ip "\""))
-                   (("swhich\\(\"iptables\"\\)")
-                    (string-append "\"" iptables "\""))
-                   (("swhich\\(\"ip6tables\"\\)")
-                    (string-append "\"" ip6tables "\""))
-                   (("swhich\\(\"sysctl\"\\)")
-                    (string-append "\"" sysctl "\""))
+                   (("swhich\\(\"(ip|iptables|ip6tables|sysctl)\"\\)" _ bin)
+                    (let ((sbin (string-append "/sbin/" bin)))
+                      (format #f "~s" (search-input-file inputs sbin))))
                    (("/usr/(bin|lib|libexec)/.*(kit|agent|agent-1)") pkttyagent)
                    (("/usr/sbin/openvpn") openvpn)
                    (("/usr/sbin/bitmask-root") bitmask-root)
@@ -258,25 +246,25 @@
                ;; Make bitmask-root script executable.
                (chmod bitmask-root #o777))))
          (add-after 'post-install 'python-wrap
-           (assoc-ref python:%standard-phases 'wrap))
+           (assoc-ref py:%standard-phases 'wrap))
          (add-after 'python-wrap 'qt-wrap
            (assoc-ref qt:%standard-phases 'qt-wrap)))))
     (native-inputs
      (list pkg-config))
     (inputs
-     `(("iproute" ,iproute)
-       ("iptables" ,iptables)
-       ("mesa" ,mesa)
-       ("openvpn" ,openvpn)
-       ("polkit" ,polkit)
-       ("procps" ,procps)
-       ("python" ,python)
-       ("qtbase" ,qtbase-5)
-       ("qtdeclarative-5" ,qtdeclarative-5)
-       ("qtgraphicaleffects" ,qtgraphicaleffects)
-       ("qtquickcontrols-5" ,qtquickcontrols-5)
-       ("qtquickcontrols2-5" ,qtquickcontrols2-5)
-       ("qtsvg-5" ,qtsvg-5)))
+     (list iproute
+           iptables
+           mesa
+           openvpn
+           polkit
+           procps
+           python
+           qtbase-5
+           qtdeclarative-5
+           qtgraphicaleffects
+           qtquickcontrols-5
+           qtquickcontrols2-5
+           qtsvg-5))
     (propagated-inputs
      (list go-0xacab-org-leap-shapeshifter
            go-github-com-apparentlymart-go-openvpn-mgmt
@@ -365,7 +353,7 @@ endpoints.")
 (define-public n2n
   (package
     (name "n2n")
-    (version "2.8")
+    (version "3.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -374,7 +362,7 @@ endpoints.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1ph2npvnqh1xnmkp96pdzpxm033jkb8zznd3nc59l9arhn0pq4nv"))))
+                "0kgqmqcn6s2y2rxa0i6myq3sgk2aliv1gkfhzvn32zgym9rrqy9r"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -761,32 +749,63 @@ the user specifically asks to proxy, so the @dfn{VPN} interface no longer
     (license license:bsd-3)))
 
 (define-public openconnect
-  (package
-    (name "openconnect")
-    (version "9.12")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "ftp://ftp.infradead.org/pub/openconnect/"
-                                  "openconnect-" version ".tar.gz"))
-              (sha256
-               (base32 "0gj1nba1pygvcjasqdakxxnx94dwx3l4hzj0dvipbzjdmbixrgm2"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list #:configure-flags
-           #~(list (string-append "--with-vpnc-script="
-                                  (search-input-file %build-inputs
-                                                     "etc/vpnc/vpnc-script")))))
-    (native-inputs (list gettext-minimal pkg-config))
-    (inputs (list lz4 vpnc-scripts))
-    (propagated-inputs (list libxml2 gnutls zlib))
-    (synopsis "Client for Cisco VPN")
-    (description
-     "OpenConnect is a client for Cisco's AnyConnect SSL VPN, which is
+  (let ((commit "0dcdff87db65daf692dc323732831391d595d98d")
+        (revision "0"))
+    (package
+      (name "openconnect")
+      (version (git-version "9.12" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://gitlab.com/openconnect/openconnect.git")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "0m8zwnnjkxik3sy67zm3ia6dkmz77fansja889zg8pp481831yh2"))))
+      (outputs '("out" "doc"))
+      (build-system gnu-build-system)
+      (arguments
+       (list
+        #:configure-flags
+        #~(list
+           (string-append
+            "--with-vpnc-script="
+            (search-input-file %build-inputs "etc/vpnc/vpnc-script")))))
+      (native-inputs
+       (list autoconf
+             automake
+             gettext-minimal
+             libtool
+             pkg-config
+             ;; To build documentation.
+             groff
+             python-minimal
+             ;; For unit tests.
+             socket-wrapper
+             uid-wrapper
+             python-flask))
+      (inputs
+       (list mit-krb5                   ;for gssapi
+             tpm2-tss
+             lz4
+             vpnc-scripts))
+      (propagated-inputs
+       (list gnutls
+             libproxy
+             oath-toolkit               ;for libpskc
+             pcsc-lite
+             stoken
+             libxml2
+             zlib))
+      (synopsis "Client for Cisco VPN")
+      (description
+       "OpenConnect is a client for Cisco's AnyConnect SSL VPN, which is
 supported by the ASA5500 Series, by IOS 12.4(9)T or later on Cisco SR500, 870,
 880, 1800, 2800, 3800, 7200 Series and Cisco 7301 Routers, and probably
 others.")
-    (license license:lgpl2.1)
-    (home-page "https://www.infradead.org/openconnect/")))
+      (license license:lgpl2.1)
+      (home-page "https://www.infradead.org/openconnect/"))))
 
 (define-public openfortivpn
   (package
@@ -992,7 +1011,6 @@ packages.")
                     ((guix build pyproject-build-system) #:prefix py:)
                     (guix build utils))
         #:phases
-        (with-extensions (list (pyproject-guile-json))
           #~(modify-phases %standard-phases
               (add-after 'unpack 'chdir
                 (lambda _
@@ -1052,7 +1070,7 @@ name = ~s~%"
                 (lambda args
                   (chdir "..")
                   (apply (assoc-ref py:%standard-phases 'check)
-                         (cons* #:test-flags (list) args))))))))
+                       (cons* #:test-flags (list) args)))))))
       (native-inputs
        (list python-flit-core
              python-pytest
@@ -1087,24 +1105,24 @@ LocalAgent, server, and python-bindings for that crate.")
 (define-public proton-vpn-cli
   (package
     (name "proton-vpn-cli")
-    (version "0.1.3")
+    (version "0.1.5")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/ProtonVPN/proton-vpn-cli")
-             (commit (string-append "v" version))))
+              (url "https://github.com/ProtonVPN/proton-vpn-cli")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1kckgdqx9mgayyj3dh2fgd9brzw2s4wrxl6ajsfssnfmpqnz2zhy"))))
+        (base32 "076aixjwzpggwrgsrjg3z78qcv79cmqfzlpbll1c4mz94bs1gdvs"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'prepare-tests
+          (add-before 'build 'prepare-envs
             (lambda _
-              (setenv "HOME" (getcwd))
+              (setenv "HOME" "/tmp")
               (setenv "XDG_RUNTIME_DIR" (string-append (getcwd) "/.run")))))))
     (native-inputs
      (list python-pytest
@@ -1116,10 +1134,10 @@ LocalAgent, server, and python-bindings for that crate.")
      (list python-click
            python-dbus-fast
            python-proton-core
+           python-proton-keyring-linux
            python-proton-vpn-api-core
            python-proton-vpn-local-agent
-           python-proton-keyring-linux
-           python-sentry-sdk))
+           python-tabulate))
     (synopsis "Command-line client for ProtonVPN")
     (description
      "This is the official command-line interface for ProtonVPN, a secure
@@ -1158,7 +1176,7 @@ private network between hosts on the internet.")
 (define-public sshuttle
   (package
     (name "sshuttle")
-    (version "1.1.2")
+    (version "1.3.2")
     (source
      (origin
        (method git-fetch)
@@ -1167,7 +1185,7 @@ private network between hosts on the internet.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "01hd7z7gxkc2bjxndnv5dw1x98qcakxli9k8w285iq2b7d786f7f"))))
+        (base32 "0v4z2w5kcrqkxsz1pgs1sqm1kx4yismjana2lxsq5zyfs3vn3y26"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:modules
@@ -1206,9 +1224,8 @@ private network between hosts on the internet.")
     (native-inputs
      (list python-setuptools-scm
            ;; For tests only.
-           python-flake8
+           python-hatchling
            python-mock
-           python-poetry-core
            python-pytest-cov
            python-pytest-runner
            ;; For documentation only.

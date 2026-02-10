@@ -438,11 +438,11 @@ Lua code.")))
                  "-DCLINGO_USE_LIB=yes"
                  #$flags))
        ((#:imported-modules _ '())
-        `(,@%cmake-build-system-modules
-          (guix build python-build-system)))
+        (append %cmake-build-system-modules
+                %pyproject-build-system-modules))
        ((#:modules _ '())
         '((guix build cmake-build-system)
-          ((guix build python-build-system) #:prefix python:)
+          ((guix build pyproject-build-system) #:prefix python:)
           (guix build utils)))
        ((#:phases phases #~%standard-phases)
         #~(modify-phases #$phases
@@ -482,10 +482,10 @@ Python code.")))
                              #$(this-package-native-input "python-scikit-build")
                              "/lib/cmake/modules"))
       #:tests? #f
-      #:imported-modules  `(,@%cmake-build-system-modules
-                            (guix build python-build-system))
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix python:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
@@ -521,10 +521,10 @@ directly from the python command line.")))
               (string-append "-DCMAKE_MODULE_PATH="
                              #$(this-package-native-input "python-scikit-build")
                              "/lib/cmake/modules"))
-      #:imported-modules  `(,@%cmake-build-system-modules
-                            (guix build python-build-system))
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix python:)
                   (guix build utils))
       (substitute-keyword-arguments (package-arguments clingcon)
         ((#:phases phases)
@@ -745,8 +745,7 @@ logic programs based on clingo.")
                              python-jsonschema
                              python-networkx
                              python-setuptools))
-    (native-inputs (list dot2tex graphviz python-pylint python-pytest
-                         python-wheel))
+    (native-inputs (list dot2tex graphviz python-pytest python-wheel))
     (home-page "https://github.com/potassco/clingraph")
     (synopsis "Visualizer for graphs defined as logic programs")
     (description
@@ -757,7 +756,7 @@ as logic programs.")
 (define-public python-clinguin
   (package
    (name "python-clinguin")
-   (version "2.7.1")
+   (version "2.7.4")
    (source (origin
             (method git-fetch)
             (uri (git-reference
@@ -766,7 +765,7 @@ as logic programs.")
             (file-name (git-file-name name version))
             (sha256
              (base32
-              "1px0bzbydqqaa7w9b9s90c6sxla8dfa6sp00qqpd9q00zry1fnix"))
+              "0242nz07ddjkr1c6b8vxaiy3fnpxw1d060ha0a8vdyxg0k50xi10"))
             (modules '((guix build utils)))
             (snippet
              #~(begin

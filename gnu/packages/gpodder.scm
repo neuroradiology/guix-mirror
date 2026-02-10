@@ -53,7 +53,7 @@
 (define-public gpodder
   (package
     (name "gpodder")
-    (version "3.11.4")
+    (version "3.11.5")
     (source
      (origin
        (method git-fetch)
@@ -61,31 +61,10 @@
              (url "https://github.com/gpodder/gpodder")
              (commit version)))
        (sha256
-        (base32 "1zmp7kkldb59fx1y6k4mkff8ngmyb9pflcd3yqb28m9wb9bp4j4h"))
+        (base32 "05rs2np8grwl23w7853yrfv04npjj3z5r3a8g9my30ycw4jks68y"))
        (file-name (git-file-name name version))
        (patches (search-patches "gpodder-disable-updater.patch"))))
-    (build-system python-build-system)
-    (native-inputs
-     (list intltool
-           python-coverage
-           python-minimock
-           python-pytest
-           python-pytest-cov
-           python-pytest-httpserver
-           which))
-    (inputs
-     (list bash-minimal
-           gtk+
-           python-pygobject
-           python-pycairo
-           python-requests
-           python-dbus
-           python-html5lib
-           python-mutagen
-           python-mygpoclient
-           python-podcastparser
-           yt-dlp
-           xdg-utils))
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:phases
@@ -95,31 +74,43 @@
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "src/gpodder/util.py"
                 (("xdg-open") (search-input-file inputs "bin/xdg-open")))))
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (invoke "make" "unittest"))))
           ;; 'msgmerge' introduces non-determinism by resetting the
           ;; POT-Creation-Date in .po files.
           (add-before 'install 'do-not-run-msgmerge
             (lambda _
               (substitute* "makefile"
                 (("msgmerge") "true"))))
-          (add-before 'install 'make-po-files-writable
-            (lambda _
-              (for-each
-               (lambda (f)
-                 (chmod f #o664))
-               (find-files "po"))))
-          (replace 'install
-            (lambda _
-              (setenv "PREFIX" #$output)
-              (invoke "make" "install")))
           (add-after 'install 'wrap-gpodder
             (lambda _
               (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (string-append #$output "/bin/gpodder")
                   `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))))))
+    (native-inputs
+     (list intltool
+           python-minimock
+           python-pytest
+           python-pytest-httpserver
+           python-setuptools))
+    (inputs
+     (list bash-minimal
+           eyed3
+           gtk+
+           python-dbus-python
+           python-ffmpeg-python
+           python-filelock
+           python-html5lib
+           ;; python-kaa-metadata                   ;not packaged yet in Guix
+           python-mutagen
+           python-mygpoclient
+           python-pillow
+           python-podcastparser
+           python-pycairo
+           python-pygobject
+           python-requests
+           ;; python-soco                           ;not packaged yet in Guix
+           python-urllib3
+           yt-dlp
+           xdg-utils))
     (home-page "https://gpodder.github.io")
     (synopsis "Simple podcast client")
     (description "gPodder is a podcatcher, i.e. an application that allows
@@ -205,26 +196,21 @@ episode status changes.")
 (define-public python-podcastparser
   (package
     (name "python-podcastparser")
-    (version "0.6.10")
+    (version "0.6.11")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "podcastparser" version))
        (sha256
-        (base32 "1mqkkxz928y430xx3mgw9dj78ilkgv9hjdha1hizbks6mmhcp6ib"))))
+        (base32 "12bysnajlqmsm1ns8l4j8d2dgwqyyq8jdfsm1vsksv5qj0zndhin"))))
+    (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest))
-    (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda _ (invoke "pytest"))))))
-    (build-system python-build-system)
+     (list python-pytest python-setuptools))
     (home-page "http://gpodder.org/podcastparser")
     (synopsis "Simplified and fast RSS parser Python library")
-    (description "@code{podcastparser} is a library for the gPodder project to
-provide an easy and reliable way of parsing RSS and Atom-based podcast feeds
-in Python.")
+    (description
+     "@code{podcastparser} is a library for the gPodder project to provide an
+easy and reliable way of parsing RSS and Atom-based podcast feeds in Python.")
     (license license:isc)))
 
 (define-public castget

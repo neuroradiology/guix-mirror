@@ -46,6 +46,7 @@
   #:use-module (gnu packages lua)
   #:use-module (gnu packages man)
   #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages popt)
@@ -55,7 +56,6 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages swig)
-  #:use-module (gnu packages tbb)
   #:use-module (gnu packages xml)
   #:use-module (guix platform)
   #:use-module (guix build-system cmake)
@@ -175,22 +175,12 @@ bindings, and the command-line tool @command{babeltrace2}.")
     (arguments
      (list #:phases
            #~(modify-phases %standard-phases
-               (add-after 'unpack 'relax-requirements
-                 (lambda _
-                   ;; Remove version constraints as the program appears
-                   ;; to work (tests pass!) with later versions.
-                   ;; Try removing these when updating barectf.
-                   (substitute* "pyproject.toml"
-                     (("pyyaml = '\\^5")
-                      "pyyaml = '>=5")
-                     (("jsonschema = '\\^3")
-                      "jsonschema = '>=3"))))
                (add-before 'check 'set-CC
                  (lambda _
                    ;; Some tests invoke a compiler.
-                   (setenv "CC" "gcc"))))))
+                   (setenv "CC" #$(cc-for-target)))))))
     (native-inputs
-     (list python-poetry-core python-pytest))
+     (list python-poetry-core python-pytest-8))
     (propagated-inputs
      (list python-jinja2 python-jsonschema python-pyyaml python-termcolor-1))
     (home-page "https://barectf.org")
@@ -232,7 +222,7 @@ standard library headers.")
              (substitute* "cmake/DyninstPlatform.cmake"
                (("\"i386\"") "\"i686\"")))))))
     (propagated-inputs
-     (list elfutils libiberty boost tbb))
+     (list elfutils libiberty boost onetbb))
 
     ;; Supported systems according to 'cmake/DyninstPlatform.cmake'.
     (supported-systems '("x86_64-linux" "i686-linux"

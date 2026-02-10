@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2013-2025 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2013-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2015, 2016 Alex Kost <alezost@gmail.com>
 ;;; Copyright © 2015, 2016, 2020 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2015 Sou Bunnbu <iyzsong@gmail.com>
@@ -104,6 +104,7 @@
   #:use-module (srfi srfi-35)
   #:use-module (ice-9 match)
   #:use-module (ice-9 format)
+  #:use-module (ice-9 pretty-print)
   #:re-export (user-processes-service-type        ;backwards compatibility
                %default-substitute-urls)
   #:export (fstab-service-type
@@ -1060,6 +1061,9 @@ to use as the tty.  This is primarily useful for headless systems."
   (with-imported-modules (source-module-closure
                           '((gnu build linux-boot))) ;for 'find-long-options'
     #~(begin
+        (use-modules (gnu build linux-boot)
+                     (srfi srfi-1))
+
         ;; console=device,options
         ;; device: can be tty0, ttyS0, lp0, ttyUSB0 (serial).
         ;; options: BBBBPNF. P n|o|e, N number of bits,
@@ -1083,7 +1087,20 @@ to use as the tty.  This is primarily useful for headless systems."
                                       (find-long-options "console" command)))
                (specs (append agetty-specs console-specs)))
           (match specs
-            (() #f)
+            ;; Fallback to a physical console registered in /proc/consoles.
+            (() (let* ((consoles (read-linux-consoles))
+                       (chosen-console
+                        ;; Prioritize preferred, if none, choose any enabled.
+                        (or (find (lambda (c)
+                                    (and (not (linux-console-virtual? c))
+                                         (linux-console-preferred? c)))
+                                  consoles)
+                            (find (lambda (c)
+                                    (and (not (linux-console-virtual? c))
+                                         (linux-console-enabled? c)))
+                                  consoles))))
+                  (and chosen-console
+                       (linux-console-device chosen-console))))
             ((spec _ ...)
              ;; Extract device name from first spec.
              (match (string-tokenize spec not-comma)
@@ -1111,7 +1128,8 @@ to use as the tty.  This is primarily useful for headless systems."
       (requirement (cons* 'user-processes 'host-name 'udev
                           shepherd-requirement))
 
-      (modules '((ice-9 match) (gnu build linux-boot)))
+      (modules '((ice-9 match) (gnu build linux-boot)
+                 (srfi srfi-1)))
       (start
        (with-imported-modules  (source-module-closure
                                 '((gnu build linux-boot)))
@@ -1886,8 +1904,12 @@ archive' public keys, with GUIX."
   "Return a gexp with code to install CHANNELS, a list of channels, in
 /etc/guix/channels.scm."
   (define channels-file
-    (scheme-file "channels.scm"
-                 `(list ,@(map channel->code channels))))
+    (plain-file "channels.scm"
+      (call-with-output-string
+        (lambda (port)
+          (pretty-print
+           `(list ,@(map channel->code channels))
+           port)))))
 
   (with-imported-modules '((guix build utils))
     #~(begin
@@ -3167,21 +3189,30 @@ Write, say, @samp{\"~a/24\"} for a 24-bit network mask.")
    ((and (string? value) (mac-address? value)) value)
    (else (raise
           (make-compound-condition
-           (formatted-message (G_ "Value (~S) is not a valid mac address.~%")
+           (formatted-message (G_ "~s: invalid MAC address")
                               value)
            (condition (&error-location
                        (location (source-properties->location procedure-call-location)))))))))
 
-(define-compile-time-procedure (assert-network-link-type (value identity))
+(define-with-syntax-properties (assert-network-link-type (value properties))
   (match value
     (#f value)
-    (('quote _) (datum->syntax #'value value))
-    (else
+    ((? symbol?) value)
+    (_
      (raise
       (make-compound-condition
-       (formatted-message (G_ "Value (~S) is not a symbol.~%") value)
+       (formatted-message (G_ "~s: invalid link type") value)
        (condition (&error-location
-                   (location (source-properties->location procedure-call-location)))))))))
+                   (location (source-properties->location properties)))))))))
+
+(define-with-syntax-properties (assert-network-route-scope (value properties))
+  (if (memq value '(universe site link host nowhere))
+      value
+      (raise
+       (make-compound-condition
+        (formatted-message (G_ "~s: invalid network scope") value)
+        (condition (&error-location
+                    (location (source-properties->location properties))))))))
 
 (define-record-type* <static-networking>
   static-networking make-static-networking
@@ -3231,7 +3262,10 @@ Write, say, @samp{\"~a/24\"} for a 24-bit network mask.")
                  (or (ipv6-address? (network-route-destination this-record))
                      (and=> (network-route-gateway this-record)
                             ipv6-address?))))
-  (gateway     network-route-gateway (default #f)))
+  (gateway     network-route-gateway (default #f))
+  (scope       network-route-scope
+               (default 'universe)
+               (sanitize assert-network-route-scope)))
 
 (eval-when (expand load eval)
   (define* (cidr->netmask str #:optional (family AF_INET))
@@ -3341,12 +3375,23 @@ to CONFIG."
     ;; Maximum waiting time in seconds for devices to be up.
     60)
 
+  (define (route-scope->constant scope)
+    (match scope
+      ('universe #~RT_SCOPE_UNIVERSE)
+      ('site     #~RT_SCOPE_SITE)
+      ('link     #~RT_SCOPE_LINK)
+      ('host     #~RT_SCOPE_HOST)
+      ('nowhere  #~RT_SCOPE_NOWHERE)))
+
   (match-record config <static-networking>
     (addresses links routes)
     (program-file "set-up-network"
                   (with-extensions (list guile-netlink)
                     #~(begin
                         (use-modules (ip addr) (ip link) (ip route)
+                                     ((netlink constant)
+                                      #:select (RT_SCOPE_UNIVERSE
+                                                RT_SCOPE_LINK))
                                      (srfi srfi-1)
                                      (ice-9 format)
                                      (ice-9 match))
@@ -3453,7 +3498,11 @@ to CONFIG."
                                                #:via
                                                #$(network-route-gateway route)
                                                #:src
-                                               #$(network-route-source route)))
+                                               #$(network-route-source route)
+                                               #:scope
+                                               #$(route-scope->constant
+                                                  (network-route-scope
+                                                   route))))
                                 routes)
                         #t)))))
 
@@ -4006,8 +4055,9 @@ to handle."
   (default-session-command greetd-default-session-command
     (default (greetd-agreety-session)))
   (initial-session-user greetd-initial-session-user (default #f))
+  ;; Note: This field is ignored (not written out) if greetd-initial-session-user is unset.
   (initial-session-command greetd-initial-session-command
-    (default #f)))
+    (default (greetd-user-session))))
 
 (define (default-config-file-name config)
   (string-join (list "config-" (greetd-terminal-vt config) ".toml") ""))

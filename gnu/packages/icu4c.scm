@@ -11,6 +11,7 @@
 ;;; Copyright © 2021 Guillaume Le Vaillant <glv@posteo.net>
 ;;; Copyright © 2023 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
+;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -50,6 +51,12 @@
    "/icu4c-"
    (string-map (lambda (x) (if (char=? x #\.) #\_ x)) version)
    "-src.tgz"))
+
+;; The URI format has changed starting with 78.1.
+(define (icu4c-uri->=78 version)
+  (string-append
+   "https://github.com/unicode-org/icu/releases/download/release-"
+   version "/icu4c-" version "-sources.tgz"))
 
 (define-public icu4c-73
   (package
@@ -138,30 +145,6 @@ C/C++ part.")
 
 (define-public icu4c icu4c-73)
 
-(define-public icu4c-71
-  (package
-    (inherit icu4c)
-    (name "icu4c")
-    (version "71.1")
-    (source (origin
-              (method url-fetch)
-              (uri (icu4c-uri version))
-              (sha256
-               (base32
-                "1gqywaqj9jmdwrng9lm6inyqmi5j2cz36db9dcqg3yk13zjyd9v7"))))))
-
-(define-public icu4c-75
-  (package
-    (inherit icu4c)
-    (name "icu4c")
-    (version "75.1")
-    (source (origin
-              (method url-fetch)
-              (uri (icu4c-uri version))
-              (sha256
-               (base32
-                "1vya31v549pq89kgr02jajwi7gc7qw0mv6n4265pxs6jwkrqv5nb"))))))
-
 (define-public icu4c-76
   (package
     (inherit icu4c)
@@ -179,12 +162,47 @@ C/C++ part.")
     (inherit icu4c)
     (name "icu4c")
     (version "77.1")
-    (source (origin
-              (method url-fetch)
-              (uri (icu4c-uri version))
-              (sha256
-               (base32
-                "0qa0yapkypywhzx8ai1p27125h9v1qy89f7v3w1kjz1jfwgl73jq"))))))
+    (source
+     (origin
+       (method url-fetch)
+       (uri (icu4c-uri version))
+       (sha256
+        (base32
+         "0qa0yapkypywhzx8ai1p27125h9v1qy89f7v3w1kjz1jfwgl73jq"))
+       (patches
+        (search-patches
+         ;; These are the relevant patches Firefox applies (see
+         ;; <https://github.com/mozilla-firefox/firefox/tree/main/intl/icu-patches>).
+         ;; The 'intl/icu' prefix in the file names must be stripped.  These
+         ;; are necessary to ensure applications like Icedove run correctly.
+         "icu4c-22132-standardize-vtzone-output.patch"
+         "icu4c-20548-dateinterval-timezone.patch"
+         "icu4c-23069-rosh-hashanah-postponement.patch"
+         "icu4c-dayperiod-fractional-seconds.patch"
+         "icu4c-double-conversion.patch"
+         "icu4c-dtitvfmt-adopt-calendar.patch"
+         "icu4c-wasi-workaround.patch"))))))
+
+(define-public icu4c-78
+  (package
+    (inherit icu4c-77)
+    (name "icu4c")
+    (version "78.2")
+    (source
+     (origin
+       (inherit (package-source icu4c-77))
+       (uri (icu4c-uri->=78 version))
+       (sha256 (base32 "0dfzi4yf0wmng1866y2yd22cj1lrnzmx5qihjqh4npa3bixni69y"))
+       (patches
+        (search-patches
+         "icu4c-bug-1706949-wasi-workaround.patch"
+         "icu4c-bug-1790071-ICU-22132-standardize-vtzone-output.patch"
+         "icu4c-bug-1856290-ICU-20548-dateinterval-timezone.patch"
+         "icu4c-bug-1954138-dtitvfmt-adopt-calendar.patch"
+         "icu4c-bug-1972781-chinese-based-calendar.patch"
+         "icu4c-bug-2000225-ICU-23264-increase-measure-unit-capacity.patch"
+         "icu4c-78-double-conversion.patch"
+         "icu4c-suppress-warnings.patch"))))))
 
 (define-public icu4c-build-root
   (package

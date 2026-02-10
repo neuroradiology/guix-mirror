@@ -15,6 +15,7 @@
 ;;; Copyright © 2020 Edouard Klein <edk@beaver-labs.com>
 ;;; Copyright © 2020, 2021, 2025 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2020 Tanguy Le Carrour <tanguy@bioneland.org>
+;;; Copyright © 2021 Hugo Lecomte <hugo.lecomte@inria.fr>
 ;;; Copyright © 2021 Lars-Dominik Braun <lars@6xq.net>
 ;;; Copyright © 2021-2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2021 Brendan Tildesley <mail@brendan.scot>
@@ -26,6 +27,7 @@
 ;;; Copyright © 2022 Felix Gruber <felgru@posteo.net>
 ;;; Copyright © 2022 Tomasz Jeneralczyk <tj@schwi.pl>
 ;;; Copyright © 2022 jgart <jgart@dismail.de>
+;;; Copyright © 2023 Antero Mejr <antero@mailbox.org>
 ;;; Copyright © 2023 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2024 Danny Milosavljevic <dannym@friendly-machines.com>
 ;;; Copyright © 2024-2025 Troy Figiel <troy@troyfigiel.com>
@@ -40,6 +42,7 @@
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2025 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;; Copyright © 2025 Zheng Junjie <z572@z572.online> 
+;;; Copyright © 2026 Nguyễn Gia Phong <cnx@loang.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -478,6 +481,42 @@ all the files it generates a report.")
 written in pure Python.")
     (license license:expat)))
 
+(define-public python-blockbuster
+  (package
+    (name "python-blockbuster")
+    (version "1.5.26")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/cbornet/blockbuster")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "16ycwblivp6d7s78sxq97f9xb4vxcjfr5srxhpkpssv770lp37fs"))))
+    (build-system pyproject-build-system)
+    ;; test_ssl_socket wants to connects to the Internet.
+    (arguments (list #:test-flags #~'("-k" "not test_ssl_socket")))
+    (native-inputs (list python-hatchling
+                         python-pytest
+                         python-pytest-asyncio
+                         python-requests))
+    (propagated-inputs (list python-forbiddenfruit))
+    (home-page "https://github.com/cbornet/blockbuster")
+    (synopsis "Utility to detect blocking calls in Python async event loop")
+    (description
+     "Blockbuster is a Python package designed to detect and prevent
+blocking calls within an asynchronous event loop.  It is particularly useful
+when executing tests to ensure that your asynchronous code
+does not inadvertently call blocking operations,
+which can lead to performance bottlenecks and unpredictable behavior.
+
+It does this by wrapping common blocking functions
+and raising an exception when they are called within an asynchronous context.
+Note that Blockbuster currently only detects @code{asyncio} event loops
+and is tested only with CPython.")
+    (license license:asl2.0)))
+
 (define-public python-codacy-coverage
   (package
     (name "python-codacy-coverage")
@@ -634,32 +673,35 @@ output.")
 (define-public python-crosshair
   (package
     (name "python-crosshair")
-    (version "0.0.86")
+    (version "0.0.101")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "crosshair_tool" version))
        (sha256
-        (base32 "19zrv6gsap0qwn4rrs1wwajg0gkq7ys8qijsilmjrhc73dylgl72"))))
+        (base32 "10vrfrwmxgvfxcqz284xf40cpr3an788bbwsvi3lnd0v467b2vn3"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 12229 passed, 12 skipped, 3 xfailed, 84 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; check_examples_test.py contains failing tests that
               ;; show what happens if a counterexample is found.
               "--ignore=crosshair/examples/check_examples_test.py"
-              "--ignore=crosshair/lsp_server_test.py") ;requires pygls
+              ;; AttributeError: 'ArithRef' object has no attribute 'as_long'
+              "--deselect=crosshair/statespace_test.py::test_model_value_to_python_ArithRef"
+              ;; AssertionError: Got MessageType.CANNOT_CONFIRM instead of
+              ;; MessageType.CONFIRMED (use `pytest -v` to show trace)
+              "--deselect=crosshair/register_contract_test.py::test_register_numpy_randint")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-dependencies
+          (add-after 'unpack 'relax-requirements
             (lambda _
               (substitute* "setup.py"
-                ;; pygls is only used by crosshair/lsp_server.py.
-                (("pygls>=1.0.0") "")
-                ;; 'sanity-check fails for z3-solver, although it is
-                ;; included in 'propagated-inputs.
-                (("z3-solver>=4.13.0.0") ""))))
+                ;; For some reason Python version is not set properly or can't
+                ;; be identified.
+                ((".*z3-solver.*") ""))))
           (add-before 'check 'set-test-env
             (lambda _
               (setenv "PYTHONHASHSEED" "0")))))) ;tests rely on this value
@@ -670,12 +712,11 @@ output.")
            python-numpy
            python-pytest
            python-pytest-xdist
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-importlib-metadata
            python-packaging
-           ;; python-pygls
+           python-pygls
            python-typeshed-client
            python-typing-inspect
            python-typing-extensions
@@ -762,17 +803,17 @@ intuitive syntax.")
 (define-public python-deal
   (package
     (name "python-deal")
-    (version "4.24.5")
+    (version "4.24.6")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "deal" version))
        (sha256
-        (base32 "0a2b8s8fmacv56lhrqaif0rbgrmfp0b36m5bvhly89aj5d9qvac1"))))
+        (base32 "078a46agz00k6chf9pjnfcnnc298in4d6rp06mspd11frfxx9x0w"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 668 passed, 194 skipped, 12 deselected
+      ;; tests: 992 passed, 13 skipped, 28 deselected, 2 warnings
       #:test-flags
       ;; Network access is required
       #~(list "--deselect=tests/test_imports.py::test_smoke_has"
@@ -797,10 +838,29 @@ intuitive syntax.")
                       (list "test_raises_doesnt_override_another_contract"
                             "test_raises_doesnt_override_another_contract_async"
                             "test_raises_generator"))
-              ;; AttributeError: 'NoneType' object has no attribute
-              ;; 'TypeCheckError'
-              "--deselect=tests/test_testing.py::test_return_type_checks"
-              "--deselect=tests/test_testing.py::test_disable_type_checks")
+              ;; AttributeError: module 'typeguard' has no attribute 'CallMemo'
+              #$@(map (lambda (test) (string-append "--deselect="
+                                                    "tests/test_testing.py::"
+                                                    test))
+                      (list "test_concat"
+                            "test_decorator_div1_smoke"
+                            "test_decorator_div2_smoke"
+                            "test_decorator_rejects_bad"
+                            "test_disable_type_checks"
+                            "test_div1_short"
+                            "test_div2_short"
+                            "test_example"
+                            "test_explicit_kwargs"
+                            "test_explicit_strategy"
+                            "test_params_ok_with_excs"
+                            "test_return_type"
+                            "test_return_type_checks"
+                            "test_run_ok"
+                            "test_type_var"
+                            "test_typecheck_explicit_kwargs"))
+              ;; Assertions are not equal.
+              "--deselect=tests/test_cli/test_test.py::test_no_violations"
+              "--deselect=tests/test_doctest.py::test_doctest[test5]")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-pytest-config
@@ -809,9 +869,14 @@ intuitive syntax.")
                 ((".*--cov.*") "")))))))
     (native-inputs
      (list python-flit-core
-           python-pytest
            python-docstring-parser
+           python-pytest
            python-urllib3))
+    (propagated-inputs
+     (list python-astroid
+           python-deal-solver
+           python-pygments
+           python-typeguard))
     (home-page "https://github.com/life4/deal")
     (synopsis "Design by contract for Python")
     (description
@@ -821,6 +886,49 @@ intuitive syntax.")
 implements functionality to write bug-free code.  By adding a few decorators
 to the code, providing free tests, static analysis, formal verification, and
 much more.")
+    (license license:expat)))
+
+(define-public python-deal-solver
+  (package
+    (name "python-deal-solver")
+    (version "0.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/life4/deal-solver")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "16kxxip5czjsy1b4xds4zpjz3rgpsrp4k2bbvw1r3z2in509w0qc"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 6893 passed, 40 warnings
+      #:test-flags
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; AssertionError: assert <Conclusion.SKIP: 'skipped'> is
+              ;; <Conclusion.OK: 'proved!'>
+              (string-append "--deselect=tests/test_types/test_set.py"
+                             "::test_expr_asserts_ok[len({4, 5, 5, 6}) >= 3]"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((".*--cov.*") "")))))))
+    (native-inputs
+     (list python-pytest
+           python-pytest-xdist
+           python-flit-core))
+    (propagated-inputs
+     (list python-astroid
+           z3))
+    (home-page "https://github.com/life4/deal-solver")
+    (synopsis "z3-powered solver (theorem prover) for Deal")
+    (description
+     "This package provides a @url{https://github.com/Z3Prover/z3, z3}-powered
+solver (theorem prover) for Deal.")
     (license license:expat)))
 
 (define-public python-ddt
@@ -1405,7 +1513,7 @@ to establish class invariants.")
            python-freezegun
            python-hatchling
            python-hypothesis
-           python-pydantic-2
+           python-pydantic
            python-pytest-bootstrap
            python-pytest-freezer
            python-pytest-mock
@@ -1737,10 +1845,11 @@ notebooks.")
     (arguments
      (list
       #:test-flags
-      '(list
-        ;; This test fails because of a mismatch in the output of LaTeX
-        ;; equation environments.  Seems OK to skip.
-        "--ignore=tests/test_nbdime_reporter.py")
+      ;; This test fails because of a mismatch in the output of LaTeX
+      ;; equation environments.  Seems OK to skip.
+      #~(list "--ignore=tests/test_nbdime_reporter.py"
+              ;; assert <ExitCode.USAGE_ERROR: 4> == 0
+              "--deselect=tests/test_coverage.py::test_coverage")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'fix-test
@@ -1748,19 +1857,18 @@ notebooks.")
               ;; This test fails because of a mismatch in the output of LaTeX
               ;; equation environments.  Seems OK to skip.
               (delete-file
-               "tests/ipynb-test-samples/test-latex-pass-correctouput.ipynb"))))))
+               "tests/ipynb-test-samples/test-latex-pass-correctouput.ipynb")
+              ;; Prevent adding python-sympy.
+              (delete-file
+               "tests/ipynb-test-samples/test-latex-pass-failsbutignoreoutput.ipynb"))))))
     (native-inputs
      (list python-pytest
-           python-pytest-cov
-           python-setuptools
-           python-sympy
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-coverage
            python-ipykernel
            python-jupyter-client
-           python-nbformat
-           python-six))
+           python-nbformat))
     (home-page "https://github.com/computationalmodelling/nbval")
     (synopsis "Pytest plugin to validate Jupyter notebooks")
     (description
@@ -1773,28 +1881,42 @@ also ensuring that the notebooks are running without errors.")
 (define-public python-nox
   (package
     (name "python-nox")
-    (version "2024.10.09")
+    (version "2025.11.12")
     (source
      (origin
-       ;; No tests in the PyPI tarball.
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/wntrblm/nox")
-             (commit version)))
+              (url "https://github.com/wntrblm/nox")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0gvv6hcwmmmg1sgwar42061ahx5p773d5fzx3c7sq81wh3gp7lqr"))))
+        (base32 "19cpsdi158ngn5jskfk50zbjn745nhlijx1w73rcmmqph0rl518r"))))
     (build-system pyproject-build-system)
-    (propagated-inputs
-     (list python-argcomplete
-           python-colorlog
-           python-packaging
-           python-py
-           python-virtualenv))
+    ;; tests: 631 passed, 40 skipped
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-k"
+              (string-join
+               ;; XXX: Tests fails to find uv.
+               (list "not test_download_python_always_preexisting_interpreter[uv]"
+                     "test_download_python_auto_missing_interpreter[uv]"
+                     "test_download_python_failed_install[always-uv]"
+                     "test_download_python_failed_install[auto-uv]"
+                     "test_noxfile_script_mode"
+                     "test_noxfile_script_mode_exec"
+                     "test_noxfile_script_mode_url_req")
+               " and not "))))
     (native-inputs
      (list python-hatchling
-           python-jinja2
            python-pytest))
+    (propagated-inputs
+     (list python-argcomplete
+           python-attrs
+           python-colorlog
+           python-dependency-groups
+           python-humanize
+           python-virtualenv))
     (home-page "https://nox.thea.codes/")
     (synopsis "Flexible test automation")
     (description
@@ -1833,25 +1955,16 @@ Python file for configuration.")
          ;; This one fails with "Unexpected argument of type <class 'tuple'>".
          "--ignore=tests/test_typeguard.py"
          ;; This one runs pip and fails.
-         "--ignore=tests/test_wheel.py")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-source-date-epoch
-            (lambda _
-              ;; Otherwise the wheel building test would fail with "ZIP does
-              ;; not support timestamps before 1980".
-              (setenv "SOURCE_DATE_EPOCH" "315532800"))))))
+         "--ignore=tests/test_wheel.py")))
     (native-inputs
      (list python-beartype
            python-feedparser
-           python-mypy
            python-pandas
            python-pytest
            python-setuptools
-           python-typeguard
-           python-wheel))
+           python-typeguard))
     (propagated-inputs
-     (list python-numpy
+     (list python-numpy-1
            python-typing-extensions
            python-pandas-stubs))
     (home-page "https://github.com/ramonhagenaars/nptyping")
@@ -2168,9 +2281,6 @@ Changes over @code{nose}:
      (list
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           ;; Patch based on
           ;; https://github.com/aio-libs/pytest-aiohttp/pull/115/files
           (add-after 'unpack 'create-pytest-ini
@@ -2347,11 +2457,10 @@ rounds that are calibrated to the chosen timer.")
          "04dmhv8dzh356qdxz6hrwfz3nk3mlc9shicgpns5r03rydap9dzc"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-setuptools
-           python-wheel))
+     (list python-pytest-8
+           python-setuptools))
     (propagated-inputs
      (list python-black
-           python-pytest
            python-toml))
     ;; Project maintenance has been changed, see
     ;; <https://github.com/shopkeep/pytest-black/issues/70>.
@@ -2466,12 +2575,7 @@ failures per test.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f ;tests require network access
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #:tests? #f)) ;tests require network access
     (native-inputs
      (list python-pytest-bootstrap
            python-setuptools-scm
@@ -2580,13 +2684,14 @@ running the tests.")
          "17518f2fn5l98lyk9p8r7215c1whi61imzrh6ahrmcksr8w0zz04"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest-flake8
+     (list python-pytest-8
+           python-pytest-flake8
            python-pytest-xdist
            python-setuptools
            python-tabulate
            python-wheel))
     (propagated-inputs
-     (list python-pytest python-six))
+     (list python-six))
     (home-page "https://github.com/nicoulaj/pytest-csv")
     (synopsis "CSV reporter for Pytest")
     (description "This package provides a plugin for Pytest that enables a
@@ -2732,7 +2837,7 @@ doctest to render the object representations.")
 (define-public python-pytest-doctestplus
   (package
     (name "python-pytest-doctestplus")
-    (version "1.2.1")
+    (version "1.6.0")
     (source
      (origin
        (method url-fetch)
@@ -2742,6 +2847,7 @@ doctest to render the object representations.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 44 passed, 6 deselected, 1 xfailed
       #:test-flags
       #~(list "-k" (string-join
                     ;; Tests requiring network access.
@@ -2755,19 +2861,18 @@ doctest to render the object representations.")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-git-path
-            (lambda _
+            (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "pytest_doctestplus/plugin.py"
                 (("\"git\"")
-                 (format #f "'~a/bin/git'"
-                         #$(this-package-native-input "git-minimal")))))))))
+                 (format #f "~s" (search-input-file inputs "/bin/git")))))))))
     (native-inputs
      (list git-minimal/pinned
            python-numpy
-           python-pytest
-           python-setuptools-scm
-           python-wheel))
+           python-pytest-bootstrap
+           python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
-     (list python-setuptools)) ;for pkg_resources
+     (list python-packaging))
     (home-page "https://github.com/astropy/pytest-doctestplus")
     (synopsis "Pytest plugin with advanced doctest features")
     (description
@@ -2887,9 +2992,8 @@ testing framework.")
          "1rhz7mxcg7x9dbabfcjai3zxikfgw7az07m4ddf92bg35ib3byw8"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
+     (list python-pytest-8
+           python-setuptools))
     (propagated-inputs
      (list python-flake8))
     (home-page "https://github.com/tholo/pytest-flake8")
@@ -3034,13 +3138,6 @@ applicative benchmarking purposes.")
        (sha256
         (base32 "0ikwiwp9ycgg7px78nxdkqvg7j97krb6vzqlb8fq8fvbwrj4q4v2"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs (list python-pytest python-setuptools python-setuptools-scm
                          python-setuptools-declarative-requirements
                          python-wheel))
@@ -3066,13 +3163,6 @@ import them in their actual tests to use them.")
        (sha256
         (base32 "151xx48dahbh7yx2a9cr9f2iy2i6f7s3zsm4zn5apvgl9qmjhkk7"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs (list python-pytest))
     (native-inputs
      (list git-minimal
@@ -3137,7 +3227,7 @@ import them in their actual tests to use them.")
       ;; XXX: 261 failed, 170 errors
       #:tests? #f))
     (native-inputs
-     (list python-pytest
+     (list python-pytest-8
            python-pytest-asyncio
            python-setuptools
            python-wheel))
@@ -3151,7 +3241,7 @@ requests to be replied to with user provided responses.")
 (define-public python-pytest-isort
   (package
     (name "python-pytest-isort")
-    (version "3.1.0")
+    (version "4.0.0")
     (source
      (origin
        (method git-fetch)
@@ -3160,7 +3250,7 @@ requests to be replied to with user provided responses.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "07hj2z2jsshk0m60j0w10q3yzis69714k7qbw2f0cprc5li9b06n"))))
+        (base32 "1bhcmn4589l228n05bn8mgk7chyr9262bm9zxpwhcdiyhyspdjvw"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-isort python-pytest))
     (native-inputs (list python-poetry-core))
@@ -3208,13 +3298,6 @@ access to test session metadata.")
        (sha256
         (base32 "0rq4mb1ycs3l1mpl682ybycvywmf4cp3vlrv9r1a9d2cb6qdwz8r"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-hatch-vcs
            python-hatchling
@@ -3459,9 +3542,8 @@ for the @code{pytest} framework.")
         (base32 "0gjm9qy1rsngvli042szqc45y0q5zk1crq28ja01iyjw3n74nxl8"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
+     (list python-pytest-8
+           python-setuptools))
     (propagated-inputs
      (list python-pylint))
     (home-page "https://github.com/carsongee/pytest-pylint")
@@ -3507,6 +3589,49 @@ The main usage is to use the @code{qtbot} fixture, responsible for handling
 interaction, like key presses and mouse clicks.")
     (license license:expat)))
 
+(define-public python-pytest-randomly
+  (package
+    (name "python-pytest-randomly")
+    (version "4.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pytest-dev/pytest-randomly")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zglnyl3wc2ri9dhkvd1z0ywksk2v1abpdlclc253c8xivv4c3ai"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 23 passed, 13 deselected
+      #:test-flags
+      #~(list "-p" "no:randomly"
+              ;; Skip tests requireing python-factory-boy, python-faker,
+              ;; python-numpy, and python-pytest-xdist to reduce closure size.
+              "-k" (string-join
+                    (list "not test_entrypoint_injection"
+                          "test_factory_boy"
+                          "test_faker"
+                          "test_faker_fixture"
+                          "test_it_runs_before_stepwise"
+                          "test_model_bakery"
+                          "test_numpy"
+                          "test_numpy_doesnt_crash_with_large_seed"
+                          "test_xdist")
+                    " and not "))))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools))
+    (home-page "https://github.com/pytest-dev/pytest-randomly")
+    (synopsis "Pytest plugin to randomly order tests")
+    (description
+     "This is a Pytest plugin to randomly order tests and control Python's
+@code{random.seed}.")
+    (license license:expat)))
+
+
 (define-public python-pytest-recording
   (package
     (name "python-pytest-recording")
@@ -3531,6 +3656,46 @@ interaction, like key presses and mouse clicks.")
      "This package provides a Pytest plugin powered by
 @url{https://vcrpy.readthedocs.io/en/latest/, VCR.py} to record and replay
 HTTP traffic.")
+    (license license:expat)))
+
+(define-public python-pytest-regressions
+  (package
+    (name "python-pytest-regressions")
+    (version "2.8.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pytest_regressions" version))
+       (sha256
+        (base32 "08fjzhsp4akdzn08d0nx2b9k16iad7wvdw4fqwv3sap0pq40gn8s"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; To reduce closure size it prevents including python-numpy,
+      ;; python-pandas and python-matplotlib.
+      #~(list "--ignore=tests/test_dataframe_regression.py"
+              "--ignore=tests/test_ndarrays_regression.py"
+              "--ignore=tests/test_num_regression.py"
+              "--deselect=tests/test_filenames.py::test_foo"
+              "--deselect=tests/test_filenames.py::TestClass::test_foo"
+              "--deselect=tests/test_filenames.py::TestClassWithIgnoredName::test_foo"
+              "--deselect=tests/test_image_regression.py::test_image_regression"
+              "--deselect=tests/test_image_regression.py::test_image_regression_workflow")))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-pytest-datadir
+           python-pyyaml))
+    (home-page "https://github.com/ESSS/pytest-regressions")
+    (synopsis "Easy to use fixtures to write regression tests")
+    (description
+     "This plugin makes it simple to test general data, images, files, and
+numeric tables by saving expected data in a data directory (courtesy of
+pytest-datadir) that can be used to verify that future runs produce the same
+data.")
     (license license:expat)))
 
 (define-public python-pytest-remotedata
@@ -3633,6 +3798,34 @@ eliminate flaky failures.")
     (description
      "This package provides a plugin for Pytest which adds the ability to retry
 flaky tests, thereby improving the consistency of the test suite results.")
+    (license license:expat)))
+
+(define-public python-pytest-run-parallel
+  (package
+    (name "python-pytest-run-parallel")
+    (version "0.8.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pytest_run_parallel" version))
+       (sha256
+        (base32 "1qiz0kpjzqad9s5kr1rx4zxncy4zfghzb85cl7hjzca0j34agbji"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-pytest-order
+           python-pytest-xdist
+           python-setuptools))
+    (home-page "https://github.com/Quansight-Labs/pytest-run-parallel")
+    (synopsis "Pytest plugin to run tests concurrently")
+    (description
+     "This package provides a simple pytest plugin to run tests concurrently.
+ The main goal of pytest-run-parallel is to discover thread-safety issues that
+could exist when using C libraries, this is of vital importance after
+@url{https://peps.python.org/pep-0703/, PEP703}, which provides a path for a
+CPython implementation without depending on the Global Interpreter Lock (GIL),
+thus allowing for proper parallelism in programs that make use of the CPython
+interpreter.")
     (license license:expat)))
 
 ;; This is only used by python-sanic
@@ -3945,22 +4138,23 @@ test execution time.")
      "This package provides a plugin to fake subprocess for Pytest.")
     (license license:expat)))
 
+;; XXX: This project was archived by the owner on Nov 11, 2025. It is now
+;; read-only.
 (define-public python-pytest-subtests
   (package
     (name "python-pytest-subtests")
-    (version "0.14.2")
+    (version "0.15.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pytest_subtests" version))
        (sha256
-        (base32 "1ph0z3a0lywzfw7illl3khydqffi8im2203dlxqfwa6mbxkahm3i"))))
+        (base32 "0z487yinp3gxh2dk6z52d4a17d7d4ymdz2hbix5ph6sm0pg5njfb"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest-bootstrap
+     (list python-pytest-8
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-attrs))
     (home-page "https://github.com/pytest-dev/pytest-subtests")
@@ -3972,7 +4166,7 @@ support and @code{subtests} fixture.")
 (define-public python-pytest-testmon
   (package
     (name "python-pytest-testmon")
-    (version "2.1.1")
+    (version "2.2.0")
     (source
      (origin
        (method git-fetch)
@@ -3981,7 +4175,7 @@ support and @code{subtests} fixture.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "01qhbkb3n8c5c4id94w6b06q9wb7b6a33mqwyrkdfzk5pzv1gcyd"))))
+        (base32 "0f3rz17w6pb3gi8c1bc4sjfmdxpdqzhm371fsh36svdc9fn3nm05"))))
     (build-system pyproject-build-system)
     (arguments (list #:tests? #false)) ;there are none
     (native-inputs
@@ -4001,16 +4195,24 @@ support and @code{subtests} fixture.")
     (version "1.1.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pytest_textual_snapshot" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Textualize/pytest-textual-snapshot")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1ss4hm2xgxx07qn9s7p9fykzvmzxsl4g0rg198xjm1862fq8mm4n"))))
+        (base32 "16zwybmjw16pxcm9qdql14xh3fj4iwry8r219yzjd5z7w1l31p12"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:tests? #f ; no tests in PyPI or Git
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("syrupy = .*")
+                 "syrupy = \"*\"\n"))))
           (add-after 'unpack 'patch-path
             (lambda _
               ;; Taken from NixOS package definition.
@@ -4086,7 +4288,7 @@ simplify testing of asynchronous tornado applications.")
      (list python-pytest-bootstrap
            python-setuptools))
     (propagated-inputs
-     (list python-tornado-6))
+     (list python-tornado))
     (home-page "https://github.com/eukaryote/pytest-tornasync")
     (synopsis "Pytest plugin for testing Tornado code")
     (description
@@ -4262,28 +4464,6 @@ framework.")
     (synopsis "Pytest plugin to run Xvfb for tests")
     (description
      "This package provides a Pytest plugin to run Xvfb for tests.")
-    (license license:expat)))
-
-(define-public python-pyux
-  (package
-    (name "python-pyux")
-    (version "0.0.6")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pyux" version))
-       (sha256
-        (base32
-         "1i17xh4dy238ibrjdgh8vn78fk5q6dj37mcznpvdfzidj57js7ca"))))
-    (build-system pyproject-build-system)
-    (arguments
-     `(#:tests? #f))                  ;the mini test suite fails
-    (native-inputs
-     (list python-pytest python-setuptools))
-    (home-page "https://github.com/farizrahman4u/pyux")
-    (synopsis "Utility to check API integrity in Python libraries")
-    (description "The pyux utility detects API changes in Python
-libraries.")
     (license license:expat)))
 
 (define-public python-re-assert
@@ -4614,11 +4794,12 @@ provided for the main Python test runners.")
         (base32 "1ysm42an2pf4ppd1i5yzh11bq1rfydhg6rmmh5v91gcixpvi872d"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:test-backend #~'custom
-           #:test-flags #~(list "-m" "invoke" "test")))
+     (list
+      #:test-flags
+      ;; XXX: This test is incompatible with running with xdist.
+      #~(list "-k" "not test_update_failure_shows_snapshot_diff[xdist_two]")))
     (native-inputs
-     (list python-invoke
-           python-poetry-core
+     (list python-poetry-core
            python-pytest-bootstrap
            python-pytest-xdist
            python-setuptools-scm))
@@ -4991,58 +5172,6 @@ unused.")
  leverages the Python @acronym{AST, Abstract Syntax Tree} instead of
 @acronym{REGEXPs, regular expressions}.")
     (license license:asl2.0)))
-
-(define-public python-xunitparser
-  (package
-    (name "python-xunitparser")
-    (version "1.3.4")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "xunitparser" version))
-       (sha256
-        (base32 "00lapxi770mg7jkw16zy3a91hbdfz4a9h43ryczdsgd3z4cl6vyf"))))
-    (build-system pyproject-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         ;; See https://github.com/laurentb/xunitparser/pull/11
-         (add-after 'unpack 'fix-test-suite
-           (lambda _
-             (substitute* "xunitparser.py"
-               (("(^ +)self.stderr = None" m indent)
-                (string-append m "\n" indent "self._cleanup = False\n"))))))))
-    (native-inputs
-     (list python-pytest python-setuptools))
-    (home-page "https://gitlab.com/woob/xunitparser/")
-    (synopsis "Read JUnit/XUnit XML files and map them to Python objects")
-    (description "xunitparser reads a JUnit/XUnit XML file and maps it to
-Python objects.  It tries to use the objects available in the standard
-@code{unittest} module.")
-    (license license:expat)))
-
-(define-public python-xvfbwrapper
-  (package
-    (name "python-xvfbwrapper")
-    (version "0.2.16")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "xvfbwrapper" version))
-              (sha256
-               (base32
-                "01gqp740hkb2asnfpvb0fjpjqj88rylhx4b1r2c0wzrknwshp016"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-pytest python-setuptools))
-    (propagated-inputs (list xorg-server-for-tests))
-    (home-page "https://github.com/cgoldberg/xvfbwrapper")
-    (synopsis "Python module for controlling virtual displays with Xvfb")
-    (description
-     "Xvfb (X virtual framebuffer) is a display server implementing
-the X11 display server protocol.  It runs in memory and does not require a
-physical display.  Only a network layer is necessary.  Xvfb is useful for
-running acceptance tests on headless servers.")
-    (license license:expat)))
 
 (define-public tms
   (package

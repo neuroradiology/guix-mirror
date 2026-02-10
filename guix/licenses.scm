@@ -40,7 +40,7 @@
 (define-module (guix licenses)
   #:use-module (srfi srfi-9)
   #:export (license? license-name license-uri license-comment
-            afl2.1
+            afl2.1 afl3.0
             agpl1 agpl3 agpl3+
             apsl2
             arphic-1999
@@ -182,6 +182,11 @@ cases, reduces to #t at macro-expansion time."
            "https://spdx.org/licenses/AFL-2.1.html"
            "https://www.gnu.org/licenses/license-list#AcademicFreeLicense"))
 
+(define afl3.0
+  (license "AFL 3.0"
+           "https://spdx.org/licenses/AFL-3.0.html"
+           "https://www.gnu.org/licenses/license-list#AcademicFreeLicense"))
+
 (define agpl1
   (license "AGPL 1"
            "https://gnu.org/licenses/agpl.html"
@@ -307,7 +312,7 @@ at URI, which may be a file:// URI pointing the package's tree."
            "https://www.gnu.org/licenses/license-list#CDDL"))
 
 ;; CDDL1.1 is the same as 1.0, except that "Sun Microsystems, Inc" becomes "Oracle",
-;; "LOST PROFITS" becoms "LOSS OF GOODWILL" and a section is added between 6.2
+;; "LOST PROFITS" becomes "LOSS OF GOODWILL" and a section is added between 6.2
 ;; and 6.3.
 (define cddl1.1
   (license "CDDL 1.1"

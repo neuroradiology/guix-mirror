@@ -48,7 +48,7 @@
 ;;; Copyright © 2021, 2025 muradm <mail@muradm.net>
 ;;; Copyright © 2021 pineapples <guixuser6392@protonmail.com>
 ;;; Copyright © 2021 Petr Hodina <phodina@protonmail.com>
-;;; Copyright © 2021-2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2021-2026 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2022 Wamm K. D. <jaft.r@outlook.com>
 ;;; Copyright © 2022 Roman Riabenko <roman@riabenko.com>
 ;;; Copyright © 2022 Petr Hodina <phodina@protonmail.com>
@@ -72,12 +72,14 @@
 ;;; Copyright © 2024 nathan <nathan_mail@nborghese.com>
 ;;; Copyright © 2024 Nikita Domnitskii <nikita@domnitskii.me>
 ;;; Copyright © 2024 Roman Scherer <roman@burningswell.com>
-;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024 Ashvith Shetty <ashvithshetty10@gmail.com>
 ;;; Copyright © 2025 Dariqq <dariqq@posteo.net>
 ;;; Copyright © 2024 nik gaffney <nik@fo.am>
 ;;; Copyright © 2025 Simon Streit <simon@netpanic.org>
 ;;; Copyright © 2025 Luca Kredel <luca.kredel@web.de>
+;;; Copyright © 2025 ROCKTAKEY <rocktakey@gmail.com>
+;;; Copyright © 2026 Andreas Enge <andreas@enge.fr>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -137,6 +139,7 @@
   #:use-module (gnu packages dns)
   #:use-module (gnu packages elf)
   #:use-module (gnu packages file)
+  #:use-module (gnu packages file-systems)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages fonts)
   #:use-module (gnu packages freedesktop)
@@ -1073,7 +1076,7 @@ console.")
 (define-public btop
   (package
     (name "btop")
-    (version "1.4.5")
+    (version "1.4.6")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1082,7 +1085,7 @@ console.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "03dchclmbjphirzqii4m0vyqfd0vw1k8mgpchmr13g3brlfzxd34"))))
+                "1nj58dbv3c0rj8fngldkyrmdmacmjnbg8ch1c07ik97kqnnzd3l7"))))
     (build-system gnu-build-system)
     (native-inputs (list lowdown))
     (arguments
@@ -2524,7 +2527,7 @@ system administrator.")
     (inputs
      (append (list coreutils zlib)
              (if (target-hurd?)
-                 '()
+                 (list libxcrypt)
                  (list linux-pam))))
     (home-page "https://www.sudo.ws/")
     (synopsis "Run commands as root")
@@ -3145,20 +3148,25 @@ track changes in important system configuration files.")
 (define-public libcap-ng
   (package
     (name "libcap-ng")
-    (version "0.8.5")
+    (version "0.9")
     (source (origin
-              (method url-fetch)
-              (uri (string-append
-                    "https://people.redhat.com/sgrubb/libcap-ng/libcap-ng-"
-                    version ".tar.gz"))
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/stevegrubb/libcap-ng")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
               (sha256
                (base32
-                "1zy6ga6cqi6qvy2p3091i8zbillymyv01g6gmapriymx3i6jk99v"))))
+                "0izrrh2kmhi6dcy5iqcccmx90nwlaqcglhc60sl8n5ds8il14pi8"))))
     (build-system gnu-build-system)
     (arguments
      `(#:configure-flags
        (list "--disable-static"
              "--without-python")))
+    (inputs
+     (list libbpf))
+    (native-inputs
+     (list autoconf automake libtool pkg-config))
     (home-page "https://people.redhat.com/sgrubb/libcap-ng/")
     (synopsis "Library for more easily working with POSIX capabilities")
     (description
@@ -3278,6 +3286,10 @@ specified directories.")
 import re
 sys.argv[0] = re.sub(r'\\.([^/]*)-real$', r'\\1', sys.argv[0])
 ")))))
+          (add-before 'build 'set-HOME
+            (lambda _
+              ;; Otherwise Ansible fails to create its config directory.
+              (setenv "HOME" "/tmp")))
           (add-after 'install 'replace-symlinks
             (lambda _
               ;; Replace symlinks with duplicate copies of the ansible
@@ -3309,8 +3321,6 @@ sys.argv[0] = re.sub(r'\\.([^/]*)-real$', r'\\1', sys.argv[0])
          (replace 'check
            (lambda* (#:key inputs outputs tests? test-flags #:allow-other-keys)
              (when tests?
-               ;; Otherwise Ansible fails to create its config directory.
-               (setenv "HOME" "/tmp")
                ;; The test suite needs to be run with 'ansible-test', which
                ;; does some extra environment setup.  Taken from
                ;; https://raw.githubusercontent.com/ansible/ansible/\
@@ -3321,7 +3331,7 @@ sys.argv[0] = re.sub(r'\\.([^/]*)-real$', r'\\1', sys.argv[0])
            openssl
            python-mock
            python-pycryptodome
-           python-pytest
+           python-pytest-8
            python-pytest-forked
            python-pytest-mock
            python-pytest-xdist
@@ -3412,7 +3422,7 @@ modules and plugins that extend Ansible.")
 (define-public debops
   (package
     (name "debops")
-    (version "3.2.4")
+    (version "3.2.5")
     (source
      (origin
        (method git-fetch)
@@ -3421,13 +3431,14 @@ modules and plugins that extend Ansible.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0y7bmrnynbw0hz88shfv301a9fsank2cx86fvb7jx6g6kkbsa9pz"))
+        (base32 "15wfhha2b315i15l40j3sylyvs3mdrfw5awzq4cix51l5jppx8z5"))
        (patches
         (search-patches "debops-setup-py-avoid-git.patch"))))
     (build-system pyproject-build-system)
     (native-inputs (list python-setuptools))
     (inputs
      (list ansible
+           bash-minimal
            encfs
            fuse-2
            util-linux ;; for umount
@@ -4057,7 +4068,7 @@ plug-in architecture to allow monitoring other system metrics.")
     (native-inputs
      (list go
            python-mock
-           python-pytest
+           python-pytest-8
            python-pytest-mock
            python-setuptools
            python-wheel))
@@ -4496,7 +4507,7 @@ you are running, what theme or icon set you are using, etc.")
 (define-public hyfetch
   (package
     (name "hyfetch")
-    (version "2.0.2")
+    (version "2.0.5")
     (source
      (origin
        (method git-fetch)
@@ -4505,12 +4516,11 @@ you are running, what theme or icon set you are using, etc.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1h3s8m6csmxj815cpzh30m59132n8drxya0s2lh5ngjkpazgdnv3"))))
+        (base32 "1xb0m7mna6mm3gc823c40rfdhnw39afdr3g7kb4cqrc21s7fdd5y"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
+     (list python-hatchling
+           python-pytest))
     (inputs
      (list python-typing-extensions))
     (home-page "https://github.com/hykilpikonna/HyFetch")
@@ -4716,7 +4726,7 @@ information tool.")
 (define-public fastfetch-minimal
   (package
     (name "fastfetch-minimal")
-    (version "2.55.1")
+    (version "2.57.0")
     (source
      (origin
        (method git-fetch)
@@ -4725,10 +4735,13 @@ information tool.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0a2a8rp75nx16gvq0918999hifr2lph8dagpfipmyflaa5awlw54"))
+        (base32 "1cipr083bf8frqijvxnff7bgzvzczxksicaqj0m22avyhzxc7p3d"))
        (modules '((guix build utils)))
        (snippet '(begin
-                   (delete-file-recursively "src/3rdparty")))))
+                   (delete-file-recursively "src/3rdparty")
+                   (substitute* "src/modules/logo/logo.c"
+                     (("\"3rdparty/yyjson/yyjson.h\"")
+                      "<yyjson.h>"))))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4772,7 +4785,8 @@ system distribution, akin to many similar tools.")
                libxcb
                mesa
                wayland
-               zlib))))) ;for imagemagick and an #ifdef
+               zlib ;for imagemagick and an #ifdef
+               zfs)))))
 
 (define-public nnn
   (package
@@ -4978,7 +4992,7 @@ launch daemons into the relevant nodes.")
                                      ;; Fails to build as c++17.
                                      "CXXFLAGS=-std=c++14 -O2 -g")))
     (inputs
-     (list openmpi munge launchmon libgcrypt))
+     (list openmpi munge launchmon libgcrypt zlib))
     (synopsis "Scalable library loading in HPC environments")
     (description
      "Spindle is a tool for improving the performance of dynamic library and
@@ -5130,36 +5144,102 @@ support forum.  It runs with the @code{/exec} command in most IRC clients.")
 (define-public python-pyudev
   (package
     (name "python-pyudev")
-    (version "0.22.0")
+    (version "0.24.4")
     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "pyudev" version))
-        (sha256
-          (base32
-            "0xmj6l08iih2js9skjqpv4w7y0dhxyg91zmrs6v5aa65gbmipfv9"))))
-    (build-system python-build-system)
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pyudev/pyudev")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1m7xrsazbij5dcmnirn9hq6cwrfmzam5mr3kmvvcgnh24nhm401x"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f ; Tests require /sys
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'patch-ctypes-udev
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((eudev (assoc-ref inputs "eudev")))
-               (substitute* "src/pyudev/core.py"
-                (("'udev'")
-                 (string-append "'" eudev "/lib/libudev.so'")))
-               (substitute* "src/pyudev/_ctypeslib/utils.py"
+     (list
+      ;; tests: 46 passed, 36 skipped, 79 deselected, 2 warnings
+      #:test-flags
+      ;; These tests actually try to read /sys/devices:
+      #~(list "-k" (string-join
+                    (list "not  test_action"
+                          "test_action_mock"
+                          "test_ancestors"
+                          "test_anything"
+                          "test_asbool"
+                          "test_asint"
+                          "test_asstring"
+                          "test_attributes"
+                          "test_contains_mock"
+                          "test_deprecated_handler"
+                          "test_device_node"
+                          "test_device_number"
+                          "test_device_ordering"
+                          "test_device_path"
+                          "test_device_sys_name"
+                          "test_driver"
+                          "test_equality"
+                          "test_fake"
+                          "test_fake_monitor"
+                          "test_find_parent_no_devtype_mock"
+                          "test_find_parent_with_devtype_mock"
+                          "test_from_device_file"
+                          "test_from_device_number"
+                          "test_from_device_number_wrong_type"
+                          "test_from_name"
+                          "test_from_name_no_device_in_existing_subsystem"
+                          "test_from_path"
+                          "test_from_path_strips_leading_slash"
+                          "test_from_sys_path"
+                          "test_getitem"
+                          "test_getitem"
+                          "test_getitem_nonexisting"
+                          "test_hash"
+                          "test_inequality"
+                          "test_is_initialized"
+                          "test_is_initialized_mock"
+                          "test_iteration"
+                          "test_iteration_mock"
+                          "test_key_subset"
+                          "test_length"
+                          "test_links"
+                          "test_match"
+                          "test_match_parent"
+                          "test_match_property_bool"
+                          "test_match_subsystem"
+                          "test_match_subsystem_nomatch_complete"
+                          "test_match_subsystem_nomatch_unfulfillable"
+                          "test_name"
+                          "test_non_iterable"
+                          "test_parent"
+                          "test_path"
+                          "test_sequence_number"
+                          "test_subsystem"
+                          "test_sys_number"
+                          "test_sys_path"
+                          "test_tags"
+                          "test_time_since_initialized"
+                          "test_time_since_initialized_mock"
+                          "test_traverse"
+                          "test_type"
+                          "test_unsetitem")
+                    " and not "))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-ctypes-udev
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "src/pyudev/core.py"
+                (("\"udev\"")
+                 (format #f "~s"
+                         (search-input-file inputs "/lib/libudev.so"))))
+              (substitute* "src/pyudev/_ctypeslib/utils.py"
                 ;; Use absolute paths instead of keys.
-                (("= find_library") "= "))
-               #t))))))
+                (("= find_library") "= ")))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (inputs
      (list eudev))
-    (propagated-inputs
-     (list python-six))
-    (native-inputs
-     (list python-docutils python-hypothesis python-mock python-pytest
-           python-sphinx))
     (home-page "https://pyudev.readthedocs.io/")
     (synopsis "Python udev binding")
     (description "This package provides @code{udev} bindings for Python.")
@@ -5200,7 +5280,7 @@ cache of unix and unix-like systems.")
 (define-public solaar
   (package
     (name "solaar")
-    (version "1.1.16")
+    (version "1.1.18")
     (source
      (origin
        (method git-fetch)
@@ -5209,7 +5289,7 @@ cache of unix and unix-like systems.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1q05pcrl1pr6ls92m5k690qrwqb4nz1lganxvbj9b40w3c6nh5iy"))))
+        (base32 "0wf8rkm9anxr9iw51yxaav9cifpfkf1m4cw7i9rfsq8xb3aa2n9b"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
@@ -5586,7 +5666,7 @@ entries, providing commands to add, remove, comment, and search.")
 (define-public nmrpflash
   (package
     (name "nmrpflash")
-    (version "0.9.25")
+    (version "0.9.26")
     (source
      (origin
        (method git-fetch)
@@ -5595,7 +5675,7 @@ entries, providing commands to add, remove, comment, and search.")
          (url "https://github.com/jclehner/nmrpflash")
          (commit (string-append "v" version))))
        (sha256
-        (base32 "0xqvj52m6rk0gma8saqvp8b4jms9hca8i1v2kb5hcd6miaqgx276"))
+        (base32 "19dna96qg32nscvsalgd0xslp3da84aj196cczdm0ixhv1k9pvi3"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -5844,6 +5924,11 @@ This program allows you to view and manipulate this EEPROM list.")
          (replace 'configure
            (lambda* (#:key outputs #:allow-other-keys)
              (setenv "CONFIG_SHELL" (which "bash"))
+             (setenv "CFLAGS"
+               (string-append "-g -O2 "
+                              "-Wno-error=implicit-int "
+                              "-Wno-error=implicit-function-declaration "
+                              "-Wno-error=incompatible-pointer-types"))
              (invoke "./configure"
               (string-append "--prefix="
                              (assoc-ref outputs "out"))))))))
@@ -6950,10 +7035,45 @@ with which other processes.  It provides more usable versions of @command{ps},
 network, which causes enabled computers to power on.")
     (license license:gpl2+)))
 
+(define-public witr
+  (package
+    (name "witr")
+    (version "0.1.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pranshuparmar/witr")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "18xx01lxd5j019gy9jmpms3awv4snlr028w01bfkyfid6hlwxbq2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:import-path "github.com/pranshuparmar/witr/cmd/witr"
+      #:unpack-path "github.com/pranshuparmar/witr"
+      #:build-flags #~(list "-ldflags"
+                            (string-append "-X main.version=" #$version))))
+    (home-page "https://github.com/pranshuparmar/witr")
+    (synopsis "Utility to show why the process is running")
+    (description
+     "The @dfn{witr} (why-is-this-running), is a utility to show:
+@enumerate
+@item What is running?
+@item How did it start?
+@item What is keeping it running?
+@item What context does it belong to?
+@end enumerate
+It shows which process uses the port, and its information like process tree,
+working directory, user, pid, command, and so on.")
+    (license license:asl2.0)))
+
 (define-public xfel
   (package
     (name "xfel")
-    (version "1.3.3")
+    (version "1.3.5")
     (source
      (origin
        (method git-fetch)
@@ -6961,7 +7081,7 @@ network, which causes enabled computers to power on.")
               (url "https://github.com/xboot/xfel")
               (commit (string-append "v" version))))
        (sha256
-        (base32 "15xlqkj7lf3xszgfyci32lrwdjhqmmm9clmwlp1qn6hywal3d2p4"))
+        (base32 "1vmb3dr3vplxdxn9i8i4chdnfihb429rakvkqsfccb885ivkkn3b"))
        (file-name (git-file-name name version))))
     (native-inputs
      (list pkg-config))

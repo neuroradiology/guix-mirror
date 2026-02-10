@@ -24,6 +24,8 @@
 ;;; Copyright © 2022, 2023 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2023, 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
+;;; Copyright © 2025 Antoine Côté <antoine.cote@posteo.net>
+;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -77,7 +79,6 @@
   #:use-module (gnu packages tor)
   #:use-module (gnu packages web)
   #:use-module (gnu packages xorg)
-  #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages popt)
   #:use-module (gnu packages xdisorg)
@@ -86,6 +87,7 @@
   #:use-module (guix download)
   #:use-module (guix utils)
   #:use-module (guix git-download)
+  #:use-module (guix build-system copy)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system perl)
   #:use-module (guix build-system python)
@@ -321,7 +323,7 @@ compatible to GNU Pth.")
     ;; Note: Odd minor versions are usually for development purposes.  See
     ;; <https://gnupg.org/download/index.html> for how to pick the right
     ;; version.
-    (version "2.4.7")
+    (version "2.4.8")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnupg/gnupg/gnupg-" version
@@ -329,7 +331,7 @@ compatible to GNU Pth.")
               (patches (search-patches "gnupg-default-pinentry.patch"))
               (sha256
                (base32
-                "0ipbhlxwr79l66b907640a0j67s04w826s50djqf7q579mp7093v"))))
+                "05l666aha1nxpiiras446zmkhcgqnp33y74wyhzj9lq4kgbq135m"))))
     (build-system gnu-build-system)
     (native-inputs
      (list pkg-config))
@@ -466,10 +468,10 @@ instead.  This way bug fixes or improvements can be done at a central place
 and every application benefits from this.")
     (license license:lgpl2.1+)))
 
-(define-public qgpgme
+(define-public qgpgme-qt5
   (package
     (inherit gpgme)
-    (name "qgpgme")
+    (name "qgpgme-qt5")
     (arguments
      `(#:phases
        (modify-phases %standard-phases
@@ -495,10 +497,10 @@ QGpgME was originally developed as part of libkleo and incorporated into
 gpgpme starting with version 1.7.")
     (license license:gpl2+))) ;; Note: this differs from gpgme
 
-(define-public qgpgme-qt6
+(define-public qgpgme
   (package
     (inherit gpgme)
-    (name "qgpgme-qt6")
+    (name "qgpgme")
     (arguments
      `(#:phases
        (modify-phases %standard-phases
@@ -588,9 +590,10 @@ interface (FFI) of Guile.")
               (sha256
                (base32
                 "1ji3ynhp36m1ccx7bmaq75dhij9frpn19v9mpi4aajn8csl194il"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
+      #:tests? #f ; No test suite.
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'set-environment
@@ -603,12 +606,11 @@ interface (FFI) of Guile.")
                            "extra_macros = { \"_FILE_OFFSET_BITS\": 64 }")))
                      #~())
               (substitute* "setup.py"
-                (("cc") (which "gcc"))))))
-      #:tests? #f)) ; No test suite.
+                (("cc") (which "gcc"))))))))
     (inputs
      (list gpgme))
     (native-inputs
-     (list swig))
+     (list swig python-setuptools))
     (home-page (package-home-page gpgme))
     (synopsis "Python bindings for GPGME GnuPG cryptography library")
     (description "This package provides Python bindings to the GPGME GnuPG
@@ -651,35 +653,39 @@ decrypt messages using the OpenPGP format by making use of GPGME.")
 (define-public python-gnupg
   (package
     (name "python-gnupg")
-    (version "0.5.0")
+    (version "0.5.6")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "python-gnupg" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/vsajip/python-gnupg/")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
         (base32
-         "0ali2zz6k568yzhdgzm8f14v6s5ymihlyffbvfxc9q60gww8wxbh"))))
+         "0p5ijy8fqc84hcjr2np977v784y07b60l53wffwb7znyx570ip6f"))))
     (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (substitute* "test_gnupg.py"
-                 ;; Unsure why this test fails.
-                 (("'test_search_keys'") "True")
-                 (("def test_search_keys") "def disabled__search_keys"))
-               (setenv "USERNAME" "guixbuilder")
-               ;; The doctests are extremely slow and sometimes time out,
-               ;; so we disable them.
-               (invoke "python" "test_gnupg.py" "--no-doctests")))))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (substitute* "test_gnupg.py"
+                  ;; Unsure why this test fails.
+                  (("'test_search_keys'") "True")
+                  (("def test_search_keys") "def disabled__search_keys"))
+                (setenv "USERNAME" "guixbuilder")
+                ;; The doctests are extremely slow and sometimes time out,
+                ;; so we disable them.
+                (invoke "python" "test_gnupg.py" "--no-doctests")))))))
     (native-inputs
-     (list gnupg python-setuptools python-wheel))
-    (home-page "https://pythonhosted.org/python-gnupg/index.html")
+     (list gnupg python-setuptools))
+    (home-page "https://docs.red-dove.com/python-gnupg/")
     (synopsis "Wrapper for the GNU Privacy Guard")
     (description
-      "This module allows easy access to GnuPG’s key management, encryption
+     "This module allows easy access to GnuPG’s key management, encryption
 and signature functionality from Python programs.")
     (license license:bsd-3)))
 
@@ -1030,6 +1036,38 @@ with @code{rofi-pass} a good front end for @code{password-store}.")
     (description
      "This package provides a Pinentry implementation based on Bemenu.")
     (license license:gpl3+)))
+
+(define-public pinentry-fuzzel
+  (package
+    (name "pinentry-fuzzel")
+    (version "1.0.0")
+    (source
+     (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url "https://github.com/JonasToth/pinentry-fuzzel")
+            (commit (string-append "v" version))))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32 "1ykmxckiy361rl4aj3bkyihx1639x61ic4995yxkqr9r4vc7zha1"))))
+    (build-system copy-build-system)
+    (arguments
+     (list #:install-plan
+           #~'(("pinentry-fuzzel" "bin/"))
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'patch-scripts
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (substitute* "pinentry-fuzzel"
+                    (("fuzzel") (search-input-file inputs "bin/fuzzel"))))))))
+    (inputs
+     (list fuzzel))
+    (synopsis "Pinentry implementation based on @code{fuzzel}")
+    (description
+     "This package provides a very simple Pinentry implementation based
+on Fuzzel.")
+    (home-page "https://github.com/JonasToth/pinentry-fuzzel")
+    (license license:gpl3)))
 
 (define-public pinentry
   (package (inherit pinentry-gtk2)

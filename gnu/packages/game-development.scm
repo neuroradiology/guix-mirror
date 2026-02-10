@@ -29,7 +29,7 @@
 ;;; Copyright © 2022 Jai Vetrivelan <jaivetrivelan@gmail.com>
 ;;; Copyright © 2022 dan <i@dan.games>
 ;;; Copyright © 2022 Cairn <cairn@pm.me>
-;;; Copyright © 2023, 2024 John Kehayias <john.kehayias@protonmail.com>
+;;; Copyright © 2023-2026 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2022-2023, 2025 Adam Faiz <adam.faiz@disroot.org>
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2024-2025 Maxim Cournoyer <maxim@guixotic.coop>
@@ -192,6 +192,7 @@
                    "-DBUILD_CPU_DEMOS=OFF"
                    "-DBUILD_OPENGL3_DEMOS=OFF"
                    "-DBUILD_BULLET2_DEMOS=OFF"
+                   "-DBULLET2_MULTITHREADING=ON"
                    ;; openmw 0.47.0 requires bullet to be built with
                    ;; double precision.
                    ;; See <https://issues.guix.gnu.org/52953> for
@@ -514,19 +515,24 @@ PCM data.")
     (version "0.8.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "nml" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/OpenTTD/nml")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0krs3jac9jc0zqr59ivfl5vibqc15b4yhww73j3c01dla1shvlcj"))))
+        (base32 "03qrpnv2r2kjjfqkc67sqjzxq59li7vb1jhbdhgif8kf2x92805k"))))
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (replace 'check
-                 (lambda _
-                   (invoke "make" "-C" "regression"))))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-pillow python-ply))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "make" "-C" "regression")))))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-setuptools))
+    (propagated-inputs (list python-pillow python-ply))
     (home-page "https://github.com/OpenTTD/nml")
     (synopsis "NML compiler")
     (description
@@ -677,22 +683,31 @@ possible, and it also makes the SGE easy to learn.")
     (license license:lgpl3+)))
 
 (define-public python-pyscroll
-  (package
-    (name "python-pyscroll")
-    (version "2.31")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pyscroll" version))
-              (sha256
-               (base32
-                "0w3c58mkkbsyvx9w9hwdizk20pbds800m7v9vg49ydw440dha0hr"))))
-    (build-system python-build-system)
-    (propagated-inputs (list python-pygame))
-    (home-page "https://github.com/bitcraft/pyscroll")
-    (synopsis "Fast scrolling maps library for pygame")
-    (description "@code{pyscroll} is a simple and fast module
+  ;; No tags, no releases, not clear which commit corresponds to which PyPI
+  ;; release. But PyPI has no tests, so need to use git.
+  (let ((commit "31e1c282d09542ec89c6c1ac3ee6a1ff991ff5c2")
+        (revision "1"))
+    (package
+      (name "python-pyscroll")
+      (version (git-version "2.31" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/bitcraft/pyscroll")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "1mqi8ccxi7vk63hw7klxjzd8jp6lnnw5q70nvrzmgq0jxpp61h7y"))))
+      (build-system pyproject-build-system)
+      (native-inputs (list python-pytest python-setuptools))
+      (propagated-inputs (list python-pygame))
+      (home-page "https://github.com/bitcraft/pyscroll")
+      (synopsis "Fast scrolling maps library for pygame")
+      (description "@code{pyscroll} is a simple and fast module
 for animated scrolling maps for your new or existing game.")
-    (license license:lgpl3+)))
+      (license license:lgpl3+))))
 
 (define-public python-pytmx
   (package
@@ -722,34 +737,9 @@ for animated scrolling maps for your new or existing game.")
 It provides smart tile loading with a fast and efficient storage base.")
     (license license:lgpl3+)))
 
-(define-public python-tmx
-  (package
-    (name "python-tmx")
-    (version "1.10")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "mirror://savannah/python-tmx/"
-                           (version-major+minor version) "/tmx-"
-                           version ".tar.gz"))
-       (sha256
-        (base32
-         "073q0prg1nzlkga2b45vhscz374206qh4x68ccg00mxxwagn64z0"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-six))
-    (home-page "https://python-tmx.nongnu.org")
-    (synopsis "Python library for the @code{Tiled} TMX format")
-    (description
-     "Python TMX reads and writes the @code{Tiled} TMX format in a simple way.
-This is useful for map editors or generic level editors, and it's also useful
-for using a map editor or generic level editor like Tiled to edit your game's
-levels.")
-    (license (list license:asl2.0
-                   ;; Documentation (only available in the source tarball) is
-                   ;; under the CC0 license.
-                   license:cc0))))
-
+;; XXX: Currently the pyproject build-system is unable to install multiple
+;; python modules in a single package. This package uses old-style 'build and
+;; 'install for this reason.
 (define-public python-xsge
   (package
     (name "python-xsge")
@@ -762,20 +752,30 @@ levels.")
               (sha256
                (base32
                 "0g86p5i9lflvblzy7977lmxbsma5hdlz63sk0k8c59vnhg8sij4i"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         ;; xSGE's setup.py script does not support one of the Python build
-         ;; system's default flags, "--single-version-externally-managed".
-         (replace 'install
-           (lambda* (#:key outputs #:allow-other-keys)
-             (invoke "python" "setup.py" "install"
-                     (string-append "--prefix=" (assoc-ref outputs "out"))
-                     "--root=/"))))
-       #:tests? #f)) ; no check target
-    (propagated-inputs
-     (list python-sge))
+     (list
+      #:tests? #f  ; No tests.
+      #:configure-flags
+      ;; Transformed format for #:phases convenience.
+      #~(map (lambda (pair)
+               (string-join (list (car pair) (cdr pair)) "="))
+             ;; Normal/expected pyproject format.
+             `(("--prefix" . ,#$output)))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; xSGE's setup.py script does not support one of the Python build
+          ;; system's default flags, "--single-version-externally-managed".
+          (replace 'build
+            (lambda* (#:key configure-flags #:allow-other-keys)
+              (apply invoke "python" "setup.py" "build"
+                     configure-flags)))
+          (replace 'install
+            (lambda* (#:key configure-flags #:allow-other-keys)
+              (apply invoke "python" "setup.py" "install"
+                     configure-flags))))))
+    (native-inputs (list python-setuptools))
+    (propagated-inputs (list python-sge))
     (home-page "https://python-sge.github.io/")
     (synopsis "Extensions for the SGE Game Engine")
     (description
@@ -795,7 +795,11 @@ support.")
        (uri (pypi-uri "neteria" version))
        (sha256
         (base32 "1azlix80a6vns2i3z0bdbqk32kx8s2gjh2nvshab235fd9h85yv7"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))                ;No tests, also not on github
+    (native-inputs
+     (list python-setuptools))
     (propagated-inputs
      (list python-rsa))
     (home-page "https://pypi.org/project/neteria/")
@@ -1556,17 +1560,48 @@ interface (API).")
 (define-public python-pygame
   (package
     (name "python-pygame")
-    (version "2.5.2")
+    (version "2.6.1")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "pygame" version))
               (sha256
                (base32
-                "0jn2n70hmgr33yc6xzdi33cs5w7jnmgi44smyxfarrrrsnsrxf61"))))
-    (build-system python-build-system)
+                "07zbkyff0vk1pzlaiah9b5jhqy70fmzh0gjw846y1ki9spm05ysn"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f                 ; tests require pygame to be installed first
+      #:test-flags
+      #~(list
+         ;; This fails collection as it fails to find a test file.
+         "--ignore=test/run_tests__tests/run_tests__test.py"
+         ;; Some display tests fail with a Python segmentation fault.
+         "--ignore=test/display_test.py"
+         "--ignore=test/mouse_test.py"
+         ;; Those fail with ALSA: Couldn't open audio device.
+         "--ignore=test/mixer_test.py"
+         "--ignore=test/mixer_music_test.py"
+         "--deselect=test/base_test.py::BaseModuleTest::test_init"
+         "--deselect=test/base_test.py::BaseModuleTest::test_quit__and_init"
+         ;; Flaky tests.
+         "--ignore=test/surface_test.py"
+         ;; Require clipboard access.
+         "--ignore=test/scrap_test.py"
+         ;; Tests in these files are hanging.
+         "--ignore=test/font_test.py"
+         "--ignore=test/ftfont_test.py"
+         "--ignore=test/run_tests__tests/infinite_loop"
+         ;; Pytest stdout/stderr issues
+         "--deselect=test/controller_test.py::ControllerInteractiveTest::\
+test__get_count_interactive"
+         "--deselect=test/joystick_test.py::JoystickInteractiveTest::\
+test_get_count_interactive"
+         "--ignore-glob=test/run_tests__tests/print_std*/"
+         "--ignore=test/run_tests__tests/failures1/fake_4_test.py"
+         ;; Sysfont issues
+         "--deselect=test/sysfont_test.py::SysfontModuleTest"
+         "--deselect=test/freetype_test.py::FreeTypeFontTest::\
+test_freetype_SysFont_name"
+         "--deselect=test/image_test.py::test_magic")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-build-config
@@ -1590,9 +1625,12 @@ interface (API).")
               (substitute* "src_c/mixer.h"
                 (("SDL_mixer.h") "SDL2/SDL_mixer.h"))
               (substitute* "src_c/_sdl2/mixer.c"
-                (("SDL_mixer.h") "SDL2/SDL_mixer.h")))))))
+                (("SDL_mixer.h") "SDL2/SDL_mixer.h"))))
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "XDG_RUNTIME_DIR" (getcwd)))))))
     (native-inputs
-     (list pkg-config))
+     (list pkg-config python-numpy python-pytest python-setuptools))
     (inputs
      (list freetype
            sdl2
@@ -1721,9 +1759,8 @@ color switches, and many more, with multiple options to customize.")
                        (setenv "HOME" "/tmp")
                        (setenv "SDL_VIDEODRIVER" "dummy")
                        (setenv "SDL_AUDIODRIVER" "disk"))))))
-    (native-inputs (list meson-python
-                         pkg-config
-                         python-cython
+    (native-inputs (list pkg-config
+                         python-meson
                          python-numpy
                          python-pytest
                          python-setuptools))
@@ -2054,25 +2091,25 @@ supported.")
               (substitute* "pyxel/__init__.py"
                 (("from collections import MutableSequence")
                  "from collections.abc import MutableSequence"))))))
-      (build-system python-build-system)
+      (build-system pyproject-build-system)
       (arguments
-       `(#:tests? #f ; "Tests" are actually example programs that never halt.
-         #:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'patch-build-files
-             (lambda* (#:key inputs #:allow-other-keys)
-               (substitute* "setup.py"
-                 (("\"pyxel\\.core\\.bin\\.(.*)\"," all arch)
-                  (if (string=? arch "linux")
-                      all
-                      "")))
-               (substitute* "pyxel/core/Makefile"
-                 (("`sdl2-config")
-                  (string-append "`sdl2-config --prefix="
-                                 (assoc-ref inputs "sdl2"))))))
-           (add-before 'build 'prebuild
-             (lambda _
-               (invoke "make" "-C" "pyxel/core"))))))
+       (list
+        #:tests? #f ; "Tests" are actually example programs that never halt.
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-build-files
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "setup.py"
+                  (("\"pyxel\\.core\\.bin\\.(.*)\"," all arch)
+                   (if (string=? arch "linux") all "")))
+                (substitute* "pyxel/core/Makefile"
+                  (("`sdl2-config")
+                   (string-append "`sdl2-config --prefix="
+                                  (assoc-ref inputs "sdl2"))))))
+            (add-before 'build 'prebuild
+              (lambda _
+                (invoke "make" "-C" "pyxel/core"))))))
+    (native-inputs (list python-setuptools))
       (inputs
        `(("gifsicle" ,gifsicle)
          ("sdl2" ,(sdl-union (list sdl2 sdl2-image)))))
@@ -2262,7 +2299,8 @@ of use.")
                       ;; Demos and tools are Windows-specific:
                       ;; https://github.com/MyGUI/mygui/issues/24.
                       "-DMYGUI_BUILD_DEMOS=FALSE"
-                      "-DMYGUI_BUILD_TOOLS=FALSE")))))
+                      "-DMYGUI_BUILD_TOOLS=FALSE"
+                      "-DMYGUI_DONT_USE_OBSOLETE=TRUE")))))
     (inputs
      (modify-inputs (package-inputs mygui)
        (delete "ogre")
@@ -2275,7 +2313,7 @@ of use.")
 (define-public openmw
   (package
     (name "openmw")
-    (version "0.48.0")
+    (version "0.50.0")
     (source
      (origin
        (method git-fetch)
@@ -2284,12 +2322,26 @@ of use.")
              (commit (string-append "openmw-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0amkxfylk1l67d2igihnhhql62xr89wvg1sxbq2rnhczf6vxaj6f"))))
+        (base32 "1a1jhfn6c2awjwz9xskix8ff5v9d45rcfcn2nm4jcgdalb40vz4q"))))
     (build-system cmake-build-system)
     (arguments
-     `(#:tests? #f ;No test target
-       #:configure-flags (list "-DDESIRED_QT_VERSION=5"
-                               "-DOPENMW_USE_SYSTEM_RECASTNAVIGATION=ON")))
+     (list
+      #:tests? #f ;No test target
+      #:configure-flags #~(list "-DOPENMW_USE_SYSTEM_RECASTNAVIGATION=ON")
+      #:phases #~(modify-phases %standard-phases
+                   (add-after 'unpack 'add-qtsvg
+                     (lambda _
+                       (substitute* "components/CMakeLists.txt"
+                         (("Qt::Core")
+                          "Qt::Core Qt::Svg"))))
+                   (add-after 'install 'remove-clip-control-extension
+                     ;; OpenMW crashes if GL_ARB_clip_control extension is supported,
+                     ;; so we have to disable it.
+                     ;; Reverse-z depth buffer functionality will be disabled, but
+                     ;; at least it will not crash.
+                     (lambda _
+                       (wrap-program (string-append #$output "/bin/openmw")
+                         '("MESA_EXTENSION_OVERRIDE" = ("-GL_ARB_clip_control"))))))))
     (native-inputs (list boost doxygen pkg-config))
     (inputs (list bullet
                   ffmpeg
@@ -2298,7 +2350,9 @@ of use.")
                   mygui-gl ;OpenMW does not need Ogre.
                   openal
                   openmw-openscenegraph
-                  qtbase-5
+                  qtbase
+                  qttools
+                  qtsvg
                   recastnavigation
                   sdl2
                   unshield
@@ -2492,7 +2546,7 @@ scripted in a Python-like language.")
 (define-public godot
   (package
     (name "godot")
-    (version "4.5")
+    (version "4.6")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2501,10 +2555,10 @@ scripted in a Python-like language.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0s9ymgy9cwnk4v35qpn9fm993pn64h1i5k9khpd7mqs6023hl8i4"))
-              ;; TODO: Remove this patch on next update as it was merged post
-              ;; 4.5 release.
-              (patches (search-patches "godot-libjpeg-turbo-unbundle.patch"))
+                "1lwjydaa4cvnfrllxlryppcfmba3qq1518zi4qr5580n731xfg10"))
+              ;; TODO: Remove on next release; see
+              ;; <https://github.com/godotengine/godot/pull/93478>.
+              (patches (search-patches "godot-glslang.patch"))
               (modules '((guix build utils)
                          (ice-9 ftw)
                          (srfi srfi-1)))
@@ -2527,17 +2581,12 @@ scripted in a Python-like language.")
                               "certs"
                               "clipper2"
                               "cvtt"
+                              "dr_libs"
                               "linuxbsd_headers"
                               "etc2comp"
                               "etcpak"
                               "fonts"
                               "glad"
-                              ;; TODO: Remove once Godot once again builds
-                              ;; with our glslang package, or with a
-                              ;; workaround.  Currently it looks for a Types.h
-                              ;; which is no longer in the glslang output
-                              ;; after the most recent update.
-                              "glslang"
                               ;; This is part of the simdjson package though
                               ;; modified by Godot.
                               "grisu2"
@@ -2557,6 +2606,7 @@ scripted in a Python-like language.")
                               "oidn"
                               "openxr"
                               "pvrtccompressor"
+                              "re-spirv"
                               "recastnavigation"
                               "rvo2"
                               "smaa"
@@ -2584,9 +2634,7 @@ scripted in a Python-like language.")
                         "builtin_embree=no"
                         "builtin_enet=no"
                         "builtin_freetype=no"
-                        ;; TODO: Uncomment this option when the todo for
-                        ;; glslang in the snippet is resolved.
-                        ;; "builtin_glslang=no"
+                        "builtin_glslang=no"
                         "builtin_graphite=no"
                         "builtin_harfbuzz=no"
                         "builtin_icu4c=no"
@@ -2679,7 +2727,12 @@ scripted in a Python-like language.")
                 (("./thirdparty/linuxbsd_headers/xkbcommon/xkbcommon-keysyms.h")
                  (string-append
                   (search-input-file inputs "include/xkbcommon/xkbcommon-keysyms.h"))))))
-          (add-after 'unbundle-xkbcommon 'unbundle-wayland
+          (add-after 'unbundle-xkbcommon 'unpack-mesa
+            (lambda _
+              (mkdir "mesa-src")
+              (invoke "tar" "--strip-components=1" "-C"
+                      "mesa-src" "-xf" #$(package-source mesa))))
+          (add-after 'unpack-mesa 'unbundle-wayland
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "platform/linuxbsd/wayland/SCsub"
                 ;; This first file does not exist in a "protocol" directory of
@@ -2687,6 +2740,9 @@ scripted in a Python-like language.")
                 ;; other substitutions.
                 (("#thirdparty/wayland/protocol/wayland.xml")
                  (search-input-file inputs "share/wayland/wayland.xml"))
+                ;; And this one is from the mesa source.
+                (("#thirdparty/wayland-protocols/mesa/wayland-drm.xml")
+                 "../../../mesa-src/src/egl/wayland/wayland-drm/wayland-drm.xml")
                 (("#thirdparty/wayland-protocols")
                  (string-append
                   #$(this-package-input "wayland-protocols") "/share/wayland-protocols"))
@@ -2700,6 +2756,11 @@ scripted in a Python-like language.")
                 (copy-recursively (string-append #$(this-package-input "vulkan-volk")
                                                  "/include")
                                   volk-dir))))
+          (add-after 'unbundle-volk 'use-system-spirv
+            (lambda _
+              (substitute* "thirdparty/spirv-reflect/spirv_reflect.h"
+                (("#if defined\\(SPIRV_REFLECT_USE_SYSTEM_SPIRV_H\\)")
+                 "#if 1"))))
           (replace 'install
             (lambda* (#:key inputs #:allow-other-keys)
               (let ((zenity (search-input-file inputs "bin/zenity")))
@@ -2768,13 +2829,14 @@ scripted in a Python-like language.")
            pulseaudio
            sdl3
            speech-dispatcher
+           spirv-headers
            vulkan-volk
            wayland
            wayland-protocols
            wslay
            zenity
            zlib
-           `(,zstd "lib")))
+           `(,zstd-1.5.7 "lib")))
     (home-page "https://godotengine.org/")
     (synopsis "Advanced 2D and 3D game engine")
     (description
@@ -2824,7 +2886,7 @@ scripted in a Python-like language.")
 (define-public ericw-tools
   (package
     (name "ericw-tools")
-    (version "0.18.1")
+    (version "0.18.2-rc1")
     (source
      (origin
        (method git-fetch)
@@ -2832,7 +2894,7 @@ scripted in a Python-like language.")
                            (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "11sap7qv0rlhw8q25azvhgjcwiql3zam09q0gim3i04cg6fkh0vp"))
+        (base32 "0903fn4a5mc4sdx8q36j57fp15f7z246h8jm78x9jfz7sx9xrc3m"))
        (patches
         (search-patches "ericw-tools-add-check-for-sse2-in-light.cc.patch"
                         "ericw-tools-gcc-11-pass-const-to-offsetof.patch"))))
@@ -2877,7 +2939,7 @@ scripted in a Python-like language.")
                                    #$(package-version this-package)
                                    "/README.md")))))
            #:tests? #f)) ; No tests
-    (inputs (list embree-2))
+    (inputs (list embree))
     (home-page "https://ericwa.github.io/ericw-tools/")
     (synopsis "Map compiling tools for Quake/Hexen 2")
     (description
@@ -3239,7 +3301,7 @@ fiction and classic point-and-click adventures.")
 (define-public openvr
   (package
     (name "openvr")
-    (version "1.26.7")
+    (version "2.12.14")
     (home-page "https://github.com/ValveSoftware/openvr/")
     (source
      (origin
@@ -3249,7 +3311,7 @@ fiction and classic point-and-click adventures.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09rvrja3pz6ggs41ra71p4dwjl4n0rpqrqw8jiy92xl33hhxbsmx"))))
+        (base32 "0i85awq7w669j0x091chma8rcx1zqwn1j4v0d42bcjcvhqa6iv0v"))))
     (build-system cmake-build-system)
     (arguments
      ;; No tests.

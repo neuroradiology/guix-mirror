@@ -2,7 +2,7 @@
 ;;; Copyright © 2017 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2021 Maxim Cournoyer <maxim.cournoyer@gmail.com>
 ;;; Copyright © 2021 Thiago Jung Bauermann <bauermann@kolabnow.com>
-;;; Copyright © 2023-2025 Nicolas Goaziou <mail@nicolasgoaziou.fr>
+;;; Copyright © 2023-2026 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -105,7 +105,7 @@ generation also needs to be wrapped within a `faketime' call in the
   ;; Default TEXMFVAR value is relative to $HOME, which is not set during
   ;; build.  This location is used for generating font metrics or building
   ;; documentation.
-  (setenv "TEXMFVAR" (string-append (getcwd) "/texmf-var"))
+  (setenv "TEXMFVAR" (or (getenv "TMPDIR") "/tmp"))
   ;; By default, a "ls-R" file must exist in TEXMFDIST.  However, it isn't
   ;; generated in the TeX Live tree used to build a package.  Consequently,
   ;; relax this requirement.
@@ -279,9 +279,16 @@ generation also needs to be wrapped within a `faketime' call in the
       (unless doc
         (format (current-error-port)
                 "warning: missing 'doc' output for package documentation~%"))
-      (let ((doc-dir (string-append (or doc out) "/share/texmf-dist/doc")))
-        (mkdir-p doc-dir)
-        (copy-recursively "doc" doc-dir)))
+      (let* ((share (string-append (or doc out) "/share"))
+             (texmf-doc (string-append share "/texmf-dist/doc")))
+        (mkdir-p texmf-doc)
+        (copy-recursively "doc" texmf-doc)
+        ;; Move Info files and man pages into their expected locations.
+        (for-each (lambda (dir)
+                    (let ((target (string-append texmf-doc "/" dir)))
+                      (when (directory-exists? target)
+                        (rename-file target (string-append share "/" dir)))))
+                  '("info" "man"))))
     ;; Install runfiles.  The package may not contain any, though.  Create
     ;; #$output anyway to handle this situation gracefully.
     (mkdir-p out)

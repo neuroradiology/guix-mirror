@@ -58,6 +58,7 @@
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2025 nomike Postmann <nomike@nomike.com>
 ;;; Copyright © 2025 Josep Bigorra <jjbigorra@gmail.com>
+;;; Copyright © 2025 Murilo <murilo@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -109,6 +110,7 @@
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages python-science)
+  #:use-module (gnu packages ruby)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages time)
@@ -669,7 +671,7 @@ a multi-paradigm automated test framework for C++ and Objective-C.")
 (define-public catch2
   (package
     (name "catch2")
-    (version "2.13.8")
+    (version "2.13.10")
     (home-page "https://github.com/catchorg/Catch2")
     (source (origin
               (method git-fetch)
@@ -679,7 +681,7 @@ a multi-paradigm automated test framework for C++ and Objective-C.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "18a6d7rcb6ilhxd5dff32jkfdf2ik58pbywrv04ras70217kdq4c"))))
+                "1dcwp41963vga22hm32hj609wxgfn0a6p9impcw8dxqj477gcx2y"))))
     (build-system cmake-build-system)
     (inputs
      (list python-wrapper))
@@ -1008,7 +1010,7 @@ has been designed to be fast, light and unintrusive.")
 (define-public kyua
   (package
     (name "kyua")
-    (version "0.13")
+    (version "0.14.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1017,7 +1019,7 @@ has been designed to be fast, light and unintrusive.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1jzdal9smhmivj18683a5gy8jd2p1dbni7kcpaxq4g9jgjdidcrq"))))
+                "0w238ynhnjz7p2v8fbgxv35kl1x7a4vs86227qhb4gxncr75nsbl"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1042,16 +1044,6 @@ has been designed to be fast, light and unintrusive.")
                  (format #f "chdir(~s)" (dirname (which "ls"))))
                 (("\"/bin/ls\"")
                  (string-append "\"" (which "ls") "\"")))))
-          (add-before 'check 'prepare-for-tests
-            (lambda _
-              ;; The test suite expects HOME to be writable.
-              (setenv "HOME" "/tmp")
-              ;; Generate the autom4te-generated testsuite script, which
-              ;; contains a '/bin/sh' shebang.
-              (invoke "make" "bootstrap/testsuite")
-              (substitute* "bootstrap/testsuite"
-                (("/bin/sh")
-                 (which "sh")))))
           (add-after 'unpack 'disable-problematic-tests
             (lambda _
               ;; The stacktrace tests expect core files to be dumped to the
@@ -1060,12 +1052,8 @@ has been designed to be fast, light and unintrusive.")
               ;; https://github.com/freebsd/kyua/issues/214).
               (substitute* "utils/Kyuafile"
                 ((".*atf_test_program.*stacktrace_test.*")
-                 ""))))
-          (add-after 'install 'delete-installed-tests
-            (lambda _
-              ;; Delete 200 MiB of tests.
-              (delete-file-recursively (string-append #$output "/tests")))))))
-    (native-inputs (list autoconf automake gdb-minimal pkg-config))
+                 "")))))))
+    (native-inputs (list autoconf automake gdb-minimal libtool pkg-config))
     (inputs (list atf lutok sqlite))
     (home-page "https://github.com/freebsd/kyua")
     (synopsis "Testing framework for infrastructure software")
@@ -1535,30 +1523,10 @@ have been used.  This library is now part of Python (since Python 3.3),
 available via the @code{unittest.mock} module.")
     (license license:expat)))
 
+;; XXX: Deprecated on <2026-01-26>.
 ;;; This package is unmaintained (see the note at the top of doc/index.rst).
-(define-public python-nose
-  (package
-    (name "python-nose")
-    (version "1.3.7")
-    (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "nose" version))
-        (sha256
-          (base32
-            "164a43k7k2wsqqk1s6vavcdamvss4mz0vd6pwzv2h9n8rgwzxgzi"))))
-    (build-system python-build-system)
-    (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'invoke-2to3
-                    (lambda _
-                      (invoke "2to3" "-w" "."))))))
-    (home-page "https://readthedocs.org/docs/nose/")
-    (synopsis "Python testing library")
-    (description
-     "Nose extends the unittest library to make testing easier.")
-    (license license:lgpl2.0+)))
+;;; Pynose is actively maintained successor of Nose tests runner.
+(define-deprecated-package python-nose python-pynose)
 
 (define-public python-nose2
   (package
@@ -1595,23 +1563,30 @@ interfaces and processes.")
 (define-public python-pytest
   (package
     (name "python-pytest")
-    (version "8.4.1")
+    ;; Keep in sync with python-pytest-bootstrap in (gnu packages python-build)
+    (version "9.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pytest" version))
        (sha256
-        (base32 "0g593wjl45yck5g1xi8q31s08arxiapw67ipv6g3axs82xlzsrvw"))))
+        (base32 "04fz1vbhb2l6k8lmrk8wqhkxhprlnkq21z6rs48rdn1bm58nc63m"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 3933 passed, 115 skipped, 2 deselected, 11 xfailed, 1 xpassed
       #:test-flags
       ;; Just 2 tests fail:
       ;;   1. access to "/usr/" is required.
       ;;   2. assertion fails to compare length of the list.
-      ;;
-      ;; 3780 passed, 119 skipped, 3 deselected, 11 xfailed, 1 xpassed
-      #~(list "-k" "not test_remove_dir_prefix and not test_len")))
+      #~(map (lambda (ls)
+               (string-append "--deselect=" (string-join ls "::")))
+             '(("testing/test_argcomplete.py"
+                "TestArgComplete"
+                "test_remove_dir_prefix")
+               ("testing/test_assertrewrite.py"
+                "TestAssertionRewrite"
+                "test_len")))))
     (native-inputs
      ;; Tests need the "regular" bash since 'bash-final' lacks `compgen`.
      (list bash
@@ -1619,13 +1594,12 @@ interfaces and processes.")
            python-hypothesis
            python-setuptools
            python-setuptools-scm
-           python-xmlschema
-           python-wheel))
+           python-xmlschema))
     (propagated-inputs
      (list python-iniconfig
            python-packaging-bootstrap
            python-pluggy
-           python-pygments-bootstrap))  ;it is in installation dependencies
+           python-pygments-bootstrap))    ;it is in installation dependencies
     (home-page "https://docs.pytest.org/en/latest/")
     (synopsis "Python testing library")
     (description
@@ -1634,19 +1608,17 @@ and functions, detailed info on failing assert statements, modular fixtures,
 and many external plugins.")
     (license license:expat)))
 
-(define-deprecated python-pytest-6 python-pytest)
-(export python-pytest-6)
-
-(define-deprecated python-pytest-7 python-pytest)
-(export python-pytest-7)
-
-(define-public python-pytest-bootstrap
-  (package/inherit python-pytest
-    (name "python-pytest-bootstrap")
-    (arguments (list #:tests? #f))
-    (native-inputs
-     (list python-setuptools
-           python-setuptools-scm))))
+;; It's the last 8.X.X version, released on 2025-09-04.
+(define-public python-pytest-8
+  (package
+    (inherit python-pytest)
+    (version "8.4.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pytest" version))
+       (sha256
+        (base32 "008fqfrxvg8s6pgnkffl2day4zzjg54dp932ipan3f866fwx1h46"))))))
 
 (define-public python-pytest-cov
   (package
@@ -1925,41 +1897,6 @@ tests.  Tests can be rerun in a specific order by passing a seed value
 reported in a previous test run.")
     (license license:expat)))
 
-(define-public python-pytest-randomly
-  (package
-    (name "python-pytest-randomly")
-    (version "3.16.0")
-    (source (origin
-              (method git-fetch)        ;no tests in pypi archive
-              (uri (git-reference
-                    (url "https://github.com/pytest-dev/pytest-randomly")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1ai6gn811wm1ixjimgpsi5nwlcpxaj4kmil69vf2s2ph0c2zw93s"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list "-p" "no:randomly"
-              ;; The tests validating ordering fail, as well as as two others,
-              ;; for unknown reasons (see:
-              ;; https://github.com/pytest-dev/pytest-randomly/issues/454).
-              "-k" "not test_it_runs_before_stepwise and not test_model_bakery")))
-    (native-inputs
-     (list python-factory-boy
-           python-faker
-           python-numpy
-           python-pytest-bootstrap
-           python-pytest-xdist
-           python-setuptools))
-    (home-page "https://github.com/pytest-dev/pytest-randomly")
-    (synopsis "Pytest plugin to randomly order tests")
-    (description "This is a Pytest plugin to randomly order tests and control
-Python's @code{random.seed}.")
-    (license license:expat)))
-
 (define-public python-pytest-runner
   (package
     (name "python-pytest-runner")
@@ -2019,24 +1956,24 @@ pytest-lazy-fixture}.")
 (define-public python-pytest-mock
   (package
     (name "python-pytest-mock")
-    (version "3.14.0")
+    (version "3.15.1")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "pytest-mock" version))
+       (uri (pypi-uri "pytest_mock" version))
        (sha256
-        (base32 "1l0b864arbzrq13z635l1x9ial0w7pgz6svd0nyavkpy3rd2a697"))))
+        (base32 "03vsv2q11b6yhs33m9vg852an50qrdrdws92fqcxm5pkyqwa4j8q"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 85 passed, 5 skipped, 3 warnings
       ;; Skip the assertion rewriting tests, which don't work in the presence
       ;; of read-only Python modules (a limitation of Pytest).
       #:test-flags #~(list "--assert=plain")))
     (native-inputs
      (list python-pytest-asyncio
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-pytest))
     (home-page "https://github.com/pytest-dev/pytest-mock/")
@@ -2063,22 +2000,35 @@ same arguments.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 193 passed, 6 skipped, 3 deselected, 10 xfailed
       #:test-flags
-      ;; Failes with execnet.gateway_base.RemoteError: Traceback (most recent
-      ;; call last).
-      #~(list "-k" "not test_ignore_sys_path_hook_entry")))
+      ;; See: <https://github.com/pytest-dev/pytest-xdist/issues/1295>.
+      #~(list #$@(map (lambda (ls)
+                        (string-append "--deselect=testing/"
+                                       (string-join ls "::")))
+                      ;; execnet.gateway_base.RemoteError: Traceback (most
+                      ;; recent call last):
+                      '(("test_looponfail.py"
+                         "TestRemoteControl"
+                         "test_ignore_sys_path_hook_entry")
+                        ;; Failed: matched:  '*HOOK: pytest_handlecrashitem'
+                        ("test_newhooks.py"
+                         "TestCrashItem"
+                         "test_handlecrashitem_one")
+                        ;; Failed: nomatch: '*usage: *
+                        ("test_remote.py"
+                         "test_remote_usage_prog"))))))
     (native-inputs
      (list python-filelock
            python-pytest
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-execnet))
     (home-page "https://github.com/pytest-dev/pytest-xdist")
-    (synopsis "Plugin for py.test with distributed testing and loop-on-failing modes")
+    (synopsis "Pytest plugin for distributed testing and loop-on-failures testing modes")
     (description
-     "The pytest-xdist plugin extends py.test with some unique test execution
+     "The pytest-xdist plugin extends pytest with some unique test execution
 modes: parallelization, running tests in boxed subprocesses, the ability to
 run tests repeatedly when failed, and the ability to run tests on multiple
 Python interpreters or platforms.  It uses rsync to copy the existing program
@@ -2088,19 +2038,19 @@ code to a remote location, executes there, and then syncs the result back.")
 (define-public python-pytest-timeout
   (package
     (name "python-pytest-timeout")
-    (version "2.3.1")
+    (version "2.4.0")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "pytest-timeout" version))
+       (uri (pypi-uri "pytest_timeout" version))
        (sha256
         (base32
-         "1nb5a6xf2p9zbcasy8136nbxpm1raag5n0q1rbdcnvjw28lpff8j"))))
+         "02jls37lng0qfqc70dm8wg25yjbmbkw02l5j689zgvzr045yjs3y"))))
     (build-system pyproject-build-system)
+    ;; tests: 41 passed, 2 skipped, 4 xfailed
     (native-inputs
      (list python-pexpect
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-pytest))
     (home-page "https://github.com/pytest-dev/pytest-timeout")
@@ -2127,15 +2077,7 @@ timeout has been exceeded.")
     (build-system pyproject-build-system)
     (arguments
      ;; See <https://github.com/pytest-dev/pytest-forked/issues/88>.
-     (list #:tests? #f
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'build 'pretend-version
-                 ;; The version string is usually derived via setuptools-scm,
-                 ;; but without the git metadata available, the version string
-                 ;; is set to '0.0.0'.
-                 (lambda _
-                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+     (list #:tests? #f))
     (native-inputs
      ;; XXX: The bootstrap variant of Pytest is used to ensure the
      ;; 'hypothesis' plugin is not in the environment (due to
@@ -2413,17 +2355,20 @@ since the last commit or what tests are currently failing.")
 (define-public python-coverage
   (package
     (name "python-coverage")
-    (version "7.11.0")
+    (version "7.13.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "coverage" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/coveragepy/coveragepy")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0l403f6d59q8rik9vvzb6982qad0zrfj87dqydzsz8hwmh2dayqn"))))
+        (base32 "1vf1qa2cndkrr0l6yc84frfmabr96vkly9nsw0n0cgxf10n1k23m"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 1303 passed, 23 skipped
+      ;; tests: 1348 passed, 27 skipped
       #:test-flags
       #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
               #$@(map (lambda (file) (string-append "--ignore=tests/" file))
@@ -2448,12 +2393,13 @@ since the last commit or what tests are currently failing.")
               #$@(map (lambda (test) (string-append "--deselect=tests/test_"
                                                     test))
                       ;; AssertionError
-                      (list "api.py::RelativePathTest::test_files_up_one_level"
+                      (list "api.py::ReportIncludeOmitTest"
+                            "api.py::XmlIncludeOmitTest"
+                            "api.py::RelativePathTest::test_files_up_one_level"
                             "concurrency.py::SigtermTest::\
 test_sigterm_multiprocessing_saves_data"
                             "oddball.py::DoctestTest::test_doctest"
-                            "oddball.py::MockingProtectionTest::\
-test_os_path_exists"
+                            "oddball.py::MockingProtectionTest"
                             "plugins.py::PluginTest::\
 test_local_files_are_importable"
                             "regions.py::test_real_code_regions"
@@ -2511,28 +2457,33 @@ executed.")
 (define-public python-pytest-asyncio
   (package
     (name "python-pytest-asyncio")
-    (version "1.0.0")
+    (version "1.3.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pytest_asyncio" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pytest-dev/pytest-asyncio")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0gwbqikldfy5yvyzhi71h7vicni2dchj0iarsbmf2mj47z8n6m6i"))))
+        (base32 "02ibw934ppy66vkjc9ihwc5zp66pbzcsqg0irf7gnxpi9ck8qqii"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 233 passed, 7 deselected
       #:test-flags
-      ;; 4 failed, 163 passed
       #~(list "-k" (string-join
-                    (list "not test_strict_mode_ignores_unmarked_coroutine"
-                          "test_strict_mode_ignores_unmarked_fixture"
-                          "test_strict_mode_marked_test_unmarked_fixture_warning"
-                          "test_strict_mode_marked_test_unmarked_autouse_fixture_warning")
+                    ;; XXX: Not clear why these tests fail:
+                    (list "not test_event_loop_fixture_asyncgen_error"
+                          "test_event_loop_fixture_handles_unclosed_async_gen"
+                          (string-append "test_standalone_test_does_not_"
+                                         "trigger_warning_about_no_current_"
+                                         "event_loop_being_set")
+                          "test_warns_when_scope_argument_is_present")
                     " and not "))))
     (native-inputs
      (list python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-pytest
            python-typing-extensions))
@@ -2544,17 +2495,8 @@ testing tools.  @code{pytest-asyncio} provides useful fixtures and markers
 to make testing async code easier.")
     (license license:asl2.0)))
 
-(define-public python-pytest-asyncio-0.23
-  (package
-    (inherit python-pytest-asyncio)
-    (version "0.23.8")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pytest_asyncio" version))
-       (sha256
-        (base32 "1lz4h8y6m6hxnsl7kqh0rjxqp5q2wc2m5gd88371rikd7ari16vm"))))))
-
+;; It's the last 0.26.X version which is still required and has breaking
+;; changes with 1.X.X.
 (define-public python-pytest-asyncio-0.26
   (package
     (inherit python-pytest-asyncio)
@@ -2564,24 +2506,25 @@ to make testing async code easier.")
        (method url-fetch)
        (uri (pypi-uri "pytest_asyncio" version))
        (sha256
-        (base32 "0bri1scs8whdrxb3jrv0ywiz20qb0mrll3kzkvriy928frljmpy4"))))))
-
-(define-public python-pytest-asyncio-0.21
-  (package
-    (inherit python-pytest-asyncio)
-    (version "0.21.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pytest_asyncio" version))
-       (sha256
-        (base32 "0iag2lmglfajiasxi3dr2110gq0nxc5paq6hp4kb751b4gy3hxyn"))))
-    (native-inputs
-     (list python-flaky
-           python-pytest-trio
-           python-setuptools-scm
-           python-setuptools
-           python-wheel))))
+        (base32 "0bri1scs8whdrxb3jrv0ywiz20qb0mrll3kzkvriy928frljmpy4"))))
+    (arguments
+     (list
+      ;; tests: 202 passed, 4 deselected
+      #:test-flags
+      #~(list "-k" (string-join
+                    (list "not test_strict_mode_ignores_unmarked_coroutine"
+                          "test_strict_mode_ignores_unmarked_fixture"
+                          "test_strict_mode_marked_test_unmarked_fixture_warning"
+                          "test_strict_mode_marked_test_unmarked_autouse_fixture_warning")
+                    " and not "))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                ;; Pytest is in propagated inputs, remove higher boundary to
+                ;; avoid propagation of python-pytest-8.
+                ((">=8.2,<9") ">=8.2")))))))))
 
 (define-public python-codecov
   (package
@@ -2608,32 +2551,6 @@ to make testing async code easier.")
      "Codecov collects code coverage reports from code written in Python, Java,
 C/C++, R, and more, and uploads it to the @code{codecov.io} service.")
     (license license:asl2.0)))
-
-(define-public python-testpath
-  (package
-    (name "python-testpath")
-    (version "0.6.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/jupyter/testpath")
-              (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "0pib1xsvjwwyyhv0sqzxvgg814k83dmv1ppwfkkq9llkhr8k7s9y"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-flit-core
-           python-pytest))
-    (home-page "https://github.com/jupyter/testpath")
-    (synopsis "Test utilities for code working with files and commands")
-    (description
-     "Testpath is a collection of utilities for Python code working with files
-and commands.  It contains functions to check things on the file system, and
-tools for mocking system commands and recording calls to those.")
-    (license license:expat)))
 
 (define-public python-pytest-localserver
   (package
@@ -2698,48 +2615,82 @@ across test runs.")
 (define-public python-pytest-sugar
   (package
     (name "python-pytest-sugar")
-    (version "1.0.0")
+    (properties '((commit . "4b1cd8d03060072db3737983ace80f416534a2c4")
+                  (revision . "0")))
+    (version (git-version "1.1.1"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pytest-sugar" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/Teemu/pytest-sugar")
+             (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "02kc4y0ry4y9lp63kjq9p7yvbjijfxn1fcn6wx6c1c7mb0rfh8k4"))))
+        (base32 "1smaxs7qabdfsvr9rvyyfp1d93j8vm0ghqwk4cskc9bnfhbhdn7d"))))
     (build-system pyproject-build-system)
-    (propagated-inputs
-     (list python-packaging python-pytest python-termcolor))
-    (native-inputs
-     (list python-setuptools python-wheel))
-    (home-page "https://pivotfinland.com/pytest-sugar/")
+    (propagated-inputs (list python-pytest python-termcolor))
+    (native-inputs (list python-setuptools))
+    (home-page "https://github.com/Teemu/pytest-sugar")
     (synopsis "Plugin for pytest that changes the default look and feel")
     (description
      "@code{pytest-sugar} is a plugin for py.test that changes the default
-look and feel of py.test, using a progress bar and showing failures and errors
-instantly.")
+look and feel of @code{python-pytest}, using a progress bar and showing
+failures and errors instantly.")
     (license license:bsd-3)))
 
 (define-public python-hypothesis
   (package
     (name "python-hypothesis")
-    (version "6.135.26")
+    (version "6.150.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "hypothesis" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/HypothesisWorks/hypothesis")
+              (commit (string-append "hypothesis-python-" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0073lb8xp789fxs5g8dmi3pr2p8q7imfsksidy0ccfahrm30xbvk"))))
+        (base32 "0c8mrgvyhvgrkfzxi953hmz9h6jgbdr752rcm9x87mqfxg3vzvp6"))))
     (build-system pyproject-build-system)
     (arguments
-     ;; XXX: Tests are not distributed with the PyPI archive.
-     (list #:tests? #f))
+     (list
+      ;; tests: 3528 passed, 13 skipped, 15 deselected, 3 xfailed, 1 xpassed
+      #:test-flags
+      ;; Run slim portion of tests, see more test scenarios in
+      ;; <hypothesis-python/tests/README.rst>.
+      #~(list "tests/cover"
+              "-k"
+              (string-join
+               ;; ModuleNotFoundError: No module named 'pexpect'
+               (list "not test_interactive_example_does_not_emit_warning"
+                     ;; Network access is required or setting up local
+                     ;; timezone.
+                     "test_can_generate_from_all_registered_types[ZoneInfo]"
+                     "test_disallowed_inputs_to_target"
+                     "test_generic_collections_only_use_hashable_elements[Dict]"
+                     "test_generic_collections_only_use_hashable_elements[FrozenSet]"
+                     "test_generic_collections_only_use_hashable_elements[Set]"
+                     "test_generic_collections_only_use_hashable_elements[dict]"
+                     "test_generic_collections_only_use_hashable_elements[set]"
+                     "test_hashable_type_unhashable_value"
+                     "test_inference_on_generic_collections_abc_aliases[Hashable]"
+                     "test_is_not_identity"
+                     "test_resolves_builtin_types[object]"
+                     "test_resolves_forwardrefs_to_builtin_types[object]"
+                     "test_timezone_lookup[tzinfo]")
+               " and not "))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir-to-source
+            (lambda _
+              (chdir "hypothesis-python"))))))
     (native-inputs
-     (list python-pytest-bootstrap      ;to pass sanity check
-           python-setuptools
-           python-wheel))
+     (list python-pytest-bootstrap
+           python-setuptools))
     (propagated-inputs
-     (list python-attrs-bootstrap
-           python-exceptiongroup
-           python-sortedcontainers))
+     (list python-sortedcontainers))
     (home-page "https://hypothesis.works/")
     (synopsis "Library for property based testing")
     (description "Hypothesis is a library for testing your Python code against a
@@ -2747,9 +2698,6 @@ much larger range of examples than you would ever want to write by hand.  It’s
 based on the Haskell library, Quickcheck, and is designed to integrate
 seamlessly into your existing Python unit testing work flow.")
     (license license:mpl2.0)))
-
-(define-deprecated/public-alias python-hypothesis-next
-  python-hypothesis)                   ;may be removed after 2025-12-01
 
 ;; WARNING: This package is a dependency of mesa.
 (define-public python-lit
@@ -2921,13 +2869,16 @@ mypy plugins.")
 (define-public python-pytest-mypy-testing
   (package
     (name "python-pytest-mypy-testing")
-    (version "0.1.2")
+    (version "0.2.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pytest-mypy-testing" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/davidfritzsche/pytest-mypy-testing")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0kqb3hi4jrc4knhc9pxv44m7c1jjkkwqx0dyghq4mw6wphlsv3q8"))))
+        (base32 "09m7cpk47hvpxylv5mwdlyhyafzikbkl70pvxgcb6ss24778w3l0"))))
     (build-system pyproject-build-system)
     (native-inputs (list python-flit-core))
     (propagated-inputs (list python-mypy python-pytest))
@@ -3010,43 +2961,13 @@ each of the environments.")
       #:test-flags
       '(list "-k" "not test_syntax_error")))
     (native-inputs
-     (list python-coverage python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools python-wheel))
     (propagated-inputs
      (list python-pyflakes))
     (home-page "https://github.com/fschulze/pytest-flakes")
     (synopsis "Py.test plugin to check source code with pyflakes")
     (description "Pytest plugin for checking Python source code with pyflakes.")
     (license license:expat)))
-
-(define-public python-coverage-test-runner
-  (package
-    (name "python-coverage-test-runner")
-    (version "1.15")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "http://git.liw.fi/cgi-bin/cgit/cgit.cgi/"
-             "coverage-test-runner/snapshot/coverage-test-runner-"
-             version ".tar.gz"))
-       (sha256
-        (base32
-         "1kjjb9llckycnfxag8zcvqsn4z1s3dwyw6b1n0avxydihgf30rny"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda _
-             (invoke "./testrun"))))))
-    (propagated-inputs
-     (list python-coverage))
-    (home-page "https://liw.fi/coverage-test-runner/")
-    (synopsis "Python module for running unit tests")
-    (description "@code{CoverageTestRunner} is a python module for running
-unit tests and failing them if the unit test module does not exercise all
-statements in the module it tests.")
-    (license license:gpl3+)))
 
 (define-public python-pylint
   (package
@@ -3105,26 +3026,6 @@ all on a minimally sized program.  It's highly configurable and handle
 pragmas to control it from within your code.  Additionally, it is
 possible to write plugins to add your own checks.")
     (license license:gpl2+)))
-
-(define-public python-discover
-  (package
-    (name "python-discover")
-    (version "0.4.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "discover" version))
-       (sha256
-        (base32
-         "0y8d0zwiqar51kxj8lzmkvwc3b8kazb04gk5zcb4nzg5k68zmhq5"))))
-    (build-system python-build-system)
-    (home-page "https://pypi.org/project/discover/")
-    (synopsis
-     "Python test discovery for unittest")
-    (description
-     "Discover provides test discovery for unittest, a feature that has been
-backported from Python 2.7 for Python 2.4+.")
-    (license license:bsd-3)))
 
 (define-public behave
   (package
@@ -3445,6 +3346,52 @@ of advanced library and language features, which means it should be easily
 portable to just about any platform.")
     (license license:expat)))
 
+(define-public unity-test
+  (package
+    (name "unity-test")
+    (version "2.6.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/ThrowTheSwitch/Unity")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "1s0jj9f2zav49mn9ib90idcmb6hq93aczbqysn5hj6binjmrnjw3"))
+              (patches (search-patches "unity-test-set-subdir-correctly.patch"
+                                       "unity-test-support-int64.patch"))))
+    (build-system meson-build-system)
+    (arguments
+      (list #:configure-flags
+            #~(list "-Dsupport_double=true"
+                    "-Dsupport_int64=true")
+            #:phases
+            #~(modify-phases %standard-phases
+                (add-after 'patch-source-shebangs 'patch-more-shebangs
+                  (lambda _
+                    (substitute* '("auto/unity_test_summary.rb")
+                      (("/usr/bin/ruby")
+                       (string-append #$(this-package-input "ruby")
+                                      "/bin/ruby")))
+                    (substitute* '("auto/stylize_as_junit.py"
+                                   "auto/unity_test_summary.py")
+                      (("#! python3")
+                       (string-append #$(this-package-input "python")
+                                      "/bin/python3")))))
+                (add-after 'install 'install-extra
+                  (lambda _
+                    (for-each (lambda (x)
+                                (install-file x
+                                  (string-append #$output "/share/unity-test")))
+                              (find-files "../source/auto")))))))
+    (native-inputs (list pkg-config))
+    (inputs (list python ruby))
+    (home-page "https://github.com/ThrowTheSwitch/Unity")
+    (synopsis "Simple unit testing for C")
+    (description "This package provides a unit testing framework built for C,
+with a focus on working with embedded toolchains.")
+    (license license:expat)))
+
 (define-public libfaketime
   (package
     (name "libfaketime")
@@ -3757,40 +3704,6 @@ asynchronous code in Python (asyncio).")
     (description
      "This package provides a Pytest plugin for manipulating test data
 directories and files.")
-    (license license:expat)))
-
-(define-public python-pytest-regressions
-  (package
-    (name "python-pytest-regressions")
-    (version "2.7.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pytest_regressions" version))
-       (sha256
-        (base32 "0pph1935rq180ax0szwwf3c6zq2v40snypagr49914i31570cc2c"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; Do not fail on warning.
-      ;; DeprecationWarning: module 'sre_constants' is deprecated
-      #:test-flags #~(list "-W" "ignore::DeprecationWarning")))
-    (native-inputs
-     (list python-numpy
-           python-pandas
-           python-pytest
-           python-setuptools
-           python-setuptools-scm))
-    (propagated-inputs
-     (list python-pytest-datadir
-           python-pyyaml))
-    (home-page "https://github.com/ESSS/pytest-regressions")
-    (synopsis "Easy to use fixtures to write regression tests")
-    (description
-     "This plugin makes it simple to test general data, images, files, and
-numeric tables by saving expected data in a data directory (courtesy of
-pytest-datadir) that can be used to verify that future runs produce the same
-data.")
     (license license:expat)))
 
 (define-public python-pytest-tornado5

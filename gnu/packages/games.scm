@@ -95,6 +95,7 @@
 ;;; Copyright © 2025 Ada Stevenson <adanskana@gmail.com>
 ;;; Copyright © 2025 Gabriel Santos <gabrielsantosdesouza@disroot.org>
 ;;; Copyright © 2025 Aiden Isik <aidenisik+git@member.fsf.org>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -207,6 +208,7 @@
   #:use-module (gnu packages networking)
   #:use-module (gnu packages ninja)
   #:use-module (gnu packages ocaml)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages opencl)
   #:use-module (gnu packages pcre)
   #:autoload (gnu packages pascal) (fpc)
@@ -233,7 +235,6 @@
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages squirrel)
   #:use-module (gnu packages swig)
-  #:use-module (gnu packages tbb)
   #:use-module (gnu packages tcl)
   #:use-module (gnu packages terminals)
   #:use-module (gnu packages texinfo)
@@ -2952,6 +2953,7 @@ features, rewinding, and a strict mode for speedrunning.")
       (build-system pyproject-build-system)
       (arguments
        (list
+        #:tests? #f
         #:phases
         #~(modify-phases %standard-phases
             (add-after 'unpack 'unbundle-dds
@@ -3833,9 +3835,9 @@ fight Morgoth, the Lord of Darkness.")
     (license license:gpl2)))
 
 (define-public pingus
-  ;; XXX: Does not release anymore.
-  (let ((commit "8c68e08b0b9530b0078a6e2972786f7accf0d0e6")
-        (revision "0"))
+  ;; Latest release is from 2021-12-24.
+  (let ((commit "7d65221e1cd1026053c8a5a08ad911fbdd13d3ed")
+        (revision "1"))
     (package
       (name "pingus")
       (version (git-version "0.7.6" revision commit))
@@ -3843,38 +3845,41 @@ fight Morgoth, the Lord of Darkness.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Pingus/pingus")
-               (commit commit)))
+                (url "https://github.com/Pingus/pingus")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0cnjrma5wfsgjxzclzsk5rycllfh2ncsv2frqwhijwm2ggwcm3am"))))
+          (base32 "0dc6b192y1zwpiqfcpkyq5gk4xl8hl9hs71cmhag8hz59c5hfdfr"))))
       (build-system cmake-build-system)
       (arguments
        (list
-        ;; XXX: tests build but are flagged as failing in pingus.nix
+        ;; Upstream reported the tests don't work.
+        ;; See: <https://github.com/Pingus/pingus/blob/8c68e08b0b9530b0078a6e2972786f7accf0d0e6/pingus.nix#L47>
         #:tests? #f
-        #:configure-flags #~(list "-DBUILD_TESTS=OFF")))
+        #:configure-flags
+        #~(list "-DBUILD_TESTS=OFF")))
       (native-inputs (list googletest pkg-config tinycmmc uitest))
-      (inputs (list argpp
-                    boost
-                    fmt-8
-                    geomcpp
-                    glm
-                    glu
-                    libpng
-                    libsigc++-2
-                    logmich
-                    mesa
-                    priocpp
-                    sdl2
-                    sdl2-image
-                    sdl2-mixer
-                    strutcpp
-                    tinygettext-with-sdl2
-                    wstsound
-                    xdgcpp))
+      (inputs
+       (list argpp
+             boost
+             fmt-10
+             geomcpp
+             glm
+             glu
+             libpng
+             libsigc++-2
+             logmich
+             mesa
+             priocpp
+             sdl2
+             sdl2-image
+             sdl2-mixer
+             strutcpp
+             tinygettext-with-sdl2
+             wstsound
+             xdgcpp))
       (home-page "https://pingus.seul.org/")
-      (synopsis "Lemmings clone")
+      (synopsis "Lemmings-like puzzle game")
       (description
        "Pingus is a free Lemmings-like puzzle game in which the player takes
 command of a bunch of small animals and has to guide them through levels.
@@ -3882,8 +3887,11 @@ Since the animals walk on their own, the player can only influence them by
 giving them commands, like build a bridge, dig a hole, or redirect all animals
 in the other direction.  Multiple such commands are necessary to reach the
 level's exit.  The game is presented in a 2D side view.")
-      ;; Some source files are under bsd-3 and gpl2+ licenses.
-      (license license:gpl3+))))
+      (license
+       ;; Project itself is GPL3+, but some files are under distinct licenses.
+       (list license:bsd-3
+             license:gpl2+
+             license:gpl3+)))))
 
 (define-public talkfilters
   (package
@@ -4275,6 +4283,42 @@ tutorials for the standard QWERTY layout, there are also tutorials for the
 alternative layouts Dvorak and Colemak, as well as for the numpad.  Tutorials
 are primarily in English, however some in other languages are provided.")
     (license license:gpl3+)))
+
+(define-public libsquish
+  (package
+    (name "libsquish")
+    (version "1.15")
+    (source
+     (origin
+       (method url-fetch/tarbomb)
+       (uri (string-append "mirror://sourceforge/libsquish/libsquish-" version
+                           ".tgz"))
+       (sha256
+        (base32 "0sbj2k98ak1jabna7h1vfakdvjb7d7a81l3178c6d230pbp9d1v2"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ; no tests defined in Makefile, extra/squishtest.cpp fails
+                  ; to build at all
+      #:make-flags
+      #~(list (string-append "INSTALL_DIR=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'bootstrap 'use-shared
+            (lambda _
+              (substitute* "config"
+                (("USE_SHARED .*")
+                 "USE_SHARED ?= 1"))))
+          (delete 'configure)))) ;no configure script
+    (home-page "https://sourceforge.net/projects/libsquish/")
+    (synopsis "DXT texture compression library")
+    (description
+     "@code{libsquish} is a lossy software DXT texture compression library.
+It implements the 3 useful DXT flavours (1,3,5) and has SIMD support for
+x86 (SSE) and powerpc (Altivec).  It can be used (as a much slower software
+fallback) instead of the hardware implementations present on most modern
+graphics chips.")
+    (license license:expat)))
 
 (define-public irrlicht
   (package
@@ -5163,7 +5207,9 @@ falling, themeable graphics and sounds, and replays.")
 (define-public wesnoth
   (package
     (name "wesnoth")
-    (version "1.18.5")
+    ;; Even-numbered minor versions indicate stable versions:
+    ;; https://wiki.wesnoth.org/ReleasingWesnoth#Version_numbering
+    (version "1.18.6")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5172,7 +5218,7 @@ falling, themeable graphics and sounds, and replays.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "16mrdpz1yq12ppnrmm4yv768zmh08qjdxh892pzc5i17n7xkmpy4"))))
+                "0cdlczxczqgzdaqwydb9gfgi7d9jc39li72p2rb5nk1rlgfff79s"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f                  ;no test target
@@ -5365,14 +5411,14 @@ world}, @uref{http://evolonline.org, Evol Online} and
 (define openttd-engine
   (package
     (name "openttd-engine")
-    (version "14.1")
+    (version "15.0")
     (source
      (origin (method url-fetch)
              (uri (string-append "https://cdn.openttd.org/openttd-releases/"
                                  version "/openttd-" version "-source.tar.xz"))
              (sha256
               (base32
-               "151l05msgfknvfd2pa98n4p01nxw1ainkhc85i7qq5243zqch51c"))))
+               "1h9m66n34053vzbz33k9n94cszq08rll6d8d185kcvr4pdsdflim"))))
     (build-system cmake-build-system)
     (inputs
      (list allegro
@@ -5381,7 +5427,7 @@ world}, @uref{http://evolonline.org, Evol Online} and
            icu4c
            libpng
            lzo
-           sdl
+           sdl2
            xz
            zlib))
     (synopsis "Transportation economics simulator game")
@@ -5400,69 +5446,67 @@ engine.  When you start it you will be prompted to download a graphics set.")
     (license (list license:bsd-3 license:gpl2 license:lgpl2.1+ license:zlib))))
 
 (define openttd-opengfx
-  (let ((commit "3739bbe9bdcd5bfbb2f720a99667f77d31caf02f")
-        (revision "0"))
-    (package
-      (name "openttd-opengfx")
-      (version (git-version "7.1" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/openttd/opengfx")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "03fhzlv4935868lxpdik7afz8cgsnzwr38a2blzmvy18c4lzc4m3"))))
-      (build-system gnu-build-system)
-      (arguments
-       (list
-        #:make-flags
-        #~(list (string-append "CC=" #$(cc-for-target))
-                (string-append "INSTALL_DIR="
-                               #$output
-                               "/share/games/openttd/baseset/opengfx")
-                "REPO_DATE=20000101"
-                (string-append "PYTHON="
-                               #$(this-package-native-input "python")
-                               "/bin/python3"))
-        #:phases
-        #~(modify-phases %standard-phases
-            (replace 'configure
-              (lambda _
-                ;; Make sure HOME is writable for GIMP.
-                (setenv "HOME" (getcwd))
+  (package
+    (name "openttd-opengfx")
+    (version "8.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/openttd/opengfx")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0rkyxbrfgb67q3crnlpkv0h9nmskn2yfj2i8sbbibxrya8r3whz6"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              (string-append "INSTALL_DIR="
+                             #$output
+                             "/share/games/openttd/baseset/opengfx")
+              "REPO_DATE=20000101"
+              (string-append "PYTHON="
+                             #$(this-package-native-input "python")
+                             "/bin/python3"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'configure
+            (lambda _
+              ;; Make sure HOME is writable for GIMP.
+              (setenv "HOME" (getcwd))
 
-                (mkdir-p ".local/share")
-                (symlink (string-append #$(this-package-native-input "shared-mime-info")
-                                        "/share/mime")
-                         ".local/share/mime")
+              (mkdir-p ".local/share")
+              (symlink (string-append #$(this-package-native-input "shared-mime-info")
+                                      "/share/mime")
+                       ".local/share/mime")
 
-                ;; Redirect stdout, not stderr, to /dev/null. This prevents
-                ;; dos2unix from receiving its version information as a flag.
-                (substitute* "Makefile"
-                  (("\\$\\(UNIX2DOS\\) -q --version 2>/dev/null")
-                   "$(UNIX2DOS) -q --version 1>/dev/null")))))
-        ;; The check phase for this package only checks the md5sums of the built
-        ;; GRF files against the md5sums of the release versions. Because we use
-        ;; different software versions than upstream does, some of the md5sums
-        ;; are different. However, the package is still reproducible, it's safe
-        ;; to disable this test.
-        #:tests? #f
-        #:parallel-build? #f))
-      (native-inputs
-       (list dos2unix
-             shared-mime-info
-             gimp
-             grfcodec
-             nml
-             which
-             python))
-      (home-page "http://dev.openttdcoop.org/projects/opengfx")
-      (synopsis "Base graphics set for OpenTTD")
-      (description
-       "The OpenGFX project is an implementation of the OpenTTD base graphics
+              ;; Redirect stdout, not stderr, to /dev/null. This prevents
+              ;; dos2unix from receiving its version information as a flag.
+              (substitute* "Makefile"
+                (("\\$\\(UNIX2DOS\\) -q --version 2>/dev/null")
+                 "$(UNIX2DOS) -q --version 1>/dev/null")))))
+      ;; The check phase for this package only checks the md5sums of the built
+      ;; GRF files against the md5sums of the release versions. Because we use
+      ;; different software versions than upstream does, some of the md5sums
+      ;; are different. However, the package is still reproducible, it's safe
+      ;; to disable this test.
+      #:tests? #f
+      #:parallel-build? #f))
+    (native-inputs
+     (list dos2unix
+           shared-mime-info
+           gimp
+           grfcodec
+           nml
+           which
+           python))
+    (home-page "http://dev.openttdcoop.org/projects/opengfx")
+    (synopsis "Base graphics set for OpenTTD")
+    (description
+     "The OpenGFX project is an implementation of the OpenTTD base graphics
 set that aims to ensure the best possible out-of-the-box experience.
 
 OpenGFX provides you with...
@@ -5473,7 +5517,7 @@ OpenGFX provides you with...
 @item Different river and sea water.
 @item Snow-aware buoys.
 @end enumerate")
-      (license license:gpl2))))
+    (license license:gpl2)))
 
 (define openttd-opensfx
   (package
@@ -5608,7 +5652,7 @@ Transport Tycoon Deluxe.")
   (package
     (inherit openttd)
     (name "openttd-jgrpp")
-    (version "0.68.2")
+    (version "0.69.2")
     (source
      (origin
        (method git-fetch)
@@ -5617,9 +5661,9 @@ Transport Tycoon Deluxe.")
              (commit (string-append "jgrpp-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0kd4zd48352q74jv0kgh8asgksbnq2441lk894r0jm16iigsgg88"))))
+        (base32 "142kxddx0pv8wi9ca4xfl3hv857k828bayi8n8nv0zrcjb9s3lqg"))))
     (inputs (modify-inputs (package-inputs openttd)
-              (append sdl2 zstd harfbuzz)))
+              (append zstd harfbuzz)))
     (arguments
      (substitute-keyword-arguments (package-arguments openttd)
        ((#:phases phases '%standard-phases)
@@ -6467,7 +6511,7 @@ tactics.")
 (define-public widelands
   (package
     (name "widelands")
-    (version "1.2.1")
+    (version "1.3")
     (source
      (origin
        (method git-fetch)
@@ -6476,7 +6520,7 @@ tactics.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1n8daxarwcagcxpzlxrrdy0piir1zinwnfbcsyyg4yd789pixhgw"))
+        (base32 "1j288rkflqmzxbacrrx35y8qm4mvbvd30c03cmkvh8b29jkgz3gp"))
        (modules '((guix build utils)))
        (snippet
         #~(delete-file-recursively "src/third_party/minizip"))))
@@ -6489,15 +6533,12 @@ tactics.")
                 (string-append "-DWL_INSTALL_BINDIR=" #$output "/bin")
                 (string-append "-DWL_INSTALL_BASEDIR=" share)
                 (string-append "-DWL_INSTALL_DATADIR=" share)
-                "-DOPTION_BUILD_WEBSITE_TOOLS=OFF"
-                ;; CMakeLists.txt does not handle properly RelWithDebInfo build
-                ;; type.  When used, no game data is installed!
-                "-DCMAKE_BUILD_TYPE=Release"))
+                "-DOPTION_BUILD_WEBSITE_TOOLS=OFF"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'unbundle-fonts
             ;; Unbundle fonts already packaged in Guix.  XXX: missing fonts are
-            ;; amiri, Culmus, mmrCensus, Nakula, and Sinhala.
+            ;; mmrCensus, Nakula, and Sinhala.
             (lambda* (#:key inputs #:allow-other-keys)
               (for-each
                (lambda (font)
@@ -6511,6 +6552,8 @@ tactics.")
      (list gettext-minimal pkg-config python))
     (inputs
      (list asio
+           font-amiri
+           font-culmus
            font-dejavu
            font-wqy-microhei
            glew
@@ -6665,7 +6708,7 @@ safety of the Chromium vessel.")
            python-pytmx
            python-pillow
            python-prompt-toolkit
-           python-pydantic-2
+           python-pydantic
            python-pygame-menu
            python-pyyaml
            python-requests))
@@ -8375,7 +8418,6 @@ at their peak of economic growth and military prowess.
              cppcheck
              libedit
              pkg-config
-             python-pylint
              python-pyyaml
              python-wrapper)
        (if (supported-package? ruby-asciidoctor/minimal)
@@ -8814,7 +8856,7 @@ making Yamagi Quake II one of the most solid Quake II implementations available.
 (define-public nudoku
   (package
     (name "nudoku")
-    (version "6.0.0")
+    (version "7.0.0")
     (source
      (origin
        (method git-fetch)
@@ -8823,7 +8865,7 @@ making Yamagi Quake II one of the most solid Quake II implementations available.
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0wy4ck79avbhj5nxcngldaflhx0xx28pcrsmx5a1rvx6kinnxm4f"))))
+        (base32 "07y7278s3k8dvpsv2vykfyzkbiv9sh62lvmmzrpj2nyf915pc3g2"))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf automake gettext-minimal pkg-config))
@@ -9870,7 +9912,7 @@ your score gets higher, you level up and the blocks fall faster.")
 (define-public endless-sky
   (package
     (name "endless-sky")
-    (version "0.10.14")
+    (version "0.10.16")
     (source
      (origin
        (method git-fetch)
@@ -9879,7 +9921,7 @@ your score gets higher, you level up and the blocks fall faster.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "198ijk95qhq5qicp27f26g0pqsqdgjyb9ll3dmd3dq8b68j3xyfc"))))
+        (base32 "1dk25wgbl385dwplq2a6wsdv53q6pylrqqkqrmvn59z7sd8vjywr"))))
     (build-system cmake-build-system)
     (arguments
      (list #:configure-flags #~(list "-DES_USE_VCPKG=0"
@@ -9899,7 +9941,9 @@ your score gets higher, you level up and the blocks fall faster.")
                      (("games\\)") "bin)")))))))
     (inputs
      (list catch2-3
+           flac
            glew
+           libavif
            libjpeg-turbo
            libmad
            libpng
@@ -10191,7 +10235,7 @@ via the in-game download manager.")
       (inputs
        (list alsa-lib
              eudev
-             ffmpeg-6
+             ffmpeg
              glib
              glew
              gtk+-2
@@ -10224,7 +10268,7 @@ to download and install them in @file{$HOME/.stepmania-X.Y/Songs} directory.")
 (define-public oshu
   (package
     (name "oshu")
-    (version "2.0.1")
+    (version "2.0.3")
     (source
      (origin
        (method git-fetch)
@@ -10234,7 +10278,7 @@ to download and install them in @file{$HOME/.stepmania-X.Y/Songs} directory.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1g598incc6zlls876slgwqblwiwiszkmqa4xpzw0z7mbjmmzsizz"))))
+         "0hk0yidmkrqj0mg6pjmwdzkaz8vvdsxxxvprj1qxjblslj2h8lvd"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
@@ -10245,7 +10289,7 @@ to download and install them in @file{$HOME/.stepmania-X.Y/Songs} directory.")
     (native-inputs
      (list pkg-config))
     (inputs
-     (list cairo ffmpeg-4 pango sdl2 sdl2-image))
+     (list cairo ffmpeg-6 pango sdl2 sdl2-image))
     (home-page "https://github.com/fmang/oshu/")
     (synopsis "Rhythm game in which you click on circles")
     (description "@i{oshu!} is a minimalist variant of the @i{osu!} rhythm game,
@@ -10774,19 +10818,27 @@ Orcus Dome from evil.")
 (define-public endgame-singularity
   (package
     (name "endgame-singularity")
-    (version "1.00")
+    (version "1.1")
     (source
      (origin
+       ;; TODO: Build from Git, resolve the issue:
+       ;; FileNotFoundError: [Errno 2] No such file or directory: 'git'
        (method url-fetch)
        (uri (string-append
              "https://github.com/singularity/singularity/releases/download/v"
              version "/singularity-" version ".tar.gz"))
        (sha256
         (base32
-         "0wcidpcka0xbqcnfi62bfq2yrhyh83z4dwz1mjnnjvp9v5l74x2y"))))
+         "1nhg9g39d6fwrz1qxzpvi8j0k9lxhm61wys8w72rc6zr1gl0c0n2"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-pytest python-polib python-setuptools))
-    (inputs (list python-minimal-wrapper python-pygame python-numpy))
+    (native-inputs
+     (list python-pytest
+           python-polib
+           python-setuptools))
+    (inputs
+     (list python-minimal-wrapper
+           python-pygame
+           python-numpy))
     (home-page "https://github.com/singularity/singularity")
     (synopsis "Strategy game about an AI")
     (description
@@ -10860,7 +10912,7 @@ levels to unlock.")
 (define simgear
   (package
     (name "simgear")
-    (version "2024.1.3")
+    (version "2024.1.4")
     (source
      (origin
        (method git-fetch)
@@ -10872,7 +10924,7 @@ levels to unlock.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1gjx1yylrsqhzp2g6am6wljriyf4cmsbvkqihxqbak93abzg0dnp"))
+        (base32 "1k855yxq06gv42f83c3k9hrsz05xxj6vi1c60227zm0dx3jkb4jq"))
        (modules '((guix build utils)))
        (snippet
         '(begin
@@ -10924,7 +10976,7 @@ and also provides the base for the FlightGear Flight Simulator.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1w4zsqfhn2fg2qh37b91z2q5r611mgqv5yj669ms5h0p0ddxp1lv"))
+        (base32 "0xlpry1g5xci4qmj37rjk4sdhg9zada0vw6a047gsm7cq5p7pkxk"))
        (modules '((guix build utils)))
        (snippet
         '(begin
@@ -11013,7 +11065,7 @@ and also provides the base for the FlightGear Flight Simulator.")
                                "FlightGear-" version "-data.txz"))
            (sha256
             (base32
-             "1xp2c6gfbch4c59w7w1zblqw5casn8ch52j094kmv11mjfwdds60"))))))
+             "0pgwxpm5cdm0y6klrmpqspmhmqsfxshz4jljw2kd4wy18fqzd1s6"))))))
     (home-page "https://www.flightgear.org/")
     (synopsis "Flight simulator")
     (description "The goal of the FlightGear project is to create a
@@ -11560,7 +11612,7 @@ can be downloaded from @url{https://zero.sjeng.org/best-network}.")
                       (string-append "PREFIX=" #$output))))
           (replace 'build (assoc-ref gnu:%standard-phases 'build))
           (replace 'install (assoc-ref gnu:%standard-phases 'install)))))
-    (inputs (list qtbase-5 qtsvg-5))
+    (inputs (list qtbase-5 qtsvg-5 qtwayland-5))
     (home-page "https://portnov.github.io/qcheckers/")
     (synopsis "Qt-based checkers boardgame")
     (description "QCheckers, formerly known as KCheckers, is a is a Qt version
@@ -11744,7 +11796,7 @@ and chess engines.")
     (native-inputs
      (list qttools-5))
     (inputs
-     (list qtbase-5 qtmultimedia-5 qtspeech-5 qtsvg-5 zlib))
+     (list qtbase-5 qtmultimedia-5 qtspeech-5 qtsvg-5 qtwayland-5 zlib))
     (arguments
      (list
       #:tests? #f
@@ -11758,7 +11810,14 @@ and chess engines.")
               (substitute* "chessx.pro"
                 (("\\$\\$\\[QT_INSTALL_BINS\\]/lrelease")
                  (search-input-file inputs "/bin/lrelease")))))
-          (add-after 'fix-paths 'make-qt-deterministic
+          (add-after 'fix-paths 'fix-library-paths
+            (lambda _
+              ;; Otherwise it won't find the wayland shell integration
+              ;; or qt plugin for wayland-egl.
+              (substitute* "src/gui/main.cpp"
+                (("QApplication::setLibraryPaths\\(l\\);")
+                 "/* QApplication::setLibraryPaths(l); */"))))
+          (add-after 'fix-library-paths 'make-qt-deterministic
             (lambda _
               (setenv "QT_RCC_SOURCE_DATE_OVERRIDE" "1")))
           (add-after 'make-qt-deterministic 'disable-versioncheck
@@ -12175,6 +12234,7 @@ game.")  ;thanks to Debian for description
            libircclient
            protobuf-2                   ;remove package when no longer needed
            qtbase-5
+           qtwayland-5
            (sdl-union (list sdl sdl-mixer))
            sqlite
            tinyxml
@@ -12729,7 +12789,7 @@ play; it will look for them at @file{~/.local/share/fheroes2} folder.")
 (define-public vcmi
   (package
     (name "vcmi")
-    (version "1.6.8")
+    (version "1.7.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -12738,11 +12798,13 @@ play; it will look for them at @file{~/.local/share/fheroes2} folder.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0sdcaxi9npjz7y6mxpbaz39idhkh05dlj2fz8f8xan21lhailvz4"))
+                "02i6y7idiigg3hl55fhl6pficx4849zvj5wwi29vsvwkwsx06hw7"))
               (patches (search-patches "vcmi-disable-privacy-breach.patch"))))
     (build-system cmake-build-system)
     (arguments
-     (list #:configure-flags #~(list "-DFORCE_BUNDLED_FL=OFF" "-DENABLE_INNOEXTRACT=OFF")
+     (list #:configure-flags #~(list "-DFORCE_BUNDLED_FL=OFF"
+                                     "-DENABLE_INNOEXTRACT=OFF"
+                                     "-DENABLE_MMAI=OFF")
            ;; Test suites do not seem well supported upstream and are disabled by default.
            ;; Pass -DENABLE_TEST to configure to enable.
            #:tests? #f))
@@ -12752,17 +12814,19 @@ play; it will look for them at @file{~/.local/share/fheroes2} folder.")
            fuzzylite
            ;; googletest ; needed for tests, but tests are disabled
            libxkbcommon
+           libsquish
            luajit
            minizip
            pkg-config
            python
            qtbase
+           qtsvg
            qttools
            sdl2
            sdl2-mixer
            sdl2-image
            sdl2-ttf
-           tbb
+           onetbb
            vulkan-headers
            zlib))
     (home-page "https://vcmi.eu/")
@@ -13051,9 +13115,6 @@ Jongg tiles from the playing field by taking one matching pair at a time.")
                        ;; Installing udev rules errors out.  Install them manually later
                        (substitute* "setup.py"
                          ((".*lib/udev.*") ""))))
-                   (add-before 'build 'set-version
-                     (lambda _
-                       (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
                    (add-after 'unpack 'remove-bundled-libraries
                      (lambda _
                        (delete-file "scc/lib/jsonencoder.py")

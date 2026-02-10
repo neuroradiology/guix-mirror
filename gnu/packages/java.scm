@@ -21,8 +21,10 @@
 ;;; Copyright © 2022, 2024, 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2024 Paul A. Patience <paul@apatience.com>
 ;;; Copyright © 2024 Raven Hallsby <karl@hallsby.com>
+;;; Copyright © 2024 Hartmut Goebel <h.goebel@crazy-compilers.com>
 ;;; Copyright © 2025 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2025 Julian Flake <julian@flake.de>
+;;; Copyright © 2026 Mathieu Lirzin <mthl@gnu.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -53,7 +55,7 @@
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system maven)
-  #:use-module (guix build-system python)
+  #:use-module (guix build-system pyproject)
   #:use-module (gnu packages)
   #:use-module (gnu packages attr)
   #:use-module (gnu packages autotools)
@@ -93,6 +95,7 @@
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages popt)
+  #:use-module (gnu packages python-build)
   #:use-module (gnu packages kerberos)
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages xml)
@@ -3509,10 +3512,38 @@ libraries and embed them into your own distribution.  Jar Jar Links includes
 an Ant task that extends the built-in @code{jar} task.")
     (license license:asl2.0)))
 
+(define-public java-hamcrest
+  (package
+    (name "java-hamcrest")
+    (version "3.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/hamcrest/JavaHamcrest/")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "07cagv2ncs4y02fmwbll3r4rqpjf3zxs163ync24q3x9fplrxmly"))))
+    (build-system ant-build-system)
+    (arguments
+     `(#:tests? #f                      ; Tests require junit
+       #:source-dir "hamcrest/src/main"
+       #:jar-name "hamcrest.jar"))
+    (home-page "https://hamcrest.org/")
+    (synopsis "Library of matchers for building test expressions")
+    (description
+     "This package provides a library of matcher objects (also known as
+constraints or predicates) allowing @code{match} rules to be defined
+declaratively, to be used in other frameworks.  Typical scenarios include
+testing frameworks, mocking libraries and UI validation rules.")
+    (license license:bsd-3)))
+
 (define-public java-hamcrest-core
   (package
     (name "java-hamcrest-core")
     (version "1.3")
+    (properties `((superseded . ,java-hamcrest)))
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -3631,6 +3662,7 @@ testing frameworks, mocking libraries and UI validation rules.")
   (package
     (inherit java-hamcrest-core)
     (name "java-hamcrest-library")
+    (properties `((superseded . ,java-hamcrest)))
     (arguments
      (substitute-keyword-arguments (package-arguments java-hamcrest-core)
       ((#:build-target _) "library")
@@ -5671,6 +5703,7 @@ The jMock library
 (define-public java-hamcrest-all
   (package (inherit java-hamcrest-core)
     (name "java-hamcrest-all")
+    (properties `((superseded . ,java-hamcrest)))
     (arguments
      `(#:jdk ,icedtea-8
        ,@(substitute-keyword-arguments (package-arguments java-hamcrest-core)
@@ -6042,6 +6075,31 @@ setter and getter method.")
 file filters and endian classes.")
     (license license:asl2.0)))
 
+(define-public java-commons-io-latest
+  (package
+    (inherit java-commons-io)
+    (version "2.21.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://apache/commons/io/source/"
+                           "commons-io-" version "-src.tar.gz"))
+       (sha256
+        (base32
+         "0rr6hb8mm7fd6nrr8f81mvdpfalq01k03l3mzrlxx7g7lda40mb3"))))
+    (outputs '("out"))
+    (arguments
+     `(#:tests? #f  ;; tests require too many not yet packaged packages
+       #:source-dir "src/main/java"
+       #:jar-name "commons-io.jar"
+       #:phases
+       (modify-phases %standard-phases
+         (replace 'install (install-from-pom "pom.xml")))))
+    (native-inputs
+     (list))
+    (propagated-inputs
+     (list apache-commons-parent-pom-78))))
+
 (define-public java-commons-exec-1.1
   (package
     (name "java-commons-exec")
@@ -6179,16 +6237,14 @@ included:
 (define-public java-commons-lang3
   (package
     (name "java-commons-lang3")
-    (version "3.12.0")
+    (version "3.20.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://apache/commons/lang/source/"
                            "commons-lang3-" version "-src.tar.gz"))
        (sha256
-        (base32 "09dcv1pkdx3hpf06py8p9511f1wkin6jpacdll0c8vxpbi3yfwzv"))
-       (patches
-        (search-patches "java-commons-lang-fix-dependency.patch"))))
+        (base32 "05b2zfmw1y6bnzf7v32zkhix0c0sab82lmr3ilxciza0l5w6nwya"))))
     (build-system ant-build-system)
     (arguments
      `(#:jar-name "commons-lang3.jar"
@@ -6282,6 +6338,7 @@ part (or dynamically extended) by a language that is embedded within it.  This
 is achieved by providing an API that permits calling scripting language engines
 from within Java, as well as an object registry that exposes Java objects to
 these scripting language engines.")
+    (properties '((upstream-name . "bsf")))
     (license license:asl2.0)))
 
 (define-public java-commons-jxpath
@@ -6342,6 +6399,7 @@ contexts, DOM etc, including mixtures thereof.")
 and a number of object pool implementations.  This package defines a
 handful of pooling interfaces and some base classes that may be useful when
 creating new pool implementations.")
+    (properties '((upstream-name . "commons-pool2")))
     (license license:asl2.0)))
 
 (define-public java-commons-dbcp
@@ -6373,6 +6431,7 @@ connections between users.  Creating a new connection for each user can be
 time consuming and even unfeasible when the number of simultaneous users is
 very large.  This package provides a way to share a poole of connections to
 reduce that load.")
+    (properties '((upstream-name . "commons-dbcp2")))
     (license license:asl2.0)))
 
 (define-public java-commons-jcs
@@ -6413,6 +6472,7 @@ is intended to speed up applications by providing a means to manage cached
 data of various dynamic natures.  Like any caching system, JCS is most useful
 for high read, low put applications.  Latency times drop sharply and
 bottlenecks move away from the database in an effectively cached system.")
+    (properties '((upstream-name . "commons-jcs3-dist")))
     (license license:asl2.0)))
 
 (define-public java-jsr250
@@ -6652,6 +6712,7 @@ more!")
     (description "The Logging package is a thin bridge between different
 logging implementations.  A library that uses the commons-logging API can be
 used with any logging implementation at runtime.")
+    (properties '((upstream-name . "commons-logging")))
     (license license:asl2.0)))
 
 ;; This is the last release of the 1.x series.
@@ -6719,7 +6780,7 @@ it records all mock invocations, including methods arguments.")
     (version "4.4.6")
     (source (origin
               (method url-fetch)
-              (uri (string-append "mirror://apache//httpcomponents/httpcore/"
+              (uri (string-append "mirror://apache/httpcomponents/httpcore/"
                                   "source/httpcomponents-core-"
                                   version "-src.tar.gz"))
               (sha256
@@ -6845,6 +6906,7 @@ flexibility or functionality needed by many applications.  @code{HttpClient}
 seeks to fill this void by providing an efficient, up-to-date, and
 feature-rich package implementing the client side of the most recent HTTP
 standards and recommendations.")
+    (properties '((upstream-name . "httpcomponents-client")))
     (license license:asl2.0)))
 
 (define-public java-httpcomponents-httpclient-cache
@@ -7997,14 +8059,14 @@ This is a part of the Apache Commons Project.")
 (define-public java-commons-text
   (package
     (name "java-commons-text")
-    (version "1.9")
+    (version "1.15.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://apache/commons/text/source/"
                                   "commons-text-" version "-src.tar.gz"))
               (sha256
                (base32
-                "1k99ib2dxlqxb5y94kpzf4ix8xgxz1j3n9kq3ddssqqcccsp5ik2"))))
+                "0k0y3pkgrzm84a0z1ifi4b9ydaglzm9pgvaw9phxdcwmcqxjbkc8"))))
     (build-system ant-build-system)
     (arguments
      (list #:jar-name "java-commons-text.jar"
@@ -8852,7 +8914,7 @@ generated sources by ANTLR.")))
     (inherit java-antlr4-runtime)
     (name "java-antlr4-runtime-python")
     (outputs '("out"))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:tests? #f                       ; tests require antlr
@@ -8861,7 +8923,7 @@ generated sources by ANTLR.")))
           (add-after 'unpack 'chdir
             (lambda _
               (chdir "runtime/Python3"))))))
-    (native-inputs (list pkg-config))
+    (native-inputs (list pkg-config python-setuptools))
     (inputs (list `(,util-linux "lib"))) ; libuuid
     (synopsis "ANTLR Python runtime library")
     (description "This package contains the Python runtime library used with
@@ -11562,6 +11624,7 @@ even more interesting application is the creation of classes from scratch at
 run-time.  The @dfn{Byte Code Engineering Library} (BCEL) may be also useful
 if you want to learn about the @dfn{Java Virtual Machine} (JVM) and the format
 of Java @code{.class} files.")
+    (properties '((upstream-name . "bcel")))
     (license license:asl2.0)))
 
 (define-public java-xerial-core
@@ -11895,6 +11958,35 @@ protocol-independent framework to build mail and messaging applications.")
     (description "MapDB provides concurrent maps, sets and queues backed by
 disk storage or off-heap memory.")
     (license license:bsd-3)))
+
+(define-public java-mime4j-core
+  (package
+    (name "java-mime4j-core")
+    (version "0.8.13")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "mirror://apache/james/mime4j/" version
+                                  "/james-mime4j-sources-" version ".zip"))
+              (sha256
+               (base32
+                "0f1r0ywa1qdw2b227c93v3fksqp9bgll00bqw1md1894v3szm9ca"))))
+    (build-system ant-build-system)
+    (arguments
+     `(#:tests? #f  ;; has no tests
+       #:source-dir "core/src/main/java"
+       #:jar-name "apache-mime4j-core.jar"))
+    (native-inputs
+     (list java-commons-io-latest ;; requries >= 2.7
+           java-junit
+           unzip))
+    (home-page "https://james.apache.org/mime4j/apache-mime4j-core/")
+    (synopsis "Java stream based MIME message parser")
+    (description "Apache James Mime4J provides a parser, MimeStreamParser, for
+e-mail message streams in plain rfc822 and MIME format.  The parser uses a
+callback mechanism to report parsing events such as the start of an entity
+header, the start of a body, etc.  If you are familiar with the SAX XML parser
+interface you should have no problem getting started with mime4j.")
+    (license license:asl2.0)))
 
 (define-public java-jeromq
   (package
@@ -13430,7 +13522,7 @@ jsch-agent-proxy with JSch.")))
     (version "2.4.0")
     (source (origin
               (method url-fetch)
-              (uri (string-append "mirror://apache//ant/ivy/" version
+              (uri (string-append "mirror://apache/ant/ivy/" version
                                   "/apache-ivy-" version "-src.tar.gz"))
               (sha256
                (base32
@@ -14091,6 +14183,33 @@ portable APIs to parse, generate, transform, and query JSON documents.")
 Processing specification.")
     ;; with classpath exception
     (license license:epl2.0)))
+
+(define-public java-jakarta-activation-api
+  (package
+    (name "java-jakarta-activation-api")
+    (version "2.1.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/jakartaee/jaf-api")
+                    (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "125bf475cb0mdyhn1lj3c8gbwngbd28x10vnknq86zrc1vq4m6gx"))))
+    (build-system ant-build-system)
+    (arguments
+     `(#:jar-name "jakarta-activation-api.jar"
+       #:source-dir "api/src/main/java"
+       #:tests? #f  ;; has no tests
+       #:jdk ,openjdk11))
+    (home-page "https://github.com/jakartaee/jaf-api")
+    (synopsis "Collection of Java activation")
+    (description "Jakarta Activation lets you take advantage of standard
+services to: determine the type of arbitrary piece of data; encapsulate access
+to it; discover the operations available on it; and instantiate the
+appropriate bean to perform the operation(s).")
+    (license license:bsd-3)))
 
 (define-public java-jakarta-annotations-api
   (package

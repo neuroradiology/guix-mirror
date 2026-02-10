@@ -312,13 +312,31 @@ library.")
      (modify-inputs (package-propagated-inputs spdlog-1.15)
        (replace "fmt" fmt-9)))))
 
+(define-public spdlog-1.14
+  (package/inherit spdlog-1.15
+    (version "1.14.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/gabime/spdlog")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name (package-name spdlog-1.15) version))
+       (sha256
+        (base32 "192hlxrz6nv27lca07ll19cwzwyi04vrz2p7dxwvi592ndfj3f8p"))
+       (modules '((guix build utils)))
+       (snippet #~(delete-file-recursively "include/spdlog/fmt/bundled"))))
+    (propagated-inputs
+     (modify-inputs (package-propagated-inputs spdlog-1.15)
+       (replace "fmt" fmt-9)))))
+
 ;; Update when changing the pinned version of fmt.
-(define-public spdlog spdlog-1.13)
+(define-public spdlog spdlog-1.15)
 
 (define-public rsyslog
   (package
     (name "rsyslog")
-    (version "8.2204.1")
+    (version "8.2512.0")
     (source
      (origin
        (method git-fetch)
@@ -327,7 +345,7 @@ library.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0bsd1n3n4hvlkwf4g85g3fg37mnvkdmxsfdmg273gcachhyl5hbx"))))
+        (base32 "1w0yg5gwj0153z4vpcqayij6m6asji4jyshlji0i4gz1kic53mab"))))
     (build-system gnu-build-system)
     (arguments
      (list

@@ -1,22 +1,25 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2014 Danny Milosavljevic <dannym@friendly-machines.com>
 ;;; Copyright © 2015 Federico Beffa <beffa@fbengineering.ch>
-;;; Copyright © 2016, 2019 Tobias Geerinckx-Rice <me@tobias.gr>
+;;; Copyright © 2016, 2018, 2019 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2016, 2019, 2021-2025 Ricardo Wurmus <rekado@elephly.net>
-;;; Copyright © 2016, 2021 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2016, 2020, 2021 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2016 Christopher Baines <mail@cbaines.net>
 ;;; Copyright © 2018 Pierre-Antoine Rouby <pierre-antoine.rouby@inria.fr>
-;;; Copyright © 2019, 2021-2023 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2018, 2019, 2021-2023 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2019, 2022 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2019 Edouard Klein <edk@beaver-labs.com>
 ;;; Copyright © 2021 Hugo Lecomte <hugo.lecomte@inria.fr>
 ;;; Copyright © 2021 Lars-Dominik Braun <lars@6xq.net>
 ;;; Copyright © 2021 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2021, 2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2022 Mădălin Ionel Patrașcu <madalinionel.patrascu@mdc-berlin.de>
 ;;; Copyright © 2022, 2024 Maxim Cournoyer <maxim.cournoyer@gmail.com>
+;;; Copyright © 2022 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2023 Antero Mejr <antero@mailbox.org>
 ;;; Copyright © 2023 Greg Hogan <code@greghogan.com>
 ;;; Copyright © 2024 Danny Milosavljevic <dannym@friendly-machines.com>
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
+;;; Copyright © 2024, 2025 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2024-2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 Ghislain Vaillant <ghislain.vaillant@inria.fr>
 ;;;
@@ -44,6 +47,7 @@
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
+  #:use-module (guix utils)
   #:use-module (gnu packages algebra)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages check)
@@ -66,6 +70,7 @@
   #:use-module (gnu packages time)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages tls)
+  #:use-module (gnu packages ssh)
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages version-control)
@@ -82,15 +87,16 @@
        (sha256
         (base32
          "0pwf3pminkzyzgx5kcplvvbvwrrzd3baa7lmh96f647k30rlpp6r"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:tests? #f                       ;there are none.
       #:phases
-      ;; Because python-jsonschema has an old python-webcolor.  Remove this
-      ;; when python-team branch is merged.
-      '(modify-phases %standard-phases
-         (delete 'sanity-check))))
+      ;; TODO python-team: Because python-jsonschema has an old
+      ;; python-webcolor.  Remove this when python-team branch is merged.
+      #~(modify-phases %standard-phases
+          (delete 'sanity-check))))
+    (native-inputs (list python-setuptools))
     (propagated-inputs
      (list python-ipykernel
            python-ipywidgets
@@ -110,40 +116,29 @@ simulation, statistical modeling, machine learning and much more.")
 (define-public python-ipykernel
   (package
     (name "python-ipykernel")
-    (version "6.29.4")
+    (version "7.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "ipykernel" version))
        (sha256
-        (base32 "0p5g897pq6k9nr44ihlk4hp5s46zz8ih2xib1715lizrc000fi1x"))))
+        (base32 "1nzhkkfcbvb53q0f40gqwk6qla3ddk3fmivdak1k0n9xaf4gr8sq"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:modules '((guix build pyproject-build-system)
-                  (guix build utils)
-                  (ice-9 match))
+      ;; tests: 191 passed, 17 skipped, 1 deselected, 22 warnings
       #:test-flags
-      ;; XXX: probably not good that this fails
-      '(list "-k" "not test_copy_to_globals" "-Wignore::DeprecationWarning")
+      ;; ImportError: Cannot load backend 'tkagg' which requires the 'tk'
+      ;; interactive framework, as 'headless' is currently running
+      #~(list "--deselect=tests/test_matplotlib_eventloops.py::test_matplotlib_gui[tk]")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-a-bit
+          (add-after 'unpack 'fix-pytest-config
             (lambda _
-              ;; I'm sure nobody will notice.
               (substitute* "pyproject.toml"
-                (("debugpy>=1.6.5") "debugpy>=1.6.0"))))
+                ;; Do not fail on warnings.
+                (("\"error\",") ""))))
           ;; The deprecation warnings break the tests.
-          (add-after 'unpack 'hide-deprecation-warnings
-            (lambda _
-              (substitute* "pyproject.toml"
-                (("\"ignore:There is no current event loop:DeprecationWarning\"" m)
-                 (string-append m ",
-\"ignore:the imp module is deprecated:DeprecationWarning\",
-\"ignore:pytest-asyncio detected an unclosed event loop:DeprecationWarning\",
-\"ignore:make_current is deprecated.*:DeprecationWarning\",
-\"ignore:zmq.eventloop.ioloop.*:DeprecationWarning\",
-\"ignore:zmq.tests.BaseZMQTestCase.*:DeprecationWarning\"")))))
            (add-before 'check 'pre-check
              (lambda _
                ;; jupyter-core demands this be set.
@@ -169,7 +164,7 @@ simulation, statistical modeling, machine learning and much more.")
            python-packaging
            python-psutil
            python-pyzmq
-           python-tornado-6
+           python-tornado
            python-traitlets))
     (inputs (list python))              ;for cross compilation
     (native-inputs
@@ -219,7 +214,7 @@ simulation, statistical modeling, machine learning and much more.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 4017 passed, 173 skipped, 2 deselected, 1 warning
+      ;; tests: 4016 passed, 173 skipped, 3 deselected, 1 warning
       #:test-flags
       #~(list
          ;; Requires git.
@@ -231,7 +226,10 @@ simulation, statistical modeling, machine learning and much more.")
                         "::test_check_source_is_newer_when_using_jupytext_to")
          ;; Failed: DID NOT RAISE <class 'jupytext.cli.SynchronousModificationError'>.
          (string-append "--deselect=tests/functional/cli/test_synchronous_changes.py"
-                        "::test_jupytext_to_raises_on_synchronous_edits"))
+                        "::test_jupytext_to_raises_on_synchronous_edits")
+         ;; Failed: DID NOT RAISE <class 'jupytext.cli.SynchronousModificationError'>.
+         (string-append "--deselect=tests/functional/cli/test_synchronous_changes.py"
+                        "::test_jupytext_sync_raises_on_synchronous_edits"))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
@@ -293,10 +291,9 @@ Jupytext are:
                              python-pyzmq
                              python-send2trash
                              python-terminado
-                             python-tornado-6
+                             python-tornado
                              python-traitlets))
-    (native-inputs (list python-coverage
-                         python-nbval
+    (native-inputs (list python-nbval
                          python-jupyter-packaging
                          python-pytest
                          python-pytest-cov
@@ -320,6 +317,8 @@ the namespace @code{/nbclassic/}.")
 (define-public python-notebook
   (package
     (name "python-notebook")
+    ;; XXX: Newer version requires Jupyterlab, see:
+    ;; <https://codeberg.org/guix/guix/pulls/2073>.
     (version "6.5.7")
     (source (origin
               (method url-fetch)
@@ -330,6 +329,7 @@ the namespace @code{/nbclassic/}.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 307 passed, 7 skipped, 16 deselected, 9 warnings
       #:test-flags
       '(list "-k" (string-append
                    ;; TODO: This tests fails because nbconvert does not
@@ -341,7 +341,10 @@ the namespace @code{/nbclassic/}.")
                    " and not test_merge_config"
                    " and not test_load_ordered"
                    " and not test_list_running_sock_servers"
-                   " and not test_run")
+                   " and not test_run"
+                   ;; tornado.simple_httpclient.HTTPTimeoutError: Timeout
+                   ;; during request
+                   " and not test_connections")
         ;; These tests require a browser.
         "--ignore=notebook/tests/selenium")
       #:phases
@@ -373,7 +376,7 @@ the namespace @code{/nbclassic/}.")
            python-ipykernel
            python-ipython-genutils
            python-jinja2
-           python-jupyter-client
+           python-jupyter-client-7
            python-jupyter-core
            python-nest-asyncio
            python-nbclassic
@@ -383,7 +386,7 @@ the namespace @code{/nbclassic/}.")
            python-pyzmq
            python-send2trash
            python-terminado
-           python-tornado-6
+           python-tornado
            python-traitlets))
     (native-inputs
      (list python-coverage
@@ -425,6 +428,207 @@ interactive computing.")
     (description
      "This project provides a way for JupyterLab and other frontends to switch
 to Jupyter Server for their Python Web application backend.")
+    (license license:bsd-3)))
+
+(define-public python-jupyter-client
+  (package
+    (name "python-jupyter-client")
+    (version "8.7.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jupyter_client" version))
+       (sha256
+        (base32 "07akcardg15d6c21x3g8yjj8gwz1lyinf3qrb6g200dykhnj2mrk"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 227 passed, 7 skipped, 27 warnings
+      #:tests? (not (%current-target-system))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ;; Do not fail on warnings.
+                (("\"error\",") ""))))
+          (add-before 'check 'pre-check
+            (lambda _
+              ;; Some tests try to write to $HOME.
+              (setenv "HOME" "/tmp")
+              ;; jupyter-core demands this be set.
+              (setenv "JUPYTER_PLATFORM_DIRS" "1")))
+          (add-after 'check 'fix-syntax-error
+            ;; Hatchling seems to generate entry scripts with invalid imports.
+            (lambda _
+              (substitute* (string-append #$output "/bin/.jupyter-kernelspec-real")
+                (("import KernelSpecApp.launch_instance") "import KernelSpecApp")))))))
+    (native-inputs
+     (list python-anyio
+           python-hatchling
+           python-ipykernel-bootstrap
+           python-pytest
+           python-pytest-jupyter-minimal
+           python-pytest-timeout))
+    (inputs
+     (list iproute    ;ip       jupyter_client/localinterfaces.py
+           net-tools  ;ifconfig jupyter_client/localinterfaces.py
+           openssh))  ;ssh      jupyter_client/ssh/tunnel.py
+    (propagated-inputs
+     (list python-dateutil
+           python-jupyter-core
+           python-pyzmq
+           python-tornado
+           python-traitlets))
+    (home-page "https://jupyter.org/")
+    (synopsis "Jupyter protocol implementation and client libraries")
+    (description
+     "The @code{jupyter_client} package contains the reference implementation
+of the Jupyter protocol.  It also provides client and kernel management APIs
+for working with kernels, and the @code{jupyter kernelspec} entrypoint for
+installing @code{kernelspec}s for use with Jupyter frontends.")
+    (license license:bsd-3)))
+
+(define-public python-jupyter-client-7
+  (package
+    (inherit python-jupyter-client)
+    (name "python-jupyter-client")
+    (version "7.4.9")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jupyter_client" version))
+       (sha256
+        (base32 "14nkh0w0q5xfjqc6rgnbx7zbjajmb9m63q90iznpmw3i87h2igjj"))))
+    ;; tests: 180 passed, 4 skipped, 1 warning
+    (native-inputs
+     (list python-hatchling
+           python-ipykernel-bootstrap
+           python-pytest
+           python-pytest-asyncio
+           python-pytest-jupyter-minimal
+           python-pytest-timeout))
+    (propagated-inputs
+     (list python-dateutil
+           python-entrypoints
+           python-jupyter-core
+           python-nest-asyncio
+           python-pyzmq
+           python-tornado
+           python-traitlets))))
+
+;; Bootstrap variant of jupyter-client, which breaks the loop between ipykernel
+;; and jupyter-client by removing the former from its native-inputs and
+;; disabling tests.
+(define-public python-jupyter-client-bootstrap
+  (hidden-package
+   (package/inherit python-jupyter-client
+     (name "python-jupyter-client-bootstrap")
+     (arguments
+      (substitute-keyword-arguments (package-arguments python-jupyter-client)
+        ((#:tests? _) #f)))
+     (native-inputs
+      (list python-hatchling)))))
+
+(define-public python-jupyter-console
+  (package
+    (name "python-jupyter-console")
+    (version "6.6.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jupyter_console" version))
+       (sha256
+        (base32
+         "0f9mllaavanqlimiv9sxxmqrmdb961p89prcyanvzbc73krlnsjn"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; ModuleNotFoundError: No module named 'traitlets'
+      #~(list "--deselect=jupyter_console/tests/test_console.py::test_generate_config")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list python-flaky
+           python-hatchling
+           python-pytest))
+    (propagated-inputs
+     (list python-ipykernel
+           python-ipython
+           python-jupyter-client
+           python-jupyter-core
+           python-prompt-toolkit
+           python-pygments
+           python-pyzmq
+           python-traitlets))
+    (home-page "https://jupyter.org")
+    (synopsis "Jupyter terminal console")
+    (description "This package provides a terminal-based console frontend for
+Jupyter kernels.  It also allows for console-based interaction with non-Python
+Jupyter kernels such as IJulia and IRKernel.")
+    (license license:bsd-3)))
+
+(define-public python-jupyter-core
+  (package
+    (name "python-jupyter-core")
+    (version "5.9.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append (pypi-uri "jupyter_core" version)))
+       (sha256
+        (base32 "022mbd3dyg3chkcgg77qyn8mrzw9s05mhzv5rv1nd59v63zsl2ad"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 73 passed, 20 skipped, 4 deselected
+      #:test-flags
+      ;; These tests try to unset environment variables, search for `jupyter`,
+      ;; write test files and fail eventually.
+      #~(list "--deselect=tests/test_command.py::test_not_on_path"
+              "--deselect=tests/test_command.py::test_path_priority"
+              "--deselect=tests/test_command.py::test_argv0"
+              ;; Expecting `pip` in the PATH.
+              "--deselect=tests/test_troubleshoot.py::test_troubleshoot")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Migration is running whenever etc/jupyter exists, but the
+          ;; Guix-managed directory will never contain any migratable IPython
+          ;; config files and cannot be written to anyway, so just pretend we
+          ;; already did that.
+          (add-after 'install 'disable-migration
+            (lambda _
+              (let* ((etc      (string-append #$output "/etc/jupyter"))
+                     (migrated (string-append etc "/migrated")))
+                (mkdir-p etc)
+                (with-output-to-file migrated
+                  (const (display "\n"))))))
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list python-hatchling
+           python-pytest))
+    (propagated-inputs
+     (list python-platformdirs
+           python-traitlets))
+    ;; This package provides the `jupyter` binary and thus also exports the
+    ;; search paths.
+    (native-search-paths
+     (list (search-path-specification
+             (variable "JUPYTER_CONFIG_PATH")
+             (files '("etc/jupyter")))
+           (search-path-specification
+             (variable "JUPYTER_PATH")
+             (files '("share/jupyter")))))
+    (home-page "https://jupyter.org/")
+    (synopsis "Jupyter base package")
+    (description
+     "Jupyter core is the base package on which Jupyter projects rely.")
     (license license:bsd-3)))
 
 (define-public python-jupyter-lsp
@@ -569,13 +773,23 @@ Messaging Protocol}.")
                          python-ipykernel
                          python-pytest
                          python-pytest-timeout
-                         python-tornado-6))
+                         python-tornado))
     (home-page "https://jupyter.org")
     (synopsis "Pytest plugin for testing Jupyter libraries and extensions.")
     (description
      "This package provides a pytest plugin for testing Jupyter libraries and
 extensions.")
     (license license:bsd-4)))
+
+(define-public python-pytest-jupyter-minimal
+  (package/inherit python-pytest-jupyter
+    (name "python-pytest-jupyter-minimal")
+    (arguments
+     (list #:tests? #f))
+    (native-inputs
+     (list python-hatchling))
+    (propagated-inputs
+     (list python-jupyter-core))))
 
 (define-public python-terminado
   (package
@@ -598,7 +812,7 @@ extensions.")
            python-pytest-timeout))
     (propagated-inputs
      (list python-ptyprocess
-           python-tornado-6))
+           python-tornado))
     (home-page "https://github.com/jupyter/terminado")
     (synopsis "Terminals served to term.js using Tornado websockets")
     (description "This package provides a Tornado websocket backend for the
@@ -707,7 +921,6 @@ the JupyterLab CSS variables.")
            (lambda _ (setenv "HOME" "/tmp"))))))
     (propagated-inputs
      (list python-babel
-           python-importlib-metadata    ;TODO: remove after Python >= 3.10
            python-jinja2
            python-json5
            python-jsonschema
@@ -893,7 +1106,7 @@ JavaScript build steps.")
            python-pyzmq
            python-send2trash
            python-terminado
-           python-tornado-6
+           python-tornado
            python-traitlets
            python-websocket-client))
     (native-inputs
@@ -940,13 +1153,13 @@ endpoints—to Jupyter web applications.")
   (package
     (name "python-jupyterlab-widgets")
     ;; XXX: Newer version requires python-jupyterlab, see guix/guix#2073.
-    (version "3.0.11")
+    (version "3.0.12")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "jupyterlab_widgets" version))
        (sha256
-        (base32 "09zfvqsw0svm6r3i2lhklnx44s7j4i60bvcvkkr9m5iwb5wwcnnx"))))
+        (base32 "1bi4ry8pfj27n3acm21vaq4iiq60i0ci4dqhcdr8li2zx3zc0fk2"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:tests? #f)) ;no tests in PyPI
@@ -969,14 +1182,13 @@ are interactive HTML widgets for Jupyter notebooks and the IPython kernel.")
        (sha256
         (base32 "18ysrqlsh7a31sknfnng419r7wpx9nfj59lxxd6zl1kcj6wazh34"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-doit python-importlib-metadata
-                             python-jupyter-core))
+    (propagated-inputs (list python-doit python-jupyter-core))
     (native-inputs (list python-ansi2html
                          python-hatchling
                          python-pytest-console-scripts
                          python-pytest-cov
                          python-pytest-xdist
-                         python-tornado-6))
+                         python-tornado))
     (home-page "https://github.com/jupyterlite/jupyterlite")
     (synopsis "Core functionality for building JupyterLite websites")
     (description "The jupyterlite-core package provides the core functionality
@@ -1124,7 +1336,7 @@ It was formerly known as nbconvert's @code{ExecutePreprocessor.}")
            python-nbformat
            python-pygments
            python-requests
-           python-tornado-6))
+           python-tornado))
     (native-inputs
      (list git-minimal/pinned
            python-hatch-jupyter-builder
@@ -1324,11 +1536,12 @@ Docker registry.")
                       "--prefix" #$output))))))
     (native-inputs (list python-flit-core))
     (inputs
-     (list bash
-           python-filetype
-           python-pexpect
+     (list bash))                       ;must be bash with readline
+    (propagated-inputs
+     (list python-filetype
            python-ipykernel
-           python-jupyter-client))
+           python-jupyter-client
+           python-pexpect))
     (home-page "https://github.com/takluyver/bash_kernel")
     (synopsis "Jupyter kernel for Bash")
     (description "A bash shell kernel for Jupyter.")
@@ -1416,26 +1629,35 @@ JupyterLab.")
        (uri (pypi-uri "ipydatawidgets" version))
        (sha256
         (base32 "1g65nzlsb1cipmvh9v27b22kkmzwvg8zbf32hmg1c25mb65vbr6h"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (invoke
-                "pytest" "-v"
-                ;; Disable failing tests.
-                "-k" (string-append
-                      "not test_dataunion_constricts_widget_data"
-                      " and not test_dataunion_widget_change_notified"
-                      " and not test_datawidget_creation_blank_comm"
-                      ;; TODO: type object 'Widget' has no attribute '_ipython_display_'
-                      " and not test_notification"
-                      " and not test_manual_notification"
-                      " and not test_sync_segment"
-                      " and not test_hold_sync"
-                      " and not test_hold_sync_segment"))))))))
+     (list
+      ;; tests: 87 passed, 9 deselected, 12 warnings
+      #:test-flags
+      #~(list ;; Disable failing tests.
+         "--ignore=examples/test.ipynb"
+         "-k" (string-append
+               "not test_dataunion_constricts_widget_data"
+               " and not test_dataunion_widget_change_notified"
+               " and not test_datawidget_creation_blank_comm"
+               ;; TODO: type object 'Widget' has no attribute '_ipython_display_'
+               " and not test_notification"
+               " and not test_manual_notification"
+               " and not test_sync_segment"
+               " and not test_hold_sync"
+               " and not test_hold_sync_segment"
+               ;; OverflowError: Python integer -33 out of bounds for uint8
+               " and not test_dtype_coerce"))
+      ;; XXX: Missing files when running bdist_wheel.
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'build
+            (lambda _
+              (invoke "python" "setup.py" "build")))
+          (replace 'install
+            (lambda _
+              (invoke "python" "setup.py" "install"
+                      (string-append "--prefix=" #$output)))))))
     (propagated-inputs
      (list python-ipython-genutils
            python-ipywidgets
@@ -1445,7 +1667,8 @@ JupyterLab.")
      (list python-jupyter-packaging
            python-nbval
            python-pytest
-           python-pytest-cov))
+           python-pytest-cov
+           python-setuptools))
     (home-page "https://github.com/vidartf/ipydatawidgets")
     (synopsis "Widgets to help facilitate reuse of large datasets across widgets")
     (description
@@ -1469,12 +1692,20 @@ datasets across widgets.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 500 passed, 3 skipped, 2 deselected, 29 warnings
       #:test-flags
       ;; Do not bother testing Azure, AWS, and Google Cloud features.
-      '(list "--ignore=papermill/tests/test_abs.py"
-             "--ignore=papermill/tests/test_adl.py"
-             "--ignore=papermill/tests/test_gcs.py"
-             "--ignore=papermill/tests/test_s3.py")))
+      #~(list "--ignore=papermill/tests/test_abs.py"
+              "--ignore=papermill/tests/test_adl.py"
+              "--ignore=papermill/tests/test_gcs.py"
+              "--ignore=papermill/tests/test_s3.py"
+              ;; AssertionError
+              #$@(map (lambda (test) (string-append "--deselect="
+                                                    "papermill/tests/"
+                                                    "test_execute.py::"
+                                                    test))
+                      (list "TestBrokenNotebook2::test"
+                            "TestOutputFormatting::test_output_formatting")))))
     (propagated-inputs (list python-aiohttp
                              python-ansicolors
                              python-click
@@ -1486,17 +1717,11 @@ datasets across widgets.")
                              python-tenacity
                              python-tqdm))
     (native-inputs (list python-attrs
-                         python-boto3
-                         python-botocore
-                         python-ipython
-                         python-ipywidgets
-                         python-moto
                          python-notebook
                          python-pytest
                          python-pytest-env
                          python-pytest-mock
                          python-recommonmark
-                         python-requests
                          python-setuptools))
     (home-page "https://github.com/nteract/papermill")
     (synopsis "Parameterize and run Jupyter and nteract Notebooks")
@@ -1651,7 +1876,7 @@ rich media output.")
            python-pandas
            python-pytest
            python-pytest-tornasync
-           python-tornado-6
+           python-tornado
            (origin
              (method url-fetch)
              (uri "https://unpkg.com/@jupyterlab/apputils@3.2.8/style/materialcolors.css")

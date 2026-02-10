@@ -36,6 +36,7 @@
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages cross-base)
+  #:use-module (gnu packages crypto)
   #:use-module (gnu packages disk)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages gawk)
@@ -278,7 +279,8 @@ Hurd-minimal package which are needed for both glibc and GCC.")
               (inherit (package-source gnumach-headers))
               (patches (append (origin-patches
                                 (package-source gnumach-headers))
-                               (search-patches "gnumach-div0.patch")))))
+                               (search-patches "gnumach-div0.patch"
+                                               "gnumach-kmsg-overflow.patch")))))
     (arguments
      (substitute-keyword-arguments (package-arguments gnumach-headers)
        ((#:configure-flags flags ''())
@@ -345,6 +347,7 @@ Hurd-minimal package which are needed for both glibc and GCC.")
               (patches (search-patches "hurd-refcounts-assert.patch"
                                        "hurd-rumpdisk-no-hd.patch"
                                        "hurd-startup.patch"
+                                       "hurd-streamio-select.patch"
                                        "hurd-proc-zombies.patch"))))
     (version (package-version hurd-headers))
     (arguments
@@ -594,6 +597,7 @@ exec ${system}/rc \"$@\"
     (inputs
      `(("libgcrypt" ,libgcrypt)                  ;for /hurd/random
        ("libdaemon" ,libdaemon)                  ;for /bin/console --daemonize
+       ("libxcrypt" ,libxcrypt)                  ;for password hashing
        ("unifont" ,unifont)
        ("libpciaccess" ,libpciaccess-static)
 

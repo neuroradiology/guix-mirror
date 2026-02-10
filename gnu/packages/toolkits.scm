@@ -37,7 +37,7 @@
 (define-public imgui
   (package
     (name "imgui")
-    (version "1.91.4")
+    (version "1.92.2b")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -46,11 +46,12 @@
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1lqcsyqj5m4d4g390x7n3jvjanrnsf64fgjxn51v1kc02dw28gpa"))
+                "108dvbsqyf9am0f744z3ymgfppw1ad0amqkbwwwg2kqdm85dq1wv"))
               (modules '((guix build utils)))
               (snippet
                ;; Remove bundled fonts.
-               '(delete-file-recursively "misc/fonts"))))
+               #~(for-each delete-file
+                           (find-files "misc/fonts" "\\.ttf")))))
     (outputs '("out" "doc"))
     (build-system gnu-build-system)
     (arguments
@@ -144,21 +145,21 @@ applications, full-screen applications, and embedded platforms without
 standard operating system features.")
     (license license:expat)))
 
-(define-public imgui-1.87
+(define-public imgui-1.91
   (package
     (inherit imgui)
     (name "imgui")
-    (version "1.87")
+    (version "1.91.4")
     (source (origin
               (inherit (package-source imgui))
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/ocornut/imgui")
-                    (commit (string-append "v" version))))
+                     (url "https://github.com/ocornut/imgui")
+                     (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "10qil22s5qak3as41787iz273sibpq1bq66bakgn7yvhj5fym6hz"))))))
+                "1lqcsyqj5m4d4g390x7n3jvjanrnsf64fgjxn51v1kc02dw28gpa"))))))
 
 (define-public imgui-1.86
   (package
@@ -277,7 +278,7 @@ used either in header only mode or in implementation mode.")
                         '("implot.h" "implot_internal.h")))))
       #:tests? #f))                     ; no test suite
     (inputs
-     (list imgui))
+     (list imgui-1.91))
     (home-page "https://github.com/epezent/implot")
     (synopsis "Immediate-mode C++ plotting library for ImGui")
     (description "ImPlot is an immediate-mode, GPU-accelerated plotting

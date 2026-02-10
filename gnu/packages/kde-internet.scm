@@ -110,7 +110,7 @@ KDSoap.")
   (package
     (name "qxmpp")
     ;; kaidan requires a precise version
-    (version "1.10.3")
+    (version "1.12.0")
     (source
      (origin
        (method git-fetch)
@@ -119,7 +119,7 @@ KDSoap.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0qinrbr63b1baqv1a7cph8bma6kj1ib8s8ywq6d9497lc1yl2kgi"))))
+        (base32 "14cz04fabdlwynn9js97pnpjdqmjfi3kkq29q4fj3zcjkklax0xj"))))
     (build-system qt-build-system)
     (arguments
      `(#:qtbase ,qtbase
@@ -151,7 +151,7 @@ framework.  It builds XMPP clients complying with the XMPP Compliance Suites
 (define-public falkon
   (package
     (name "falkon")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
@@ -159,7 +159,7 @@ framework.  It builds XMPP clients complying with the XMPP Compliance Suites
                            "/src/falkon-" version ".tar.xz"))
        (sha256
         (base32
-         "0ag140vn8jlwr5b3282gwjfk0xaqp6psbr71i15zb2q28a52s98n"))))
+         "0nd9nywi42cr9a9zwksbp5zwv20jpjwppv9n0xbh83fy3fx4v6vd"))))
     (build-system qt-build-system)
     (arguments
      (list #:qtbase qtbase))
@@ -188,7 +188,7 @@ framework.  It builds XMPP clients complying with the XMPP Compliance Suites
 (define-public kaidan
   (package
     (name "kaidan")
-    (version "0.12.2")
+    (version "0.13.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kde/unstable/kaidan/" version
@@ -198,12 +198,11 @@ framework.  It builds XMPP clients complying with the XMPP Compliance Suites
                #~(begin
                    (delete-file-recursively "3rdparty")))
               (sha256
-               (base32 "0q8py100nmvyhm8pfnvpxmghbg445x2vgpw3c519bcrr4w7y6yl0"))))
+               (base32 "082bg19jd6g1w2h65zjp5hraihaayrrfjqzwgfqdn3lgwyqnrdxm"))))
     (build-system qt-build-system)
     (arguments
      (list
        #:qtbase qtbase
-       #:configure-flags #~(list "-DBUILD_TESTS=true")
        #:test-exclude "PublicGroupChatTest"
        #:phases
          #~(modify-phases %standard-phases
@@ -223,6 +222,7 @@ framework.  It builds XMPP clients complying with the XMPP Compliance Suites
                   kquickimageeditor
                   prison
                   qqc2-desktop-style
+                  qtkeychain-qt6
                   qtlocation
                   qtmultimedia
                   qtpositioning
@@ -252,14 +252,14 @@ Qt-based XMPP library QXmpp.")
 (define-public kget
   (package
     (name "kget")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/" version
                            "/src/kget-" version ".tar.xz"))
        (sha256
-        (base32 "13g3lw1kylw94wbbhwfpzrv2q171np6hl8nkm0wypa2j6mjy9q5x"))))
+        (base32 "08crazryh2ib1ynlhxmybwl1rlbcm2d1p72mnwbbfazjqmkc445x"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules kdoctools pkg-config))
@@ -267,9 +267,6 @@ Qt-based XMPP library QXmpp.")
      (list boost
            breeze-icons ; default icon set
            gmp
-           ;; TODO: enable when we qgpgme support qt6.
-           ;; gpgme
-           ;; qgpgme
            kcmutils
            kcompletion
            kconfig
@@ -294,6 +291,7 @@ Qt-based XMPP library QXmpp.")
            libgcrypt
            libktorrent
            libmms
+           qgpgme
            qca-qt6
            qtwayland))
     (arguments
@@ -312,7 +310,7 @@ This package is part of the KDE networking module.")
 (define-public kdeconnect
   (package
     (name "kdeconnect")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
@@ -321,7 +319,7 @@ This package is part of the KDE networking module.")
                            version ".tar.xz"))
        (sha256
         (base32
-         "0asy7vq9k9fdnyp5vzkswdnqjr43jvka6v6xj85fgxc55vrg2hbf"))))
+         "1a3jrhknggyi6hm71mj6px0dqmsdbhw02vkxin2zrzncf79j9zqg"))))
     (build-system qt-build-system)
     (arguments
      (list #:qtbase qtbase
@@ -351,7 +349,6 @@ This package is part of the KDE networking module.")
     (inputs
      (list dbus
            kcmutils
-           kconfigwidgets
            kcrash
            kdbusaddons
            kguiaddons
@@ -403,7 +400,7 @@ communicate with each other.  Here's a few things KDE Connect can do:
 (define-public kio-extras
   (package
     (name "kio-extras")
-    (version "25.08.3")
+    (version "25.12.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kde/stable/release-service/"
@@ -411,7 +408,7 @@ communicate with each other.  Here's a few things KDE Connect can do:
                                   version ".tar.xz"))
               (sha256
                (base32
-                "1ln2x7l5cgwybgc8qv99pmwb391dnf18qxq6r6rqrgk3qvf6dycr"))
+                "0hfzx2ysvggr3h7db06zrg9ap9ginhbwwnmg1ml6fgjnz3z66da5"))
               (modules '((guix build utils)))
               (snippet
                ;; Fix including libproxy.
@@ -422,6 +419,7 @@ communicate with each other.  Here's a few things KDE Connect can do:
      (list #:test-exclude
            (string-append "("
                           (string-join '("filenamesearchtest"
+                                         "filenamesearchexternaltest"
                                          "thumbnailtest"
                                          "testkioarchive")
                                        "|")
@@ -458,13 +456,11 @@ communicate with each other.  Here's a few things KDE Connect can do:
                   kconfig
                   kconfigwidgets
                   kcoreaddons
-                  kdnssd
                   kdbusaddons
+                  kdnssd
                   kdsoap
                   kdsoap-ws-discovery-client
-                  kguiaddons
                   knotifications
-                  ktextwidgets
                   ki18n
                   kio
                   ksyntaxhighlighting
@@ -477,8 +473,8 @@ communicate with each other.  Here's a few things KDE Connect can do:
                   libtirpc
                   openexr
                   phonon
-                  qtbase
                   qt5compat
+                  qtbase
                   qcoro-qt6
                   qtsvg
                   samba
@@ -496,14 +492,14 @@ the functionality of the KDE resource and network access abstractions.")
 (define-public kio-zeroconf
   (package
     (name "kio-zeroconf")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/" version
                            "/src/kio-zeroconf-" version ".tar.xz"))
        (sha256
-        (base32 "1q3knm21xd5lwhll0mdpignjh9sy4bhvfyhvii5c146vklrb4yyy"))))
+        (base32 "1a727i2j690z7di3qcbrx20g5c3022gzqibfc1lypmvk2vh96z12"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -524,14 +520,14 @@ or Bonjour by other projects).")
 (define-public konversation
   (package
     (name "konversation")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/" version
                            "/src/konversation-" version ".tar.xz"))
        (sha256
-        (base32 "13c0hlvdqs49v7ap8yccxlc3945fqn09f3f5rmf2gxyq6a6bfiay"))))
+        (base32 "0s2q38454myzjvlwsw7k5z3kybbwnna9j12hsmgx41qcj3s8x2mw"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules kdoctools qttools))
@@ -599,14 +595,14 @@ Features are:
 (define-public krdc
   (package
     (name "krdc")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/" version
                            "/src/krdc-" version ".tar.xz"))
        (sha256
-        (base32 "0slha1lnc775bjvj5x52xgzfsi7l2z525wb9vmnjndn04657ncda"))))
+        (base32 "0icnnl01h4g6sazwk22jfy6mj6qf25z8r9xmqq01n59xa30c034j"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules pkg-config kdoctools))
@@ -656,14 +652,14 @@ This package is part of the KDE networking module.")
 (define-public ktorrent
   (package
     (name "ktorrent")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/" version
                            "/src/ktorrent-" version ".tar.xz"))
        (sha256
-        (base32 "0gjdzwnwmmx4r96xkxby8gdgxzv94kgd29r8c0cpckr74qs2bjv2"))))
+        (base32 "1qvlgndw0yydysayvp1wyfq29rhr6c2590c6jq0jrh0pvvgb9ly3"))))
     (build-system qt-build-system)
     (arguments (list #:qtbase qtbase))
     (native-inputs
@@ -712,14 +708,14 @@ a full-featured client for BitTorrent.")
 (define-public libktorrent
   (package
     (name "libktorrent")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/"
                            version "/src/" name "-" version ".tar.xz"))
        (sha256
-        (base32 "0sfds455xi2c40iqhagfdm8wnwqp9mrazh3csr57m0mn9rpxk96g"))))
+        (base32 "0k1h707fz5nsnvg2fz67ssfcj8x1mdpl9parhq8jfb1r67976ngv"))))
     (build-system qt-build-system)
     (arguments (list #:qtbase qtbase))
     (native-inputs
@@ -747,14 +743,14 @@ management, IP blocking lists.")
 (define-public kunifiedpush
   (package
     (name "kunifiedpush")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/"
                            version "/src/" name "-" version ".tar.xz"))
        (sha256
-        (base32 "02ijhc9mg5cmjbb5ksgl1wx6w1qj208kbarh17xg0nakim1j9jg8"))))
+        (base32 "1zhgnr1ivla2f08xpc1sfaiqiwbcgzxfqw24sgh7h5i9s4fisn9p"))))
     (build-system qt-build-system)
     (arguments
      (list #:qtbase qtbase
@@ -783,14 +779,14 @@ UnifiedPush} client library and distributor daemon.")
 (define-public neochat
   (package
     (name "neochat")
-    (version "25.08.3")
+    (version "25.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://kde/stable/release-service/"
                            version "/src/" name "-" version ".tar.xz"))
        (sha256
-        (base32 "0dccrjpmf2fajvay6xppid21qj3ggznmbk6p5fgplmqb593rdbaz"))))
+        (base32 "1z7y4xzdm94x39ckfxygflbfhh4fcd4d1dsnknlvp89xsl114bd5"))))
     (build-system qt-build-system)
     (arguments
      (list #:qtbase qtbase
@@ -804,10 +800,8 @@ UnifiedPush} client library and distributor daemon.")
            kcolorscheme
            kconfig
            kcoreaddons
-           kcrash
            kdbusaddons
            ki18n
-           kiconthemes
            kio
            kirigami
            kirigami-addons
@@ -946,7 +940,7 @@ desktop.  It supports:
 (define-public smb4k
   (package
     (name "smb4k")
-    (version "4.0.4")
+    (version "4.0.5")
     (source
      (origin
        (method git-fetch)
@@ -954,7 +948,7 @@ desktop.  It supports:
                            (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1sbw7fdcgfjadggnmsl3m85kgim80lkn2vakwv4mrkrci0izk1xj"))))
+        (base32 "16lm0d83xq5rjc4cnaaznvqibmh4kn6s0spccjrb99zsyhp4fgkc"))))
     (build-system qt-build-system)
     (arguments (list
                 #:qtbase qtbase

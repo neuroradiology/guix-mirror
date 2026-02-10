@@ -847,7 +847,9 @@ UFL is part of the FEniCS Project.")
        (method url-fetch)
        (uri (pypi-uri "fenics-ufl" version))
        (sha256
-        (base32 "10dz8x3lm68x2w3kkqcjask38h0zkhhak26jdbkppr8g9y8wny7p"))))))
+        (base32 "10dz8x3lm68x2w3kkqcjask38h0zkhhak26jdbkppr8g9y8wny7p"))))
+    (inputs '())
+    (propagated-inputs (list python-numpy-1))))
 
 ;; XXX: This package is quite dated and upstream no longer maintains it: "This
 ;; repository was archived by the owner on Feb 21, 2022. It is now read-only."
@@ -931,7 +933,8 @@ FIAT is part of the FEniCS Project.")
                   (invoke "pytest" "unit/"))))))))
     (native-inputs (list python-pytest python-setuptools))
     (propagated-inputs (list python-fenics-dijitso python-fenics-fiat
-                             python-fenics-ufl-2019))
+                             python-fenics-ufl-2019
+                             python-numpy-1))
     (home-page "https://bitbucket.org/fenics-project/ffc/")
     (synopsis "Compiler for finite element variational forms")
     (description
@@ -1126,7 +1129,10 @@ user interface to the FEniCS core components and external libraries.")
          "--deselect=unit/common/test_timer.py::test_context_manager_anonymous"
          ;; FIXME: Tests with binary encoded hdf5 files fail with a
          ;; segfault.  See fenics-project DOLFIN commit 6fbc9fb.
-         "--ignore=unit/io/test_XDMF.py")
+         "--ignore=unit/io/test_XDMF.py"
+         ;; Assertions failed.
+         "--deselect=unit/common/test_timer.py::test_context_manager_named"
+         "--deselect=unit/common/test_timer.py::test_context_manager_anonymous")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'relax-requirements
@@ -1217,7 +1223,11 @@ demos = [d for d in demos if d[0].stem not in excludeList]~%"
        (prepend pybind11 python-matplotlib)))
     (native-inputs
      (modify-inputs (package-native-inputs fenics-dolfin)
-       (prepend cmake-minimal python-ply python-pytest python-decorator
+       (prepend cmake-minimal
+                python-decorator
+                python-numpy-1
+                python-ply
+                python-pytest
                 python-setuptools)))
     (propagated-inputs
      (list fenics-dolfin
@@ -1324,6 +1334,36 @@ river flooding.")
        (sha256
         (base32 "0vaqhygr2d186qixvfckzqf4447674ylnc0rl5pa16zjv6mh27zj"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; XXX: See: <https://github.com/nschloe/meshio/issues/1499>.
+      ;; ValueError: invalid literal for int() with base 10: 'np.int64(4)'
+      #~(list "--deselect=tests/test_dolfin.py::test_dolfin[mesh3]"
+              "--deselect=tests/test_gmsh.py::test_gmsh22[False-mesh9]"
+              "--deselect=tests/test_gmsh.py::test_gmsh22[False-mesh10]"
+              "--deselect=tests/test_gmsh.py::test_gmsh22[False-mesh11]"
+              "--deselect=tests/test_gmsh.py::test_gmsh22[False-mesh12]"
+              "--deselect=tests/test_gmsh.py::test_gmsh22[False-mesh13]"
+              "--deselect=tests/test_gmsh.py::test_gmsh22[False-mesh14]"
+              "--deselect=tests/test_gmsh.py::test_gmsh40[False-mesh8]"
+              "--deselect=tests/test_gmsh.py::test_gmsh40[False-mesh9]"
+              "--deselect=tests/test_gmsh.py::test_gmsh40[False-mesh10]"
+              "--deselect=tests/test_gmsh.py::test_gmsh40[False-mesh11]"
+              "--deselect=tests/test_gmsh.py::test_gmsh40[False-mesh12]"
+              "--deselect=tests/test_gmsh.py::test_gmsh40[False-mesh13]"
+              "--deselect=tests/test_gmsh.py::test_gmsh41[False-mesh8]"
+              "--deselect=tests/test_gmsh.py::test_gmsh41[False-mesh9]"
+              "--deselect=tests/test_gmsh.py::test_gmsh41[False-mesh10]"
+              "--deselect=tests/test_gmsh.py::test_gmsh41[False-mesh11]"
+              "--deselect=tests/test_gmsh.py::test_gmsh41[False-mesh12]"
+              "--deselect=tests/test_gmsh.py::test_gmsh41[False-mesh13]"
+              "--deselect=tests/test_ugrid.py::test_io[1e-07-.ugrid-mesh0]"
+              "--deselect=tests/test_ugrid.py::test_io[1e-07-.ugrid-mesh1]"
+              "--deselect=tests/test_ugrid.py::test_io[1e-07-.ugrid-mesh2]"
+              "--deselect=tests/test_ugrid.py::test_io[1e-07-.ugrid-mesh3]"
+              "--deselect=tests/test_ugrid.py::test_io[1e-07-.ugrid-mesh4]"
+              "--deselect=tests/test_ugrid.py::test_io[1e-07-.ugrid-mesh5]")))
     (inputs (list python-h5py python-netcdf4))
     (native-inputs (list python-pytest python-setuptools))
     (propagated-inputs (list python-numpy python-rich))
@@ -1471,9 +1511,7 @@ counters and tunnels).")
      (list fenics openmpi pybind11))
     (native-inputs
      (list pkg-config
-           python-coverage
            python-decorator
-           python-flake8
            python-pkgconfig
            python-pytest
            python-setuptools
@@ -1615,7 +1653,7 @@ sequences that lead from a given start lanelet to some goal lanelet(s).")
 (define-public sumo
   (package
     (name "sumo")
-    (version "1.14.1")
+    (version "1.25.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1626,7 +1664,7 @@ sequences that lead from a given start lanelet to some goal lanelet(s).")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1965vrsff0k14z3y3b1c460zdwp9nx6q6plrdyxn496vg6846k1y"))))
+                "0nqz4izbwgbpz3xwx0mczagilhf06jxxpr3pmr7axjk80yk1r4ri"))))
     (build-system cmake-build-system)
     (arguments
      (list

@@ -9,7 +9,7 @@
 ;;; Copyright © 2017, 2018 Rutger Helling <rhelling@mykolab.com>
 ;;; Copyright © 2018–2022 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018 Clément Lassieur <clement@lassieur.org>
-;;; Copyright © 2019-2024 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2019-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2019 Mădălin Ionel Patrașcu <madalinionel.patrascu@mdc-berlin.de>
 ;;; Copyright © 2020 Roel Janssen <roel@gnu.org>
 ;;; Copyright © 2021, 2024 Maxim Cournoyer <maxim@guixotic.coop>
@@ -73,6 +73,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages serialization)
+  #:use-module (gnu packages texinfo)
   #:use-module (gnu packages tcl)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages web))
@@ -80,7 +81,7 @@
 (define-public parallel
   (package
     (name "parallel")
-    (version "20251122")
+    (version "20251222")
     (outputs '("out" "doc"))
     (source
      (origin
@@ -88,7 +89,7 @@
       (uri (string-append "mirror://gnu/parallel/parallel-"
                           version ".tar.bz2"))
       (sha256
-       (base32 "0kg8y450ydblbzwyvl9dmjadyncm37k4si0frnwfpnyrry11k39n"))
+       (base32 "0xf2j9jmjba7scjdlnk6n9p53ycakzkfkikhdzzssb0gva456sxm"))
       (snippet
        '(begin
           (use-modules (guix build utils))
@@ -102,43 +103,56 @@
                        "src/parallel_cheat_bw.pdf")))))
     (build-system gnu-build-system)
     (arguments
-     `(#:configure-flags
-       (list (string-append "--docdir=" (assoc-ref %outputs "doc")
-                             "/share/doc/parallel"))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'patch-bin-sh
-           (lambda _
-             (for-each
-              (lambda (file)
-                (substitute* file
-                  ;; Patch hard coded '/bin/sh' in the line ending in:
-                  ;; $Global::shell = $ENV{'PARALLEL_SHELL'} ||
-                  ;;  parent_shell($$) || $ENV{'SHELL'} || "/bin/sh";
-                  (("/bin/sh\\\";\n$") (string-append (which "sh") "\";\n"))))
-              (list "src/parallel" "src/sem"))))
-         (add-before 'install 'add-install-to-path
-           (lambda* (#:key outputs #:allow-other-keys)
-             (setenv "PATH" (string-append (getenv "PATH") ":"
-                                           (assoc-ref outputs "out") "/bin"))))
-         (add-after 'install 'wrap-program
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               (wrap-program (string-append out "/bin/parallel")
-                 `("PATH" ":" prefix
-                   ,(map (lambda (input)
-                           (string-append (assoc-ref inputs input) "/bin"))
-                         '("perl"
-                           "procps")))))))
-         (add-after 'wrap-program 'post-install-test
-           (lambda* (#:key tests? outputs #:allow-other-keys)
-             (when tests?
-               (invoke (string-append
-                        (assoc-ref outputs "out") "/bin/parallel")
-                       "echo"
-                       ":::" "1" "2" "3")))))))
+     (list
+      #:configure-flags
+      #~(list (string-append "--docdir=" #$output:doc "/share/doc/parallel"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-bin-sh
+            (lambda _
+              (for-each
+               (lambda (file)
+                 (substitute* file
+                   ;; Patch hard coded '/bin/sh' in the line ending in:
+                   ;; $Global::shell = $ENV{'PARALLEL_SHELL'} ||
+                   ;;  parent_shell($$) || $ENV{'SHELL'} || "/bin/sh";
+                   (("/bin/sh\\\";\n$") (string-append (which "sh") "\";\n"))))
+               (list "src/parallel" "src/sem"))))
+          (add-before 'install 'add-install-to-path
+            (lambda _
+              (setenv "PATH"
+                      (string-append (getenv "PATH") ":" #$output "/bin"))))
+          (add-after 'install 'wrap-program
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-program (string-append #$output "/bin/parallel")
+                `("PATH" ":" prefix
+                  ,(map (lambda (input)
+                          (string-append (assoc-ref inputs input) "/bin"))
+                        '("perl" "procps"))))))
+          (add-after 'wrap-program 'post-install-test
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke (string-append #$output "/bin/parallel")
+                        "echo"
+                        ":::" "1" "2" "3"))))
+          (add-after 'post-install-test 'replace-texi-files
+            (lambda _
+              ;; Build info files.
+              (for-each
+               (lambda (file)
+                 (let ((info-file
+                        (string-append (car (string-split file #\.)) ".info")))
+                   (invoke "makeinfo" "--no-split" "-o" info-file file)
+                   (install-file info-file
+                                 (string-append #$output:doc "/share/info"))))
+               (find-files "src" "\\.texi$"))
+              ;; Remove texi files.
+              (for-each
+               delete-file
+               (find-files (string-append #$output:doc "/share/doc/parallel")
+                           "\\.texi$")))))))
     (native-inputs
-     (list perl pod2pdf))
+     (list perl pod2pdf texinfo))
     (inputs
      (list bash-minimal perl procps))
     (home-page "https://www.gnu.org/software/parallel/")
@@ -180,7 +194,7 @@ execution is also possible.")
 (define-public xjobs
   (package
     (name "xjobs")
-    (version "20200726")
+    (version "20250529")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -188,11 +202,11 @@ execution is also possible.")
                     version ".tgz"))
               (sha256
                (base32
-                "0ay6gn43pnm7r1jamwgpycl67bjg5n87ncl27jb01w2x6x70z0i3"))))
+                "13hkaipl3cgr9cvama34b442n35ckr42p1f24kygkrad3ymy87hx"))))
     (build-system gnu-build-system)
     (arguments `(#:tests? #f)) ;; No tests
     (native-inputs
-     (list flex which))
+     (list flex))
     (home-page "https://www.maier-komor.de/xjobs.html")
     (properties `((release-monitoring-url . ,home-page)))
     (synopsis
@@ -242,8 +256,8 @@ when jobs finish.")
              `(,hwloc-2 "lib")
              json-c
              linux-pam)
-       (if (supported-package? openpmix)
-           (list openpmix)
+       (if (supported-package? openpmix-4)
+           (list openpmix-4)
            '())
        (list munge
              numactl
@@ -355,7 +369,9 @@ minimal slurm package BASE-SLURM."
                     version ".tar.bz2"))
               (sha256
                (base32
-                "130pjygqk794dchknjqdsinciv2b7c7r5agqsgca7m804xp09wnl"))))))
+                "130pjygqk794dchknjqdsinciv2b7c7r5agqsgca7m804xp09wnl"))))
+    (inputs (modify-inputs (package-inputs slurm-minimal)
+              (replace "openpmix" openpmix)))))   ;use version 6.0.0
 
 (define-public slurm-25.05 (make-slurm slurm-minimal-25.05))
 
@@ -545,52 +561,6 @@ processing or with @code{multiprocessing}) and deployment on a cluster or
 supercomputer (via, e.g., MPI or JobLib).")
     (license license:expat)))
 
-(define-public python-slurm-magic
-  (let ((commit "73dd1a2b85799f7dae4b3f1cd9027536eff0c4d7")
-        (revision "0"))
-    (package
-      (name "python-slurm-magic")
-      (version (git-version "0.0" revision commit))
-      (home-page "https://github.com/NERSC/slurm-magic")
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference (url home-page)
-                                    (commit commit)))
-                (sha256
-                 (base32
-                  "19pp2vs0wm8mx0arz9n6lw9wgyv70w9wyi4y6b91qc5j3bz5igfs"))
-                (file-name (git-file-name name version))))
-      (build-system python-build-system)
-      (arguments
-       '(#:phases (modify-phases %standard-phases
-                    (add-before 'build 'set-slurm-path
-                      (lambda* (#:key inputs #:allow-other-keys)
-                        ;; The '_execute' method tries to exec 'salloc'
-                        ;; etc. from $PATH.  Record the absolute file name
-                        ;; instead.
-                        (let ((slurm (assoc-ref inputs "slurm")))
-                          (substitute* "slurm_magic.py"
-                            (("name = (.*)$" _ value)
-                             (string-append "name = \""
-                                            slurm "/bin/\" + "
-                                            value "\n")))
-                          #t))))))
-      (inputs
-       (list slurm))
-      (propagated-inputs
-       (list python-ipython python-pandas))
-      (synopsis "Control the SLURM batch scheduler from Jupyter Notebook")
-      (description
-       "This package implements Jupyter/IPython
-@uref{http://ipython.readthedocs.io/en/stable/interactive/magics.html, magic
-commands} for interacting with the SLURM workload manager.  SLURM magic simply
-wraps command-line executables and the commands themselves should look like
-their command-line counterparts.  Commands are spawned via @code{subprocess}
-and output captured in the notebook.  Whatever arguments are accepted by a
-SLURM command line executable are also accepted by the corresponding magic
-command---e.g., @code{%salloc}, @code{%sbatch}, etc.")
-      (license license:bsd-3))))
-
 (define-public pthreadpool
   ;; This repository has only one tag, 0.1, which is older than what users
   ;; such as XNNPACK expect.
@@ -623,12 +593,11 @@ features.")
 
 (define-public cpuinfo
   ;; There's currently no tag on this repo.
-  (let ((version "0.0")
-        (revision "5")
-        (commit "b73ae6ce38d5dd0b7fe46dbe0a4b5f4bab91c7ea"))
+  (let ((revision "7")
+        (commit "c4b4f4bf08c0cf486fc3111d0244ebf2a48ad01b"))
     (package
       (name "cpuinfo")
-      (version (git-version version revision commit))
+      (version (git-version "0.0" revision commit))
       (home-page "https://github.com/pytorch/cpuinfo")
       (source (origin
                 (method git-fetch)
@@ -636,7 +605,7 @@ features.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "0ibba4jssvjyd147dyj5lzijgxhmjxf0ishl1wykka1rblmxmli4"))))
+                  "1gjigxszhjj3422nq50kgffq1iirgl7ik9wf50m2lz64qwb5dkz5"))))
       (build-system cmake-build-system)
       (arguments
        (list
@@ -645,18 +614,12 @@ features.")
         #:tests? (not (or (target-aarch64?)
                           (target-riscv64?)))
         #:configure-flags
-        '(list "-DBUILD_SHARED_LIBS=ON"
-               "-DUSE_SYSTEM_LIBS=ON")
-        #:phases
-        '(modify-phases %standard-phases
-           (add-after 'unpack 'skip-bad-test
-             (lambda _
-               (substitute* "test/init.cc"
-                 (("TEST\\(CORE, known_uarch\\) \\{" m)
-                  (string-append m "\
-GTEST_SKIP() << \"See https://github.com/pytorch/cpuinfo/issues/132\";"))))))))
+        #~(list "-DBUILD_SHARED_LIBS=ON"
+                "-DUSE_SYSTEM_LIBS=ON")))
       (inputs
-       (list googletest-1.13 googlebenchmark))
+       (list googletest googlebenchmark))
+      (native-inputs
+       (list python-wrapper))
       (synopsis "C/C++ library to obtain information about the CPU")
       (description
        "The cpuinfo library provides a C/C++ and a command-line interface to
@@ -723,7 +686,7 @@ single-instruction multiple-data (SIMD) intrinsics.")
 (define-public openpmix
   (package
     (name "openpmix")
-    (version "4.2.8")
+    (version "6.0.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -731,18 +694,16 @@ single-instruction multiple-data (SIMD) intrinsics.")
                     version "/pmix-" version ".tar.bz2"))
               (sha256
                (base32
-                "1j9xlhqrrmgjdkwakamn78y5gj756adi53hn25zksgr3is3l5d09"))
+                "062k2agr311j06pavmrim1savmcv4f3c5jir4w1jxs0cdnb6ksdz"))
+              (modules '((guix build utils)))
               (snippet
-               '(begin (use-modules (guix build utils))
-                       ;; Remove ~5 MiB of pre-built HTML doc.
-                       (delete-file-recursively "docs/_build/html")))))
+               ;; Remove ~5 MiB of pre-built HTML doc.
+               #~(delete-file-recursively "docs/_build/html"))))
     (build-system gnu-build-system)
     (arguments
      (list
       #:configure-flags
-      #~(list (string-append "--with-hwloc="
-                             (ungexp (this-package-input "hwloc") "lib"))
-              "--enable-python-bindings") ;disabled by default
+      #~(list "--enable-python-bindings")         ;disabled by default
 
       ;; Don't keep a reference to GCC.
       #:disallowed-references (and (not (%current-target-system))
@@ -776,11 +737,34 @@ single-instruction multiple-data (SIMD) intrinsics.")
      "PMIx is an application programming interface standard that provides
 libraries and programming models with portable and well-defined access to
 commonly needed services in distributed and parallel computing systems.")
-    (home-page "https://pmix.org/")
+    (home-page "https://openpmix.org/")
     ;; configure: WARNING: PMIx does not support 32 bit builds.
     (supported-systems %64bit-supported-systems)
     ;; The provided license is kind of BSD-style but specific.
     (license (license:fsf-free "https://github.com/openpmix/openpmix?tab=License-1-ov-file#License-1-ov-file"))))
+
+(define-public openpmix-4
+  (package
+    (inherit openpmix)
+    (version "4.2.8")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append
+                    "https://github.com/openpmix/openpmix/releases/download/v"
+                    version "/pmix-" version ".tar.bz2"))
+              (sha256
+               (base32
+                "1j9xlhqrrmgjdkwakamn78y5gj756adi53hn25zksgr3is3l5d09"))
+              (snippet
+               '(begin (use-modules (guix build utils))
+                       ;; Remove ~5 MiB of pre-built HTML doc.
+                       (delete-file-recursively "docs/_build/html")))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments openpmix)
+       ((#:configure-flags flags #~'())
+        #~(list (string-append "--with-hwloc="
+                               (ungexp (this-package-input "hwloc") "lib"))
+                "--enable-python-bindings"))))))
 
 (define-public prrte
   (package
@@ -797,10 +781,7 @@ commonly needed services in distributed and parallel computing systems.")
    (build-system gnu-build-system)
    (arguments
     (list #:configure-flags
-          #~(list (string-append "--with-hwloc="
-                                 (assoc-ref %build-inputs "hwloc"))
-                  (string-append "--with-pmix="
-                                 #$(this-package-input "openpmix")))
+          #~(list "--disable-static")
 
           #:phases
           #~(modify-phases %standard-phases
@@ -820,13 +801,28 @@ commonly needed services in distributed and parallel computing systems.")
                   (substitute* "src/runtime/prte_mca_params.c"
                     (("prte_launch_agent =.*")
                      (string-append "prte_launch_agent = \""
-                                    #$output "/bin/prted\";\n"))))))
+                                    #$output "/bin/prted\";\n")))))
+              (add-after 'install 'adjust-pcc-link
+                (lambda* (#:key inputs #:allow-other-keys)
+                  ;; Adjust the 'pcc' symlink to its points to 'pmixcc' using
+                  ;; its absolute file name instead of just 'pmixcc'.
+                  (let* ((pcc (string-append #$output "/bin/pcc"))
+                         (target (string-append "/bin/" (readlink pcc))))
+                    (delete-file pcc)
+                    (symlink (search-input-file inputs target)
+                             pcc)))))
 
           #:disallowed-references (list (canonical-package gcc))))
    (inputs (list libevent
                  `(,hwloc "lib")
-                 openpmix))
-   (native-inputs (list perl))
+                 openpmix
+                 libnl))
+   (native-inputs (list pkg-config perl))
+   (outputs '("out"
+
+              ;; Move ~5 MiB of HTML docs (including CSS, JS, and fonts!) to a
+              ;; separate output.
+              "doc"))
    (synopsis "PMIx Reference RunTime Environment (PRRTE)")
    (description
     "The PMIx Reference RunTime Environment is a runtime environment

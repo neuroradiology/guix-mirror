@@ -513,6 +513,35 @@ aniso8601.")
     ;; setup.py and PyPI: "License :: OSI Approved :: BSD License"
     (license bsd-3)))
 
+(define-public python-timeslot
+  (let ((commit "af35445e96cbb2f3fb671a75aac6aa93e4e7e7a6")
+        (revision "0"))
+    (package
+      (name "python-timeslot")
+      (version (git-version "0.1.2" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/ErikBjare/timeslot")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1m0zrr60p4brkdwkkhdzhvmd98flklqgbjryjpdcfq1c4gd60j0q"))))
+      (build-system pyproject-build-system)
+      (native-inputs
+       (list python-poetry-core
+             python-pytest
+             python-pytest-cov
+             python-setuptools))
+      (home-page "https://github.com/ErikBjare/timeslot")
+      (synopsis "Data type for representing time slots")
+      (description
+       "This package provides a data type for representing time slots with a
+start and end.  It completes the datetime Python module, which can represent a
+time, a duration, a timezone, but not a range or interval.")
+      (license expat))))
+
 (define-public python-timezonefinder
   (package
     (name "python-timezonefinder")
@@ -530,6 +559,8 @@ aniso8601.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 106 passed, 1 deselected
+      ;; 
       ;; TODO: Guix has lower python-pytz than required in the latest
       ;; version:  pytz.exceptions.UnknownTimeZoneError:
       ;; 'America/Ciudad_Juarez'
@@ -538,7 +569,7 @@ aniso8601.")
     (native-inputs
      (list python-poetry-core python-pytest python-setuptools))
     (propagated-inputs
-     (list python-cffi python-h3-3 python-numba python-numpy python-pytz))
+     (list python-cffi python-h3-3 python-numba python-numpy-1 python-pytz))
     (home-page "https://timezonefinder.michelfe.it/gui")
     (synopsis "Finding the timezone of any coordinates on Earth offline")
     (description "This is a python package for looking up the corresponding
@@ -667,6 +698,7 @@ ISO 8601 dates, time and duration.")
 @code{2007-01-14T20:34:22+00:00}) into @code{datetime} objects.")
     (license expat)))
 
+;; The only one user is samba/pinned.
 (define-public python-iso8601/pinned
   (hidden-package
    (package/inherit python-iso8601
@@ -677,35 +709,7 @@ ISO 8601 dates, time and duration.")
         (uri (pypi-uri "iso8601" version))
         (sha256
          (base32
-          "1ccl6plks706hxm35cn1wsvxhqh3bfwi5cjgjpdxjib81qi07x97"))))
-     (build-system python-build-system)
-     (arguments
-      '(#:phases (modify-phases %standard-phases
-                   (replace 'check
-                     (lambda _
-                       (invoke "pytest" "-vv" "iso8601"))))))
-     (native-inputs
-      (list python-pytest python-pytz)))))
-
-(define-public python-monotonic
-  (package
-    (name "python-monotonic")
-    (version "1.5")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "monotonic" version))
-       (sha256
-        (base32
-         "1c6z46yb600klbfhqadyl7vq0jdjdxkm72k43ra3iw3d0xakv593"))))
-    (build-system python-build-system)
-    (arguments '(#:tests? #f))          ; no tests
-    (home-page "https://github.com/atdt/monotonic")
-    (synopsis "Implementation of time.monotonic() for Python 2 & < 3.3")
-    (description
-     "This module provides a @code{monotonic()} function which returns the
-value (in fractional seconds) of a clock which never goes backwards.")
-    (license asl2.0)))
+          "1ccl6plks706hxm35cn1wsvxhqh3bfwi5cjgjpdxjib81qi07x97")))))))
 
 (define-public python-pyrfc3339
   (package

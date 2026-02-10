@@ -42,6 +42,7 @@
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 James Smith <jsubuntuxp@disroot.org>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -111,6 +112,7 @@
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages ninja)
   #:use-module (gnu packages opencl)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages pciutils)
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages perl)
@@ -575,7 +577,7 @@ with the @command{autotrace} utility or as a C library, @code{libautotrace}.")
           ;; (that would be AVX512--and that segfaults GCC (!)).
           "-DEMBREE_MAX_ISA=AVX2")))
     (inputs
-     (list tbb glfw))
+     (list glfw onetbb))
     (home-page "https://www.embree.org/")
     (synopsis "High performance ray tracing kernels")
     (description
@@ -599,30 +601,6 @@ applications.")
                (base32
                 "1kcvz7g6j56anv9zjyd3gidxl46vipw0gg82lns12m45cd43iwxm"))))))
 
-(define-public embree-2
-  (package/inherit embree
-    (version "2.17.7")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference (url "https://github.com/RenderKit/embree")
-                           (commit (string-append "v" version))))
-       (file-name (git-file-name (package-name embree) version))
-       (sha256
-        (base32 "19v60zdfix33c772x6dzmhsarhafsns8qy7c2ysqr7a9j16whgql"))))
-    (arguments
-     (substitute-keyword-arguments (package-arguments embree)
-       ((#:configure-flags configure-flags)
-        #~(append (list "-DEMBREE_MAX_ISA=NONE" "-DEMBREE_TUTORIALS=OFF")
-              #$configure-flags))))
-    (inputs (modify-inputs (package-inputs embree)
-              (replace "tbb" tbb-2020)))
-    ;; Embree requires SSE2 support, so build only for x86-based architectures.
-    (supported-systems (list "i686-linux" "x86_64-linux"))
-    (description (string-append (package-description embree) "
-
-Please note that this version requires a processor with SSE2 support."))))
-
 (define-public openvdb
   (package
     (name "openvdb")
@@ -644,7 +622,7 @@ Please note that this version requires a processor with SSE2 support."))))
        (list (string-append "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath="
                             (assoc-ref %outputs "out") "/lib"))))
     (inputs
-     (list boost c-blosc jemalloc tbb zlib))
+     (list boost c-blosc jemalloc onetbb zlib))
     (native-inputs
      (list pkg-config))
     (home-page "https://www.openvdb.org/")
@@ -740,6 +718,7 @@ typically encountered in feature film production.")
            libxi
            libxrender
            lzo
+           onetbb
            openal
            opencolorio
            openexr
@@ -749,8 +728,7 @@ typically encountered in feature film production.")
            openvdb
            pugixml
            python
-           python-numpy
-           tbb
+           python-numpy-1
            zlib
            `(,zstd "lib")))
     (home-page "https://www.blender.org/")
@@ -1168,11 +1146,11 @@ exception-handling library.")
     (build-system cmake-build-system)
     (arguments
      (list
-      #:imported-modules `((guix build python-build-system)
-                           ,@%cmake-build-system-modules)
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
                   (guix build utils)
-                  ((guix build python-build-system) #:prefix python:))
+                  ((guix build pyproject-build-system) #:prefix python:))
       #:configure-flags
       #~(list "-D2GEOM_BUILD_SHARED=ON"
               "-D2GEOM_BOOST_PYTHON=ON"
@@ -1248,27 +1226,20 @@ basic geometries.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; There are
-      #:modules '((guix build pyproject-build-system)
-                  (guix build utils)
-                  (ice-9 format))
       ;; Some tests fail due to small differences in the expected result (see:
       ;; <https://github.com/typemytype/booleanOperations/issues/69>).
-      #:test-flags #~(list "-k"
-                           (format #f "not ~{~a~^ and not ~}"
-                                   '("test_QTail_reversed_difference"
-                                     "test_QTail_reversed_intersection"
-                                     "test_QTail_reversed_union"
-                                     "test_QTail_reversed_xor"
-                                     "test_Q_difference"
-                                     "test_Q_intersection"
-                                     "test_Q_union"
-                                     "test_Q_xor")))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #:test-flags
+      #~(list "-k"
+              (string-join
+               (list "not test_QTail_reversed_difference"
+                     "test_QTail_reversed_intersection"
+                     "test_QTail_reversed_union"
+                     "test_QTail_reversed_xor"
+                     "test_Q_difference"
+                     "test_Q_intersection"
+                     "test_Q_union"
+                     "test_Q_xor")
+               " and not "))))
     (propagated-inputs (list python-fonttools-minimal python-pyclipper))
     (native-inputs
      (list python-defcon-bootstrap
@@ -1839,16 +1810,16 @@ visual effects work for film.")
                            (format port "Libs: -L${libdir} -l~a~%"
                                    (match:substring m 1))))))
                    (find-files "." "\\.so")))))))))
-    (native-inputs
-     (list pkg-config unzip))
+    (native-inputs (list pkg-config unzip))
     (inputs
-     `(("giflib" ,giflib)
-       ("libjpeg" ,libjpeg-turbo)       ; required for the JPEG texture plugin.
-       ("jasper" ,jasper)
-       ("librsvg" ,(librsvg-for-system))
-       ("libxrandr" ,libxrandr)
-       ("ffmpeg" ,ffmpeg-4)
-       ("mesa" ,mesa)))
+     (list collada-dom
+           giflib
+           libjpeg-turbo               ; required for the JPEG texture plugin.
+           jasper
+           (librsvg-for-system)
+           libxrandr
+           ffmpeg-4
+           mesa))
     (synopsis "High-performance real-time graphics toolkit")
     (description
      "The OpenSceneGraph is a high-performance 3D graphics toolkit
@@ -1912,22 +1883,22 @@ in Julia).")
 (define-public openmw-openscenegraph
   ;; OpenMW prefers its own fork of openscenegraph:
   ;; https://wiki.openmw.org/index.php?title=Development_Environment_Setup#OpenSceneGraph.
-  (let ((commit "68c5c573d47766507bfb191e0c8d213b1997ad20"))
+  (let ((commit "ff19a67025d5f51cf56be7ab11b398ecd334c365"))
     (hidden-package
      (package
        (inherit openscenegraph)
-       (version (git-version "3.6" "3" commit))
+       (version (git-version "3.6" "4" commit))
        (outputs (list "out"))
        (source
         (origin
           (method git-fetch)
           (uri (git-reference
-                (url "https://github.com/OpenMW/osg/")
-                (commit commit)))
+                 (url "https://github.com/OpenMW/osg/")
+                 (commit commit)))
           (file-name (git-file-name (package-name openscenegraph) version))
           (sha256
            (base32
-            "12xgdmymjh4rb7djzniy15lvi45y0x4i0l5swf031r8g4zn72v2n"))))
+            "0l7gqxxz7rmdqrv65r6ki7avg636d7s6bfq7h1213gjr1dz8hiij"))))
        (arguments
         (substitute-keyword-arguments (package-arguments openscenegraph)
           ((#:configure-flags flags)
@@ -2823,6 +2794,7 @@ Automated palette selection is supported.")
            qtkeychain
            qtmultimedia
            qtsvg
+           qtwayland
            qtx11extras
            vulkan-headers))
     (home-page "https://drawpile.net")

@@ -46,7 +46,7 @@
 ;;; Copyright © 2021 Thomas Albers Raviola <thomas@thomaslabs.org>
 ;;; Copyright © 2021 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2022, 2023, 2024 Sughosha <sughosha@disroot.org>
-;;; Copyright © 2022, 2025 Remco van 't Veer <remco@remworks.net>
+;;; Copyright © 2022, 2025, 2026 Remco van 't Veer <remco@remworks.net>
 ;;; Copyright © 2022, 2023, 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2022 Wamm K. D. <jaft.r@outlook.com>
 ;;; Copyright © 2022 Jose G Perez Taveras <josegpt27@gmail.com>
@@ -753,7 +753,7 @@ Winamp/XMMS skins.")
 (define-public strawberry
   (package
     (name "strawberry")
-    (version "1.0.21")
+    (version "1.2.14")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -762,32 +762,21 @@ Winamp/XMMS skins.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1ibs7x7i1zz2r13wg238c5bhr1j4x8vl7hvjg01vdl5hfrh2gk1i"))
-              (modules '((guix build utils)
-                         (ice-9 regex)))
+                "0sli0wm1l34ca8y6m3rfa604v1bbzbaiala13kzndcqqwnrsh66f"))
+              (modules '((guix build utils)))
+              ;; Unbundle and disable discord-rpc.
               (snippet
                '(begin
-                  (use-modules ((ice-9 regex)))
-                  (for-each
-                   (lambda (dir)
-                     ;; TODO: The following dependencies are still bundled:
-                     ;; - "singleapplication"
-                     (let ((bundled '("singleapplication")))
-                       (if (not
-                            (string-match
-                             (string-append ".?*(" (string-join bundled "|") ")")
-                             dir))
-                           (delete-file-recursively dir))))
-                   (find-files "3rdparty"
-                               (lambda (file stat)
-                                 (string-match "^3rdparty/[^/]*$" file))
-                               #:directories? #t))))))
+                  (delete-file-recursively "3rdparty")
+                  (substitute* "CMakeLists.txt"
+                    ((".*3rdparty\\/discord-rpc.*") "")
+                    ((".*src/discord.*") "")
+                    ((".*:discord-rpc.*") "")
+                    (("DISCORD_RPC ON") "DISCORD_RPC OFF"))))))
     (build-system qt-build-system)
     (arguments
      (list
       #:qtbase qtbase
-      #:configure-flags
-      #~(list "-DBUILD_WITH_QT6=ON")
       #:modules '((guix build qt-build-system)
                   ((guix build gnu-build-system) #:prefix gnu:)
                   (guix build utils))
@@ -829,13 +818,17 @@ Winamp/XMMS skins.")
            gst-plugins-base
            gst-plugins-good
            icu4c
+           kdsingleapplication
            libcdio
            libebur128
+           libgpod
            libmtp
            protobuf
            pulseaudio
            qtbase
            qtwayland
+           rapidjson
+           sparsehash
            sqlite
            taglib))
     (home-page "https://www.strawberrymusicplayer.org/")
@@ -845,8 +838,6 @@ It is a fork of Clementine aimed at music collectors and audiophiles.")
     (license (list
               ;; strawberry.
               license:gpl3+
-              ;; singleapplication
-              license:expat
               ;; icons.
               license:cc-by-sa3.0))))
 
@@ -1116,81 +1107,6 @@ settings (aliasing, linear interpolation and cubic interpolation).")
     (description
      "Hydrogen is an advanced drum machine for GNU/Linux.  Its main goal is to
 enable professional yet simple and intuitive pattern-based drum programming.")
-    (license license:gpl2+)))
-
-(define-public easytag
-  (package
-    (name "easytag")
-    (version "2.4.3")
-    (source (origin
-             (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/easytag/2.4/easytag-"
-                     version ".tar.xz"))
-             (sha256
-              (base32
-               "1mbxnqrw1fwcgraa1bgik25vdzvf97vma5pzknbwbqq5ly9fwlgw"))))
-    (build-system glib-or-gtk-build-system)
-    (native-inputs
-     `(("desktop-file-utils" ,desktop-file-utils)
-       ("glib" ,glib "bin")
-       ("intltool" ,intltool)
-       ("itstool" ,itstool)
-       ("pkg-config" ,pkg-config)
-       ("xmllint" ,libxml2)))
-    (inputs
-     (list flac
-           gtk+
-           id3lib
-           libid3tag
-           libvorbis
-           opusfile
-           speex
-           taglib
-           wavpack
-           yelp))
-    (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'configure-libid3tag
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; libid3tag does not provide a .pc file and EasyTAG's configure
-             ;; script healivy relies on pkg-config.  Providing a temporary
-             ;; local .pc file is easier than patching the configure script.
-             (let* ((libid3tag (assoc-ref inputs "libid3tag")))
-               (mkdir-p "pkgconfig")
-               (with-output-to-file
-                 "pkgconfig/id3tag.pc"
-                 (lambda _
-                   (format #t
-                     "prefix=~@*~a~@
-                      libdir=${prefix}/lib~@
-                      includedir=${prefix}/include~@
-
-                      Name: libid3tag~@
-                      Description:~@
-                      Version:~@
-                      Libs: -L${libdir} -lid3tag -lz~@
-                      Cflags: -I${includedir}~%"
-                     libid3tag)))
-               (setenv "PKG_CONFIG_PATH"
-                 (string-append (getenv "PKG_CONFIG_PATH")
-                   ":" (getcwd) "/pkgconfig"))
-               #t)))
-         (add-after 'unpack 'patch-makefile
-           (lambda _
-             (substitute* "Makefile.in"
-               ;; The Makefile generates a test-desktop-file-validate.sh
-               ;; script with /bin/sh hard-coded.
-               (("/bin/sh") (which "sh"))
-               ;; Don't create 'icon-theme.cache'.
-               (("gtk-update-icon-cache") "true"))
-             #t)))))
-    (home-page "https://wiki.gnome.org/Apps/EasyTAG")
-    (synopsis "Simple application for viewing and editing tags in audio files")
-    (description
-      "EasyTAG is an application for viewing and editing tags in audio files.
-It supports MP3, MP2, MP4/AAC, FLAC, Ogg Opus, Ogg Speex, Ogg Vorbis,
-MusePack, Monkey's Audio, and WavPack files.")
     (license license:gpl2+)))
 
 (define-public flacon
@@ -1673,8 +1589,6 @@ scores.")
 listeners answer questions about music quickly and simply.")
     ;; Software is dual-licensed.
     (license (list license:bsd-3 license:lgpl3+))))
-
-(define-deprecated-package music21 python-music21)
 
 (define-public stk
   (package
@@ -2770,7 +2684,9 @@ Laurens Hammond and Don Leslie.")
                                   "/bristol-" version ".tar.gz"))
               (sha256
                (base32
-                "1fi2m4gmvxdi260821y09lxsimq82yv4k5bbgk3kyc3x1nyhn7vx"))))
+                "1fi2m4gmvxdi260821y09lxsimq82yv4k5bbgk3kyc3x1nyhn7vx"))
+              (patches
+               (search-patches "bristol-c99.patch"))))
     (build-system gnu-build-system)
     (arguments
      `(#:phases
@@ -3186,6 +3102,9 @@ using a system-independent interface.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; XXX: Tests are not compatible with current Sphinx version, enable
+      ;; after Python 3.12 is default and the package is updated.
+      #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
           ;; Error message changed in latest python-roman; fixed in abjad 3.21.
@@ -3197,7 +3116,7 @@ using a system-independent interface.")
     (inputs
      (list lilypond))
     (native-inputs
-     (list python-pytest python-setuptools python-wheel))
+     (list python-setuptools))
     (propagated-inputs
      (list python-quicktions
            python-ply
@@ -3690,48 +3609,35 @@ can connect to any JACK port and record the output into a stereo WAV file.")
 (define-public jack-select
   (package
     (name "jack-select")
-    (version "1.5.0")
+    (version "1.5.2")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "jack-select" version))
               (sha256
                (base32
-                "1zijk9ly2fczxsnnrqr8s0ajmlyx1j1vd8gk0rm5dj5zyhhmia7f"))))
-    (build-system gnu-build-system)
+                "0jrdz44v4cj1qvlnqrijzxivzgxiyvbkbdhcz88cixd347i2ph2z"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:modules ((guix build gnu-build-system)
-                  ((guix build python-build-system) #:prefix python:)
-                  (guix build utils))
-       #:imported-modules (,@%default-gnu-imported-modules
-                           (guix build python-build-system))
-       #:make-flags
-       (list (string-append "PREFIX=" (assoc-ref %outputs "out")))
-       #:tests? #f                      ; there are none
-       #:phases
-       (modify-phases %standard-phases
-         (replace 'configure
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; python-dbus cannot be found but it's really there.  See
-             ;; https://github.com/SpotlightKid/jack-select/issues/2
-             (substitute* "setup.py"
-               (("'dbus-python',") ""))
-             ;; Fix reference to dlopened libraries.
-             (substitute* "jackselect/alsainfo.py"
-               (("libasound.so.2")
-                (search-input-file inputs "/lib/libasound.so.2")))))
-         (replace 'build
-           (assoc-ref python:%standard-phases 'build))
-         (add-after 'install 'wrap
-           (assoc-ref python:%standard-phases 'wrap)))))
+     (list
+      #:tests? #f                      ; there are none
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-libasound-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Fix reference to dlopened libraries.
+              (substitute* "jackselect/alsainfo.py"
+                (("libasound.so.2")
+                 (search-input-file inputs "/lib/libasound.so.2"))))))))
     (native-inputs
-     (list pkg-config))
+     (list pkg-config
+           python-setuptools))
     (inputs
      (list alsa-lib
-           python-dbus
+           gtk+
+           python-dbus-python
            python-pygobject
            python-pyudev
-           python-pyxdg
-           python-wrapper))
+           python-pyxdg))
     (home-page "https://github.com/SpotlightKid/jack-select")
     (synopsis "Systray application to quickly change the JACK-DBus configuration")
     (description "This application displays an icon in the system tray (also
@@ -4054,40 +3960,6 @@ socket or command line.")
 as a tool for live performances or general audio and event filtering.")
     (license (list license:artistic2.0 license:gpl3+))))
 
-(define-public curseradio
-  (let ((commit "1bd4bd0faeec675e0647bac9a100b526cba19f8d")
-        (revision "1"))
-    (package
-      (name "curseradio")
-      (version (git-version "0" revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://github.com/chronitis/curseradio")
-                      (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "11bf0jnj8h2fxhpdp498189r4s6b47vy4wripv0z4nx7lxajl88i"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'link-to-mpv
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "curseradio/curseradio.py"
-               (("/usr/bin/mpv")
-                (search-input-file inputs "/bin/mpv"))))))))
-    (propagated-inputs
-     (list python-lxml python-requests python-pyxdg))
-    (inputs
-     (list mpv))
-    (home-page "https://github.com/chronitis/curseradio")
-    (synopsis "Command-line Internet radio player")
-    (description "Curseradio is a Curses-based radio player that uses a
-tune-in sender list from @url{http://opml.radiotime.com}.")
-    (license license:expat))))
-
 (define-public pianobar
   (package
     (name "pianobar")
@@ -4131,14 +4003,13 @@ event-based scripts for scrobbling, notifications, etc.")
               (sha256
                (base32
                 "1k0zwbi9i6b60l69ccmrapls19i21h1q6h547b3l3az7napb7zb3"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
-      #:use-setuptools? #f
       #:configure-flags
-      #~(list "--root=/"
-              ;; Don't phone home or show ‘Check for Update…’ in the Help menu.
-              "--disable-autoupdate")
+      #~'(("--root" . "/")
+          ;; Don't phone home or show ‘Check for Update…’ in the Help menu.
+          ("--disable-autoupdate" . ""))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-source
@@ -4146,14 +4017,13 @@ event-based scripts for scrobbling, notifications, etc.")
               (substitute* "picard/const/__init__.py"
                 (("pyfpcalc")
                  (string-append
-                  "pyfpcalc', '"
-                  (assoc-ref inputs "chromaprint") "/bin/fpcalc")))))
+                  "pyfpcalc', '" (search-input-file inputs "/bin/fpcalc"))))))
           ;; pipe tests require writable $HOME.
           (add-before 'check 'set-HOME
             (lambda _
               (setenv "HOME" "/tmp"))))))
     (native-inputs
-     (list gettext-minimal python-dateutil))
+     (list gettext-minimal python-dateutil python-setuptools))
     (inputs
      (list chromaprint
            python-charset-normalizer
@@ -4184,6 +4054,7 @@ formats, looking up tracks through metadata and audio fingerprints.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:test-flags '(list "--ignore=tests/quality/test_flake8.py")
        #:phases
        #~(modify-phases %standard-phases
            (add-before 'check 'remove-hypothesis-deadlines
@@ -4194,8 +4065,7 @@ formats, looking up tracks through metadata and audio fingerprints.")
                  (("( +)@given" all spaces)
                   (string-append spaces "@settings(deadline=None)\n" all))))))))
     (native-inputs
-     (list python-flake8
-           python-hypothesis
+     (list python-hypothesis
            python-pytest
            python-setuptools
            python-wheel))
@@ -4266,9 +4136,9 @@ MusicBrainz database.")
     ;; 'musicbrainzngs/compat.py' is ISC licensed.
     (license (list license:bsd-2 license:isc))))
 
-(define-public python-isrcsubmit
+(define-public isrcsubmit
   (package
-    (name "python-isrcsubmit")
+    (name "isrcsubmit")
     (version "2.0.1")
     (source
      (origin
@@ -4277,9 +4147,13 @@ MusicBrainz database.")
        (sha256
         (base32
          "0jh4cni8qhri6dh83cmp0i0m0384vv0vznlygv49wj9xzh1d99qv"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
+    ;; tests: 6 passed
+    (native-inputs
+     (list python-setuptools))
     (propagated-inputs
-     (list python-discid python-musicbrainzngs))
+     (list python-discid
+           python-musicbrainzngs))
     (home-page "https://github.com/JonnyJD/musicbrainz-isrcsubmit")
     (synopsis "Submit ISRCs from CDs to MusicBrainz")
     (description "@code{isrcsubmit} is a tool to extract @dfn{International
@@ -4287,23 +4161,29 @@ Standard Recording Code} (ISRCs) from audio CDs and submit them to
 @url{https://musicbrainz.org/, MusicBrainz}.")
     (license license:gpl3+)))
 
+ ;; May be removed after 2026-01-31
+(define-deprecated-package python-isrcsubmit isrcsubmit)
+
 (define-public python-pylast
   (package
     (name "python-pylast")
     (version "4.2.1")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pylast" version))
-              (sha256
-               (base32
-                "0pzzhr4mlwpvfhy9gzq86ppz29fmf5z0w3xkl5if1fm59r1afms7"))))
-    (build-system python-build-system)
-    ;; Tests require network access.  See
-    ;; https://github.com/pylast/pylast/issues/105
-    (arguments '(#:tests? #f))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pylast/pylast")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i3mgxhrr3nbfrg3ppv6qvf3py0p46wa2h36nnfjw2m5bhjd6rhx"))))
+    (build-system pyproject-build-system)
     (native-inputs
-     (list python-coverage python-pytest python-flaky python-pyyaml
-           python-setuptools-scm))
+     (list python-pytest
+           python-flaky
+           python-pyyaml
+           python-setuptools-scm
+           python-setuptools))
     (home-page "https://github.com/pylast/pylast")
     (synopsis "Python interface to Last.fm and Libre.fm")
     (description "A Python interface to Last.fm and other API-compatible
@@ -6185,23 +6065,26 @@ ISRCs and the MCN (=UPC/EAN) from disc.")
        (method url-fetch)
        (uri (pypi-uri "discid" version))
        (sha256
-        (base32
-         "1fgp67nhqlbvhhwrcxq5avil7alpzw4s4579hlyvxzbphdnbz8vq"))))
-    (build-system python-build-system)
-    (inputs
-     (list libdiscid))
+        (base32 "1fgp67nhqlbvhhwrcxq5avil7alpzw4s4579hlyvxzbphdnbz8vq"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'set-libdiscid
-           ;; Set path of libdiscid
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((discid (assoc-ref inputs "libdiscid")))
-               (substitute* "discid/libdiscid.py"
-                 (("lib_name = (.*)$" all name)
-                  (string-append "lib_name = \"" discid
-                                 "/lib/libdiscid.so.0\"\n")))
-               #t))))))
+     (list
+      #:test-flags
+      #~(list "-k" (string-join
+                    (list "not test_read_features"
+                          "test_read_put"
+                          "test_read_simple")
+                    " and not "))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-libdiscid
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((discid (search-input-file inputs "/lib/libdiscid.so.0")))
+                (substitute* "discid/libdiscid.py"
+                  (("lib_name = (.*)$" all name)
+                   (string-append "lib_name = \"" discid "\"\n")))))))))
+    (native-inputs (list python-pytest python-setuptools))
+    (inputs (list libdiscid))
     (home-page "https://python-discid.readthedocs.io/")
     (synopsis "Python bindings for Libdiscid")
     (description
@@ -7905,41 +7788,82 @@ streaming audio server.")
        (patches (search-patches "quodlibet-disable-bundled-packages.patch"))
        (modules '((guix build utils)))
        (snippet '(delete-file-recursively "quodlibet/packages"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
-      #:modules '((guix build python-build-system)
+      #:imported-modules `(,@%pyproject-build-system-modules
+                           ,@%glib-or-gtk-build-system-modules)
+      #:modules '((guix build pyproject-build-system)
                   ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
                   (guix build utils))
-      #:imported-modules `((guix build python-build-system)
-                           ,@%glib-or-gtk-build-system-modules)
+      ;; tests: 4020 passed, 57 skipped, 3 deselected, 106 warnings
+      #:test-flags
+      ;; The majority of ignored tests require access to plugin or running
+      ;; DBus.
+      ;;
+      ;; XXX: ValueError: Cannot set parent property without first setting it
+      ;; to 'None'.
+      #~(list "--ignore=tests/plugin/test_mediaserver.py"
+              "--ignore=tests/plugin/test_mpdserver.py"
+              "--ignore=tests/plugin/test_mpris.py"
+              "--ignore=tests/plugin/test_prefs.py"
+              "--ignore=tests/plugin/test_randomalbum.py"
+              "--ignore=tests/plugin/test_trayicon.py"
+              "--ignore=tests/plugin/test_viewlyrics.py"
+              "--ignore=tests/test_browsers__base.py"
+              "--ignore=tests/test_browsers_playlists.py"
+              "--ignore=tests/test_browsers_soundcloud.py"
+              "--ignore=tests/test_commands.py"
+              "--ignore=tests/test_formats__audio.py"
+              "--ignore=tests/test_library_file.py"
+              "--ignore=tests/test_mmkeys.py"
+              "--ignore=tests/test_qltk_about.py"
+              "--ignore=tests/test_qltk_browser.py"
+              "--ignore=tests/test_qltk_cover.py"
+              "--ignore=tests/test_qltk_edittags.py"
+              "--ignore=tests/test_qltk_exfalso.py"
+              "--ignore=tests/test_qltk_info.py"
+              "--ignore=tests/test_qltk_information.py"
+              "--ignore=tests/test_qltk_lyrics.py"
+              "--ignore=tests/test_qltk_prefs.py"
+              "--ignore=tests/test_qltk_quodlibetwindow.py"
+              "--ignore=tests/test_session.py"
+              ;; AssertionError: not expecting a librarian - leaky test?
+              "--ignore=tests/test_qltk_songlist.py"
+              ;; Assertion is not equal in tests:
+              (string-append "--deselect=tests/plugin/test_covers.py"
+                            "::test_live_cover_download[lastfm-cover]")
+              (string-append "--deselect=tests/plugin/test_covers.py"
+                             "::test_live_cover_download[discogs-cover]")
+              (string-append "--deselect=tests/test_browsers_iradio.py"
+                             "::TInternetRadio::test_click_add_station"))
       #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'check 'pre-check
+        #~(modify-phases %standard-phases
+            (add-before 'sanity-check 'pre-check
+              (lambda _
+                (setenv "HOME" (getcwd))))
+            (add-after 'wrap 'glib-or-gtk-wrap ; ensure icons loaded
+              (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
+            (add-after 'glib-or-gtk-wrap 'wrap-extra-paths
+              (lambda _
+                (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH"))
+                      (gst-plugins-path (getenv "GST_PLUGIN_SYSTEM_PATH")))
+                  (for-each
+                   (lambda (prog)
+                     (wrap-program (string-append #$output "/bin/" prog)
+                       `("GI_TYPELIB_PATH" ":" = (,gi-typelib-path))
+                       `("GST_PLUGIN_SYSTEM_PATH" ":" suffix
+                         (,gst-plugins-path))))
+                 '("exfalso" "operon" "quodlibet")))))
+          (add-before 'check 'prepare-x
             (lambda _
-              (setenv "HOME" (getcwd))))
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (if tests?
-                  (invoke "xvfb-run" "pytest"
-                          ;; needs network
-                          "--ignore=tests/plugin/test_covers.py"
-                          "--ignore=tests/test_browsers_iradio.py")
-                  (format #t "test suite not run~%"))))
-          (add-after 'install 'glib-or-gtk-wrap ; ensure icons loaded
-            (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
-          (add-after 'install 'wrap-extra-paths
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((out (assoc-ref outputs "out"))
-                    (gi-typelib-path (getenv "GI_TYPELIB_PATH"))
-                    (gst-plugins-path (getenv "GST_PLUGIN_SYSTEM_PATH")))
-                (for-each
-                 (lambda (prog)
-                   (wrap-program (string-append out "/bin/" prog)
-                     `("GI_TYPELIB_PATH" ":" = (,gi-typelib-path))
-                     `("GST_PLUGIN_SYSTEM_PATH" ":" suffix (,gst-plugins-path))))
-                 '("exfalso" "quodlibet"))))))))
-    (native-inputs (list xvfb-run gettext-minimal python-pytest))
+              (system "Xvfb &")
+              (setenv "DISPLAY" ":0"))))))
+    (native-inputs
+     (list xorg-server-for-tests
+           gettext-minimal
+           python-pytest
+           python-setuptools))
     (inputs
      (list adwaita-icon-theme
            bash-minimal

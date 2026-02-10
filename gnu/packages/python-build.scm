@@ -40,7 +40,9 @@
 
 (define-module (gnu packages python-build)
   #:use-module (gnu packages)
+  #:use-module (gnu packages bash)
   #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (guix build-system gnu)
   #:use-module (guix build-system python)
   #:use-module (guix build-system pyproject)
   #:use-module (guix gexp)
@@ -61,6 +63,177 @@
 ;;; These are dependencies used by the build systems contained herein; they
 ;;; feel a bit out of place but are kept here to prevent circular module
 ;;; dependencies.
+(define-public python-autocommand
+  (package
+    (name "python-autocommand")
+    (version "2.2.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "autocommand" version))
+       (sha256
+        (base32 "0d2zjms5xm236k46la5pnl7i7hs3a12jlp12cw8lk5jm7i1fk3c7"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap))
+    (home-page "https://github.com/Lucretiel/autocommand")
+    (synopsis "Python library to build a command-line from a function")
+    (description "@code{autocommand} is library to automatically generate and
+run simple @code{argparse} parsers from function signatures.")
+    (license license:lgpl3+)))
+
+(define-public python-backports-tarfile
+  (package
+    (name "python-backports-tarfile")
+    (version "1.2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "backports_tarfile" version))
+       (sha256
+        (base32 "14d9xibla5aahjqf9y0nmpk5vs4qds5rfy628j0invkld3104pnp"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f)) ;XXX: Cycles with python-jaraco-context
+    (native-inputs
+     (list python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (home-page "https://github.com/jaraco/backports.tarfile")
+    (synopsis "Backport of CPython tarfile module")
+    (description "This package provides a backport of CPython tarfile module.")
+    (license license:expat)))
+
+(define-public python-colorama
+  (package
+   (name "python-colorama")
+   (version "0.4.6")
+   (source
+    (origin
+     (method url-fetch)
+     (uri (pypi-uri "colorama" version))
+     (sha256
+      (base32 "0i3fpq0w5mbfdpy3z9p5raw4fg17jxr6jwh5l8qhavpdnxf5ys88"))))
+   (build-system pyproject-build-system)
+   (native-inputs
+    (list python-hatchling
+          python-pytest-bootstrap))
+   (home-page "https://pypi.org/project/colorama/")
+   (synopsis "Colored terminal text rendering for Python")
+   (description
+    "Colorama is a Python library for rendering colored terminal text.")
+   (license license:bsd-3)))
+
+(define-public python-distlib
+  (package
+    (name "python-distlib")
+    (version "0.3.7")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "distlib" version))
+       (sha256
+        (base32
+         "1a27f5p93j9i1l3324qgahs3g8ai91fmx783jpyyla506i5ybbwx"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'no-/bin/sh
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((/bin/sh (search-input-file inputs "bin/sh")))
+                (substitute* '("distlib/scripts.py" "tests/test_scripts.py")
+                  (("/bin/sh") /bin/sh)))))
+          (add-before 'check 'prepare-test-environment
+            (lambda _
+              (setenv "HOME" "/tmp")
+              ;; NOTE: Any value works, the variable just has to be present.
+              (setenv "SKIP_ONLINE" "1"))))))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap))
+    (inputs
+     (list bash-minimal))
+    (home-page "https://github.com/pypa/distlib")
+    (synopsis "Distribution utilities")
+    (description "Distlib is a library which implements low-level functions that
+relate to packaging and distribution of Python software.  It is intended to be
+used as the basis for third-party packaging tools.")
+    (license license:psfl)))
+
+(define-public python-more-itertools
+  (package
+    (name "python-more-itertools")
+    (version "10.6.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "more-itertools" version))
+       (sha256
+        (base32
+         "0fzfnfga0jdx217kff57lx3pam76162i0dd0nsgwqccw038zmmrc"))
+       (snippet
+        ;; distutils.errors.DistutilsOptionError: No configuration found for
+        ;; dynamic 'description'. Some dynamic fields need to be specified via
+        ;; `tool.setuptools.dynamic`others must be specified via the equivalent
+        ;; attribute in `setup.py`.
+        '(delete-file "setup.py"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "python" "-m" "unittest")))))))
+    (native-inputs
+     (list python-flit-core))
+    (home-page "https://github.com/erikrose/more-itertools")
+    (synopsis "More routines for operating on iterables, beyond itertools")
+    (description "Python's built-in @code{itertools} module implements a
+number of iterator building blocks inspired by constructs from APL, Haskell,
+and SML.  @code{more-itertools} includes additional building blocks for
+working with iterables.")
+    (license license:expat)))
+
+(define-public python-path
+  (package
+    (name "python-path")
+    (version "17.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "path" version))
+       (sha256
+        (base32 "1scqbwgcbisx8mb28hw789a7np953851wg6z0bbzdm519znha7nl"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? (not (%current-target-system))
+      #:test-flags
+      #~(list "-k"
+              (string-append
+               ;; Do not test the myproject.toml build as it tries
+               ;; to pull dependencies from the Internet.
+               "not project "
+               ;; This tests assumes a root user exists.
+               "and not test_get_owner"))))
+    (native-inputs
+     (list python-more-itertools
+           python-packaging-bootstrap
+           python-pygments-bootstrap
+           python-pytest-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (home-page "https://github.com/jaraco/path")
+    (synopsis "Object-oriented file system path manipulation library")
+    (description "@code{path} (formerly @code{path.py}) implements path
+objects as first-class entities, allowing common operations on files to be
+invoked on those path objects directly.")
+    (license license:expat)))
+
 (define-public python-pathspec
   (package
     (name "python-pathspec")
@@ -75,13 +248,40 @@
     (arguments (list #:test-backend #~'unittest))
     (native-inputs
      (list python-flit-core
-           python-setuptools))
+           python-setuptools-bootstrap))
     (home-page "https://github.com/cpburnz/python-pathspec")
     (synopsis "Utility library for gitignore style pattern matching of file paths")
     (description
      "This package provides a utility library for gitignore style pattern
 matching of file paths.")
     (license license:mpl2.0)))
+
+(define-public python-platformdirs-bootstrap
+  ;; Try to update simultaneously with the standard version in
+  ;; (gnu packages python-build).
+  (package
+    (name "python-platformdirs-bootstrap")
+    (version "4.3.6")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "platformdirs" version))
+       (sha256
+        (base32 "01xrwajkmxv3jp6n14y8jndkrhb48p9kxknkmwch8nw8pjnb4zrm"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; avoid introducing more dependencies.
+    (native-inputs
+     (list python-hatchling
+           python-hatch-vcs
+           python-pytest-bootstrap))
+    (home-page "https://github.com/platformdirs/platformdirs")
+    (synopsis "Determine the appropriate platform-specific directories")
+    (description "When writing applications, finding the right location to
+store user data and configuration varies per platform.  Even for
+single-platform apps, there may by plenty of nuances in figuring out the right
+location.  This small Python module determines the appropriate
+platform-specific directories, e.g. the ``user data dir''.")
+    (license license:expat)))
 
 (define-public python-pluggy
   (package
@@ -95,7 +295,7 @@ matching of file paths.")
         (base32 "1wr2vnbb7gy9wlz01yvb7rn4iqzd3mwmidk11ywk7395fq5i7k3x"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-setuptools
+     (list python-setuptools-bootstrap
            python-setuptools-scm
            python-wheel))
     (home-page "https://pypi.org/project/pluggy/")
@@ -103,6 +303,32 @@ matching of file paths.")
     (description
      "Pluggy is an extraction of the plugin manager as used by Pytest but
 stripped of Pytest specific details.")
+    (license license:expat)))
+
+(define-public python-testpath
+  (package
+    (name "python-testpath")
+    (version "0.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jupyter/testpath")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0pib1xsvjwwyyhv0sqzxvgg814k83dmv1ppwfkkq9llkhr8k7s9y"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-flit-core
+           python-pytest-bootstrap))
+    (home-page "https://github.com/jupyter/testpath")
+    (synopsis "Test utilities for code working with files and commands")
+    (description
+     "Testpath is a collection of utilities for Python code working with files
+and commands.  It contains functions to check things on the file system, and
+tools for mocking system commands and recording calls to those.")
     (license license:expat)))
 
 (define-public python-toml
@@ -119,7 +345,7 @@ stripped of Pytest specific details.")
     (arguments
      `(#:tests? #f))                     ;no tests suite in release
     (native-inputs
-     (list python-setuptools))
+     (list python-setuptools-bootstrap))
     (home-page "https://github.com/uiri/toml")
     (synopsis "Library for TOML")
     (description
@@ -144,6 +370,82 @@ Language (TOML) configuration files.")
     (synopsis "Minimal TOML writer")
     (description "Tomli-W is a Python library for writing TOML.  It is a
 write-only counterpart to Tomli, which is a read-only TOML parser.")
+    (license license:expat)))
+
+(define-public python-pygments
+  (package
+    (name "python-pygments")
+    ;; XXX: When updating, drop python-textual 'relax-requirements phase.
+    (version "2.19.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pygments" version))
+       (sha256
+        (base32
+         "07qm8mx3y5r8ri6zpn0hp9zx5g02bydhi7pkv54hdp3nhlm6vhb1"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; 4568 passed, 16 skipped, 597 deselected
+      ;;
+      ;; Ignore tests requiring "wcag_contrast_ratio"
+      #~(list "--ignore=tests/contrast/test_contrasts.py"
+              ;; Tests fail with not matched diff.
+              "--ignore=tests/examplefiles/awk/test.awk"
+              "--ignore=tests/examplefiles/bash/example.sh"
+              "--ignore=tests/examplefiles/make/Makefile"
+              "--ignore=tests/examplefiles/phix/example.exw"
+              "--ignore=tests/examplefiles/sed/all_sorts_of_syntax.sed"
+              "--ignore=tests/examplefiles/sed/count_words.sed"
+              "--ignore=tests/examplefiles/sed/increment_number.sed"
+              "--ignore=tests/examplefiles/sed/reverse.sed"
+              "--ignore=tests/examplefiles/slurm/example.sl"
+              ;; Assertion error to find example file by following symlink:
+              ;; assert p.is_file(), f"Example file {p} not found"
+              "--deselect=tests/test_basic_api.py::test_lexer_classes")))
+    (native-inputs
+     (list python-hatchling python-pytest-bootstrap))
+    (home-page "https://pygments.org/")
+    (synopsis "Syntax highlighting")
+    (description
+     "Pygments is a syntax highlighting package written in Python.")
+    (license license:bsd-2)))
+
+(define-public python-pygments-bootstrap
+   (package/inherit python-pygments
+     (name "python-pygments-bootstrap")
+     (native-inputs
+      (list python-hatchling))
+     (arguments `(#:tests? #f))))
+
+(define-public python-pytest-bootstrap
+  (package
+    (name "python-pytest-bootstrap")
+    (version "9.0.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pytest" version))
+       (sha256
+        (base32 "04fz1vbhb2l6k8lmrk8wqhkxhprlnkq21z6rs48rdn1bm58nc63m"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))
+    (native-inputs
+     (list python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (propagated-inputs
+     (list python-iniconfig
+           python-packaging-bootstrap
+           python-pluggy
+           python-pygments-bootstrap))  ;it is in installation dependencies
+    (home-page "https://docs.pytest.org/en/latest/")
+    (synopsis "Python testing library")
+    (description
+     "Pytest is a testing tool that provides auto-discovery of test modules
+and functions, detailed info on failing assert statements, modular fixtures,
+and many external plugins.")
     (license license:expat)))
 
 (define-public python-pytoml
@@ -200,12 +502,39 @@ write-only counterpart to Tomli, which is a read-only TOML parser.")
     (arguments
      (list #:build-backend "setuptools.build_meta"
            #:tests? #f))      ;keep dependencies to a minimum
-    (native-inputs (list python-setuptools python-wheel))
+    (native-inputs (list python-setuptools-bootstrap))
     (home-page "https://github.com/pypa/trove-classifiers")
     (synopsis "Canonical source for classifiers on PyPI")
     (description "This package is the canonical source for classifiers use on
 PyPI (pypi.org).")
     (license license:asl2.0)))
+
+(define-public python-typeguard
+  (package
+    (name "python-typeguard")
+    (version "4.4.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "typeguard" version))
+       (sha256
+        (base32 "0x2zkskia5lb1838ys0bhpp9v6y80jkhchzdz874spbhzggx4zrs"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags #~(list "--ignore-glob=tests/mypy/*.py")))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (propagated-inputs
+     (list python-typing-extensions))
+    (home-page "https://github.com/agronholm/typeguard")
+    (synopsis "Run-time type checker for Python")
+    (description
+     "@code{typeguard} provides run-time type checking for functions defined
+with PEP 484 argument (and return) type annotations.")
+    (license license:expat)))
 
 (define-public python-typing-extensions
   (package
@@ -246,9 +575,6 @@ Included are implementations of:
 @end enumerate\n")
     (license license:psfl)))
 
-(define-deprecated/public-alias python-typing-extensions-next
-  python-typing-extensions)            ;may be removed after 2025-12-01
-
 
 ;;;
 ;;; Python builder packages.
@@ -282,9 +608,6 @@ and sensible default behaviors into your setuptools run.  It will set
 versions, process requirements files and generate AUTHORS and ChangeLog file
 from git information.")
     (license license:asl2.0)))
-
-;; It may be removed after 2025-12-22.
-(define-deprecated/public-alias python-pbr-next python-pbr)
 
 (define-public python-pip
   (package
@@ -330,7 +653,7 @@ def contents() -> str:
     (arguments
      '(#:tests? #f))          ; there are no tests in the pypi archive.
     (native-inputs
-     (list python-setuptools))
+     (list python-setuptools-bootstrap))
     (home-page "https://pip.pypa.io/")
     (synopsis "Package manager for Python software")
     (description
@@ -341,6 +664,8 @@ Python Package Index (PyPI).")
 (define-public python-setuptools
   (package
     (name "python-setuptools")
+    ;; When updating python-setuptools, also check in the bundled sources
+    ;; the versions of some native-inputs if some new tests fail.
     (version "80.9.0")
     (source
      (origin
@@ -350,16 +675,119 @@ Python Package Index (PyPI).")
         (base32 "175iixi2h2jz8y2bpwziak360hvv43jfhipwzbdniryd5r04fszk"))
        (modules '((guix build utils)))
        (snippet
-        ;; TODO: setuptools now bundles the following libraries:
-        ;; packaging, pyparsing, six and appdirs.  How to unbundle?
-        ;; Remove included binaries which are used to build self-extracting
-        ;; installers for Windows.
-        '(for-each delete-file (find-files "setuptools"
-                                           "^(cli|gui).*\\.exe$")))))
+        #~(begin
+            ;; Remove included binaries which are used to build self-extracting
+            ;; installers for Windows.
+            (for-each delete-file (find-files "setuptools"
+                                              "^(cli|gui).*\\.exe$"))))))
     (build-system pyproject-build-system)
-    ;; FIXME: Tests require pytest, which itself relies on setuptools.
-    ;; One could bootstrap with an internal untested setuptools.
-    (arguments (list #:tests? #f))
+    (arguments
+     (list
+      #:test-flags
+      #~(list
+         ;; Avoid additional dependencies
+         "--ignore=setuptools/tests/config/test_apply_pyprojecttoml.py"
+         "--ignore=setuptools/tests/config/test_pyprojecttoml.py"
+         "--ignore=setuptools/tests/test_namespaces.py" ;nss-certs-for-test
+         "--ignore=tools"
+         ;; These tests try to access the network.
+         "-m" "not uses_network"
+         "-k" (string-join
+               (list "not test_dist_fetch_build_egg" ; network
+                     ;; Those scripts are unbundled in the snippet above.
+                     "test_wheel_includes_cli_scripts"
+                     ;; Despite PRE_BUILT_SETUPTOOLS_WHEEL below,
+                     ;; this test uses our unbundled setuptools and fails
+                     ;; to find jaraco.functools.
+                     "test_no_missing_dependencies"
+                     ;; XXX: We have pytest in the path, probably
+                     ;; because of the setenv "PYTHONPATH" below.
+                     "test_ignore_errors"
+                     ;; XXX: Unclear why this one fails.
+                     "test_basic")
+               " and not "))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Build a first wheel bundled for tests.
+          (add-before 'build 'build-bundled-wheel-for-tests
+            (assoc-ref %standard-phases 'build))
+          (add-after 'build-bundled-wheel-for-tests 'cleanup
+            (lambda _
+              (let ((wheel (string-append "setuptools-" #$version
+                                          "-py3-none-any.whl")))
+                (for-each
+                 (lambda (file)
+                   (rename-file file wheel))
+                 (find-files "dist" "\\.whl$")))
+              (for-each delete-file-recursively
+                        '("build" "dist" "setuptools/_vendor"))))  ; unbundle
+          (add-before 'check 'configure-tests
+            (lambda* (#:key outputs #:allow-other-keys)
+              (setenv "HOME" (getcwd))
+              ;; FIXME python-pytest still relies a bit on PYTHONPATH.
+              (setenv "PYTHONPATH" (getenv "GUIX_PYTHONPATH"))
+              ;; Inject our pre-built bundled wheel for tests.
+              (setenv "PRE_BUILT_SETUPTOOLS_WHEEL"
+                      (string-append (getcwd) "/setuptools-"
+                                     #$version "-py3-none-any.whl"))))
+          ;; Platformdirs is a bit tedious to properly bootstrap and
+          ;; propagate, and is used in a single place that will be dropped
+          ;; soon, we might as well drop it now.
+          (add-before 'compile-bytecode 'drop-platformdirs-requirement
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (with-directory-excursion (site-packages inputs outputs)
+                (substitute* "pkg_resources/__init__.py"
+                  (("^from platformdirs import.*")
+                   "")
+                  (("_user_cache_dir\\(appname='Python-Eggs'\\)")
+                   "f\"{os.environ.get('XDG_CACHE_HOME')}/Python-Eggs\""))
+                (substitute* (string-append "setuptools-" #$version
+                                            ".dist-info/METADATA")
+                  (("Requires-Dist: platformdirs.*") "")))))
+          (add-after 'check 'cleanup-installed-tests
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((site (site-packages inputs outputs)))
+                (with-directory-excursion site
+                  (for-each
+                   delete-file-recursively
+                   (find-files "."
+                               (lambda (file stat)
+                                 (and (string= (basename file) "tests")
+                                      (eq? 'directory
+                                           (stat:type stat))))
+                               #:directories? #t)))
+                (substitute* (find-files site "RECORD")
+                  ((".*/tests/.*") ""))))))))
+    (propagated-inputs
+     ;; See either bundled inputs or METADATA extra == "core"
+     (list python-jaraco-functools
+           python-jaraco-text
+           python-more-itertools
+           python-packaging
+           python-wheel))
+    (native-inputs
+     (list python-autocommand
+           python-backports-tarfile
+           python-filelock-bootstrap
+           python-inflect
+           python-jaraco-collections
+           python-jaraco-context
+           python-jaraco-envs-bootstrap
+           python-jaraco-functools
+           python-jaraco-path
+           python-jaraco-test
+           python-jaraco-text
+           python-more-itertools
+           python-packaging
+           python-path
+           python-platformdirs-bootstrap
+           python-pip
+           python-pypa-build
+           python-pytest-bootstrap
+           python-tomli
+           python-typing-extensions
+           python-typeguard
+           python-wheel))
     (home-page "https://pypi.org/project/setuptools/")
     (synopsis "Library designed to facilitate packaging Python projects")
     (description "Setuptools is a fully-featured, stable library designed to
@@ -376,24 +804,69 @@ facilitate packaging Python projects, where packaging includes:
                    license:asl2.0       ;packaging is dual ASL2/BSD-2
                    license:bsd-2))))
 
-(define-public python-setuptools-67
-  (package
-    (inherit python-setuptools)
-    (version "67.6.1")
+(define-public python-setuptools-bootstrap
+  (package/inherit python-setuptools
+    (name "python-setuptools-bootstrap")
+    ;; version and source are purposefully not inherited, to allow
+    ;; updating python-setuptools in the python-team scope, whereas
+    ;; python-setuptools-bootstrap is in the core-packages-team scope.
+    (version "80.9.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "setuptools" version))
        (sha256
-        (base32 "16myxkpa89r045il88zcygdy1zbi2mvvpz5b4a70p9jhklmfjz95"))
+        (base32 "175iixi2h2jz8y2bpwziak360hvv43jfhipwzbdniryd5r04fszk"))
        (modules '((guix build utils)))
        (snippet
-        '(for-each delete-file (find-files "setuptools" "^(cli|gui).*\\.exe$")))))
-    (native-inputs
-     (list python-wheel-0.40))))
-
-(define-deprecated/public-alias python-setuptools-next
-  python-setuptools)                   ;may be removed after 2025-12-01
+        ;; TODO: setuptools now bundles the following libraries:
+        ;; packaging, pyparsing, six and appdirs.  How to unbundle?
+        ;; Remove included binaries which are used to build self-extracting
+        ;; installers for Windows.
+        '(for-each delete-file (find-files "setuptools"
+                                           "^(cli|gui).*\\.exe$")))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;disabled to avoid extra dependencies
+      ;; Essentially a lighter copy of the former python-build-system.
+      ;; Using it rather than pyproject-build-system allows to edit the latter
+      ;; without a world rebuild (for the meson package in particular).
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'bootstrap)
+          (delete 'configure)
+          (replace 'build
+            (lambda _
+              (invoke "python" "./setup.py" "build")))
+          (replace 'install
+            (lambda _
+              (invoke "python" "./setup.py" "install"
+                      (string-append "--prefix=" #$output) "--no-compile")
+              (invoke "python" "-m" "compileall"
+                      "--invalidation-mode=unchecked-hash" #$output)))
+          ;; XXX: Despite using the same setup.py, it seems that the
+          ;; bootstrap version is not able to install the distutils hack.
+          (add-after 'install 'fix-installation
+            (lambda* (#:key outputs #:allow-other-keys)
+              (with-directory-excursion
+                  (car (find-files #$output "site-packages"
+                                   #:directories? #t))
+                (call-with-output-file "distutils-precedence.pth"
+                  (lambda (port)
+                    (display
+                     (string-join
+                      '("import os"
+                        "var = 'SETUPTOOLS_USE_DISTUTILS'"
+                        "enabled = os.environ.get(var, 'local') == 'local'"
+                        "enabled and __import__('_distutils_hack').add_shim();")
+                      "; ")
+                     port)))))))))
+    (native-inputs (list))
+    ;; Avoid introducing an additional module-dependency.
+    (inputs (list (module-ref (resolve-interface '(gnu packages python))
+                              'python-wrapper)))
+    (propagated-inputs (list))))
 
 (define-public python-wheel
   (package
@@ -436,33 +909,6 @@ installed with a newer @code{pip} or with wheel's own command line utility.")
         (sha256
          (base32 "0ww8fgkvwv35ypj4cnngczdwp6agr4qifvk2inb32azfzbrrc4fd"))))))
 
-;;; TODO: Deprecate with https://github.com/pypa/pyproject-hooks.
-;;;
-;;; From PyPI web page: The core of this package has been renamed to
-;;; pyproject-hooks (https://pyproject-hooks.readthedocs.io). Please use that
-;;; package or build (https://pypa-build.readthedocs.io/en/stable/) in place
-;;; of pep517.
-(define-public python-pep517-bootstrap
-  (hidden-package
-   (package
-     (name "python-pep517-bootstrap")
-     (version "0.13.1")
-     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "pep517" version))
-        (sha256
-         (base32 "05xk0x7b5n7zmcqrznm4lnbakgdjpin19mp5zyzb92wksgzs4bqv"))))
-     (build-system pyproject-build-system)
-     (arguments
-      `(#:tests? #f))                     ;to avoid circular dependencies
-      (native-inputs (list python-flit-core))
-     (home-page "https://github.com/pypa/pep517")
-     (synopsis "Wrappers to build Python packages using PEP 517 hooks")
-     (description
-      "Wrappers to build Python packages using PEP 517 hooks.")
-     (license license:expat))))
-
 (define-public python-pyparsing
   (package
     (name "python-pyparsing")
@@ -504,9 +950,9 @@ of regular expressions.  The pyparsing module provides a library of classes
 that client code uses to construct the grammar directly in Python code.")
     (license license:expat)))
 
-(define-public python-packaging-bootstrap
+(define-public python-packaging
   (package
-    (name "python-packaging-bootstrap")
+    (name "python-packaging")
     (version "25.0")
     (source
      (origin
@@ -515,19 +961,81 @@ that client code uses to construct the grammar directly in Python code.")
        (sha256
         (base32 "0kzwn2ar4ndm90qrvgyjcbkqz3klrg0ziwm1yrhbyxynk0n8fhyl"))))
     (build-system pyproject-build-system)
-    (arguments `(#:tests? #f))         ;disabled to avoid extra dependencies
     (native-inputs
-     (list python-flit-core))
+     (list python-flit-core
+           python-pretend
+           python-pytest-bootstrap))
+    (propagated-inputs (list python-pyparsing python-six))
     (home-page "https://github.com/pypa/packaging")
     (synopsis "Core utilities for Python packages")
     (description "Packaging is a Python module for dealing with Python packages.
-It offers an interface for working with package versions, names, and dependency
-information.")
+     It offers an interface for working with package versions, names, and dependency
+     information.")
     ;; From 'LICENSE': This software is made available under the terms of
     ;; *either* of the licenses found in LICENSE.APACHE or LICENSE.BSD.
     ;; Contributions to this software is made under the terms of *both* these
     ;; licenses.
     (license (list license:asl2.0 license:bsd-2))))
+
+(define-public python-packaging-bootstrap
+  (package/inherit python-packaging
+    (name "python-packaging-bootstrap")
+    (arguments
+     ;; XXX: disabled to avoid extra dependencies
+     (list
+      #:tests? #f))
+    (native-inputs (list python-flit-core))
+    (propagated-inputs '())))
+
+(define-public python-pretend
+  (package
+    (name "python-pretend")
+    (version "1.0.9")
+    (source
+     (origin
+       (method git-fetch)       ;no tests in PyPI archive
+       (uri (git-reference
+              (url "https://github.com/alex/pretend")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "156l685r9mg7i4xyrk9ql3sxk088irxlg8x7md5i0d05hdw1z8rs"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-packaging-bootstrap
+           python-pytest-bootstrap
+           python-setuptools-bootstrap))
+    (home-page "https://github.com/alex/pretend")
+    (synopsis "Library for stubbing in Python")
+    (description
+     "Pretend is a library to make stubbing with Python easier.  Stubbing is a
+technique for writing tests.  You may hear the term mixed up with mocks,fakes,
+or doubles.  Basically, a stub is an object that returns pre-canned responses,
+rather than doing any computation.")
+    (license license:bsd-3)))
+
+(define-public python-pyproject-hooks
+  (package
+    (name "python-pyproject-hooks")
+    (version "1.2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pyproject_hooks" version))
+       (sha256
+        (base32 "1y511nblr0lslz1d5s46844f5raryjnp3n1dci499bhgqkarp18y"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-flit-core
+           python-pytest-bootstrap
+           python-testpath))
+    (home-page "https://github.com/pypa/pyproject-hooks")
+    (synopsis "Low-level library for calling @file{pyproject.toml} backends")
+    (description
+     "@code{pyproject-hooks} is a low-level library for calling build backends
+in @file{pyproject.toml}-based projects.  It provides basic functionality to
+write tooling that generates distribution files from Python projects.")
+    (license license:expat)))
 
 ;;; The name 'python-pypa-build' is chosen rather than 'python-build' to avoid
 ;;; a name clash with python-build from (guix build-system python).
@@ -535,21 +1043,22 @@ information.")
   (package
     (name "python-pypa-build")
     ;; Newer version needs more inputs, consider to move to python-xyz.
-    (version "0.9.0")
+    (version "1.3.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "build" version))
        (sha256
-        (base32 "0g5w28ban6k9qywqwdqiqms3crg75rsvfphl4f4qkg8wi57741qs"))))
+        (base32 "15xk0w71x8v1c8by049rdwh74mhkl3rj3v9sym8fkgbhl87dv3k9"))))
     (build-system pyproject-build-system)
     (arguments `(#:tests? #f))         ;disabled to avoid extra dependencies
     (native-inputs
-     (list python-setuptools))
+     (list python-flit-core))
     (propagated-inputs
-     (list python-packaging-bootstrap
-           python-pep517-bootstrap
-           python-toml))
+     (list python-colorama
+           python-packaging
+           python-pyproject-hooks
+           python-tomli))
     (home-page "https://pypa-build.readthedocs.io/en/latest/")
     (synopsis "Simple Python PEP 517 package builder")
     (description "The @command{build} command invokes the PEP 517 hooks to
@@ -604,8 +1113,31 @@ a light weight, fully compliant, self-contained package allowing PEP 517
 compatible build front-ends to build Poetry managed projects.")
     (license license:expat)))
 
-(define-deprecated/public-alias python-poetry-core-next
-  python-poetry-core)                  ;may be removed after 2025-12-01
+(define-public python-filelock-bootstrap
+  ;; Try to update simultaneously with the standard version in
+  ;; (gnu packages python-build).
+  (package
+    (name "python-filelock-bootstrap")
+    (version "3.16.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "filelock" version))
+       (sha256
+        (base32
+         "0d8ljvmsfgriiqf5dqii91gfcpj7cpjrh8fnsvifaiyvspygnjf2"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; avoid extra dependencies.
+    (native-inputs
+     (list python-hatch-vcs-bootstrap
+           python-hatchling
+           python-setuptools-scm-bootstrap))
+    (home-page "https://github.com/tox-dev/py-filelock")
+    (synopsis "Platform independent file lock")
+    (description "@code{filelock} contains a single module implementing
+a platform independent file lock in Python, which provides a simple way of
+inter-process communication.")
+    (license license:unlicense)))
 
 ;;; This package exists to bootstrap python-tomli.
 (define-public python-flit-core-bootstrap
@@ -658,9 +1190,6 @@ specified by PEP 517, @code{flit_core.buildapi}.")
      (modify-inputs (package-propagated-inputs python-flit-core-bootstrap)
        (delete "python-toml")
        (prepend python-tomli)))))
-
-(define-deprecated/public-alias python-flit-core-next
-  python-flit-core)                    ;may be removed after 2025-12-01
 
 (define-public python-flit-scm
   (package
@@ -719,7 +1248,7 @@ system, then @code{flit_core} to build the package.")
       #:build-backend "setuptools.build_meta"))
     (propagated-inputs
      (list python-packaging-bootstrap
-           python-setuptools))
+           python-setuptools-bootstrap))
     (home-page "https://github.com/pypa/setuptools_scm/")
     (synopsis "Manage Python package versions in SCM metadata")
     (description
@@ -728,8 +1257,59 @@ system, then @code{flit_core} to build the package.")
 them as the version argument or in a SCM managed file.")
     (license license:expat)))
 
-(define-deprecated/public-alias python-setuptools-scm-next
-  python-setuptools-scm)               ;may be removed after 2025-12-01
+(define-public python-setuptools-scm-bootstrap
+  (package/inherit python-setuptools-scm
+    (name "python-setuptools-scm-bootstrap")
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f    ;avoid extra dependencies such as pytest
+      ;; pyproject-build-system will error handle forms such as
+      ;; "module:object", so we set it.
+      #:build-backend "setuptools.build_meta"))
+    (native-inputs
+     (list python-packaging-bootstrap))
+    (propagated-inputs
+     (list python-setuptools-bootstrap))))
+
+(define-public python-setuptools-scm-next
+  (package
+    (inherit python-setuptools-scm)
+    (name "python-setuptools-scm")
+    (version "9.2.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "setuptools_scm" version))
+       (sha256
+        (base32 "0mzgyyg1cgigkmlfm0iy44f2092zn8xc093ygn4a11jncss4lrqw"))))))
+
+(define-public python-six
+  (package
+    (name "python-six")
+    (version "1.17.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "six" version))
+       (sha256
+        (base32 "109ajcsfhrz33lbwbb337w34crc3lb9rjnxrcpnbczlf8rfk6w7z"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap))
+    (home-page "https://pypi.org/project/six/")
+    (synopsis "Python 2 and 3 compatibility utilities")
+    (description
+     "Six is a Python 2 and 3 compatibility library.  It provides utility
+functions for smoothing over the differences between the Python versions with
+the goal of writing Python code that is compatible on both Python versions.
+Six supports every Python version since 2.5.  It is contained in only one
+Python file, so it can be easily copied into your project.")
+    (license license:x11)))
+
+;; XXX: Deprecated on <2026-01-23>.
+(define-deprecated/public-alias python-six-bootstrap python-six)
 
 (define-public python-editables
   (package
@@ -774,12 +1354,7 @@ reflected in the package visible to Python, without needing a reinstall.")
     (arguments
      (list
       #:tests? #f       ;to keep dependencies to a minimum
-      #:build-backend "setuptools.build_meta"
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #:build-backend "setuptools.build_meta"))
     (native-inputs
      (list python-flit-scm))
     (propagated-inputs
@@ -822,6 +1397,13 @@ has features such as:
 @item Responsive CLI, ~2-3x faster than equivalent tools.
 @end itemize")
     (license license:expat)))
+
+(define-public python-hatchling-bootstrap
+  (package/inherit python-hatchling
+    (name "python-hatchling-bootstrap")
+    (propagated-inputs
+     (modify-inputs (package-propagated-inputs python-hatchling)
+       (replace "python-packaging" python-packaging-bootstrap)))))
 
 (define-public python-hatchling-for-hatch
   ;; For hatch@1.9.7, remove when no longer required.
@@ -925,6 +1507,70 @@ from requirements.txt.")
 version control system (like Git) to determine project versions.")
     (license license:expat)))
 
+(define-public python-hatch-vcs-bootstrap
+  (package/inherit python-hatch-vcs
+    (name "python-hatch-vcs-bootstrap")
+    (native-inputs
+     (list python-packaging-bootstrap))
+    (propagated-inputs
+     (list python-hatchling-bootstrap
+           python-setuptools-scm-bootstrap))))
+
+(define-public python-inflect
+  (package
+    (name "python-inflect")
+    (version "7.5.0")
+    (source (origin
+              (method url-fetch)
+              (uri (pypi-uri "inflect" version))
+              (sha256
+               (base32
+                "07spmlkmskwhxc0j5j4ms3w0f6pyv3h8iqwcbahdabklqc0riwgs"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pygments
+           python-pytest-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (propagated-inputs
+     (list python-more-itertools
+           python-typeguard
+           python-typing-extensions))
+    (home-page "https://github.com/jaraco/inflect")
+    (synopsis "Correctly generate plurals, singular nouns, ordinals, indefinite articles")
+    (description
+     "This Python module lets you correctly generate plurals, singular nouns,
+ordinals, indefinite articles; it also can convert numbers to words.")
+    (license license:expat)))
+
+(define-public python-iniconfig
+  (package
+    (name "python-iniconfig")
+    (version "2.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "iniconfig" version))
+       (sha256
+        (base32 "1iz1fg3n6pv4q8jzv1q0izl5001diwqggizrg3p3ywrn1gix5frs"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ;no tests in PyPI, tests introduce cycle with pytest
+    (native-inputs
+     (list python-hatch-vcs-bootstrap
+           python-hatchling-bootstrap))
+    (home-page "https://github.com/RonnyPfannschmidt/iniconfig")
+    (synopsis "Simple INI-file parser")
+    (description "The @code{iniconfig} package provides a small and simple
+     INI-file parser module having a unique set of features ; @code{iniconfig}
+     @itemize
+     @item maintains the order of sections and entries              ;
+     @item supports multi-line values with or without line-continuations ;
+     @item supports \"#\" comments everywhere                            ;
+     @item raises errors with proper line-numbers                        ;
+     @item raises an error when two sections have the same name.
+     @end itemize")
+    (license license:expat)))
+
 (define-public python-installer
   (package
     (name "python-installer")
@@ -945,6 +1591,256 @@ version control system (like Git) to determine project versions.")
      "This package provides a low-level library for installing a Python
 package from a wheel distribution.  It provides basic functionality and
 abstractions for handling wheels and installing packages from wheels.")
+    (license license:expat)))
+
+(define-public python-jaraco-classes
+  (package
+    (name "python-jaraco-classes")
+    (version "3.4.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco.classes" version))
+       (sha256
+        (base32 "1k9s7wxhsy15730qab8bry7kpgl4yk3wch45ikfw0f823nsj9827"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list  ; Do not test the myproject.toml build as it pulls dependencies.
+      #:test-flags '(list "-k" "not project")))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap))
+    (propagated-inputs
+     (list python-more-itertools))
+    (home-page "https://github.com/jaraco/jaraco.classes")
+    (synopsis "Utility functions for Python class constructs")
+    (description "This Python library contains utility functions for Python
+class constructs.")
+    (license license:expat)))
+
+(define-public python-jaraco-collections
+  (package
+    (name "python-jaraco-collections")
+    (version "5.2.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco_collections" version))
+       (sha256
+        (base32 "1v8qza70spm4d822bm7wq3j2cyd33nqg2i87n99spw6np9q1kf6s"))))
+    (build-system pyproject-build-system)
+    ;; Do not test pyproject.toml with python-pytest-checkdocs as it tries to
+    ;; download dependencies.
+    (arguments
+     '(#:test-flags '("-k" "not project")))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (propagated-inputs
+     (list python-jaraco-text))
+    (home-page "https://github.com/jaraco/jaraco.collections")
+    (synopsis "Provides various collection objects")
+    (description
+     "This package provides models and classes to supplement the
+standard library @code{collections} module.  Examples include
+@itemize
+@item
+RangeMap: A mapping that accepts a range of values for keys.
+@item
+Projection: A subset over an existing mapping.
+@item
+KeyTransformingDict: Generalized mapping with keys transformed by a function.
+@item
+FoldedCaseKeyedDict: A dict whose string keys are case-insensitive.
+@item
+BijectiveMap: A map where keys map to values and values back to their keys.
+@item
+ItemsAsAttributes: A mapping mix-in exposing items as attributes.
+@item
+IdentityOverrideMap: A map whose keys map by default to themselves unless overridden.
+@item
+FrozenDict: A hashable, immutable map.
+@item
+Enumeration: An object whose keys are enumerated.
+@item
+Everything: A container that contains all things.
+@item
+Least, Greatest: Objects that are always less than or greater than any other.
+@item
+pop_all: Return all items from the mutable sequence and remove them from that sequence.
+@item
+DictStack: A stack of dicts, great for sharing scopes.
+@item
+WeightedLookup: A specialized RangeMap for selecting an item by weights.
+@end itemize")
+    (license license:expat)))
+
+(define-public python-jaraco-context
+  (package
+    (name "python-jaraco-context")
+    (version "6.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco_context" version))
+       (sha256
+        (base32 "1cyija3n4481r1ykxdx342m07lrfyg4ygbn0in9i82yganjlxblv"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))        ;no tests in PyPI archive and Git checkout
+    (native-inputs
+     (list python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (propagated-inputs
+     (list python-backports-tarfile))
+    (home-page "https://github.com/jaraco/jaraco.context")
+    (synopsis "Context managers Python library")
+    (description
+     "This Python library provides context managers-related procedures.")
+    (license license:expat)))
+
+(define-public python-jaraco-envs-bootstrap
+  (package
+    (name "python-jaraco-envs-bootstrap")
+    (version "2.6.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco.envs" version))
+       (sha256
+        (base32 "1xb00gfhhhvh44wqq5yqb5bxi79nd97vzvh1xrbb43b40v29b4c0"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list                              ; avoid extra dependencies.
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'sanity-check))))
+    (propagated-inputs
+     (list python-path
+           python-virtualenv-bootstrap))
+    (native-inputs
+     (list python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (home-page "https://github.com/jaraco/jaraco.envs")
+    (synopsis "Classes for orchestrating Python (virtual) environments")
+    (description
+     "This package provides classes for orchestrating Python (virtual)
+environments.")
+    (license license:expat)))
+
+(define-public python-jaraco-functools
+  (package
+    (name "python-jaraco-functools")
+    (version "4.2.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco_functools" version))
+       (sha256
+        (base32 "0lvk12qbl5zd1ikr6xzflj1jcs3vwgmwgy2k63x5dkmbrjzllqxy"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? (not (%current-target-system))
+           ;; Do not test the myproject.toml build as it pulls dependencies.
+           ;; Do not run a test that tries to emulate a broken proprietary
+           ;; CI set-up, fails to do so correctly, and then throws an error.
+           #:test-flags
+           '(list "-k" "not project and not test_function_throttled")))
+    (native-inputs
+     (list python-jaraco-classes
+           python-pytest-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (propagated-inputs (list python-more-itertools))
+    (home-page "https://github.com/jaraco/jaraco.functools")
+    (synopsis "Python library extending Python's @code{functools}")
+    (description "This library extends the standard @code{functools} Python
+module with a few extra procedures.")
+    (license license:expat)))
+
+(define-public python-jaraco-path
+  (package
+    (name "python-jaraco-path")
+    (version "3.7.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jaraco/jaraco.path")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "12bj9za1yp0yn0ppya6a4kwgmh7hvmw64x7ivp4y0sbv20r0vfdq"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (home-page "https://github.com/jaraco/jaraco.path")
+    (synopsis "Miscellaneous path functions")
+    (description
+     "This package provides miscellaneous path functions for Python.")
+    (license license:expat)))
+
+(define-public python-jaraco-test
+  (package
+    (name "python-jaraco-test")
+    (version "5.5.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco_test" version))
+       (sha256
+        (base32 "0xfkly5w4i4npi4pq1g32y8q8iijkq4pfcfs8wcjhfn4amj6212c"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:test-flags '(list "-k" "http")))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap))
+    (propagated-inputs
+     (list python-jaraco-collections
+           python-jaraco-context
+           python-jaraco-functools))
+    (home-page "https://github.com/jaraco/jaraco.test")
+    (synopsis "Testing support by jaraco")
+    (description "This package provides testing support by jaraco.")
+    (license license:expat)))
+
+(define-public python-jaraco-text
+  (package
+    (name "python-jaraco-text")
+    (version "4.0.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco_text" version))
+       (sha256
+        (base32 "1c0dy5jvhigcyryi2h8n1m87dnhyxr7w01n9shwzkdlslv7gwwav"))))
+    (build-system pyproject-build-system)
+    ;; Do not test pyproject.toml with python-pytest-checkdocs as it tries to
+    ;; download dependencies.
+    (arguments
+     '(#:test-flags '("-k" "not project")))
+    (native-inputs
+     (list python-pytest-bootstrap
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
+    (propagated-inputs
+     (list python-autocommand
+           python-inflect
+           python-jaraco-context
+           python-jaraco-functools
+           python-more-itertools))
+    (home-page "https://github.com/jaraco/jaraco.text")
+    (synopsis "Provides various routines for text manipulation")
+    (description
+     "This package provides handy routines for dealing with text,
+such as wrapping, substitution, trimming, stripping, prefix and suffix
+removal, line continuation, indentation, comment processing, identifier
+processing, values parsing, case insensitive comparison, and more.")
     (license license:expat)))
 
 (define-public python-pdm-backend
@@ -968,3 +1864,29 @@ abstractions for handling wheels and installing packages from wheels.")
 standards, which includes PEP 517, PEP 621 and PEP 660.")
     (license license:expat)))
 
+(define-public python-virtualenv-bootstrap
+  (package
+    (name "python-virtualenv-bootstrap")
+    (version "20.29.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "virtualenv" version))
+       (sha256
+        (base32
+         "0dfwnn8i1y33kgxhi4xyhsj4yr5vsin7zf9c343bcbyk700rgf5q"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; avoid extra dependencies.
+    (native-inputs
+     (list python-hatch-vcs-bootstrap
+           python-hatchling
+           python-setuptools-bootstrap))
+    (propagated-inputs
+     (list python-distlib
+           python-filelock-bootstrap
+           python-platformdirs-bootstrap))
+    (home-page "https://virtualenv.pypa.io/")
+    (synopsis "Virtual Python environment builder")
+    (description
+     "Virtualenv is a tool to create isolated Python environments.")
+    (license license:expat)))

@@ -32,7 +32,7 @@
 ;;; Copyright © 2019 Brett Gilio <brettg@gnu.org>
 ;;; Copyright © 2019 Noodles! <nnoodle@chiru.no>
 ;;; Copyright © 2019, 2020 Alexandru-Sergiu Marton <brown121407@member.fsf.org>
-;;; Copyright © 2020, 2021 Nicolas Goaziou <mail@nicolasgoaziou.fr>
+;;; Copyright © 2020, 2021, 2026 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2020 Brice Waegeneire <brice@waegenei.re>
 ;;; Copyright © 2020 Boris A. Dekshteyn <harlequin78@gmail.com>
 ;;; Copyright © 2020 Marcin Karpezo <sirmacik@wioo.waw.pl>
@@ -50,7 +50,7 @@
 ;;; Copyright © 2021, 2022 Petr Hodina <phodina@protonmail.com>
 ;;; Copyright © 2021, 2023 jgart <jgart@dismail.de>
 ;;; Copyright © 2021 Disseminate Dissent <disseminatedissent@protonmail.com>
-;;; Copyright © 2022, 2025 John Kehayias <john.kehayias@protonmail.com>
+;;; Copyright © 2022, 2025, 2026 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2022 Gabriel Wicki <gabriel@erlikon.ch>
 ;;; Copyright © 2022 Jai Vetrivelan <jaivetrivelan@gmail.com>
 ;;; Copyright © 2022 Daniel Meißner <daniel.meissner-i4k@ruhr-uni-bochum.de>
@@ -82,8 +82,12 @@
 ;;; Copyright © 2025 Tomáš Čech <sleep_walker@gnu.org>
 ;;; Copyright © 2025 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2025 Andrew Wong <wongandj@icloud.com>
+;;; Copyright © 2025 John Khoo <johnkhootf@gmail.com>
 ;;; Copyright © 2025 Hugo Buddelmeijer <hugo@buddelmeijer.nl>
 ;;; Copyright © 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2025 Aleksandr Lebedev <alex.lebedev2003@icloud.com>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
+;;; Copyright © 2026 Andy Tai <atai@atai.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -111,6 +115,7 @@
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system gnu)
+  #:use-module (guix build-system go)
   #:use-module (guix build-system haskell)
   #:use-module (guix build-system meson)
   #:use-module (guix build-system perl)
@@ -119,6 +124,7 @@
   #:use-module (guix build-system trivial)
   #:use-module (guix utils)
   #:use-module (gnu packages)
+  #:use-module (gnu packages audio)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages admin)
   #:use-module (gnu packages autotools)
@@ -136,6 +142,7 @@
   #:use-module (gnu packages engineering)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages fontutils)
+  #:use-module (gnu packages fonts)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages fribidi)
   #:use-module (gnu packages gawk)
@@ -144,6 +151,10 @@
   #:use-module (gnu packages ghostscript)
   #:use-module (gnu packages gl)
   #:use-module (gnu packages glib)
+  #:use-module (gnu packages golang-build)
+  #:use-module (gnu packages golang-check)
+  #:use-module (gnu packages golang-vcs)
+  #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages gperf)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages gnome)
@@ -164,6 +175,7 @@
   #:use-module (gnu packages lua)
   #:use-module (gnu packages man)
   #:use-module (gnu packages maths)
+  #:use-module (gnu packages monitoring)
   #:use-module (gnu packages mpd)
   #:use-module (gnu packages pciutils)
   #:use-module (gnu packages music)
@@ -178,10 +190,12 @@
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
   #:use-module (gnu packages python-crypto)
+  #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages regex)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sphinx)
@@ -189,6 +203,7 @@
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages textutils)
   #:use-module (gnu packages time)
+  #:use-module (gnu packages version-control)
   #:use-module (gnu packages vulkan)
   #:use-module (gnu packages web)
   #:use-module (gnu packages xdisorg)
@@ -252,6 +267,131 @@ the leaves of a full binary tree.")
     (description "This package provides a Wayland @dfn{kiosk}, which runs a
 single, maximized application.")
     (license license:expat)))
+
+(define-public dank-material-shell-minimal
+  (package
+    (name "dank-material-shell-minimal")
+    (version "0.5.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/AvengeMedia/DankMaterialShell")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "186n0pcibjk9va967vnwnq8gfb5p3zah96sv4gkgsp0k6931vs1w"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/AvengeMedia/DankMaterialShell/core/cmd/dms"
+      #:unpack-path "github.com/AvengeMedia/DankMaterialShell"
+      #:test-subdirs #~(list "../../...")
+      #:test-flags
+      ;; Network access is required to pass these tests:
+      #~(list "-skip" (string-join
+                       (list "TestHandleList"
+                             "TestDetectNetworkStack_Integration"
+                             "TestHandle"
+                             "TestRespondError_Loginctl"
+                             "TestUpdate"
+                             "TestGetCacheDir")
+                       "|"))
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-config
+            (lambda _
+              (let* ((src (string-append #$source "/quickshell"))
+                     (tgt (string-append #$output "/share/quickshell")))
+                (mkdir-p tgt)
+                (copy-recursively src tgt)))))))
+    (native-inputs
+     (list go-github-com-charmbracelet-bubbles
+	   go-github-com-charmbracelet-bubbletea
+	   go-github-com-charmbracelet-lipgloss
+	   go-github-com-charmbracelet-log
+	   go-github-com-godbus-dbus-v5
+	   go-github-com-spf13-cobra
+	   go-github-com-stretchr-testify
+	   go-github-com-wifx-gonetworkmanager-v2
+	   go-github-com-yaslama-go-wayland-wayland
+	   go-golang-org-x-exp
+           go-github-com-go-git-go-git-v6
+           go-github-com-spf13-afero))
+    (propagated-inputs
+     (list quickshell
+           qtwayland))
+    (home-page "https://github.com/AvengeMedia/DankMaterialShell")
+    (synopsis "Desktop shell for wayland compositors")
+    (description
+     "This package provides a DankMaterialShell,a Quickshell-based modern
+desktop suite for Wayland compositors (such as Niri, Hyprland, MangoWC and
+Sway).  This program is meant to be used in system/home modules.  To launch it
+manually, use the @code{dms} CLI program, followed by @code{-c} and path to
+the @code{.../share/quickshell} path in the package.")
+    (license license:expat)))
+
+(define-public dank-material-shell
+  (package
+    (inherit dank-material-shell-minimal)
+    (name "dank-material-shell")
+    (propagated-inputs
+     (modify-inputs (package-propagated-inputs dank-material-shell-minimal)
+       (append dbus
+               brightnessctl
+               cava
+               cliphist
+               dgop
+               `(,glib "bin")
+               matugen
+               qtmultimedia
+               wl-clipboard)))))
+
+(define-public fvwm3
+  (package
+    (name "fvwm3")
+    (version "1.1.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/fvwmorg/fvwm3")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dfirf8dnybkgjnw48vy9k128a97ipyzqdhqyak9v9q0gqwyyxl4"))))
+    (build-system meson-build-system)
+    (native-inputs (list pkg-config ruby-asciidoctor))
+    (inputs (list fontconfig
+                  fribidi
+                  freetype
+                  libevent
+                  libice
+                  libpng
+                  libxcb
+                  libxcursor
+                  libxext
+                  libxft
+                  libxkbcommon
+                  libxrandr
+                  libxrender
+                  libx11
+                  libxpm
+                  libxt
+                  perl
+                  python-minimal
+                  readline
+                  xcb-util
+                  xtrans))
+    (home-page "https://www.fvwm.org/")
+    (synopsis "Virtual window manager for the X windows system")
+    (description
+     "Fvwm is an ICCCM/EWMH-compliant and highly configurable
+floating window manager built primarily using Xlib and can be configured to
+be from a small sleek window manager to a full-featured desktop
+environment.")
+    (license license:gpl2+)))
 
 (define-public herbstluftwm
   (package
@@ -370,7 +510,7 @@ loginctl commands (lock/unlock/before-sleep) and inhibit.")
 (define-public hyprland
   (package
     (name "hyprland")
-    (version "0.52.2")
+    (version "0.53.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://github.com/hyprwm/Hyprland"
@@ -387,7 +527,7 @@ loginctl commands (lock/unlock/before-sleep) and inhibit.")
                               "subprojects"))))
               (sha256
                (base32
-                "1pfpfj1f02r1a2sr71v3jkmdfvr0kc8mp51b92487bbci6cxpd2p"))))
+                "07zfjdjc326zl057qwwb1zsysw1rc2ph5sj108h3r2lpr4ynbgvv"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f                  ;No tests.
@@ -425,16 +565,19 @@ loginctl commands (lock/unlock/before-sleep) and inhibit.")
      (list aquamarine
            binutils
            cairo
+           glaze
            hyprcursor
            hyprgraphics
            hyprland-protocols
-           hyprland-qtutils
+           hyprland-guiutils
            hyprlang
            hyprutils
+           hyprwire
            libinput-minimal
            libxcursor
            libxkbcommon
            mesa
+           muparser
            pango
            pciutils
            re2-next
@@ -554,14 +697,14 @@ commands would.")
 (define-public i3-wm
   (package
     (name "i3-wm")
-    (version "4.22")
+    (version "4.25")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://i3wm.org/downloads/i3-"
                                   version ".tar.xz"))
               (sha256
                (base32
-                "0jrya4rhh46sivlmqaqc4n9abpp1yn1ajhi616gn75cxwl8rjqr8"))))
+                "0hiffrsvgi2fwibp8l7icxwsj1q5lg2h5lb44wj5cksan7wxxsvy"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -1010,13 +1153,13 @@ to events.")
 (define-public qtile
   (package
     (name "qtile")
-    (version "0.30.0")
+    (version "0.34.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "qtile" version))
        (sha256
-        (base32 "0zd2bh4mvgwjxkkwn3angkaqzm7ldcmzg3gdc098jzzlf90fmywm"))))
+        (base32 "061bghddw47k86qf7xp7c3rmwp7f71grk1q969nwq22rsafs4040"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1057,9 +1200,21 @@ to events.")
                 (setenv "DISPLAY" ":1")
                 (setenv "XDG_CACHE_HOME" "/tmp")))))))
     (inputs
-     (list glib pango pulseaudio))
+     (list cairo
+           gdk-pixbuf
+           glib
+           libinput
+           libnotify
+           (librsvg-for-system)
+           lm-sensors
+           pango
+           pulseaudio
+           wayland
+           wayland-protocols
+           wlroots))
     (propagated-inputs
-     (list python-cairocffi
+     (list python-aiohttp
+           python-cairocffi
            python-cffi
            python-dateutil
            python-dbus-fast
@@ -1067,20 +1222,17 @@ to events.")
            python-keyring
            python-libcst
            python-mpd2
+           python-prompt-toolkit
+           python-psutil
            python-pygobject
            python-pyxdg
+           python-pytz
+           python-setproctitle
            python-xcffib))
     (native-inputs
-      (list pkg-config
-            python-flake8
-            python-pep8-naming
-            python-pytest
-            python-pytest-cov
-            python-psutil
-            python-setuptools
-            python-setuptools-scm
-            python-wheel
-            xorg-server-for-tests))
+     (list pkg-config
+           python-setuptools
+           python-setuptools-scm))
     (home-page "http://qtile.org")
     (synopsis "Hackable tiling window manager written and configured in Python")
     (description "Qtile is simple, small, and extensible.  It's easy to write
@@ -1794,7 +1946,8 @@ for wlroots-based Wayland compositors.")
            xcb-util-keysyms
            xcb-util-renderutil
            xcb-util-xrm
-           xcb-util-wm))
+           xcb-util-wm
+           xterm))
     (arguments
      `(#:modules ((guix build cmake-build-system)
                   (guix build utils)
@@ -1814,6 +1967,9 @@ for wlroots-based Wayland compositors.")
              (substitute* "lib/awful/completion.lua"
                (("/usr/bin/env")
                 ""))
+             (substitute* '("lib/menubar/utils.lua" "awesomerc.lua")
+               (("(terminal = ).*$" _ p)
+                (string-append p "'" (assoc-ref inputs "xterm") "/bin/xterm'\n")))
              ;; The build process needs to load Cairo dynamically.
              (let* ((cairo (string-append (assoc-ref inputs "cairo") "/lib"))
                     (lua-version ,(version-major+minor (package-version lua)))
@@ -1974,6 +2130,34 @@ solution in their Wayland environment.")
     (license (list license:gpl3 license:expat))
     (home-page "https://github.com/kolunmi/sandbar")))
 
+(define-public sov
+  (package
+    (name "sov")
+    (version "0.94")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/milgra/sov")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0k39pr83yqpzmbk0a8a302gxmsdgpjdlvm2dijyp2yvjdn3xl0i6"))))
+    (build-system meson-build-system)
+    (inputs (list wayland libglvnd libxkbcommon))
+    (native-inputs (list pkg-config wayland-protocols fontconfig
+                         font-liberation)) ;Tests need this font.
+    (home-page "https://github.com/milgra/sov")
+    (synopsis "Wayland overlay that shows schemas for all workspaces")
+    (description
+     "@acronym{SOV, Sway Overview} provides a schematic workspace overview for
+Sway window manager.  Unlike thumbnail-based solutions that become unreadable
+at small scales, @acronym{SOV} maintains clarity by displaying window layouts,
+titles, and contents across all outputs.  Designed for complex multi-workspace
+setups, it's structured via HTML and styled with CSS.  Typically triggered by
+desktop-switching keys with minimal latency.")
+    (license license:gpl3+)))
+
 (define-public spectrwm
   (package
     (name "spectrwm")
@@ -2090,7 +2274,7 @@ project derived from the original Calm Window Manager.")
 (define-public dunst
   (package
     (name "dunst")
-    (version "1.13.0")
+    (version "1.13.1")
     (source
      (origin
        (method git-fetch)
@@ -2099,7 +2283,7 @@ project derived from the original Calm Window Manager.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0hds1qdva07vw8km5dsac5j65p03lmbqf4s833sk0q78w9q8iy8w"))))
+        (base32 "168vfmrfka8a5jd08qh9b1z4q85c3vamhsg0cy6s5rbxh8sqxc0p"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -2331,6 +2515,33 @@ customizable status bars for their desktop environment.  It has built-in
 functionality to display information about the most commonly used services.")
     (license license:expat)))
 
+(define-public polycat
+  (package
+    (name "polycat")
+    (version "2.0.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/2IMT/polycat")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1174i0z979j67zcpm0hp1zc1jhk17sx92zp1px5zfywr37mg3462"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:tests? #f                  ; no tests
+           #:make-flags
+           #~(list (string-append "PREFIX=" #$output))
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure))))
+    (home-page "https://github.com/2IMT/polycat")
+    (synopsis "CPU usage module for menubars")
+    (description "Polycat is a menubar (polybar or waybar) module displaying
+a running cat (runcat) for CPU usage.")
+    (license license:expat)))
+
 (define-public wlclock
   (package
     (name "wlclock")
@@ -2477,28 +2688,28 @@ modules for building a Wayland compositor.")
 (define-public wl-mirror
   (package
     (name "wl-mirror")
-    (version "0.18.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/Ferdi265/wl-mirror")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0n7i9jmij5vpnsas3j1namdrsncpp6q008nzny5kgbg96cq267ym"))))
+    (version "0.18.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/Ferdi265/wl-mirror")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1acx42p74p1bz569l3whk1mw0s3ki229jz6072n0hc6yy5j84gy6"))))
     (build-system cmake-build-system)
     (arguments
-     (list #:tests? #f                  ;No tests.
-           #:configure-flags
-           #~(list "-DINSTALL_DOCUMENTATION=ON"
-                   "-DINSTALL_EXAMPLE_SCRIPTS=ON"
-                   (string-append "-DWL_PROTOCOL_DIR="
-                                  #$(this-package-input "wayland-protocols")
-                                  "/share/wayland-protocols")
-                   (string-append "-DWLR_PROTOCOL_DIR="
-                                  #$(this-package-input "wlr-protocols")
-                                  "/share/wlr-protocols"))))
+     (list
+      #:tests? #f ;No tests.
+      #:configure-flags
+      #~(list "-DINSTALL_DOCUMENTATION=ON" "-DINSTALL_EXAMPLE_SCRIPTS=ON"
+              (string-append "-DWL_PROTOCOL_DIR="
+                             #$(this-package-input "wayland-protocols")
+                             "/share/wayland-protocols")
+              (string-append "-DWLR_PROTOCOL_DIR="
+                             #$(this-package-input "wlr-protocols")
+                             "/share/wlr-protocols"))))
     (inputs (list egl-wayland mesa wayland wayland-protocols wlr-protocols))
     (native-inputs (list pkg-config scdoc))
     (home-page "https://github.com/Ferdi265/wl-mirror")
@@ -2641,7 +2852,7 @@ corners, shadows, inactive window dimming, etc.")
 (define-public swayidle
   (package
     (name "swayidle")
-    (version "1.8.0")
+    (version "1.9.0")
     (source
      (origin
        (method git-fetch)
@@ -2650,16 +2861,45 @@ corners, shadows, inactive window dimming, etc.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0y0qdqzx90kvk6l80darldvizr7p5g65bnblhxlq5a2rgvs9hkpx"))))
+        (base32 "1yv3y6437xzp8dlr9g78bpqn0bx7sxlwkrcjgbxd0vqpy12z043z"))))
     (build-system meson-build-system)
     (arguments
-     `(#:configure-flags '("-Dlogind-provider=elogind")))
+     (list
+      #:configure-flags
+      #~(list "-Dlogind-provider=elogind")))
     (inputs (list elogind wayland))
     (native-inputs (list pkg-config scdoc wayland-protocols))
     (home-page "https://github.com/swaywm/swayidle")
     (synopsis "Idle management daemon for Wayland compositors")
-    (description "Swayidle is a idle management daemon for Wayland compositors.")
+    (description
+     "Swayidle is a idle management daemon for Wayland compositors.")
     (license license:expat))) ; MIT license
+
+(define-public sway-audio-idle-inhibit
+  (let ((commit "f1e924628a59e7b658493514297aea0991f76b74")
+        (revision "1"))          ; commit fixes elogind build
+  (package
+    (name "sway-audio-idle-inhibit")
+    (version (git-version "0.2.0" revision commit))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ErikReider/SwayAudioIdleInhibit")
+             (commit commit)))
+       (file-name (git-file-name "SwayAudioIdleInhibit" version))
+       (sha256
+        (base32 "1lgfy7bd1kkc6fg5i9blrmn2ssxggqpshh1l8pbv7wn7d8y4r84f"))))
+    (build-system meson-build-system)
+    (arguments
+     `(#:configure-flags '("-Dlogind-provider=elogind")))
+    (inputs (list elogind pulseaudio))
+    (native-inputs (list pkg-config))
+    (home-page "https://github.com/ErikReider/SwayAudioIdleInhibit")
+    (synopsis "Idle inhibit for Sway/Hyprland")
+    (description "Prevents swayidle/hypridle from sleeping while any
+     application is outputting or receiving audio.")
+    (license license:gpl3))))
 
 (define-public swaylock
   (package
@@ -2920,7 +3160,7 @@ compository, supporting the following features:
                   pipewire
                   playerctl
                   pulseaudio
-                  spdlog-1.13
+                  spdlog
                   wayland
                   wireplumber))
     (native-inputs

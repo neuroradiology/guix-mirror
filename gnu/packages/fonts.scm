@@ -51,7 +51,7 @@
 ;;; Copyright © 2021 Liliana Marie Prikler <liliana.prikler@gmail.com>
 ;;; Copyright © 2022 Jose G Perez Taveras <josegpt27@gmail.com>
 ;;; Copyright © 2022 Hilton Chain <hako@ultrarare.space>
-;;; Copyright © 2022 Nguyễn Gia Phong <cnx@loang.net>
+;;; Copyright © 2022, 2026 Nguyễn Gia Phong <cnx@loang.net>
 ;;; Copyright © 2023 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2023 Ahmad Draidi <a.r.draidi@redscript.org>
 ;;; Copyright © 2023 Arnaud Lechevallier <arnaud.lechevallier@free.fr>
@@ -70,6 +70,7 @@
 ;;; Copyright © 2025 Evgeny Pisemsky <mail@pisemsky.site>
 ;;; Copyright © 2025 Lee Thompson <lee.p.thomp@gmail.com>
 ;;; Copyright © 2025 Alexandre Hannud Abdo <abdo@member.fsf.org>
+;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -488,7 +489,7 @@ provide serif, sans and monospaced variants.")
 package provides the TrueType (TTF) files.")
     (license
      (license:fsdg-compatible
-      "https://www.gnome.org/fonts/#Final_Bitstream_Vera_Fonts"
+      "https://spdx.org/licenses/Bitstream-Vera.html"
       "The Font Software may be sold as part of a larger software package but
 no copy of one or more of the Font Software typefaces may be sold by
 itself."))))
@@ -767,6 +768,25 @@ font is provided in the OpenType font (OTF) format.")
     (properties '((upstream-name . "freefont")
                   (ftp-directory . "/gnu/freefont")))))
 
+(define-public font-great-vibes
+  (package
+    (name "font-great-vibes")
+    (version "1.103")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/googlefonts/great-vibes/")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "1bxjr41spgf0l1w2fhs6743gvp0id2hv0vsivqcflb8f631rkkq1"))))
+    (build-system font-build-system)
+    (home-page "https://fonts.google.com/specimen/Great+Vibes")
+    (synopsis "Flowing script font")
+    (description "Great Vibes is a flowing script font with casual uppercase
+letters and more formal lowercase letters.")
+    (license license:silofl1.1)))
+
 (define-public font-liberation
   (package
     (name "font-liberation")
@@ -906,6 +926,26 @@ The unified Libertinus family consists of:
        "The Libre Franklin font family is an open source interpretation and
 expansion of Franklin Gothic, a classic font.  It covers 105 Latin Languages.")
       (license license:silofl1.1))))
+
+(define-public font-playwrite
+  (package
+    (name "font-playwrite")
+    (version "1.003")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/TypeTogether/Playwrite/")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "1vjll0jdmy5liw68k1p0pry5hzjjxna9a2sccifvwckwxngg84zc"))))
+    (build-system font-build-system)
+    (home-page "https://github.com/TypeTogether/Playwrite/")
+    (synopsis "Family of primary school cursive fonts")
+    (description "Playwrite is a typeface engine for the creation of primary
+school cursive fonts.  It sports several variations of lowercase and uppercase
+letters to account for regional differences.")
+    (license license:silofl1.1)))
 
 (define-public font-terminus
   (package
@@ -1337,6 +1377,114 @@ additional characters (mostly accented ones).  This package provides the
 OpenType variant of these fonts.")
     (license license:gfl1.0)))
 
+(define-public font-nerd-symbols
+  (package
+    (name "font-nerd-symbols")
+    (version "3.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ryanoasis/nerd-fonts")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0adash47a0pmvhhbqr9wzp3r287hzj50f28pswdxm30l0br6zgfa"))
+       (modules
+        '((srfi srfi-26)
+          (ice-9 ftw)
+          (guix build utils)))
+       (snippet
+        ;; Remove fonts we don't use to save space and build time.
+        #~(begin
+            (delete-file-recursively "patched-fonts")
+            (with-directory-excursion "src/unpatched-fonts"
+              (let ((keep? (cut member <> '("." ".." "NerdFontsSymbolsOnly"))))
+                (for-each delete-file-recursively
+                          (scandir "." (negate keep?)))))))))
+    (build-system font-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'change-directory
+            (lambda _
+              (chdir "src/unpatched-fonts/NerdFontsSymbolsOnly")))
+          (add-before 'install 'build
+            (lambda _
+              (for-each
+               (lambda (monospaced?)
+                 ;; Patch the blank font to create Symbols Nerd Font.
+                 ;; --complete: Include all icon sets.
+                 ;; --mono: Create monospaced glyphs (fixed width).
+                 ;; --ext ttf: Generate TrueType font.
+                 ;; --no-progressbars: Disable progress bars for clean build
+                 ;; output.
+                 (apply invoke "fontforge" "-script" "../../../font-patcher"
+                        `("--complete"
+                          ,@(if monospaced? '("--mono") '())
+                          "--ext" "ttf"
+                          "--no-progressbars"
+                          "--outputdir" "."
+                          "NerdFontsSymbolsNerdFontBlank.sfd")))
+               '(#f #t))))
+          (add-after 'build 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (for-each
+                 (lambda (font)
+                   ;; Use Python script with fontforge to validate the font.
+                   (invoke "python3" "-c"
+                           (format #f "\
+import fontforge
+name = ~s
+font = fontforge.open(name)
+glyph_count = len([g for g in font.glyphs() if g.unicode > 0])
+print(f'Font has {glyph_count} glyphs with Unicode mapping')
+if glyph_count < 8000:
+    raise ValueError(f'Font has too few glyphs: {glyph_count}')
+print(f'✓ Font validation passed for {name}')
+font.close()~%"
+                                   font)))
+                 '("SymbolsNerdFont-Regular.ttf"
+                   "SymbolsNerdFontMono-Regular.ttf"))))))))
+    (native-inputs (list fontforge python-minimal))
+    (home-page "https://www.nerdfonts.com/")
+    (synopsis "Iconic font collection")
+    (description
+     "This package provides the following iconic fonts suitable for use as
+fallback fonts for icon display in terminal emulators and text editors:
+
+@itemize
+@item Symbols Nerd Font
+@item Symbols Nerd Font Mono
+@end itemize
+
+These fonts include glyphs from multiple icon sets:
+
+@itemize
+@item Powerline with Extra Symbols
+@item Font Awesome and Font Awesome Extension
+@item Material Design Icons
+@item Weather Icons
+@item Devicons
+@item Octicons
+@item Font Logos (formerly Font Linux)
+@item Pomicons
+@item Codeicons
+@end itemize
+
+The monospaced variant ensures all glyphs have uniform width, which is essential
+for terminal emulators that require consistent character spacing.")
+    ;; https://github.com/ryanoasis/nerd-fonts/blob/master/license-audit.md
+    (license
+     (list license:expat
+           license:cc-by4.0
+           license:unlicense
+           license:asl2.0
+           license:silofl1.1))))
+
 (define-public font-new-computer-modern
   (package
     (name "font-new-computer-modern")
@@ -1552,7 +1700,7 @@ noncharacters are also represented.")
 (define-public font-google-noto
   (package
     (name "font-google-noto")
-    (version "2025.07.01")
+    (version "2026.01.01")
     (source
      (origin
        (method git-fetch)
@@ -1561,7 +1709,7 @@ noncharacters are also represented.")
              (commit (string-append "noto-monthly-release-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0p27wbxdwi99r5yj33z9jadlv4rbhp5vw5c0ir15bymvdwdr8s8z"))))
+        (base32 "1rrwxr7g1gwbp0gb2kjxi0s42hijhs82fc4dbqa6spkj4d9c9qq9"))))
     (build-system font-build-system)
     (arguments
      (list
@@ -3058,6 +3206,36 @@ most CJK characters are the same height, and double the width as ASCII
 characters.")
     (properties '((upstream-name . "Sarasa")))))
 
+(define-public font-sligoil
+  ;; No tagged release, see <https://gitlab.com/velvetyne/sligoil/-/issues/1>.
+  (let ((commit "70ae7cdd6bc0862094f2d9859cf98f71eb6209e5")
+        (revision "0"))
+    (package
+      (name "font-sligoil")
+      (version (git-version "2.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://gitlab.com/velvetyne/sligoil")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "18mfxk59h115fd13mpwcpnmsm4w9pshdwm8n47aszk2jsrnvxg99"))))
+      (build-system font-build-system)
+      (home-page "https://velvetyne.fr/fonts/sligoil")
+      (synopsis "Monospace typeface influenced by British isles' culture")
+      (description
+       "Sligoil is a monospace typeface.  It has been influenced
+by the culture of the British isles (the work of Matthew Carter
+and signs on Irish whiskey distilleries) and also by the letters
+on vintage Space Cadet keyboards produced by MIT.
+
+The Sligoil typeface presents wide language support for Latin-based
+European languages and Vietnamese, and a collection of symbols
+and alternate forms (including upright italic letters).")
+      (license license:silofl1.1))))
+
 (define-public font-space-grotesk
   (package
     (name "font-space-grotesk")
@@ -3788,6 +3966,52 @@ designs.  Meera Inimai can be thought of as similar to Helvetica and its
 variation Arial.  Tamil characters are inherently vertically-elliptical.  The
 orthography of Roman glyphs of Meera Inimai are also based on this
 characteristic so that they sit smoothly with the Tamil glyphs.")
+    (license license:silofl1.1)))
+
+(define-public font-meslo-lg
+  (package
+    (name "font-meslo-lg")
+    (version "1.2.1")
+    (source
+     (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url "https://github.com/andreberg/Meslo-Font")
+            (commit (string-append "v" version))))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32 "1594lxdk6788bb3i3c2fh74z4pwpzcp2r1xl3cz8cz77nrcjkl8m"))))
+    (build-system trivial-build-system)
+    (arguments
+     (list #:modules '((guix build utils)
+                       (ice-9 ftw))
+           #:builder
+           #~(let* ((orig #$(package-source this-package))
+                    (dist (string-append orig "/dist/v" #$version))
+                    (dest (string-append #$output "/share/fonts/truetype"))
+                    (meslo-lg (string-append "Meslo LG v" #$version))
+                    (meslo-lg-dz (string-append "Meslo LG DZ v" #$version))
+                    (unzip (string-append #$(this-package-native-input "unzip")
+                                          "/bin/unzip")))
+               (use-modules (guix build utils) (ice-9 ftw))
+               (mkdir-p dest)
+               (for-each (lambda (variant)
+                           (chdir dist)
+                           (invoke unzip variant "-d" dest)
+                           (chdir dest)
+                           (for-each (lambda (file)
+                                       (when (string-suffix? ".ttf" file)
+                                         (copy-file (string-append variant "/" file)
+                                                    file)))
+                                     (scandir variant))
+                           (delete-file-recursively variant))
+                         (list meslo-lg meslo-lg-dz)))))
+    (native-inputs (list unzip))
+    (home-page "https://github.com/andreberg/Meslo-Font")
+    (synopsis "Font for dyslexics and high readability")
+    (description
+     "Meslo LG is a customized version of Apple's Menlo-Regular font (which is
+a customized Bitstream Vera Sans Mono).")
     (license license:silofl1.1)))
 
 (define-public font-ipa
@@ -4595,7 +4819,7 @@ Mainland China.")
 (define-public font-chiron-sung-hk
   (package
     (name "font-chiron-sung-hk")
-    (version "1.017")
+    (version "1.022")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4604,7 +4828,7 @@ Mainland China.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1pg0zh4gajn699am26j4ldpsa51bafn7n0jc5s4v6sslixj3ccwg"))))
+                "1bndyr8bi9ngrba3c3n9k9k26s0irk62jhly7fj6g62k87b82z75"))))
     (build-system font-build-system)
     (arguments
      (list #:phases
@@ -4612,12 +4836,12 @@ Mainland China.")
                (replace 'install
                  (lambda _
                    (let ((install (assoc-ref %standard-phases 'install)))
-                     (with-directory-excursion "VAR"
+                     (with-directory-excursion "VAR_OTF"
                        (for-each delete-file (find-files "." "\\.ttf$"))
                        (install #:outputs `(("out" . ,#$output))))
-                     (with-directory-excursion "OTF"
+                     (with-directory-excursion "STATIC_OTF"
                        (install #:outputs `(("out" . ,#$output:otf))))
-                     (with-directory-excursion "TTF"
+                     (with-directory-excursion "STATIC_TTF"
                        (install #:outputs `(("out" . ,#$output:ttf))))))))))
     (outputs '("out" "otf" "ttf"))
     (home-page "https://chiron-fonts.github.io/")
@@ -4633,7 +4857,7 @@ prevalent typefaces in Traditional Chinese regions.")
   (package
     (inherit font-chiron-sung-hk)
     (name "font-chiron-hei-hk")
-    (version "2.524")
+    (version "2.605")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4642,7 +4866,7 @@ prevalent typefaces in Traditional Chinese regions.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "077f50yjcf5slr2jzrdampwcrlaswvdnin5iwnirzsms3x9vsm69"))))
+                "1g06vcrav4bd57ka4b6wrjas04rnhb35n7c7447lv2yp26z10ypp"))))
     (synopsis "Traditional Chinese Gothic typeface")
     (description
      "Chiron Hei HK is a Traditional Chinese Gothic typeface based on the Hong

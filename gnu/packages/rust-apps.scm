@@ -1,6 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2019, 2020 John Soo <jsoo1@asu.edu>
-;;; Copyright © 2019-2025 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2019-2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2020 Jakub Kądziołka <kuba@kadziolka.net>
 ;;; Copyright © 2020 Michael Rohleder <mike@rohleder.de>
 ;;; Copyright © 2020 Leo Famulari <leo@famulari.name>
@@ -46,6 +46,7 @@
 ;;; Copyright © 2025 Julian Flake <julian@flake.de>
 ;;; Copyright © 2025 Ahmad Jarara <ajarara@fastmail.com>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -660,7 +661,7 @@ through tools like `gdb`.")
 (define-public codeberg-cli
   (package
     (name "codeberg-cli")
-    (version "0.5.0")
+    (version "0.5.4")
     (source
      (origin
        (method git-fetch)
@@ -669,45 +670,34 @@ through tools like `gdb`.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "18va0d0aw4yb5ccl16zndjprnmpz3cqkrfsq4ba4jvf786zgwfkr"))))
+        (base32 "1rbbf0f2zcgn3mw31s3763sbx4bmbp12ab2zap9cj6l3jbs5zqm3"))))
     (build-system cargo-build-system)
     (arguments
      (list
        #:install-source? #f
+       #:modules
+       '((guix build cargo-build-system)
+         (guix build utils)
+         (ice-9 match))
        #:phases
        #~(modify-phases %standard-phases
-           (add-after 'install 'install-extras
-             (lambda* (#:key native-inputs outputs #:allow-other-keys)
-               (let* ((out (assoc-ref outputs "out"))
-                      (share (string-append out "/share"))
-                      (bash-completions-dir
-                       (string-append out "/etc/bash_completion.d/"))
-                      (zsh-completions-dir
-                       (string-append share "/zsh/site-functions"))
-                      (fish-completions-dir
-                       (string-append share "/fish/vendor_completions.d"))
-                      (elvish-completions-dir
-                       (string-append share "/elvish/lib"))
-                      (berg (if #$(%current-target-system)
-                                (search-input-file native-inputs "/bin/berg")
-                                (string-append out "/bin/berg"))))
-                 (for-each mkdir-p
-                           (list bash-completions-dir
-                                 zsh-completions-dir
-                                 fish-completions-dir
-                                 elvish-completions-dir))
-                 (with-output-to-file
-                   (string-append bash-completions-dir "/berg")
-                   (lambda _ (invoke berg "completion" "bash")))
-                 (with-output-to-file
-                   (string-append zsh-completions-dir "/_berg")
-                   (lambda _ (invoke berg "completion" "zsh")))
-                 (with-output-to-file
-                   (string-append fish-completions-dir "/berg.fish")
-                   (lambda _ (invoke berg "completion" "fish")))
-                 (with-output-to-file
-                   (string-append elvish-completions-dir "/berg")
-                   (lambda _ (invoke berg "completion" "elvish")))))))))
+           (add-after 'install 'install-completions
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/berg")
+                             (in-vicinity #$output "bin/berg"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary "completion" shell))))))
+               '(("bash"   . "share/bash-completion/completions/berg")
+                 ("elvish" . "share/elvish/lib/berg")
+                 ("fish"   . "share/fish/vendor_completions.d/berg.fish")
+                 ("zsh"    . "share/zsh/site-functions/_berg"))))))))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -1018,14 +1008,14 @@ console.")
 (define-public eza
   (package
     (name "eza")
-    (version "0.21.3")
+    (version "0.23.4")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "eza" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "09jksgqqsvzxha335a9cv5xqm1mr9gsamk85bg1giwnhqgfg1kkw"))))
+        (base32 "099fmcc2phdfjs1jb6fb15zhijsss1cczx2nzps0p9bs3yqirisj"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -1144,7 +1134,7 @@ JSON, so you have a lot of control over the search and cleanup process.")
 (define-public fd
   (package
     (name "fd")
-    (version "10.2.0")
+    (version "10.3.0")
     (source
      (origin
        (method url-fetch)
@@ -1152,7 +1142,7 @@ JSON, so you have a lot of control over the search and cleanup process.")
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
         (base32
-         "0d5zv6pmxxsblbvk4pzxjbj072d2bg3byhss57699y2s37xdw26y"))))
+         "1nw58x3y016qkzh3y8fkypg2r13p5h1f4dv2wy9apvxxbd5h1grg"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -1364,7 +1354,6 @@ repositories.")
                   (guix build meson-build-system)
                   (guix build utils))
       #:phases
-      (with-extensions (list (cargo-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'unpack 'prepare-for-build
             (lambda _
@@ -1387,7 +1376,7 @@ repositories.")
                '(unpack-rust-crates
                  configure
                  check-for-pregenerated-files
-                 patch-cargo-checksums))))))))
+                 patch-cargo-checksums)))))))
     (native-inputs (list clang pkg-config rust `(,rust "cargo")))
     (inputs (cons* glib gtk libadwaita pipewire (cargo-inputs 'helvum)))
     (home-page "https://gitlab.freedesktop.org/pipewire/helvum")
@@ -1903,7 +1892,6 @@ specified image or color, easing the process of theme creation.")
          "--skip=metadata::test::test_merge_metadata_from_pyproject_toml_with_customized_python_source_dir"
          "--skip=pyproject_toml::tests::test_warn_missing_maturin_version")
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'build 'build-python-module
             (lambda _
@@ -1950,7 +1938,7 @@ specified image or color, easing the process of theme creation.")
                 (mkdir-p (string-append share "/nushell/vendor/autoload"))
                 (with-output-to-file
                     (string-append share "/nushell/vendor/autoload/maturin")
-                  (lambda _ (invoke maturin "completions" "nushell"))))))))))
+                  (lambda _ (invoke maturin "completions" "nushell")))))))))
     (propagated-inputs
      (list python-tomli))
     (inputs (cons bzip2 (cargo-inputs 'maturin)))
@@ -1976,7 +1964,8 @@ specified image or color, easing the process of theme creation.")
                      (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
-               (base32 "0hbjzf3jb8gpisq3qi5z7wc20hawcgvjwnw2xp80bwq1cj12d3vr"))))
+               (base32 "0hbjzf3jb8gpisq3qi5z7wc20hawcgvjwnw2xp80bwq1cj12d3vr"))
+              (patches (search-patches "mitm-cache-head-requests.patch"))))
     (build-system cargo-build-system)
     (arguments
      '(#:install-source? #f))
@@ -3134,6 +3123,44 @@ will be translated to either truecolor (24-bit) ANSI codes or 8-bit codes for
 older terminal emulators.")
     (license (list license:expat license:asl2.0))))
 
+(define-public vtracer
+  (package
+    (name "vtracer")
+    (version "0.6.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "vtracer" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "035x0dbbyi3nnyc2ajawdjq9j6slpsq2k2hmyf3p77n9qn3p2c62"))))
+    (build-system cargo-build-system)
+    (native-inputs (list maturin python-wrapper))
+    (inputs (cargo-inputs 'vtracer))
+    (arguments
+     (list
+      #:install-source? #f
+      #:imported-modules
+       `(,@%cargo-build-system-modules ,@%pyproject-build-system-modules)
+      #:modules '((guix build cargo-build-system)
+                  ((guix build pyproject-build-system)
+                   #:prefix py:)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'build 'build-python-module
+            (assoc-ref py:%standard-phases
+                       'build))
+          (add-after 'build-python-module 'install-python-module
+            (assoc-ref py:%standard-phases
+                       'install)))))
+    (home-page "http://www.visioncortex.org/vtracer")
+    (synopsis "Raster to vector graphics converter with Python bindings")
+    (description
+     "VTracer is a command-line tool and library to convert raster images (like
+PNG and JPEG) into vector graphics (SVG).")
+    (license (list license:expat license:asl2.0))))
+
 (define-public watchexec
   (package
     (name "watchexec")
@@ -3429,6 +3456,7 @@ common-sense defaults.")
     (build-system cargo-build-system)
     (arguments
      `(#:install-source? #f
+       #:cargo-install-paths (list ".")
        #:features (list "alsa_backend"
                         "dbus_mpris"
                         "pulseaudio_backend"

@@ -20,7 +20,11 @@
   #:use-module (gnu packages)
   #:use-module (gnu packages check)
   #:use-module (gnu packages cpp)
+  #:use-module (gnu packages linux)
   #:use-module (gnu packages llvm)
+  #:use-module (gnu packages logging)
+  #:use-module (gnu packages mpi)
+  #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
   #:use-module (gnu packages swig)
   #:use-module (guix build-system cmake)
@@ -30,12 +34,55 @@
   #:use-module (guix packages)
   #:use-module (guix utils))
 
+(define-public level-zero
+  (package
+    (name "level-zero")
+    (version "1.27.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/oneapi-src/level-zero/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (snippet
+        #~(begin
+            (use-modules (guix build utils))
+            (with-directory-excursion "third_party"
+              (delete-file-recursively "spdlog_headers"))))
+       (sha256
+        (base32
+         "1f08046g4anbqn3sk8fdpi6xdb8pkq1y28a5rxrai9rmah1v07kw"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:configure-flags
+      #~(list "-DSYSTEM_SPDLOG=ON"
+              (string-append "-DVERSION_SHA=" #$version))))
+    (inputs (list spdlog-1.14))
+    (native-inputs (list pkg-config python-minimal-wrapper))
+    (home-page
+     "https://oneapi-src.github.io/level-zero-spec/level-zero/latest/index.html")
+    (synopsis "OneAPI Level Zero specification headers and loader")
+    (description
+     "Level Zero contains the following components of oneAPI:
+@itemize
+@item copies of the Level Zero Specification API C/C++ header files
+@item loader
+@item validation layer
+@item tracing layer
+@end itemize")
+    (license
+     (list license:expat                ;level-zero
+           license:asl2.0))))           ;third-party/xla
+
 ;;; Updates and replaces oneapi-dnnl in (gnu packages machine-learning)
 (define-public onednn
   ;; See doc/build/build.md.
   (package
     (name "onednn")
-    (version "3.9.2")
+    (version "3.10.2")
     (source
      (origin
        (method git-fetch)
@@ -44,7 +91,7 @@
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ybq8zb4dcd2g139gdq4bpv20v9jgws5d7ln3x4s0ydrmbgm2qwj"))
+        (base32 "1imwsaj4sfsr4m6szhn272f7yikg0ixif4savbzyjdn1haz7pvpx"))
        (modules '((guix build utils)
                   (ice-9 rdelim)))
        ;; Copyright date used by code generation script
@@ -104,11 +151,13 @@ performance library of basic building blocks for deep learning applications.")
     (supported-systems %64bit-supported-systems)
     (license license:asl2.0)))
 
+(define-public oneapi-dnnl (deprecated-package "oneapi-dnnl" onednn))
+
 ;;; Updates and replaces tbb in (gnu packages tbb)
 (define-public onetbb
   (package
     (name "onetbb")
-    (version "2022.2.0")
+    (version "2022.3.0")
     (source
      (origin
        (method git-fetch)
@@ -118,7 +167,7 @@ performance library of basic building blocks for deep learning applications.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "04hjgc0yg0kdwr5qssl4y7hqv4wgcrlmblvbiaxqlyxrd400y901"))
+         "0ibwr5cw0zw5dfcdhavr5zbmwqqf7vnsai0gh4mqw475l7lcb08w"))
        (patches (search-patches "onetbb-other-arches.patch"))))
     (build-system cmake-build-system)
     (arguments
@@ -211,3 +260,54 @@ eliminate tedious threading implementation work.  It provides parallel loop
 constructs, asynchronous tasks, synchronization primitives, atomic operations,
 and more.  @code{python-onetbb} enables threading composability between two or
 more thread-enabled Python libraries.")))
+
+(define-public umf
+  (package
+    (name "umf")
+    (version "1.0.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/oneapi-src/unified-memory-framework/")
+              (commit (string-append "v" version))))
+       (sha256
+        (base32
+         "16svxs1damgv29fcksw7538lyvrfa33b5ziwn7sjf85d2z091flg"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f                    ;errors with "function not implemented"
+      #:configure-flags
+      #~(list "-DUMF_BUILD_CUDA_PROVIDER=OFF"
+              "-DUMF_BUILD_EXAMPLES=OFF")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-ld-library-path
+            (lambda _
+              (for-each
+               (lambda (f)
+                 (delete-file (format #f "test/~a" f)))
+               '("test_memspace_highest_capacity"
+                 "test_memtarget"))
+              (setenv "LD_LIBRARY_PATH"
+                      (string-append #$(this-package-input "onetbb")
+                                     "/lib"))))
+          (add-after 'unpack 'fix-googletest
+            (lambda _
+              (substitute* "test/CMakeLists.txt"
+                (("FetchContent_MakeAvailable\\(googletest\\)")
+                 "find_package(GTest REQUIRED)")))))))
+    (inputs
+     (list `(,hwloc "lib") level-zero numactl onetbb))
+    (native-inputs
+     (list pkg-config python-minimal-wrapper googletest))
+    (home-page "https://oneapi-src.github.io/unified-memory-framework/")
+    (synopsis "OneAPI @acronym{UMG, Unified Memory Framework}")
+    (description
+     "The UMF is a library for constructing allocators and memory pools. It
+also contains broadly useful abstractions and utilities for memory
+management.  UMF allows users to manage multiple memory pools characterized by
+different attributes, allowing certain allocation types to be isolated from
+others and allocated using different hardware resources as required..")
+    (license license:asl2.0)))

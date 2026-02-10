@@ -129,7 +129,7 @@ manipulate maps.")
 (define-public gpscorrelate
   (package
     (name "gpscorrelate")
-    (version "2.0")
+    (version "2.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -138,7 +138,7 @@ manipulate maps.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1kvybhfnygz79q3pgwc1q2x4ccmnsfscx2hzxnmzjbnc6arnqari"))))
+                "0b074zd2jvn0rm0mkjdah61cmg3xvzqmllc9sijzpq45sm87gigq"))))
     (build-system gnu-build-system)
     (arguments
      `(#:phases
@@ -233,7 +233,8 @@ coordinates as well as partial support for adjustments in global coordinate syst
                                (string-append "PREFIX=" #$output))))
                    (replace 'build (assoc-ref gnu:%standard-phases 'build))
                    (replace 'install (assoc-ref gnu:%standard-phases 'install)))))
-    (inputs (list libxkbcommon qtbase qtpositioning qtserialport qtsvg))
+    (inputs
+     (list libxkbcommon qtbase qtpositioning qtserialport qtsvg qtwayland))
     (native-inputs (list qttools))
     (home-page "https://www.gpxsee.org")
     (synopsis "GPS log file viewer and analyzer")
@@ -247,13 +248,13 @@ such as elevation, speed, heart rate, power, temperature, and gear shifts.")
 (define-public gpsd
   (package
     (name "gpsd")
-    (version "3.23.1")
+    (version "3.27.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://savannah/gpsd/gpsd-" version ".tar.xz"))
        (sha256
-        (base32 "1hd8b09is4gd73lpsdywxxdx11iijikmqgxd0y57pic3yxnlcb6a"))))
+        (base32 "0lsnmp61jih5yaf3zz87zssyrcwad937rkahxxlblhh2l1wck8z4"))))
     (build-system scons-build-system)
     (native-inputs
      (list bc pkg-config))
@@ -270,15 +271,14 @@ such as elevation, speed, heart rate, power, temperature, and gear shifts.")
            python-pygobject
            python-pyserial
            python-wrapper
-           qtbase-5))
+           qtbase))
     (arguments
      `(#:scons-flags
        (list (string-append "prefix=" %output)
              (let ((version ,(version-major+minor (package-version python))))
                (string-append "python_libdir=" %output
                               "/lib/python" version
-                              "/site-packages"))
-             "qt_versioned=5")
+                              "/site-packages")))
        #:phases
        (modify-phases %standard-phases
          (add-after 'unpack 'fix-build

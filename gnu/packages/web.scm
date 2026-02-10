@@ -80,6 +80,7 @@
 ;;; Copyright © 2025 pinoaffe <pinoaffe@gmail.com>
 ;;; Copyright © 2025 gemmaro <gemmaro.dev@gmail.com>
 ;;; Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
+;;; Copyright © 2026 Rodion Goritskov <rodion@goritskov.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -312,14 +313,14 @@
 (define-public httpd
   (package
     (name "httpd")
-    (version "2.4.63")
+    (version "2.4.66")
     (source (origin
              (method url-fetch)
              (uri (string-append "mirror://apache/httpd/httpd-"
                                  version ".tar.bz2"))
              (sha256
               (base32
-               "1as69kwk53zmjn5wwkg6a5szsapc12h4jzfy92r68a4vp5m27z48"))))
+               "0nm2zvy6w4g4jqsss8y6g655b3nlp969x8hbhy785fxc88mzzmwl"))))
     (build-system gnu-build-system)
     (native-inputs (list `(,pcre "bin")))       ;for 'pcre-config'
     (inputs (list apr apr-util libxcrypt openssl perl)) ; needed to run bin/apxs
@@ -393,7 +394,7 @@ one.")
 (define-public miniflux
   (package
     (name "miniflux")
-    (version "2.2.12")
+    (version "2.2.16")
     (source
      (origin
        (method git-fetch)
@@ -402,7 +403,7 @@ one.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0nz12an801r9d2da8p6fic9qy4524y7cprfpimw13ac5c4iqvr0d"))))
+        (base32 "02bwrmn7j0dyi6hhc38s73fyqrfz6swp1c9yzp92rzg6hj10b7cq"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -414,6 +415,12 @@ one.")
                #$version))
       #:phases
       #~(modify-phases %standard-phases
+          ;; Skipping test case that is trying to resolve a domain name
+          (add-after 'unpack 'skip-real-domain-resolve-test
+            (lambda _
+              (substitute* "src/miniflux.app/v2/internal/urllib/url_test.go"
+                (("\\{\"example.org\", \"example.org\", false\\},")
+                 "// {\"example.org\", \"example.org\", false},"))))
           (add-after 'install 'install-manpage
             (lambda* (#:key import-path #:allow-other-keys)
               (let ((man1 (string-append #$output "/share/man/man1/"))
@@ -1261,11 +1268,8 @@ servers that may need it).")
       (license license:expat))))
 
 (define-public sogogi
-  ;; Using the latest version that is compatible with our packaged version
-  ;; of go-github-com-emersion-go-webdav.  We can update to the latest release
-  ;; once go-github-com-emersion-go-webdav is upgraded.
-  (let ((commit "afabb59eb615853a271c2af8cca03b60a6ca850e")
-        (revision "0"))
+  (let ((commit "e6fd81c8d861bfa538372a6ff10b0cf8dfcb33f9")
+        (revision "1"))
     (package
       (name "sogogi")
       (version (git-version "0.0.0" revision commit))
@@ -1277,13 +1281,7 @@ servers that may need it).")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "09pi493xz1nkjd1n05nh09whv1shy0mxxy9p56fjh6r87l5b8dnj"))
-         (modules '((guix build utils)))
-         ;; Update import path of go-scfg, see:
-         ;; <https://codeberg.org/emersion/sogogi/commit/e6fd81c>.
-         (snippet '(substitute* "config.go"
-                    (("git.sr.ht/~emersion/go-scfg")
-                     "codeberg.org/emersion/go-scfg")))))
+          (base32 "01vw91b2r2y0q21hkhpagbiq4l04n0z56m98psk5ycds2v13v951"))))
       (build-system go-build-system)
       (arguments
        (list
@@ -2371,25 +2369,25 @@ of people.")
 (define-public websockify
   (package
     (name "websockify")
-    (version "0.11.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/novnc/websockify")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0ysqylpyv17s52634wn3vrwf7y9b5ig7fdfv8vwj1272lvv68qgk"))))
+    (version "0.13.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/novnc/websockify")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "01163ikxmwmncrg7m8wy238ykjd5qif6bz85zqnk3mrvipicp7kg"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-nose2 python-setuptools python-wheel))
+    (native-inputs
+     (list python-nose2
+           python-setuptools))
     (inputs
      (list python-jwcrypto
            python-numpy
            python-redis
-           python-requests
-           ;; TODO: Remove simplejson for versions > 0.11.0.
-           python-simplejson))
+           python-requests))
     (home-page "https://github.com/novnc/websockify")
     (synopsis "WebSockets support for any application/server")
     (description "Websockify translates WebSockets traffic to normal socket
@@ -5558,20 +5556,19 @@ Integration Center (4DN-DCIC).")
 (define-public python-feedparser
   (package
     (name "python-feedparser")
-    (version "6.0.11")
+    (version "6.0.12")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "feedparser" version ".tar.gz"))
        (sha256
-        (base32 "1mc4856draxac5s7acywq060a0awng195cpbs1js1wn6cixl1l69"))
-       (patches (search-patches "python-feedparser-missing-import.patch"))))
+        (base32 "0a22z6jx9lhw5glfb2nxf77bq9nfa0xqs3yy3rfyzs731blnrxv4"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-backend #~'custom
       #:test-flags #~(list "tests/runtests.py")))
-    (native-inputs (list python-setuptools))
+    (native-inputs (list python-setuptools python-wheel))
     (propagated-inputs (list python-sgmllib3k))
     (home-page "https://github.com/kurtmckee/feedparser")
     (synopsis "Parse feeds in Python")
@@ -7511,7 +7508,7 @@ command-line arguments or read from stdin.")
 (define-public python-internetarchive
   (package
     (name "python-internetarchive")
-    (version "5.4.0")
+    (version "5.7.2")
     (source
      (origin
        (method git-fetch)
@@ -7521,7 +7518,7 @@ command-line arguments or read from stdin.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0wfzz22daiax20v0xc2is3i3plk7mcz9m0is52nwdrvx9dazi0nq"))))
+         "1ihbz5lzakhy3cnkrbn7aa1d9s0c4nh0924l83kc53rpkcld853q"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -7683,12 +7680,7 @@ Instagram and YouTube.")
         ;; exit status 2.
          "--deselect=tests/test_linkchecker.py::TestLinkchecker::test_linkchecker"
          ;; FileNotFoundError: [Errno 2] No such file or directory: 'msgfmt'
-         "--deselect=tests/test_po.py::TestPo::test_pos")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+         "--deselect=tests/test_po.py::TestPo::test_pos")))
     (native-inputs
      (list python-hatch-vcs
            python-hatchling
@@ -9878,6 +9870,7 @@ It contains the code shared by all Kiwix ports.")
            pugixml
            qtbase
            qtdeclarative
+           qtsvg
            qtwebchannel
            qtwebengine
            qtwayland

@@ -66,13 +66,13 @@ installed in the same environments.  Collecting only paths actually containing
 (define-public trytond
   (package
     (name "trytond")
-    (version "7.0.40")
+    (version "7.0.45")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond" version))
        (sha256
-        (base32 "198scaad4wvpxxa7nmzkpmbymqyjay7z207px67v73br5l86q154"))
+        (base32 "1xd7xf6d6qw51w7rvcy2h4mpaj2zfwrzgr8xcarm10rp6qy9c6y7"))
        (patches (search-patches "trytond-add-guix_trytond_path.patch"))))
     (build-system pyproject-build-system)
     (arguments
@@ -121,13 +121,13 @@ and security.")
 (define-public tryton
   (package
     (name "tryton")
-    (version "7.0.29")
+    (version "7.0.32")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "tryton" version))
        (sha256
-        (base32 "0s44cn1p1q9bddnzfnj68gb5j1sm5rbamy36z2gpc1z55v6q19q2"))))
+        (base32 "0xmxxd3apcql7lz702kziimanglik1vxs1q9pxhrfwscp302l9nw"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -165,13 +165,13 @@ and security.")
 (define-public python-proteus
   (package
     (name "python-proteus")
-    (version "7.0.2")
+    (version "7.0.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "proteus" version))
        (sha256
-        (base32 "1mh82lqc3dbg1kq21lwbk4wa2ghjkrmkz1xx1mzkk50cyhdd800w"))))
+        (base32 "08qx8c5kknmg6jkf6k3zlv4v3dsrls2p61h899mk41afa503gskg"))))
     (build-system pyproject-build-system)
     ;; Tests require python-trytond-party which requires python-proteus.
     (arguments
@@ -198,7 +198,7 @@ filterwarnings =
   "Return the phases for building and testing a Tryton module named MODULE.
 If present, pass EXTRA-TEST-ARGUMENTS to pytest as well."
   #~(modify-phases %standard-phases
-      (add-before 'check 'prepare-check
+      (add-after 'wrap 'prepare-check
         (lambda* (#:key tests? #:allow-other-keys)
           (when tests?
             (setenv "DB_NAME" ":memory:")
@@ -256,13 +256,13 @@ the build system."
 (define-public trytond-account
   (package
     (name "trytond-account")
-    (version "7.0.22")
+    (version "7.0.23")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_account" version))
        (sha256
-        (base32 "10m6743h2qjdfrbzvcm11bg7b3rk4570vfg5ng0zi69yv8hd8zak"))))
+        (base32 "0wipqqfwry261g865aa9fblw5ghq98d4w2rg8c0hp86zqa6am91j"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "account"))
     (native-inputs %standard-trytond-native-inputs)
@@ -733,13 +733,13 @@ using the credential from the accounting configuration.")
 (define-public trytond-account-invoice
   (package
     (name "trytond-account-invoice")
-    (version "7.0.14")
+    (version "7.0.15")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_account_invoice" version))
        (sha256
-        (base32 "0s2slws07s3gfarjnc8ps65w9zgpmrr0xj51vlb9rykswynf7515"))))
+        (base32 "1dk51qs5a6afkad4qvyisl82mgw6pmx3hib9dfkhsplv2d7dk2q0"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "account_invoice"))
     (native-inputs %standard-trytond-native-inputs)
@@ -808,13 +808,13 @@ deferring the expense or the revenue of an invoice line over many periods.")
 (define-public trytond-account-invoice-history
   (package
     (name "trytond-account-invoice-history")
-    (version "7.0.0")
+    (version "7.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_account_invoice_history" version))
        (sha256
-        (base32 "07ggrwqq6dz7c49bc20ly7nxznw3sm9q5cmskjycmfx6h72j5l8y"))))
+        (base32 "1a9ni8sfp85c5rcn5dn03l1a8j92n77as6cgzvry53fl6c9hv1k1"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "account_invoice_history"))
     (native-inputs %standard-trytond-native-inputs)
@@ -942,13 +942,13 @@ view that displays move lines grouped.")
 (define-public trytond-account-payment
   (package
     (name "trytond-account-payment")
-    (version "7.0.4")
+    (version "7.0.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_account_payment" version))
        (sha256
-        (base32 "06hm5lwp3y9azzjwwrk52r28qw5hv440wn42iv5xg50jm4dzag8d"))))
+        (base32 "0bvcamzlk2zz0fbb20pzpj9vv4g7y37xpcmg7yrclw8mknhxygmb"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -963,7 +963,6 @@ view that displays move lines grouped.")
      (cons* trytond-account-dunning
             trytond-account-invoice
             trytond-account-statement
-            trytond-account-statement-rule
             %standard-trytond-native-inputs))
     (propagated-inputs
      (list trytond trytond-account trytond-company trytond-currency
@@ -1085,13 +1084,13 @@ CFONB flavors to SEPA messages.")
 (define-public trytond-account-payment-stripe
   (package
     (name "trytond-account-payment-stripe")
-    (version "7.0.5")
+    (version "7.0.6")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_account_payment_stripe" version))
        (sha256
-        (base32 "0ddljzik0sk5dyvhfvamxcxw1zcmzw4lwx6jdlryxhq1z82qvcyv"))))
+        (base32 "1ic6cvfbi6rvzbm1fjk2pi17qfcs0k3wnrjlr1yljrfxcrmy4glb"))))
     (build-system pyproject-build-system)
     ;; doctest requires network and an api key
     (arguments (tryton-arguments "account_payment_stripe" "-k not scenario"))
@@ -1194,13 +1193,13 @@ substitute default accounts with other accounts.")
 (define-public trytond-account-statement
   (package
     (name "trytond-account-statement")
-    (version "7.0.5")
+    (version "7.0.6")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_account_statement" version))
        (sha256
-        (base32 "10byw4b1h1kfdrz3fzs10pvmi9vjzwhd6ih76jczydsqz8nl8dps"))))
+        (base32 "1q2d0r9b2clw7phjyqrfkcm579a9f2gidrs9vnk52xpprgzx3sj5"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "account_statement"))
     (native-inputs %standard-trytond-native-inputs)
@@ -2263,13 +2262,13 @@ process incoming documents.")
 (define-public trytond-document-incoming-invoice
   (package
     (name "trytond-document-incoming-invoice")
-    (version "7.0.1")
+    (version "7.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_document_incoming_invoice" version))
        (sha256
-        (base32 "0fa11cgr8hi1ssirb8c9jgn8li5rwcil7z5ck1n8wpyql5waa6qz"))))
+        (base32 "14pd0b9h9fv4m85qs141r3c7p90z8dvgh1xr8raivwid9i8nnj87"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "document_incoming_invoice"))
     (native-inputs %standard-trytond-native-inputs)
@@ -2541,13 +2540,13 @@ fundamentals for marketing modules.")
 (define-public trytond-marketing-automation
   (package
     (name "trytond-marketing-automation")
-    (version "7.0.1")
+    (version "7.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_marketing_automation" version))
        (sha256
-        (base32 "0cnnaijg9f7l92gir3sbr066b67zzbhqqxxrlypiyk83wwca9l76"))))
+        (base32 "070m2cx2fjmjc7vyvddnb2ib60j1fssfx40jvyraysgy4pd1l8qr"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "marketing_automation"))
     (native-inputs
@@ -2648,13 +2647,13 @@ to the email.")
 (define-public trytond-party
   (package
     (name "trytond-party")
-    (version "7.0.6")
+    (version "7.0.7")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_party" version))
        (sha256
-        (base32 "19mlqkykih95h28r6d9ibmdvh93hxjw4ykgr6svc204rvpjqlbmg"))))
+        (base32 "0lirpyzigfy1bz2bm8rd4f1dg70gsny4a5blr7d6qsiawcc4v5gz"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "party"))
     (native-inputs
@@ -2737,13 +2736,13 @@ identification numbers SIREN and SIRET on party and address.")
 (define-public trytond-product
   (package
     (name "trytond-product")
-    (version "7.0.3")
+    (version "7.0.4")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_product" version))
        (sha256
-        (base32 "0d03zmhay1kaaw8a9yalfsyzn54pb9yzkg1kxpywzd4ysxs295iz"))))
+        (base32 "1bqp67bzm3fz8jpcxj0nz959qvgvglj630vxdg98jg6pypfa24xr"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "product"))
     (native-inputs %standard-trytond-native-inputs)
@@ -3087,13 +3086,13 @@ which contains the unit price computed by the parent price list.")
 (define-public trytond-production
   (package
     (name "trytond-production")
-    (version "7.0.4")
+    (version "7.0.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_production" version))
        (sha256
-        (base32 "1jlhipmcvr09xdjh8f6qzmfas5yjii31ymhb2cgkp52b1kp563xw"))))
+        (base32 "1wkx8hn0273pljk4j1clszgmpw8b3b2rz95292y5m662b5ggriaa"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -3166,13 +3165,13 @@ routings for production: Routing, Step and Operation.")
 (define-public trytond-production-split
   (package
     (name "trytond-production-split")
-    (version "7.0.1")
+    (version "7.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_production_split" version))
        (sha256
-        (base32 "06ic3w4zskk08q617660w1gx5l8dmf782n9kq0kg8x82m2lw0f0n"))))
+        (base32 "1v8zh6b926a7alpnh9lw3m0hn2wmr3fq9shzl91rdkx050cajbq5"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "production_split"))
     (native-inputs %standard-trytond-native-inputs)
@@ -3353,13 +3352,13 @@ the linked time sheets and the linked purchase lines.")
 (define-public trytond-purchase
   (package
     (name "trytond-purchase")
-    (version "7.0.15")
+    (version "7.0.17")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_purchase" version))
        (sha256
-        (base32 "0mc5m7navyw9h7xc8kypdmcr05ggh3f33fdxnw0r08mmw01sy1cg"))))
+        (base32 "0m4f7kxi1n5df8cxixdkf2jf6ykaayq2w7knich6yqs24ydxwn55"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "purchase"))
     (native-inputs %standard-trytond-native-inputs)
@@ -3718,13 +3717,13 @@ certain operations are performed.")
 (define-public trytond-sale
   (package
     (name "trytond-sale")
-    (version "7.0.15")
+    (version "7.0.16")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_sale" version))
        (sha256
-        (base32 "171ihl762iizlyvhn4zvg52waffsaxr9yh7d7gy4vsdciym6vm8k"))))
+        (base32 "16087y6c58f5xh8s0frm4fy5a1f394z14vc1yljw4dmvhzknfpap"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "sale"))
     (native-inputs %standard-trytond-native-inputs)
@@ -3927,13 +3926,13 @@ on sale based on criteria.")
 (define-public trytond-sale-gift-card
   (package
     (name "trytond-sale-gift-card")
-    (version "7.0.0")
+    (version "7.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_sale_gift_card" version))
        (sha256
-        (base32 "1brfyrdd3j1lk8accdjv1jx6ila0rbskjjhlg0vv2jflwq81hpvn"))))
+        (base32 "1yjg0n61bnhai0rr3sx2jfvnxcx6g1iw2s59qgn331vvjhvw3jar"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "sale_gift_card"))
     (native-inputs
@@ -4079,12 +4078,12 @@ payments prior to the creation of any invoice.")
 (define-public trytond-sale-point
   (package
     (name "trytond-sale-point")
-    (version "7.0.3")
+    (version "7.0.4")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "trytond_sale_point" version))
               (sha256
-               (base32 "0m77c14id626b3f2gqi16rxl4g0wfywhp6iyiwm9cxsdd5qj8wb3"))))
+               (base32 "0pwd7w5lxgq52h4xw8z0vxi4zljj87hf0c1ymjnjl7ipjybkwx9m"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "sale_point"))
     (native-inputs %standard-trytond-native-inputs)
@@ -4759,18 +4758,16 @@ ordering to location.")
 (define-public trytond-stock-lot
   (package
     (name "trytond-stock-lot")
-    (version "7.0.4")
+    (version "7.0.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_stock_lot" version))
        (sha256
-        (base32 "1vgc9j221sp0wrs5c90pl5z5xmi6qdn2jm5s0hpaw94sv883j464"))))
+        (base32 "0nfbnmxw9cdkydkb7fmx2y9mgvxy60qi85xqnzw1dv0k8g1w4spg"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "stock_lot"))
-    (native-inputs
-     (cons* trytond-stock-split
-            %standard-trytond-native-inputs))
+    (native-inputs %standard-trytond-native-inputs)
     (propagated-inputs
      (list trytond
            trytond-product
@@ -4784,13 +4781,13 @@ ordering to location.")
 (define-public trytond-stock-lot-sled
   (package
     (name "trytond-stock-lot-sled")
-    (version "7.0.1")
+    (version "7.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_stock_lot_sled" version))
        (sha256
-        (base32 "1bvdd4jlw3rplpqpjl3k34hzlpv4mmahc1ga3qacr3n03w1040sc"))))
+        (base32 "0siggk6l0nzs5550kb0w1a0x5hf18hadmwhyys7iy6lb8ysii00w"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "stock_lot_sled"))
     (native-inputs %standard-trytond-native-inputs)
@@ -5206,13 +5203,13 @@ measurement and the quantity of their moves.")
 (define-public trytond-stock-split
   (package
     (name "trytond-stock-split")
-    (version "7.0.0")
+    (version "7.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trytond_stock_split" version))
        (sha256
-        (base32 "0hvkk7n160w05xwyjlh11p41q2wg2wq7zylmh7wypbc6k7qx0m2g"))))
+        (base32 "0dcl3nlrjjjm8hw5f74wxkpnf2p9p9halgaa37szb7jsxfbawzih"))))
     (build-system pyproject-build-system)
     (arguments (tryton-arguments "stock_split"))
     (native-inputs %standard-trytond-native-inputs)
@@ -5442,12 +5439,12 @@ configuration of an online web shop.")
 (define-public trytond-web-shop-shopify
   (package
     (name "trytond-web-shop-shopify")
-    (version "7.0.12")
+    (version "7.0.14")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "trytond_web_shop_shopify" version))
               (sha256
-               (base32 "18v46n58di6rk1kzslqgbjqrpf4d2wqi9qcxcsq3lv1a9lf2z8b8"))))
+               (base32 "17xs8kafscl6bxjf07h2fy0hip1kvvz8rbmhzs8bc7yxxdc7b83v"))))
     (build-system pyproject-build-system)
     ;; doctest requires network and an account at shopify
     (arguments

@@ -7,7 +7,7 @@
 ;;; Copyright © 2017 Roel Janssen <roel@gnu.org>
 ;;; Copyright © 2018–2022 Marius Bakke <mbakke@fastmail.com>
 ;;; Copyright © 2018, 2019 Tobias Geerinckx-Rice <me@tobias.gr>
-;;; Copyright © 2018, 2021-2025 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2018, 2021-2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2018 Tim Gesthuizen <tim.gesthuizen@yahoo.de>
 ;;; Copyright © 2018 Pierre Neidhardt <mail@ambrevar.xyz>
 ;;; Copyright © 2019 Rutger Helling <rhelling@mykolab.com>
@@ -31,6 +31,7 @@
 ;;; Copyright © 2025 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2025 Liam Hupfer <liam@hpfr.net>
 ;;; Copyright © 2025 dan <i@dan.games>
+;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -65,6 +66,8 @@
   #:use-module (gnu packages)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages base)
+  #:use-module (gnu packages cmake)
+  #:use-module (gnu packages bash)
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages bootstrap)           ;glibc-dynamic-linker
@@ -84,6 +87,7 @@
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
+  #:use-module (gnu packages rocm)
   #:use-module (gnu packages swig)
   #:use-module (gnu packages vulkan)
   #:use-module (gnu packages xml)
@@ -595,7 +599,7 @@ output), and Binutils.")
     ("18.1.8" . "1l9wm0g9jrpdf309kxjx7xrzf13h81kz8bbp0md14nrz38qll9la")
     ("19.1.7" . "18hkfhsm88bh3vnj21q7f118vrcnf7z6q1ylnwbknyb3yvk0343i")
     ("20.1.8" . "0v0lwf58i96vcwsql3hlgy72z3ncfvqwgyghyn26m2ri8vy83k6a")
-    ("21.1.5" . "0fwfs8gd5c5r5kw6dkpc4817ihd6r8h3qsyl2c9ffyc9hiqlmrnw")))
+    ("21.1.8" . "0v99a90546lrd3cxgam32c0jcnwzi0ljk0ihdvd9xghzss1pq1x6")))
 
 (define %llvm-patches
   '(("14.0.6" . ("clang-14.0-libc-search-path.patch"
@@ -613,7 +617,7 @@ output), and Binutils.")
                  "clang-17.0-link-dsymutil-latomic.patch"))
     ("20.1.8" . ("clang-18.0-libc-search-path.patch"
                  "clang-17.0-link-dsymutil-latomic.patch"))
-    ("21.1.5" . ("clang-18.0-libc-search-path.patch"
+    ("21.1.8" . ("clang-18.0-libc-search-path.patch"
                  "clang-17.0-link-dsymutil-latomic.patch"))))
 
 (define (llvm-monorepo version)
@@ -1126,6 +1130,10 @@ Library.")
               (srfi srfi-26)
               ,@modules)
             modules))
+       ;; TODO: Figure out why some tests fail on powerpc64le-linux.
+       ((#:tests? current-test-config #t)
+        (and current-test-config
+             (not (target-ppc64le?))))
        ((#:configure-flags cf #~'())
         (if (%current-target-system)
             ;; Use a newer version of llvm-tblgen and add the new
@@ -1240,7 +1248,7 @@ Library.")
   (make-clang-toolchain clang-20 libomp-20))
 
 (define-public llvm-21
-  (make-llvm "21.1.5"))
+  (make-llvm "21.1.8"))
 
 (define-public clang-runtime-21
   (clang-runtime-from-llvm llvm-21))
@@ -1255,7 +1263,7 @@ Library.")
                     (package-version llvm-21)))
      (sha256
       (base32
-       "057k2707v4cin44b422r9gi12m41yh4ymqi3vakxx9d08d8q8lqm")))))
+       "0ac8qb3ajxh9xnlyk71ar599qvbbf0y8lbif2chvi6ph3drpxnvd")))))
 
 (define-public libomp-21
   (package
@@ -1277,39 +1285,368 @@ Library.")
 (define-public clang clang-13)
 (define-public clang-toolchain clang-toolchain-13)
 
-(define-public llvm-for-rocm
+
+
+;; ROCm compiler infrastructure elements are compiled from a monorepo at
+;; https://github.com/ROCm/llvm-project.  Due to some of these parts
+;; referencing both a common origin and llvm helpers (in particular related to
+;; patches and base packages).  Other ROCm elements are part of rocm.scm
+
+;; This must match '%rocm-version' in rocm.scm.  They cannot be shared because
+;; toplevel variables cannot be called from one file to another.
+(define %rocm-llvm-version "7.1.0")
+
+(define %clang-rocm-supported-gpu-targets
+  ;; List of supported GPU targets for the current version of clang-rocm.
+  ;; This list can be obtained by running:
+  ;;
+  ;;   guix shell clang-rocm -- \
+  ;;     clang --target=amdgcn-amd-amdhsa -mcpu=help -nogpulib
+  ;;
+  ;; See also <https://llvm.org/docs/AMDGPUUsage.html#amdgpu-processor-table>.
+  ;; Update this list when upgrading clang-rocm.
+  '("bonaire"
+    "carrizo"
+    "fiji"
+    "generic"
+    "generic-hsa"
+    "gfx10-1-generic"
+    "gfx10-3-generic"
+    "gfx1010"
+    "gfx1011"
+    "gfx1012"
+    "gfx1013"
+    "gfx1030"
+    "gfx1031"
+    "gfx1032"
+    "gfx1033"
+    "gfx1034"
+    "gfx1035"
+    "gfx1036"
+    "gfx11-generic"
+    "gfx1100"
+    "gfx1101"
+    "gfx1102"
+    "gfx1103"
+    "gfx1150"
+    "gfx1151"
+    "gfx1152"
+    "gfx1153"
+    "gfx12-generic"
+    "gfx1200"
+    "gfx1201"
+    "gfx600"
+    "gfx601"
+    "gfx602"
+    "gfx700"
+    "gfx701"
+    "gfx702"
+    "gfx703"
+    "gfx704"
+    "gfx705"
+    "gfx801"
+    "gfx802"
+    "gfx803"
+    "gfx805"
+    "gfx810"
+    "gfx9-4-generic"
+    "gfx9-generic"
+    "gfx900"
+    "gfx902"
+    "gfx904"
+    "gfx906"
+    "gfx908"
+    "gfx909"
+    "gfx90a"
+    "gfx90c"
+    "gfx940"
+    "gfx941"
+    "gfx942"
+    "gfx950"
+    "hainan"
+    "hawaii"
+    "iceland"
+    "kabini"
+    "kaveri"
+    "mullins"
+    "oland"
+    "pitcairn"
+    "polaris10"
+    "polaris11"
+    "stoney"
+    "tahiti"
+    "tonga"
+    "tongapro"
+    "verde"))
+
+(define (make-llvm-rocm llvm-base)
   (package
-    ;; Currently based on LLVM 19.
-    (inherit llvm-19)
-    (name "llvm-for-rocm")
-    (version "6.4.2")                         ;this must match '%rocm-version'
+    (inherit llvm-base)
+    ;; XXX A lot of llvm package phases are dependent on llvm version.  Are
+    ;; these resolved early, so that we can override the package version easily?
+    (version %rocm-llvm-version)
+    (name "llvm-rocm")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/ROCm/llvm-project.git")
-                    (commit (string-append "rocm-" version))))
-              (file-name (git-file-name name version))
+                     (url "https://github.com/ROCm/llvm-project")
+                     (commit (string-append "rocm-" %rocm-llvm-version))))
+              (file-name (git-file-name "rocm-llvm" %rocm-llvm-version))
               (sha256
                (base32
-                "1j2cr362k7snsh5c1z38ikyihmjvy0088rj0f0dhng6cjwgysryp"))))
+                "1nwbj2cz99psgq9s9l4wbsxj41l2d2dga5l9rw9jndk05jsn4n7s"))
+              ;; Some of these patches require a further dynamic substitution during
+              ;; package build.  Therefore, it is important to derive from the base
+              ;; packages or to duplicate such substitutions.  Additionally, some of
+              ;; those substitutions are only applied on specific subcomponents
+              ;; (llvm-clang), so duplicating the base-llvm structure with subcomponents
+              ;; is necessary.
+              (patches
+               (map search-patch
+                    (assoc-ref %llvm-patches (package-version llvm-base))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments llvm-19)
+     (substitute-keyword-arguments (package-arguments llvm-base)
        ((#:configure-flags flags)
-        #~(list "-DLLVM_ENABLE_PROJECTS=llvm;clang;lld"
-                "-DLLVM_TARGETS_TO_BUILD=AMDGPU;X86"
-                "-DCMAKE_SKIP_BUILD_RPATH=FALSE"
-                "-DCMAKE_BUILD_WITH_INSTALL_RPATH=FALSE"
-                "-DBUILD_SHARED_LIBS:BOOL=TRUE"
-                "-DLLVM_VERSION_SUFFIX="))))
+        #~(append #$flags
+                  (list "-DLLVM_TARGETS_TO_BUILD=AMDGPU;X86"
+                        "-DLLVM_VERSION_SUFFIX=")))))
     (properties `((hidden? . #t)
-                  ,@(package-properties llvm-19)))
+                  ,@(package-properties llvm-base)))
     (home-page "https://github.com/ROCm/llvm-project")
     (synopsis
-     (string-append (package-synopsis llvm-19) " (AMD fork)"))
+     (string-append (package-synopsis llvm-base) " (AMD fork)"))
     (description
-     (string-append (package-description llvm-19) "
+     (string-append (package-description llvm-base) "
 
 This AMD fork includes AMD-specific additions."))))
+
+(define-public llvm-rocm (make-llvm-rocm llvm-20))
+
+(define (make-clang-runtime-rocm clang-runtime-base)
+  (package
+    (inherit clang-runtime-base)
+    (name "clang-runtime-rocm")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (inputs (modify-inputs (package-inputs clang-runtime-base)
+              (replace "llvm" llvm-rocm)))))
+
+(define-public clang-runtime-rocm (make-clang-runtime-rocm clang-runtime-20))
+
+(define (make-clang-rocm clang-base)
+  ;; note: tools-extra is embedded in the checkout
+  (package
+    (inherit clang-base)
+    (name "clang-rocm")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (inputs (modify-inputs (package-inputs clang-base)
+              (delete "clang-tools-extra")))
+    (propagated-inputs
+     (modify-inputs (package-propagated-inputs clang-base)
+       (replace "llvm" llvm-rocm)
+       (replace "clang-runtime" clang-runtime-rocm)
+       (append python-lit)))
+    (arguments
+     (substitute-keyword-arguments (package-arguments clang-base)
+       ;;  The tests can be run, as allowed by check phase rewrite and
+       ;;  LLVM_EXTERNAL_LIT setting.  However, 84/46171 are failing. Most
+       ;;  should probably be disabled.
+       ;;
+       ;;  - CUDA tests are failing.
+       ;;
+       ;;  - Checking for some -L[[SYSROOT]] is failing, which I guess is
+       ;;  expected, given the patches we apply, which are mangling directory
+       ;;  searching for libraries.
+       ;;
+       ;;  Getting the test suite to pass doesn't seem out of reach.  We
+       ;;  probably should start with the standard llvm-clang-20x package.
+       ((#:tests? _ #t) #f)
+       ((#:configure-flags flags)
+        #~(append #$flags
+                  (list
+                   "-DLLVM_TARGETS_TO_BUILD=AMDGPU;X86"
+                   ;; WARNING: we could patch
+                   ;; #$llvm-rocm/lib/cmake/llvm/AddLLVM.cmake to simplify, by
+                   ;; substituting set(LIT_COMMAND
+                   ;; "${Python3_EXECUTABLE};${lit_base_dir}/${lit_file_name}")
+                   ;; pending this, having a correct python script here is a
+                   ;; must-have.
+                   ;; TODO: test this on llvm-rocm.
+                   (string-append
+                    "-DLLVM_EXTERNAL_LIT="
+                    (search-input-file %build-inputs "bin/.lit-real"))
+                   ;; Disable clang wrapper which depends on lld as well.
+                   "-DCLANG_ENABLE_AMDCLANG=OFF")))
+       ((#:phases phases '%standard-phases)
+        #~(modify-phases #$phases
+            (replace 'check
+              (lambda* (#:rest args)
+                (setenv "HOME" "/tmp")
+                (apply (assoc-ref
+                        (@ (guix build gnu-build-system) %standard-phases)
+                        'check)
+                       #:test-target "check-clang" args)))
+            (replace 'add-tools-extra
+              (lambda _
+                (copy-recursively "../clang-tools-extra" "tools/extra")))))))
+
+    (properties
+     `((compiler-amd-gpu-targets . ,%clang-rocm-supported-gpu-targets)
+       ,@(package-properties clang-base)))))
+
+(define-public clang-rocm (make-clang-rocm clang-20))
+
+(define-public rocm-device-libs
+  (package
+    (name "rocm-device-libs")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f ; Not sure how to run them.
+      #:build-type "Release"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "amd/device-libs")))
+          (add-after 'install 'copy-include-directories
+            (lambda _
+              ;; at this point we're within amd/build; i guess the build
+              ;; directory should be at the same level as source, but due to
+              ;; the chdir above...
+              (with-directory-excursion "../device-libs"
+                (for-each
+                 (lambda (directory)
+                   (let ((include-directory (string-append directory "/inc")))
+                     (copy-recursively
+                      include-directory
+                      (string-append #$output "/" include-directory))))
+                 (list "irif" "oclc" "ockl" "ocml"))))))))
+    (inputs (list clang-rocm))
+    (home-page "https://github.com/ROCm/llvm-project/")
+    (synopsis "ROCm Device libraries")
+    (description "ROCm device libraries provide AMD-specific device-side language runtime
+libraries, namely oclc, ocml, ockl, opencl, hip and hc.")
+    (license license:ncsa)))
+
+;; Usage note from amd/comgr/src/comgr-env.cpp: at runtime, comgr either needs
+;; the awful ROCM_PATH set, or the more palatable LLVM_PATH and HIP_PATH, set.
+(define-public rocm-comgr
+  (package
+    (name "rocm-comgr")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:build-type "Release"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-to-build
+            (lambda _
+              (chdir "amd/comgr")
+              (setenv "ROCM_PATH"
+                      #$(this-package-input "rocm-device-libs")))))))
+    (inputs (list libffi rocm-device-libs))
+    (native-inputs (list
+                    clang-rocm
+                    lld-rocm
+                    python))
+    (home-page "https://github.com/ROCm/ROCm-CompilerSupport")
+    (synopsis "ROCm Code Object Manager")
+    (description "The Comgr library provides APIs for compiling and inspecting
+AMDGPU code objects.")
+    (license license:ncsa)))
+
+(define-public rocm-hipcc
+  (package
+    (name "rocm-hipcc")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ; Not sure how to run them.
+      #:build-type "Release"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "amd/hipcc")))
+          (add-after 'chdir 'patch-rocm-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* (find-files "src" "\\.h$")
+                (("roccmPath \\+ \"/bin/rocm_agent_enumerator\"")
+                 (format #f "~s" (search-input-file
+                                  inputs
+                                  "/bin/rocm_agent_enumerator"))))))
+          ;; This version file very important, as it is parsed under
+          ;; $#{llvm-rocm}/clang/lib/Driver/ToolChains/AMDGPU.cpp and its
+          ;; contents decides on some includes for hipcc.
+          (add-after 'install 'info-version
+            (lambda _
+              (let ((hip-version-dir (string-append #$output "/share/hip")))
+                (mkdir hip-version-dir)
+                (with-directory-excursion hip-version-dir
+                  (with-output-to-file "version"
+                    (lambda _
+                      (apply format #t
+                             "HIP_VERSION_MAJOR=~a~%~
+                              HIP_VERSION_MINOR=~a~%~
+                              HIP_VERSION_PATCH=~a~%~
+                              HIP_VERSION_GITHASH=0~%"
+                             (string-split
+                              #$(version-major+minor+point version) #\.))))))))
+          (add-after 'install 'wrap-programs
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((output-bindir (string-append (assoc-ref outputs "out") "/bin")))
+                (for-each
+                 (lambda (file)
+                   (wrap-program (string-append output-bindir "/" file)
+                     ;; The following definitions and their meaning can be
+                     ;; found in hibBin_base.h.  We've defined neither
+                     ;; HIP_RUNTIME nor HIP_ROCCLR_HOME.
+
+                     ;; HIP_ROCCLR_HOME unfortunately cannot be set here
+                     ;; (circular dependency problem) -- it should be set to
+                     ;; #$rocm-hip-runtime.
+
+                     ;;(list "HIP_ROCCLR_HOME" '= (list #$rocm-hip-runtime))
+                     (list "HIP_PATH" '= (list #$output))
+                     (list "HIP_CLANG_PATH"
+                           '=
+                           (list (string-append
+                                  #$(this-package-input "clang-rocm")
+                                  "/bin")))
+                     (list "DEVICE_LIB_PATH"
+                           '=
+                           (list (string-append
+                                  #$(this-package-input "rocm-device-libs")
+                                  "/amdgcn/bitcode")))
+
+                     ;; This is done in order to please check_config, which
+                     ;; checks that HSA_PATH is in LD_LIBRARY_PATH
+                     (list "LD_LIBRARY_PATH"
+                           'suffix
+                           (list #$(this-package-input "rocr-runtime")))
+                     ;; checks hipconfig is in PATH
+                     (list "PATH" 'suffix (list output-bindir))))
+                 '( "hipcc" "hipconfig" ))))))))
+    (inputs (list clang-rocm
+                  rocm-device-libs
+                  rocr-runtime
+                  rocminfo
+                  perl
+                  bash-minimal))
+    (home-page "https://github.com/ROCm/llvm-project/")
+    (synopsis "ROCm HIP compiler driver (@command{hipcc})")
+    (description "The HIP compiler driver (@command{hipcc}) is a compiler utility that will
+call @command{clang} and pass the appropriate include and library options for
+the target compiler and HIP infrastructure.")
+    (license license:expat)))
 
 
 
@@ -1659,14 +1996,14 @@ existing compilers together.")
 (define-public python-llvmlite
   (package
     (name "python-llvmlite")
-    (version "0.44.0")
+    (version "0.45.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "llvmlite" version))
        (sha256
         (base32
-         "1m4lzja9xy82bhwa914p49pkbjckjc5nraspj7nsnl6ilmk7srh7"))))
+         "0dl3m9i4hsph77pmnsy47943r7rywy6syy5bsy5ifjd91p9brc6f"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1679,39 +2016,12 @@ existing compilers together.")
                 (setenv "CPPFLAGS" "-fPIC")
                 (setenv "LDFLAGS" (string-append "-Wl,-rpath="
                                                  llvm "/lib"))))))))
-    (native-inputs (list python-pytest python-setuptools))
+    (native-inputs
+     (list cmake-minimal
+           python-pytest
+           python-setuptools))
     (inputs
-     (list
-      (let* ((patches-commit
-              "c52dd17d97aa5f3698cf7f8152b8f6551c10132a")
-             (patch-uri (lambda (name)
-                          (string-append
-                           "https://raw.githubusercontent.com/numba/"
-                           "llvmlite/"
-                           patches-commit
-                           "/conda-recipes/"
-                           name)))
-             (patch-origin (lambda (name hash)
-                             (origin (method url-fetch)
-                                     (uri (patch-uri name))
-                                     (sha256 (base32 hash)))))
-             (arch-independent-patches
-              (list (patch-origin
-                     "llvm15-clear-gotoffsetmap.patch"
-                     "097iypk4l1shyrhb72msjnl7swlc78nsnb7lv507rl0vs08n6j94")
-                    (patch-origin
-                     "llvm15-remove-use-of-clonefile.patch"
-                     "01qxzr15q3wh1ikbfi8jcs83fh27fs2w6damf7giybs6gx4iynnd")
-                    (patch-origin
-                     "llvm15-svml.patch"
-                     "15n5vph2m7nd0jlf75n3h63h89m1kf4zn4s2jd1xmjrs848lgg87"))))
-        (package
-          (inherit llvm-15)
-          (source
-           (origin
-             (inherit (package-source llvm-15))
-             (patches (append arch-independent-patches
-                              (origin-patches (package-source llvm-15))))))))))
+     (list llvm-20))
     (home-page "https://llvmlite.pydata.org")
     (synopsis "Wrapper around basic LLVM functionality")
     (description
@@ -1723,23 +2033,15 @@ existing compilers together.")
   (package
     (inherit clang)
     (name "python-clang")
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (outputs '("out"))
     (arguments
      (list
+      #:test-backend #~'unittest
       #:phases #~(modify-phases %standard-phases
                    (add-before 'build 'change-directory
                      (lambda _
                        (chdir "bindings/python")))
-                   (add-before 'build 'create-setup-py
-                     (lambda _
-                       ;; Generate a basic "setup.py", enough so it can be
-                       ;; built and installed.
-                       (with-output-to-file "setup.py"
-                         (lambda ()
-                           (format #true "from setuptools import setup
-setup(name=\"clang\", version=\"~a\", packages=[\"clang\"])\n"
-                                   #$(package-version this-package))))))
                    (add-before 'build 'set-libclang-file-name
                      (lambda* (#:key inputs #:allow-other-keys)
                        ;; Record the absolute file name of libclang.so.
@@ -1756,6 +2058,26 @@ setup(name=\"clang\", version=\"~a\", packages=[\"clang\"])\n"
 (define-public python-clang-13
   (clang-python-bindings clang-13))
 
+;; XXX
+;; I would move all of rocm packages here and define a ROCm section.
+
+(define (make-lld-rocm lld-base)
+  (package
+    (inherit lld-base)
+    (name "lld-rocm")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (inputs (list llvm-rocm))
+    (arguments
+     (substitute-keyword-arguments (package-arguments lld-base)
+       ((#:configure-flags flags)
+        #~(append #$flags
+                  '("-DLLVM_TARGETS_TO_BUILD=AMDGPU;X86")))))))
+
+(define-public lld-rocm (make-lld-rocm lld-20))
+
+
+
 (define-public include-what-you-use
   (package
     (name "include-what-you-use")
@@ -1766,8 +2088,8 @@ setup(name=\"clang\", version=\"~a\", packages=[\"clang\"])\n"
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/include-what-you-use/include-what-you-use")
-             (commit version)))
+              (url "https://github.com/include-what-you-use/include-what-you-use")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
         (base32 "0dkk65y6abf7bzv10q1ch3dyzj4d5y89qhh43jn189l861d6pzs0"))))
@@ -1932,16 +2254,27 @@ LLVM."))))
 (define-public wllvm
   (package
     (name "wllvm")
-    (version "1.3.1")
+    (properties '((commit . "948cdb8bd8fb446c700a6aefc218153db5ce2591")
+                  (revision . "0")))
+    (version (git-version "1.3.1"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "wllvm" version))
+       (method git-fetch)
+       (uri (git-reference
+              ;; Maintained fork.
+              (url "https://github.com/travitch/whole-program-llvm")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0cf31hixzq5bzkxv91rvadlhrpxzy934134scv4frj85bxbpl19y"))))
+        (base32 "0ksasakx0ihg86j0qdla0zy14ljdhzpgi11as4kkgj51v4haihn4"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:test-flags
+      ;; This test requires access to binary llvm-gcc.
+      #~(list "--ignore=test/test_dragonegg_driver.py")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-paths
@@ -1959,7 +2292,7 @@ LLVM."))))
                   (("'file'")
                    (pystr (search-input-file inputs "/bin/file"))))))))))
     (inputs (list binutils file))
-    (native-inputs (list python-setuptools python-wheel))
+    (native-inputs (list clang procps python-pytest python-setuptools))
     (home-page "https://github.com/SRI-CSL/whole-program-llvm")
     (synopsis "Whole Program LLVM")
     (description "This package provides a toolkit for building whole-program

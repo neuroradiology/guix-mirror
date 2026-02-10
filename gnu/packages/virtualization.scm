@@ -15,7 +15,7 @@
 ;;; Copyright © 2020, 2021 Brice Waegeneire <brice@waegenei.re>
 ;;; Copyright © 2020 Mathieu Othacehe <m.othacehe@gmail.com>
 ;;; Copyright © 2020, 2021, 2022 Marius Bakke <marius@gnu.org>
-;;; Copyright © 2020-2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2020-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2020 Brett Gilio <brettg@gnu.org>
 ;;; Copyright © 2021 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2021, 2022 Pierre Langlois <pierre.langlois@gmx.com>
@@ -201,14 +201,14 @@
     ;; Do not forget to update the various firmware used by QEMU, and sync the
     ;; configuration options used by the seabios-qemu package with those
     ;; provided by QEMU.
-    (version "10.1.0")
+    (version "10.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://download.qemu.org/qemu-"
                            version ".tar.xz"))
        (sha256
-        (base32 "0ldyh3qia7zwv0xq6f67cp567i6ma1hb11gsqaz3x9qcnm4p6lg0"))
+        (base32 "0fl8hlkngmm61h65822xxb6cyfbz56mx30hm01il8ywzicdssc4y"))
        (patches (search-patches "qemu-build-info-manual.patch"
                                 "qemu-fix-agent-paths.patch"
                                 "qemu-fix-test-virtio-version.patch"))
@@ -402,6 +402,14 @@
                       ;; failed to allocate memory for stack: Cannot allocate memory
                       (substitute* "tests/qtest/meson.build"
                         ((".*qtests_aspeed :.*") ""))))))
+              ((target-aarch64?)
+               #~((add-after 'unpack 'disable-some-tests
+                    (lambda _
+                      ;; fails on some devices with GICv3 emulation not supported.
+                      (let ((patch #$(local-file
+                                      (search-patch
+                                       "qemu-disable-aarch64-migration-test.patch"))))
+                        (invoke "patch" "--force" "-p1" "-i" patch))))))
               (else '()))
           (add-after 'patch-source-shebangs 'patch-embedded-shebangs
             (lambda* (#:key native-inputs inputs #:allow-other-keys)
@@ -2112,10 +2120,9 @@ client desktops.
                                                "/bin/xmlto")))
        #:modules ((guix build gnu-build-system)
                   (guix build utils)
-                  ((guix build python-build-system)
-                   #:select (ensure-no-mtimes-pre-1980)))
+                  ((guix build pyproject-build-system) #:prefix py:))
        #:imported-modules ,(append %default-gnu-imported-modules
-                                   %python-build-system-modules)
+                                   %pyproject-build-system-modules)
        #:phases
        (modify-phases %standard-phases
          (delete 'configure)            ; no configure script
@@ -2135,7 +2142,7 @@ client desktops.
              (substitute* "criu/include/plugin.h"
                (("/var") (string-append (assoc-ref outputs "out"))))))
          (add-after 'unpack 'ensure-no-mtimes-pre-1980
-           ensure-no-mtimes-pre-1980)
+           py:ensure-no-mtimes-pre-1980)
          (add-before 'build 'fix-symlink
            (lambda* (#:key inputs #:allow-other-keys)
              ;; The file 'images/google/protobuf/descriptor.proto' points to
@@ -2151,10 +2158,7 @@ client desktops.
            (lambda* (#:key inputs outputs #:allow-other-keys)
              ;; Make sure 'crit' runs with the correct PYTHONPATH.
              (let* ((out  (assoc-ref outputs "out"))
-                    (site (string-append out "/lib/python"
-                                         ,(version-major+minor
-                                           (package-version python))
-                                         "/site-packages"))
+                    (site (py:site-packages inputs outputs))
                     (path (getenv "GUIX_PYTHONPATH")))
                ;; manually install stuff that was pip-installed
                (for-each (lambda (dir)
@@ -2232,8 +2236,6 @@ mainly implemented in user space.")
     (native-inputs
      (list python-avocado-framework
            python-flake8
-           python-isort
-           python-pylint
            python-setuptools
            python-setuptools-scm
            python-wheel))
@@ -2504,7 +2506,7 @@ Open Container Initiative (OCI) image layout and its tagged images.")
 (define-public skopeo
   (package
     (name "skopeo")
-    (version "1.20.0")
+    (version "1.21.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2513,10 +2515,10 @@ Open Container Initiative (OCI) image layout and its tagged images.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1436w3i0w1x60r43j8kw9iaxjvyi99h5yaxzvxc3z3r5la8ka3mv"))))
+                "0k7h6x04g4yqc05gpjy62wgyz02wwf02rfh1wr09d79xkzxbxgy0"))))
     (build-system gnu-build-system)
     (native-inputs
-     (list go-1.23
+     (list go-1.24
            go-md2man
            pkg-config))
     (inputs
@@ -3655,7 +3657,7 @@ hive as XML.")
 (define-public libguestfs-minimal
   (package
     (name "libguestfs-minimal")
-    (version "1.54.1")
+    (version "1.56.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://download.libguestfs.org/"
@@ -3663,7 +3665,7 @@ hive as XML.")
                                   "-stable/libguestfs-" version ".tar.gz"))
               (sha256
                (base32
-                "0zhp59hczy2k5zm8hzzsimd3svd36sxn39a052ygfx9636nccgvf"))
+                "16k8064zgmrh2xclax3j3yr69pd6jla4jb7f7hhpj2syg4d8ji5v"))
               (patches
                (search-patches "libguestfs-syms.patch"))))
     (build-system gnu-build-system)
@@ -3764,7 +3766,7 @@ hive as XML.")
     (inputs
      (list file
            fuse
-           jansson
+           json-c
            hivex
            libtirpc
            pcre2

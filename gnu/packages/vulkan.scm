@@ -11,6 +11,7 @@
 ;;; Copyright © 2025 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Justin Veilleux <terramorpha@cock.li>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -402,12 +403,7 @@ Enhanced Subpixel Morphological Anti-Aliasing
                                        (search-input-directory
                                         %build-inputs "include/vulkan"))))
               #$@(if (%current-target-system)
-                     #~("-DBUILD_TESTS=OFF" "-DUSE_GAS=OFF"
-                        (string-append
-                         "-DPKG_CONFIG_EXECUTABLE="
-                         (search-input-file
-                          %build-inputs
-                          (string-append "bin/" #$(pkg-config-for-target)))))
+                     #~("-DBUILD_TESTS=OFF" "-DUSE_GAS=OFF")
                      #~("-DBUILD_TESTS=ON")))
       #:phases
       #~(modify-phases %standard-phases
@@ -573,21 +569,27 @@ API.")
 shader compilation.")
     (license license:asl2.0)))
 
-(define-public shaderc-for-pcsx2
+(define-public sirit
   (package
-    (inherit shaderc)
-    (name "shaderc-for-pcsx2")
-    (version "2024.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-	     (url "https://github.com/google/shaderc")
-	     (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0j723lyr1hkkrpmkw76glri7k5cmjnv64sx1nybramcblagzrgyq"))
-       (patches (search-patches "shaderc-for-pcsx2-changes.patch"))))))
+    (name "sirit")
+    (version "1.0.3")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append
+                    "https://github.com/eden-emulator/sirit/releases/download/v"
+                    version "/sirit-source-" version ".tar.zst"))
+              (sha256
+               (base32 "1crp9663vl2bhr2ml4dm12prxra4w3la0jlz544k12aprzf9n0l7"))))
+    (build-system cmake-build-system)
+    (inputs
+     (list spirv-headers))
+    (synopsis "Runtime SPIR-V assembler")
+    (description "Sirit is a runtime SPIR-V assembler.  It allows dynamic
+generation of SPIR-V shader code, handling declaration sorting, type and
+constant management, and opcode emission.")
+    (home-page "https://github.com/eden-emulator/sirit")
+    ;; Dual-licensed on top of being a fork of bsd-3 software.
+    (license (list license:agpl3+ license:gpl3+ license:bsd-3))))
 
 (define-public vkd3d
   (let ((commit "56cd4a94d541707959ce7677af6d1a34739e5579")) ; Release 1.2.

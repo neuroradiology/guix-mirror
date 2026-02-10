@@ -563,7 +563,7 @@ needs.")
            pkg-config
            shared-mime-info))
     (inputs
-     (list exiv2
+     (list exiv2-0.27
            gdk-pixbuf
            gtk+-2
            webp-pixbuf-loader))
@@ -862,7 +862,7 @@ Poppler-Qt5 binding, PDF documents.")
     (native-inputs
      (list qttools))
     (inputs
-     (list qtbase qtimageformats qtsvg))
+     (list qtbase qtimageformats qtsvg qtwayland))
     (home-page "https://interversehq.com/qview/")
     (synopsis "Convenient and minimal image viewer")
     (description "qView is a Qt image viewer designed with visually
@@ -898,7 +898,7 @@ displayed in a terminal.")
 (define-public imv
   (package
     (name "imv")
-    (version "4.5.0")
+    (version "5.0.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -906,21 +906,18 @@ displayed in a terminal.")
                     (commit (string-append "v" version))))
               (sha256
                (base32
-                "0988rpgzyhb27sbhrh5f2zqccqirmq7xb0naqh9nbl8j1dg897b8"))
+                "0fy8kaxi6071j983kb709xsmps8nqg1aa55ach2drdzs33zfr56q"))
               (file-name (git-file-name name version))))
     (build-system meson-build-system)
     (arguments
      (list #:phases
            #~(modify-phases %standard-phases
-               (add-after 'install 'record-absolute-file-names
+               (add-after 'install 'record-absolute-file-name
                  (lambda _
-                   ;; 'imv' is a script that execs 'imv-x11' or 'imv-wayland'.
-                   ;; 'imv-dir' execs 'imv'. Record their absolute file names.
-                   (let ((bin (string-append #$output "/bin")))
-                     (substitute* (string-append bin "/imv")
-                       (("imv-") (string-append bin "/imv-")))
-                     (substitute* (string-append bin "/imv-dir")
-                       (("imv") (string-append bin "/imv")))))))))
+                   ;; 'imv-dir' execs 'imv'.  Record the absolute file name.
+                   (substitute* (string-append #$output "/bin/imv-dir")
+                     (("exec imv")
+                      (string-append "exec " #$output "/bin/imv"))))))))
     (native-inputs
      (list asciidoc
            cmocka
@@ -937,7 +934,8 @@ displayed in a terminal.")
            libtiff
            libxkbcommon
            pango
-           wayland))
+           wayland
+           wayland-protocols))
     (synopsis "Image viewer for tiling window managers")
     (description "@code{imv} is a command line image viewer intended for use
 with tiling window managers.  Features include:

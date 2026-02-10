@@ -66,7 +66,7 @@
 ;;; Copyright © 2023 Hilton Chain <hako@ultrarare.space>
 ;;; Copyright © 2024 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2024 Igor Goryachev <igor@goryachev.org>
-;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024 Spencer Peters <spencerpeters@protonmail.com>
 ;;; Copyright © 2024 Jakob Kirsch <jakob.kirsch@web.de>
 ;;; Copyright © 2025 Evgeny Pisemsky <mail@pisemsky.site>
@@ -1875,43 +1875,44 @@ driver for the X.Org X Server version 1.7 and later (X11R7.5 or later).")
          "1fi27b73x85qqar526dbd33av7mahca2ykaqwr7siqiw1qqcby6j"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:imported-modules (,@%default-gnu-imported-modules
-                           (guix build python-build-system))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'split-outputs
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (gtk (assoc-ref outputs "gtk"))
-                   (desktop-file "/share/applications/redshift-gtk.desktop"))
-               (mkdir-p (string-append gtk "/bin"))
-               (link (string-append out "/bin/redshift-gtk")
-                     (string-append gtk "/bin/redshift-gtk"))
-               (delete-file (string-append out "/bin/redshift-gtk"))
-               (copy-recursively (string-append out "/lib")
-                                 (string-append gtk "/lib"))
-               (delete-file-recursively (string-append out "/lib"))
-               (mkdir-p (string-append gtk "/share/applications"))
-               (link (string-append out desktop-file)
-                     (string-append gtk desktop-file))
-               (delete-file (string-append out desktop-file))
-               (with-directory-excursion (string-append out "/share")
-                 (for-each (lambda (dir)
-                             (copy-recursively
-                              (string-append out "/share/" dir)
-                              (string-append gtk "/share/" dir))
-                             (delete-file-recursively dir))
-                           '("appdata" "icons"))))))
-         (add-after 'split-outputs 'wrap
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((gtk (assoc-ref outputs "gtk"))
-                    (site-packages (@ (guix build python-build-system)
-                                      site-packages))
-                    (site (site-packages inputs outputs)))
-               (wrap-program (string-append gtk "/bin/redshift-gtk")
-                 `("GUIX_PYTHONPATH" ":" prefix
-                   (,(string-append site ":" (getenv "GUIX_PYTHONPATH"))))
-                 `("GI_TYPELIB_PATH" ":" prefix (,(getenv "GI_TYPELIB_PATH"))))))))))
+     (list
+      #:imported-modules %pyproject-build-system-modules
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'split-outputs
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((out (assoc-ref outputs "out"))
+                    (gtk (assoc-ref outputs "gtk"))
+                    (desktop-file "/share/applications/redshift-gtk.desktop"))
+                (mkdir-p (string-append gtk "/bin"))
+                (link (string-append out "/bin/redshift-gtk")
+                      (string-append gtk "/bin/redshift-gtk"))
+                (delete-file (string-append out "/bin/redshift-gtk"))
+                (copy-recursively (string-append out "/lib")
+                                  (string-append gtk "/lib"))
+                (delete-file-recursively (string-append out "/lib"))
+                (mkdir-p (string-append gtk "/share/applications"))
+                (link (string-append out desktop-file)
+                      (string-append gtk desktop-file))
+                (delete-file (string-append out desktop-file))
+                (with-directory-excursion (string-append out "/share")
+                  (for-each (lambda (dir)
+                              (copy-recursively
+                               (string-append out "/share/" dir)
+                               (string-append gtk "/share/" dir))
+                              (delete-file-recursively dir))
+                            '("appdata" "icons"))))))
+          (add-after 'split-outputs 'wrap
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((gtk (assoc-ref outputs "gtk"))
+                     (site-packages (@ (guix build pyproject-build-system)
+                                       site-packages))
+                     (site (site-packages inputs outputs)))
+                (wrap-program (string-append gtk "/bin/redshift-gtk")
+                  `("GUIX_PYTHONPATH" ":" prefix
+                    (,(string-append site ":" (getenv "GUIX_PYTHONPATH"))))
+                  `("GI_TYPELIB_PATH" ":" prefix
+                    (,(getenv "GI_TYPELIB_PATH"))))))))))
     (outputs '("out" "gtk"))
     (native-inputs
      (list pkg-config intltool))
@@ -1935,6 +1936,27 @@ sun.  A different color temperature is set during night and daytime.  During
 twilight and early morning, the color temperature transitions smoothly from
 night to daytime temperature to allow your eyes to slowly adapt.  At night the
 color temperature should be set to match the lamps in your room.")
+    (license license:gpl3+)))
+
+(define-public wayout
+  (package
+    (name "wayout")
+    (version "0.1.5")
+    (home-page "https://git.sr.ht/~proycon/wayout")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference (url home-page) (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1i7bab1dcdyybwarhy44xawb6661zv4z8rfdicjyljg320vj79a2"))))
+    (build-system meson-build-system)
+    (native-inputs (list cmake-minimal pkg-config scdoc))
+    (inputs (list cairo pango wayland wayland-protocols))
+    (synopsis "Output simple text to a wayland desktop widget")
+    (description
+     "Wayout takes text from standard input and outputs it to a desktop-widget
+on Wayland desktops.")
     (license license:gpl3+)))
 
 (define-public redshift-wayland
@@ -3167,7 +3189,13 @@ temperature of the screen.")
                         #$(this-package-input "mpv") "/bin/mpv")
          (string-append "--with-xscreensaver="
                         #$(this-package-input "xscreensaver")
-                        "/libexec/xscreensaver"))))
+                        "/libexec/xscreensaver"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "helpers/saver_xscreensaver.in"
+                (("xrdb") (search-input-file inputs "bin/xrdb"))))))))
     (native-inputs
      (list autoconf automake pandoc pkg-config))
     (inputs
@@ -3182,7 +3210,8 @@ temperature of the screen.")
            libxscrnsaver
            linux-pam
            mpv
-           xscreensaver))
+           xscreensaver
+           xrdb))
     (home-page "https://github.com/google/xsecurelock")
     (synopsis "X11 screen lock utility with the primary goal of security")
     (description
@@ -3896,7 +3925,7 @@ desktop notifications.")
 (define-public wofi
   (package
     (name "wofi")
-    (version "1.5.1")
+    (version "1.5.3")
     (source (origin
               (method hg-fetch)
               (uri (hg-reference
@@ -3905,7 +3934,7 @@ desktop notifications.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1xqgpqx7zing9b2w73f8x1shk52g63jyncnq36ss7wbh69c7rsmg"))))
+                "0arfwr9ih8h34c8za993zmj7cg7znx3vfrg1i5yhvvblkicc7jxc"))))
     (build-system meson-build-system)
     (arguments
      (list #:glib-or-gtk? #t))
@@ -3984,7 +4013,7 @@ autostarter compliant with the XDG autostart specification.")
 (define-public sx
   (package
     (name "sx")
-    (version "2.1.7")
+    (version "3.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -3993,7 +4022,7 @@ autostarter compliant with the XDG autostart specification.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0xv15m30nhcknasqiybj5wwf7l91q4a4jf6xind8x5x00c6br6nl"))))
+                "05179dxlw5z5yr648dklyl33l2rr0afd619xxhlwdcxfmgn37al4"))))
     (build-system gnu-build-system)
     (arguments
      '(#:tests? #f                      ; no tests
@@ -4169,7 +4198,7 @@ GPU-accelerated screen locking utility.")
 (define-public hyprpaper
   (package
    (name "hyprpaper")
-   (version "0.7.6")
+   (version "0.8.1")
    (source (origin
             (method git-fetch)
             (uri (git-reference
@@ -4178,16 +4207,19 @@ GPU-accelerated screen locking utility.")
             (file-name (git-file-name name version))
             (sha256
              (base32
-              "1g9d2yp5gsyv6b0gvvw6dz9f97nqqs34pbmkwdpvb75zi8rv3wwp"))))
+              "0yy9cp54dy3knkyg22pfn6xbvaswx65j59cn5227jci6306q6ds4"))))
    (build-system cmake-build-system)
    (arguments '(#:tests? #f)) ;; no test
    (native-inputs (list gcc-15 pkg-config))
    (inputs
-    (list cairo
+    (list aquamarine
+          cairo
           file
           hyprgraphics
           hyprlang
           hyprutils
+          hyprtoolkit
+          hyprwire
           hyprwayland-scanner
           libglvnd
           mesa
@@ -4527,124 +4559,78 @@ other than GNOME and KDE.  It does the following tasks:
 @end itemize")
       (license license:gpl3))))
 
-(define-public xxkb
-  (package
-    (name "xxkb")
-    (version "1.11.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "mirror://sourceforge/xxkb/"
-                           name "-" version "-src.tar.gz"))
-       (sha256
-        (base32
-         "0hl1i38z9xnbgfjkaz04vv1n8xbgfg88g5z8fyzyb2hxv2z37anf"))))
-    (build-system gnu-build-system)
-    (inputs (list libx11
-                  libxext
-                  libxt
-                  libxpm))
-    (native-inputs
-     (list imake))
-    (arguments
-     `(#:tests? #f
-       #:phases
-       (modify-phases %standard-phases
-         (replace 'configure
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((imake (assoc-ref inputs "imake"))
-                   (out   (assoc-ref outputs "out")))
-               (invoke "xmkmf")
-               (substitute* "Makefile"
-                 ((imake) out)
-                 (("(MANPATH = )[[:graph:]]*" _ front)
-                  (string-append front out "/share/man"))
-                 (("XAPPLOADDIR = /etc/X11/app-defaults")
-                  (string-append "XAPPLOADDIR = " out "/lib/X11/app-defaults"))
-                 (("ETCX11DIR = /etc/X11")
-                  (string-append "ETCX11DIR = " out "/etc/X11")))
-               #t))))))
-    (home-page "https://xxkb.sourceforge.net/")
-    (synopsis "Keyboard layout indicator and switcher")
-    (description
-     "The xxkb program is a keyboard layout switcher and indicator.  Unlike
-the programs that reload keyboard maps and use their own hot-keys, xxkb is
-a simple GUI for XKB (X KeyBoard extension) and just sends commands to and
-accepts events from XKB.  That means that it will work with the existing
-setup of your X Server without any modifications.")
-    (license license:artistic2.0)))
-
 (define-public darkman
-  (package
-    (name "darkman")
-    (version "2.1.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://gitlab.com/WhyNotHugo/darkman")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "039xqi9pll7vl1m8lri5x626s7n0wqrjzyy979kh3wmpqbk8jz3j"))
-       (modules '((guix build utils)))
-       (snippet
-        '(begin
-           (substitute* "Makefile"
-             ;; Avoid building the binary again when installing.
-             (("install: build") "install: darkman.1")
-             ;; Don't install the systemd service.
-             ((".@install.*systemd.*") "")
-             ;; The binary will be installed by `go install'.
-             ((".@install.*bin.*") ""))))))
-    (build-system go-build-system)
-    (arguments
-     (list
-      #:tests? #f ; No tests.
-      #:install-source? #f
-      #:import-path "gitlab.com/WhyNotHugo/darkman/cmd/darkman"
-      #:unpack-path "gitlab.com/WhyNotHugo/darkman"
-      #:build-flags
-      #~(list (string-append "-ldflags= -X main.Version=" #$version))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-paths
-            (lambda* (#:key unpack-path #:allow-other-keys)
-              (let ((source (string-append "src/" unpack-path "/contrib/dbus/")))
+  ;; Pick the commit after the last version tag which fixes a bug detecting
+  ;; executable scripts.
+  (let ((revision "0")
+        (commit "b7c84de3990977eb4ace8c9719ae708a45739d0d"))
+    (package
+      (name "darkman")
+      (version (git-version "2.3.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://gitlab.com/WhyNotHugo/darkman")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "1rkwjs3rjrzw6gkcm4q91d0axhdhnrwfp4f503dji2jvs8wqa33m"))
+         (modules '((guix build utils)))
+         (snippet
+          '(begin
+             (substitute* "Makefile"
+               ;; Avoid building the binary again when installing.
+               (("install: build") "install: darkman.1")
+               ;; Don't install the systemd service.
+               (("install.*contrib/darkman.service") "true")
+               ;; Don't install the openrc service.
+               (("install.*openrc") "true")
+               ;; The binary will be installed by `go install'.
+               ((".@install.*bin.*") ""))))))
+      (build-system go-build-system)
+      (arguments
+       (list
+        #:tests? #f ; No tests.
+        #:install-source? #f
+        #:import-path "gitlab.com/WhyNotHugo/darkman/cmd/darkman"
+        #:unpack-path "gitlab.com/WhyNotHugo/darkman"
+        #:build-flags
+        #~(list (string-append "-ldflags= -X main.Version=" #$version))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-paths
+              (lambda* (#:key unpack-path #:allow-other-keys)
                 (substitute*
-                    (list (string-append
-                           source "nl.whynothugo.darkman.service")
-                          (string-append
-                           source
-                           "org.freedesktop.impl.portal.desktop.darkman.service"))
-                  (("/usr") #$output)))))
-          (replace 'install
-            (lambda* (#:key unpack-path #:allow-other-keys)
-              (with-directory-excursion (string-append "src/" unpack-path)
-                (let ((darkman (string-append #$output "/bin/darkman")))
-                  (with-output-to-file "_darkman.zsh"
-                    (lambda ()
-                      (invoke darkman "completion" "zsh")))
-                  (with-output-to-file "darkman.bash"
-                    (lambda ()
-                      (invoke darkman "completion" "bash")))
-                  (with-output-to-file "darkman.fish"
-                    (lambda ()
-                      (invoke darkman "completion" "fish"))))
-                (invoke "make" "install" (string-append "PREFIX=" #$output))))))))
-    (native-inputs
-     (list gnu-make
-           go-github-com-adrg-xdg
-           go-github-com-godbus-dbus-v5
-           go-github-com-rxwycdh-rxhash
-           go-github-com-sj14-astral
-           go-github-com-spf13-cobra
-           go-gopkg-in-yaml-v3
-           scdoc))
-    (home-page "https://gitlab.com/WhyNotHugo/darkman")
-    (synopsis "Control dark-mode and light-mode transitions")
-    (description
-     "Darkman is a framework for dark-mode and light-mode transitions on Unix-like
+                    (find-files (string-append "src/" unpack-path "/contrib/dbus/")
+                                "\\.service$")
+                  (("/usr") #$output))))
+            (replace 'install
+              (lambda* (#:key unpack-path #:allow-other-keys)
+                (with-directory-excursion (string-append "src/" unpack-path)
+                  (let ((darkman (string-append #$output "/bin/darkman")))
+                    (with-output-to-file "_darkman.zsh"
+                      (lambda ()
+                        (invoke darkman "completion" "zsh")))
+                    (with-output-to-file "darkman.bash"
+                      (lambda ()
+                        (invoke darkman "completion" "bash")))
+                    (with-output-to-file "darkman.fish"
+                      (lambda ()
+                        (invoke darkman "completion" "fish"))))
+                  (invoke "make" "install" (string-append "PREFIX=" #$output))))))))
+      (native-inputs
+       (list gnu-make
+             go-github-com-goccy-go-yaml
+             go-github-com-godbus-dbus-v5
+             go-github-com-lmittmann-tint
+             go-github-com-sj14-astral
+             go-github-com-spf13-cobra
+             scdoc))
+      (home-page "https://gitlab.com/WhyNotHugo/darkman")
+      (synopsis "Control dark-mode and light-mode transitions")
+      (description
+       "Darkman is a framework for dark-mode and light-mode transitions on Unix-like
 desktops.")
-    (license license:bsd-0)))
+      (license license:bsd-0))))

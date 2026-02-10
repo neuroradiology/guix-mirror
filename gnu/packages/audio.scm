@@ -59,6 +59,8 @@
 ;;; Copyright © 2025 Antoine Côté <antoine.cote@posteo.net>
 ;;; Copyright © 2025 Isidor Zeuner <guix@quidecco.pl>
 ;;; Copyright © 2025 Evgenii Klimov <eugene.dev@lipklim.org>
+;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
+;;; Copyright © 2026 Noé Lopez <noelopez@free.fr>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -91,6 +93,7 @@
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages cpp)
+  #:use-module (gnu packages crypto)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages dbm)
   #:use-module (gnu packages documentation)
@@ -132,6 +135,7 @@
   #:use-module (gnu packages networking)
   #:use-module (gnu packages ninja)
   #:use-module (gnu packages onc-rpc)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages pulseaudio)  ;libsndfile, libsamplerate
@@ -151,10 +155,10 @@
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages sqlite)
-  #:use-module (gnu packages tbb)
   #:use-module (gnu packages telephony)
   #:use-module (gnu packages tex)
   #:use-module (gnu packages tls)
+  #:use-module (gnu packages toolkits)
   #:use-module (gnu packages valgrind)
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages video)
@@ -809,6 +813,147 @@ Filter) modules follow the convention of 1V / Octave.")
 signals.  Its features include segmenting a sound file before each of its
 attacks, performing pitch detection, tapping the beat and producing MIDI
 streams from live audio.")
+    (license license:gpl3+)))
+
+(define-public dexed
+  (package
+    (name "dexed")
+    (version "1.0.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/asb2m10/dexed")
+                     (commit (string-append "v" version))
+                     ;; This is a JUCE project and so it bundles a particular
+                     ;; version of the JUCE repository and the sources of
+                     ;; other libraries.
+                     (recursive? #true)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1n604cvkjs11wqnaxnqzx8fgjj1klz85fnka15nnmhz49lqdlipl"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #false ;there are none
+      #:modules '((guix build utils)
+                  (guix build cmake-build-system)
+                  (guix base32)
+                  (ice-9 string-fun)
+                  (ice-9 regex)
+                  (rnrs bytevectors))
+      #:imported-modules `((guix base32)
+                           (guix build cmake-build-system)
+                           ,@%default-gnu-imported-modules)
+      #:configure-flags
+      ;; We extract the build identifer from the output prefix.  This is more
+      ;; useful than setting it to a constant string.
+      #~(let ((build-id
+               (lambda (out)
+                 (let* ((nix-store (string-append
+                                    (or (getenv "NIX_STORE") "/gnu/store")
+                                    "/"))
+                        (filename
+                         (string-replace-substring out nix-store ""))
+                        (hash (match:substring (string-match "[0-9a-z]{32}"
+                                                             filename)))
+                        (bv (nix-base32-string->bytevector hash)))
+                   (format #f "0x~x"
+                           (bytevector-u32-ref bv 0 (endianness big)))))))
+          (list (string-append "-DBUILD_ID=" (build-id #$output))))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; HOME must be defined for .vst3
+          (add-after 'unpack 'set-home-directory
+            (lambda _ (setenv "HOME" "HOME")))
+          (add-after 'unpack 'patch-libraries
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "libs/JUCE/modules/juce_gui_basics/native/juce_XSymbols_linux.h"
+                (("libX11.so.6")
+                 (search-input-file inputs "/lib/libX11.so.6"))
+                (("libXext.so.6")
+                 (search-input-file inputs "/lib/libXext.so.6"))
+                (("libXcursor.so.1")
+                 (search-input-file inputs "/lib/libXcursor.so.1"))
+                (("libXinerama.so.1")
+                 (search-input-file inputs "/lib/libXinerama.so.1"))
+                (("libXrender.so.1")
+                 (search-input-file inputs "/lib/libXrender.so.1"))
+                (("libXrandr.so.2")
+                 (search-input-file inputs "/lib/libXrandr.so.2")))))
+          (add-after 'unpack 'enable-lv2-format
+            (lambda _
+              (substitute* "Source/CMakeLists.txt"
+                (("set\\(DEXED_JUCE_FORMATS Standalone\\).*" m)
+                 (string-append m "
+if(NOT DEXED_SKIP_LV2)
+  list(APPEND DEXED_JUCE_FORMATS LV2)
+endif()
+"))
+                (("PRODUCT_NAME \"Dexed\".*" m)
+                 (string-append m "
+LV2URI \"https://github.com/asb2m10/dexed\"
+")))))
+          (replace 'install
+            (lambda* (#:key build-type #:allow-other-keys)
+              (with-directory-excursion "Source/Dexed_artefacts"
+                (install-file (string-append build-type "/Standalone/Dexed")
+                              (string-append #$output "/bin"))
+                (mkdir-p (string-append #$output:clap "/lib"))
+                (copy-recursively (string-append build-type "/CLAP")
+                                  (string-append #$output:clap "/lib"))
+                (mkdir-p (string-append #$output:lv2 "/lib"))
+                (copy-recursively (string-append build-type "/LV2")
+                                  (string-append #$output:lv2 "/lib"))
+                (mkdir-p (string-append #$output:vst3 "/lib"))
+                (copy-recursively (string-append build-type "/VST3")
+                                  (string-append #$output:vst3 "/lib"))))))))
+    (inputs
+     (list alsa-lib
+           freetype
+           gtk+
+           jack-2
+           libx11
+           libxcursor
+           libxext
+           libxinerama
+           libxrandr
+           libxrender
+           lv2
+           mesa))
+    (native-inputs
+     (list pkg-config))
+    (outputs '("out" "lv2" "clap" "vst3"))
+    (home-page "https://asb2m10.github.io/dexed/")
+    (synopsis "Frequency modulation (FM) plugin synthesizer")
+    (description
+     "Dexed is a multi-platform, multi-format plugin synthesizer.  The sound
+engine is closely modeled on the original Yamaha DX7 characteristics.  Dexed
+is also a MIDI cartridge librarian/manager for the DX7.  Features include:
+
+@enumerate
+@item 144 DAW automatable DX7 parameters available from one single panel;
+@item It fully supports DX7 input and output Sysex messages; including
+  controller change. This means that you can use this with a native DX7/TX7 as
+  a patch editor and sysex manager.
+@item Every FM operator has a realtime VU meter to know which one is active.
+@item It can load/save any DX7/TX7 sysex programs.  It is also possible to
+  save a single program into a different sysex file.
+@end enumerate
+
+Dexed can be configured to use some of the original math limitation of a DX
+synthesizer. This does not only apply to the DAC, it also involves the bit
+resolution of the sine waves and the way that the amplitude is applied to each
+operator.  Dexed comes with three engine types:
+
+@enumerate
+@item Modern: this is the original 24-bit implementation.
+@item Mark I: Based on the OPL Series but at a higher resolution (LUT are
+  10-bits).  The target of this engine is to be closest to the real DX7.
+@item OPL Series: this is an experimental 8-bit implementation of the reversed
+  engineered OPL family chips.
+@end enumerate
+")
     (license license:gpl3+)))
 
 (define-public dsp
@@ -3281,6 +3426,30 @@ from being able to mix multiple JACK audio streams.")
     (home-page "https://rdio.space/jackmixer/")
     (license license:gpl2+)))
 
+(define-public pipemixer
+  (package
+    (name "pipemixer")
+    (version "0.4.0")
+    (source
+     (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url "https://github.com/heather7283/pipemixer")
+            (commit (string-append "v" version))))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32 "08ji4lg24flzi6g3yaavfq8hz3kr98q2ripk5m4qk9z172qxbbc9"))))
+    (build-system meson-build-system)
+    (native-inputs
+     (list pkg-config))
+    (inputs
+     (list libinih ncurses pipewire-minimal))
+    (synopsis "TUI volume control app for pipewire.")
+    (description "This is a TUI volume control application for pipewire built with
+ncurses. Heavily inspired by pulsemixer and pwvucontrol.")
+    (home-page "https://github.com/heather7283/pipemixer")
+    (license license:gpl3)))
+
 (define-public jalv
   (package
     (name "jalv")
@@ -3635,27 +3804,31 @@ cross-platform audio input/output stream library.")
 (define-public python-pulsectl
   (package
     (name "python-pulsectl")
-    (version "24.4.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pulsectl" version))
-              (sha256
-               (base32
-                "0r9igs365cqgrn1m55a8qjz0hc446nwjm3p3i9kphbj5gl7dazk9"))))
-    (build-system python-build-system)
-    (inputs (list pulseaudio))
+    (version "24.12.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mk-fg/python-pulse-control")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1f15w2312j2yc9bs689dvdgq891sjrp5x3q1vf08743px70gxc1m"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f                      ; tests try to communicate with PulseAudio
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'patch-path
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "pulsectl/_pulsectl.py"
-               (("libpulse.so.0")
-                (string-append (search-input-file inputs "/lib/libpulse.so.0")))))))))
+     (list
+      #:tests? #f ;tests try to communicate with PulseAudio
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "pulsectl/_pulsectl.py"
+                (("libpulse.so.0")
+                 (search-input-file inputs "/lib/libpulse.so.0"))))))))
+    (native-inputs (list python-setuptools))
+    (inputs (list pulseaudio))
     (home-page "https://github.com/mk-fg/python-pulse-control")
-    (synopsis
-     "Python bindings for mixer-like controls in PulseAudio")
+    (synopsis "Python bindings for mixer-like controls in PulseAudio")
     (description
      "This package provides a Python high-level interface and ctypes-based
 bindings for PulseAudio (libpulse), to use in simple synchronous code.
@@ -3820,16 +3993,21 @@ one-dimensional sample-rate conversion library.")
     (version "0.2.5")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "python3_midi" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/NFJones/python3-midi")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1z9j1w7mpn3xhkcpxmqm5rvmj6nffb5rf14bv7n3sdh07nf6n7sf"))))
-    (build-system python-build-system)
+        (base32 "1zihn7n9dr9jjgkjlpad515hhwh22k94irb21ji793sr5crh5s15"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))         ; XXX: midi module has not been packaged yet.
+    (native-inputs (list python-setuptools))
     (home-page "https://github.com/NFJones/python3-midi")
     (synopsis "Python MIDI API")
-    (description "This package provides a python API to read and write MIDI
-files.")
+    (description
+     "This package provides a python API to read and write MIDI files.")
     (license license:expat)))
 
 (define-public python-wavefile
@@ -4318,6 +4496,126 @@ different audio devices such as ALSA or PulseAudio.")
                    ;; The bundled TPCircularBuffer uses a custom license.
                    (license:non-copyleft
                     "file://src/TPCircularBuffer/README.markdown")))))
+
+(define-public projectm-eval
+  (package
+    (name "projectm-eval")
+    (version "1.0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/projectM-visualizer/projectm-eval")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "04m5k6azji0fk3japzd8v4k04affbfpangfw4fgvk3ac5w75872a"))))
+    (build-system cmake-build-system)
+    (native-inputs (list googletest))
+    (home-page "https://github.com/projectM-visualizer/projectm-eval")
+    (synopsis "Re-implementation of the NullSoft Expression Evaluation Library")
+    (description "This is an open-source re-implementation of the NullSoft
+Expression Evaluation Library 2, as used in the Milkdrop music visualizer.")
+    (license license:expat)))
+
+(define-public projectm
+  (package
+    (name "projectm")
+    (version "4.1.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/projectM-visualizer/projectm")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0yw1q6zmx2683immxfxn2kxjwwv6xk9m6yja701m4z2brhdx1iw1"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+         "-DBUILD_TESTING=ON" "-DENABLE_SDL_UI=OFF" "-DENABLE_SYSTEM_GLM=ON")))
+    (inputs (list mesa projectm-eval))
+    (native-inputs (list googletest glm))
+    (home-page "https://github.com/projectM-visualizer/projectm")
+    (synopsis "Milkdrop-like music visualizer")
+    (description "projectM is an open-source re-implementation of the MilkDrop
+visualizer.  This package contains only the libprojectm library.")
+    (license license:lgpl2.1+)))
+
+(define-public projectm-presets
+  (let ((commit "0180df21f5e0bd39b9060cc5de420ed2f1f9e509")
+        (revision "0"))
+    (package
+      (name "projectm-presets")
+      (version (git-version "0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri
+          (git-reference
+            (url "https://github.com/projectM-visualizer/presets-cream-of-the-crop")
+            (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1g64s6v4xbmx0skiy3ag9889adl8rvwahzd7rmrchiwbd1gap771"))))
+      (build-system copy-build-system)
+      (home-page "https://github.com/projectM-visualizer/presets-cream-of-the-crop")
+      (synopsis "Curated selection of ProjectM/Milkdrop presets")
+      (description "A curated selection of 9,795 ProjectM/Milkdrop presets,
+meant to be included in any projectM-based application.")
+      (license license:public-domain))))
+
+(define-public projectm-sdl
+  (let ((source-commit "72e5632897c9d9bef452c679d3cbe8c7b4bb4157")
+        (revision "0"))
+    (package
+      (name "projectm-sdl")
+      (version (git-version "0" revision source-commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri
+          (git-reference
+            (url "https://github.com/projectM-visualizer/frontend-sdl-cpp")
+            (commit source-commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "14vsjn589lrcwkz0d4528i33aslqsgh7m17kxj0fyd21pwj5n54l"))
+         (modules '((guix build utils)))
+         ;;There are no icon files to install.
+         (snippet #~(substitute* "install.cmake" (("install_icon.+") "")))))
+      (build-system cmake-build-system)
+      (arguments
+       (list #:tests? #f                ;There are no tests.
+             #:phases
+             #~(modify-phases %standard-phases
+                 (add-after 'unpack 'link-imgui
+                   (lambda* (#:key inputs #:allow-other-keys)
+                     (begin (delete-file-recursively "vendor/imgui")
+                            (symlink (assoc-ref %build-inputs "imgui-source")
+                                     "vendor/imgui")))))
+             #:configure-flags
+             #~(list
+                ;; There are texture repositories from both ProjectM and
+                ;; Milkdrop, but their licensing is unclear, so they are not
+                ;; packaged.  ProjectM functions fine with only presets.
+                (string-append "-DDEFAULT_PRESETS_PATH="
+                               (assoc-ref %build-inputs "projectm-presets"))
+                ;; The config location search path can be changed, but the
+                ;; install path stays the same, so only this value works.
+                ;; And without it, only the binary's path is checked.
+                (string-append "-DDEFAULT_CONFIG_PATH="
+                               #$output "/share/projectMSDL/"))))
+      (inputs (list freetype poco projectm projectm-presets sdl2))
+      (native-inputs (list `("imgui-source" ,(package-source imgui))))
+      (home-page "https://github.com/projectM-visualizer/frontend-sdl-cpp")
+      (synopsis "Reference frontend for the libprojectm music visualizer")
+      (description "This is a simple Milkdrop-like music visualizer that uses
+the projectM library to visualize audio input.")
+      (license license:gpl3+)))) ;presets
 
 (define-public qjackctl
   (package
@@ -5881,6 +6179,56 @@ loudness level. r128gain can also be used as a Python module from other
 Python projects to scan and/or tag audio files.")
     ;; 'setup.py' claims LGPL2+, 'LICENSE' is LGPLv2.1.
     (license license:lgpl2.1+)))
+
+(define-public rsgain
+  (package
+    (name "rsgain")
+    (version "3.6")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/complexlogic/rsgain.git")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1bnpmm3bxij0l54i39vr70q3l1gdaac3l4vdv76pcdk9nlydmavn"))
+              (modules '((guix build utils)))
+              (snippet
+               ;; Remove bundled dependencies.
+               #~(delete-file-recursively "src/external"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f            ;no tests
+      #:configure-flags
+      #~(list "-DINSTALL_MANPAGE=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'link-unbundled-libraries
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "CMakeLists.txt"
+                (("find_package(PkgConfig MODULE REQUIRED)" all)
+                 (string-append all "\nfind_package (CRCpp REQUIRED)")))
+              (substitute* "src/tag.cpp"
+                (("external/CRC.h")
+                 "CRC.h")))))))
+    (native-inputs (list pkg-config gzip))
+    (inputs
+     (list crcpp
+           ffmpeg
+           fmt
+           libebur128
+           libinih
+           taglib
+           zlib))
+    (home-page "https://github.com/complexlogic/rsgain")
+    (synopsis "ReplayGain 2.0 tagging utility")
+    (description "This package provides @acronym{rsgain, really simple gain}, a
+ReplayGain 2.0 command line utility.  rsgain applies loudness metadata tags to
+files, while leaving the audio stream untouched.  A ReplayGain-compatible player
+will dynamically adjust the volume of tagged files during playback.")
+    (license license:bsd-2)))
 
 (define-public filteraudio
   (let ((revision "1")
@@ -7735,7 +8083,7 @@ and DSD streams.")
 (define-public qpwgraph
   (package
     (name "qpwgraph")
-    (version "0.9.7")
+    (version "0.9.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -7744,7 +8092,7 @@ and DSD streams.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1j3na9svy0rvz84rl9g2szl3rqxfyi5rqk1i12hdiwnyi6q7ppxi"))))
+                "1d45qzjiixjmzjpaa04qvnz69bpf6dhlcq56zrgps507rr413fbx"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f))                ; no tests
@@ -7953,7 +8301,7 @@ verifies checksums.")
            pipewire
            rnnoise
            speexdsp
-           tbb
+           onetbb
            zita-convolver
            soundtouch))
     ;; Propagating these allows EasyEffects to find the plugins via their

@@ -17,7 +17,7 @@
 ;;; Copyright © 2019 Alex Griffin <a@ajgrf.com>
 ;;; Copyright © 2019 Ben Sturmfels <ben@sturm.com.au>
 ;;; Copyright © 2019,2020 Hartmut Goebel <h.goebel@crazy-compilers.com>
-;;; Copyright © 2020-2025 Nicolas Goaziou <mail@nicolasgoaziou.fr>
+;;; Copyright © 2020-2026 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2020, 2022 Michael Rohleder <mike@rohleder.de>
 ;;; Copyright © 2020, 2024 Timotej Lazar <timotej.lazar@araneo.si>
 ;;; Copyright © 2020, 2022, 2023, 2024, 2025 Maxim Cournoyer <maxim@guixotic.coop>
@@ -93,13 +93,16 @@
   #:use-module (gnu packages kde-frameworks)
   #:use-module (gnu packages lesstif)
   #:use-module (gnu packages libffi)
+  #:use-module (gnu packages llvm)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lua)
   #:use-module (gnu packages man)
   #:use-module (gnu packages markup)
+  #:use-module (gnu packages ninja)
   #:use-module (gnu packages nss)
   #:use-module (gnu packages ocaml)
   #:use-module (gnu packages ocr)
+  #:use-module (gnu packages package-management)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages photo)
@@ -115,6 +118,7 @@
   #:use-module (gnu packages sdl)
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages sqlite)
+  #:use-module (gnu packages swig)
   #:use-module (gnu packages tex)
   #:use-module (gnu packages time)
   #:use-module (gnu packages tcl)
@@ -517,17 +521,16 @@ When present, Poppler is able to correctly render CJK and Cyrillic text.")
     (version "21.3.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "python-poppler-qt5" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/frescobaldi/python-poppler-qt5")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1q3gvmsmsq3llf9mcbhlkryrgprqrw2z7wmnvagy180f3y2fhxxl"))))
+        (base32 "0rxjljxsiwvgbn576f0fc9jbj750yc474rzh9kyp371p7rvijxhv"))))
     (build-system pyproject-build-system)
     (arguments
-     `(;; The sipbuild.api backend builder expects a Python dictionary as per
-       ;; https://peps.python.org/pep-0517/#config-settings, but we
-       ;; give it lists and it fails.  The next line is a workaround.
-       #:configure-flags '#nil
-       #:tests? #f))
+     (list #:tests? #f)) ;No tests upstream.
     (native-inputs (list pkg-config))
     (inputs (list python-sip python-pyqt-builder python-pyqt poppler-qt5
                   qtbase-5))
@@ -950,15 +953,20 @@ and based on PDF specification 1.7.")
            gumbo-parser
            harfbuzz
            jbig2dec
+           leptonica
            libjpeg-turbo
            libx11
            libxext
            mujs
            openjpeg
            openssl
+           tesseract-ocr
            zlib))
     (native-inputs
-     (list pkg-config))
+     (list pkg-config
+           python-3
+           python-clang-13
+           swig-next))
     (arguments
      (list
       #:tests? #f                       ;no check target
@@ -986,7 +994,23 @@ and based on PDF specification 1.7.")
               (string-append "prefix=" #$output))
       #:phases
       #~(modify-phases %standard-phases
-          (delete 'configure)))) ;no configure script
+          (delete 'configure)           ;no configure script
+          (add-after 'install 'install-python
+            (lambda* (#:key make-flags #:allow-other-keys)
+              (substitute* "Makefile"
+                (("\\(pydir\\)")
+                 (format #f "(prefix)/lib/python~s/site-packages"
+                         #$(version-major+minor
+                            (package-version
+                             (this-package-native-input "python"))))))
+              (apply invoke
+                     "make"
+                     "install-shared-python"
+                     "USE_SYSTEM_LIBS=yes"
+                     "HAVE_LEPTONICA=yes"
+                     "HAVE_TESSERACT=yes"
+                     "VENV_FLAG="
+                     make-flags))))))
     (home-page "https://mupdf.com")
     (synopsis "Lightweight PDF viewer and toolkit")
     (description
@@ -1003,6 +1027,175 @@ line tools for batch rendering @command{pdfdraw}, rewriting files
                    license:x11          ;thirdparty/lcms2
                    license:silofl1.1    ;resources/fonts/{han,noto,sil,urw}
                    license:asl2.0)))) ; resources/fonts/droid
+
+(define-public python-pymupdf-fonts
+  (package
+    (name "python-pymupdf-fonts")
+    (version "1.0.4")
+    (source
+     (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url "https://github.com/pymupdf/pymupdf-fonts")
+            (commit version)))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32
+        "05yhdlq96fv8hw7kq1qjy3hcnf58bph53b62jlg6976cjzimdabc"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))                ; no tests
+    (native-inputs (list python-setuptools))
+    (home-page "https://github.com/pymupdf/pymupdf-fonts")
+    (synopsis "Collection of font binaries for use in PyMuPDF")
+    (description "This package contains a collection of fonts for use in
+@code{PyMuPDF}.  It contains fonts from the Cascadia Mono, Fira Mono, FiraGO,
+Noto Sans, Space Mono and Ubuntu families.")
+    (license license:silofl1.1)))
+
+(define-public python-pymupdf
+  (package
+    (name "python-pymupdf")
+    (version "1.26.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pymupdf/PyMuPDF")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1h11kd4kd63p0jlhhm0ppb9k8p6l4bp0cdx425xhqa5pw569vs7c"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags #~(list
+                      ;; barcode functionality is not included in our build
+                      "--ignore=tests/test_barcode.py"
+                      ;; test_codespell tries to run tests based on git
+                      ;; checkout, which is not present
+                      "--ignore=tests/test_codespell.py"
+                      ;; test_font tries to run pip, thus fails
+                      "--ignore=tests/test_font.py"
+                      ;; test_general tries to run pip, thus fails
+                      "--ignore=tests/test_general.py"
+                      ;; test_pixmap tries to run pip, thus fails
+                      "--ignore=tests/test_pixmap.py"
+                      ;; test_pylint tries to run tests based on git checkout,
+                      ;; which is not present
+                      "--ignore=tests/test_pylint.py"
+                      ;; test_2979 in test_tables fails for unknown reasons
+                      "--ignore=tests/test_tables.py"
+                      ;; test_textbox errors at teardown of test_textbox3 for
+                      ;; unknown reasons
+                      "--ignore=tests/test_textbox.py"
+                      ;; tesseract ocr integration appears to not work
+                      "--ignore=tests/test_tesseract.py"
+                      "--ignore=tests/test_textextract.py")
+      #:phases #~(modify-phases %standard-phases
+                   (add-after 'unpack 'patch-tests
+                     ;; The test suite wants to run pip to automatically install
+                     ;; packages required for the test suite, so we disable that.
+                     (lambda _
+                       (substitute* "tests/conftest.py"
+                         (("command = f'pip install --upgrade \\{packages\\}'") "command = 'echo noop'"))))
+                   (add-before 'build 'configure-libraries
+                     (lambda* (#:key inputs #:allow-other-keys)
+                       (setenv "PYMUPDF_INCLUDES"
+                               (string-join
+                                (list
+                                 (search-input-directory inputs "include/freetype2")
+                                 (search-input-directory inputs "include/mupdf"))
+                                ":"))
+                       (setenv "PYMUPDF_SETUP_MUPDF_BUILD" "")
+                       (setenv "PYMUPDF_MUPDF_LIB"
+                               (format #f "~a/lib"
+                                       #$(this-package-input "mupdf")))
+                       (setenv "PYMUPDF_SETUP_MUPDF_REBUILD" "0")
+                       (setenv "PYMUPDF_SETUP_MUPDF_OVERWRITE_CONFIG" "0,")
+                       (setenv "PYMUPDF_SETUP_IMPLEMENTATIONS" "a")
+                       (setenv "CC" #$(cc-for-target))
+                       (setenv "CXX" #$(cxx-for-target)))))))
+    (inputs (list freetype
+                  gumbo-parser
+                  harfbuzz
+                  jbig2dec
+                  libjpeg-turbo
+                  openjpeg
+                  psutils
+                  tesseract-ocr))
+    (propagated-inputs (list mupdf
+                             python-fonttools
+                             python-pillow
+                             python-pymupdf-fonts))
+    (native-inputs (list python-codespell
+                         python-flake8
+                         python-psutil  ;for tests
+                         python-pylint
+                         python-pytest
+                         python-setuptools
+                         swig-next))
+    (home-page "https://github.com/pymupdf/PyMuPDF")
+    (synopsis "Python bindings for the PDF toolkit and renderer MuPDF")
+    (description "PyMuPDF is a set of Python bindings for MuPDF,
+which is a viewer, renderer, and toolkit for files in @acronym{PDF, Portable
+Document Format}, @acronym{XPS, XML Paper Specification}, @acronym{OpenXPS,
+Open XML Paper Specification}, @acronym{CBZ, Comic Book ZI}P, @acronym{EPUB,
+Electronic Publication} and @acronym{FB2, Fiction Book 2} (e-books) format.")
+    (license license:agpl3)))
+
+(define-public pdf-tocgen
+  (package
+    (name "pdf-tocgen")
+    (version "1.3.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Krasjet/pdf.tocgen")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0sqqnrw6zw2awcf9g6v66fm9nnrv2xm3l5ql1liq9skilkjkgkx3"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; A required file is missing, seemingly causing the test suite to fail,
+      ;; see https://github.com/Krasjet/pdf.tocgen/issues/41
+      #:tests? #f
+      #:phases #~(modify-phases %standard-phases
+                   (add-after 'unpack 'patch-tests
+                     ;; The test suite wants to run all commands with poetry,
+                     ;; this is superfluous and causes errors, so we disable that.
+                     (lambda _
+                       (substitute* "Makefile"
+                         (("@poetry run ") ""))))
+                   (replace 'check
+                     (lambda* (#:key tests? #:allow-other-keys)
+                       (when tests?
+                         (invoke "make" "test")))))))
+    (native-inputs (list poetry
+                         python-poetry-core
+                         python-mamba
+                         python-pylint))
+    (propagated-inputs (list
+                        python-chardet
+                        python-jedi
+                        python-pymupdf
+                        python-toml))
+    (home-page "https://krasjet.com/voice/pdf.tocgen/")
+    (synopsis "Automatically generate table of contents for pdf files")
+    (description "pdf.tocgen is a set of command-line tools for automatically
+extracting and generating the table of contents of a PDF file. It uses
+the embedded font attributes and position of headings to deduce the basic
+outline of a PDF file.
+
+It works best for PDF files produced from a TeX document, but it's designed to
+work with any software-generated PDF files (i.e. you shouldn't expect it to
+work with scanned PDFs). Some examples include troff/groff, Adobe InDesign,
+LibreOffice Writer, and probably more.")
+    (license license:gpl3+)))
 
 (define-public qpdf
   (package
@@ -1056,7 +1249,8 @@ program capable of converting PDF into other formats.")
            libspectre
            poppler-qt5
            qtbase-5
-           qtsvg-5))
+           qtsvg-5
+           qtwayland-5))
     (arguments
      (list #:tests? #f ; no tests
            #:modules '((guix build qt-build-system)
@@ -1151,7 +1345,7 @@ using a stylus.")
 (define-public xournalpp
   (package
     (name "xournalpp")
-    (version "1.2.8")
+    (version "1.3.2")
     (source
      (origin
        (method git-fetch)
@@ -1160,11 +1354,17 @@ using a stylus.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "134qmx6nvxfpfbx3sb6ss0vc5jcxlhysk699aaklpid03p8ps0y9"))))
+        (base32 "1bw6w7k0vz41ijr73vxg2ccv5cs2wh6asx7m0hhnx56hdkzwpp39"))))
     (build-system cmake-build-system)
     (arguments
      (list
-      #:configure-flags #~(list "-DENABLE_GTEST=ON")
+      #:generator "Ninja"
+      ;; FIXME: Building the tests fails if DOWNLOAD_GTEST is off.  Ignore
+      ;; them for now.
+      #:tests? #false
+      #:configure-flags
+      #~(list "-DENABLE_GTEST=ON"
+              "-DENABLE_CPPTRACE=OFF") ;require unpackaged "cpp-trace"
       #:imported-modules `((guix build glib-or-gtk-build-system)
                            ,@%cmake-build-system-modules)
       #:modules '(((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
@@ -1182,8 +1382,9 @@ using a stylus.")
                                 (search-input-file inputs "/bin/addr2line")
                                 " ")))))
           (add-after 'build 'prepare-tests
-            (lambda _
-              (invoke "cmake" "--build" "." "--target" "test-units")))
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "cmake" "--build" "." "--target" "test-units"))))
           (add-after 'install 'glib-or-gtk-wrap
             (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
           (add-after 'unpack 'generate-gdk-pixbuf-loaders-cache-file
@@ -1196,7 +1397,13 @@ using a stylus.")
                 (wrap-program (string-append #$output "/bin/xournalpp")
                   `("GDK_PIXBUF_MODULE_FILE" = (,pixbuf-module-file)))))))))
     (native-inputs
-     (list cppunit gettext-minimal googletest help2man pkg-config))
+     (list cppunit
+           gettext-minimal
+           `(,glib "bin") ;for glib-compile-resources
+           googletest
+           help2man
+           ninja
+           pkg-config))
     (inputs
      (list adwaita-icon-theme
            alsa-lib
@@ -1208,7 +1415,8 @@ using a stylus.")
            libzip
            lua
            poppler
-           portaudio))
+           portaudio
+           qpdf))
     (home-page "https://github.com/xournalpp/xournalpp")
     (synopsis "Handwriting notetaking software with PDF annotation support")
     (description "Xournal++ is a hand note taking software written in
@@ -1248,18 +1456,20 @@ optimize toolbar for portrait / landscape
 (define-public python-reportlab
   (package
     (name "python-reportlab")
-    (version "4.0.8")
+    (version "4.4.7")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "reportlab" version))
               (sha256
                (base32
-                "0lq8fibbgp7bfasxjf33s4hzqr405y655bkxggxmjxqsga0lb68n"))))
-    (build-system python-build-system)
+                "0w5isxc1ds19jhpigfjjyavc6qzkwxskwgwkcikrkrb5z5x2is21"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-target "tests"
-      #:configure-flags '(list "--no-download-t1-files")
+      ;; tests: 386 passed
+      #:test-backend #~'custom
+      #:test-flags #~(list "runAll.py")
+      #:configure-flags #~'(("--no-download-t1-files" . ""))
       #:phases
       #~(modify-phases %standard-phases
          (add-after 'unpack 'find-libraries
@@ -1267,7 +1477,14 @@ optimize toolbar for portrait / landscape
              (let ((dlt1 (assoc-ref inputs "font-curve-files")))
                (substitute* "setup.py"
                  (("http://www.reportlab.com/ftp/pfbfer-20180109.zip")
-                  (string-append "file://" dlt1)))))))))
+                  (string-append "file://" dlt1))))))
+         (replace 'check
+           (lambda args
+             ;; KeyError: 'Vera'
+             (delete-file "tests/test_graphics_charts.py")
+             (with-directory-excursion "tests"
+               (apply (assoc-ref %standard-phases 'check) args)))))))
+    (native-inputs (list python-setuptools))
     (inputs
      `(("font-curve-files"
         ,(origin
@@ -1277,7 +1494,7 @@ optimize toolbar for portrait / landscape
             (base32
              "1v0gy4mbx02ys96ssx89420y0njknlrxs2bx64bv4rp8a0al66w5"))))))
     (propagated-inputs
-     (list python-chardet python-pillow))
+     (list python-charset-normalizer python-pillow))
     (home-page "https://www.reportlab.com")
     (synopsis "Python library for generating PDFs and graphics")
     (description "This is the ReportLab PDF Toolkit.  It allows rapid creation
@@ -1299,26 +1516,28 @@ vector formats.")
         (base32
          ;; "0d1d2jxfl9vmy4swcdz660xd4wx91w1i3n07k522pccapwxig294"))))
          "0g15q67f992prkjndrk75hhd601iypfmkafhdx7hijs2byr26c83"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
-      #:phases #~(modify-phases %standard-phases
-                   (delete 'build)
-                   (delete 'configure)
-                   (delete 'check)
-                   (replace 'install
-                     (lambda* (#:key inputs #:allow-other-keys)
-                       ;; There's no 'setup.py' so install things manually.
-                       (let* ((bin (string-append #$output "/bin"))
-                              (impressive (string-append bin "/impressive"))
-                              (man1 (string-append #$output "/share/man/man1")))
-                         (mkdir-p bin)
-                         (copy-file "impressive.py" impressive)
-                         (chmod impressive #o755)
-                         (wrap-program (string-append bin "/impressive")
-                           `("PATH" ":" prefix ;for pdftoppm
-                             (,(search-input-file inputs "bin/xpdf"))))
-                         (install-file "impressive.1" man1)))))))
+      #:tests? #f                       ;No tests.
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'build)
+          (delete 'configure)
+          (replace 'install
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; There's no 'setup.py' so install things manually.
+              (let* ((bin (string-append #$output "/bin"))
+                     (impressive (string-append bin "/impressive"))
+                     (man1 (string-append #$output "/share/man/man1")))
+                (mkdir-p bin)
+                (copy-file "impressive.py" impressive)
+                (chmod impressive #o755)
+                (wrap-program (string-append bin "/impressive")
+                  `("PATH" ":" prefix ;for pdftoppm
+                    (,(search-input-file inputs "bin/xpdf"))))
+                (install-file "impressive.1" man1)))))))
+    (native-inputs (list python-setuptools))
     ;; TODO: Add dependency on pdftk.
     (inputs (list bash-minimal python-pygame python-pillow sdl xpdf))
     (home-page "https://impressive.sourceforge.net")

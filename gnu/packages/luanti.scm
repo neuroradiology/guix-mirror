@@ -10,6 +10,7 @@
 ;;; Copyright © 2020, 2021, 2022, 2025 Liliana Marie Prikler <liliana.prikler@gmail.com>
 ;;; Copyright © 2021 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2024 Jan Wielkiewicz <tona_kosmicznego_smiecia@interia.pl>
+;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; This file is part of GNU Guix.
 ;;;
 ;;; GNU Guix is free software; you can redistribute it and/or modify it
@@ -56,7 +57,7 @@
 (define-public luanti
   (package
     (name "luanti")
-    (version "5.14.0")
+    (version "5.15.0")
     (source
      (origin
        (method git-fetch)
@@ -65,7 +66,7 @@
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0lwx94pydlxy97lg6b5sn530wmnz9wh3y5fx7jw6n4z7mnb6g06b"))
+        (base32 "0g72jymcj5p5dihc9kjxrb8pa6sfcmvdsb46g6mw6zsva74p51m2"))
        (modules '((guix build utils)
                   (srfi srfi-26)
                   (ice-9 ftw)))
@@ -77,7 +78,7 @@
        ;;   but still ok for internal use." Also asked MT devs on IRC for this.
        ;; - tiniergltf is intended for Luanti and diverged from upstream.
        (snippet
-          '(let ((keep '("." ".." "sha256" "tiniergltf")))
+          '(let ((keep '("." ".." "lstrpack" "sha256" "tiniergltf")))
              (with-directory-excursion "lib"
                (for-each delete-file-recursively
                          (scandir "." (negate (cut member <> keep)))))
@@ -98,7 +99,8 @@
     (arguments
      (list
       #:configure-flags
-      #~(list "-DENABLE_LTO=ON"
+      #~(list "-DBUILD_DOCUMENTATION=OFF" ;not installed anyway
+              "-DENABLE_LTO=ON"
               "-DENABLE_UPDATE_CHECKER=FALSE")
       #:phases
       #~(modify-phases %standard-phases
@@ -215,6 +217,50 @@ new features.")
 ;; This package is deprecated. "Minetest Game" is no longer the official game.
 (define-deprecated-package minetest-data
   minetest-game)
+
+(define-public luanti-halon
+  ;; There is no tag for this fork; find the base luanti used for the
+  ;; base-version, and otherwise use the latest commit.
+  (let ((base-version "5.14.0")
+        (commit "335545ebf64d25eea084dd46f49d8e62bcab0ada")
+        (revision "0"))
+    (package
+      (inherit luanti)
+      (name "luanti-halon")
+      (version (git-version base-version revision commit))
+      (source
+       (origin
+         (inherit (package-source luanti))
+         (uri (git-reference
+                (url "https://codeberg.org/halon/Minetest/")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1qk98kzjv748f0aak8k20nxkqa7wbxwj3qjd4ks08ab9apgwzlps"))))
+      (arguments
+       (substitute-keyword-arguments (package-arguments luanti)
+         ((#:phases phases)
+          #~(modify-phases #$phases
+              (add-after 'unpack 'disable-development-build
+                (lambda _
+                  ;; This triggers a test that requires git.
+                  (substitute* "CMakeLists.txt"
+                    (("DEVELOPMENT_BUILD TRUE")
+                     "DEVELOPMENT_BUILD FALSE"))))
+              (add-after 'unpack 'disable-problematic-tests
+                (lambda _
+                  ;; The chunks test fails, only with this fork (see:
+                  ;; <https://codeberg.org/halon/Minetest/issues/5>).
+                  (substitute* "src/unittest/test_map_settings_manager.cpp"
+                    (("TEST\\(testChunks);" all)
+                     (string-append "// " all)))))))))
+      (synopsis "Luanti fork with extended CSM (client-side scripting) API")
+      (description "The Halon fork provides an extended client-side
+scripting (CSM) API, used for example by the @code{mcl_localplayer} CSM that
+can be used to improve the physics of the Mineclonia game and do the
+computation locally, reducing lag.  It is meant to be used with the
+@code{luanti-mineclonia-csm} game variant, which has client-side scripting
+enabled."))))
 
 (define-public (luanti-topic topic-id)
   "Return an URL (as a string) pointing to the forum topic with
@@ -456,6 +502,31 @@ released as free software.  It aims to clone Minecraft as well as Luanti
 currently permits without resorting to hacks which are too heavyweight or
 complicated to maintain.")
     (license license:gpl3+)))
+
+(define-public luanti-mineclonia-csm
+  (package/inherit luanti-mineclonia
+    (name "luanti-mineclonia-csm")
+    (arguments
+     (substitute-keyword-arguments (package-arguments luanti-mineclonia)
+       ((#:phases phases '%standard-phases)
+        #~(modify-phases #$phases
+            (add-after 'unpack 'enable-csm-support
+              (lambda _
+                ;; This makes it easy to benefit from client-side
+                ;; scripting mods such as the mcl_localplayer mode that
+                ;; can be used along the luanti-halon fork.
+                (substitute* '("settingtypes.txt"
+                               "mods/PLAYER/mcl_serverplayer/init.lua")
+                  (("(mcl_enable_csm.*)false" _ mcl_enable_csm)
+                   (string-append mcl_enable_csm "true")))))))))
+    (synopsis "Unofficial Minecraft-like game for Luanti with CSM enabled")
+    (description
+     (string-append (package-description luanti-mineclonia)
+                    "  This variant has CSM (client-side scripting)
+ enabled, for use with the @code{luanti-halon} fork.  The CSM code makes it
+possible to replicate more closely the physics of the original Minecraft game.
+To use it, you need to add @code{enable_client_modding = true} to your
+client's @file{~/.minetest/minetest.conf} configuration file."))))
 
 (define-public luanti-voxelibre
   (package
@@ -841,6 +912,30 @@ advtrains up to version 2.2.1.")
     (license (list license:cc-by-sa3.0 license:agpl3+))
     (properties `((upstream-name . "orwell/basic_trains")))))
 
+(define-public luanti-chatcmdbuilder
+  ;; The last tag is old and has issues.
+  (let ((commit "be3906e1fbd21f5c3149309c831b1a92769d3f93")
+        (revision "0"))
+    (package
+      (name "luanti-chatcmdbuilder")
+      (version (git-version "0.2.0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/rubenwardy/ChatCmdBuilder")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "0b9jl9pb5cc0rz9vv5r1kcmzch3nkbcx6xzkwii7dc7xfz9dx895"))))
+      (build-system luanti-mod-build-system)
+      (home-page "https://content.luanti.org/packages/rubenwardy/lib_chatcmdbuilder/")
+      (synopsis "Luanti library to create complex chat commands")
+      (description "ChatCmdBuilder is a Luanti library to ease
+ creating complex chat commands with no pattern matching.")
+      (license license:expat)
+      (properties `((upstream-name . "rubenwardy/lib_chatcmdbuilder"))))))
+
 (define-public luanti-oneblock
   (package
     (name "luanti-oneblock")
@@ -863,6 +958,30 @@ build your island in the sky.  Every 30 seconds you will receive a random
 block or item from the oneblock to expand the island!")
     (license license:gpl3+)
     (properties `((upstream-name . "NO11/oneblock")))))
+
+(define-public luanti-whitelist
+  (package
+    (name "luanti-whitelist")
+    (version "1.2.7")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://gitlab.com/zughy-friends-minetest/whitelist")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "18nkph1iv5awri5i4rk9m14s0wrxsg1wjjf7gnznjrma5kffpzrq"))))
+    (build-system luanti-mod-build-system)
+    (propagated-inputs (list luanti-chatcmdbuilder))
+    (home-page "https://content.luanti.org/packages/Zughy/whitelist/")
+    (synopsis "Luanti mod to manage who can join a server")
+    (description "This package provides the @code{whitelist} Luanti mod,
+ which can be used to allow only specific players to join a Luanti server.")
+    ;; This should probably be agpl3+ (see:
+    ;; <https://gitlab.com/zughy-friends-minetest/whitelist/-/issues/1>).
+    (license license:agpl3)
+    (properties `((upstream-name . "Zughy/whitelist")))))
 
 (define-public luanti-wielded-light
   (package

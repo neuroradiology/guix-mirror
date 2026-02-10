@@ -2,6 +2,7 @@
 ;;; Copyright © 2018 Fis Trivial <ybbs.daans@hotmail.com>
 ;;; Copyright © 2018, 2020 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2023 Andy Tai <atai@atai.org>
+;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -47,6 +48,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages ruby)
   #:use-module (gnu packages video)
+  #:use-module (gnu packages vulkan)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xorg))
 
@@ -147,7 +149,7 @@ This package contains the Khronos official OpenCL ICD Loader.")
 (define-public clinfo
   (package
     (name "clinfo")
-    (version "3.0.21.02.21")
+    (version "3.0.25.02.14")
     (source
      (origin
        (method git-fetch)
@@ -156,18 +158,21 @@ This package contains the Khronos official OpenCL ICD Loader.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1sfxp6ai83i0vwdg7b05h0k07q6873q1z1avnyksj5zmzdnxya6j"))))
+        (base32 "136fx14hcxfk3dab6jhk78j9l0f43zb3qap19mnzdrlqk532njaj"))))
     (build-system gnu-build-system)
     (native-inputs
      (list opencl-headers))
     (inputs
      (list opencl-icd-loader))
     (arguments
-     `(#:make-flags
-       (list ,(string-append "CC=" (cc-for-target))
-              (string-append "PREFIX=" (assoc-ref %outputs "out")))
-       #:phases (modify-phases %standard-phases (delete 'configure))
-       #:tests? #f))
+     (list
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              (string-append "CXX=" #$(cxx-for-target))
+              (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases (delete 'configure))
+      #:tests? #f))
     (home-page "https://github.com/Oblomov/clinfo")
     (synopsis "Print information about OpenCL platforms and devices")
     ;; Only the implementation installed via Guix will be detected.
@@ -180,7 +185,7 @@ the system.")
 (define-public ocl-icd
   (package
     (name "ocl-icd")
-    (version "2.3.2")
+    (version "2.3.4")
     (source
      (origin
        (method git-fetch)
@@ -189,7 +194,7 @@ the system.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0y0lnxb6zlhfb5vxxib5n1vvxa4b23qc0j3lsih6yjz9j37mj7wz"))))
+        (base32 "119xr73anh1kqj3mndlplx65bq1cpq06pypc837hyc0ngbgpxbpf"))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf automake libtool ruby))
@@ -205,53 +210,59 @@ incorporate inside an OpenCL implementation to give it ICD functionalities.")
 (define-public pocl
   (package
     (name "pocl")
-    (version "3.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/pocl/pocl")
-                    (commit (string-append "v" version))))
-              (sha256
-               (base32
-                "1pw4q0hi5ynx34fvzryravz3jbh89f9cg60fkjj77sxh9xw8phdd"))
-              (file-name (git-file-name name version))
-              (modules '((guix build utils)))
-              (snippet
-                 '(begin
-                        ;; "kernel/test_printf_vectors" and
-                        ;; "kernel/test_printf_vectors_ulongn"
-                        ;; fail on aarch5 and likely other platforms
-                        ;; as commented in CMakeLists.txt
-                        ;; thus disable the block in CMakeList.txt adding
-                        ;; these two tests
-                       (substitute* "tests/kernel/CMakeLists.txt"
-                         (("NOT ENABLE_POCL_FLOAT_CONVERSION") "false"))))))
+    (version "6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pocl/pocl")
+              (commit (string-append "v" version))))
+       (sha256
+        (base32
+         "0darr71kj21scavikbm7if1d4nz5vca77y0q5hw6nf9f1c4axlkp"))
+       (file-name (git-file-name name version))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; "kernel/test_printf_vectors" and
+            ;; "kernel/test_printf_vectors_ulongn"
+            ;; fail on aarch5 and likely other platforms
+            ;; as commented in CMakeLists.txt
+            ;; thus disable the block in CMakeList.txt adding
+            ;; these two tests
+            (substitute* "tests/kernel/CMakeLists.txt"
+              (("NOT ENABLE_POCL_FLOAT_CONVERSION") "false"))))))
     (build-system cmake-build-system)
-    (native-inputs (list libltdl pkg-config python-3))
-    (inputs (list clang-15 llvm-15
-                  `(,hwloc-2 "lib") opencl-icd-loader))
     (arguments
-     `(#:configure-flags (let* ((libdir (string-append (assoc-ref %outputs
-                                                                  "out")
-                                                       "/lib")))
-                           (list "-DENABLE_ICD=ON"
-                                 "-DENABLE_TESTSUITES=ON"
-                                 ;; We are not developers, don't run conformance suite.
-                                 "-DENABLE_CONFORMANCE=OFF"
-                                 (string-append "-DEXTRA_HOST_LD_FLAGS=-L"
-                                                (assoc-ref %build-inputs
-                                                           "libc") "/lib")
-                                 ;; We need both libdir and libdir/pocl in RUNPATH.
-                                 (string-append "-DCMAKE_INSTALL_RPATH="
-                                                libdir ";" libdir "/pocl")))
-       #:phases (modify-phases %standard-phases
-                  (add-before 'check 'set-HOME
-                    (lambda _
-                      (setenv "HOME" "/tmp")
-
-                      ;; Since 2.9.0, hwloc fails when /sys is missing, so provide a
-                      ;; fake topology.
-                      (setenv "HWLOC_SYNTHETIC" "4"))))))
+     (list
+      #:configure-flags
+      #~(let* ((libdir (string-append #$output "/lib")))
+          (list "-DENABLE_ICD=ON"
+                "-DENABLE_TESTSUITES=ON"
+                ;; We are not developers, don't run conformance suite.
+                "-DENABLE_CONFORMANCE=OFF"
+                (string-append "-DEXTRA_HOST_LD_FLAGS=-L"
+                               (assoc-ref %build-inputs "libc") "/lib")
+                ;; We need both libdir and libdir/pocl in RUNPATH.
+                (string-append "-DCMAKE_INSTALL_RPATH="
+                               libdir ";" libdir "/pocl")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-HOME
+            (lambda _
+              (setenv "HOME" "/tmp")
+              ;; Since 2.9.0, hwloc fails when /sys is missing, so provide a
+              ;; fake topology.
+              (setenv "HWLOC_SYNTHETIC" "4"))))))
+    (inputs
+     (list clang-toolchain-18       ;otherwise, clang executable not found
+           `(,hwloc "lib")
+           opencl-icd-loader))
+    (native-inputs
+     (list pkg-config
+           spirv-llvm-translator
+           spirv-tools
+           python-minimal-wrapper))
     (home-page "http://portablecl.org/")
     (synopsis "Portable Computing Language (pocl), an OpenCL implementation")
     (description
@@ -280,10 +291,14 @@ pocl.")
        (sha256
         (base32 "1sym2vbkw068ldkjqi3qj1dkbvd047bk5ir028qqbv0g7z3dwk31"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list #:tests? #f)) ;Tests depend on packages not present in Guix.
-    (native-inputs (list python-hatchling))
-    (propagated-inputs (list python-appdirs python-numpy))
+    ;; tests: 79 passed, 19 skipped
+    (native-inputs
+     (list python-hatchling
+           python-pytest))
+    (propagated-inputs
+     (list python-platformdirs
+           python-siphash24
+           python-typing-extensions))
     (home-page "https://github.com/inducer/pytools")
     (synopsis "Assorted tools for Python")
     (description
@@ -309,7 +324,7 @@ A lexer, @code{pytools.lex}.
 (define-public python-pyopencl
   (package
     (name "python-pyopencl")
-    (version "2025.1")
+    (version "2026.1")
     (source
      (origin
        (method git-fetch)
@@ -318,27 +333,42 @@ A lexer, @code{pytools.lex}.
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "02lvb286p8101sf3385lzv9ymz70vzjqnmfagmcy0fj912mx2svf"))))
+        (base32 "11r7rbqnaqf9hwzzmqilsnf45x461mikkrrq0ybc2869cdb6rvqm"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; FIXME: See <https://github.com/inducer/pyopencl/issues/784>, tests
-      ;; require some special set up according to <.github/workflows/ci.yml>.
-      #:tests? #f))
+      ;; TODO: tests cannot find/load pyopencl module, adding missing test
+      ;; inputs did not help to resolve the issue, see:
+      ;; <https://github.com/inducer/pyopencl/issues/784>.
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'pre-build
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "CL_INC_DIR"
+                      (string-append #$(this-package-input "opencl-headers")
+                                     "/include"))
+              (setenv "CL_LIB_DIR"
+                      (string-append #$(this-package-input "ocl-icd") "/lib"))
+              (setenv "CL_LIBNAME"
+                      "libOpenCL.so"))))))
     (native-inputs
      (list cmake-minimal
+           pocl
            pybind11
+           python-mako
            python-nanobind
+           python-pytest
            python-scikit-build-core))
     (inputs
      (list opencl-headers
            ocl-icd))
     (propagated-inputs
-     (list python-mako
-           python-numpy
+     (list python-numpy
            python-platformdirs
-           python-pytools))
-    (home-page "https://mathema.tician.de/software/pyopencl")
+           python-pytools
+           python-typing-extensions))
+    (home-page "https://mathema.tician.de/software/pyopencl/")
     (synopsis "Python wrapper for OpenCL")
     (description
      "PyOpenCL lets you access parallel computing devices such as GPUs from

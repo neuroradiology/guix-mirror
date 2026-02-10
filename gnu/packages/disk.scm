@@ -522,14 +522,14 @@ scheme.")
 (define-public ddrescue
   (package
     (name "ddrescue")
-    (version "1.29.1")
+    (version "1.30")
     (source
      (origin
       (method url-fetch)
       (uri (string-append "mirror://gnu/ddrescue/ddrescue-"
                           version ".tar.lz"))
       (sha256
-       (base32 "0xfx0hg3kkc6d3z0z9g1ingg2bnzcp1vjspcl8spi016y1fx9myx"))))
+       (base32 "0hjmfj4g5m2w5xqd80mwx64acnc85clli4f1ryhqfv4x60nn4r12"))))
     (build-system gnu-build-system)
     (arguments
      `(#:configure-flags (list (string-append "CXX=" ,(cxx-for-target)))))
@@ -861,9 +861,6 @@ and can dramatically shorten the lifespan of the drive if left unchecked.")
       #:tests? #f ;XXX: root access is required, see: <scripts/tests/test.sh>
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'setuptools-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'install 'install-udev-rules
             (lambda _
               (install-file "scripts/49-greaseweazle.rules"
@@ -999,7 +996,7 @@ format is completely customizable.")
 (define-public f3
   (package
     (name "f3")
-    (version "8.0")
+    (version "9.0")
     (source
      (origin
       (method git-fetch)
@@ -1008,7 +1005,7 @@ format is completely customizable.")
             (commit (string-append "v" version))))
       (file-name (git-file-name name version))
       (sha256
-       (base32 "17l5vspfcgfbkqg7bakp3gql29yb05gzawm8n3im30ilzdr53678"))))
+       (base32 "0k9299phdxp0yag0mm58sfrbqmb19zvia57wgcaqawf9clafba35"))))
     (build-system gnu-build-system)
     (arguments
      (list #:tests? #f                      ; no check target
@@ -1114,8 +1111,7 @@ Duperemove can also take input from the @command{fdupes} program.")
     (source
      (origin
        (method url-fetch)
-       (uri (string-append "https://ranger.github.io/" "ranger-" version
-                           ".tar.gz"))
+       (uri (string-append "https://ranger.fm/ranger-" version ".tar.gz"))
        (sha256
         (base32 "128ggxfhfmckl7x89flwxks7gxq0m02insdizcsp62193c6mxmvs"))))
     (build-system pyproject-build-system)
@@ -1123,6 +1119,13 @@ Duperemove can also take input from the @command{fdupes} program.")
      (list
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-paths
+            (lambda _
+              (substitute* (find-files "ranger" "\\.py$")
+                (("\"file\"")
+                 (simple-format #f "~s"
+                   #$(file-append (this-package-input "file")
+                                  "/bin/file"))))))
           (add-after 'install 'wrap-program
             ;; Tell 'ranger' where 'w3mimgdisplay' is.
             (lambda _
@@ -1134,8 +1137,8 @@ Duperemove can also take input from the @command{fdupes} program.")
                   `("W3MIMGDISPLAY_PATH" ":" prefix
                     (,w3mimgdisplay)))))))))
     (native-inputs (list python-pytest python-setuptools python-wheel))
-    (inputs (list bash-minimal w3m))
-    (home-page "https://ranger.github.io/")
+    (inputs (list bash-minimal file w3m))
+    (home-page "https://ranger.fm")
     (synopsis "Console file manager")
     (description
      "ranger is a console file manager with Vi key bindings.  It provides a

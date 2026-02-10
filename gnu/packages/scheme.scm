@@ -228,93 +228,94 @@ features an integrated Emacs-like editor and a large runtime library.")
 (define-public bigloo
   ;; Upstream modifies source tarballs in place, making significant changes
   ;; long after the initial publication: <https://bugs.gnu.org/33525>.
-  (let ((upstream-version "4.3g"))
+  (let ((upstream-version "4.6a"))
     (package
       (name "bigloo")
-      (version "4.3g")
+      (version "4.6a")
       (source (origin
                 (method url-fetch)
-                (uri (string-append "ftp://ftp-sop.inria.fr/indes/fp/Bigloo/bigloo"
-                                    upstream-version ".tar.gz"))
+                (uri (string-append
+                      "https://www-sop.inria.fr/indes/fp/Bigloo/download/bigloo-"
+                      upstream-version ".tar.gz"))
                 (sha256
                  (base32
-                  "07305c134v7s1nz44igwsyqpb9qqia5zyng1q2qj60sskw3nbd67"))
+                  "0xvrd9557x3n9s981ppz27xscrr5lf0g367fxim2xnv2a5rh4wni"))
                 ;; Remove bundled libraries.
                 (modules '((guix build utils)))
                 (snippet
-                 '(begin
-                    (for-each delete-file-recursively
-                              '("gc" "gmp" "libuv" "libunistring" "pcre"))
-                    #t))))
+                 #~(begin
+                     (for-each delete-file-recursively
+                               '("gc" "gmp" "libuv" "libunistring" "pcre"))))))
       (build-system gnu-build-system)
       (arguments
-       `(#:test-target "test"
-         #:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'fix-gmp-detection
-             (lambda _
-               (substitute* "configure"
-                 (("gmpversion=`\\$autoconf gmp --lib=\\$gmplib`")
-                  "gmpversion=`\\$autoconf gmp --lib=\"\\$gmplib\"`"))))
-           (replace 'configure
-             (lambda* (#:key inputs outputs #:allow-other-keys)
+       (list
+        #:test-target "test"
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-gmp-detection
+              (lambda _
+                (substitute* "configure"
+                  (("gmpversion=`\\$autoconf gmp --lib=\\$gmplib`")
+                   "gmpversion=`\\$autoconf gmp --lib=\"\\$gmplib\"`"))))
+            (replace 'configure
+              (lambda _
 
-               (substitute* "configure"
-                 (("^shell=.*$")
-                  (string-append "shell=" (which "bash") "\n"))
-                 (("`date`") "0"))
-               (substitute* "autoconf/runtest.in"
-                 ((", @DATE@") ""))
-               (substitute* "autoconf/osversion"
-                 (("^version.*$") "version=\"\"\n"))
-               (substitute* "comptime/Makefile"
-                 (("\\$\\(LDCOMPLIBS\\)")
-                  "$(LDCOMPLIBS) $(LDFLAGS)"))
+                (substitute* "configure"
+                  (("^shell=.*$")
+                   (string-append "shell=" (which "bash") "\n"))
+                  (("`date`") "0"))
+                (substitute* "autoconf/runtest.in"
+                  ((", @DATE@") ""))
+                (substitute* "autoconf/osversion"
+                  (("^version.*$") "version=\"\"\n"))
+                (substitute* "comptime/Makefile"
+                  (("\\$\\(LDCOMPLIBS\\)")
+                   "$(LDCOMPLIBS) $(LDFLAGS)"))
 
-               ;; The `configure' script doesn't understand options
-               ;; of those of Autoconf.
-               (let ((out (assoc-ref outputs "out")))
-                 (invoke "./configure"
-                         (string-append "--prefix=" out)
-                                                  ; use system libraries
-                         "--customgc=no"
-                         "--enable-gmp"
-                         "--customgmp=no"
-                         "--customunistring=no"
-                         "--customlibuv=no"
-                         (string-append"--mv=" (which "mv"))
-                         (string-append "--rm=" (which "rm"))
-                         "--cflags=-fPIC"
-                         (string-append "--ldflags=-Wl,-rpath="
-                                        (assoc-ref outputs "out")
-                                        "/lib/bigloo/" ,upstream-version)
-                         (string-append "--lispdir=" out
-                                        "/share/emacs/site-lisp")
-                         "--sharedbde=yes"
-                         "--sharedcompiler=yes"
-                         "--disable-patch"))))
-           (add-after 'install 'install-emacs-modes
-             (lambda* (#:key outputs #:allow-other-keys)
-               (let* ((out (assoc-ref outputs "out"))
-                      (dir (string-append out "/share/emacs/site-lisp")))
-                 (invoke "make" "-C" "bmacs" "all" "install"
-                         (string-append "EMACSBRAND=emacs25")
-                         (string-append "EMACSDIR=" dir))))))))
+                ;; The `configure' script doesn't understand options
+                ;; of those of Autoconf.
+                (invoke "./configure"
+                        (string-append "--prefix=" #$output)
+                        ;; use system libraries
+                        "--customgc=no"
+                        "--enable-gmp"
+                        "--customgmp=no"
+                        "--customunistring=no"
+                        "--customlibuv=no"
+                        (string-append"--mv=" (which "mv"))
+                        (string-append "--rm=" (which "rm"))
+                        "--cflags=-fPIC"
+                        (string-append "--ldflags=-Wl,-rpath=" #$output
+                                       "/lib/bigloo/" #$version)
+                        (string-append "--lispdir=" #$output
+                                       "/share/emacs/site-lisp")
+                        "--sharedbde=yes"
+                        "--sharedcompiler=yes"
+                        "--disable-patch")))
+            (add-after 'install 'install-emacs-modes
+              (lambda _
+                (invoke "make" "-C" "bmacs" "all" "install"
+                        (string-append "EMACSBRAND=emacs25")
+                        (string-append "EMACSDIR="
+                                       #$output "/share/emacs/site-lisp")))))))
       (inputs
-       (list emacs ;UDE needs the X version of Emacs
+       (list gmp                        ;bigloo.h refers to gmp.h
+             (module-ref
+              (resolve-interface '(gnu packages debug)) 'libbacktrace)
              libgc
              libunistring
              libuv
              openssl
+             pcre2
              sqlite
              ;; Optional APIs for which Bigloo has bindings.
              avahi
              libphidget
              pcre))
       (native-inputs
-       (list pkg-config))
-      (propagated-inputs
-       (list gmp))                            ; bigloo.h refers to gmp.h
+       (list emacs ;UDE needs the X version of Emacs
+             pkg-config
+             which))
       (home-page "https://www-sop.inria.fr/indes/fp/Bigloo/")
       (synopsis "Efficient Scheme compiler")
       (description

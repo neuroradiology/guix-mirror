@@ -9,6 +9,7 @@
 ;;; Copyright © 2023 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2024, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
+;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -72,22 +73,30 @@
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-backend #~'unittest
+      #:test-flags
+      ;; This tests if find_library was called once, but we remove the call in
+      ;; the stage below to make the library find libzbar.
+      #~(list #$@(map (lambda (test) (string-append "--deselect="
+                                                    "pyzbar/tests/"
+                                                    "test_zbar_library.py::"
+                                                    "TestLoad::"
+                                                    test))
+                      (list "test_found_non_windows"
+                            "test_not_found_non_windows")))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'remove-failing-test
-            (lambda _
-              ;; This tests if find_library was called once, but we remove
-              ;; the call in the stage below to make the library find libzbar.
-              (delete-file "pyzbar/tests/test_zbar_library.py")))
           (add-before 'build 'set-library-file-name
-            (lambda _
-              (let ((libzbar #$(this-package-input "zbar")))
-                (substitute* "pyzbar/zbar_library.py"
-                  (("find_library\\('zbar'\\)")
-                   (string-append "'" libzbar "/lib/libzbar.so.0'")))))))))
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "pyzbar/zbar_library.py"
+                (("find_library\\('zbar'\\)")
+                 (format #f "~s"
+                         (search-input-file inputs "/lib/libzbar.so.0")))))))))
     (native-inputs
-     (list pkg-config python-numpy python-pillow python-setuptools))
+     (list pkg-config
+           python-numpy
+           python-pillow
+           python-pytest
+           python-setuptools))
     (inputs
      (list zbar))
     (home-page "https://github.com/NaturalHistoryMuseum/pyzbar/")
@@ -131,35 +140,47 @@ read all zbar supported codes.")
 (define-public zint
   (package
     (name "zint")
-    (version "2.15.0")
+    (version "2.16.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/zint/zint")
-                    (commit version)))
+                     (url "https://github.com/zint/zint")
+                     (commit version)))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0arnpdqspyy3bxafm3lqc020bhwq3vazfnja2fk2s8c7mr9wimgr"))))
-    (build-system qt-build-system)
+                "1zpv9ar1kfjl3bb27jc8hd8601zcda9yv4dz1jhxfhdsg6v4cdg7"))))
+    (build-system cmake-build-system)
     (arguments
-     (list #:qtbase qtbase
-           #:parallel-tests? #f
-           #:configure-flags
-           #~(list "-DZINT_QT6=ON"
-                   "-DZINT_TEST=ON"
-                   "-DZINT_UNINSTALL=OFF")))
-    (native-inputs
-     (list pkg-config qttools))
-    (inputs
-     (list libpng
-           qtsvg))
+     (list #:disallowed-references (list qtbase)
+           #:parallel-tests? #f         ;test suite fails otherwise
+           #:configure-flags #~(list "-DZINT_TEST=ON"
+                                     "-DZINT_UNINSTALL=OFF")))
+    (native-inputs (list pkg-config))
+    (inputs (list libpng))
     (synopsis "Barcode encoding library")
     (description "Zint is a suite of programs to allow easy encoding of data in
 any of the wide range of public domain barcode standards and to allow
 integration of this capability into your own programs.")
     (home-page "https://www.zint.org.uk/")
     (license (list license:bsd-3 license:gpl3+))))
+
+(define-public zint-with-qt
+  (package/inherit zint
+    (name "zint-with-qt")
+    (build-system qt-build-system)
+    (arguments (substitute-keyword-arguments (package-arguments zint)
+                 ((#:disallowed-references references)
+                  (delete qtbase references))
+                 ((#:qtbase _ #f)
+                  qtbase)
+                 ((#:configure-flags flags ''())
+                  #~(cons "-DZINT_QT6=ON" #$flags))))
+    (inputs (modify-inputs (package-inputs zint)
+              ;; The UI library of qttools is linked to; hence it must be used
+              ;; as an input rather than a native input.
+              (append qtsvg qttools)))
+    (synopsis "Barcode encoding library (with graphical user interface)")))
 
 (define-public zxing-cpp
   (package

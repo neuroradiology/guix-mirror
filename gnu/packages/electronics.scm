@@ -2,11 +2,12 @@
 ;;; Copyright © 2016, 2017, 2018 Theodoros Foradis <theodoros@foradis.org>
 ;;; Copyright © 2018–2021 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2019 Clément Lassieur <clement@lassieur.org>
+;;; Copyright © 2019 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2021, 2023, 2024 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2021 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2022, 2023, 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2024 Juliana Sims <juli@incana.org>
-;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2025, 2026 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2022 Konstantinos Agiannis <agiannis.kon@gmail.com>
 ;;; Copyright © 2015-2025 Ricardo Wurmus <rekado@elephly.net>
@@ -26,6 +27,8 @@
 ;;; Copyright © 2020, 2023 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2020 Vincent Legoll <vincent.legoll@gmail.com>
 ;;; Copyright © 2018, 2019 Tobias Geerinckx-Rice <me@tobias.gr>
+;;; Copyright © 2025, 2026 Gabriel Wicki <gabriel@erlikon.ch>
+;;; Copyright © 2026 Thomas Kramer <thomas@f-si.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -70,6 +73,7 @@
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages cpp)
+  #:use-module (gnu packages curl)
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages elf)
   #:use-module (gnu packages engineering)
@@ -89,6 +93,8 @@
   #:use-module (gnu packages gperf)
   #:use-module (gnu packages graphviz)
   #:use-module (gnu packages gtk)
+  #:use-module (gnu packages image)
+  #:use-module (gnu packages java)
   #:use-module (gnu packages libedit)
   #:use-module (gnu packages libffi)
   #:use-module (gnu packages libftdi)
@@ -105,6 +111,7 @@
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
+  #:use-module (gnu packages python-compression)
   #:use-module (gnu packages python-science)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
@@ -159,6 +166,9 @@
             (add-after 'unpack 'generate-gdk-pixbuf-loaders-cache-file
               (assoc-ref glib-or-gtk:%standard-phases
                          'generate-gdk-pixbuf-loaders-cache-file))
+            (add-before 'build 'set-home-env
+              (lambda _
+                (setenv "HOME" "/tmp")))
             (replace 'check
               (lambda* (#:key tests? #:allow-other-keys)
                 (when tests?
@@ -169,7 +179,6 @@
                           (string-join '("test_export_pdf"
                                          "test_import_aacircuit_export_pdf")
                                        ","))
-                  (setenv "HOME" "/tmp")
                   (invoke "xvfb-run" "./testrunner.sh"))))
             (add-after 'wrap 'glib-or-gtk-wrap
               (assoc-ref glib-or-gtk:%standard-phases
@@ -207,8 +216,8 @@ are also taken from the original.")
       (license license:gpl3+))))
 
 (define-public abc
-  (let ((commit "ee04349aee0a11d5ce0ad39b0de80e3cb366087e")
-        (revision "8"))
+  (let ((commit "c18b9a24de46d3b0209afa416511b7a1127344f9")
+        (revision "9"))
     (package
       (name "abc")
       (version (git-version "0.0" revision commit))
@@ -220,7 +229,7 @@ are also taken from the original.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "0y00c9h54dkcnidgyw45czxrkxb7yg5pbw9hhipgjw7qswjh8yb2"))))
+                  "12fjhlr9r34l6kw2jyaalh53fs783r1h2zx0ldzaxxrbcslb0bxh"))))
       (build-system gnu-build-system)
       (inputs
        (list readline))
@@ -245,7 +254,7 @@ formal verification.")
   (package
     (inherit abc)
     (name "abc-yosyshq")
-    (version "0.60")
+    (version "0.62")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -254,7 +263,7 @@ formal verification.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0yays5yznwm1mngda78w465l9djw4128hgn24lf76gzripkpsz92"))))
+                "1f3nza8w5r0z2pkngf5iyqgrl23l5qqr7d4gkh3grs72wrrrbmyz"))))
     (home-page "https://github.com/YosysHQ/abc/")
     (description "ABC is a program for sequential logic synthesis and
 formal verification.  This is the Yosyshq fork of ABC.")
@@ -317,6 +326,48 @@ supporting gerber, excellon and g-code.  It is part of the RiNgDove EDA
 suite.")
     (license license:gpl2+)))
 
+(define-public ciel
+  (package
+    (name "ciel")
+    (version "2.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/fossi-foundation/ciel")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0cj4cpmpqi7aqj9jkpp87qs9bjcg3j97adv1s91pnfrkplff8rh1"))))
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'wrap 'wrap-ciel
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-program (string-append #$output "/bin/ciel")
+                `("PATH" ":" prefix
+                  (,(string-append
+                     (assoc-ref inputs "git-minimal") "/bin")))))))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-poetry-core))
+    (inputs
+     (list bash-minimal
+           git-minimal
+           python-click
+           python-httpx
+           python-pcpp
+           python-rich
+           python-zstandard))
+    (home-page "https://github.com/fossi-foundation/ciel")
+    (synopsis
+     "Version manager for open-source @acronym{PDKs, Process Design Kits}")
+    (description
+     "@code{ciel} downloads and installs open-source PDKs which are used for
+chip design and @acronym{EDA, Electronic Design Automation}.")
+    (license license:asl2.0)))
+
 (define-public comedilib
   (package
     (name "comedilib")
@@ -341,7 +392,7 @@ individual low-level driver modules.")
 (define-public eqy
   (package
     (name "eqy")
-    (version "0.60")
+    (version "0.62")
     (source
      (origin
        (method git-fetch)
@@ -390,48 +441,12 @@ individual low-level driver modules.")
     (home-page "https://yosyshq.readthedocs.io/projects/eqy/en/latest/")
     (synopsis "Equivalence checking using formal verification with Yosys")
     (description
-     "@command{Eqy} is a front-end driver program for Yosys-based formal
-hardware equivalence checking.  It performs formal verification on two
-designs, such as ensuring that a synthesis tool has not introduced functional
-changes into a design, or ensuring that a design refactor preserves
-correctness in all conditions.")
+     "@command{Eqy} is an @acronym{EDA, Electronic Design Automation}
+front-end driver program for Yosys-based formal hardware equivalence
+checking.  It performs formal verification on two designs, such as ensuring
+that a synthesis tool has not introduced functional changes into a design, or
+ensuring that a design refactor preserves correctness in all conditions.")
     (license license:isc)))
-
-(define-public ieee-p1076
-  (package
-    (name "ieee-p1076")
-    (version "2019")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://opensource.ieee.org/vasg/Packages/")
-             (commit (string-append "1076-" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1va626i5ww2ziw3dghw0d2mq7mrj5dwcn0h019h77866yw2pq9xn"))))
-    (build-system copy-build-system)
-    (native-inputs (list python-minimal-wrapper nvc python-vunit))
-    (arguments
-     (list
-      ;; Not all 2019 features are supported by nvc compiler.
-      ;; pass 1055 of 1648
-      #:tests? #f
-      #:install-plan
-      #~'(("ieee" "share/ieee/p1076/ieee" #:include ("vhdl"))
-          ("std" "share/ieee/p1076/std" #:include ("vhdl")))))
-    (native-search-paths
-     (list (search-path-specification
-             (variable "IEEE-1076")
-             (separator #f)
-             (files (list "share/ieee/p1076")))))
-    (home-page "https://IEEE-P1076.gitlab.io")
-    (synopsis "VHDL libraries corresponding to the IEEE 1076 standard")
-    (description
-     "Open source materials intended for reference by the IEEE standard 1076,
-as approved and published by the @acronym{VHDL, Very High Speed Hardware
-Description Language} Analysis and Standardization Group.")
-    (license license:asl2.0)))
 
 (define-public fftgen
   (let ((commit "3378b77d83a98b06184656a5cb9b54e50dfe4485") ;no releases
@@ -467,6 +482,51 @@ Description Language} Analysis and Standardization Group.")
 hardware designs in Verilog.")
       (home-page "https://github.com/ZipCPU/zipcpu/")
       (license license:lgpl3+))))
+
+(define-public gdstk
+  (package
+    (name "gdstk")
+    (version "0.9.62")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/heitzmann/gdstk")
+             (commit (string-append "v" version))))
+       (sha256
+        (base32 "0q07g7h613yqszgs49vbnran3pz6yayc0hyisdnp4fi60cyzsz1l"))
+       (file-name (git-file-name name version))
+       (snippet '(begin
+                   ;; This snippet is also inherited by python-gdstk.
+                   (use-modules (guix build utils))
+                   ;; Disable 'external' source code directory.
+                   (substitute* "CMakeLists.txt"
+                     (("add_subdirectory\\(external\\)")
+                      ""))
+                   (delete-file-recursively "external")
+                   (substitute* "src/CMakeLists.txt"
+                     (("clipper)")
+                      "polyclipping)"))
+                   (substitute* "src/clipper_tools.cpp"
+                     (("clipper/")
+                      "polyclipping/"))))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'build-examples
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "make" "examples")))))))
+    (inputs (list clipper qhull zlib))
+    (home-page "https://heitzmann.github.io/gdstk/")
+    (synopsis "Library for creation and manipulation of GDSII files")
+    (description
+     "@code{gdstk} is a library for creation and manipulation of GDSII
+layout files which are commonly used for
+@acronym{EDA, elecronic design automation} and chip design.")
+    (license license:boost1.0)))
 
 (define-public gerbv
   (package
@@ -517,6 +577,62 @@ as well as pick-place files.")
     (properties '((lint-hidden-cve . ("CVE-2023-4508"))))
     (license license:gpl2+)))
 
+(define-public gnucap
+  (package
+    (name "gnucap")
+    (version "20171003")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://git.savannah.gnu.org/cgit/gnucap.git/snapshot/gnucap-"
+             version ".tar.gz"))
+       (sha256
+        (base32
+         "16m09xa685qhj5fqq3bcgakrwnb74xhf5f7rpqkkf9fg8plzbb1g"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'configure
+            (lambda _
+              ;; Set correct rpath so that gnucap finds libgnucap.so.
+              (substitute* (list "apps/configure" "lib/configure"
+                                 "main/configure" "modelgen/configure")
+                (("LDFLAGS =")
+                 (string-append "LDFLAGS = -Wl,-rpath=" #$output "/lib")))
+              ;; gnucap uses a hand-written configure script that expects the
+              ;; --prefix argument to be the first argument passed to it.
+              (invoke "./configure" (string-append "--prefix=" #$output))))
+          (replace 'check
+            ;; Attention: As discussed, a failing test in gnucap does not mean
+            ;; the build process has failed.  Therefor we ignore, but still
+            ;; display the result of gnucap's test evaluation.
+            ;; https://codeberg.org/guix/guix/issues/5469#issuecomment-9695825
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (let ((libpath "../lib/O:../apps/O"))
+                  (with-directory-excursion "tests"
+                    ;; Fix expected plugin search path for test c_attach.1.gc
+                    (substitute* "==out/c_attach.1.gc.out"
+                      (("/usr/local/lib/gnucap")
+                       (string-append libpath ":" #$output "/lib/gnucap")))
+                    ;; Set library path so that gnucap can find libgnucap.so
+                    ;; while running the tests.
+                    (setenv "LD_LIBRARY_PATH" libpath)
+                    (invoke "./test"
+                            "../main/O/gnucap" "" "test-output"
+                            "==out")))))))))
+    (inputs (list readline))
+    (home-page "https://www.gnu.org/software/gnucap/")
+    (synopsis "Mixed analog and digital circuit simulator")
+    (description "GNUcap is a circuit analysis package used for @acronym{EDA,
+Electronic Design Automation}.  It offers a general purpose circuit simulator
+and can perform DC and transient analyses, fourier analysis and AC analysis.
+The engine is designed to do true mixed-mode simulation.")
+    (license license:gpl3+)))
+
 (define-public gtkwave
   ;; The last release is more than 2 years old, and there are improvements in
   ;; the master branch, such as GTK 4 support: pick the latest commit that
@@ -556,21 +672,25 @@ Simulator Trace} files.")
 (define-public iverilog
   (package
     (name "iverilog")
-    (version "12.0")
+    (version "20251012")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/steveicarus/iverilog")
               (commit
-               (string-append "v" (string-replace-substring version "." "_")))))
+               (string-append "s" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1cm3ksxyyp8ihs0as5c2nk3a0y2db8dmrrw0f9an3sl255smxn17"))))
+        (base32 "05k4x4lcgx554w2a8qcmmgjmg0k6swvcwl1pn5kcv4xafcz6rmxj"))))
     (build-system gnu-build-system)
     (arguments
      (list
       #:bootstrap-scripts #~(list "autoconf.sh")
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              (string-append "CXX=" #$(cxx-for-target))
+              (string-append "PREFIX=" #$output))
       #:phases #~(modify-phases %standard-phases
                    (add-after 'unpack 'ensure-native-baked-CC/CXX
                      (lambda _
@@ -583,17 +703,17 @@ Simulator Trace} files.")
                           "s;@IVCC@;gcc;")
                          (("s;@IVCXX@;\\$\\(CXX);")
                           "s;@IVCXX@;g++;")))))))
-    (native-inputs (list autoconf bison flex gperf))
+    (native-inputs (list autoconf bison flex gperf perl tcsh))
     (inputs (list zlib))
     (home-page "https://steveicarus.github.io/iverilog/")
-    (synopsis "FPGA Verilog simulation and synthesis tool")
+    (synopsis "Verilog/SystemVerilog HDL compiler")
     (description
-     "Icarus Verilog is a Verilog simulation and synthesis tool.
-It operates as a compiler, compiling source code written in Verilog
-(IEEE-1364) into some target format.
+     "Icarus Verilog is a Verilog/SystemVerilog @acronym{EDA, Electronic
+Design Automation} compiler that generates code employed by back-end
+tools.  It operates compiling source code written in Verilog
+(IEEE-1364) and SystemVerilog (IEEE-1800) into some target format.
 For batch simulation, the compiler can generate an intermediate form
-called vvp assembly.
-This intermediate form is executed by @command{vvp}.
+called vvp assembly.  This intermediate form is executed by @command{vvp}.
 For synthesis, the compiler generates netlists in the desired format.")
     ;; GPL2 only because of:
     ;; - ./driver/iverilog.man.in
@@ -689,7 +809,7 @@ files.")
       (arguments
        (list
         #:install-plan
-        #~'(("src" "share/json-for-vhdl"
+        #~'(("src" "share/json-for-vhdl/work/src"
              #:include ("vhdl")))
         #:phases
         #~(modify-phases %standard-phases
@@ -698,13 +818,12 @@ files.")
               (lambda _
                 (substitute* "tests/VUnit/run.py"
                   (("from_argv\\(\\)")
-                   "from_argv()\nvu.add_vhdl_builtins()"))))
-            (add-after 'install 'check
-              (lambda* (#:key tests? #:allow-other-keys)
-                (when tests?
-                  (invoke "python3" "tests/VUnit/run.py" "-v")))))))
-      (native-inputs
-       (list nvc python-minimal python-vunit))
+                   "from_argv()\nvu.add_vhdl_builtins()")))))))
+      (native-search-paths
+       (list (search-path-specification
+               (variable "FW_JSON_VHDL")
+               (separator #f)
+               (files (list "share/json-for-vhdl")))))
       (home-page "https://github.com/Paebbels/JSON-for-VHDL/")
       (synopsis "Parse and query JSON data structures in VHDL")
       (description
@@ -729,13 +848,7 @@ used in the declarative section of design units.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1c106hm0sfnzdi5j9vaacjlz7i5m1dm75j7lrgcdsa4siw5ac7k3"))))
-      (arguments
-       (list
-        #:install-plan
-        #~'(("src" "share/json-for-vhdl" #:include ("vhdl")))))
-      (native-inputs
-       '()))))
+          (base32 "1c106hm0sfnzdi5j9vaacjlz7i5m1dm75j7lrgcdsa4siw5ac7k3")))))))
 
 (define-public klayout
   (package
@@ -840,6 +953,54 @@ checking}, @acronym{LVS, Layout Versus Schematic} verification, and drawing of
 chip cross-sections basked on mask data.")
     ;; The license version will be clarified with the next version bump.
     (license license:gpl3+)))
+
+(define-public lctime
+  (package
+    (name "lctime")
+    (version "0.0.28")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/librecell/lctime")
+             (commit version)))
+       (sha256
+        (base32 "18s7by4ndxxha1yr6sns389smgrz9df5sgqwvvxcw8wwv8v7mpjd"))
+       (file-name (git-file-name name version))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-ngspice-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "src/lctime/characterization/ngspice_subprocess.py"
+                (("= 'ngspice'")
+                 (format #f "= ~s"
+                         (search-input-file inputs "bin/ngspice"))))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "bash" "./run_tests.sh")))))))
+    (inputs (list ngspice
+                  pyspice
+                  python-joblib
+                  python-klayout
+                  python-liberty-parser
+                  python-networkx
+                  python-numpy
+                  python-ply
+                  python-requests
+                  python-scipy
+                  python-sympy))
+    (native-inputs (list bash-minimal python-pytest python-setuptools))
+    (home-page "https://codeberg.org/librecell/lctime")
+    (synopsis "CMOS standard-cell characterization tool")
+    (description
+     "lctime extracts timing and power characteristics of CMOS standard-cells.
+It simulates the netlists of the cells with ngspice and writes the
+characterization result in a liberty library file.")
+    (license license:agpl3+)))
 
 (define-public libngspice
   ;; Note: The ngspice's build system does not allow us to build both the
@@ -1128,7 +1289,7 @@ supported devices, as well as input/output file format support.")
 (define-public m8c
   (package
     (name "m8c")
-    (version "2.2.0")
+    (version "2.2.3")
     (source
      (origin
        (method git-fetch)
@@ -1137,19 +1298,19 @@ supported devices, as well as input/output file format support.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1mx4n5di1bsm4ill55sf4dfa5rldrch0mrr4mk83x0xqd2rfy2mp"))))
+        (base32 "1ib751mfrz6ni6imx0gwbm7zjpw1c5x8l15hrdxm4f69vrm6vgkj"))))
     (build-system cmake-build-system)
     (arguments
      (list
       #:tests? #f                       ;no tests
       #:configure-flags
-      #~(list "-DUSE_LIBSERIALPORT=ON")))
+      #~(list "-DUSE_LIBUSB=ON")))
     (native-inputs
      (list pkg-config))
     (inputs
-     (list libdecor libserialport sdl3))
+     (list libdecor libusb sdl3))
     (home-page "https://github.com/laamaa/m8c")
-    (synopsis "Cross-platform M8 tracker headless client")
+    (synopsis "Cross-platform M8 tracker headless client - usb backend")
     (description
      "The @url{https://dirtywave.com/products/m8-tracker,Dirtywave M8 Tracker}
 is a portable sequencer and synthesizer, featuring 8 tracks of assignable
@@ -1164,10 +1325,24 @@ which allows one to install the M8 firmware on any Teensy.")
                    license:public-domain
                    license:zlib))))
 
+(define-public m8c-serial
+  (package
+    (inherit m8c)
+    (name "m8c-serial")
+    (arguments
+     (substitute-keyword-arguments (package-arguments m8c)
+       ((#:configure-flags flags)
+        #~(cons* "-DUSE_LIBSERIAL=ON"
+                 (delete "-DUSE_LIBUSB=ON" #$flags)))))
+    (inputs
+     (modify-inputs (package-inputs m8c)
+       (replace "libusb" libserialport)))
+    (synopsis "Cross-platform M8 tracker headless client - serial backend")))
+
 (define-public magic
   (package
     (name "magic")
-    (version "8.3.581")
+    (version "8.3.590")
     (source
      (origin
        (method git-fetch)
@@ -1176,7 +1351,7 @@ which allows one to install the M8 firmware on any Teensy.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1if7c2ngk232pmsp0q3vqikg52kb25r7l3bgyfk1w5qskf89xzls"))))
+        (base32 "1akx502h85g9r7nb45sb6pk9pk0d6aapnm3z3k4yc9ldvigrmzly"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1206,7 +1381,7 @@ versus schematic} tests and can assist with automatic routing.")
 (define-public mcy
   (package
     (name "mcy")
-    (version "0.60")
+    (version "0.62")
     (source
      (origin
        (method git-fetch)
@@ -1261,13 +1436,14 @@ versus schematic} tests and can assist with automatic routing.")
     (home-page "https://yosyshq.readthedocs.io/projects/mcy/en/latest/")
     (synopsis "Mutation Cover with Yosys")
     (description
-     "@command{Mcy} is a tool to help digital designers and project managers
-understand and improve testbench coverage.")
+     "@command{Mcy} is an @acronym{EDA, Electronic Design Automation} tool to
+help digital designers and project managers understand and improve testbench
+coverage.")
     (license license:isc)))
 
 (define-public nextpnr
-  (let ((commit "ad76625d4d828cb093b55aa9f5aae59b7ba9724f")
-        (revision "0"))
+  (let ((commit "d8117e3cadaa4f4db606b64a465b7638b05dac68")
+        (revision "1"))
     (package
       (name "nextpnr")
       (version (git-version "0.9" revision commit))
@@ -1282,29 +1458,28 @@ understand and improve testbench coverage.")
                 ;; no longer have their original upstream.
                 (recursive? #t)))
          (file-name (git-file-name name version))
-         (modules '((guix build utils)
-                    (ice-9 ftw)
-                    (srfi srfi-26)))
          (snippet
-          '(begin
-             ;; XXX: 'delete-all-but' is copied from the turbovnc package.
-             (define (delete-all-but directory . preserve)
-               (with-directory-excursion directory
-                 (let* ((pred (negate (cut member <>
-                                           (cons* "." ".." preserve))))
-                        (items (scandir "." pred)))
-                   (for-each (cut delete-file-recursively <>) items))))
-             (delete-all-but "3rdparty"
-                             ;; The following sources have all been patched, so
-                             ;; cannot easily be unbundled.
-                             "QtPropertyBrowser"
-                             "json11"
-                             "python-console"
-                             "oourafft")))
-         (patches (search-patches "nextpnr-gtest.patch"
-                                  "nextpnr-imgui.patch"))
+          #~(begin
+              (use-modules (guix build utils)
+                           (ice-9 ftw)
+                           (srfi srfi-26))
+              ;; XXX: 'delete-all-but' is copied from the turbovnc package.
+              (define (delete-all-but directory . preserve)
+                (with-directory-excursion directory
+                  (let* ((pred (negate (cut member <>
+                                            (cons* "." ".." preserve))))
+                         (items (scandir "." pred)))
+                    (for-each (cut delete-file-recursively <>) items))))
+              (delete-all-but "3rdparty"
+                              ;; The following sources have all been patched, so
+                              ;; cannot easily be unbundled.
+                              "QtPropertyBrowser"
+                              "json11"
+                              "python-console"
+                              "oourafft")))
+         (patches (search-patches "nextpnr-imgui.patch"))
          (sha256
-          (base32 "1zjxvkycg5xx605d4ark8gd10w4xni1wd10chmhv983dvyv875br"))))
+          (base32 "0668adviwh8n9c5xy7k3qiyfn77rrzd79b403i3m19hhy8vq907p"))))
       (outputs '("out" "bba"))
       (build-system qt-build-system)
       (arguments
@@ -1332,6 +1507,16 @@ understand and improve testbench coverage.")
                                #$(this-package-native-input "prjtrellis")))
         #:phases
         #~(modify-phases %standard-phases
+            (add-after 'unpack 'unbundle-googletest
+              (lambda _
+                (substitute* "CMakeLists.txt"
+                  (("add_subdirectory\\(3rdparty\\/googletest.*")
+                   (string-append "find_package(GTest)\n"
+                                  "add_library(gtest_main ALIAS "
+                                  "GTest::gtest_main)\n"))
+                  (("\\$\\{CMAKE_SOURCE_DIR}/3rdparty/googletest.*")
+                   (string-append
+                    #$(this-package-native-input "googletest") "/include)")))))
             (add-after 'unpack 'unbundle-sanitizers-cmake
               (lambda _
                 (substitute* "CMakeLists.txt"
@@ -1369,27 +1554,28 @@ understand and improve testbench coverage.")
                             (string-append
                              "NPNR=" #$output "/bin/nextpnr-ecp5")))))))))
       (native-inputs
-       (list icestorm
-             iverilog
+       (list apycula
              googletest
+             icestorm
+             iverilog
              gzip
              prjbeyond-db
              `(,prjpeppercorn "db")
              prjtrellis
+             python-minimal-wrapper
              sanitizers-cmake
              yosys))
       (inputs
-       (list apycula
-             boost-1.83
-             corrosion
+       (list boost-1.88
              eigen
              pybind11
-             python
              qtbase-5
              qtwayland-5
              qtimgui))
-      (synopsis "Place-and-Route tool for FPGAs")
-      (description "Nextpnr is a portable FPGA place and route tool.")
+      (synopsis
+       "Place-and-Route tool for @acronym{FPGA, Field Programmable Gate Array}")
+      (description "@code{nextpnr} is an @acronym{EDA, Electronic Design
+Automation}, portable and vendor neutral FPGA place and route tool.")
       (home-page "https://github.com/YosysHQ/nextpnr/")
       (license license:isc))))
 
@@ -1433,7 +1619,7 @@ understand and improve testbench coverage.")
 (define-public nvc
   (package
     (name "nvc")
-    (version "1.18.2")
+    (version "1.19.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1442,7 +1628,7 @@ understand and improve testbench coverage.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0930bjaprvx9d0g8152xyzl2hxbx34gd36198ljvr55brrisfmvb"))))
+                "0a2q7lsjps1yrmpmr3j6sz4rx4jgdm79382xyn6c862qzs69impp"))))
     (build-system gnu-build-system)
     (arguments
      (list #:out-of-source? #t
@@ -1494,7 +1680,7 @@ understand and improve testbench coverage.")
 (define-public openboardview
   (package
     (name "openboardview")
-    (version "9.95.0")
+    (version "9.95.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1516,7 +1702,7 @@ understand and improve testbench coverage.")
                                "openboardview-use-system-mpc.patch"))
               (sha256
                (base32
-                "1safjd729a7591rigkiy3c678bivrj5q1qwg1f18sijhlsfkf5b3"))))
+                "1gkl91rcbwiapllxw5chwgzjq2p076h9bpp3nbh13mb2v3wc6qwa"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -1555,16 +1741,14 @@ understand and improve testbench coverage.")
             (assoc-ref gtk:%standard-phases 'glib-or-gtk-wrap)))))
     (native-inputs
      (list pkg-config
-           python
+           python-minimal-wrapper
            glad-0.1
            stb-image
            utf8-h))
     (inputs
      (list fontconfig
            gtk+
-           ;; OpenBoardView can build with Dear ImGui 1.88, but there are some
-           ;; usability problems such as the difficulty to register clicks.
-           imgui-1.87
+           imgui
            orangeduck-mpc
            sdl2
            sqlite
@@ -1646,7 +1830,7 @@ chip database for NG-Ultra architecture from NanoXplore.")
 (define-public prjpeppercorn
   (package
     (name "prjpeppercorn")
-    (version "1.8")
+    (version "1.9")
     (source
      (origin
        (method git-fetch)
@@ -1655,8 +1839,7 @@ chip database for NG-Ultra architecture from NanoXplore.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1lfvd3r1pnyc1mxsiiqqvmp8r5pw1bshgjrsrsnd20grvlv6wwcn"))))
-
+        (base32 "1z0kzkdham3pwh4fj03yyv9bla5v08mbv0ysbyq1snxr8cdabm8y"))))
     (outputs (list "out"
                    "db"))               ;FPGA database files
     (build-system cmake-build-system)
@@ -1682,7 +1865,7 @@ chip database for NG-Ultra architecture from NanoXplore.")
                 (copy-recursively "tools"
                                   (string-append datadir "/tools"))))))))
     (inputs
-     (list boost-1.83))
+     (list boost-1.88))
     (synopsis "GateMate FPGAs bitstream tools")
     (description
      "@code{Prjpeppercorn} includes programming tools for GateMate
@@ -1693,8 +1876,8 @@ architecture from Cologne Chip.  It also provides data needed to produce a
 
 (define-public prjtrellis
   ;; The last release is 2 years old; use the latest commit for now.
-  (let ((commit "92345b77edf775fe5668700dd9931e19db2d36b0")
-        (revision "1"))
+  (let ((commit "73bd411731808d80ead650bbc9840d9e02911e9e")
+        (revision "2"))
     (package
       (name "prjtrellis")
       (version (git-version "1.4" revision commit))
@@ -1715,7 +1898,7 @@ architecture from Cologne Chip.  It also provides data needed to produce a
              (for-each delete-file-recursively
                        '("pybind11"))))
          (sha256
-          (base32 "1yl5qw846jbnwzs8jv8bllz0zrzsg8amphvl9nskq5p5fz188q22"))))
+          (base32 "1a425n1kqz1f3ai0n7igfrfmq7xskg70775v88292v3baaiidvx0"))))
       (build-system cmake-build-system)
       (arguments
        (list
@@ -1729,8 +1912,8 @@ architecture from Cologne Chip.  It also provides data needed to produce a
             (add-after 'unpack 'chdir
               (lambda _
                 (chdir "libtrellis"))))))
-      (native-inputs (list python))
-      (inputs (list openocd boost-1.83 pybind11))
+      (native-inputs (list python-minimal-wrapper))
+      (inputs (list openocd boost-1.88 pybind11))
       (synopsis "Placement and routing for ECP5 FPGAs")
       (description
        "Project Trellis is a Nextpnr backend compatible with ECP5 FPGAs.
@@ -1855,33 +2038,40 @@ GUI for sigrok.")
        (sha256
         (base32 "1dq56h51ydfpffd00qz9qkcg6sddlqixiixls9vvxczfkp9l21ws"))))
     (outputs
-     '("out" "common" "scripts" "uart" "axi4"))
+     '("out" "osvvm"))
     (properties
-     `((output-synopsis "out" "Verification Utility Library")
-       (output-synopsis "common" "Common library")
-       (output-synopsis "scripts" "Simulator script library")
-       (output-synopsis "uart" "UART Verification Component Library")
-       (output-synopsis "axi4" "AXI4 Verification Component Library")))
+     `((output-synopsis "out" "Instance this design library as work")
+       (output-synopsis "osvvm" "Instance this design library as osvvm")))
     (build-system copy-build-system)
     (arguments
      (list
       #:install-plan
-      #~'(("osvvm" "share/osvvm/osvvm/"
+      #~'(;; Library work.
+          ("osvvm" "share/osvvm/work/osvvm/"
+           #:include ("vhd" "pro" "md"))
+          ("Common" "share/osvvm/work/Common/"
+           #:include ("vhd" "pro" "md"))
+          ("Scripts" "share/osvvm/work/Scripts/"
+           #:include ("tcl" "md"))
+          ("UART" "share/osvvm/work/UART"
            #:include ("vhd" "pro" "md")
-           #:output "out")
-          ("Common" "share/osvvm/Common/"
-           #:include ("vhd" "pro" "md")
-           #:output "common")
-          ("Scripts" "share/osvvm/Scripts/"
-           #:include ("tcl" "md")
-           #:output "scripts")
-          ("UART" "share/osvvm/UART"
+           #:exclude-regexp ("GHDL_Debug"))
+          ("AXI4" "share/osvvm/work/AXI4"
+           #:include ("vhd" "pro" "md"))
+          ;; Library osvvm.
+          ("osvvm" "share/osvvm/osvvm/osvvm/"
+           #:include ("vhd" "pro" "md") #:output "osvvm")
+          ("Common" "share/osvvm/osvvm/Common/"
+           #:include ("vhd" "pro" "md") #:output "osvvm")
+          ("Scripts" "share/osvvm/osvvm/Scripts/"
+           #:include ("tcl" "md") #:output "osvvm")
+          ("UART" "share/osvvm/osvvm/UART"
            #:include ("vhd" "pro" "md")
            #:exclude-regexp ("GHDL_Debug")
-           #:output "uart")
-          ("AXI4" "share/osvvm/AXI4"
+           #:output "osvvm")
+          ("AXI4" "share/osvvm/osvvm/AXI4"
            #:include ("vhd" "pro" "md")
-           #:output "axi4"))
+           #:output "osvvm"))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'install 'fix-scripts
@@ -1902,7 +2092,7 @@ GUI for sigrok.")
      (list nvc tcl tcllib which))
     (native-search-paths
      (list (search-path-specification
-             (variable "OSVVM")
+             (variable "FW_OSVVM")
              (separator #f)
              (files (list "share/osvvm")))))
     (home-page "https://osvvm.github.io/Overview/Osvvm1About.html/")
@@ -1912,61 +2102,6 @@ verification framework, verification utility library, verification component
 library, scripting API, and co-simulation capability for FPGA or ASIC
 verification.")
     (license license:asl2.0)))
-
-(define-public open-logic
-  (package
-    (name "open-logic")
-    (version "4.2.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/open-logic/open-logic/")
-              (commit version)
-              ;; Required by the en_cl_fix submodule.
-              (recursive? #t)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "1792a6i9jq2yawipmk0nr01z092kx3kkav9v5sjf34khk3biav6q"))))
-    (outputs
-     '("out" "test"))
-    (properties
-     `((output-synopsis "test" "Testing code")
-       (output-synopsis "out" "Source code")))
-    (build-system copy-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (with-directory-excursion "sim"
-                  (substitute* "run.py"
-                    ;; This is required to comply with current VUnit, see:
-                    ;; https://github.com/VUnit/vunit/issues/777
-                    (("compile_builtins=False, ")
-                     ""))
-                  (invoke "python3" "run.py" "--nvc" "-v"))))))
-      #:install-plan
-      #~'(("src" "share/open-logic/src" #:exclude-regexp ("core"))
-          ("3rdParty" "share/open-logic/3rdParty")
-          ("test" "share/open-logic/test" #:output "test"))))
-    (native-inputs
-     (list nvc python-matplotlib python-minimal python-vunit))
-    (native-search-paths
-     (list (search-path-specification
-             (variable "OPEN_LOGIC")
-             (separator #f)
-             (files (list "share/open-logic")))))
-    (home-page "https://github.com/open-logic/open-logic/")
-    (synopsis "Open library of VHDL standard components")
-    (description "Open Logic implements commonly used design units in a
-reusable and vendor/tool-independent way.  It is written following the VHDL
-2008 standard, but can also be used from System Verilog.")
-    (license (list license:lgpl2.1
-                   license:expat)))) ;en_cl_fix uses Expat license
 
 ;;; Required by python-vunit.
 (define osvvm-2023.04
@@ -2076,6 +2211,265 @@ developing hardware based on synchronous digital logic using the Python
 programming language, as well as evaluation board definitions and a System on
 Chip toolkit.")
     (license license:bsd-3)))
+
+(define-public python-gdstk
+  (package
+    (inherit gdstk)
+    (name "python-gdstk")
+    (build-system pyproject-build-system)
+    (arguments (list #:test-flags #~(list ".")))
+    (native-inputs (list cmake-minimal python-pytest python-minimal-wrapper
+                         python-scikit-build-core))
+    (inputs (modify-inputs (package-inputs gdstk)
+              (prepend python-numpy)))
+    (synopsis "Python module for creation and manipulation of GDSII files")
+    (description
+     "@code{python-gdstk} is a Python library for creation
+and manipulation of GDSII layout files which are commonly used
+for @acronym{EDA, elecronic design automation} and chip design.")))
+
+(define-public python-klayout
+  (package
+    (name "python-klayout")
+    (version "0.30.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/klayout/klayout")
+             (commit (string-append "v" version))))
+       (sha256
+        (base32 "1ixl8wzpiaw6frb28x9y9jy3fvhjclmn4xl77i72rs37rf4i2a2s"))
+       (file-name (git-file-name name version))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              ;; Run the tests as specified in pyproject.toml.
+              (when tests?
+                (invoke "python"
+                        #$(plain-file "python-klayout-test-runner.py"
+                                      "import tomllib, subprocess
+with open(\"pyproject.toml\", \"rb\") as f:
+    config = tomllib.load(f)
+
+commands = config['tool']['cibuildwheel']['test-command']
+
+for command in commands:
+    subprocess.run(command.format(package=\".\").split())"))))))))
+    (native-inputs (list curl
+                         expat
+                         libpng
+                         python-setuptools
+                         python-tomli
+                         python-wrapper)) ;; The test commands invoke "python".
+    (home-page "https://klayout.de")
+    (synopsis "Mask layout library for Python")
+    (description
+     "python-klayout is a standalone Python API of KLayout.
+This library supports OASIS and GDS2 file formats,
+editing of mask layouts, and verification such as
+@acronym{DRC, Design rule checking} and @acronym{LVS, Layout Versus Schematic}.")
+    (license license:gpl3+)))
+
+(define-public python-liberty-parser
+  (package
+    (name "python-liberty-parser")
+    (version "0.0.29")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/tok/liberty-parser")
+             (commit version)))
+       (sha256
+        (base32 "0x3y1rp0hwcbncgjnkpdjn6gf56qxxp39y2h9p1xm63g3hhikwdc"))
+       (file-name (git-file-name name version))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-lark python-numpy python-sympy))
+    (native-inputs (list python-pytest python-setuptools))
+    (home-page "https://codeberg.org/tok/liberty-parser")
+    (synopsis "Parser for Liberty timing libraries")
+    (description
+     "The @code{liberty-parser} Python library provides a parser
+and data structures for the Liberty format,
+a standard file format used in @acronym{EDA, Electronic Design Automation}
+for example for timing information of digital circuits.")
+    (license license:gpl3+)))
+
+(define-public python-hdlconvertorast
+  (package
+    (name "python-hdlconvertorast")
+    (version "1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/Nic30/hdlConvertorAst")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1zv067imbdihyqwy7f0j80x9a2857vifhky60vc91dffjl1zjg1i"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (home-page "https://github.com/Nic30/hdlConvertorAst")
+    (synopsis "@acronym{AST, Abstract Syntax Tree} library for VHDL and
+SystemVerilog")
+    (description
+     "This package provides a library of @acronym{AST, Abstract Syntax Tree} nodes
+for @acronym{VHDL, Very high speed integrated circuit Hardware Description Language},
+SystemVerilog, and SystemC, with conversion between languages and to JSON.")
+    (license license:expat)))
+
+;; Yosys source pinned to hdlConvertor v2.3 submodule commit for parsing tests.
+(define yosys-src-for-hdlconvertor-tests
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+           (url "https://github.com/YosysHQ/yosys")
+           (commit "a299e606f864942c7edf90c4ad3998f4f4a346cf")))
+    (file-name "yosys-src-for-hdlconvertor-tests")
+    (sha256
+     (base32 "106bzlljn6843740r8rbaqf5ivkyfcgp25dgzds97j48ypmv6fih"))))
+
+(define-public python-hdlconvertor
+  (package
+    (name "python-hdlconvertor")
+    (version "2.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/Nic30/hdlConvertor")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xa7wm324dwp4wks8l9njpd2bz4gn7dfygdc3a78lxy1prvzbyyz"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; Ignore tests inside yosys source tree (they're unrelated yosys tests).
+      #~(list "--ignore=tests/yosys")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'setup-antlr
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Build classpath from input jars.
+              (let* ((st4 (search-input-file inputs
+                            "share/java/java-stringtemplate-4.0.8.jar"))
+                     (antlr4 (search-input-file inputs
+                               "share/java/antlr4.jar"))
+                     (antlr4-rt (search-input-file inputs
+                                  "share/java/java-antlr4-runtime.jar"))
+                     (antlr3 (search-input-file inputs
+                               "share/java/antlr3-3.5.2.jar"))
+                     (treelayout (search-input-file inputs
+                                   "share/java/java-treelayout-1.0.3.jar"))
+                     (classpath (string-join (list st4 antlr4 antlr4-rt
+                                                   antlr3 treelayout)
+                                             ":"))
+                     (antlr4cpp-include (search-input-directory
+                                          inputs "include/antlr4-runtime"))
+                     (antlr4cpp-lib (search-input-file
+                                      inputs "lib/libantlr4-runtime.so"))
+                     (python-include (search-input-directory
+                                       inputs "include/python3.11")))
+                ;; Patch CMake to use our paths directly.
+                (substitute* "src/CMake_antlr4.txt"
+                  (("set\\(ANTLR_CLASSPATH \"\"\\)")
+                   (string-append "set(ANTLR_CLASSPATH \"" classpath "\")"))
+                  ;; Skip the jar search loop.
+                  (("FOREACH\\(antlr_jar \\$\\{ANTLR_JARS\\}\\)")
+                   "FOREACH(antlr_jar )")
+                  ;; Set C++ runtime paths before find commands.
+                  (("# search for antlr4 include dir and library")
+                   (string-append
+                    "# search for antlr4 include dir and library\n"
+                    "set(ANTLR4CPP_INCLUDE_DIRS \"" antlr4cpp-include "\")\n"
+                    "set(ANTLR4CPP_LIBRARIES \"" antlr4cpp-lib "\")\n")))
+                ;; hdlConvertor/CMakeLists.txt is a sibling subdirectory to src/
+                ;; so variables set in src/CMake_antlr4.txt aren't visible here;
+                ;; inject both ANTLR and Python include paths before
+                ;; include_directories.
+                (substitute* "hdlConvertor/CMakeLists.txt"
+                  (("include_directories\\(")
+                   (string-append
+                    "set(ANTLR4CPP_INCLUDE_DIRS \"" antlr4cpp-include "\")\n"
+                    "set(PYTHON_INCLUDE_DIRS \"" python-include "\")\n"
+                    "include_directories(")))
+                ;; ANTLR4 4.10+ changed from .as<T>() to std::any_cast<T>().
+                ;; Upstream fixed this in commit 8b07c10 using preprocessor
+                ;; conditionals to support both old and new APIs, but that
+                ;; commit also includes unrelated changes (Block statement
+                ;; support).  We apply a simplified fix for ANTLR 4.10+
+                ;; only.
+                (substitute* "src/verilogPreproc/verilogPreproc.cpp"
+                  (("visitMacro_call\\(mc, false\\)\\.as<string>\\(\\)")
+                   "std::any_cast<string>(visitMacro_call(mc, false))")
+                  (("params = visitDefine_args\\(da\\);")
+                   (string-append "params = std::any_cast<"
+                                  "vector<MacroDefVerilog::param_info_t>*"
+                                  ">(visitDefine_args(da));"))))))
+          (add-before 'check 'prepare-tests
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Symlink yosys source for yosys testsuite.
+              (delete-file-recursively "tests/yosys")
+              (symlink (assoc-ref inputs "yosys-src-for-hdlconvertor-tests")
+                       "tests/yosys")
+              ;; Remove source hdlConvertor/ which shadows the installed package.
+              (delete-file-recursively "hdlConvertor")
+              ;; Replace tests/__init__.py which imports all.py that requires
+              ;; git submodules; also delete tests requiring external tools.
+              (call-with-output-file "tests/__init__.py"
+                (lambda (port)
+                  (display "" port)))
+              (delete-file "tests/all.py")
+              (for-each delete-file
+                        (find-files "tests" "test_ghdl"))
+              (for-each delete-file
+                        (find-files "tests" "test_icarus"))
+              (for-each delete-file
+                        (find-files "tests" "test_verilator"))
+              (for-each delete-file
+                        (find-files "tests" "test_uvvm"))
+              (for-each delete-file
+                        (find-files "tests" "test_vunit"))
+              (for-each delete-file
+                        (find-files "tests" "test_notebook"))
+              (for-each delete-file
+                        (find-files "tests" "test_basic_hdl_sim")))))))
+    (native-inputs
+     (list antlr4                  ; parser generator tool (antlr4.jar)
+           antlr3                  ; antlr3-runtime.jar required by hdlConvertor build
+           java-antlr4-runtime     ; antlr4-runtime.jar required by hdlConvertor build
+           java-stringtemplate     ; stringtemplate4.jar required by hdlConvertor build
+           java-treelayout         ; treelayout.jar required by hdlConvertor build
+           (list openjdk "jdk")    ; Java runtime to execute ANTLR4
+           ;;; Python build dependencies:
+           python-cython           ; compiles .pyx extension files to C++
+           python-scikit-build     ; CMake-based Python build system
+           python-setuptools
+           python-wrapper          ; Python interpreter for build scripts
+           python                  ; Python headers for C extension building
+           python-pytest
+           ;; Yosys source for parsing tests.
+           yosys-src-for-hdlconvertor-tests))
+    (inputs
+     (list java-antlr4-runtime-cpp))
+    (propagated-inputs
+     (list python-hdlconvertorast))
+    (home-page "https://github.com/Nic30/hdlConvertor")
+    (synopsis "VHDL and System Verilog parser")
+    (description "This package provides a @acronym{VHDL, Very high speed
+integrated circuit Hardware Description Language} and SystemVerilog
+parser library for Python.")
+    (license license:expat)))
 
 (define-public python-pyucis
   (package
@@ -2519,7 +2913,7 @@ to enforce it.")
 (define-public python-vunit
   (package
     (name "python-vunit")
-    (version "5.0.0-dev.6") ;v4.7.0 dates back from 2 years ago.
+    (version "5.0.0-dev.7") ;v4.7.0 dates back from 2 years ago.
     (source
      (origin
        (method git-fetch)
@@ -2528,7 +2922,7 @@ to enforce it.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1si542jrrvibiigaridg2vds5smbiass7g5pdfk5z26xqgbh0fxc"))))
+        (base32 "12xkjc98913zyb271k9qfl86wdj2fsbcjl0lv1lb4492j5iqfcgj"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -2554,10 +2948,10 @@ to enforce it.")
                                     "/vunit/vhdl/")))
                 (mkdir-p (string-append site-packages "JSON-for-VHDL"))
                 (symlink
-                 (search-input-directory inputs "share/json-for-vhdl")
+                 (search-input-directory inputs "share/json-for-vhdl/work/src")
                  (string-append site-packages "JSON-for-VHDL/src"))
                 (symlink
-                 (search-input-directory inputs "share/osvvm/osvvm")
+                 (search-input-directory inputs "share/osvvm/work/osvvm")
                  (string-append site-packages "osvvm")))))
           (add-after 'check 'run-examples
             ;; Run examples as an extra check.
@@ -2595,8 +2989,7 @@ to enforce it.")
      (list nvc
            python-pytest
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (inputs
      (list json-for-vhdl-for-vunit osvvm-2023.04))
     (propagated-inputs
@@ -2933,7 +3326,7 @@ them usable as simple logic analyzer and/or oscilloscope hardware.")
 (define-public sby
   (package
     (name "sby")
-    (version "0.60")
+    (version "0.62")
     (source
      (origin
        (method git-fetch)
@@ -2942,7 +3335,7 @@ them usable as simple logic analyzer and/or oscilloscope hardware.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0lgw3agacnrm4mj3nwlx1jfxk9c276cc4p6sjzazd7s0308mzjm0"))))
+        (base32 "03l60j3darb7xlfbzhqw78m0xsmqsy5q3i2zrxd669zzlbpqwq4s"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -2986,8 +3379,8 @@ them usable as simple logic analyzer and/or oscilloscope hardware.")
     (home-page "https://yosyshq.readthedocs.io/projects/sby/en/latest/")
     (synopsis "Formal hardware verification with Yosys")
     (description
-     "@command{sby} is a front-end program for Yosys-based formal hardware
-verification flows.")
+     "@command{sby} is an @acronym{EDA, Electronic Design Automation}
+front-end program for Yosys-based formal hardware verification flows.")
     (license license:isc)))
 
 (define-public sby-gui
@@ -3213,7 +3606,7 @@ unique design feature of Trilinos is its focus on packages.")
 (define-public verilator
   (package
     (name "verilator")
-    (version "5.042")
+    (version "5.044")
     (source
      (origin
        (method git-fetch)
@@ -3222,7 +3615,7 @@ unique design feature of Trilinos is its focus on packages.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0md5ngfl59xrccbfrz9dn1803n641cz37i4mmpwapx1nvqxfl5zs"))))
+        (base32 "1x6c94phxjsl5d54rg6bf8ylswsq8729l6rhf2lf6rv770vxhy6g"))))
     (native-inputs
      (list autoconf
            automake
@@ -3261,11 +3654,12 @@ unique design feature of Trilinos is its focus on packages.")
                   (display "set auto-load safe-path /"))))))
       #:test-target "test"))
     (home-page "https://www.veripool.org/verilator/")
-    (synopsis "Verilog/SystemVerilog simulator")
+    (synopsis "Verilog/SystemVerilog HDL simulator and lint system")
     (description
-     "Verilator transforms the specified Verilog or SystemVerilog code by
+     "Verilator is an @acronym{EDA, Electronic Design Automation} tool
+intended to transform the specified Verilog or SystemVerilog HDL code by
 reading it, performing lint checks, and optionally inserting assertion checks
-and coverage-analysis points.  It outputs single- or multi-threaded
+and coverage-analysis points.  It outputs single or multi-threaded
 @file{.cpp} and @file{.h} files.")
     (license license:lgpl3)))
 
@@ -3360,15 +3754,20 @@ parallel computing platforms.  It also supports serial execution.")
 (define-public yosys
   (package
     (name "yosys")
-    (version "0.60")
+    (version "0.62")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/YosysHQ/yosys")
               (commit (string-append "v" version))))
+       (snippet
+        #~(begin
+            (use-modules (guix build utils)
+                         (srfi srfi-26))
+            (delete-file-recursively "abc")))
        (sha256
-        (base32 "13ygzsx81a32nmqqs5rn8w419dcx7s822bh9l2zc82jphy54nc3s"))
+        (base32 "1x4j191wsp276jallp0xr92z19q4r5ddy2vr8vli95nrn5chy1hl"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -3429,15 +3828,30 @@ parallel computing platforms.  It also supports serial execution.")
             (lambda* (#:key inputs #:allow-other-keys)
               (wrap-program (string-append #$output "/bin/yosys-witness")
                 `("GUIX_PYTHONPATH" ":" prefix
-                  (,(getenv "GUIX_PYTHONPATH")))))))))
+                  (,(getenv "GUIX_PYTHONPATH"))))))
+          (add-before 'build 'build-info
+            (lambda _
+              (substitute* '("docs/Makefile")
+                (("SPHINXOPTS    = -W --keep-going")
+                 "SPHINXOPTS    = --keep-going"))
+              (invoke "make" "-C" "docs" "info")
+              (install-file "docs/build/texinfo/yosyshqyosys.info"
+                            (string-append #$output "/share/info"))
+              (copy-recursively
+               "docs/build/texinfo/yosyshqyosys-figures"
+               (string-append
+                #$output "/share/info/yosyshqyosys-figures")))))))
     (native-inputs (list bison
                          cxxopts ;header-only library
                          flex
                          gawk ;for the tests and "make" progress pretty-printing
                          gtkwave        ;for the tests
                          iverilog ;for the tests
+                         perl
                          pkg-config
-                         perl))
+                         python-sphinxcontrib-bibtex
+                         python-sphinx-inline-tabs
+                         texinfo))
     ;; Optional dependencies increase considerably package closure.
     ;; - gtkwave: required only for vcd2fst binary, used by ‘sim’ command.
     ;; - graphviz, xdot: used by ‘show’ command to display schematics.

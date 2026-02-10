@@ -224,10 +224,6 @@ used as a drop-in substitute for @code{libfec}.")
       #:tests? #f
       #:configure-flags
       #~(list
-         (string-append "-DPKG_CONFIG_EXECUTABLE="
-                        (search-input-file
-                         %build-inputs
-                         (string-append "/bin/" #$(pkg-config-for-target))))
          (string-append "-DUDEV_RULES_INSTALL_DIR="
                         #$output "/lib/udev/rules.d")
          "-DOSX_PACKAGE=off"
@@ -305,7 +301,7 @@ create AD9361 specific FIR filters on the fly.")))
 (define-public liquid-dsp
   (package
     (name "liquid-dsp")
-    (version "1.6.0")
+    (version "1.7.0")
     (source
      (origin (method git-fetch)
              (uri (git-reference
@@ -313,7 +309,7 @@ create AD9361 specific FIR filters on the fly.")))
                    (commit (string-append "v" version))))
              (file-name (git-file-name name version))
              (sha256
-              (base32 "1zw3h2d7kiyxz5zcg5wy4d6pkb07q1pqkc6zz4v9wq8s2v180hnx"))))
+              (base32 "0c1mwydpm3nasic2fgbp32s8ajr4hgcv4ir0safl6wlr0p257nrr"))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf automake))
@@ -813,7 +809,20 @@ devices that are supported by the SoapySDR library.")
        (uri (pypi-uri "QSpectrumAnalyzer" version))
        (sha256
         (base32 "1bhl8zp4z7v3595ailyivx9vb7y5si6kr22aylphb5pf60jxqhn0"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f ; No tests
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'wrap 'wrap-path
+            ;; Add the location of the default backend to PATH.
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-program (string-append #$output "/bin/qspectrumanalyzer")
+                `("PATH" ":" prefix
+                  (,(dirname (search-input-file inputs
+                                                "bin/soapy_power"))))))))))
+    (native-inputs (list python-setuptools))
     (inputs
      (list bash-minimal
            python-pyqt
@@ -822,18 +831,6 @@ devices that are supported by the SoapySDR library.")
            python-simplespectral
            python-simplesoapy
            soapy-power))
-    (arguments
-     (list #:tests? #f ; No tests
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'install 'wrap-path
-                 ;; Add the location of the default backend to PATH.
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   (wrap-program (string-append #$output
-                                                "/bin/qspectrumanalyzer")
-                     `("PATH" ":" prefix
-                       (,(string-append (assoc-ref inputs "soapy-power")
-                                        "/bin")))))))))
     (home-page "https://github.com/xmikos/qspectrumanalyzer")
     (synopsis "Spectrum analyzer for multiple SDR platforms")
     (description
@@ -930,6 +927,83 @@ used by RDS Spy, and audio files containing @dfn{multiplex} signals (MPX).")
        (sha256
         (base32 "0al8rci1fpz8sqkk4i2ncy8lc0hd5d04in9wj7isw7gsmirlzkz3"))))
     (build-system cmake-build-system)
+    (arguments
+     (list
+      #:modules `((guix build cmake-build-system)
+                  ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
+                  ((guix build pyproject-build-system) #:prefix py:)
+                  (guix build utils)
+                  (ice-9 match))
+      #:imported-modules (append %cmake-build-system-modules
+                                 %glib-or-gtk-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:configure-flags
+      #~(list "-DENABLE_GRC=ON"
+              (string-append "-DMATHJAX2_ROOT="
+                             (assoc-ref %build-inputs "js-mathjax")
+                             "/share/javascript/mathjax"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'make-source-writable
+            (lambda _
+              ;; The test_add and test_newmod open(sources, "w") for some reason.
+              (for-each make-file-writable
+                        (find-files "." ".*"))))
+          (add-after 'unpack 'fix-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((qwt (assoc-ref inputs "qwt")))
+                (substitute* "cmake/Modules/FindQwt.cmake"
+                  (("/usr/include")
+                   (string-append qwt "/include"))
+                  (("/usr/lib")
+                   (string-append qwt "/lib"))
+                  (("qwt6-\\$\\{QWT_QT_VERSION\\}")
+                   "qwt")))
+              (substitute* "cmake/Modules/GrPython.cmake"
+                (("dist-packages")
+                 "site-packages"))
+              (substitute* '("gr-vocoder/include/gnuradio/vocoder/codec2.h"
+                             "gr-vocoder/include/gnuradio/vocoder/freedv_api.h")
+                (("<codec2/")
+                 "<"))))
+          (add-before 'check 'set-test-environment
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "HOME" "/tmp")
+              (system "Xvfb :1 &")
+              (setenv "DISPLAY" ":1")))
+          (replace 'check
+            (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
+              (invoke "ctest"
+                      "-j"
+                      (if parallel-tests?
+                          (number->string (parallel-job-count))
+                          "1")
+                      "--output-on-failure"
+                      ;;disable broken tests
+                      "-E"
+                      (string-join
+                       '( ;; https://github.com/gnuradio/gnuradio/issues/3871
+                         "qa_header_payload_demux"
+                         ;; https://github.com/gnuradio/gnuradio/issues/4348
+                         "qa_packet_headerparser_b"
+                         ;; qa_rotator_cc sometimes fails, it looks like
+                         ;; a floating point number precision issue.
+                         "qa_rotator_cc")
+                       "|"))))
+          (add-after 'install 'wrap-python
+            (assoc-ref py:%standard-phases 'wrap))
+          (add-after 'wrap-python 'wrap-glib-or-gtk
+            (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
+          (add-after 'wrap-glib-or-gtk 'wrap-with-GI_TYPELIB_PATH
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-program (string-append #$output "/bin/gnuradio-companion")
+                `("GI_TYPELIB_PATH" ":" prefix
+                  ,(filter file-exists?
+                           (map (match-lambda
+                                  ((output . directory)
+                                   (string-append directory
+                                                  "/lib/girepository-1.0")))
+                                inputs)))))))))
     (native-inputs
      (list doxygen
            ghostscript
@@ -980,83 +1054,6 @@ used by RDS Spy, and audio files containing @dfn{multiplex} signals (MPX).")
            spdlog-1.15
            volk
            zeromq))
-    (arguments
-     `(#:modules ((guix build cmake-build-system)
-                  ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
-                  ((guix build python-build-system) #:prefix python:)
-                  (guix build utils)
-                  (ice-9 match))
-       #:imported-modules (,@%cmake-build-system-modules
-                           (guix build glib-or-gtk-build-system)
-                           (guix build python-build-system))
-       #:configure-flags
-       (list "-DENABLE_GRC=ON"
-             (string-append "-DMATHJAX2_ROOT="
-                            (assoc-ref %build-inputs "js-mathjax")
-                            "/share/javascript/mathjax"))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'make-source-writable
-           (lambda _
-             ;; The test_add and test_newmod open(sources, "w") for some reason.
-             (for-each make-file-writable
-                       (find-files "." ".*"))))
-         (add-after 'unpack 'fix-paths
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((qwt (assoc-ref inputs "qwt")))
-               (substitute* "cmake/Modules/FindQwt.cmake"
-                 (("/usr/include")
-                  (string-append qwt "/include"))
-                 (("/usr/lib")
-                  (string-append qwt "/lib"))
-                 (("qwt6-\\$\\{QWT_QT_VERSION\\}")
-                  "qwt")))
-             (substitute* "cmake/Modules/GrPython.cmake"
-               (("dist-packages")
-                "site-packages"))
-             (substitute* '("gr-vocoder/include/gnuradio/vocoder/codec2.h"
-                            "gr-vocoder/include/gnuradio/vocoder/freedv_api.h")
-               (("<codec2/")
-                "<"))))
-         (add-before 'check 'set-test-environment
-           (lambda* (#:key inputs #:allow-other-keys)
-             (setenv "HOME" "/tmp")
-             (system "Xvfb :1 &")
-             (setenv "DISPLAY" ":1")))
-         (replace 'check
-           (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
-             (invoke "ctest" "-j" (if parallel-tests?
-                                      (number->string (parallel-job-count))
-                                      "1")
-                     "--output-on-failure"
-                     ;;disable broken tests
-                     "-E" (string-join
-                           '(;; https://github.com/gnuradio/gnuradio/issues/3871
-                             "qa_header_payload_demux"
-                             ;; https://github.com/gnuradio/gnuradio/issues/4348
-                             "qa_packet_headerparser_b"
-                             ;; qa_rotator_cc sometimes fails, it looks like
-                             ;; a floating point number precision issue.
-                             "qa_rotator_cc")
-                           "|"))))
-         (add-after 'install 'wrap-python
-           (assoc-ref python:%standard-phases 'wrap))
-         (add-after 'wrap-python 'wrap-glib-or-gtk
-           (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
-         (add-after 'wrap-glib-or-gtk 'wrap-with-GI_TYPELIB_PATH
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (paths (map (match-lambda
-                                 ((output . directory)
-                                  (let ((girepodir (string-append
-                                                    directory
-                                                    "/lib/girepository-1.0")))
-                                    (if (file-exists? girepodir)
-                                        girepodir
-                                        #f))))
-                               inputs)))
-               (wrap-program (string-append out "/bin/gnuradio-companion")
-                 `("GI_TYPELIB_PATH" ":" prefix ,(filter identity paths)))))))))
     (native-search-paths
      ;; Variables required to find third-party plugins at runtime.
      (list (search-path-specification
@@ -1091,6 +1088,25 @@ environment.")
        (sha256
         (base32 "1qpa908bb7iagvaa7h541k1x092mb6dfrmw5ayy4p51qks45nj3p"))))
     (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:modules '((guix build cmake-build-system)
+                  ((guix build pyproject-build-system) #:prefix py:)
+                  (guix build utils))
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-gnuradio-iqbalance-detection
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "CMakeLists.txt"
+                (("find_package\\(gnuradio-iqbalance PATHS \\$\\{Gnuradio_DIR\\}\\)")
+                 (format #f "find_package(gnuradio-iqbalance PATHS ~a)"
+                         (search-input-directory inputs
+                                                 "/lib/cmake/gnuradio"))))))
+          (add-after 'install 'wrap-python
+            (assoc-ref py:%standard-phases 'wrap)))))
     (native-inputs
      (list doxygen pkg-config pybind11 python-mako python-six))
     (inputs
@@ -1112,24 +1128,6 @@ environment.")
            soapysdr
            spdlog
            volk))
-    (arguments
-     (list #:tests? #f
-           #:modules '((guix build cmake-build-system)
-                       ((guix build python-build-system) #:prefix python:)
-                       (guix build utils))
-           #:imported-modules `(,@%cmake-build-system-modules
-                                (guix build python-build-system))
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'fix-gnuradio-iqbalance-detection
-                 (lambda _
-                   (substitute* "CMakeLists.txt"
-                     (("find_package\\(gnuradio-iqbalance PATHS \\$\\{Gnuradio_DIR\\}\\)")
-                      (string-append "find_package(gnuradio-iqbalance PATHS "
-                                     #$(this-package-input "gr-iqbal")
-                                     "/lib/cmake/gnuradio)")))))
-               (add-after 'install 'wrap-python
-                 (assoc-ref python:%standard-phases 'wrap)))))
     (synopsis "GNU Radio block for interfacing with various radio hardware")
     (description "This is a block for GNU Radio allowing to use a common API
 to access different radio hardware.")
@@ -1287,6 +1285,20 @@ to the fix block above.
        (sha256
         (base32 "0mcrxwb27n2v8v8vmcmmm1pbmy3c02a22mz2wnpdsfb2163qpchw"))))
     (build-system cmake-build-system)
+    (arguments
+     (list
+      #:modules `((guix build cmake-build-system)
+                  ((guix build pyproject-build-system) #:prefix py:)
+                  (guix build utils))
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-test-environment
+            (lambda _
+              (setenv "HOME" "/tmp")))
+          (add-after 'install 'wrap-python
+            (assoc-ref py:%standard-phases 'wrap)))))
     (native-inputs
      (list pkg-config pybind11 python-six))
     (inputs
@@ -1302,19 +1314,6 @@ to the fix block above.
            python-requests
            spdlog-1.13
            volk))
-    (arguments
-     `(#:modules ((guix build cmake-build-system)
-                  ((guix build python-build-system) #:prefix python:)
-                  (guix build utils))
-       #:imported-modules (,@%cmake-build-system-modules
-                           (guix build python-build-system))
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'check 'set-test-environment
-           (lambda _
-             (setenv "HOME" "/tmp")))
-         (add-after 'install 'wrap-python
-           (assoc-ref python:%standard-phases 'wrap)))))
     (synopsis "GNU Radio decoders for several Amateur satellites")
     (description
      "@code{gr-satellites} is a GNU Radio out-of-tree module encompassing
@@ -1356,6 +1355,7 @@ satellites.")
            pulseaudio
            qtbase-5
            qtsvg-5
+           qtwayland-5
            spdlog
            volk))
     (arguments
@@ -1392,7 +1392,7 @@ radio receiver.")
 (define-public fldigi
   (package
     (name "fldigi")
-    (version "4.2.06")
+    (version "4.2.11")
     (source
      (origin
        (method git-fetch)
@@ -1401,7 +1401,7 @@ radio receiver.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0l70skbs92pma8ypils4h1wygm7pc61zfqjbnf5kn28vvah3n8zn"))))
+        (base32 "1zf8sxf3bfbdcsj2a566bjgkdyb5q59nxc71yxv16c178livm1w8"))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf-2.71 automake gettext-minimal pkg-config))
@@ -1777,7 +1777,8 @@ instances over the network, and general QSO and DXpedition logging.")
            libusb
            qtbase-5
            qtmultimedia-5
-           qtserialport-5))
+           qtserialport-5
+           qtwayland-5))
     (home-page "https://wsjt.sourceforge.io/wsjtx.html")
     (synopsis "Weak-signal ham radio communication program")
     (description
@@ -1817,7 +1818,8 @@ weak-signal conditions.")
       qtbase-5
       qtwebsockets-5
       qtmultimedia-5
-      qtserialport-5))
+      qtserialport-5
+      qtwayland-5))
     (arguments
      `(,@(if (this-package-native-input "ruby-asciidoctor")
              '()
@@ -1894,7 +1896,8 @@ focused on DXing and being shaped by community of DXers.JTDX")
            libusb
            qtbase-5
            qtmultimedia-5
-           qtserialport-5))
+           qtserialport-5
+           qtwayland-5))
     (home-page "http://js8call.com/")
     (synopsis "Weak-signal ham radio communication program")
     (description
@@ -2218,12 +2221,7 @@ modes:
     (inputs
      (list python-numpy python-pyqt-6 python-pyserial python-scipy))
     (arguments
-     (list #:tests? #f
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'set-version
-                 (lambda _
-                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+     (list #:tests? #f))
     (home-page "https://github.com/NanoVNA-Saver/nanovna-saver")
     (synopsis "GUI for NanoVNA devices")
     (description
@@ -2253,6 +2251,7 @@ NanoVNA vector network analyzers.")
            openjpeg
            pulseaudio
            qtbase-5
+           qtwayland-5
            v4l-utils))
     (arguments
      (list
@@ -2398,7 +2397,7 @@ intended for people who want to learn receiving and sending morse code.")
     (native-inputs
      (list qttools-5))
     (inputs
-     (list qtbase-5 qtmultimedia-5))
+     (list qtbase-5 qtmultimedia-5 qtwayland-5))
     (arguments
      `(#:tests? #f)) ; No test suite
     (home-page "https://dm3mat.darc.de/kochmorse/")
@@ -2619,6 +2618,7 @@ sinks and sources.")
            pulseaudio
            qtbase-5
            qtsvg-5
+           qtwayland-5
            qwt
            speexdsp
            zlib))
@@ -2992,6 +2992,7 @@ voice formats.")
            qtserialport-5
            qtspeech-5
            qtsvg-5
+           qtwayland-5
            qtwebchannel-5
            qtwebengine-5
            qtwebsockets-5
@@ -3107,7 +3108,7 @@ various hardware.")
 (define-public inspectrum
   (package
     (name "inspectrum")
-    (version "0.3.1")
+    (version "0.4.0")
     (source
      (origin
        (method git-fetch)
@@ -3116,13 +3117,14 @@ various hardware.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "11v5idwvfi9w60qg4fgqgvm7ahmb0ys4j094qv4c93r92kd9d3f9"))))
+        (base32 "0ix2pb28msj6s5a5bk32b68z4s937zrg20ggiwnrz4xqnr9hijyd"))))
     (build-system qt-build-system)
-    (arguments (list #:tests? #f))
+    (arguments (list #:qtbase qtbase
+                     #:tests? #f))
     (native-inputs
      (list pkg-config))
     (inputs
-     (list fftwf liquid-dsp qtbase-5))
+     (list fftwf liquid-dsp qtbase qtwayland))
     (home-page "https://github.com/miek/inspectrum")
     (synopsis "Radio signal analyser")
     (description
@@ -3133,7 +3135,7 @@ software-defined radio receivers.")
 (define-public wfview
   (package
     (name "wfview")
-    (version "2.03")
+    (version "2.11")
     (source
      (origin
        (method git-fetch)
@@ -3142,7 +3144,7 @@ software-defined radio receivers.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0b74sbi10plrd6dyqm80k0gggvh7fdnwzlddk18gnj5zzsiq562f"))))
+        (base32 "0jmwhf2wkr5gl5y69l44qmay22m4843qlvj1cw2740s9ayg11y50"))))
     (build-system qt-build-system)
     (arguments
      (list
@@ -3189,6 +3191,7 @@ software-defined radio receivers.")
            qtbase-5
            qtmultimedia-5
            qtserialport-5
+           qtwayland-5
            qtwebsockets-5
            rtaudio))
     (home-page "https://wfview.org/")
@@ -3373,7 +3376,7 @@ of devices than RTL-SDR.")
            gnuradio
            gr-osmosdr
            hackrf
-           python-numpy
+           python-numpy-1
            python-psutil
            python-pyaudio
            python-pyqt

@@ -12,7 +12,7 @@
 ;;; Copyright © 2015 Fabian Harfert <fhmgufs@web.de>
 ;;; Copyright © 2016 Roel Janssen <roel@gnu.org>
 ;;; Copyright © 2016, 2018, 2020, 2021 Kei Kebreau <kkebreau@posteo.net>
-;;; Copyright © 2016-2025 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2016-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2016 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2016, 2017 Thomas Danckaert <post@thomasdanckaert.be>
 ;;; Copyright © 2017, 2018, 2019, 2020, 2021 Paul Garlick <pgarlick@tourbillion-technology.com>
@@ -72,6 +72,8 @@
 ;;; Copyright © 2025 Sören Tempel <soeren@soeren-tempel.net>
 ;;; Copyright © 2025 nomike Postmann <nomike@nomike.com>
 ;;; Copyright © 2025 Reza Housseini <reza@housseini.me>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Peter Polidoro <peter@polidoro.io>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -173,6 +175,8 @@
   #:use-module (gnu packages ninja)
   #:use-module (gnu packages ocaml)
   #:use-module (gnu packages onc-rpc)
+  #:use-module (gnu packages oneapi)
+  #:use-module (gnu packages opencl)
   #:use-module (gnu packages parallel)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages popt)
@@ -291,14 +295,16 @@ interactive dialogs to guide them.")
 (define-public calc
   (package
     (name "calc")
-    (version "2.15.1.1")
+    (version "2.16.1.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "http://www.isthe.com/chongo/src/calc/calc-"
-                           version ".tar.bz2"))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/lcn2/calc")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1710wsyjg3k6qx5xaa5fa1r81izpgjiy676ayznd2p42rn3czmm2"))))
+        (base32 "18vb5gi9mf4c8vmhvimxqdzja8b56glyk23bpb2igwm903x3ciav"))))
     (build-system gnu-build-system)
     (inputs (list readline))
     (native-inputs (list man-db util-linux)) ;for col
@@ -363,6 +369,36 @@ finite domain propagation and Boolean satisfiability.")
     (home-page "https://github.com/chuffed/chuffed")
     (license license:expat)))
 
+(define-public clblast
+  (package
+    (name "clblast")
+    (version "1.6.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/CNugteren/CLBlast")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1zp8rfkscnh4l9x71kp39hsg5zxfhkkf88886mv40hw0a1hafdvz"))))
+    (build-system cmake-build-system)
+    (arguments (list #:tests? #f))      ;no device available during tests
+    (inputs
+     (list opencl-icd-loader opencl-headers))
+    (native-inputs
+     (list python-minimal-wrapper))
+    (home-page "https://cnugteren.github.io/clblast/")
+    (synopsis "Tunable OpenCL BLAS library")
+    (description
+     "CLBlast is a lightweight, performant and tunable OpenCL BLAS library
+written in C++11.  It is designed to leverage the full performance potential
+of a wide variety of OpenCL devices from different vendors, including desktop
+and laptop GPUs, embedded GPUs, and other accelerators.  CLBlast implements
+BLAS routines: basic linear algebra subprograms operating on vectors and
+matrices.")
+    (license license:asl2.0)))
+
 (define-public coda
   (package
     (name "coda")
@@ -386,16 +422,15 @@ finite domain propagation and Boolean satisfiability.")
     (native-inputs
      `(("fortran" ,gfortran)
        ("python" ,python)
-       ("python-numpy" ,python-numpy)))
+       ("python-numpy" ,python-numpy-1)))
     (inputs
      `(("zlib" ,zlib)
        ("pcre" ,pcre)
        ("expat" ,expat)
-       ("hdf4" ,hdf4-alt)
        ("hdf5" ,hdf5)))
     (build-system gnu-build-system)
     (arguments
-     '(#:configure-flags '("--with-hdf4" "--with-hdf5" "--enable-python"
+     '(#:configure-flags '("--with-hdf5" "--enable-python"
                            "LIBS= -lz -lpcre -lexpat")))
     (synopsis "Common interface to various earth observation data formats")
     (description
@@ -405,6 +440,31 @@ command line applications and interfaces to the C, Fortran, Python, and Java
 programming languages.")
     (home-page "https://stcorp.nl/coda")
     (license license:gpl2+)))
+
+(define-public qdldl
+  (package
+    (name "qdldl")
+    (version "0.1.9")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/osqp/qdldl")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0vm9a51ar5kz4lmz01ydkk757ppzjnxy49rjbm56rwj65smp26d5"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list #:configure-flags #~(list "-DQDLDL_UNITTESTS=ON")))
+    (home-page "https://github.com/osqp/qdldl")
+    (synopsis "LDL factorisation routine")
+    (description
+     "This package provides a free
+@url{https://en.wikipedia.org/wiki/Cholesky_decomposition#LDL_decomposition,
+@acronym{LDL, Lower-Diagonal-Lower}} factorisation routine for quasi-definite
+linear systems: @code{Ax=b}.")
+    (license license:asl2.0)))
 
 (define-public qhull
   (package
@@ -443,13 +503,13 @@ triangulations.")
 (define-public units
   (package
    (name "units")
-   (version "2.24")
+   (version "2.25")
    (source (origin
             (method url-fetch)
             (uri (string-append "mirror://gnu/units/units-" version
                                 ".tar.gz"))
             (sha256 (base32
-                     "00n9l329814nww1pnp9nlaas8lfvblpcf5j750lhpwmcvx72ql0y"))))
+                     "02zclvjji25hsdriz4jwys5i21dbcmz3i4gap8266k8bq0xg9v9n"))))
    (build-system gnu-build-system)
    (inputs
      (list bash-minimal       ;for wrap-program
@@ -1575,7 +1635,7 @@ NonLinear Programming) problems.  It builds on top of Cbc and Ipopt.")
      (list #:configure-flags #~(list "-DPAGMO_BUILD_TESTS=ON"
                                      "-DPAGMO_WITH_EIGEN3=ON")))
     ;; Eigen is optional, enables some extra features.
-    (inputs (list boost eigen tbb))
+    (inputs (list boost eigen onetbb))
     (home-page "https://esa.github.io/pagmo2/")
     (synopsis
      "Platform to perform parallel computations of optimisation tasks")
@@ -1652,113 +1712,6 @@ code.  It supports the architectural aspects of a calculation code, such as data
 structures for meshing and parallelism, as well as more environment-related aspects
 such as dataset configuration.")
     (license license:asl2.0)))
-
-(define-public gctp
-  (package
-    (name "gctp")
-    (version "2.0.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/OkoSanto/GCTP")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "11wqmd443b4nksdbzp1msdws3av948nmwq1xz80w6hka3ss2aigd"))))
-    (native-inputs
-     (list gfortran))
-    (build-system gnu-build-system)
-    (synopsis "General Cartographic Transformation Package (GCTP)")
-    (description
-     "The General Cartographic Transformation Package (GCTP) is a system of
-software routines designed to permit the transformation of coordinate pairs
-from one map projection to another.  The GCTP is the standard computer
-software used by the National Mapping Division for map projection
-computations.")
-    (home-page "https://github.com/OkoSanto/GCTP")
-    (license license:public-domain))) ;https://www2.usgs.gov/laws/info_policies.html
-
-(define-public hdf4
-  (package
-    (name "hdf4")
-    (version "4.2.16-2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://support.hdfgroup.org/ftp/HDF/releases/HDF"
-                           version "/src/hdf-" version ".tar.bz2"))
-       (sha256
-        (base32 "0b395czhqr43mmbiifmg2mhb488wnd4zccj45vpql98ja15j7hy5"))
-       (patches (search-patches "hdf4-reproducibility.patch"
-                                "hdf4-shared-fortran.patch"))))
-    (build-system gnu-build-system)
-    (native-inputs
-     (list gfortran bison flex))
-    (inputs
-     `(("zlib" ,zlib)
-       ("libjpeg" ,libjpeg-turbo)
-       ("libtirpc" ,libtirpc)))
-    (arguments
-     `(#:parallel-tests? #f
-       #:configure-flags (list "--enable-shared"
-                               "FCFLAGS=-fallow-argument-mismatch"
-                               "FFLAGS=-fallow-argument-mismatch"
-                               "--enable-hdf4-xdr")
-       #:phases
-       (modify-phases %standard-phases
-         ;; This is inspired by two of Debian's patches.
-         (add-before 'configure 'add-more-architecture-support
-           (lambda _
-             (substitute* '("mfhdf/ncgen/ncgen.l"
-                            "mfhdf/ncgen/ncgenyy.c"
-                            "mfhdf/libsrc/netcdf.h.in")
-               (("AIX5L64") "__aarch64__ || ( __riscv && __riscv_xlen == 64)"))))
-         (add-before 'configure 'patchbuild
-           (lambda _
-             (substitute*
-                 '("mfhdf/hdfimport/testutil.sh.in" "hdf/util/testutil.sh.in")
-               (("/bin/rm") "rm")
-               (("/bin/mkdir") "mkdir"))))
-         (add-after 'configure 'patch-settings
-           (lambda _
-             ;; libhdf4.settings contains the full path of the
-             ;; compilers used, and its contents are included in
-             ;; .so-files.  We truncate the hashes to avoid
-             ;; unnecessary store references to those compilers:
-             (substitute* "libhdf4.settings"
-               (("(/gnu/store/)([0-9A-Za-z]*)" all prefix hash)
-                (string-append prefix (string-take hash 10) "...")))
-             #t))
-         (add-after 'install 'provide-absolute-libjpeg-reference
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (libjpeg (assoc-ref inputs "libjpeg")))
-               ;; libjpeg-turbo does not provide a .la file, so libtool is
-               ;; unable to add an absolute reference for -ljpeg in the .la
-               ;; files.  Fix it manually to avoid having to propagate it.
-               (substitute* (find-files (string-append out "/lib") "\\.la$")
-                 (("-ljpeg")
-                  (string-append "-L" libjpeg "/lib -ljpeg")))))))))
-    (home-page "https://www.hdfgroup.org/products/hdf4/")
-    (synopsis
-     "Library and multi-object file format for storing and managing data")
-    (description "HDF4 is a library and multi-object file format for storing
-and managing data between machines.  HDF4 is an older hierarchical data format,
-incompatible with HDF5.")
-    (license
-     (license:non-copyleft
-      "https://www.hdfgroup.org/ftp/HDF/HDF_Current/src/unpacked/COPYING"))))
-
-(define-public hdf4-alt
-  (package
-    (inherit hdf4)
-    (name "hdf4-alt")
-    (arguments
-     (substitute-keyword-arguments (package-arguments hdf4)
-       ((#:configure-flags flags) `(cons* "--disable-netcdf" ,flags))))
-    (synopsis
-     "HDF4 without netCDF API, can be combined with the regular netCDF library")))
 
 (define-public hdf5-1.8
   (package
@@ -2190,103 +2143,6 @@ Interface to wrap the HDF5 library, which is implemented in C.")
 (define-deprecated-package hdf-java
   hdf5-java)
 
-(define-public hdf-eos2
-  (package
-    (name "hdf-eos2")
-    (version "19.1.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri "ftp://edhs1.gsfc.nasa.gov\
-/edhs/hdfeos/latest_release/HDF-EOS2.19v1.00.tar.Z")
-       (sha256
-        (base32 "0c9fcz25s292ldap12wxmlrvnyz99z24p63d8fwx51bf8s0s1zrz"))
-       (patches (search-patches "hdf-eos2-remove-gctp.patch"
-                                "hdf-eos2-build-shared.patch"
-                                "hdf-eos2-fortrantests.patch"))))
-    (build-system gnu-build-system)
-    (native-inputs
-     (list gfortran))
-    (inputs
-     `(("hdf4" ,hdf4-alt) ; assume most HDF-EOS2 users won't use the HDF4 netCDF API
-       ;; XXX: These inputs are really dependencies of hdf4.
-       ("zlib" ,zlib)
-       ("libjpeg" ,libjpeg-turbo)
-       ("libtirpc" ,libtirpc)
-
-       ("gctp" ,gctp)))
-    (arguments
-     `( #:configure-flags '("--enable-install-include" "--enable-shared"
-                            "CC=h4cc -Df2cFortran" "LIBS=-lgctp")
-        #:parallel-tests? #f))
-    (home-page "https://hdfeos.org/software/library.php#HDF-EOS2")
-    (synopsis "HDF4-based data format for NASA's Earth Observing System")
-    (description "HDF-EOS2 is a software library built on HDF4 which supports
-the construction of data structures used in NASA's Earth Observing
-System (Grid, Point and Swath).")
-
-    ;; Source files carry a permissive license header.
-    (license (license:non-copyleft home-page))))
-
-(define-public hdf-eos5
-  (package
-    (name "hdf-eos5")
-    (version "2.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://git.earthdata.nasa.gov/projects/DAS/repos/hdfeos5/raw/"
-             "hdf-eos5-" version "-src.tar.gz?at=refs/heads/HDFEOS5_" version))
-       (file-name (string-append name "-" version ".tar.gz"))
-       (sha256
-        (base32
-         "0by82zznms00b0d5v4iv8a7jff6xm9hzswsx4mfzw2gyy1q4ghyp"))
-       (modules '((guix build utils)))
-       (snippet
-        #~(begin
-            (for-each delete-file (find-files "." "Makefile\\.in$"))
-            (for-each delete-file (find-files "m4" "^l.*\\.m4$"))
-            (delete-file "configure")
-            (delete-file "aclocal.m4")))))
-    (native-inputs
-     (list autoconf automake gfortran libtool))
-    (build-system gnu-build-system)
-    (inputs
-     (list gctp hdf5 libaec zlib))
-    (arguments
-     (list
-      #:configure-flags ''("--enable-install-include" "--enable-shared"
-                           "CC=h5cc -Df2cFortran" "LIBS=-lgctp")
-      #:parallel-tests? #f
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'remove-single_module-flag
-            (lambda _
-              (substitute* "src/Makefile.am"
-                ((",-single_module") ""))))
-          (add-after 'unpack 'fix-parallel-tests
-            (lambda _
-              (substitute* (find-files "testdrivers" "\\.c$")
-                (("#include <HE5_HdfEosDef.h>" orig)
-                 (string-append "#include <HE5_config.h>\n" orig)))
-              ;; pthread is already linked.
-              (substitute* "testdrivers/threads/Makefile.am"
-                (("(LDADD=\\$\\(LIBHDFEOS5\\) \\$\\(LIBGCTP\\)) pthread" _ rest)
-                 rest))
-              ;; This file is missing in the testdrivers/threads directory.
-              (copy-file "testdrivers/point/simple.txt"
-                         "testdrivers/threads/simple.txt"))))))
-    (synopsis "HDF5-based data format for NASA's Earth Observing System")
-    (description
-     "HDF-EOS5 is a software library built on HDF5 to support the construction
-of data structures used in NASA's Earth Observing System (Grid, Point and
-Swath).")
-    (home-page "https://www.hdfeos.org/software/library.php#HDF-EOS5")
-
-    ;; Source files carry a permissive license header.
-    (license (license:non-copyleft home-page))))
-
 (define-public hdf5-parallel-openmpi
   (package/inherit hdf5
     (name "hdf5-parallel-openmpi")
@@ -2505,7 +2361,7 @@ similar to MATLAB, GNU Octave or SciPy.")
 (define-public netcdf
   (package
     (name "netcdf")
-    (version "4.9.0")
+    (version "4.9.2")
     (source
      (origin
        (method url-fetch)
@@ -2514,35 +2370,49 @@ similar to MATLAB, GNU Octave or SciPy.")
              "/netcdf-c-" version ".tar.gz"))
        (sha256
         (base32
-         "0j8b814mjdqvqanzmrxpq8hn33n22cdzb3gf9vhya24wnwi615ac"))
+         "0j3c3amzvsd8bd52dqgqa8gkgl7n36qf0yahyl4kz5mrpnxvl4fg"))
        (modules '((guix build utils)))
        (snippet
         ;; Make sure this variable is defined only once.  Failing to do so
         ;; would break builds of 'netcdf-parallel-openmpi' with a
         ;; multiple-definition link error with GCC 10.
         '(substitute* "ncdump/ocprint.c"
-           (("^int ocdebug") "static int ocdebug")))
+          (("^int ocdebug") "static int ocdebug")))
        (patches (search-patches "netcdf-date-time.patch"))))
     (build-system gnu-build-system)
     (native-inputs
-     (list doxygen graphviz m4))
+     (list doxygen
+           graphviz
+           m4
+           unzip))
     (inputs
      (list curl
-           hdf4-alt
+           bzip2
            hdf5
            libaec
            libjpeg-turbo
            libxml2
-           unzip
-           zlib))
+           zlib
+           zstd))
     (arguments
      (list #:configure-flags
-           #~'("CFLAGS=-g -O2 -Wno-error=incompatible-pointer-types"
-               "--enable-doxygen" "--enable-dot"
-               "--enable-hdf4" "--disable-dap-remote-tests")
-
+           #~(list "--disable-dap-remote-tests"
+                   ;; XXX: ... docs/internal.md' does not exist
+                   ;; "--enable-doxygen"
+                   "--enable-dot"
+                   "--enable-netcdf-4"
+                   (string-append "--with-plugin-dir=" #$output "/lib/hdf5-plugins"))
            #:phases
            #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-tests
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   ;; Network access is required for these tests.
+                   (substitute* (list "ncdap_test/Makefile.am"
+                                      "ncdap_test/Makefile.in")
+                     (("testurl.sh") ""))
+                   (substitute* "nczarr_test/Makefile.in"
+                     (("/bin/bash")
+                      (search-input-file inputs "bin/bash")))))
                (add-before 'configure 'fix-source-date
                  (lambda _
                    ;; As we ${SOURCE_DATE_EPOCH} evaluates to "1" in the build
@@ -3029,41 +2899,62 @@ and quadratic objectives using the Simplex algorithm.")
 (define-public python-cylp
   (package
     (name "python-cylp")
-    (version "0.92.3")
+    (version "0.94.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "cylp" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/coin-or/cylp")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1mhvjrhvpgnpw4zwri92dj168qvyclcpsqvzbj5maxx5cilnhkww"))))
+        (base32 "0rgqmwvmpdzl6ygwy3nm33vpphl2ldzpqj0xakh9hg1ccaa3fs6l"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags #~(list "-k" (string-append
-                                 "not " (string-join
-                                         (list
-                                          "test_removeVar2" ; AssertionError
-                                          ;; Tests below segfault
-                                          "test_dantzig"
-                                          "test_lifo"
-                                          "test_mf"
-                                          "test_pe")
-                                         " and not ")))
+      ;; tests: 52 passed, 55 warnings
+      #:test-flags
+      ;; XXX: All tests in this file are SEGFAULT, see:
+      ;; <https://codeberg.org/guix/guix/issues/2912>.
+      #~(list "--ignore=cylp/py/test_PySolve.py"
+              "--ignore=cylp/tests/test_CyClpSimplex.py"
+              "--ignore=cylp/tests/test_QP.py"
+              ;; All tests are failed.
+              "--ignore=cylp/tests/test_MIP.py")
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'numpy-compatibility
+            ;; XXX: See: <https://github.com/coin-or/CyLP/issues/227>.
+            ;;
+            ;; AttributeError: module 'numpy' has no attribute
+            ;; 'float'. `np.float` was a deprecated alias for the builtin
+            ;; `float`. To avoid this error in existing code, use `float` by
+            ;; itself. Doing this will not modify any behavior and is safe. If
+            ;; you specifically wanted the numpy scalar type, use `np.float64`
+            ;; here. The aliases was originally deprecated in NumPy 1.20; for
+            ;; more details and guidance see the original release note at:
+            ;; https://numpy.org/devdocs/release/1.20.0-notes.html#deprecations
+            (lambda _
+              (substitute* '("cylp/py/utils/sparseUtil.py"
+                             "cylp/tests/test_sparseUtil.py")
+                (("np.float") "float"))))
+          ;; XXX: Adding "--pyargs" option, changing test directory, and
+          ;; removing local source did not work; rebuilding extensions takes
+          ;; some time but it's only thing which worked to enable tests.
           (add-before 'check 'pre-check
             (lambda* (#:key tests? #:allow-other-keys)
-              (if tests? ; rebuild extensions
+              (if tests?
                   (invoke "python" "setup.py" "build_ext" "--inplace")))))))
-    (propagated-inputs (list python-numpy python-pytest python-scipy))
-    (inputs (list cbc))
-    (native-inputs (list pkg-config
-                         python-cython
-                         python-hypothesis
-                         python-numpy
-                         python-pytest
-                         python-setuptools
-                         python-wheel))
+    (native-inputs
+     (list pkg-config
+           python-cython
+           python-pytest
+           python-setuptools))
+    (inputs
+     (list cbc))
+    (propagated-inputs
+     (list python-numpy
+           python-scipy))
     (home-page "https://github.com/coin-or/cylp")
     (synopsis "Python interface for CLP, CBC, and CGL")
     (description
@@ -3378,6 +3269,30 @@ matrices of small size.")
 with constraints.")
     (license license:asl2.0)))
 
+(define-public scs
+  (package
+    (name "scs")
+    (version "3.2.10")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/cvxgrp/scs")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "00csacax6gh3cj39044iijsy6gkz0d1ac805z13qkllfs6bsvchy"))))
+    (build-system cmake-build-system)
+    (inputs
+     (list lapack
+           openblas))
+    (home-page "https://osqp.org/")
+    (synopsis "Splitting Conic Solver")
+    (description
+     "SCS (splitting conic solver) is a numerical optimization package for
+solving large-scale convex cone problems.")
+    (license license:expat)))
+
 (define-public ceres
   (package
     (name "ceres-solver")
@@ -3593,7 +3508,7 @@ script files.")
 (define-public opencascade-occt
   (package
     (name "opencascade-occt")
-    (version "7.6.2")
+    (version "7.9.3")
     (properties
       '((release-tag-prefix . "^V")
         (release-tag-version-delimiter . "_")))
@@ -3608,38 +3523,33 @@ script files.")
                                           version)))))
         (file-name (git-file-name name version))
         (sha256
-         (base32 "07z5d83vm9f50an7vhimzl7gbmri1dn6p2g999l5fgyaj5sg5f02"))
-        (modules '((guix build utils)))
+         (base32 "1wmrbr5yar3iz1c80h6diyqigd8hv05j7wral2kkrbvhzpwjd7k6"))
         (snippet
-         '(begin
+         #~(begin
+            (use-modules (guix build utils))
             ;; Remove files specific to non-free operating systems.
             (delete-file-recursively "samples/ios")
             (delete-file-recursively "samples/mfc")
             (delete-file-recursively "samples/qt/FuncDemo")
-            (delete-file "genconf.bat")
-            (delete-file "gendoc.bat")
-            (delete-file "genproj.bat")
-            (delete-file "upgrade.bat")
             ;; Remove references to deleted files.
             (substitute* "dox/FILES_HTML.txt"
               ((".*standard.*") "" )
-              ((".*UIKitSample.*") ""))
-            #t))))
+              ((".*UIKitSample.*") ""))))))
     (build-system cmake-build-system)
     (arguments
-     '(;; There is no test target for make.  OCCT provides an
-       ;; 'Automated Testing System', which may be accessed after
-       ;; installation via the draw.sh script.  draw.sh is located in
-       ;; the bin directory. For details see:
-       ;; https://www.opencascade.com/doc/occt-7.3.0/overview/html/\
-       ;; occt_dev_guides__tests.html
-       #:tests? #f
-       ;; Configure without freeimage: attempting to link against the
-       ;; freeimage version 3.17 library leads to 'undefined
-       ;; reference' errors.
-       #:configure-flags
-        (list "-DCMAKE_CXX_FLAGS=-fpermissive" ;from unsigned char* to char*
-              "-DUSE_FREEIMAGE:BOOL=OFF"
+     (list
+      ;; There is no test target for make.  OCCT provides an
+      ;; 'Automated Testing System', which may be accessed after
+      ;; installation via the draw.sh script.  draw.sh is located in
+      ;; the bin directory. For details see:
+      ;; https://www.opencascade.com/doc/occt-7.3.0/overview/html/\
+      ;; occt_dev_guides__tests.html
+      #:tests? #f
+      #:configure-flags
+      #~(list "-DCMAKE_CXX_FLAGS=-fpermissive" ;from unsigned char* to char*
+              "-DUSE_DRACO:BOOL=ON"
+              "-DUSE_FREEIMAGE:BOOL=ON"
+              "-DUSE_RAPIDJSON:BOOL=ON"
               "-DUSE_TBB:BOOL=ON"
               "-DUSE_VTK:BOOL=OFF"
               "-DBUILD_DOC_Overview:BOOL=OFF"
@@ -3648,14 +3558,16 @@ script files.")
               "-UCMAKE_INSTALL_LIBDIR")))
     (native-inputs (list doxygen fontconfig))
     (inputs
-     (list freetype
-           ;("freeimage" ,freeimage)
+     (list draco
+           freetype
+           freeimage
            glu
            libxext
            libxi
            libxmu
            mesa
-           tbb-2020
+           onetbb
+           rapidjson
            tcl
            tk))
     ;; TODO: build Overview documentation and add 'doc' output.
@@ -3692,10 +3604,10 @@ This is the certified version of the Open Cascade Technology (OCCT) library.")
 ;; See https://github.com/prusa3d/PrusaSlicer/commit/c6a02106fd1d3caa9a48a6b7c2bdd04546b24485.
 (define-public opencascade-occt-7.6.1
   (hidden-package
-    (package/inherit opencascade-occt
-    (name "opencascade-occt")
-    (version "7.6.1")
-    (source
+   (package
+     (name "opencascade-occt")
+     (version "7.6.1")
+     (source
       (origin
         (method git-fetch)
         (uri (git-reference
@@ -3706,7 +3618,83 @@ This is the certified version of the Open Cascade Technology (OCCT) library.")
                                           version)))))
         (file-name (git-file-name name version))
         (sha256
-         (base32 "1cc7n4rs26lm1awwn2bijvjq9b3kz204ffnks02lrpgs7pf8yk8b")))))))
+         (base32 "1cc7n4rs26lm1awwn2bijvjq9b3kz204ffnks02lrpgs7pf8yk8b"))
+        (modules '((guix build utils)))
+        (snippet
+         '(begin
+            ;; Remove files specific to non-free operating systems.
+            (delete-file-recursively "samples/ios")
+            (delete-file-recursively "samples/mfc")
+            (delete-file-recursively "samples/qt/FuncDemo")
+            (delete-file "genconf.bat")
+            (delete-file "gendoc.bat")
+            (delete-file "genproj.bat")
+            (delete-file "upgrade.bat")
+            ;; Remove references to deleted files.
+            (substitute* "dox/FILES_HTML.txt"
+              ((".*standard.*") "" )
+              ((".*UIKitSample.*") ""))
+            #t))))
+     (build-system cmake-build-system)
+     (arguments
+      '(;; There is no test target for make.  OCCT provides an
+        ;; 'Automated Testing System', which may be accessed after
+        ;; installation via the draw.sh script.  draw.sh is located in
+        ;; the bin directory. For details see:
+        ;; https://www.opencascade.com/doc/occt-7.3.0/overview/html/\
+        ;; occt_dev_guides__tests.html
+        #:tests? #f
+                 ;; Configure without freeimage: attempting to link against the
+                 ;; freeimage version 3.17 library leads to 'undefined
+                 ;; reference' errors.
+                 #:configure-flags
+                 (list "-DCMAKE_CXX_FLAGS=-fpermissive" ;from unsigned char* to char*
+                       "-DUSE_FREEIMAGE:BOOL=OFF"
+                       "-DUSE_TBB:BOOL=ON"
+                       "-DUSE_VTK:BOOL=OFF"
+                       "-DBUILD_DOC_Overview:BOOL=OFF"
+                       "-DCMAKE_EXPORT_NO_PACKAGE_REGISTRY=ON"
+                       "-DCMAKE_FIND_PACKAGE_NO_PACKAGE_REGISTRY=ON"
+                       "-UCMAKE_INSTALL_LIBDIR")))
+     (native-inputs (list doxygen fontconfig))
+     (inputs
+      (list freetype
+            ;; ("freeimage" ,freeimage)
+            glu
+            libxext
+            libxi
+            libxmu
+            mesa
+            tbb-2020
+            tcl
+            tk))
+     ;; TODO: build Overview documentation and add 'doc' output.
+     (home-page "https://www.opencascade.com")
+     (synopsis "Libraries for 3D modeling and numerical simulation")
+     (description
+      "Open CASCADE is a set of libraries for the development of applications
+dealing with 3D CAD data or requiring industrial 3D capabilities.  It includes
+C++ class libraries providing services for 3D surface and solid modeling, CAD
+data exchange, and visualization.  It is used for development of specialized
+software dealing with 3D models in design (CAD), manufacturing (CAM),
+numerical simulation (CAE), measurement equipment (CMM), and quality
+control (CAQ) domains.
+
+This is the certified version of the Open Cascade Technology (OCCT) library.")
+     (license (list ;; OCCT library:
+               license:lgpl2.1; with an exception for the use of header
+                                        ; files, see OCCT_LGPL_EXCEPTION.txt.
+               ;; Files src/OpenGl/glext.h, adm/cmake/cotire.cmake and
+               ;; src/OpenGl/OpenGl_HaltonSampler.hxx:
+               license:expat
+               ;; Files src/ExprIntrp/ExprIntrp.tab.* and
+               ;; src/StepFile/step.tab.*:
+               license:gpl3+  ; with Bison 2.2 exception.
+               ;; File src/NCollection/NCollection_UtfIterator.lxx:
+               (license:non-copyleft
+                "https://www.unicode.org/license.html")
+               ;; File src/NCollection/NCollection_StdAllocator.hxx:
+               license:public-domain)))))
 
 (define-public fast-downward
   (package
@@ -3782,6 +3770,36 @@ supports the propositional fragment of PDDL2.2.")
        (snippet
         '(delete-file-recursively "contrib/metis"))))
     (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DENABLE_SYSTEM_CONTRIB:BOOL=ON"
+              "-DENABLE_BUILD_SHARED:BOOL=ON"
+              "-DENABLE_BUILD_DYNAMIC:BOOL=ON")
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '(((guix build pyproject-build-system) #:select (site-packages))
+                  (guix build cmake-build-system)
+                  (guix build utils))
+      #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-paths
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                ;; Use the standard Guix site-package path for
+                ;; installation of the Python API.
+                (substitute* "CMakeLists.txt"
+                  (("include\\(GNUInstallDirs\\)\n")
+                   (string-append "include(GNUInstallDirs)\n"
+                                  "  set(GMSH_PY_LIB "
+                                  (site-packages inputs outputs) ")\n"))
+                  (("\\$\\{GMSH\\_PY\\} DESTINATION \\$\\{GMSH\\_LIB\\}")
+                   "${GMSH_PY} DESTINATION ${GMSH_PY_LIB}"))
+                ;; Find the shared library.
+                (let ((libgmsh (string-append #$output
+                                              "/lib/libgmsh.so")))
+                  (substitute* "api/gmsh.py"
+                    (("find_library\\(\"gmsh\"\\)")
+                   (simple-format #f "\"~a\"" libgmsh)))))))))
     (inputs
      (list fltk
            fontconfig
@@ -3797,35 +3815,6 @@ supports the propositional fragment of PDDL2.2.")
            opencascade-occt))
     (native-inputs
      (list python-wrapper))
-    (arguments
-     (list #:configure-flags
-           #~(list "-DENABLE_SYSTEM_CONTRIB:BOOL=ON"
-                   "-DENABLE_BUILD_SHARED:BOOL=ON"
-                   "-DENABLE_BUILD_DYNAMIC:BOOL=ON")
-           #:imported-modules `(,@%cmake-build-system-modules
-                                (guix build python-build-system))
-           #:modules '(((guix build python-build-system) #:select (site-packages))
-                       (guix build cmake-build-system)
-                       (guix build utils))
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'patch-paths
-                 (lambda* (#:key inputs outputs #:allow-other-keys)
-                   ;; Use the standard Guix site-package path for
-                   ;; installation of the Python API.
-                   (substitute* "CMakeLists.txt"
-                     (("include\\(GNUInstallDirs\\)\n")
-                      (string-append "include(GNUInstallDirs)\n"
-                                     "  set(GMSH_PY_LIB "
-                                     (site-packages inputs outputs) ")\n"))
-                     (("\\$\\{GMSH\\_PY\\} DESTINATION \\$\\{GMSH\\_LIB\\}")
-                      "${GMSH_PY} DESTINATION ${GMSH_PY_LIB}"))
-                   ;; Find the shared library.
-                   (let ((libgmsh (string-append #$output
-                                                 "/lib/libgmsh.so")))
-                     (substitute* "api/gmsh.py"
-                       (("find_library\\(\"gmsh\"\\)")
-                        (simple-format #f "\"~a\"" libgmsh)))))))))
     (home-page "https://gmsh.info/")
     (synopsis "3D finite element grid generator")
     (description "Gmsh is a 3D finite element grid generator with a built-in
@@ -3838,6 +3827,7 @@ ASCII text files using Gmsh's own scripting language.")
     (license license:gpl2+)))
 
 (define-public veusz
+  ;; TODO: Maybe move to (gnu packages plotutils)
   (package
     (name "veusz")
     (version "4.2")
@@ -3850,8 +3840,12 @@ ASCII text files using Gmsh's own scripting language.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; Tests currently fail with exception TypeError:
-      ;; calling <function version ...> returned 3.6.2, not a test
+      ;; TODO: When run with custom test backend "tests/runselftest.py":
+      ;; <...>
+      ;; qt.qpa.plugin: Could not load the Qt platform plugin
+      ;; "xcb" in "" even though it was found. This application failed to
+      ;; start because no Qt platform plugin could be
+      ;; initialized. Reinstalling the application may fix this problem.
       #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
@@ -3881,21 +3875,28 @@ ASCII text files using Gmsh's own scripting language.")
                           "/lib/qt6/plugins")))))))))
     (native-inputs
      (list pkg-config
-           python-astropy
            python-setuptools
-           python-wheel
            qttools))
     (inputs
      (list bash-minimal
            ghostscript ;optional, for EPS/PS output
            python-dbus
-           python-h5py ;optional, for HDF5 data
+           python-numpy
            python-pyqt-6
            qtbase
            qtsvg
-           qtwayland))
-    (propagated-inputs
-     (list python-numpy))
+           qtwayland
+           ;;
+           ;; These are extra requirements which are listed for the reference,
+           ;; try not to include them directly and install on demand to reduce
+           ;; closure size and relax module cycles (maths<-->astronomy,
+           ;; maths<-->python-science).
+           ;;
+           ;; [optional]
+           ;; python-astropy
+           ;; python-pyemf3     ;not packaged
+           ;; python-iminuit
+           python-h5py))        ;for HDF5 data
     (home-page "https://veusz.github.io/")
     (synopsis "Scientific plotting package")
     (description
@@ -4350,6 +4351,7 @@ primes and prime k-tuplets up to 264.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 30 passed, 10 warnings
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'set-eigen-include-dir
@@ -4365,11 +4367,11 @@ primes and prime k-tuplets up to 264.")
            python-matplotx
            python-perfplot
            python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list eigen
            python-mpmath
+           python-numpy-1
            python-pyfma))
     (home-page "https://github.com/diego-hayashi/accupy")
     (synopsis "Accurate calculation of sums and dot products")
@@ -4403,7 +4405,7 @@ summation in K-fold precision.")
               (delete-file-recursively "blis"))))))
     (native-inputs
      (list python-cython
-           python-numpy-2
+           python-numpy
            python-pytest
            python-setuptools))
     (home-page "https://github.com/explosion/cython-blis")
@@ -4417,33 +4419,29 @@ self-contained C-extension for Python.")
   (package
     (name "python-cvxopt")
     (version "1.3.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/cvxopt/cvxopt")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0vdfag3rr906w0gk7vxm2yxfy8y92i4wmqxi82cbykpfp5r82i36"))))
-    (build-system python-build-system)
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/cvxopt/cvxopt")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0vdfag3rr906w0gk7vxm2yxfy8y92i4wmqxi82cbykpfp5r82i36"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'find-libraries
-           (lambda* (#:key inputs #:allow-other-keys)
-             (setenv "CVXOPT_BLAS_LIB" "openblas")
-             (setenv "CVXOPT_LAPACK_LIB" "openblas")
-             (setenv "CVXOPT_BUILD_FFTW" "1")
-             (setenv "CVXOPT_BUILD_GLPK" "1")
-             (setenv "CVXOPT_BUILD_GSL" "1")
-             #t)))))
-    (inputs
-     (list fftw
-           glpk
-           gsl
-           openblas
-           suitesparse))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'find-libraries
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "CVXOPT_BLAS_LIB" "openblas")
+              (setenv "CVXOPT_LAPACK_LIB" "openblas")
+              (setenv "CVXOPT_BUILD_FFTW" "1")
+              (setenv "CVXOPT_BUILD_GLPK" "1")
+              (setenv "CVXOPT_BUILD_GSL" "1"))))))
+    (native-inputs (list python-pytest python-setuptools))
+    (inputs (list fftw glpk gsl openblas suitesparse))
     (home-page "https://www.cvxopt.org")
     (synopsis "Python library for convex optimization")
     (description
@@ -4577,7 +4575,7 @@ savings are consistently > 5x.")
     (propagated-inputs (list python-mpmath
                              python-numpy
                              python-psutil
-                             python-pydantic-2
+                             python-pydantic
                              python-pyyaml
                              python-tomli))
     (home-page "https://github.com/Libensemble/libensemble")
@@ -4627,6 +4625,7 @@ recurrence relations.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 219 passed, 13 deselected
       #:test-flags
       ;; These tests fails with unexpected keyword arguments
       ;; in calls to cplot.
@@ -4646,12 +4645,10 @@ recurrence relations.")
            python-meshzoo
            python-pytest
            python-scipy
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
-     (list python-importlib-metadata
-           python-ndim
-           python-numpy
+     (list python-ndim
+           python-numpy-1
            python-sympy))
     (home-page "https://github.com/diego-hayashi/orthopy")
     (synopsis "Tools for orthogonal polynomials, Gaussian quadrature")
@@ -4667,28 +4664,27 @@ can return results in exact arithmetic.")
     (name "python-petsc4py")
     (version "3.24.0")
     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "petsc4py" version))
-        (sha256
-          (base32
-           "06wi2r43drlfj3hml5392pckn2n99rjfb1p1hz75n3d84z5jrj9x"))))
-    (build-system python-build-system)
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "petsc4py" version))
+       (sha256
+        (base32 "06wi2r43drlfj3hml5392pckn2n99rjfb1p1hz75n3d84z5jrj9x"))))
+    (build-system pyproject-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'build 'set-PETSC_DIR
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   ;; Define path to PETSc installation.
-                   (setenv "PETSC_DIR"
-                           (assoc-ref inputs "petsc-openmpi"))))
-               (add-before 'check 'mpi-setup
-                 #$%openmpi-setup)
-               (replace 'check
-                 (lambda* (#:key tests? #:allow-other-keys)
-                   (when tests?
-                     (invoke "python" "test/runtests.py")))))))
-    (native-inputs (list python-cython))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-PETSC_DIR
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Define path to PETSc installation.
+              (setenv "PETSC_DIR"
+                      (assoc-ref inputs "petsc-openmpi"))))
+          (add-before 'check 'mpi-setup #$%openmpi-setup)
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "python" "test/runtests.py")))))))
+    (native-inputs (list python-cython python-setuptools))
     (inputs (list petsc-openmpi python-numpy))
     (home-page "https://bitbucket.org/petsc/petsc4py/")
     (synopsis "Python bindings for PETSc")
@@ -4815,6 +4811,7 @@ Mathematics (GLM) library to Python.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 1828 passed, 3 skipped, 1 deselected, 157 warnings
       #:test-flags
       ;; AssertionError: Lebedev(047) -- observed: 41, expected: 47 (max err:
       ;; 4.910e-15).
@@ -4829,8 +4826,7 @@ Mathematics (GLM) library to Python.")
      ;; [optional]
      (list python-matplotlib))
     (propagated-inputs
-      (list python-importlib-metadata
-            python-numpy
+      (list python-numpy-1
             python-orthopy
             python-scipy
             python-sympy))
@@ -4963,37 +4959,39 @@ arising after the discretization of partial differential equations.")
     (name "python-slepc4py")
     (version "3.24.0")
     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "slepc4py" version))
-        (sha256
-          (base32
-            "1wiqcwgr9mq81dd68glsnwn57gqmgahcvcchqqqq3ns7bykvdjah"))))
-    (build-system python-build-system)
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "slepc4py" version))
+       (sha256
+        (base32 "1wiqcwgr9mq81dd68glsnwn57gqmgahcvcchqqqq3ns7bykvdjah"))))
+    (build-system pyproject-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'build 'pre-build
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   ;; Define path to PETSc installation.
-                   (setenv "PETSC_DIR" (assoc-ref inputs "petsc-openmpi"))
-                   ;; Define path to SLEPc installation.
-                   (setenv "SLEPC_DIR" (assoc-ref inputs "slepc-openmpi"))))
-               (add-before 'check 'mpi-setup
-                 #$%openmpi-setup)
-               (replace 'check
-                 (lambda* (#:key tests? #:allow-other-keys)
-                   (when tests?
-                     (invoke "python" "test/runtests.py")))))))
-    (native-inputs (list python-cython))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'pre-build
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Define path to PETSc installation.
+              (setenv "PETSC_DIR"
+                      (assoc-ref inputs "petsc-openmpi"))
+              ;; Define path to SLEPc installation.
+              (setenv "SLEPC_DIR"
+                      (assoc-ref inputs "slepc-openmpi"))))
+          (add-before 'check 'mpi-setup
+            #$%openmpi-setup)
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "python" "test/runtests.py")))))))
+    (native-inputs (list python-cython python-setuptools))
     (inputs (list python-numpy python-petsc4py petsc-openmpi slepc-openmpi))
     (home-page "https://bitbucket.org/slepc/slepc4py/")
     (synopsis "Python bindings for SLEPc")
-    (description "SLEPc, the Scalable Library for Eigenvalue Problem
-Computations, is based on PETSc, the Portable, Extensible Toolkit for
-Scientific Computation.  It employs the MPI standard for all
-message-passing communication.  @code{slepc4py} provides Python
-bindings to almost all functions of SLEPc.")
+    (description
+     "SLEPc, the Scalable Library for Eigenvalue Problem Computations, is
+based on PETSc, the Portable, Extensible Toolkit for Scientific Computation.
+It employs the MPI standard for all message-passing communication.
+@code{slepc4py} provides Python bindings to almost all functions of SLEPc.")
     (license license:bsd-3)))
 
 (define-public metamath
@@ -6407,6 +6405,67 @@ Fresnel integrals, and similar related functions as well.")
     ;; Faddeeva is released under the Expat license; AMOS is included as
     ;; public domain software.
     (license (list license:expat license:public-domain))))
+
+(define-public osqp
+  (package
+    (name "osqp")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/osqp/osqp")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "15n86mc232m04w8n38fx3pqam4y0swx7hcy4klhch7bk6avk5q04"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DOSQP_BUILD_UNITTESTS=ON"
+              "-DOSQP_BUILD_SHARED_LIB=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-qdldl-source-location
+            (lambda _
+              (substitute* "algebra/_common/lin_sys/qdldl/qdldl.cmake"
+                (("Fetching/configuring QDLDL solver")
+                 (format #f "Adding/configuring QDLDL solver from: ~a"
+                         #$(package-source
+                            (this-package-native-input "qdldl"))))
+                (("GIT_REPOSITORY https://github.com/osqp/qdldl\\.git")
+                 (format #f "SOURCE_DIR ~a"
+                         #$(package-source
+                            (this-package-native-input "qdldl"))))
+                (("GIT_TAG v0.1.8")
+                 ""))))
+          (add-after 'unpack 'fix-catch2-source-location
+            (lambda _
+              (substitute* "tests/CMakeLists.txt"
+                (("GIT_REPOSITORY https://github.com/catchorg/Catch2\\.git")
+                 (format #f "SOURCE_DIR ~a"
+                         #$(package-source
+                            (this-package-native-input "catch2"))))
+                (("GIT_TAG v2.13.6")
+                 "")))))))
+    (native-inputs
+     (list catch2
+           python-wrapper ;You need python installed to generate unittests.
+           python-numpy   ;You need numpy ...
+           python-scipy   ;You need scipy ...
+           qdldl))
+    (home-page "https://osqp.org/")
+    (synopsis "Operator Splitting QP Solver")
+    (description
+     "The OSQP (Operator Splitting Quadratic Program) solver is a numerical
+optimization package for solving convex quadratic programs.
+
+It uses a custom ADMM-based first-order method requiring only a single matrix
+factorization in the setup phase. All the other operations are extremely
+cheap. It also implements custom sparse linear algebra routines exploiting
+structures in the problem data.")
+    (license license:asl2.0)))
 
 (define %suitesparse-package-versions
   '(("AMD" . "3.3.3")
@@ -8599,11 +8658,11 @@ arrays, uninterpreted functions and their combinations.")
     (build-system cmake-build-system)
     (arguments
      (list
-      #:imported-modules `((guix build python-build-system)
-                           ,@%cmake-build-system-modules)
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
                   (guix build utils)
-                  ((guix build python-build-system) #:select (site-packages)))
+                  ((guix build pyproject-build-system) #:prefix py:))
       #:configure-flags
       #~(list "-DZ3_BUILD_PYTHON_BINDINGS=ON"
               "-DZ3_LINK_TIME_OPTIMIZATION=ON"
@@ -8613,30 +8672,25 @@ arrays, uninterpreted functions and their combinations.")
                #$(version-major+minor (package-version python-wrapper))
                "/site-packages"))
       #:phases
-      #~(modify-phases %standard-phases
-          (replace 'check
-            (lambda* (#:key parallel-build? tests? #:allow-other-keys)
-              (when tests?
-                (invoke "make" "test-z3"
-                        (format #f "-j~a"
-                                (if parallel-build?
-                                    (parallel-job-count)
-                                    1)))
-                (invoke "./test-z3" "/a"))))
-          (add-after 'install 'compile-python-modules
-            (lambda _
-              (setenv "PYTHONHASHSEED" "0")
-
-              (invoke "python" "-m" "compileall"
-                      "--invalidation-mode=unchecked-hash"
-                      #$output)))
-          ;; This step is missing in the CMake build system, do it here.
-          (add-after 'compile-python-modules 'fix-z3-library-path
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (let* ((dest (string-append (site-packages inputs outputs)
-                                          "/z3/lib/libz3.so"))
-                     (z3-lib (string-append #$output "/lib/libz3.so")))
-                (mkdir-p (dirname dest))
+        #~(modify-phases %standard-phases
+            (replace 'check
+              (lambda* (#:key parallel-build? tests? #:allow-other-keys)
+                (when tests?
+                  (invoke "make" "test-z3"
+                          (format #f "-j~a"
+                                  (if parallel-build?
+                                      (parallel-job-count)
+                                      1)))
+                  (invoke "./test-z3" "/a"))))
+            (add-after 'install 'compile-python-modules
+              (assoc-ref py:%standard-phases 'compile-bytecode))
+            ;; This step is missing in the CMake build system, do it here.
+            (add-after 'compile-python-modules 'fix-z3-library-path
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((dest (string-append (py:site-packages inputs outputs)
+                                            "/z3/lib/libz3.so"))
+                       (z3-lib (string-append #$output "/lib/libz3.so")))
+                  (mkdir-p (dirname dest))
                 (symlink z3-lib dest)))))))
     (native-inputs
      (list which python-wrapper))
@@ -8651,12 +8705,7 @@ theories} (SMT) solver.  It provides a C/C++ API, as well as Python bindings.")
     (name "ocaml-z3")
     (build-system gnu-build-system)
     (arguments
-     `(#:imported-modules ((guix build python-build-system)
-                           ,@%default-gnu-imported-modules)
-       #:modules (((guix build python-build-system) #:select (site-packages))
-                  (guix build gnu-build-system)
-                  (guix build utils))
-       #:tests? #f; no ml tests
+     `(#:tests? #f; no ml tests
        #:phases
        (modify-phases %standard-phases
          (add-before 'configure 'bootstrap
@@ -8708,92 +8757,103 @@ theories} (SMT) solver.  It provides a C/C++ API, as well as Python bindings.")
 (define-public elpa
   (package
     (name "elpa")
-    (version "2018.11.001")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://elpa.mpcdf.mpg.de/software/"
-                                  "tarball-archive/Releases/"
-                                  version "/elpa-" version ".tar.gz"))
-              (sha256
-               (base32
-                "05hv3v5i6xmziaizw350ff72y1c3k662r85fm3xfdrkclj5zw9yc"))))
+    (version "2025.06.001")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://gitlab.mpcdf.mpg.de/elpa/elpa")
+             (commit (string-append "new_release_" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1j2mqa8g76z6xmwji99320v6q98p823glvxjsdcdpaji59wgvdql"))))
     (build-system gnu-build-system)
-    (native-inputs
-     `(("fortran" ,gfortran)
-       ("perl" ,perl)))                 ;for configure and deps
-    (inputs
-     `(("blas" ,openblas)))
     (arguments
-     `(#:configure-flags
-       `("--enable-openmp"
-         "--with-mpi=no"
-         ;; ELPA unfortunately does not support runtime dispatch, so we can
-         ;; only enable the "generic" kernels.  See the "Cross compilation"
-         ;; section of INSTALL.md.
-         "--enable-generic"
-         "--disable-sse" "--disable-sse-assembly" ;Require SSE3
-         "--disable-avx" "--disable-avx2" "--disable-avx512"
-         ,(string-append "CFLAGS=-O3 "
-                         "-funsafe-loop-optimizations -funsafe-math-optimizations "
-                         "-ftree-vect-loop-version -ftree-vectorize "
-                         ,(let ((system (or (%current-target-system)
-                                            (%current-system))))
-                            (cond
-                             ((or (string-prefix? "x86_64" system)
-                                  (string-prefix? "i686" system))
-                              "-msse2")
-                             (else "")))))
-       #:parallel-tests? #f             ;tests are multi-threaded, via BLAS
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'patch-header-generation
-           (lambda _
-             (substitute* "configure"
-               (("^  *make.*top_srcdir=\"\\$srcdir\"" &)
-                (string-append & " CPP=\"$CPP\"")))
-             #t))
-         (add-before 'check 'setup-tests
-           (lambda _
-             ;; Decrease test time and RAM use by computing fewer eigenvalues.
-             ;; The flags are (MATRIX-SIZE, EIGENVALUES, BLOCK-SIZE), where
-             ;; the default is (500, 250, 16) for C tests and (5000, 150, 16)
-             ;; for Fortran.  This also causes several tests to pass that
-             ;; otherwise would otherwise fail with matrix size 5000; possibly
-             ;; due to floating point tolerances that are too tight.
-             (setenv "TEST_FLAGS" "1500 50 16") ;from elpa.spec
-             (setenv "OMP_NUM_THREADS" (number->string (parallel-job-count)))
-             (substitute* "Makefile"
-               ;; Test scripts are generated, patch the shebang
-               (("#!/bin/bash") (string-append "#!" (which "sh"))))
-             #t)))))
+     (list #:configure-flags
+           #~`("--enable-openmp" "--with-mpi=no"
+               ;; ELPA unfortunately does not support runtime dispatch, so we
+               ;; can only enable the "generic" kernels.  See the "Cross
+               ;; compilation" section of INSTALL.md.
+               "--enable-generic-kernels"
+               "--disable-sse"
+               "--disable-sse-assembly"           ;Require SSE3
+               "--disable-avx"
+               "--disable-avx2"
+               "--disable-avx512"
+               #$(string-append "CFLAGS=-O3 -funsafe-loop-optimizations "
+                                "-funsafe-math-optimizations "
+                                "-ftree-vect-loop-version -ftree-vectorize "
+                                (let ((system (or (%current-target-system)
+                                                  (%current-system))))
+                                  (cond
+                                   ((or (string-prefix? "x86_64" system)
+                                        (string-prefix? "i686" system))
+                                    "-msse2")
+                                   (else "")))))
+           #:parallel-tests? #f ;tests are multi-threaded, via BLAS
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'bootstrap 'patch-shebangs-early
+                 (lambda _
+                   (patch-shebang "generate_automake_test_programs.py")))
+               (add-before 'configure 'patch-header-generation
+                 (lambda _
+                   (substitute* "configure"
+                     (("^  *make.*top_srcdir=\"\\$srcdir\"" &)
+                      (string-append & " CPP=\"$CPP\""))) #t))
+               (add-before 'check 'setup-tests
+                 (lambda _
+                   ;; Decrease test time and RAM use by computing fewer
+                   ;; eigenvalues.  The flags are (MATRIX-SIZE, EIGENVALUES,
+                   ;; BLOCK-SIZE), where the default is (500, 250, 16) for C
+                   ;; tests and (5000, 150, 16) for Fortran.  This also causes
+                   ;; several tests to pass that otherwise would otherwise
+                   ;; fail with matrix size 5000; possibly due to floating
+                   ;; point tolerances that are too tight.
+                   (setenv "TEST_FLAGS" "1500 50 16") ;from elpa.spec
+                   (setenv "OMP_NUM_THREADS"
+                           (number->string (parallel-job-count)))
+                   (substitute* "Makefile"
+                     ;; Test scripts are generated, patch the shebang
+                     (("#!/bin/bash")
+                      (string-append "#!" (which "sh")))))))))
+    (native-inputs
+     (list autoconf-2.71
+           automake
+           libtool
+           gfortran
+           perl
+           python))
+    (inputs (list openblas))
     (home-page "https://elpa.mpcdf.mpg.de")
     (synopsis "Eigenvalue solvers for symmetric matrices")
     (description
      "The ELPA library provides efficient and scalable direct eigensolvers for
 symmetric matrices.")
-    (license license:lgpl3)))
+    (license license:lgpl3)
+    (properties '((tunable? . #t)))))
 
 (define-public elpa-openmpi
-  (package (inherit elpa)
+  (package/inherit elpa
     (name "elpa-openmpi")
     (inputs
-     `(("mpi" ,openmpi)
-       ("scalapack" ,scalapack)
-       ,@(package-inputs elpa)))
+     (modify-inputs (package-inputs elpa)
+       (prepend openmpi scalapack zlib)))
     (arguments
      (substitute-keyword-arguments (package-arguments elpa)
-       ((#:configure-flags cf '())
-        `(cons "--with-mpi=yes" (delete "--with-mpi=no" ,cf)))
-       ((#:phases phases '%standard-phases)
-        `(modify-phases ,phases
-           (add-before 'check 'mpi-setup
-             (lambda _
-               ;; Tests use 2 mpi tasks by default, use our remaining build
-               ;; cores as OpenMP threads.
-               (setenv "OMP_NUM_THREADS" (number->string
-                                          (max (quotient (parallel-job-count) 2)
-                                               1)))
-               (,%openmpi-setup)))))))
+       ((#:configure-flags cf #~())
+        #~(cons "--with-mpi=yes"
+                (delete "--with-mpi=no" #$cf)))
+       ((#:phases phases #~%standard-phases)
+        #~(modify-phases #$phases
+            (add-before 'check 'mpi-setup
+              (lambda _
+                ;; Tests use 2 mpi tasks by default, use our remaining build
+                ;; cores as OpenMP threads.
+                (setenv "OMP_NUM_THREADS"
+                        (number->string (max (quotient (parallel-job-count) 2)
+                                             1)))
+                (#$%openmpi-setup)))))))
     (synopsis "Eigenvalue solvers for symmetric matrices (with MPI support)")))
 
 (define-public elemental
@@ -10742,137 +10802,36 @@ when an application performs repeated divisions by the same divisor.")
                                          "fp16-system-libraries.patch"))))
       (build-system cmake-build-system)
       (arguments
-       `(#:imported-modules ((guix build python-build-system)
-                             ,@%cmake-build-system-modules)
-         #:modules (((guix build python-build-system)
-                     #:select (site-packages))
-                    (guix build cmake-build-system)
-                    (guix build utils))
-         #:phases (modify-phases %standard-phases
-                    (add-after 'install 'move-python-files
-                      (lambda* (#:key inputs outputs #:allow-other-keys)
-                        ;; Python files get installed to $includedir (!).
-                        ;; Move them to the usual Python site directory.
-                        (let* ((out     (assoc-ref outputs "out"))
-                               (include (string-append out "/include"))
-                               (site    (site-packages inputs outputs))
-                               (target  (string-append site "/fp16")))
-                          (mkdir-p target)
-                          (for-each (lambda (file)
-                                      (rename-file file
-                                                   (string-append target "/"
-                                                                  (basename
-                                                                   file))))
-                                    (find-files include "\\.py$"))))))))
-      (native-inputs
-       (list python-wrapper))
-      (inputs
-       (list psimd googletest-1.8 googlebenchmark))
+       (list
+        #:imported-modules
+        (append %cmake-build-system-modules
+                %pyproject-build-system-modules)
+        #:modules
+        `(((guix build pyproject-build-system) #:select (site-packages))
+          (guix build cmake-build-system)
+          (guix build utils))
+        #:phases
+          #~(modify-phases %standard-phases
+              (add-after 'install 'move-python-files
+                (lambda* (#:key inputs outputs #:allow-other-keys)
+                  ;; Python files get installed to $includedir (!).
+                  ;; Move them to the usual Python site directory.
+                  (let* ((include (string-append #$output "/include"))
+                         (site (site-packages inputs outputs))
+                         (target (string-append site "/fp16")))
+                    (mkdir-p target)
+                    (for-each (lambda (file)
+                                (rename-file file
+                                             (string-append target "/"
+                                                            (basename file))))
+                            (find-files include "\\.py$"))))))))
+      (native-inputs (list python-wrapper))
+      (inputs (list psimd googletest-1.8 googlebenchmark))
       (synopsis "C++ library for half-precision floating point formats")
       (description
        "This header-only C++ library implements conversion to and from
 half-precision floating point formats.")
       (license license:expat))))
-
-(define-public optizelle
-  (let ((commit "ed4160b5287518448caeb34789d92dc6a0b7e2cc"))
-   (package
-    (name "optizelle")
-    (version (git-version "1.3.0" "0" commit))
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/OptimoJoe/Optizelle")
-             (commit commit)))
-       (file-name (git-file-name "optizelle" commit))
-       (sha256
-        (base32
-         "0rjrs5sdmd33a9f4xm8an7p0953aa0bxsmr4hs3ss1aad9k181vq"))
-       (modules '((guix build utils)))
-       (snippet
-        '(begin
-           ;; Reduce the stopping tolerance in one test so that the
-           ;; convergence check returns the correct stopping
-           ;; condition.
-           (substitute*
-            "src/unit/linear_algebra/tcg_loss_of_orthogonality.cpp"
-            (("1e-13") "5e-14"))
-           ;; Skip one set of python tests.  See
-           ;; https://github.com/OptimoJoe/Optizelle/issues/2.
-           (substitute*
-            "src/examples/inequality_scaling/CMakeLists.txt"
-            (("add_unit(.*)\\$\\{interfaces\\}(.*)$" all middle end)
-             (string-append "add_unit" middle "\"cpp\"" end)))
-           ;; Install the licence for Optizelle, without also
-           ;; including the licences for the dependencies.
-           (substitute* "licenses/CMakeLists.txt"
-                        (("file.*package.*$" all)
-                         (string-append "# " all))
-                        ((".*[^l].[.]txt\\)\n") "")
-                        (("add_license.*\"\n") ""))
-           #t))))
-    (build-system cmake-build-system)
-    (arguments
-     `(#:imported-modules ((guix build python-build-system)
-                           ,@%cmake-build-system-modules)
-       #:modules (((guix build python-build-system) #:select
-                   (python-version))
-                  (guix build cmake-build-system)
-                  (guix build utils))
-       #:configure-flags `("-DCMAKE_CXX_FLAGS:STRING=-pthread"
-                           "-DENABLE_CPP_UNIT:BOOL=ON"
-                           "-DENABLE_CPP_EXAMPLES:BOOL=ON"
-                           "-DENABLE_PYTHON:BOOL=ON"
-                           "-DENABLE_PYTHON_UNIT:BOOL=ON"
-                           "-DENABLE_PYTHON_EXAMPLES:BOOL=ON"
-                           ,(string-append "-DBLAS_LIBRARY:FILEPATH="
-                                           (assoc-ref %build-inputs
-                                                      "blas/lapack")
-                                           "/lib/libopenblas.so")
-                           ,(string-append "-DLAPACK_LIBRARY:FILEPATH="
-                                           (assoc-ref %build-inputs
-                                                      "fortran:lib")
-                                           "/lib/libgfortran.so;"
-                                           (assoc-ref %build-inputs
-                                                      "fortran:lib")
-                                           "/lib/libquadmath.so"))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'set-numpy-path ; Needed for the unit tests.
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let* ((pyver (python-version (assoc-ref inputs "python")))
-                    (npdir (string-append (assoc-ref inputs "numpy")
-                                          "/lib/python" pyver
-                                          "/site-packages")))
-                (substitute* "src/cmake/Modules/Optizelle.cmake"
-                  (("PYTHONPATH=")
-                   (string-append "LD_LIBRARY_PATH=$ENV{LIBRARY_PATH};"
-                                  "PYTHONPATH=" npdir ":"))))))
-         (delete 'install-license-files)))) ; LICENSE.txt is installed.
-    (inputs
-     `(("blas/lapack" ,openblas)
-       ("fortran:lib" ,gfortran "lib")
-       ("jsoncpp" ,jsoncpp)
-       ("numpy" ,python-numpy)
-       ("python" ,python)))
-    (native-inputs
-     `(("fortran" ,gfortran)
-       ("pkg-config" ,pkg-config)))
-    (home-page "https://www.optimojoe.com/products/optizelle/")
-    (synopsis "Mathematical optimization library")
-    (description "@code{optizelle} is a software library designed to
-solve nonlinear optimization problems.  Four types of problem are
-considered: unconstrained, equality constrained, inequality
-constrained and constrained.  Constraints may be applied as values of
-functions or sets of partial differential equations (PDEs).
-
-Solution algorithms such as the preconditioned nonlinear conjugate
-gradient method, sequential quadratic programming (SQP) and the
-primal-dual interior-point method are made available.  Interfaces are
-provided for applications written in C++ and Python.  Parallel
-computation is supported via MPI.")
-    (license license:bsd-2))))
 
 (define-public scilab
   (package
@@ -11246,7 +11205,7 @@ architecture.")
 (define-public python-mathics-scanner
   (package
     (name "python-mathics-scanner")
-    (version "1.4.1")
+    (version "2.0.0")
     (source
      (origin
        (method git-fetch)
@@ -11256,7 +11215,7 @@ architecture.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0y34kzqha5wp6n8cyvhhz47mq33x9kwi8ibj67q6pf08qslg154n"))))
+         "1illmj40rynrhqwr5sfh2mkj2wnpvaqrmvlh56h7za3d823pf5jz"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -11268,15 +11227,18 @@ architecture.")
               (substitute* "mathics_scanner/version.py"
                (("__version__=\"[^\"]*\"")
                 (string-append "__version__=\"" #$version "\"")))
+              ;; Generate JSON character/operator tables (character-tables.json,
+              ;; operators.json) which are pre-generated in the PyPI tarball
+              ;; but not in git.  The Makefile runs this script before
+              ;; 'make dist'.  Unlike in mathics-core, running the script here
+              ;; works because it writes to its own source tree being built;
+              ;; in mathics-core, the script tries to write to the installed
+              ;; python-mathics-scanner package which is not allowed.
               (invoke "bash" "./admin-tools/make-JSON-tables.sh")
               ;; Missing installation of "operators.yml".
               (substitute* "pyproject.toml"
                (("\"data/named-characters.yml\",")
-                "\"data/named-characters.yml\", \"data/operators.yml\","))
-              ;; Would cause a crash at runtime every time you select
-              ;; anything when running build_tables.py .
-              (substitute* "mathics_scanner/generate/build_tables.py"
-               (("\"operator-to-amslatex\",") "")))))))
+                "\"data/named-characters.yml\", \"data/operators.yml\",")))))))
     (propagated-inputs (list python-chardet python-click python-pyyaml))
     (native-inputs (list python-pytest python-setuptools python-wheel))
     (home-page "https://mathics.org/")
@@ -11312,7 +11274,7 @@ the Wolfram language.")
 (define-public python-mathics-core
   (package
     (name "python-mathics-core")
-    (version "8.0.1")
+    (version "9.0.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -11321,7 +11283,7 @@ the Wolfram language.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1ikgw3w3silxisih92g1wgcwb37k7qkwfmdv5r6yy4ki74qvyk5q"))))
+                "19232vs3sxg1nq32cas8hwsiwvp6nzpnz4jzjjahpvrv1bl62prs"))))
     (arguments
      `(;; <https://github.com/pytest-dev/pytest/pull/10173> is missing .closed
        #:test-flags '("-s")
@@ -11330,8 +11292,6 @@ the Wolfram language.")
          (add-after 'unpack 'patch-bugs
            (lambda _
              (substitute* "pyproject.toml"
-              (("\"data/*.json\",")
-              "\"data/*.json\", \"data/operator-tables.json\",")
               (("\"autoload/\\*.m\",")
                ;; They forgot to install autoload/rules/*.m
                "\"autoload/*.m\", \"autoload/rules/*.m\","))
@@ -11339,9 +11299,38 @@ the Wolfram language.")
              (substitute* "mathics/builtin/files_io/files.py"
               (("https://raw.githubusercontent.com/Mathics3/mathics-core/master/README.rst")
                (string-append (getcwd) "/README.rst")))
-             ;; setup.py has some weird acrobatics that cannot work right.
-             (invoke "mathics3-generate-operator-json-table" "-o"
-                     "mathics/data/operator-tables.json")))
+             ;; llvmlite 0.45+ auto-initializes LLVM; calling initialize()
+             ;; now raises RuntimeError.
+             ;; <https://llvmlite.readthedocs.io/en/v0.45.0/user-guide/binding/initialization-finalization.html>
+             (substitute* "mathics/compile/compile.py"
+              (("llvm\\.initialize\\(\\)") "pass"))
+             ;; The JSON operator tables (op-tables.json, operator-tables.json)
+             ;; are pre-generated in the PyPI tarball but not in git.
+             ;; The Makefile runs admin-tools/make-JSON-tables.sh before
+             ;; 'make dist', but that script also writes to the scanner's
+             ;; default location which is read-only in the store.  Run the
+             ;; needed commands directly.  setup.py has fallback generation
+             ;; code but it's buggy: it writes operator-tables.json to the
+             ;; wrong path and op-tables.json is missing
+             ;; --field=operator-to-amslatex.  Creating the files first
+             ;; makes setup.py's 'if not os.path.exists' checks pass and
+             ;; the buggy code is skipped.
+             (with-directory-excursion "mathics/data"
+               (invoke "mathics3-generate-json-table"
+                       "--field=ascii-operator-to-symbol"
+                       "--field=ascii-operator-to-unicode"
+                       "--field=ascii-operator-to-wl-unicode"
+                       "--field=operator-to-ascii"
+                       "--field=operator-to-amslatex"
+                       "--field=operator-to-unicode"
+                       "-o" "op-tables.json")
+               (invoke "mathics3-generate-operator-json-table"
+                       "-o" "operator-tables.json"))))
+         (add-before 'build 'set-home
+           (lambda _
+             ;; The sanity check imports mathics which tries to create a
+             ;; config directory in HOME.  Set HOME to a writable location.
+             (setenv "HOME" "/tmp")))
          (add-before 'check 'prepare-check
            (lambda* (#:key inputs outputs #:allow-other-keys)
              ;(copy-file "operator-tables.json" "mathics/data/operator-tables.json")
@@ -11361,7 +11350,7 @@ the Wolfram language.")
                              python-pympler
                              python-stopit
                              python-sympy
-                             python-numpy
+                             python-numpy-1
                              python-mathics-scanner
                              python-pillow
                              python-dateutil
@@ -11377,18 +11366,18 @@ to Wolfram.")
 (define-public python-mathicsscript
   (package
     (name "python-mathicsscript")
-    (version "8.0.0")
+    (version "9.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "mathicsscript" version))
        (sha256
-        (base32 "12si397b9ap5ibvbap72bvkmssh8hdap8jbmdmhsj1qdb1axrac4"))))
+        (base32 "0pamvbmm8ichxapblfck913frdmr82vmb0s2jbiiy7iil5bzn59i"))))
     (build-system pyproject-build-system)
     (arguments
      `(#:phases
        (modify-phases %standard-phases
-         (add-before 'check 'setenv
+         (add-before 'build 'set-home-env
            (lambda _
              (setenv "HOME" "/tmp"))))))
     (propagated-inputs (list python-click
@@ -11411,13 +11400,13 @@ Mathics3.")
 (define-public python-mathics-django
   (package
     (name "python-mathics-django")
-    (version "8.0.1")
+    (version "9.0.0")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "Mathics_Django" version))
+       (uri (pypi-uri "mathics_django" version))
        (sha256
-        (base32 "1cwvm72w6c3vz49gj09ihiwicj291ia51xhkxgi9z88a9vszx5pq"))))
+        (base32 "1lnqqi3ssr2xdss66asvd02b13igy75264yir0w1v6d1gznn93j5"))))
     (build-system pyproject-build-system)
     (arguments
      `(#:phases

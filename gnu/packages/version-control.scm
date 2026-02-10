@@ -6,7 +6,7 @@
 ;;; Copyright © 2015, 2016 Mathieu Lirzin <mthl@gnu.org>
 ;;; Copyright © 2014, 2015, 2016 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2014, 2016, 2019, 2021 Eric Bavier <bavier@posteo.net>
-;;; Copyright © 2015-2025 Flashner <efraim@flashner.co.il>
+;;; Copyright © 2015-2026 Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2015, 2018, 2020, 2021, 2022 Kyle Meyer <kyle@kyleam.com>
 ;;; Copyright © 2015, 2017, 2018, 2020 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2016, 2017 Leo Famulari <leo@famulari.name>
@@ -110,7 +110,6 @@
   #:use-module (gnu packages bison)
   #:use-module (gnu packages boost)
   #:use-module (gnu packages check)
-  #:use-module (gnu packages cook)
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages databases)
@@ -948,7 +947,7 @@ logs to GNU ChangeLog format.")
        (list bash-minimal
              git-minimal
              python-argcomplete
-             python-pygit2
+             python-pygit2-1.11
              python-sh))
       (home-page "https://gitless.com")
       (synopsis "Simple version control system built on top of Git")
@@ -1034,7 +1033,7 @@ the date of the most recent commit that modified them
 (define-public git-spice
   (package
     (name "git-spice")
-    (version "0.15.2")
+    (version "0.23.0")
     (source
      (origin
        (method git-fetch)
@@ -1043,11 +1042,12 @@ the date of the most recent commit that modified them
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1cymx784rrdrbhsfacdl30pgimzxfwkjr93cjkh2v37r8dv5145y"))))
+        (base32 "1za4rr1jxjhlbbx0gw8wlsfa9dhw4zrpm43fz8scxlbh126wlid7"))))
     (build-system go-build-system)
     (arguments
      (list
       #:import-path "go.abhg.dev/gs"
+      #:go go-1.25
       #:install-source? #f
       #:build-flags
       #~(list (string-append "-ldflags=-X main._version=" #$version))
@@ -1057,11 +1057,17 @@ the date of the most recent commit that modified them
                ;; XXX: Tests failing with various reasons: requiring
                ;; networking config or write access, or outbound access, check
                ;; if some of them may be fixed.
-               (list "TestScript"
-                     "TestSelectAuthenticator/oauth_public"
-                     "TestSelectAuthenticator/oauth"
-                     "TestAuthenticationFlow_PAT/pat"
-                     "TestDeviceFlowAuthenticator")
+               (list "TestAuthenticationFlow_PAT"
+                     "TestBuildRESTHandler_GETRequest"
+                     "TestBuildRESTHandler_GenericError"
+                     "TestBuildRESTHandler_HTTPError"
+                     "TestBuildRESTHandler_IntegerPath"
+                     "TestBuildRESTHandler_InvalidIntegerPath"
+                     "TestBuildRESTHandler_PathParameters"
+                     "TestDeviceFlowAuthenticator"
+                     "TestDeviceFlowAuthenticator"
+                     "TestForkWorkflow"
+                     "TestSelectAuthenticator")
                "|"))
       #:phases
       #~(modify-phases %standard-phases
@@ -1099,6 +1105,7 @@ the date of the most recent commit that modified them
            go-github-com-cli-browser
            go-github-com-creack-pty
            go-github-com-dustin-go-humanize
+           go-github-com-hexops-autogold-v2
            go-github-com-mattn-go-isatty
            go-github-com-rogpeppe-go-internal-1.14
            go-github-com-sahilm-fuzzy
@@ -1108,6 +1115,7 @@ the date of the most recent commit that modified them
            go-github-com-vito-midterm
            go-github-com-zalando-go-keyring
            go-gitlab-com-gitlab-org-api-client-go
+           go-go-abhg-dev-container-ring
            go-go-abhg-dev-io-ioutil
            go-go-abhg-dev-komplete
            go-go-abhg-dev-log-silog
@@ -1129,7 +1137,7 @@ provides an integration with GitHub and GitLab.")
 (define-public got
   (package
     (name "got")
-    (version "0.118.1")
+    (version "0.121")
     (source (origin
               (method url-fetch)
               (uri
@@ -1138,7 +1146,7 @@ provides an integration with GitHub and GitLab.")
                 version ".tar.gz"))
               (sha256
                (base32
-                "0l56kfq5r9nb4046n63cv1agwjgdggzi31q76p2sjvyy3rwkihbp"))))
+                "16i0i24ill94gsi57af86libz8z8cgl7458ijvd0q214sbmvw3nl"))))
     (inputs
      (list libevent
            `(,util-linux "lib")
@@ -1226,51 +1234,52 @@ which has been extracted into a standalone library for compatibility with
 other git-like projects such as @code{libgit2}.")
       (license license:lgpl2.1+))))
 
-(define-public libgit2-1.5
+(define-public libgit2-1.9
   (package
     (name "libgit2")
-    (version "1.5.2")
+    (version "1.9.1")
     (source (origin
-              ;; Since v1.1.1, release artifacts are no longer offered (see:
-              ;; https://github.com/libgit2/libgit2/discussions/5932#discussioncomment-1682729).
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/libgit2/libgit2")
                     (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
+              (file-name (git-file-name "libgit2" version))
               (sha256
                (base32
-                "0v9jdaxmqrzbs9v5vhh2xf5xv9h29q8qqn8vmns279ljx1zav5yd"))
+                "1k7h0phxz1i8i8qhd4dsyii62f30f33gmrpziqgri1ndnazkf4pz"))
+              (patches
+               (search-patches "libgit2-uninitialized-proxy-settings.patch"
+                               "libgit2-proxy-reconnection.patch"
+                               "libgit2-path-max.patch"))
               (modules '((guix build utils)))
               (snippet
                '(begin
-                  (delete-file-recursively "deps")))))
+                  (for-each delete-file-recursively
+                            '("deps/chromium-zlib"
+                              "deps/llhttp"
+                              "deps/ntlmclient"
+                              "deps/pcre"
+                              "deps/winhttp"
+                              "deps/zlib"))))))
     (build-system cmake-build-system)
     (outputs '("out" "debug"))
     (arguments
      `(#:configure-flags
-       (list "-DUSE_NTLMCLIENT=OFF" ;TODO: package this
-             "-DREGEX_BACKEND=pcre2"
-             "-DUSE_HTTP_PARSER=system"
-             "-DUSE_SSH=ON" ; cmake fails to find libssh if this is missing
-             ,@(if (%current-target-system)
-                   `((string-append
-                      "-DPKG_CONFIG_EXECUTABLE="
-                      (search-input-file
-                       %build-inputs
-                       (string-append "/bin/" ,(%current-target-system)
-                                      "-pkg-config"))))
-                   '()))
+       ;; TODO: Simplify this to just be a list.  It is only like this to
+       ;; avoid a large rebuild.
+       (map (lambda (arg)
+              (if (string= "-DUSE_HTTP_PARSER=system" arg)
+                  "-DUSE_HTTP_PARSER=http-parser"
+                  arg))
+            (list "-DUSE_NTLMCLIENT=OFF" ;TODO: package this
+                  "-DREGEX_BACKEND=pcre2"
+                  "-DUSE_HTTP_PARSER=system"
+                  "-DUSE_SSH=ON" ; cmake fails to find libssh if this is missing
+                  ,@(if (target-64bit?)
+                        '()
+                        '("-DCMAKE_C_FLAGS=-D_FILE_OFFSET_BITS=64"))))
        #:phases
        (modify-phases %standard-phases
-         ,@(if (or (target-arm32?) (target-hurd?))
-             ;; Some tests are flaky on armhf.
-             ;; On GNU/Hurd, the 'diff/workdir' test in libgit2 1.7.1 fails
-             ;; while comparing st.st_size to zero.
-             '((add-before 'check 'pre-check
-                 (lambda _
-                   (setenv "GITTEST_FLAKY_STAT" "true"))))
-             '())
          ;; Run checks more verbosely, unless we are cross-compiling.
          (replace 'check
            (lambda* (#:key (tests? #t) #:allow-other-keys)
@@ -1294,16 +1303,37 @@ write native speed custom Git applications in any language with bindings.")
     ;; GPLv2 with linking exception
     (license license:gpl2)))
 
-(define-public libgit2
-  ;; Default version of libgit2.
-  libgit2-1.5)
+(define-public libgit2-1.8
+  (package
+    (inherit libgit2-1.9)
+    (version "1.8.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/libgit2/libgit2")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name "libgit2" version))
+              (sha256
+               (base32
+                "0jydckwn0bbrp2kbcr1ih1bz4sc6yhx7lrl22lqcgnf2v6ml6n01"))
+              (patches
+               (search-patches "libgit2-uninitialized-proxy-settings.patch"))
+              (modules '((guix build utils)))
+              (snippet
+               '(begin
+                  (for-each delete-file-recursively
+                            '("deps/chromium-zlib"
+                              "deps/llhttp"
+                              "deps/ntlmclient"
+                              "deps/pcre"
+                              "deps/winhttp"
+                              "deps/zlib"))))))))
 
 (define-public libgit2-1.7
   (package
-    (inherit libgit2)
+    (inherit libgit2-1.8)
     (version "1.7.2")
     (source (origin
-              (inherit (package-source libgit2))
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/libgit2/libgit2")
@@ -1323,64 +1353,20 @@ write native speed custom Git applications in any language with bindings.")
                               "deps/ntlmclient"
                               "deps/pcre"
                               "deps/winhttp"
-                              "deps/zlib"))))))))
-
-(define-public libgit2-1.8
-  (package
-    (inherit libgit2-1.7)
-    (version "1.8.4")
-    (source (origin
-              (inherit (package-source libgit2-1.7))
-              (uri (git-reference
-                    (url "https://github.com/libgit2/libgit2")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name "libgit2" version))
-              (sha256
-               (base32
-                "0jydckwn0bbrp2kbcr1ih1bz4sc6yhx7lrl22lqcgnf2v6ml6n01"))
-              (patches
-               (search-patches "libgit2-uninitialized-proxy-settings.patch"))
-	      (snippet
-               '(begin
-                  (for-each delete-file-recursively
-                            '("deps/chromium-zlib"
-                              "deps/llhttp"
-                              "deps/ntlmclient"
-                              "deps/pcre"
-                              "deps/winhttp"
                               "deps/zlib"))))))
-    (arguments (substitute-keyword-arguments (package-arguments libgit2-1.7)
-                 ((#:configure-flags flags #~(list))
-                  #~(map (lambda (arg)
-                           (if (string= "-DUSE_HTTP_PARSER=system" arg)
-                               "-DUSE_HTTP_PARSER=http-parser"
-                               arg))
-                         #$flags))))))
-
-(define-public libgit2-1.9
-  (package
-    (inherit libgit2-1.8)
-    (version "1.9.1")
-    (source (origin
-              (inherit (package-source libgit2-1.8))
-              (uri (git-reference
-                    (url "https://github.com/libgit2/libgit2")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name "libgit2" version))
-              (patches
-               (search-patches "libgit2-uninitialized-proxy-settings.patch"
-                               "libgit2-proxy-reconnection.patch"
-                               "libgit2-path-max.patch"))
-              (sha256
-               (base32
-                "1k7h0phxz1i8i8qhd4dsyii62f30f33gmrpziqgri1ndnazkf4pz"))))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments libgit2-1.8)
+       ((#:configure-flags _ #~(list))
+        `(list "-DUSE_NTLMCLIENT=OFF" ;TODO: package this
+               "-DREGEX_BACKEND=pcre2"
+               "-DUSE_HTTP_PARSER=system"
+               "-DUSE_SSH=ON")))))) ; cmake fails to find libssh if this is missing
 
 (define-public libgit2-1.6
   (package
-    (inherit libgit2)
+    (inherit libgit2-1.7)
     (version "1.6.5")
     (source (origin
-              (inherit (package-source libgit2))
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/libgit2/libgit2")
@@ -1388,14 +1374,17 @@ write native speed custom Git applications in any language with bindings.")
               (file-name (git-file-name "libgit2" version))
               (sha256
                (base32
-                "1v8sndvknsknf0i967qidmz73q9jx928iq7fqqgx3rbwn2g1gn6s"))))))
+                "1v8sndvknsknf0i967qidmz73q9jx928iq7fqqgx3rbwn2g1gn6s"))
+              (modules '((guix build utils)))
+              (snippet
+               '(begin
+                  (delete-file-recursively "deps")))))))
 
-(define-public libgit2-1.4
+(define-public libgit2-1.5
   (package
-    (inherit libgit2)
-    (version "1.4.6")
+    (inherit libgit2-1.7)
+    (version "1.5.2")
     (source (origin
-              (inherit (package-source libgit2))
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/libgit2/libgit2")
@@ -1403,14 +1392,22 @@ write native speed custom Git applications in any language with bindings.")
               (file-name (git-file-name "libgit2" version))
               (sha256
                (base32
-                "0iv7h2fdnlv5vj4dx09w71xbj004hidbpsbgv02gbvlpvsz3jpcf"))))))
+                "0v9jdaxmqrzbs9v5vhh2xf5xv9h29q8qqn8vmns279ljx1zav5yd"))
+              (modules '((guix build utils)))
+              (snippet
+               '(begin
+                  (delete-file-recursively "deps")))))))
+
+(define-public libgit2
+  ;; Default version of libgit2.
+  libgit2-1.9)
 
 (define-public libgit2-1.3
   (package
-    (inherit libgit2-1.4)
+    (inherit libgit2-1.5)
     (version "1.3.2")
     (source (origin
-              (inherit (package-source libgit2-1.4))
+              (inherit (package-source libgit2-1.5))
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/libgit2/libgit2")
@@ -1420,7 +1417,7 @@ write native speed custom Git applications in any language with bindings.")
                (base32
                 "1dngga8jq419z6ps65wpmh2jihcf70k6r98pb1m1yiwj7qqh9792"))))
     (arguments
-     (substitute-keyword-arguments (package-arguments libgit2)
+     (substitute-keyword-arguments (package-arguments libgit2-1.5)
        ((#:phases _ '%standard-phases)
         `(modify-phases %standard-phases
            ;; Run checks more verbosely, unless we are cross-compiling.
@@ -1853,46 +1850,56 @@ built-in cache to decrease server I/O pressure.  cgit-pink is a fork of
 cgit.")))
 
 (define-public python-git-multimail
-  (package
-    (name "python-git-multimail")
-    (version "1.6.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "git-multimail" version))
-       (sha256
-        (base32
-         "0hwgf2p2dd4z397wj0y558s8xxbkzbsa6yb9n1iax624y7swjng1"))))
-    (build-system python-build-system)
-    (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'patch
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "setup.py"
-               (("'git-multimail', 'README.rst'")
-                "'README.rst'"))
-             (substitute* "git-multimail/git_multimail.py"
-               (("GIT_EXECUTABLE = 'git'")
-                (string-append "GIT_EXECUTABLE = '"
-                               (assoc-ref inputs "git") "/bin/git"
-                               "'"))
-               (("/usr/sbin/sendmail")
-                (search-input-file inputs
-                                   "/sbin/sendmail"))))))))
-    (inputs
-     (list git sendmail))
-    (home-page "https://github.com/git-multimail/git-multimail")
-    (synopsis "Send notification emails for Git pushes")
-    (description
-     "This hook sends emails describing changes introduced by pushes to a Git
+  (let ((commit "747fad49038b1f0eea12ab4ad453fb404111fe11")
+        (revision "0"))
+    (package
+      (name "python-git-multimail")
+      (version (git-version "1.6.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/git-multimail/git-multimail")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "101lm3sxdi844bj91x1sqnjw1lmqv1ir1m2dr2nfv9gap94pvaiw"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        ;; Some tests are failing, but the test suite is not configurable.
+        #:tests? #f
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "setup.py"
+                  (("'git-multimail', 'README.rst'")
+                   "'README.rst'"))
+                (substitute* "git-multimail/git_multimail.py"
+                  (("GIT_EXECUTABLE = 'git'")
+                   (format #f "GIT_EXECUTABLE = '~a'"
+                           (search-input-file inputs "bin/git")))
+                  (("/usr/sbin/sendmail")
+                   (search-input-file inputs "/sbin/sendmail")))))
+            (replace 'check
+              (lambda* (#:key tests? #:allow-other-keys)
+                (when tests?
+                  (with-directory-excursion "t"
+                    (invoke "make" "test"))))))))
+      (native-inputs (list python-setuptools))
+      (inputs (list git sendmail))
+      (home-page "https://github.com/git-multimail/git-multimail")
+      (synopsis "Send notification emails for Git pushes")
+      (description
+       "This hook sends emails describing changes introduced by pushes to a Git
 repository.  For each reference that was changed, it emits one ReferenceChange
 email summarizing how the reference was changed, followed by one Revision
 email for each new commit that was introduced by the reference change.
 
 This script is designed to be used as a post-receive hook in a Git
 repository")
-    (license license:gpl2)))
+      (license license:gpl2))))
 
 (define-public python-ghp-import
   (package
@@ -1947,7 +1954,8 @@ default) of the repository.")
     (arguments
      ;; One test fails, probably due to low ulimit: ValueError: Expected to
      ;; write 1000 objects into pack, but received only 0 from iterators.
-     `(#:test-flags '("-k" "not test_pack_writing")
+     `(#:test-flags '("-k" "not test_pack_writing"
+                      "--ignore-glob=gitdb/test/performance/*.py")
        #:phases (modify-phases %standard-phases
                   (add-before 'check 'create-test-repository
                     (lambda _
@@ -2647,8 +2655,6 @@ visualize your public Git repositories on a web interface.")
               (invoke "git" "config" "--global" "user.email" "you@example.com"))))))
     (native-inputs
      (list git-minimal/pinned
-           python-covdefaults
-           python-coverage
            python-distlib
            python-pytest
            python-pytest-env
@@ -2671,9 +2677,6 @@ specify a list of hooks you want and pre-commit manages the installation and
 execution of any hook written in any language before every commit.")
     (license license:expat)))
 
-(define-deprecated-package python-pre-commit
-  pre-commit)
-
 (define-public mercurial
   (package
     (name "mercurial")
@@ -2689,108 +2692,106 @@ execution of any hook written in any language before every commit.")
     (build-system gnu-build-system)
     (arguments
      (list
-      #:imported-modules `((guix build python-build-system)
-                           ,@%default-gnu-imported-modules)
+      #:imported-modules %pyproject-build-system-modules
       #:modules '((guix build gnu-build-system)
-                  ((guix build python-build-system) #:prefix py:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
-      #:make-flags
-      #~(list (string-append "PREFIX=" #$output))
+      #:make-flags #~(list (string-append "PREFIX=" #$output))
       #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (add-after 'unpack 'patch-tests
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* (find-files "tests" "\\.(t|py)$")
-                (("/bin/sh")
-                 (search-input-file inputs "bin/sh"))
-                (("/usr/bin/env")
-                 (search-input-file inputs "bin/env")))))
-          (add-before 'check 'configure-check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (with-directory-excursion "tests"
-                (substitute* "run-tests.py"
-                  ;; XXX: Adapt pip call to build daemon chroot.
-                  (("b\"install\", b\"\\.\"")
-                   "b\"install\", b\"--no-build-isolation\", b\".\"")
-                  ;; XXX: Log the actual PYTHONPATH.
-                  (("\"PYTHONPATH\"")
-                   "\"GUIX_PYTHONPATH\"")))))
-          (add-before 'configure-check 'add-install-to-pythonpath
-            (assoc-ref py:%standard-phases 'add-install-to-pythonpath))
-          (add-after 'install 'wrap
-            (assoc-ref py:%standard-phases 'wrap))
-          (delete 'check)
-          (add-after 'wrap 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (with-directory-excursion "tests"
-                ;; The following tests are known to fail.
-                (for-each delete-file
-                          '(;; XXX: This test calls 'run-tests.py --with-hg=
-                            ;; `which hg`' and fails because there is no hg on
-                            ;; PATH from before (that's why we are building it!)?
-                            "test-hghave.t"
+        #~(modify-phases %standard-phases
+            (delete 'configure)
+            (add-after 'unpack 'patch-tests
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* (find-files "tests" "\\.(t|py)$")
+                  (("/bin/sh")
+                   (search-input-file inputs "bin/sh"))
+                  (("/usr/bin/env")
+                   (search-input-file inputs "bin/env")))))
+            (add-before 'check 'configure-check
+              (lambda* (#:key tests? #:allow-other-keys)
+                (with-directory-excursion "tests"
+                  (substitute* "run-tests.py"
+                    ;; XXX: Adapt pip call to build daemon chroot.
+                    (("b\"install\", b\"\\.\"")
+                     "b\"install\", b\"--no-build-isolation\", b\".\"")
+                    ;; XXX: Log the actual PYTHONPATH.
+                    (("\"PYTHONPATH\"")
+                     "\"GUIX_PYTHONPATH\"")))))
+            (add-before 'configure-check 'add-install-to-pythonpath
+              (assoc-ref py:%standard-phases 'add-install-to-pythonpath))
+            (add-after 'install 'wrap
+              (assoc-ref py:%standard-phases 'wrap))
+            (delete 'check)
+            (add-after 'wrap 'check
+              (lambda* (#:key tests? #:allow-other-keys)
+                (with-directory-excursion "tests"
+                  ;; The following tests are known to fail.
+                  (for-each delete-file
+                            '(;; XXX: This test calls 'run-tests.py --with-hg=
+                              ;; `which hg`' and fails because there is no hg on
+                              ;; PATH from before (that's why we are building it!)?
+                              "test-hghave.t"
 
-                            ;; This test is missing a debug line
-                            ;; mmapping $TESTTMP/a/.hg/store/00changelog.i (no-pure !)
-                            ;; but the relevant output is correct.
-                            "test-revlog-mmapindex.t"
+                              ;; This test is missing a debug line
+                              ;; mmapping $TESTTMP/a/.hg/store/00changelog.i (no-pure !)
+                              ;; but the relevant output is correct.
+                              "test-revlog-mmapindex.t"
 
-                            ;; This test creates a shebang spanning multiple
-                            ;; lines which is difficult to substitute.  It
-                            ;; only tests the test runner itself, which gets
-                            ;; thoroughly tested during the check phase anyway.
-                            "test-run-tests.t"
+                              ;; This test creates a shebang spanning multiple
+                              ;; lines which is difficult to substitute.  It
+                              ;; only tests the test runner itself, which gets
+                              ;; thoroughly tested during the check phase anyway.
+                              "test-run-tests.t"
 
-                            ;; These tests fail because the program is not
-                            ;; connected to a TTY in the build container.
-                            "test-nointerrupt.t"
-                            "test-transaction-rollback-on-sigpipe.t"
+                              ;; These tests fail because the program is not
+                              ;; connected to a TTY in the build container.
+                              "test-nointerrupt.t"
+                              "test-transaction-rollback-on-sigpipe.t"
 
-                            ;; FIXME: This gets killed but does not receive an interrupt.
-                            "test-commandserver.t"
+                              ;; FIXME: This gets killed but does not receive an interrupt.
+                              "test-commandserver.t"
 
-                            ;; These tests get unexpected warnings about using
-                            ;; deprecated functionality in Python, but otherwise
-                            ;; succeed; try enabling for later Mercurial versions.
-                            "test-demandimport.py"
-                            "test-patchbomb-tls.t"
-                            ;; Similarly, this gets a more informative error
-                            ;; message from Python 3.10 than it expects.
-                            "test-http-bad-server.t"
+                              ;; These tests get unexpected warnings about using
+                              ;; deprecated functionality in Python, but otherwise
+                              ;; succeed; try enabling for later Mercurial versions.
+                              "test-demandimport.py"
+                              "test-patchbomb-tls.t"
+                              ;; Similarly, this gets a more informative error
+                              ;; message from Python 3.10 than it expects.
+                              "test-http-bad-server.t"
 
-                            ;; Only works when run in a hg-repo, not in an
-                            ;; extracted tarball
-                            "test-doctest.py"
+                              ;; Only works when run in a hg-repo, not in an
+                              ;; extracted tarball
+                              "test-doctest.py"
 
-                            ;; TODO: the fqaddr() call fails in the build
-                            ;; container, causing these server tests to fail.
-                            "test-hgwebdir.t"
-                            "test-http-branchmap.t"
-                            "test-pull-bundle.t"
-                            "test-push-http.t"
-                            "test-serve.t"
-                            "test-subrepo-deep-nested-change.t"
-                            "test-subrepo-recursion.t"
-                            ;; FIXME: Investigate why it failed.
-                            "test-convert-darcs.t"))
-                (when tests?
-                  (invoke "./run-tests.py"
-                          ;; ‘make check’ does not respect ‘-j’.
-                          (string-append "-j" (number->string
-                                               (parallel-job-count)))
-                          ;; The default time-outs are too low for many systems.
-                          ;; Raise them generously: Guix enforces its own.
-                          "--timeout" "86400"
-                          "--slowtimeout" "86400"
-                          ;; The test suite takes a long time and produces little
-                          ;; output by default.  Prevent timeouts due to silence.
-                          "-v")))))
-          (add-after 'check 'python-sanity-check
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              ((assoc-ref py:%standard-phases 'sanity-check)
-               #:inputs `(("sanity-check.py" . ,#$(default-sanity-check.py))
-                          ,@inputs)
+                              ;; TODO: the fqaddr() call fails in the build
+                              ;; container, causing these server tests to fail.
+                              "test-hgwebdir.t"
+                              "test-http-branchmap.t"
+                              "test-pull-bundle.t"
+                              "test-push-http.t"
+                              "test-serve.t"
+                              "test-subrepo-deep-nested-change.t"
+                              "test-subrepo-recursion.t"
+                              ;; FIXME: Investigate why it failed.
+                              "test-convert-darcs.t"))
+                  (when tests?
+                    (invoke "./run-tests.py"
+                            ;; ‘make check’ does not respect ‘-j’.
+                            (string-append "-j" (number->string
+                                                 (parallel-job-count)))
+                            ;; The default time-outs are too low for many systems.
+                            ;; Raise them generously: Guix enforces its own.
+                            "--timeout" "86400"
+                            "--slowtimeout" "86400"
+                            ;; The test suite takes a long time and produces little
+                            ;; output by default.  Prevent timeouts due to silence.
+                            "-v")))))
+            (add-after 'check 'python-sanity-check
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                ((assoc-ref py:%standard-phases 'sanity-check)
+                 #:inputs `(("sanity-check.py" . ,#$(default-sanity-check.py))
+                            ,@inputs)
                #:outputs outputs))))))
     (native-inputs
      (list python-docutils
@@ -2825,12 +2826,12 @@ interface.")
         (sha256
           (base32
             "09rq3hgbb6qjws0kymnh8lbglsc5yjby3b2bc0savs2agf88j83z"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      ;; Tests need mercurial source code.
-     '(#:tests? #f))
-    (propagated-inputs
-      (list mercurial))
+     (list #:tests? #f))
+    (native-inputs (list python-setuptools))
+    (propagated-inputs (list mercurial))
     (home-page "https://www.mercurial-scm.org/doc/evolution/")
     (synopsis "Flexible evolution of Mercurial history")
     (description "Evolve is a Mercurial extension for faster and safer mutable
@@ -2855,34 +2856,25 @@ history.  It implements the changeset evolution concept for Mercurial.")
                   "059gm66q06m6ayl4brsc517zkw3ahmz249b6xm1m32ac5y24wb9x"))))
       (build-system copy-build-system)
       (arguments
-       `(#:imported-modules ((guix build python-build-system)
-                             ,@%copy-build-system-modules)
-         #:modules ((srfi srfi-1)
-                    (guix build python-build-system)
-                    ;; Don't use `%copy-build-system-modules' because
-                    ;; `standard-phases' from (guix build gnu-build-system)
-                    ;; shadows the one from (guix build copy-build-system),
-                    ;; which is the one we actually want.
+       (list
+        #:imported-modules (append %pyproject-build-system-modules
+                                   %copy-build-system-modules)
+        #:modules `((guix build pyproject-build-system)
                     (guix build copy-build-system)
-                    ((guix build gnu-build-system) #:prefix gnu)
-                    (guix build utils)
-                    (guix build gremlin)
-                    (ice-9 ftw)
-                    (guix elf))
-         #:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'patch-paths
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((gpg (search-input-file inputs "/bin/gpg"))
-                   (openssl (search-input-file inputs "/bin/openssl")))
-               (substitute* "commitsigs.py"
-                 (("b'gpg',") (string-append "b'" gpg "',"))
-                 (("b'openssl',") (string-append "b'" openssl "',")))))))
-         #:install-plan
-         `(("commitsigs.py" ,(string-append "lib/python"
-                                            (python-version
-                                             (assoc-ref %build-inputs "python"))
-                                            "/site-packages/hgext3rd/commitsigs.py")))))
+                    (guix build utils))
+        #:install-plan
+        #~`(("commitsigs.py"
+             ,(string-append "lib/python"
+                             (python-version
+                              #$(this-package-native-input "python"))
+                             "/site-packages/hgext3rd/commitsigs.py")))
+        #:phases
+          #~(modify-phases %standard-phases
+              (add-after 'unpack 'patch-paths
+                (lambda _
+                  (substitute* "commitsigs.py"
+                    (("b'(gpg|openssl)'," _ bin)
+                   (format #f "b'~a'," (which bin)))))))))
       (native-inputs
        (list python))
       (inputs
@@ -3303,102 +3295,6 @@ code control system SCCS.  This allows old code still under that system to be
 accessed and migrated on modern systems.")
     (license license:gpl3+)))
 
-;; This package can unfortunately work only in -TEST mode, since Aegis
-;; requires that it is installed setuid root.
-(define-public aegis
-  (package
-    (name "aegis")
-    (version "4.24")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://sourceforge/aegis/aegis/" version
-                                  "/aegis-" version ".tar.gz"))
-              (sha256
-               (base32
-                "18s86ssarfmc4l17gbpzybca29m5wa37cbaimdji8czlcry3mcjl"))
-            (patches (search-patches "aegis-perl-tempdir1.patch"
-                                     "aegis-perl-tempdir2.patch"
-                                     "aegis-test-fixup-1.patch"
-                                     "aegis-test-fixup-2.patch"
-                                     "aegis-constness-error.patch"))))
-    (build-system gnu-build-system)
-    (inputs
-     `(("e2fsprogs" ,e2fsprogs)
-       ("curl" ,curl)
-       ("file" ,file)
-       ("libxml2" ,libxml2)
-       ("zlib" ,zlib)
-       ("gettext" ,gettext-minimal)))
-    (native-inputs
-     (list bison
-           groff
-           perl
-           ;; Various tests require the following:
-           cvs
-           flex
-           cook
-           subversion
-           rcs
-           ed))
-    (arguments
-     `(#:configure-flags (list "--with-no-aegis-configured"
-                               "--sharedstatedir=/var/com/aegis"
-                               ;; Uses the old 'throw()' specifier with 'new'
-                               ;; which changed in C++11.
-                               "CXXFLAGS=-std=c++03")
-       #:parallel-build? #f ; There are some nasty racy rules in the Makefile.
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'pre-conf
-           (lambda _
-              (substitute* (append '("configure"
-                                     "etc/check-tar-gz.sh"
-                                     "etc/patches.sh"
-                                     "etc/test.sh"
-                                     "script/aexver.in"
-                                     "script/aebisect.in"
-                                     "script/aeintegratq.in"
-                                     "script/tkaegis.in"
-                                     "script/test_funcs.in"
-                                     "web/eg_oss_templ.sh"
-                                     "web/webiface.html"
-                                     "libaegis/getpw_cache.cc")
-                                   (find-files "test" "\\.sh"))
-                           (("/bin/sh") (which "sh")))
-              (setenv "SH" (which "sh"))
-              #t))
-         (replace 'check
-           (lambda _
-             (let ((home (string-append (getcwd) "/my-new-home")))
-               ;; Some tests need to write to $HOME.
-               (mkdir home)
-               (setenv "HOME" home)
-
-               ;; This test assumes that flex has been symlinked to "lex".
-               (substitute* "test/00/t0011a.sh"
-                 (("type lex")  "type flex"))
-
-               ;; XXX Disable tests that fail, for unknown reasons, ‘for now’.
-               (for-each
-                (lambda (test) (substitute* "Makefile"
-                                 (((string-append "test/" test "\\.ES ")) "")))
-                (list "00/t0011a"
-                      "00/t0049a"
-                      "01/t0196a"))
-
-               ;; The author decided to call the check rule "sure".
-               (invoke "make" "sure")))))))
-    (home-page "https://sourceforge.net/projects/aegis/")
-    (synopsis "Project change supervisor")
-    (description "Aegis is a project change supervisor, and performs some of
-the Software Configuration Management needed in a CASE environment.  Aegis
-provides a framework within which a team of developers may work on many
-changes to a program independently, and Aegis coordinates integrating these
-changes back into the master source of the program, with as little disruption
-as possible.  Resolution of contention for source files, a major headache for
-any project with more than one developer, is one of Aegis's major functions.")
-    (license license:gpl3+)))
-
 (define-public tig
   (package
     (name "tig")
@@ -3551,7 +3447,7 @@ Mercurial, Bazaar, Darcs, CVS, Fossil, and Veracity.")
 (define-public grokmirror
   (package
     (name "grokmirror")
-    (version "2.0.11")
+    (version "2.0.12")
     (source
      (origin
        (method git-fetch)
@@ -3559,23 +3455,23 @@ Mercurial, Bazaar, Darcs, CVS, Fossil, and Veracity.")
              (url (string-append "https://git.kernel.org/pub/scm/"
                                  "utils/grokmirror/grokmirror.git"))
              (commit (string-append "v" version))))
-       (file-name (string-append name "-" version "-checkout"))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0c6nnfzzyl247r1dcjnsyx16d34nyra9ikjjhi0xzlrbiwnb0w32"))))
-    (build-system python-build-system)
+        (base32 "0plmd753pjqficvqk4jn8rjp43j775c4rjq6ja04jqa89rq1ak71"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f                      ; no test suite
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'install-manpages
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((man (string-append (assoc-ref outputs "out")
-                                        "/man/man1/")))
-               (mkdir-p man)
-               (for-each (lambda (file) (install-file file man))
-                         (find-files "." "\\.1$"))))))))
-    (propagated-inputs
-     (list python-packaging python-requests))
+     (list
+      #:tests? #f ;no test suite
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-manpages
+            (lambda _
+              (let* ((man (string-append #$output "/man/man1/")))
+                (for-each (lambda (file)
+                            (install-file file man))
+                          (find-files "." "\\.1$"))))))))
+    (native-inputs (list python-setuptools))
+    (propagated-inputs (list python-packaging python-requests))
     (home-page
      "https://git.kernel.org/pub/scm/utils/grokmirror/grokmirror.git")
     (synopsis "Framework to smartly mirror git repositories")
@@ -3590,14 +3486,19 @@ based on a manifest file published by servers.")
     (version "0.6.3")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "patatt" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://git.kernel.org/pub/scm/utils/patatt/patatt.git")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0a0a5ndlnv7dk2smn8algss6q17gbd6mc7yacz17c9cxabv2c24q"))))
-    (build-system python-build-system)
-    (arguments '(#:tests? #f))          ; No tests.
-    (propagated-inputs
-     (list python-pynacl))
+        (base32 "1brak6kwnwbz8739aaxxks4nyaxrlldscfmzxdcqxi24afiw3h8z"))))
+    (build-system pyproject-build-system)
+    (arguments
+     ;; XXX: No tests in this release, but they are there on master.
+     (list #:tests? #f))
+    (native-inputs (list python-setuptools))
+    (propagated-inputs (list python-pynacl))
     (home-page "https://git.kernel.org/pub/scm/utils/patatt/patatt.git")
     (synopsis "Tool for cryptographic patch attestation")
     (description "This utility provides end-to-end cryptographic attestation
@@ -3609,7 +3510,7 @@ email header.")
 (define-public b4
   (package
     (name "b4")
-    (version "0.14.2")
+    (version "0.14.3")
     (source
      (origin
        (method git-fetch)
@@ -3619,7 +3520,7 @@ email header.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "18pacf7brvkmvxwkrsjigq9ymrr289a82wg4f1f1n4xr3k7vyr9i"))))
+         "1xxrdh0pr7yml83xdk0x20dqrnmwkhvhjkqwk16d41kxx0p391zr"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:tests? (not (%current-target-system)) ;git path hardcoded.
@@ -3644,7 +3545,7 @@ email header.")
            python-dnspython
            python-requests))
     (native-inputs
-     (list python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools))
     (home-page "https://git.kernel.org/pub/scm/utils/b4/b4.git")
     (synopsis "Tool for working with patches in public-inbox archives")
     (description
@@ -3774,6 +3675,7 @@ a built-in wiki, built-in file browsing, built-in tickets system, etc.")
     (arguments
      (list
        #:install-source? #f
+       #:features '(list "git")
        #:phases
        #~(modify-phases %standard-phases
            (add-after 'install 'install-extras
@@ -3812,7 +3714,7 @@ a built-in wiki, built-in file browsing, built-in tickets system, etc.")
                  (list this-package)
                  '())
              (list pkg-config)))
-    (inputs (cons* libsodium openssl (cargo-inputs 'pijul)))
+    (inputs (cons* libgit2-1.3 libssh2 libsodium openssl (cargo-inputs 'pijul)))
     (home-page "https://nest.pijul.com/pijul/pijul")
     (synopsis "Distributed version control system")
     (description "This package provides pijul, a sound and fast distributed
@@ -4569,12 +4471,10 @@ TkDiff is included for browsing and merging your changes.")
     (build-system gnu-build-system)
     (arguments
      (list
-      #:imported-modules
-      `(,@%default-gnu-imported-modules
-        (guix build python-build-system))
+      #:imported-modules %pyproject-build-system-modules
       #:modules
       '((guix build gnu-build-system)
-        ((guix build python-build-system) #:select (site-packages))
+        ((guix build pyproject-build-system) #:select (site-packages))
         (guix build utils)
         (srfi srfi-26))
       #:make-flags

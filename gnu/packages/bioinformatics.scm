@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2014-2025 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2014-2026 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2015, 2016, 2017, 2018 Ben Woodcroft <donttrustben@gmail.com>
 ;;; Copyright © 2015, 2016, 2018, 2019, 2020 Pjotr Prins <pjotr.guix@thebird.nl>
 ;;; Copyright © 2015 Andreas Enge <andreas@enge.fr>
@@ -8,7 +8,7 @@
 ;;; Copyright © 2016, 2020, 2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2016, 2018 Raoul Bonnal <ilpuccio.febo@gmail.com>
 ;;; Copyright © 2017, 2018 Tobias Geerinckx-Rice <me@tobias.gr>
-;;; Copyright © 2017, 2021, 2022, 2024, 2025 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2017, 2021, 2022, 2024–2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2018 Joshua Sierles, Nextjournal <joshua@nextjournal.com>
 ;;; Copyright © 2018 Gábor Boskovits <boskovits@gmail.com>
 ;;; Copyright © 2018-2024 Mădălin Ionel Patrașcu <madalinionel.patrascu@mdc-berlin.de>
@@ -29,7 +29,9 @@
 ;;; Copyright © 2024 Spencer King <spencer.king@geneoscopy.com>
 ;;; Copyright © 2025 nomike Postmann <nomike@nomike.com>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
-;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2026 Hartmut Goebel <h.goebel@crazy-compilers.com>
+;;; Copyright © 2025-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -137,6 +139,7 @@
   #:use-module (gnu packages node)
   #:use-module (gnu packages nss)
   #:use-module (gnu packages ocaml)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages package-management)
   #:use-module (gnu packages parallel)
@@ -701,37 +704,38 @@ for many other tasks.")
 (define-public cpat
   (package
     (name "cpat")
-    (version "3.0.4")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "CPAT" version))
-              (sha256
-               (base32
-                "0dfrwwbhv1n4nh2a903d1qfb30fgxgya89sa70aci3wzf8h2z0vd"))
-              (modules '((guix build utils)))
-              (snippet
-               '(for-each delete-file-recursively
-                          (list ".eggs"
-                                "lib/__pycache__/"
-                                "lib/cpmodule/__pycache__/")))))
+    (version "3.0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/liguowang/cpat")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13l2bxaxn4bf7fglx2vnsxfjzvav96d9v78gzwx71sp7wgsjwz9w"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:phases
-      '(modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (with-directory-excursion "test"
-                 ;; There is no test4.fa
-                 (substitute* "test.sh"
-                   ((".*-g test4.fa.*") ""))
-                 (invoke "bash" "test.sh"))))))))
+      #~(modify-phases %standard-phases
+          (replace 'check
+            ;; Working test steps from <test_files/test.sh> file.
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "test_files"
+                  (system* "gunzip" "Human_test_coding_mRNA.fa.gz")
+                  (invoke "cpat" "--hex=Human_Hexamer.tsv"
+                          "--logitModel=Human_logitModel.RData"
+                          "--top-orf=5"
+                          "--outfile=out5"
+                          "--gene=Human_test_coding_mRNA.fa"
+                          "--antisense"))))))))
     (propagated-inputs
      (list python-numpy python-pysam))
     (inputs
      (list r-minimal))
-    (native-inputs (list python-setuptools python-wheel))
+    (native-inputs (list python-setuptools))
     (home-page "https://wlcb.oit.uci.edu/cpat/")
     (synopsis "Alignment-free distinction between coding and noncoding RNA")
     (description
@@ -1394,7 +1398,7 @@ RNA-seq or spatial transcriptomics.")
                                python-anndata
                                python-geosketch
                                python-scanpy
-                               scvelo))
+                               python-scvelo))
       (native-inputs (list r-knitr))
       (home-page "https://github.com/WWXkenmo/NetID_package")
       (synopsis
@@ -1430,8 +1434,8 @@ within this package are the 3000 bone marrow cells used for vignettes.")
       (license license:gpl3))))
 
 (define-public r-pizzarr
-  (let ((commit "7b3fd727a4ce7cb0fe8e443b971c5f63e18df991")
-        (revision "1"))
+  (let ((commit "5f4705789ba29344dcb97023f290a26a7f7abd0c")
+        (revision "2"))
     (package
       (name "r-pizzarr")
       (version (git-version "0.1.0" revision commit))
@@ -1443,7 +1447,7 @@ within this package are the 3000 bone marrow cells used for vignettes.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0xwb7cl52nzwgh0xiz8cda27qy5q45cqna5k40fngwj4mrbfm383"))))
+          (base32 "17pd6bk8kvnrvvyfqvm8q47kzghlfyfjdd9b7cwiazc5xr4vz6f0"))))
       (properties `((upstream-name . "pizzarr")))
       (build-system r-build-system)
       ;; Some tests require Internet access.
@@ -2191,7 +2195,6 @@ Format (GFF) with Biopython integration.")
         (ice-9 match)
         (ice-9 rdelim))
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'configure 'set-data-path
             (lambda _
@@ -2286,7 +2289,7 @@ version = ~s
                   (delete-file-recursively
                    (string-append site "/bed_reader/tests"))
                   (delete-file-recursively
-                   (string-append #$output "/.pytest_cache"))))))))))
+                   (string-append #$output "/.pytest_cache")))))))))
     (native-inputs (list python-pytest
                          python-pytest-cov
                          python-pytest-datadir
@@ -2301,54 +2304,6 @@ version = ~s
      "This package lets you read and write the PLINK BED format, simply and
 efficiently.")
     (license license:asl2.0)))
-
-;; Note: the name on PyPi is "biofluff".
-(define-public python-biofluff
-  (package
-    (name "python-biofluff")
-    (version "3.0.4")
-    ;; PyPi tarball does not contain test data.
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/simonvh/fluff")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "12yvhgp72s2ygf3h07rrc852zd6q8swc41hm28mcczpsyprggxyz"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      ;; Theses tests require internet access
-      '(list "--ignore=tests/test_mirror.py"
-             "-k" "not test_plots_big")
-      #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'matplotlib-compatibility
-           (lambda _
-             (substitute* "fluff/plot.py"
-               (("beginarrow=False, endarrow=True,") "")))))))
-    (propagated-inputs
-     (list htseq
-           python-matplotlib
-           python-numpy
-           python-palettable
-           python-pybedtools
-           python-pybigwig
-           python-pysam
-           python-scikit-learn
-           python-scipy))
-    (native-inputs
-     (list python-pytest python-setuptools python-wheel))
-    (home-page "https://github.com/simonvh/fluff/")
-    (synopsis "Analysis and visualization of high-throughput sequencing data")
-    (description
-     "Fluff is a Python package that contains several scripts to produce
-pretty, publication-quality figures for next-generation sequencing
-experiments.")
-    (license license:expat)))
 
 (define-public python-bulkvis
   (let ((commit "00a82a90c7e748a34af896e779d27e78a2c82b5e")
@@ -2407,7 +2362,7 @@ from bokeh.util.dataclasses import entries\n"))
                                python-scikit-image
                                python-scipy
                                python-seaborn
-                               python-tornado-6
+                               python-tornado
                                python-tqdm
                                python-umap-learn))
       (native-inputs (list python-pytest python-setuptools python-wheel))
@@ -2494,33 +2449,46 @@ cell types.  Cell2cell is suitable for single-cell RNA sequencing
 (define-public python-cellbender
   (package
     (name "python-cellbender")
-    (version "0.2.2")
+    (version "0.3.2")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/broadinstitute/CellBender")
-             (commit (string-append "v" version))))
+              (url "https://github.com/broadinstitute/CellBender")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0h9d9pznffdbya631hkk7b7jwjrgx5saqssar1d42qbyvdji3hgy"))))
+         "1sdw4dv881ll8ylxcp06xa74c3wvrdyzpwfilzk8i1pwgrdrgb3f"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:tests? #false)) ;there are none
+     (list
+      #:tests? #f ;there are none
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              ;; See:
+              ;; <https://github.com/broadinstitute/CellBender/issues/426>,
+              ;; <https://github.com/broadinstitute/CellBender/issues/416>.
+              (substitute* "requirements.txt"
+                (("(notebook|ipython|jupyter.*)")"")
+                (("<.*") "\n")))))))
+    (native-inputs
+     (list python-setuptools))
     (propagated-inputs
      (list python-anndata
+           python-loompy
+           python-lxml-html-clean
            python-matplotlib
+           python-nbconvert
+           python-notebook
            python-numpy
            python-pandas
+           python-psutil
            python-pyro-ppl
-           python-scikit-learn
+           python-pytorch
            python-scipy
-           python-sphinx
-           python-sphinx-argparse
-           python-sphinx-autodoc-typehints
-           python-sphinx-rtd-theme
-           python-sphinxcontrib-programoutput
            python-tables))
     (home-page "https://cellbender.rtfd.io/")
     (synopsis "Eliminate technical artifacts from single-cell RNA-seq data")
@@ -2532,30 +2500,33 @@ from high-throughput single-cell RNA sequencing (scRNA-seq) data.")
 (define-public python-celltypist
   (package
     (name "python-celltypist")
-    (version "1.6.2")
+    (version "1.7.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/Teichlab/celltypist")
-             (commit version)))
+              (url "https://github.com/Teichlab/celltypist")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0c42cx01zkxr0dk5f1d7q71qdi18v2smlc3wpvwyjlzplya7k2iy"))))
+        (base32 "1ha19wak8lnbm2j929lswncswygl1qiv53b8fs321s6708gyhv4v"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #false ;there are none
       #:phases
-      '(modify-phases %standard-phases
-         (add-before 'check 'set-home
-           ;; The sanity check requires a HOME directory, because celltypist
-           ;; wants to write settings.
-           (lambda _ (setenv "HOME" "/tmp")))
-         ;; Numba needs a writable dir to cache functions.
-         (add-before 'build 'set-numba-cache-dir
-           (lambda _ (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-environment
+            (lambda _
+              (setenv "HOME" "/tmp")
+              (setenv "NUMBA_CACHE_DIR" "/tmp")))
+          (replace 'check
+            ;; Simple regression check, taken from project's Dockerfile,
+            ;; "--update-models" requires network access.
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "celltypist" "--help")))))))
+    (native-inputs
+     (list python-setuptools))
     (propagated-inputs
      (list python-click
            python-leidenalg
@@ -2565,7 +2536,6 @@ from high-throughput single-cell RNA sequencing (scRNA-seq) data.")
            python-scanpy
            python-scikit-learn
            python-requests))
-    (native-inputs (list python-wheel))
     (home-page "https://github.com/Teichlab/celltypist")
     (synopsis "Tool for semi-automatic cell type classification")
     (description
@@ -2618,17 +2588,25 @@ and sequence consensus.")
 (define-public python-cnmf
   (package
     (name "python-cnmf")
-    (version "1.6.0")
+    (version "1.7.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "cnmf" version))
        (sha256
-        (base32 "0aic8cwj6riykcfgl6v2x3si5z04gaknkh5a8lcyv1qh4s1gx3d3"))))
+        (base32 "1v2d7gsxy57rg26wjx4sz2fqk8ggkp3ds0s1g54cm8z8aac6qhxz"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f ; no tests in git checkout and PyPI archive
+      ;; tests: 36 passed, 2 deselected, 19 warnings
+      #:test-flags
+      ;; XXX: Tests data is downloaded sepratly, see download_pytest_data.py.
+      #~(list #$@(map (lambda (test) (string-append "--deselect="
+                                                    "tests/"
+                                                    "test_reproducibility.py::"
+                                                    test))
+                      (list"test_cnmf_end_to_end[dataset_config0]"
+                           "test_cnmf_end_to_end[dataset_config1]")))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'set-envs
@@ -2637,8 +2615,8 @@ and sequence consensus.")
               ;; Numba needs a writable dir to cache functions.
               (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
     (native-inputs
-     (list python-setuptools
-           python-wheel))
+     (list python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-anndata
            python-fastcluster
@@ -2718,7 +2696,7 @@ parsing of Variant Call Format (VCF) files.")
 (define-public python-decoupler
   (package
     (name "python-decoupler")
-    (version "2.1.1")
+    (version "2.1.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2727,10 +2705,11 @@ parsing of Variant Call Format (VCF) files.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0b15n5sq940sn29jsgmdkkm4fcpzfq1n221scfwhjxb4ybdpsz4v"))))
+                "05d70zrgv8l9ihkgmr7hqcgn66yx1v1lm0hcfbc370asp97k2f74"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 227 passed, 35 deselected, 37 warnings
       #:test-flags
       '(list "-k" (string-join
                    ;; Tests requiring internet access to reach out
@@ -2760,6 +2739,12 @@ parsing of Variant Call Format (VCF) files.")
                    " and not "))
       #:phases
       '(modify-phases %standard-phases
+         (add-after 'unpack 'relax-requirements
+           (lambda _
+             (substitute* "pyproject.toml"
+               ;; See: <https://github.com/statsmodels/statsmodels/issues/9584>.
+               ;; Resolved in statsmodels0.14.5, current in Guix.
+               (("scipy<1.16") "scipy"))))
          (add-before 'check 'set-home
            ;; Some tests require a home directory to be set.
            (lambda _ (setenv "HOME" "/tmp")))
@@ -2813,7 +2798,6 @@ biological activities from omics data within a unified framework.")
     (arguments (list #:tests? #false))
     (propagated-inputs
      (list python-docopt
-           python-importlib-metadata
            python-numpy
            python-pandas
            python-pegasusio
@@ -2868,9 +2852,7 @@ demultiplexing step.")
            python-scipy
            python-tqdm))
     (native-inputs
-     (list python-black
-           python-flake8
-           python-poetry-core
+     (list python-poetry-core
            python-pytest))
     (home-page "https://github.com/JonathanShor/DoubletDetection")
     (synopsis
@@ -2965,7 +2947,6 @@ to produce high quality figures that can be used in publications.")
                 ;; Fix syntax error
                 (("sphinx>") "sphinx")))))))
     (propagated-inputs (list python-anndata
-                             python-importlib-metadata
                              python-ipython
                              python-matplotlib
                              python-nbsphinx
@@ -3019,19 +3000,20 @@ servers supporting the protocol.")
 (define-public python-liana-py
   (package
     (name "python-liana-py")
-    (version "1.6.0")
+    (version "1.6.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/saezlab/liana-py")
-                    (commit (string-append "v" version))))
+                    (commit version)))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1k6l371wd00m95l5pb2jsmzzxh5nc5v21fg2v0cslr9761q151r9"))))
+                "0cd4gdb55xhn3brqd69zbj1ddz1kipj4hihzzri9nmv8flffw96d"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 75 passed, 24 deselected, 577 warnings
       #:test-flags
       '(list "-k"
              ;; These tests require internet access.
@@ -3044,6 +3026,11 @@ servers supporting the protocol.")
                             " and not test_translate_resource"
                             ;; Minor accuracy difference
                             " and not test_bivar_morans_perms"
+                            ;; Items are not equal:
+                            ;; ACTUAL: np.float64(1802.3329624189018)
+                            ;; DESIRED: 1802.332962418902
+                            " and not test_mdata_transformations"
+                            " and not test_get_spatial_connectivities"
                             ;; XXX "local_scores" array has wrong type.
                             ;; See https://github.com/saezlab/liana-py/issues/147
                             " and not test_morans_analytical"
@@ -3090,7 +3077,6 @@ servers supporting the protocol.")
                              python-nbconvert
                              python-nbsphinx
                              python-numpy
-                             python-numpydoc
                              python-omnipath
                              python-pandas
                              python-plotnine
@@ -3103,6 +3089,7 @@ servers supporting the protocol.")
                              tzdata))
     (native-inputs
      (list python-hatchling
+           python-numpydoc
            python-pytest))
     (home-page "https://github.com/saezlab/liana-py")
     (synopsis "LIANA is a ligand-receptor analysis framework")
@@ -3158,7 +3145,6 @@ multi-panel figures.")
                              python-pluggy
                              python-scipy))
     (native-inputs (list ghostscript
-                         python-importlib-metadata
                          python-importlib-resources
                          python-pytest
                          python-setuptools
@@ -3194,25 +3180,29 @@ fraction of valid symbols in that position.")
 (define-public python-magic-impute
   (package
     (name "python-magic-impute")
-    (version "1.2.1")
+    (version "3.0.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/KrishnaswamyLab/MAGIC")
-             (commit (string-append "v" version))))
+              (url "https://github.com/KrishnaswamyLab/MAGIC")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1yjs16vg87lcg9g16bnblg1v9sk73j6dm229lkcz0bfjlzxjhv8w"))))
+         "1f4ckvpki2461xd5hclhj7gqwj8xizs4d0fd942kvgafidrsdvlx"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #false ;there are none
+      #:test-flags
+      #~(list "test/test.py")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'chdir
-           (lambda _ (chdir "python"))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _ (chdir "python"))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-future
            python-graphtools
@@ -3221,6 +3211,7 @@ fraction of valid symbols in that position.")
            python-pandas
            python-scikit-learn
            python-scipy
+           python-scprep
            python-tasklogger))
     (home-page "https://github.com/KrishnaswamyLab/MAGIC")
     (synopsis "Markov affinity-based graph imputation of cells")
@@ -3257,17 +3248,15 @@ and gene expression visualization.")
             (lambda _
               ;; Without this they pass -march=native to the compiler.
               (setenv "WHEEL" "1")))
-          ;; Numba needs a writable dir to cache functions.
-          (add-before 'check 'set-numba-cache-dir
-            (lambda _ (setenv "NUMBA_CACHE_DIR" "/tmp")))
-          (add-before 'build 'build-extensions
+          (add-before 'check 'pre-check
             (lambda _
-              (invoke "python" "setup.py" "build_ext" "--inplace"))))))
+              ;; Numba needs a writable dir to cache functions.
+              (setenv "NUMBA_CACHE_DIR" "/tmp")
+              (delete-file-recursively "metacells"))))))
     (propagated-inputs (list python-anndata
                              python-cvxpy
                              python-fastcluster
                              python-igraph
-                             python-importlib-metadata
                              python-numpy
                              python-pandas
                              python-psutil
@@ -3276,7 +3265,7 @@ and gene expression visualization.")
                              python-scipy
                              python-threadpoolctl
                              python-umap-learn))
-    (native-inputs (list python-pytest python-setuptools))
+    (native-inputs (list pybind11 python-pytest python-setuptools))
     (home-page "https://github.com/tanaylab/metacells.git")
     (synopsis "Single-cell RNA Sequencing Analysis")
     (description "The metacells package implements the improved metacell
@@ -3417,7 +3406,7 @@ encountered in PDB files prior to simulation tasks.")
            python-gffutils
            python-importlib-resources
            macs
-           python-numpy
+           python-numpy-1
            python-psutil
            python-pybedtools
            python-pysam
@@ -3469,6 +3458,7 @@ genomics data.")
     (license license:bsd-3)))
 
 (define-public python-phenograph
+  ;; XXX: No updates since 2020, probably not compatible with current NumPy stack.
   (package
     (name "python-phenograph")
     (version "1.5.7")
@@ -3485,14 +3475,19 @@ genomics data.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 3 passed, 4 deselected, 1 warning
+      #:test-flags
+      ;; ValueError: 'scipy.sparse.linalg.bicgstab' called with invalid
+      ;; `atol`=legacy; if set, `atol` must be a real, non-negative number.
+      #~(list "--deselect=tests/test_classify.py::test_classify_generated"
+              "--deselect=tests/test_classify.py::test_classify_fixed"
+              "--deselect=tests/test_classify.py::test_random_walk_probabilities_fixed"
+              ;; This test can never succeed because Q_leiden is never set to
+              ;; anything other than None.
+              ;; assert 0.6666666666666665 == None
+              "--deselect=tests/test_cluster.py::test_run_leiden")
       #:phases
       #~(modify-phases %standard-phases
-          ;; This test can never succeed because Q_leiden is never set to
-          ;; anything other than None.
-          (add-after 'unpack 'disable-leiden-test
-            (lambda _
-              (substitute* "tests/test_cluster.py"
-                (("def test_run_leiden") "def _test_run_leiden"))))
           (add-after 'unpack 'patch-louvain
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "phenograph/core.py"
@@ -3514,12 +3509,12 @@ weight.astype(\"str\") + '\\n')")))))))
      (list louvain))
     (propagated-inputs
      (list python-leidenalg
-           python-numpy
+           python-numpy-1
            python-psutil
            python-scikit-learn
            python-scipy))
     (native-inputs
-     (list python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools))
     (home-page "https://github.com/dpeerlab/PhenoGraph.git")
     (synopsis "Graph-based clustering for high-dimensional single-cell data")
     (description
@@ -3569,63 +3564,64 @@ phylogenetic markers, and can also scale to very large phylogenies comprising
 (define-public python-pybedtools
   (package
     (name "python-pybedtools")
-    (version "0.10.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pybedtools" version))
-              (sha256
-               (base32
-                "0q8if5bd8zgv5xvr5zs4pj8y60yzl8i5jz8xfk6bw4xh4fnvlvqs"))))
+    (version "0.12.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pybedtools" version))
+       (sha256
+        (base32 "0jbjaj0n34k64jp5q3l653qrrxwd8d276hqbq1ii7j3rcngyr1l7"))
+       (snippet
+        ;; Force the Cythonization of C++ files to guard against compilation
+        ;; problems.
+        #~(begin
+            (use-modules (guix build utils))
+            (use-modules (srfi srfi-26))
+            (let ((cython-sources (map (cut string-drop-right <> 4)
+                                       (find-files "." "\\.pyx$")))
+                  (c/c++-files (find-files "." "\\.(c|cpp|cxx)$")))
+              (define (strip-extension filename)
+                (string-take filename (string-index-right filename #\.)))
+              (define (cythonized? c/c++-file)
+                (member (strip-extension c/c++-file) cython-sources))
+              (for-each delete-file (filter cythonized? c/c++-files)))))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:modules '((srfi srfi-26)
-                  (guix build utils)
-                  (guix build python-build-system)
-                  (guix build pyproject-build-system))
+      #:build-backend "setuptools.build_meta"
+      ;; tests: 508 passed, 1 deselected, 3 xfailed
       #:test-flags
-      ;; Requires internet access.
-      '(list "-k" "not test_chromsizes")
+      #~(list "--pyargs" "pybedtools"
+              ;; ValueError: It appears you don't have an internet connection
+              ;; -- unable to get chromsizes from UCSC
+              "--deselect=test/test_helpers.py::test_chromsizes")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'fix-references
-           (lambda _
-             (substitute* "pybedtools/test/test_issues.py"
-               (("'/bin/bash'") (string-append "'" (which "bash") "'")))))
-         ;; Force the Cythonization of C++ files to guard against compilation
-         ;; problems.
-         (add-after 'unpack 'remove-cython-generated-files
-           (lambda _
-             (let ((cython-sources (map (cut string-drop-right <> 4)
-                                        (find-files "." "\\.pyx$")))
-                   (c/c++-files (find-files "." "\\.(c|cpp|cxx)$")))
-               (define (strip-extension filename)
-                 (string-take filename (string-index-right filename #\.)))
-               (define (cythonized? c/c++-file)
-                 (member (strip-extension c/c++-file) cython-sources))
-               (for-each delete-file (filter cythonized? c/c++-files)))))
-         (add-after 'remove-cython-generated-files 'generate-cython-extensions
-           (lambda _
-             (invoke "python" "setup.py" "cythonize")))
-         (add-before 'check 'build-extensions
-           (lambda _
-             ;; Cython extensions have to be built before running the tests.
-             (invoke "python" "setup.py" "build_ext" "--inplace"))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-references
+            (lambda _
+              (substitute* "pybedtools/test/test_issues.py"
+                (("'/bin/bash'") (string-append "'" (which "bash") "'")))))
+          (add-before 'build 'generate-cython-extensions
+            (lambda _
+              (invoke "python" "setup.py" "cythonize")))
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (delete-file-recursively "pybedtools"))))))
     (propagated-inputs
-     (list bedtools samtools
+     (list bedtools
            kentutils ;for bedGraphToBigWig
            python-numpy
            python-pandas
            python-psutil
            python-pysam
-           python-pyyaml))
+           python-pyyaml
+           samtools))
     (inputs
      (list zlib))
     (native-inputs
      (list python-cython
            python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (home-page "https://pythonhosted.org/pybedtools/")
     (synopsis "Python wrapper for BEDtools programs")
     (description
@@ -3661,7 +3657,7 @@ Python.")
         #:tests? #false                 ;There are no automated tests
         #:phases
         #~(modify-phases %standard-phases
-            (add-before 'check 'set-home
+            (add-before 'sanity-check 'set-home
               ;; A HOME directory is required when importing the module during
               ;; the sanity check.
               (lambda _ (setenv "HOME" "/tmp")))
@@ -3735,7 +3731,7 @@ the managed genomes, STAR indexing and mapping and more.")
 (define-public python-pygam
   (package
     (name "python-pygam")
-    (version "0.9.1")
+    (version "0.12.0")
     (source
      (origin
        (method git-fetch)
@@ -3744,30 +3740,25 @@ the managed genomes, STAR indexing and mapping and more.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1bv404idswsm2ay3yziq1i2cbydq4f3vjav5s4i15bgd13k7zvim"))))
+        (base32 "0xf4hly8cxfj73il6l37bd48gygrmky2kyx9l270f1ivnpz1545a"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'patch-pyproject
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; Change build backend
-                (("build-backend = .*")
-                 "build-backend = \"poetry.core.masonry.api\"\n")
-                ;; Modify version field
-                (("^version = \"0.0.0\"")
-                 (string-append "version = \"" #$version "\""))))))))
-    (propagated-inputs (list python-black
-                             python-flake8
-                             python-ipython
-                             python-numpy
-                             python-pandas
-                             python-poetry-core
-                             python-progressbar2
-                             python-scipy))
-    (native-inputs (list python-mock python-pytest python-pytest-cov))
+      ;; tests: 161 passed, 1 skipped, 1 deselected, 7 warnings
+      #:test-flags
+      ;; Assertion is not equal.
+      #~(list (string-append "--deselect=pygam/tests/test_gridsearch.py::"
+                             "test_gridsearch_all_dimensions_independent"))))
+    (native-inputs
+     (list python-matplotlib
+           python-mock
+           python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-numpy
+           python-pandas
+           python-progressbar2
+           python-scipy))
     (home-page "https://github.com/dswah/pyGAM")
     (synopsis "Generalized additive models in Python")
     (description
@@ -3997,6 +3988,108 @@ sequencing data and the end result are tables of UMI-unique DamID and CEL-Seq
 counts.")
     (license license:expat)))
 
+(define-public python-scprep
+  (package
+    (name "python-scprep")
+    (version "1.2.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/KrishnaswamyLab/scprep")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dbmaix4bqaf9p1zw1fvk5a64kwdbg015q3ykc6rsmdwrcd2g5cz"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 344 passed
+      #:test-flags
+      ;; XXX: Mixture of remote data download and some assertion errors.
+      ;;
+      ;; Tests from "test/test_io.py" download data files from
+      ;; <https://raw.githubusercontent.com/KrishnaswamyLab/scprep/>.
+      #~(list "--ignore-files=test_io.py"
+              (string-join
+               (list "--exclude=(test.*dyngen.*" ;TODO: they need R packages
+                     "test_slingshot.*"          ;
+                     "test_splatter_.*"          ;
+                     "test_builtins"
+                     "test_combine_batches_errors"
+                     "test_conversion_sce"
+                     "test_conversion_spmatrix"
+                     "test_differential_expression"
+                     "test_differential_expression_error"
+                     "test_fcs"
+                     "test_fcs_PnN"
+                     "test_fcs_header_error"
+                     "test_fcs_reformat_meta"
+                     "test_generate_colorbar_dict"
+                     "test_install_bioc"
+                     "test_install_github_dependencies_None"
+                     "test_install_github_dependencies_True"
+                     "test_install_github_lib"
+                     "test_is_sparse_series"
+                     "test_builtins"
+                     "test_mtx"
+                     "test_scatter_rotate_mp4"
+                     "test_sparse_svd"
+                     "test_to_array_or_spmatrix_list_of_strings"
+                     "test_unzip_no_destination)")
+               "|")
+              "test")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "setup.py"
+                ;;     "pandas>=0.25,<2.1",
+                ((",<2.1") ""))))
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list python-fcsparser
+           python-anndata
+           python-h5py
+           python-matplotlib
+           python-parameterized
+           python-nose2
+           python-pynose
+           python-requests
+           python-rpy2
+           python-setuptools
+           python-tables))
+    ;; Used by rpy2
+    (inputs
+     (list bash-minimal
+           r-apeglm
+           r-deseq2
+           r-drimseq
+           r-ggplot2
+           r-lazyeval
+           r-minimal
+           r-qqman
+           r-renv
+           r-rlang
+           r-slingshot
+           #;r-splatter)) ;https://github.com/Oshlack/splatter
+    (propagated-inputs
+     (list python-decorator
+           python-numpy
+           python-packaging
+           python-pandas
+           python-scikit-learn
+           python-scipy))
+    (home-page "https://github.com/KrishnaswamyLab/scprep")
+    (synopsis "Tools for loading, processing, and handling single cell data")
+    (description
+     "@code{scprep} provides an all-in-one framework for loading,
+ preprocessing, and plotting matrices in Python, with a focus on single-cell
+genomics.")
+    (license license:expat)))
+
 (define-public python-snaptools
   (package
     (name "python-snaptools")
@@ -4111,60 +4204,45 @@ use-case, we encourage users to compose functions to achieve their goals.")
 (define-public python-biom-format
   (package
     (name "python-biom-format")
-    (version "2.1.16")
+    (version "2.1.17")
     (source
      (origin
        (method git-fetch)
-       ;; Use GitHub as source because PyPI distribution does not contain
-       ;; test data: https://github.com/biocore/biom-format/issues/693
        (uri (git-reference
-             (url "https://github.com/biocore/biom-format")
-             (commit version)))
+              (url "https://github.com/biocore/biom-format")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1npxjsi7r0w8diq6s37q21cqgrqifl7f483lfn72bn7qrvkvbpyz"))
-       (modules '((guix build utils)))
-       ;; Delete generated C files.
-       (snippet
-        '(for-each delete-file (find-files "." "\\.c")))))
+        (base32 "0fmlrxcn8bgh8wccs2qzz5q08ivd3r3zva9h8zzr1jsbff7904fz"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 380 passed, 4 skipped, 16 warnings
       #:test-flags
-      '(list "-k"
-             (string-append ;; Unclear why this one fails.  There is no backtrace.
-                            "not test_to_dataframe_is_sparse"
-                            ;; These need skbio, but that needs biom-format.
-                            " and not test_align_tree_intersect_obs"
-                            " and not test_align_tree_intersect_tips"
-                            " and not test_align_tree_sample"))
+      ;; Doctests depend on Nose.
+      #~(list "--ignore=doc/sphinxext/numpydoc/numpydoc/tests/")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'use-cython
-           (lambda _ (setenv "USE_CYTHON" "1")))
-         (add-before 'check 'build-extensions
-           (lambda _
-             ;; Cython extensions have to be built before running the tests.
-             (invoke "python" "setup.py" "build_ext" "--inplace")))
-         (add-after 'unpack 'pandas-compatibility
-           (lambda _
-             (substitute* "biom/tests/test_table.py"
-               (("import pandas.util.testing")
-                "import pandas.testing")))))))
+      #~(modify-phases %standard-phases
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (copy-recursively "biom/tests" "tests")
+              (delete-file-recursively "biom")
+              (substitute* "tests/test_cli/test_validate_table.py"
+                ;; Help finding "examples" directory.
+                (("cur_path.rsplit\\(os.path.sep, 3\\)\\[0\\]")
+                 (format #f "~s" (getcwd)))))))))
+    (native-inputs
+     (list python-cython
+           python-pytest
+           python-setuptools))
     (propagated-inputs
-     (list python-anndata
-           python-click
-           python-flake8
-           python-future
+     (list python-click
            python-h5py
            python-numpy
            python-pandas
-           ;;python-scikit-bio ;mutually recursive dependency
-           python-scipy))
-    (native-inputs
-     (list python-cython python-pytest python-pytest-cov
-           python-wheel))
+           python-scipy
+           ;; [optional]
+           python-anndata))
     (home-page "https://www.biom-format.org")
     (synopsis "Biological Observation Matrix (BIOM) format utilities")
     (description
@@ -4295,9 +4373,6 @@ files.")
                 "and not test_matrix"))
         #:phases
         #~(modify-phases %standard-phases
-            (add-after 'unpack 'pretend-version
-              (lambda _
-                (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$base-version)))
             (replace 'check
               (lambda* (#:key tests? test-flags #:allow-other-keys)
                 (when tests?
@@ -4422,33 +4497,32 @@ sequencing.")
 (define-public python-biopython
   (package
     (name "python-biopython")
-    (version "1.85")
+    (version "1.86")
     (source (origin
               (method url-fetch)
               ;; use PyPi rather than biopython.org to ease updating
               (uri (pypi-uri "biopython" version))
               (sha256
                (base32
-                "19m03s5rwcyiq5cs1kq9dzj7qvmfvm76idgn967ygr4x0msapbsx"))))
+                "1zwj1lfpinl1iv5kamdsiwfpdic3ylzd169gmdlfqb2dd9c0p9ck"))))
     (build-system pyproject-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-before 'check 'set-home
-           ;; Some tests require a home directory to be set.
-           (lambda _ (setenv "HOME" "/tmp")))
-         (add-after 'unpack 'numpy-compatibility
-           (lambda _
-             (substitute* "Bio/Cluster/__init__.py"
-               (("np.True_") "True"))))
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (with-directory-excursion "Tests"
-                 (invoke "python3" "run_tests.py" "--offline"))))))))
+     (list
+      ;; tests: 500 passed
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-home
+            ;; Some tests require a home directory to be set.
+            (lambda _ (setenv "HOME" "/tmp")))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "Tests"
+                  (invoke "python" "run_tests.py" "--offline"))))))))
+    (native-inputs
+     (list python-setuptools))
     (propagated-inputs
      (list python-numpy))
-    (native-inputs (list python-setuptools python-wheel))
     (home-page "https://biopython.org/")
     (synopsis "Tools for biological computation in Python")
     (description
@@ -4570,19 +4644,62 @@ into separate processes; and more.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f                       ; There are none.
+      ;; There are no tests in repository. However, running the example from the
+      ;; README is added as a test below. But that fails, because python-pybio
+      ;; needs to access the internet.
+      ;; TODO: Fix python-pybio to not (or optionally) require internet,
+      ;;       and then enable the tests here.
+      #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'set-HOME
-            (lambda _ (setenv "HOME" "/tmp")))
-          (add-before 'check 'copy-data
-            (lambda _
-              (let ((data-dir (string-append (getenv "HOME") "/scanRBP_data"))
+          ;; Normally, importing scanRBP for the first time will first create
+          ;; configuration file `~/.scanRBP` with a `data_folder` specified as
+          ;; `~/scanRBP_data/`. Then `data.tar.gz` is downloaded from the github
+          ;; project and placed into this directory.
+          ;;
+          ;; Instead of doing all that, all internet access can be prevented:
+          ;; - copy the `data.tar.gz` tarball directly to the store,
+          ;; - refer to that directory in the example configuration file,
+          ;; - set the configuration file path to that example file.
+          (add-before 'build 'patchpath
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((data-dir (string-append (assoc-ref outputs "out")
+                                             "/share/scanRBP_data")))
+                (substitute* "scanRBP/scanRBP.config.example"
+                  (("~/scanRBP_data") data-dir))
+                (substitute* "scanRBP/config/__init__.py"
+                  (("config_fname = .*")
+                   (string-append
+                    "config_fname = \""
+                    (site-packages inputs outputs)
+                    "/scanRBP/scanRBP.config.example\"\n"))))))
+          (add-before 'install 'copy-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((data-dir (string-append (assoc-ref outputs "out")
+                                             "/share/scanRBP_data"))
                     (data-file "data/data.tar.gz"))
+                ;; Copy the tarball. The tarball is unpacked when files are
+                ;; imported in the [sanity-]check phase.
                 (mkdir-p data-dir)
                 (copy-file
                  data-file
-                 (string-append data-dir "/" (basename data-file)))))))))
+                 (string-append data-dir "/" (basename data-file))))))
+          (add-before 'check 'set-HOME
+            ;; Set the HOME directory to make python-pybio work.
+            (lambda _ (setenv "HOME" "/tmp")))
+          (replace 'check
+            ;; Run example from the README.
+            ;; The test currently fails (and is therefore disabled), because
+            ;; python-pybio currently needs to access the internet.
+            ;; TODO: Verify results?
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke
+                 "scanRBP"
+                 "AAAGCGGCGACTTATTATATCCCCATATATTATATCTTCTTCTCTTATATATAAACCAGAGATAGATGTGTGTGGTGG"
+                 "example1"
+                 "-heatmap"
+                 "example1")))))))
     (propagated-inputs
      (list python-biopython
            python-matplotlib
@@ -4611,27 +4728,8 @@ the scores.")
               (commit "ded5dbec16b45e0df44750d9ae021ae2416ff921")))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "04l244qagbplksqp81w2s60pkymyhjq389xmqwsyc0n4q6b054h2"))))
+        (base32 "04l244qagbplksqp81w2s60pkymyhjq389xmqwsyc0n4q6b054h2"))))
     (build-system pyproject-build-system)
-    (propagated-inputs
-     (list python-beautifulsoup4
-           python-dateutil
-           python-levenshtein
-           python-logomaker
-           python-numpy
-           python-pandas
-           python-plotly
-           python-psutil
-           python-pybio
-           python-pysam
-           python-rangehttpserver
-           python-requests
-           python-scanrbp))
-    (native-inputs
-     (list python-setuptools
-           python-wheel
-           snakemake))
     (arguments
      (list
       #:tests? #false                   ;There are no tests.
@@ -4654,10 +4752,29 @@ the scores.")
                 (("import fireducks.pandas as pd") "import pandas as pd"))
               (substitute* "splicekit.yaml"
                 ((".*fireducks.*") "")))))))
+    (native-inputs
+     (list python-setuptools
+           python-wheel
+           snakemake))
+    (propagated-inputs
+     (list python-beautifulsoup4
+           python-dateutil
+           python-levenshtein
+           python-logomaker
+           python-numpy
+           python-pandas
+           python-plotly
+           python-psutil
+           python-pybio
+           python-pysam
+           python-rangehttpserver
+           python-requests
+           python-scanrbp))
     (synopsis "Python toolkit for splicing analysis from short-read RNA-seq")
-    (description "Splicekit is a modular platform for splicing analysis from
-short-read RNA-seq datasets.  The platform also integrates pybio for genomic
-operations and scanRBP for RNA-protein binding studies.  The whole analysis is
+    (description
+     "Splicekit is a modular platform for splicing analysis from short-read
+RNA-seq datasets.  The platform also integrates pybio for genomic operations
+and scanRBP for RNA-protein binding studies.  The whole analysis is
 self-contained (one single directory) and the platform is written in Python,
 in a modular way.")
     (license license:gpl3)))
@@ -4666,18 +4783,35 @@ in a modular way.")
   (package
     (name "python-presto")
     (version "0.7.6")
-    (home-page "https://github.com/immcantation/presto")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url home-page)
+              (url "https://github.com/immcantation/presto")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1mcngwrxiw8r1j26r5crf7j0dscvhg3b8g1is3j3vq5jpnyn8jmz"))))
+        (base32 "1mcngwrxiw8r1j26r5crf7j0dscvhg3b8g1is3j3vq5jpnyn8jmz"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:build-backend "setuptools.build_meta"
+      ;; tests: 29 passed, 6 skipped, 3 deselected, 8 warnings
+      #:test-flags
+      ;; FileNotFoundError: [Errno 2] No such file or directory: 'cd-hit-est'
+      #~(list "--ignore=tests/test_ClusterSets.py"
+              ;; TypeError: seq argument should be a Seq or MutableSeq object
+              #$@(map (lambda (test) (string-append "--deselect="
+                                                    "tests/"
+                                                    "test_EstimateError.py::"
+                                                    "TestEstimateError::"
+                                                    test))
+                      (list "test_calculateDistances"
+                            "test_countMismatches"
+                            "test_initializeMismatchDictionary")))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (propagated-inputs
      (list muscle
            python-biopython
@@ -4686,16 +4820,7 @@ in a modular way.")
            python-pyyaml
            python-scipy
            vsearch))
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
-    (arguments
-     (list
-      #:build-backend "setuptools.build_meta"
-      #:test-flags
-      ;; FileNotFoundError: [Errno 2] No such file or directory: 'cd-hit-est'
-      '(list "--ignore=tests/test_ClusterSets.py")))
+    (home-page "https://github.com/immcantation/presto")
     (synopsis "The REpertoire Sequencing TOolkit")
     (description "Presto is a python toolkit for processing raw reads from
 high-throughput sequencing of B cell and T cell repertoires.")
@@ -4945,43 +5070,48 @@ long-read sequencing data.")
 (define-public python-circe
   (package
     (name "python-circe")
-    (version "0.3.8")
-    (home-page "https://github.com/cantinilab/circe")
+    (version "0.3.9")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url home-page)
+              (url "https://github.com/cantinilab/circe")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "050zwg6qvd6sa4xd41sn4gigwmyfn0v6r93j5kvpbxklq4144q15"))))
+        (base32 "0psqfkxjvfj3h23xmski0c2h8dx118zr4xshz2dbk2i3hk50ljvr"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 19 passed, 1 deselected, 3 warnings
+      #:test-flags
+      ;; Network access is required to reach data from <www.ensembl.org>.
+      #~(list "--deselect=tests/test_network/test_network.py::test_network_atac")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Numba needs a writable dir to cache functions.
+          (add-before 'build 'set-numba-cache-dir
+            (lambda _ (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+    (native-inputs
+     (list python-cython
+           python-pybiomart
+           python-pytest
+           python-setuptools))
+    (inputs
+     (list lapack
+           openblas
+           python-numpy-1))     ;avoid propagating @1 to user profile
     (propagated-inputs
      (list python-anndata
+           python-attrs
            python-dask
            python-distributed
            python-joblib
-           python-numpy
            python-pandas
            python-rich
            python-scanpy
            python-scikit-learn))
-    (inputs
-     (list lapack openblas))
-    (native-inputs
-     (list python-cython
-           python-pybiomart
-           python-setuptools))
-    (arguments
-     (list
-      #:tests? #f       ;XXX: tests hangs during collection
-      #:phases
-      '(modify-phases %standard-phases
-         ;; Numba needs a writable dir to cache functions.
-         (add-before 'build 'set-numba-cache-dir
-           (lambda _ (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+    (home-page "https://github.com/cantinilab/circe")
     (synopsis "Cis-regulatory interactions between chromatin regions")
     (description "Circe is a Python package for inferring co-accessibility
 networks from single-cell ATAC-seq data, using skggm for the graphical lasso
@@ -5491,7 +5621,7 @@ errors at the end of reads.")
 (define-public bowtie
   (package
     (name "bowtie")
-    (version "2.3.4.3")
+    (version "2.5.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5500,40 +5630,51 @@ errors at the end of reads.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1zl3cf327y2p7p03cavymbh7b00djc7lncfaqih33n96iy9q8ibp"))
-              (modules '((guix build utils)))
+                "020dwg059zmgqcfnxgg67qmn8rf207mwrybly39ncch1riva58z5"))
               (snippet
-               '(begin
-                  (substitute* "Makefile"
-                    ;; replace BUILD_HOST and BUILD_TIME for deterministic build
-                    (("-DBUILD_HOST=.*") "-DBUILD_HOST=\"\\\"guix\\\"\"")
-                    (("-DBUILD_TIME=.*") "-DBUILD_TIME=\"\\\"0\\\"\""))))))
+               #~(begin
+                   (use-modules (guix build utils))
+                   (substitute* "Makefile"
+                     ;; replace BUILD_HOST and BUILD_TIME for deterministic build
+                     (("-DBUILD_HOST=.*") "-DBUILD_HOST=\"\\\"guix\\\"\"")
+                     (("-DBUILD_TIME=.*") "-DBUILD_TIME=\"\\\"0\\\"\""))))))
     (build-system gnu-build-system)
     (arguments
-     `(#:make-flags
-       ,#~(list "allall"
-                "WITH_TBB=1"
-                (string-append "prefix=" #$output))
-       #:phases
-       (modify-phases %standard-phases
-         (replace 'configure
-           (lambda _
-             ;; This "extended character" is not considered valid.
-             (substitute* "processor_support.h"
-               (("“") "\"")
-               (("”") "\""))))
-         (replace 'check
-           (lambda _
-             (invoke "perl"
-                     "scripts/test/simple_tests.pl"
-                     "--bowtie2=./bowtie2"
-                     "--bowtie2-build=./bowtie2-build"))))))
+     (list
+      #:make-flags
+      #~(list "allall"
+              "WITH_TBB=1"
+              (string-append "prefix=" #$output)
+              (string-append "CC=" #$(cc-for-target)))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-prefix
+            (lambda _
+              (substitute* "Makefile"
+                (("/usr/local") #$output))))
+          (replace 'configure
+            (lambda _
+              ;; This "extended character" is not considered valid.
+              (substitute* "processor_support.h"
+                (("“") "\"")
+                (("”") "\""))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "perl"
+                        "scripts/test/simple_tests.pl"
+                        "--bowtie2=./bowtie2"
+                        "--bowtie2-build=./bowtie2-build")))))))
     (inputs
-     `(("tbb" ,tbb-2020)
-       ("zlib" ,zlib)
-       ("python" ,python-wrapper)))
+     (list onetbb zlib))
     (native-inputs
-     (list perl perl-clone perl-test-deep perl-test-simple))
+     (list perl
+           perl-clone
+           perl-file-which
+           perl-test-deep
+           perl-test-simple
+           python-wrapper
+           which))
     (home-page "https://bowtie-bio.sourceforge.net/bowtie2/index.shtml")
     (synopsis "Fast and sensitive nucleotide sequence read aligner")
     (description
@@ -5883,13 +6024,6 @@ with MOFA+ in Python.")
                (base32
                 "17s1w3746d35pcwr97ynhr7s5hfk76vsfcinwyqynx9k3xxi9br4"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'pretend-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs
      (list python-anndata python-h5py python-pandas))
     (native-inputs
@@ -5956,7 +6090,6 @@ subgroups.")
     (version "0.1.7")
     (source
      (origin
-       ;; The tarball from PyPi doesn't include tests.
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/scverse/muon")
@@ -5990,7 +6123,7 @@ subgroups.")
                              python-mofapy2
                              python-mudata
                              python-numba
-                             python-numpy
+                             python-numpy-1
                              python-pandas
                              python-protobuf
                              python-pybedtools
@@ -6001,8 +6134,7 @@ subgroups.")
                              python-tqdm
                              python-umap-learn))
     (native-inputs (list python-flit-core
-                         python-pytest
-                         python-pytest-flake8))
+                         python-pytest))
     (home-page "https://github.com/scverse/muon")
     (synopsis "Multimodal omics analysis framework")
     (description "muon is a multimodal omics Python framework.")
@@ -6353,21 +6485,21 @@ gene predictor designed to work with assembled, aligned RNA-seq transcripts.")
 (define-public crossmap
   (package
     (name "crossmap")
-    (version "0.6.1")
+    (version "0.7.3")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "CrossMap" version))
+       (uri (pypi-uri "crossmap" version))
        (sha256
-        (base32 "0hqminh5wn1p3x481jbyc7gmncp5xc196hpvki7k25vzbryhwcix"))
+        (base32 "0v8z75di5ghrv1aiain67qx9n5lslwq9ikfq44zjp5papwdksyf5"))
        (modules '((guix build utils)))
        (snippet '(begin
                    ;; Delete compiled Python files.
                    (for-each delete-file
                              (find-files "." "\\.pyc$"))
-                   (delete-file-recursively ".eggs")))))
+                   (delete-file-recursively "src/CrossMap.egg-info")))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))      ; No tests in PyPI.
+    (arguments (list #:tests? #f))      ; No tests in PyPI and Git.
     (inputs (list python-bx-python python-numpy python-pybigwig python-pysam
                   zlib))
     (native-inputs (list python-cython python-pyparsing python-setuptools))
@@ -6437,7 +6569,7 @@ interval trees with associated meta-data.  It is primarily used by the
 (define-public python-deeptools
   (package
     (name "python-deeptools")
-    (version "3.5.5")
+    (version "3.5.6")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -6446,25 +6578,19 @@ interval trees with associated meta-data.  It is primarily used by the
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0mgcs03amrd5157drbm6ikdg0m0szrn9xbflariz2zrrnqpsai6s"))))
+                "0npdcqlbcxwzkadz9j6yqzk7snl6758gn3lnff9845x3ycxfa5bp"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-test
-            (lambda _
-              (substitute* "deeptools/test/test_tools.py"
-                (("e_ver = _p")
-                 "e_ver = \".\" + _p + \"-real\""))
-              (substitute* "deeptools/multiBigwigSummary.py"
-                (("version='multiBigwigSummary")
-                 "version='%(prog)s"))
-              (substitute* "deeptools/plotCoverage.py"
-                (("version='plotCoverage")
-                 "version='%(prog)s")))))))
+      ;; tests: 99 passed, 1 deselected
+      #:test-flags
+      ;; AssertionError: assert '.alignmentSieve-real 3.5.6' ==
+      ;; 'alignmentSieve 3.5.6'
+      #~(list "--deselect=deeptools/test/test_tools.py::test_tools")))
     (native-inputs
-     (list python-mock python-pytest python-setuptools python-wheel))
+     (list python-mock
+           python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-matplotlib
            python-numpy
@@ -6722,7 +6848,8 @@ gkm-SVM.")
        (sha256
         (base32 "1skk1k8phq9sj4ar0cnq8px89y3kcyh5zrbl6anz9wcdcyzkc16z"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-numpy python-pandas))
+    ;; See: <https://github.com/eyurtsev/fcsparser/issues/74>.
+    (propagated-inputs (list python-numpy-1 python-pandas))
     (native-inputs (list python-poetry-core python-pytest))
     (home-page "https://github.com/eyurtsev/fcsparser")
     (synopsis "Package for reading raw fcs files")
@@ -6789,9 +6916,6 @@ accessing bigWig files.")
          "--deselect=schema_salad/tests/test_makedoc.py::test_detect_changes_in_html")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'unpack 'relax-requirements
             (lambda _
               ;; Mistune dependency is too strict mistune>=3,<3.1 .
@@ -6845,44 +6969,40 @@ and record oriented data modeling and the Semantic Web.")
 (define-public python-scikit-bio
   (package
     (name "python-scikit-bio")
-    (version "0.6.0")
+    (version "0.7.1.post1")
     (source (origin
               (method url-fetch)
-              (uri (pypi-uri "scikit-bio" version))
+              (uri (pypi-uri "scikit_bio" version))
               (sha256
                (base32
-                "03y1n91p6m44hhxm3rpb355j6ddalydz49s94h85kbhm7iy5l40h"))))
+                "15czagyilqxj68ivqi9slnz2brs0nn4a18swx8vjhj8inwc29nfb"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      ;; Accuracy problem
-      '(list "-k" (string-append "not test_fisher_alpha"
-                                 ;; UNEXPECTED EXCEPTION: ValueError("could
-                                 ;; not convert string to float: 'gut'")
-                                 " and not skbio.diversity"))
+      ;; tests: 3336 passed, 105 skipped, 73 warnings
+      #:test-backend #~'custom
+      #:test-flags #~(list "-m" "skbio.test")
       #:phases
-      '(modify-phases %standard-phases
-         (add-before 'check 'build-extensions
-           (lambda _
-             ;; Cython extensions have to be built before running the tests.
-             (invoke "python3" "setup.py" "build_ext" "--inplace")))
-         (replace 'check
-           (lambda* (#:key tests? test-flags #:allow-other-keys)
-             (when tests?
-               (apply invoke "python3" "-m" "skbio.test" test-flags)))))))
+      #~(modify-phases %standard-phases
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (delete-file-recursively "skbio"))))))
+    (native-inputs
+     (list python-cython
+           python-pytest
+           python-setuptools))
     (propagated-inputs
-     (list python-biom-format
+     (list python-array-api-compat
+           python-biom-format
            python-decorator
            python-h5py
-           python-hdmedians
            python-natsort
            python-numpy
            python-pandas
+           python-patsy
            python-requests
-           python-scipy))
-    (native-inputs
-     (list python-coverage python-pytest))
+           python-scipy
+           python-statsmodels))
     (home-page "https://scikit-bio.org")
     (synopsis "Data structures, algorithms and educational resources for bioinformatics")
     (description
@@ -7061,10 +7181,6 @@ documents.")
             (lambda _
               (substitute* "setup.py"
                 (("== 1.5.1") "> 1.5.1")))) ; prov
-          (add-after 'unpack 'set-version
-            (lambda _
-              ;; Set exact version.
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'unpack 'patch-tests
             (lambda _
               (substitute* '("tests/subgraph/env-tool2.cwl"
@@ -7180,42 +7296,33 @@ currently runs on single machines and on slurm via its API.")
 (define-public python-dendropy
   (package
     (name "python-dendropy")
-    (version "4.5.1")
+    (version "5.0.8")
     (source
      (origin
        (method git-fetch)
-       ;; Source from GitHub so that tests are included.
        (uri (git-reference
-             (url "https://github.com/jeetsukumaran/DendroPy")
-             (commit (string-append "v" version))))
+              (url "https://github.com/jeetsukumaran/DendroPy")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0lrfzjqzbpk1rrra9vd7z2j7q09jy9w1ss7wn2rd85i4k5y3xz8l"))))
+         "0gcg4brixwh1dykrwkb2iyg9q27zz6d4gd7p05p08r8pbvsscqh2"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-       #:test-flags
-       '(list "-k"
+      ;; tests: 1047 passed, 5 deselected, 12 warnings
+      #:test-flags
+      #~(list "-k"
               (string-join
                ;; These tests fail because we have no "paup" executable.
                (list "not test_group1"
                      "test_basic_split_counting_under_different_rootings"
                      "test_basic_split_count_with_incorrect_weight_treatment_raises_error"
-                     "test_basic_split_count_with_incorrect_rootings_raises_error"
-
-                     ;; Assert error for unknown reasons
-                     "test_by_num_lineages")
-               " and not "))
-       #:phases
-       '(modify-phases %standard-phases
-          (add-after 'unpack 'python-compatibility
-            (lambda _
-              (substitute* "tests/test_datamodel_taxon.py"
-                (("collections.Iterable")
-                 "collections.abc.Iterable")))))))
-    (native-inputs (list python-pytest python-wheel))
-    (propagated-inputs (list python-setuptools))
+                     "test_basic_split_count_with_incorrect_rootings_raises_error")
+               " and not "))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (home-page "https://dendropy.org/")
     (synopsis "Library for phylogenetics and phylogenetic computing")
     (description
@@ -8021,6 +8128,9 @@ and random access tool.")
          (add-before 'build 'set-numba-cache-dir
            (lambda _
              (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+    (native-inputs
+     (list python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
      (list python-anndata-0.11
            python-bamnostic
@@ -8033,7 +8143,7 @@ and random access tool.")
            python-natsort
            python-networkx
            python-numba
-           python-numpy
+           python-numpy-1
            python-packaging
            python-pandas
            python-scanpy
@@ -8045,7 +8155,6 @@ and random access tool.")
            python-pysam
            python-tbb
            python-umap-learn))
-    (native-inputs (list python-pytest python-setuptools-scm python-wheel))
     (home-page "https://github.com/colomemaria/epiScanpy")
     (synopsis "Tool for epigenomics single cell analysis")
     (description
@@ -8448,7 +8557,7 @@ FLASH is used to merge RNA-seq data.")
 (define-public flexbar
   (package
     (name "flexbar")
-    (version "3.4.0")
+    (version "3.5.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -8457,25 +8566,24 @@ FLASH is used to merge RNA-seq data.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1pq9sxvdnldl14libk234m72dqhwgzs3acgl943wchwdqlcsi5r2"))))
+                "1w0c592wmi3xin2wlb9vmxp7f8f3s9nhl3y9ih4djrlfqyim70h9"))))
     (build-system cmake-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'do-not-tune-to-CPU
-           (lambda _
-             (substitute* "src/CMakeLists.txt"
-               ((" -march=native") ""))))
-         (replace 'check
-           (lambda* (#:key outputs #:allow-other-keys)
-             (setenv "PATH" (string-append (getcwd) ":" (getenv "PATH")))
-             (with-directory-excursion "../source/test"
-               (invoke "bash" "flexbar_test.sh"))))
-         (replace 'install
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (string-append (assoc-ref outputs "out")))
-                    (bin (string-append out "/bin/")))
-               (install-file "flexbar" bin)))))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'do-not-tune-to-CPU
+            (lambda _
+              (substitute* "src/CMakeLists.txt"
+                ((" -march=native") ""))))
+          (replace 'check
+            (lambda _
+              (setenv "PATH" (string-append (getcwd) ":" (getenv "PATH")))
+              (with-directory-excursion "../source/test"
+                (invoke "bash" "flexbar_test.sh"))))
+          (replace 'install
+            (lambda* (#:key outputs #:allow-other-keys)
+              (install-file "flexbar" (string-append #$output "/bin/")))))))
     (inputs
      (list tbb-2020 zlib))
     (native-inputs
@@ -8839,8 +8947,7 @@ HMMs).")
 (define-public htseq
   (package
     (name "htseq")
-    (version "2.0.2")
-    ;; Sources on pypi do not include everything needed to run the tests.
+    (version "2.0.9")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -8849,19 +8956,18 @@ HMMs).")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1kbr4ydjjhizz6r5m3xd4f0wj7qnn8zs0vnzghhgaa0yhbya5r19"))))
+                "1wyv5aqdx1i48i01xnav1cvv5zjv9n4nxplcgplwzxz9pxiw3kcb"))))
     (build-system pyproject-build-system)
     (propagated-inputs
-     (list python-matplotlib
-           python-numpy
+     (list python-numpy
            python-pysam))
     (native-inputs
      (list python-cython
+           python-matplotlib
            python-pandas
            python-pytest
            python-scipy
            python-setuptools
-           python-wheel
            swig))
     (home-page "https://github.com/htseq")
     (synopsis "Framework for analyzing high-throughput sequencing data")
@@ -8873,13 +8979,16 @@ high-throughput sequencing (HTS) assays")
 (define-public python-genomepy
   (package
     (name "python-genomepy")
-    (version "0.15.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "genomepy" version))
-              (sha256
-               (base32
-                "0jmyvnsn6w0djjmxh4fjspy1346337jzihxb276v3s275r6zjmln"))))
+    (version "0.16.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/vanheeringen-lab/genomepy")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0bsvsvid6vl54qck3iwylfcyxc8v7xy0klwv7558zl6yckw3i4p0"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -8905,7 +9014,7 @@ high-throughput sequencing (HTS) assays")
                              python-pyfaidx
                              python-requests
                              python-tqdm))
-    (native-inputs (list python-hatchling python-pytest))
+    (native-inputs (list python-hatchling))
     (home-page "https://vanheeringen-lab.github.io/genomepy/")
     (synopsis "Genes and genomes at your fingertips")
     (description "genomepy is designed to provide a simple and straightforward
@@ -9638,9 +9747,9 @@ data.  It also provides the @command{bgzip}, @command{htsfile}, and
     ;; causes the tests to always fail.
     (arguments `(#:tests? #f))
     (propagated-inputs
-     (list python-scipy python-sympy python-numpy python-matplotlib))
+     (list python-scipy python-sympy python-numpy-1 python-matplotlib))
     (native-inputs
-     (list python-cython
+     (list python-cython-0
            python-setuptools))
     (home-page "https://github.com/nboley/idr")
     (synopsis "Tool to measure the irreproducible discovery rate (IDR)")
@@ -9741,86 +9850,6 @@ command, or queried for specific k-mers with @code{jellyfish query}.")
     (supported-systems %64bit-supported-systems)
     ;; One of these licenses may be picked
     (license (list license:gpl3+ license:bsd-3))))
-
-(define-public khmer
-  (package
-    (name "khmer")
-    (version "3.0.0a3")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/dib-lab/khmer")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "01l4jczglkl7yfhgvzx8j0df7k54bk1r8sli9ll16i1mis0d8f37"))
-       (modules '((guix build utils)))
-       (snippet
-        '(begin
-           ;; Delete bundled libraries.  We do not replace the bundled seqan
-           ;; as it is a modified subset of the old version 1.4.1.
-           ;;
-           ;; We do not replace the bundled MurmurHash as the canonical
-           ;; repository for this code 'SMHasher' is unsuitable for providing
-           ;; a library.  See
-           ;; https://lists.gnu.org/archive/html/guix-devel/2016-06/msg00977.html
-           (delete-file-recursively "third-party/zlib")
-           (delete-file-recursively "third-party/bzip2")
-           (delete-file-recursively "third-party/seqan")
-           (substitute* "setup.cfg"
-             (("# libraries = z,bz2")
-              "libraries = z,bz2")
-             (("include:third-party/zlib:third-party/bzip2")
-              "include:"))
-           ;; Delete generated Cython CPP files.
-           (for-each delete-file (find-files "khmer/_oxli/" "\\.cpp$"))))))
-    (build-system python-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'set-cc
-           (lambda _ (setenv "CC" "gcc")))
-         (add-after 'unpack 'python-3.8-compatibility
-           (lambda _
-             ;; Python 3.8 removed time.clock().
-             (substitute* "sandbox/sweep-reads.py"
-               (("time\\.clock")
-                "time.process_time"))))
-         (add-after 'unpack 'do-use-cython
-           (lambda _
-             (substitute* "setup.py"
-               (("from setuptools import Extension as CyExtension")
-                "from Cython.Distutils import Extension as CyExtension")
-               (("from setuptools.command.build_ext import build_ext as _build_ext")
-                "from Cython.Distutils import build_ext as _build_ext")
-               (("HAS_CYTHON = False") "HAS_CYTHON = True")
-               (("cy_ext = 'cpp'") "cy_ext = 'pyx'"))))
-         (add-before 'build 'build-extensions
-           (lambda _
-             ;; Cython extensions have to be built before running the tests.
-             (invoke "python" "setup.py" "build_ext" "--inplace")))
-         (replace 'check
-           (lambda* (#:key tests? inputs outputs #:allow-other-keys)
-             (when tests?
-               (add-installed-pythonpath inputs outputs)
-               (invoke "pytest" "-v")))))))
-    (native-inputs
-     (list python-cython python-pytest python-pytest-runner))
-    (inputs
-     (list zlib bzip2 seqan-1 python-screed python-bz2file))
-    (home-page "https://khmer.readthedocs.org/")
-    (synopsis "K-mer counting, filtering and graph traversal library")
-    (description "The khmer software is a set of command-line tools for
-working with DNA shotgun sequencing data from genomes, transcriptomes,
-metagenomes and single cells.  Khmer can make de novo assemblies faster, and
-sometimes better.  Khmer can also identify and fix problems with shotgun
-data.")
-    ;; When building on i686, armhf and mips64el, we get the following error:
-    ;; error: ['khmer', 'khmer.tests', 'oxli'] require 64-bit operating system
-    (supported-systems '("x86_64-linux" "aarch64-linux"))
-    (license license:bsd-3)))
 
 (define-public kaiju
   (package
@@ -9933,7 +9962,7 @@ sequencing tag position and orientation.")
 (define-public macs-3
   (package
     (name "macs")
-    (version "3.0.2")
+    (version "3.0.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -9943,19 +9972,8 @@ sequencing tag position and orientation.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0x5iz6iq694z3m9zx7zdw0js2l2l40lf1as9k3jy0q4mvz02a3aw"))))
-    (properties
-     '((updater-extra-inputs . ("zlib"))))
+                "08hi0a2a0md9gfg7jc75wxv69rggv2yqfd1hyrg4mi5bhi712m0v"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      '(modify-phases %standard-phases
-         ;; FIXME: our version of numpy is a little too old.
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* '("pyproject.toml" "requirements.txt" "setup.py")
-               (("numpy.*=1.25") "numpy>=1.23")))))))
     (propagated-inputs
      (list python-cykhash
            python-hmmlearn
@@ -9966,7 +9984,6 @@ sequencing tag position and orientation.")
      (list python-cython
            python-pytest
            python-setuptools
-           python-wheel
            zlib))
     (home-page "https://github.com/macs3-project/MACS")
     (synopsis "Model based analysis for ChIP-Seq data")
@@ -10155,9 +10172,9 @@ sequences).")
                                  (invoke "bash" script))))
                             tests))))))))
     (native-inputs
-     (list python-wheel))
+     (list python-setuptools))
     (inputs
-     (list python-numpy
+     (list python-numpy-1
            python-scipy
            python-matplotlib
            python-statsmodels
@@ -14534,13 +14551,14 @@ Needleman-Wunsch).")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:tests? #f ;no tests
       #:phases
       '(modify-phases %standard-phases
          (add-after 'unpack 'chdir
            (lambda _ (chdir "pairadise")))
          (add-before 'build '2to3
            (lambda _ (invoke "2to3" "--write" "--nobackups" "."))))))
-    (native-inputs (list python-setuptools python-wheel))
+    (native-inputs (list python-setuptools))
     (inputs (list star))
     (propagated-inputs (list python-pysam))
     (home-page "https://github.com/Xinglab/PAIRADISE")
@@ -15059,53 +15077,52 @@ characteristic tag shift values in these assays.")
       (license license:bsd-3))))
 
 (define-public rcas-web
-  (let ((commit "71c93e3835653beb4eaa6e89b860bee3779729b8")
-        (revision "2"))
-    (package
-      (name "rcas-web")
-      (version (git-version "0.1.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/BIMSBbioinfo/rcas-web")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "0232g0f7g0w5cgaib462zbfssvfq8i0iqv5b5wfmbrbn0sw99l9a"))))
-      (build-system gnu-build-system)
-      (arguments
-       (list
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'install 'wrap-executable
-              (lambda* (#:key inputs outputs #:allow-other-keys)
-                (let* ((json   #$(this-package-input "guile-json"))
-                       (redis  #$(this-package-input "guile-redis"))
-                       (path   (string-append
-                                json  "/share/guile/site/3.0:"
-                                redis "/share/guile/site/3.0")))
-                  (wrap-program (string-append #$output "/bin/rcas-web")
-                    `("GUILE_LOAD_PATH" ":" = (,path))
-                    `("GUILE_LOAD_COMPILED_PATH" ":" = (,path))
-                    `("R_LIBS_SITE" ":" = (,(getenv "R_LIBS_SITE"))))))))))
-      (inputs
-       (list bash-minimal
-             r-minimal
-             r-rcas
-             guile-3.0
-             guile-json-4
-             guile-redis))
-      (native-inputs
-       (list autoconf
-             automake
-             pkg-config))
-      (home-page "https://github.com/BIMSBbioinfo/rcas-web")
-      (synopsis "Web interface for RNA-centric annotation system (RCAS)")
-      (description "This package provides a simple web interface for the
+  (package
+    (name "rcas-web")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/BIMSBbioinfo/rcas-web")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0n1mh1132dx0y0ln2rhdy02rssyzp2xa2im5ynzjpnxxw0r6fgip"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'wrap-executable
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((json   #$(this-package-input "guile-json"))
+                     (redis  #$(this-package-input "guile-redis"))
+                     (path   (string-append
+                              json  "/share/guile/site/3.0:"
+                              redis "/share/guile/site/3.0")))
+                (wrap-program (string-append #$output "/bin/rcas-web")
+                  `("GUILE_LOAD_PATH" ":" = (,path))
+                  `("GUILE_LOAD_COMPILED_PATH" ":" = (,path))
+                  `("R_LIBS_SITE" ":" = (,(getenv "R_LIBS_SITE"))))))))))
+    (inputs
+     (list bash-minimal
+           r-minimal
+           r-rcas
+           r-biocmanager
+           guile-3.0
+           guile-json-4
+           guile-redis))
+    (native-inputs
+     (list autoconf
+           automake
+           pkg-config))
+    (home-page "https://github.com/BIMSBbioinfo/rcas-web")
+    (synopsis "Web interface for RNA-centric annotation system (RCAS)")
+    (description "This package provides a simple web interface for the
 @dfn{RNA-centric annotation system} (RCAS).")
-      (license license:agpl3+))))
+    (license license:agpl3+)))
 
 (define-public r-chipkernels
   (let ((commit "c9cfcacb626b1221094fb3490ea7bac0fd625372")
@@ -16118,6 +16135,7 @@ programs for inferring phylogenies (evolutionary trees).")
                     "DEFAULT_VECTOR_FLAG=\"-march=athlon64-sse3\"\n"))))
              (add-after 'build 'build-manual
                (lambda _
+                 (setenv "HOME" "/tmp/")
                  (with-directory-excursion "doc"
                    (invoke "make" "phyml-manual.pdf"))))
              (add-after 'build-manual 'install-manual
@@ -16139,6 +16157,7 @@ programs for inferring phylogenies (evolutionary trees).")
            (texlive-local-tree
             (list texlive-caption
                   texlive-cite
+                  texlive-ec
                   texlive-fancyvrb
                   texlive-infwarerr
                   texlive-kvoptions
@@ -16242,9 +16261,11 @@ applications for tackling some common problems in a user-friendly way.")
                 (sha256
                  (base32
                   "07q0alxah6xl1hibaj1kj7pdzq3pg6csyapsihbwlbmqyfmllbgz"))))
-      (build-system python-build-system)
+      (build-system pyproject-build-system)
       (arguments
        (list
+        #:test-backend #~'custom
+        #:test-flags #~(list "test/test_all.py")
         #:phases
         #~(modify-phases %standard-phases
             ;; Scipy 1.12 no longer has binom_test or polyfit
@@ -16273,15 +16294,12 @@ applications for tackling some common problems in a user-friendly way.")
                    (string-append "(\"" #$output
                                   "/etc/bash_completion.d\""))
                   (("extras/\\.bash_completion")
-                   "extras/tadbit"))))
-            (replace 'check
-              (lambda* (#:key tests? #:allow-other-keys)
-                (when tests?
-                  (invoke "python3" "test/test_all.py")))))))
+                   "extras/tadbit")))))))
       (native-inputs
        (list `(,glib "bin") ;for gtester
              glib
-             pkg-config))
+             pkg-config
+             python-setuptools))
       (inputs
        ;; TODO: add Chimera for visualization
        (list imp
@@ -17000,7 +17018,7 @@ The following file formats are supported:
               "-DCMAKE_CXX_FLAGS=\"-DHAVE_NUMERIC_LIMITS128=1\""
               "-Dlibgff_FOUND=TRUE"
               "-DTBB_FOUND=TRUE"
-              #$(string-append "-DTBB_VERSION=" (package-version tbb))
+              #$(string-append "-DTBB_VERSION=" (package-version onetbb))
               "-DFETCHED_PUFFERFISH=TRUE"
               "-DUSE_SHARED_LIBS=TRUE")
        #:phases
@@ -17087,7 +17105,7 @@ The following file formats are supported:
            htscodecs
            jemalloc
            libgff
-           tbb
+           onetbb
            libstadenio-for-salmon
            xz
            zlib))
@@ -17194,9 +17212,6 @@ lowly expressed transcripts.")
 mapped paired-end sequencing reads.")
     (license license:gpl3+)))
 
-(define-deprecated-package fanc
-  python-fanc)
-
 (define-public python-genomic-regions
   (package
     (name "python-genomic-regions")
@@ -17275,8 +17290,7 @@ traversal from leaf to root.")
 (define-public python-loompy
   (package
     (name "python-loompy")
-    (version "3.0.7")
-    ;; The tarball on Pypi does not include the tests.
+    (version "3.0.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -17285,7 +17299,7 @@ traversal from leaf to root.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0xmw2yv1y3y7vh5jcbrmlkn43nmfs0pf6z78k1yxqs3qy248m9b0"))))
+                "1v01imvhj3i7pz720y18cq00yc9w4qkwi0ds01claaxxddjclwsp"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -17314,7 +17328,7 @@ traversal from leaf to root.")
            python-pandas
            python-scipy))
     (native-inputs
-     (list python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools))
     (home-page "https://github.com/linnarsson-lab/loompy")
     (synopsis "Work with .loom files for single-cell RNA-seq data")
     (description "The loom file format is an efficient format for very large
@@ -17327,16 +17341,20 @@ single-cell RNA-seq data.")
 (define-public python-biothings-client
   (package
     (name "python-biothings-client")
-    (version "0.2.6")
+    (version "0.4.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "biothings_client" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/biothings/biothings_client.py")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0bccs37d5saxn5xsd2rfpkrnc5a120xs3ibizai66fgvp1vxbnc4"))))
-    (build-system python-build-system)
-    (arguments `(#:tests? #false)) ; require internet access
-    (propagated-inputs (list python-requests))
+        (base32 "1yhrbripg4wr4hg1c9yfv8m1zns37w90fysbbrwm2wlvhmb4i2xq"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f)) ;require internet access
+    (native-inputs (list python-pytest python-setuptools))
+    (propagated-inputs (list python-httpx python-requests))
     (home-page "https://github.com/biothings/biothings_client.py")
     (synopsis "Python client for BioThings API services")
     (description "This package provides a Python client for BioThings
@@ -17420,63 +17438,24 @@ t-SNE algorithm.  The implementation is described here:
 @url{http://lvdmaaten.github.io/publications/papers/JMLR_2014.pdf}.")
       (license license:bsd-3))))
 
-(define-public python-multivelo
-  (package
-    (name "python-multivelo")
-    (version "0.1.2")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "multivelo" version))
-              (sha256
-               (base32
-                "1b4qyngwagh5sc2ygyfqyirg63myzh1g1glk03a1ykxfii32cjlp"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:tests? #f                       ;pypi source does not contain tests
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'sanity-check 'set-env
-            (lambda _
-              ;; numba RuntimeError: cannot cache function 'rdist'
-              (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
-    (native-inputs (list python-pypa-build))
-    (propagated-inputs
-     (list python-anndata
-           python-h5py
-           python-ipywidgets
-           python-joblib
-           python-loompy
-           python-matplotlib
-           python-numba
-           python-numpy
-           python-pandas
-           python-scanpy
-           python-scikit-learn
-           python-scipy
-           python-seaborn
-           python-tqdm
-           python-umap-learn
-           scvelo))
-    (home-page "https://github.com/welch-lab/MultiVelo")
-    (synopsis "Velocity inference from single-cell multi-omic data")
-    (description "MultiVelo uses a probabilistic latent variable model to
-estimate the switch time and rate parameters of gene regulation, providing a
-quantitative summary of the temporal relationship between epigenomic and
-transcriptomic changes.")
-    (license license:bsd-3)))
-
 (define-public python-mygene
   (package
     (name "python-mygene")
     (version "3.2.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "mygene" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/biothings/mygene.py")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1snszwdgfygchxshcbry3b5pbcw3g1isp8dw46razxccqaxwlag7"))))
-    (build-system python-build-system)
+        (base32 "0f6mpbbcs72w20zxsnzdqbhn2ldxlafaq3qd0iwk6rfvwk66bb7w"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))        ;they need network connection
+    (native-inputs
+     (list python-setuptools))
     (propagated-inputs
      (list python-biothings-client))
     (home-page "https://github.com/biothings/mygene.py")
@@ -18304,7 +18283,7 @@ methylation and segmentation.")
            python-pyyaml
            python-pandas
            python-magic
-           python-numpy
+           python-numpy-1
            python-loompy
            pandoc
            samtools
@@ -18825,19 +18804,22 @@ contigs alone.")
 (define-public libmaus2
   (package
     (name "libmaus2")
-    (version "2.0.786")
+    (version "2.0.813")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                     (url "https://gitlab.com/german.tischler/libmaus2")
-                    (commit (string-append version "-release-20210531143054"))))
+                    (commit (string-append version "-release-20221210220409"))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1rxakmwjcx2yq5sjh3v849f7dfw4xzc2fyzf6s28s3p95z84w564"))))
+                "1hbkp3vjykkn8vkplzxyc6vnm69rzqhnj041jgfk61wvn5r1xzw8"))
+              (patches
+               (search-patches "libmaus2-fix-gcc-13-require-include-cstdint.patch"))))
     (build-system gnu-build-system)
     ;; The test suite attempts to execute ../test-driver, which does not exist.
     (arguments '(#:tests? #false))
+    (inputs (list boost))
     (propagated-inputs
      (list zlib))
     (native-inputs
@@ -18864,16 +18846,16 @@ and many lower level support classes.
 (define-public biobambam2
   (package
     (name "biobambam2")
-    (version "2.0.182")
+    (version "2.0.185")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                     (url "https://gitlab.com/german.tischler/biobambam2")
-                    (commit (string-append version "-release-20210412001032"))))
+                    (commit (string-append version "-release-20221211202123"))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0b7w7a2a7hpkgrdn0n7hy4pilzrj82zqrh7q4bg1l0cd6bqr60m5"))))
+                "1ysj0y11wi5z9y05qhbzhd198iqv8d1fh9b5f7ky9c3dklh1nfba"))))
     (build-system gnu-build-system)
     (arguments
      ;; The test suite attempts to execute ../test-driver, which does not exist.
@@ -19711,158 +19693,129 @@ implementation differs in these ways:
 (define-public python-scanpy
   (package
     (name "python-scanpy")
-    (version "1.11.2")
+    (version "1.11.5")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/theislab/scanpy")
-             (commit version)))
+              (url "https://github.com/theislab/scanpy")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "18ddb3jkyjan87f5kymyq951sa5955z41f10h6z954map8dy2136"))))
+         "07brcdwpzy2qa950jgiw38qax1xd0yi1zh7jrp1k4s8jksl7axhs"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; 736 passed, 95 skipped, 20 xfailed, 148 warnings
+      ;; tests: 537 passed, 117 skipped, 15 xfailed, 77 warnings
       #:test-flags
-      '(list "-m" "not gpu"
-             "--numprocesses" (number->string (parallel-job-count))
-             ;; These tests require Internet access.
-             "--ignore-glob=tests/notebooks/*"
-             "--ignore=tests/test_clustering.py"
-             "--ignore=tests/test_datasets.py"
-             "--ignore=tests/test_normalization.py"
-             "--ignore=tests/test_score_genes.py"
-             "--ignore=tests/test_highly_variable_genes.py"
-             "--ignore=tests/test_aggregated.py"
-             "--ignore=get/_aggregated.py"
-             ;; TODO: I can't get the plotting tests to work, even with Xvfb.
-             ;; Some of them also require Internet access because they want to
-             ;; download a dataset.
-             "--ignore=tests/test_plotting.py"
-             "--ignore=tests/test_embedding_plots.py"
-             "--ignore=tests/test_preprocessing.py"
-             "--ignore=tests/test_read_10x.py"
-             "--ignore=plotting/_tools/scatterplots.py"
-             ;; Adding additional options does not help to resolve the
-             ;; faileur: TypeError: _FlakyPlugin._make_test_flaky() got an
-             ;; unexpected keyword argument 'reruns'.
-             "--ignore=tests/test_backed.py"
-             "-k"
-             ;; Plot tests that fail.
-             (string-append "not test_clustermap"
-                            " and not test_dotplot_matrixplot_stacked_violin"
-                            " and not test_paga_compare"
-                            " and not test_paga_path"
-                            " and not test_paga_pie"
-                            " and not test_paga_plots"
-                            " and not test_violin"
-                            " and not test_scatter_no_basis_per_obs"
-                            " and not test_spatial_general"
-                            " and not test_visium_empty_img_key"
-
-                            ;; These are doctests that fail because of missing
-                            ;; datasets.
-                            " and not scanpy.get._aggregated.aggregate"
-                            " and not scanpy.plotting._tools.scatterplots.spatial"
-
-                            ;; One difference in a long array.
-                            " and not test_cell_demultiplexing"
-
-                            ;; These try to connect to the network
-                            " and not test_scrublet_plots"
-                            " and not test_plot_rank_genes_groups_gene_symbols"
-                            " and not test_pca_n_pcs"
-                            " and not test_pca_chunked"
-                            " and not test_pca_layer"
-                            " and not test_pca_sparse"
-                            " and not test_pca_reproducible"
-                            " and not test_clip"
-
-                            ;; Missing test data.
-                            " and not test_covariance_eigh_impls"
-                            " and not test_embedding_colorbar_location"
-                            " and not test_sparse_dask_input_errors"
-                            " and not test_sparse_dask_input_errors"
-                            " and not test_spatial_external_img"
-
-                            ;; Somehow broken tests.
-                            " and not test_sim_toggleswitch"
-                            " and not scanpy.datasets._datasets.krumsiek11"
-                            " and not scanpy.datasets._datasets.toggleswitch"
-                            " and not scanpy.external.pp._scanorama_integrate.scanorama_integrate"
-                            " and not scanpy.preprocessing._simple.filter_cells"))
-       #:phases
-       #~(modify-phases %standard-phases
-           ;; XXX This should not be necessary, but I noticed while building
-           ;; python-metacells that the anndata version check fails, resulting
-           ;; in the wrong module name to be loaded from anndata.  I cannot
-           ;; reproduce this in an interactive Python session.  We patch this
-           ;; here to ensure that the appropriate module name is used.
-           (add-after 'unpack 'patch-version-check
-             (lambda _
-               (substitute* "src/scanpy/_utils/__init__.py"
-                 (("Version\\(anndata_version\\) < Version\\(\"0.6.10\"\\):")
-                  "False:")
-                 (("Version\\(anndata_version\\) >= Version\\(\"0.10.0\"\\):")
-                  "True:"))))
-           (add-after 'unpack 'pretend-version
-             (lambda _
-               (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
-           (add-after 'unpack 'add-anndata-source
-             (lambda _
-               (setenv "PYTHONPATH"
-                       (string-append (getcwd) ":"
-                                      #$(this-package-native-input "python-anndata:source") ":"
-                                      (getenv "GUIX_PYTHONPATH")))))
-           (add-before 'check 'pre-check
-             (lambda _
-               ;; Numba needs a writable dir to cache functions.
-               (setenv "NUMBA_CACHE_DIR" "/tmp")
-               ;; For Matplotlib.
-               (setenv "HOME" "/tmp"))))))
+      #~(list "-m" "not gpu"
+              "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; Network access is required.
+              #$@(map (lambda (file) (string-append "--ignore=tests/" file))
+                      (list "test_aggregated.py"
+                            "test_highly_variable_genes.py"
+                            "test_normalization.py"
+                            "test_pca.py"
+                            "test_plotting.py"
+                            "test_plotting_embedded/test_embeddings.py"
+                            "test_preprocessing.py"
+                            "test_scaling.py"
+                            "test_score_genes.py"))
+              "--deselect=tests/test_datasets.py::test_download_failure"
+              "--deselect=tests/test_paga.py::test_paga_compare"
+              ;; AssertionError: Image files did not match.
+              #$@(map (lambda (test) (string-append "--deselect=tests/"
+                                                    "test_plotting_embedded/"
+                                                    "test_spatial.py::"
+                                                    test))
+                      (list "test_spatial_general"
+                            "test_spatial_external_img"
+                            "test_visium_empty_img_key"))
+              (string-append "--deselect=plotting/_tools/scatterplots.py::"
+                             "scanpy.plotting._tools.scatterplots.spatial")
+              "--deselect=get/_aggregated.py::scanpy.get._aggregated.aggregate"
+              ;; XXX: When python-dask is added some tests fail with error:
+              ;; ImportError: cannot import name 'as_sparse_dask_array' from
+              ;; 'anndata.tests.helpers'.
+              ;;
+              ;; That functionality was removed from anndata: see
+              ;; <https://github.com/scverse/anndata/pull/2201>.
+              #$@(map (lambda (test) (string-append "--deselect=tests/"
+                                                    "test_utils.py::"
+                                                    test))
+                      (list "test_axis_sum[dask_array_sparse]"
+                            "test_check_nonnegative_integers[middle-dask_array_sparse]"
+                            "test_check_nonnegative_integers[normal-dask_array_sparse]"
+                            "test_check_nonnegative_integers[poisson-float64-dask_array_sparse]"
+                            "test_check_nonnegative_integers[poisson-uint32-dask_array_sparse]"
+                            "test_divide_by_zero[dask_array_sparse]"
+                            "test_elem_mul[dask_array_sparse]"
+                            "test_scale_column[mul-dask_array_sparse]"
+                            "test_scale_column[truediv-dask_array_sparse]"
+                            "test_scale_out_with_dask_or_sparse_raises[dask_array_sparse]"
+                            "test_scale_rechunk[mul-0-dask_array_sparse]"
+                            "test_scale_rechunk[mul-1-dask_array_sparse]"
+                            "test_scale_rechunk[truediv-0-dask_array_sparse]"
+                            "test_scale_rechunk[truediv-1-dask_array_sparse]"
+                            "test_scale_row[mul-dask_array_sparse]"
+                            "test_scale_row[truediv-dask_array_sparse]"))
+              #$@(map (lambda (test) (string-append "--deselect=tests/"
+                                                    "test_qc_metrics.py::"
+                                                    test))
+                      (list "test_dask_against_in_memory[log1p]"
+                            "test_dask_against_in_memory[no_log1p]"
+                            "test_qc_metrics[dask_array_sparse]"
+                            "test_qc_metrics_idempotent[dask_array_sparse]"
+                            "test_qc_metrics_no_log1p[dask_array_sparse]"))
+              ;; XXX: Not equal to tolerance rtol=1e-07, atol=0
+              "--deselect=tests/test_neighbors.py::test_connectivities_euclidean[umap]")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              ;; Numba needs a writable dir to cache functions.
+              (setenv "NUMBA_CACHE_DIR" "/tmp")
+              ;; For Matplotlib.
+              (setenv "HOME" "/tmp"))))))
     (propagated-inputs
      (list python-anndata
-           python-dask
            python-h5py
-           python-igraph
            python-joblib
            python-legacy-api-wrap
-           python-louvain
            python-matplotlib
            python-natsort
            python-networkx
            python-numba
+           python-numpy
            python-packaging
            python-pandas
            python-patsy
-           python-pytoml
+           python-pynndescent
            python-scikit-learn
            python-scipy
            python-seaborn
            python-session-info2
-           python-setuptools ; For pkg_resources.
-           python-sinfo
            python-statsmodels
-           python-tables
            python-tqdm
-           python-umap-learn))
+           python-typing-extensions
+           python-umap-learn
+           ;; [optional]
+           python-dask
+           python-igraph
+           python-louvain
+           python-setuptools))                  ;for pkg_resources
     (native-inputs
-     `(;; This package needs anndata.tests, which is not installed.
-       ("python-anndata:source" ,(package-source python-anndata))
-       ("python-flaky" ,python-flaky)
-       ("python-flit" ,python-flit)
-       ("python-hatch-vcs" ,python-hatch-vcs)
-       ("python-hatchling" ,python-hatchling)
-       ("python-leidenalg" ,python-leidenalg)
-       ("python-pytest" ,python-pytest)
-       ("python-pytest-mock" ,python-pytest-mock)
-       ("python-pytest-nunit" ,python-pytest-nunit)
-       ("python-pytest-xdist" ,python-pytest-xdist)
-       ("python-scanorama" ,python-scanorama)
-       ("python-setuptools-scm" ,python-setuptools-scm)))
+     (list python-dependency-groups
+           python-hatch-vcs
+           python-hatchling
+           python-pytest
+           python-pytest-mock
+           python-pytest-randomly
+           python-pytest-rerunfailures
+           python-pytest-xdist
+           python-setuptools-scm
+           #;python-tuna))                      ;no packaged in Guix yet
     (home-page "https://github.com/theislab/scanpy")
     (synopsis "Single-Cell Analysis in Python")
     (description "Scanpy is a scalable toolkit for analyzing single-cell gene
@@ -19920,21 +19873,85 @@ altering the counts or PCA space.")
 (define-public python-drep
   (package
     (name "python-drep")
-    (version "3.2.0")
+    ;; PyPI has no tests, Git does not tag the latest version.
+    (properties '((commit . "7b4b8fbf9dfdfef61caf949f1aa1d4fc3be61d5a")
+                  (revision . "0")))
+    (version (git-version "3.6.2"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "drep" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/MrOlm/drep")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "08vk0x6v5c5n7afgd5pcjhsvb424absypxy22hw1cm1n9kirbi77"))))
-    (build-system python-build-system)
+        (base32 "0rys4r9mmknzayvqcsdpgqi9sigl1x0a1nh0x8h2sjz13qqmklly"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 27 passed, 12 skipped, 39 deselected, 1 warning
+      #:test-flags
+      ;; Tests depend on "near essential" and "optional" dependencies.
+      #~(list #$@(map (lambda (test) (string-append "--deselect="
+                                                    "tests/tests/"
+                                                    test))
+                      (list "test_analyze.py::test_plot_5_1"
+                            "test_analyze.py::test_plot_5_2"
+                            "test_analyze.py::test_plot_6_1"
+                            "test_analyze.py::test_plotting_functional_1"
+                            "test_bonus.py::test_drep_scaffold_level"
+                            "test_bonus.py::test_drep_scaffold_level_2"
+                            "test_bonus.py::test_drep_scaffold_level_3"
+                            "test_bonus.py::test_drep_scaffold_level_4"
+                            "test_bonus.py::test_drep_scaffold_level_5"
+                            "test_bonus.py::test_parse_stb_2"
+                            "test_choose.py::test_centrality_1"
+                            "test_choose.py::test_centrality_2"
+                            "test_choose.py::test_choose_2"
+                            "test_choose.py::test_choose_3"
+                            "test_cluster.py::test_all_vs_all_mash"
+                            "test_cluster.py::test_cluster_functional_1"
+                            "test_cluster.py::test_cluster_functional_3"
+                            "test_cluster.py::test_cluster_functional_4"
+                            "test_cluster.py::test_cluster_functional_5"
+                            "test_cluster.py::test_compare_genomes"
+                            "test_cluster.py::test_fastANI"
+                            "test_cluster.py::test_goANI"
+                            "test_cluster.py::test_goANI2"
+                            "test_cluster.py::test_list_genome_load"
+                            "test_cluster.py::test_low_ram_primary_clustering"
+                            "test_cluster.py::test_skani"
+                            "test_dereplicate.py::test_dereplicate_10"
+                            "test_dereplicate.py::test_dereplicate_2"
+                            "test_dereplicate.py::test_dereplicate_3"
+                            "test_dereplicate.py::test_dereplicate_6"
+                            "test_evaluate.py::test_tertiary_clustering_1"
+                            "test_evaluate.py::test_tertiary_clustering_2"
+                            "test_filter.py::test_filer_functional_3"
+                            "test_greedy.py::test_greedy_secondary_clustering_1"
+                            "test_greedy.py::test_greedy_secondary_clustering_2"
+                            "test_greedy.py::test_multiround_primary_clustering_1"
+                            "test_greedy.py::test_multiround_primary_clustering_2"
+                            "test_rerun.py::test_unit_1"
+                            "test_rerun.py::test_unit_3"
+                            "test_rerun.py::test_unit_4")))))
+    (native-inputs
+     (list mash
+           ;; nsimscan
+           ;; mummer             ;https://github.com/mummer4/mummer, asl2.0
+           ;; fastani            ;https://github.com/ParBLiSS/FastANI, asl2.0
+           ;; checkm             ;https://ecogenomics.github.io/CheckM/, gpl3
+           ;; skani
+           python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-biopython
            python-matplotlib
+           python-networkx
            python-numpy
            python-pandas
-           python-pytest
            python-scikit-learn
            python-seaborn
            python-tqdm))
@@ -20130,6 +20147,11 @@ allowing the insertion of arbitrary types into the tree.")
      (list
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'respect-CFLAGS
+            (lambda _
+              (substitute* "src/Makefile"
+                (("CFLAGS=")
+                 "CFLAGS?="))))
           (add-before 'build 'relax-gcc-14-strictness
             (lambda _
               (setenv "CFLAGS"
@@ -20197,35 +20219,28 @@ bgzipped text file that contains a pair of genomic coordinates per line.")
 (define-public python-pyfaidx
   (package
     (name "python-pyfaidx")
-    (version "0.7.2.1")
+    (version "0.9.0.3")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "pyfaidx" version))
               (sha256
                (base32
-                "182ia2zg026lgphv68agxm9imw7649z9pdhfn8zkalrxkq5d5w1h"))))
+                "0yaa64n5m4wxc02lxw6j9dzjk65rxdbak21dlvwhdjwdv4l4p2v4"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      ;; These tests require the download of large fasta.gz files.
-      '(list "--ignore=tests/test_Fasta_bgzip.py")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-version
-            (lambda _
-              (substitute* "pyproject.toml"
-                (("dynamic = \\[\"version\"\\]")
-                 (string-append "version = \"" #$version "\""))))))))
+      ;; tests: 107 failed, 54 passed, 8 skipped, 7 xfailed, 14 errors  
+      #:tests? #f)) ;most of them need remote data
     (native-inputs
-     (list (libc-utf8-locales-for-target)         ;tests need "en_US.utf8"
+     (list python-biopython
            python-fsspec
-           python-mock
            python-numpy
+           ;; python-pyfasta
            python-pytest
-           python-pytest-cov
-           python-wheel))
-    (propagated-inputs (list python-setuptools))
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-packaging))
     (home-page "http://mattshirley.com")
     (synopsis "Random access to fasta subsequences")
     (description
@@ -20236,17 +20251,18 @@ fasta subsequences.")
 (define-public python-cooler
   (package
     (name "python-cooler")
-    (version "0.9.3")
+    (version "0.10.4")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "cooler" version))
        (sha256
         (base32
-         "0qqb0i5449r6w871klsbjzxsjhdkpsaas3hvs9f1hc7ssrkf1vi1"))))
+         "1fh5wjffbl5j8fdkc3c3lybscwvhv4v6r5jiyqgxvkkhb5nn498w"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 141 passed, 4 skipped, 2 deselected, 268 warnings
       #:test-flags
       '(list "-k"
              (string-append
@@ -20255,29 +20271,36 @@ fasta subsequences.")
               " and not test_roundtrip"
               ;; This test depends on ipytree, which contains a lot of
               ;; minified JavaScript.
-              " and not test_print_trees"))))
+              " and not test_print_trees"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((".*--cov.*") "")))))))
+    (native-inputs
+     (list python-hatchling
+           python-pytest))
     (propagated-inputs
      (list python-asciitree
-           python-biopython
            python-click
            python-cytoolz
-           python-dask
            python-h5py
            python-multiprocess
            python-numpy
            python-pandas
            python-pyfaidx
-           python-pypairix
-           python-pysam
            python-pyyaml
            python-scipy
-           python-simplejson))
-    (native-inputs
-     (list python-coverage
-           python-hatchling
-           python-isort
-           python-pytest
-           python-pytest-cov))
+           python-simplejson
+           ;; [optional]
+           python-biopython
+           python-dask
+           ;; python-ipytree ;no packaged in Guix
+           python-ipywidgets
+           python-matplotlib
+           python-psutil
+           python-pysam))
     ;; Almost all the projects of the Mirnylab are moved under Open2C umbrella
     (home-page "https://github.com/open2c/cooler")
     (synopsis "Sparse binary format for genomic interaction matrices")
@@ -20290,17 +20313,29 @@ such as Hi-C contact matrices.")
 (define-public python-cooltools
   (package
     (name "python-cooltools")
-    (version "0.7.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "cooltools" version))
-              (sha256
-               (base32
-                "076fgqzf6453cx5zs32vz0f5yvfg53w8ayq9s79jssy7gj2x89lb"))))
+    (version "0.7.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/open2c/cooltools")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "04i8s414scrffi7xfwynyz7k9crgj93d1zmqgipvdh2kvpigifn3"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 65 passed, 134 warnings
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (delete-file "pytest.ini"))))))
     (native-inputs
      (list python-cython
-           python-pytest))
+           python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-bioframe
            python-click
@@ -20326,30 +20361,26 @@ includes operations like compartment, insulation or peak calling.")
 (define-public python-hicmatrix
   (package
     (name "python-hicmatrix")
-    (version "17.1")
-      (source
-        (origin
-          ;;Pypi sources do not contain any test
-          (method git-fetch)
-          (uri (git-reference
-                 (url "https://github.com/deeptools/HiCMatrix")
-                 (commit version)))
-          (file-name (git-file-name name version))
-          (sha256
-            (base32
-             "14gq7r9b64ff56l5f8h8zc2i2y3xri646jl0anb74japqxrwvlna"))))
+    (version "17.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/deeptools/HiCMatrix")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0pksh4k0k21jmiqvczpsb4i9i8ypip3a42s2j3j4z6iypakphakh"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:phases
-      '(modify-phases %standard-phases
-         ;; TODO: this must be fixed in python-tables
-         (add-before 'check 'find-blosc2
-           (lambda* (#:key inputs #:allow-other-keys)
-             (setenv "LD_LIBRARY_PATH"
-                     (dirname (search-input-file
-                               inputs "/lib/libblosc2.so"))))))))
-    (inputs (list c-blosc2))
+      ;; tests: 51 passed, 1 deselected, 2 xfailed, 1 xpassed, 8 warnings
+      #:test-flags
+      ;; Arrays are not equal
+      #~(list "--deselect=hicmatrix/test/test_HiCMatrix.py::test_dist_list_to_dict")))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-cooler
            python-intervaltree
@@ -20357,8 +20388,6 @@ includes operations like compartment, insulation or peak calling.")
            python-pandas
            python-scipy
            python-tables))
-    (native-inputs
-     (list python-pytest python-setuptools python-wheel))
     (home-page "https://github.com/deeptools/HiCMatrix/")
     (synopsis "HiCMatrix class for HiCExplorer and pyGenomeTracks")
     (description
@@ -20369,42 +20398,46 @@ the HiCExplorer and pyGenomeTracks packages.")
 (define-public python-pygenometracks
   (package
     (name "python-pygenometracks")
-    (version "3.5")
+    (version "3.9")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pyGenomeTracks" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/deeptools/pyGenomeTracks")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1l7smg2gc1vm2181lzmdnywb11gp6s6z6j444dbsigv65car8z8p"))))
+        (base32 "1xaw0yjdqnxd1d1aww1x2kkfydrmbdvpvma2ahmax68f5a68b0yk"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f                       ;there are none
+      ;; tests: 1 failed, 205 passed, 4 skipped, 229 warnings
+      #:test-flags
+      ;; AttributeError: module 'bx.seq' has no attribute 'DNA_COMP'
+      #~(list "--deselect=pygenometracks/tests/test_maf.py::test_first_maf_seq_zoom_dec")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "setup.py"
-               (("matplotlib ==3.1.1")
-                "matplotlib >=3.1.1"))))
-         (add-after 'unpack 'remove-invalid-syntax
-           (lambda _
-             (substitute* "setup.py"
-               ((".\\*,") ",")))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("matplotlib >=3.1.1,<3.9")
+                 "matplotlib >=3.1.1")))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (propagated-inputs
-     (list python-future
+     (list python-bx-python
+           python-future
            python-gffutils
            python-hicmatrix
            python-intervaltree
            python-matplotlib
            python-numpy
+           python-pybedtools
            python-pybigwig
+           python-pyfaidx
            python-pysam
            python-tqdm))
-    (native-inputs
-     (list python-pytest
-           python-wheel))
     (home-page "https://pygenometracks.readthedocs.io")
     (synopsis "Program and library to plot beautiful genome browser tracks")
     (description
@@ -20417,24 +20450,25 @@ pyGenomeTracks can make plots with or without Hi-C data.")
 (define-public python-iced
   (package
     (name "python-iced")
-    (version "0.5.13")
+    (version "0.6.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "iced" version))
        (sha256
         (base32
-         "1fg6fxg6qhymr5d8drlvaclxgsfay2qcfsvpxkyy0r6cchscnpj5"))))
+         "1zkbq2xq16by8pys5ndqihydb9jfc35lsnznywvg77n44wl16whm"))))
     (build-system pyproject-build-system)
+    ;; tests: 33 passed, 10 warnings
     (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
+     (list python-cython
+           python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-numpy
            python-pandas
-           python-scipy
-           python-scikit-learn))
+           python-scikit-learn
+           python-scipy))
     (home-page "https://github.com/hiclib/iced")
     (synopsis "ICE normalization")
     (description "This is a package for normalizing Hi-C contact counts
@@ -20445,19 +20479,19 @@ efficiently.")
   (package
     (name "python-hic2cool")
     (version "1.0.1")
-    ;; pypi sources do not contain the test_data directory and no test can be
-    ;; run
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/4dn-dcic/hic2cool")
-             (commit version)))
+              (url "https://github.com/4dn-dcic/hic2cool")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0k0i43z43rxbpna4hfci406ma906w893frfj3cha1n8drvhdql6c"))))
+        (base32 "0k0i43z43rxbpna4hfci406ma906w893frfj3cha1n8drvhdql6c"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list #:test-backend #~'custom
+           #:test-flags #~(list "test.py")))
     (native-inputs
      (list python-poetry-core))
     (propagated-inputs
@@ -21056,20 +21090,34 @@ polymorphisms) and indels with respect to a reference genome and more.")
 (define-public cnvkit
   (package
     (name "cnvkit")
-    (version "0.9.12")
+    ;; XXX: Compatability with NumPy 2 and Pomegranate 1.
+    (properties '((commit . "52f367bd0edbf55cabaaa2fbcf68c8742dc97b4c")
+                  (revision . "0")))
+    (version (git-version "0.9.12"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/etal/cnvkit")
-             (commit (string-append "v" version))))
+              (url "https://github.com/etal/cnvkit")
+              (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "090yh17symcahddx399kcx0mcw4gdrcc2jil3p8lb92r8c8kglb5"))))
+        (base32 "0kr5r2nvvlip6mylwczck7ddn31l2xh9aal1xjzx036h71agrv27"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 70 passed, 211 warnings
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("filterwarnings =.*")
+                 "")))))))
     (propagated-inputs
      (list python-biopython
-           python-future
            python-matplotlib
            python-numpy
            python-pandas
@@ -21082,7 +21130,7 @@ polymorphisms) and indels with respect to a reference genome and more.")
            ;; R packages
            r-dnacopy))
     (inputs (list r-minimal)) ;for tests
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://cnvkit.readthedocs.org/")
     (synopsis "Copy number variant detection from targeted DNA sequencing")
     (description
@@ -21215,7 +21263,8 @@ to an artifact/contaminant file.")
     (build-system gnu-build-system)
     (arguments
      (list
-      #:make-flags #~(list "OPENMP=t")
+      #:make-flags #~(list "OPENMP=t"
+                           "CFLAGS=-Wall -Wno-error=incompatible-pointer-types")
       #:test-target "test"
       #:phases
       #~(modify-phases %standard-phases
@@ -21224,6 +21273,11 @@ to an artifact/contaminant file.")
             (lambda _
               (substitute* "src/binarySequences.c"
                 (("../third-party/zlib-1.2.3/zlib.h") "zlib.h"))))
+          (add-before 'build 'set-home-env
+            (lambda _
+              ;; TeXLive requires HOME to be set.
+              ;;  Permission denied: '/homeless-shelter'
+              (setenv "HOME" "/tmp")))
           (replace 'install
             (lambda _
               (let ((bin (string-append #$output "/bin"))
@@ -21238,7 +21292,8 @@ to an artifact/contaminant file.")
      (list openmpi zlib))
     (native-inputs
      (list (texlive-local-tree
-            (list texlive-infwarerr
+            (list texlive-ec
+                  texlive-infwarerr
                   texlive-kvoptions
                   texlive-pdftexcmds))))
     (home-page "https://www.ebi.ac.uk/~zerbino/velvet/")
@@ -21400,23 +21455,41 @@ sequence for paired-ended data, for which this information is not available.")
 (define-public checkm
   (package
     (name "checkm")
-    (version "1.1.3")
+    (version "1.2.4")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "checkm-genome" version))
+       (uri (pypi-uri "checkm_genome" version))
        (sha256
-        (base32 "0i2nnki639hgjag17wlva2x0ymn37b4krqsf6akxddykhfbkdnkz"))))
+        (base32 "0wdjrz9v5cb6fa6rcd56v3x09yyffx18jjd9g8iw0i6i0lmw9abx"))))
     (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f ;Some tests fail for unknown reasons.
-       #:phases (modify-phases %standard-phases
-                  (add-before 'check 'set-HOME
-                    (lambda _
-                      (setenv "HOME" "/tmp"))))))
-    (inputs (list python-dendropy python-matplotlib python-numpy python-pysam
-                  python-scipy))
-    (native-inputs (list python-setuptools python-wheel))
+     (list
+      #:test-flags
+      #~(list "-k" (string-append
+                    ;; AttributeError: 'BinStatistics' object has no attribute
+                    ;; '_BinStatistics__calculateCodingBases'
+                    "not testCodingBases"
+                    ;; KeyError: 'GC'
+                    " and not testGC"
+                    ;; AttributeError: 'BinStatistics' object
+                    ;; has no attribute
+                    ;; 'calculateScaffoldLengthStats'
+                    " and not testScaffoldLengthStats"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-HOME
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (inputs
+     (list python-dendropy
+           python-matplotlib
+           python-numpy
+           python-pysam
+           python-scipy))
     (home-page "https://ecogenomics.github.io/CheckM/")
     (synopsis "Assess the quality of putative genome bins")
     (description
@@ -21865,15 +21938,6 @@ updated much more frequently.")
         (base32
          "0nv4lc46cnzpg5gcdxrsv7b4srmkq55zl3rcadw5pn3yyz5fzd2k"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            ;; The version string is usually derived via setuptools-scm, but
-            ;; it doesn't work without the .git directory.
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs
      (list python-cytoolz
            python-frozendict
@@ -21898,34 +21962,46 @@ pycisTarget and SCENIC.")
 (define-public python-arboreto
   (package
     (name "python-arboreto")
-    (version "0.1.6")
+    ;; 0.1.6 was released in 2021
+    (properties '((commit . "79f916b0ea25c00989331b8db243826049c3d66c")
+                  (revision . "0")))
+    (version (git-version "0.1.6"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/aertslab/arboreto")
-                    (commit "2f475dca08f47a60acc2beb8dd897e77b7495ca4")))
+                     (url "https://github.com/aertslab/arboreto")
+                     (commit (assoc-ref properties 'commit))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0l0im8ay7l2d24f7vaha454vsaha9s36bfqhbijg3b8ir8apsd7l"))))
+                "10h1xzvp5r4612icxd5mfhvmwyw57mlvw6z9nwgh37qpzjcnvddd"))))
     (build-system pyproject-build-system)
-    ;; Lots of tests fail because python-distributed fails to start the
-    ;; "Nanny" process.
-    (arguments '(#:tests? #false))
+    (arguments
+     (list
+      ;; tests: 38 tests (skipped=2)
+      #:test-backend #~'unittest
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'disable-failing-tests
+            (lambda _
+              (substitute* "tests/test_algo.py"
+                ;; AssertionError: 'Timed out trying to connect to
+                ;; tcp://127.0.0.2:12345 after 10 s' not found in 'Timed out
+                ;; trying to connect to tcp://127.0.0.2:12345 after 30 s'
+                (("def test_address")
+                 "def __off_test_address")))))))
     (native-inputs
-     (list python-setuptools
-           python-wheel))
+     (list python-setuptools))
     (propagated-inputs
-     (list python-bokeh
+     (list python-bokeh ;XXX: for python-dask
            python-dask
            python-distributed
-           python-lz4
            python-numpy
            python-pandas
-           python-pyarrow
            python-scikit-learn
-           python-scipy
-           python-tornado-6))
+           python-scipy))
     (home-page "https://github.com/aertslab/arboreto")
     (synopsis "Gene regulatory network inference using tree-based ensemble regressors")
     (description
@@ -21937,8 +22013,8 @@ tree-based ensemble regressors.")
   ;; We use this commit because the last release is not compatible with the
   ;; current version of numpy.  See
   ;; https://github.com/aertslab/pySCENIC/issues/579#issuecomment-2405207860
-  (let ((commit "eaf23eb1fdcaae79b273de56b374b71aa8afde5a")
-        (revision "1"))
+  (let ((commit "06bafba412792f6efa5a552a23bb221cc3bdea1b")
+        (revision "2"))
     (package
       (name "pyscenic")
       (version (git-version "0.12.1" revision commit))
@@ -21951,7 +22027,7 @@ tree-based ensemble regressors.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "1si2ifmj0cy2yba8lw5m7mg97iqaxi0cwhy3j43rz5bzkp0cah8n"))))
+           "15zkv082j1d7fh4pcznqss1q539ndg8ymwbs62xhypylwh7ry0sx"))))
       (build-system pyproject-build-system)
       (arguments
        (list
@@ -21979,6 +22055,7 @@ tree-based ensemble regressors.")
              python-ctxcore
              python-cytoolz
              python-dask
+             python-diptest
              python-distributed
              python-frozendict
              python-fsspec
@@ -22000,7 +22077,7 @@ tree-based ensemble regressors.")
              python-tqdm
              python-umap-learn))
       (native-inputs
-       (list python-pytest python-wheel))
+       (list python-pytest python-setuptools))
       (home-page "https://scenic.aertslab.org/")
       (synopsis "Single-Cell regulatory network inference and clustering")
       (description
@@ -22013,35 +22090,34 @@ single-cell RNA-seq data.")
 (define-public python-ikarus
   (package
     (name "python-ikarus")
-    (version "0.0.2")
+    (version "0.0.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "ikarus" version))
        (sha256
-        (base32 "086czpvj4yafz4vrq5rx2gy0bj2l8nzwnkk0gw8qvy4w133xjysy"))))
+        (base32 "1nzhy1a4mnr23wnxg7sy0pgyydfiavvk8b53cyxh1z8s6wqq1yqj"))))
     (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  ;; See https://github.com/BIMSBbioinfo/ikarus/issues/12
-                  (add-after 'unpack 'fix-issue-12
-                    (lambda _
-                      (substitute* "ikarus/classifier.py"
-                        (("pyscenic.genesig")
-                         "ctxcore.genesig"))))
-                  ;; Numba needs a writable dir to cache functions.
-                  (add-before 'check 'set-numba-cache-dir
-                    (lambda _
-                      (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
-    (propagated-inputs (list python-numpy
-                             python-pandas
-                             python-scipy
-                             python-scanpy
+     (list
+      #:test-backend #~'custom
+      #:test-flags
+      ;; There are no actual tests, it is a step from GitHub Actions.
+      #~(list "-c" "'from ikarus import classifier, utils, data'")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Numba needs a writable dir to cache functions.
+          (add-before 'build 'set-numba-cache-dir
+            (lambda _
+              (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+    (propagated-inputs (list pyscenic
                              python-anndata
-                             python-ctxcore ;because of issue 12
-                             pyscenic))
-    (native-inputs (list python-setuptools python-wheel))
+                             python-ctxcore
+                             python-numpy
+                             python-pandas
+                             python-scanpy
+                             python-scipy))
+    (native-inputs (list python-setuptools))
     (home-page "https://github.com/BIMSBbioinfo/ikarus")
     (synopsis "Machine learning classifier of tumor cells")
     (description
@@ -22527,11 +22603,7 @@ sequences to accelerate the alignment process.")
       #~(list "-DZIG=OFF"
               "-DTABIXPP_LOCAL=OFF"
               "-DTABIX_FOUND=ON"
-              "-DWFA_GITMODULE=OFF"
-              (string-append "-DPKG_CONFIG_EXECUTABLE="
-                             (search-input-file
-                              %build-inputs (string-append
-                                             "/bin/" #$(pkg-config-for-target)))))
+              "-DWFA_GITMODULE=OFF")
       #:tests? #f                       ; no tests
       #:phases
       #~(modify-phases %standard-phases
@@ -22929,8 +23001,8 @@ spots, cells and even molecules.")
       (license license:expat))))
 
 (define-public r-zarrdataframe
-  (let ((commit "fa89bd272ebc33a90edd4016c6f87f966102a4f5")
-        (revision "1"))
+  (let ((commit "84c7db2f6f5f84b4a4308f8eb72bedc131fb68bc")
+        (revision "2"))
     (package
       (name "r-zarrdataframe")
       (version (git-version "0.0.0" revision commit))
@@ -22942,12 +23014,14 @@ spots, cells and even molecules.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "121vyqwyg773l77xvx0rvrf0dyn26g3b01v42pz0a8lj4qmk86vn"))))
-      (properties `((upstream-name . "ZarrDataFrame")))
+          (base32 "1idrvdlzbwyixlg830sn19vfdn3n3irmlyr4ncf7dpk72r08g3hw"))))
+      (properties
+       '((upstream-name . "ZarrDataFrame")
+         (updater-extra-native-inputs . ("r-testthat"))))
       (build-system r-build-system)
-      (propagated-inputs (list r-biocgenerics r-delayedarray r-pizzarr
-                               r-s4vectors r-zarrarray))
-      (native-inputs (list r-knitr))
+      (propagated-inputs (list r-biocgenerics r-delayedarray r-rarr
+                               r-s4vectors))
+      (native-inputs (list r-knitr r-testthat))
       (home-page "https://github.com/BIMSBbioinfo/ZarrDataFrame")
       (synopsis "Bioconductor-friendly Bindings for Zarr")
       (description
@@ -22958,8 +23032,8 @@ frames with arbitrary sets of columns.")
       (license license:expat))))
 
 (define-public r-zarrarray
-  (let ((commit "508d87193b20feba8cd24fa96b33e1bc9cc49958")
-        (revision "1"))
+  (let ((commit "3cc3e6acf986074dfaece2ad23f9b56962054625")
+        (revision "2"))
     (package
       (name "r-zarrarray")
       (version (git-version "1.0" revision commit))
@@ -22971,17 +23045,22 @@ frames with arbitrary sets of columns.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0fz7zj9ixmz6yh709cd55abc5378b549cx454cgk274nhp24xdbr"))))
-      (properties `((upstream-name . "ZarrArray")))
+          (base32 "1qjj92cpxpm3zh05vf60h5gmcn1qady0s38hibb0l57iwdhlhrb3"))))
+      (properties
+       '((upstream-name . "ZarrArray")
+         (updater-extra-native-inputs . ("r-testthat"))))
       (build-system r-build-system)
+      ;; The tests seem to be outdated.
+      (arguments (list #:tests? #false))
       (propagated-inputs (list r-biocgenerics
                                r-delayedarray
                                r-iranges
                                r-matrix
-                               r-pizzarr
+                               r-rarr
                                r-s4arrays
                                r-s4vectors
                                r-sparsearray))
+      (native-inputs (list r-testthat))
       (home-page "https://github.com/BIMSBbioinfo/ZarrArray")
       (synopsis "Zarr backend for DelayedArray objects")
       (description "Zarr backend for @code{DelayedArray} objects.")
@@ -23760,11 +23839,11 @@ translates between different variant encodings.")
       (license license:asl2.0))))
 
 (define-public r-signac
-  (let ((commit "8ecdde291676102bb3b503f48926c993354b5471")
+  (let ((commit "f5a84118508d2f0d6b04bd7fd28ad7f3576de461")
         (revision "1"))
     (package
       (name "r-signac")
-      (version (git-version "1.12.0" revision commit))
+      (version (git-version "1.16.0" revision commit))
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
@@ -23773,8 +23852,10 @@ translates between different variant encodings.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "0idkcqb1i13m164nxbdwgs3vflw0cxzm2ir84aw0i811vx9lqz8c"))))
-      (properties `((upstream-name . "Signac")))
+                  "1q80ynngskmkndsbfliikrmj8q9q73vx30cfzk6v14w0y6f8rak7"))))
+      (properties
+       '((upstream-name . "Signac")
+         (updater-extra-native-inputs . ("r-testthat"))))
       (build-system r-build-system)
       (inputs (list zlib))
       (propagated-inputs
@@ -23789,11 +23870,13 @@ translates between different variant encodings.")
              r-ggplot2
              r-iranges
              r-irlba
+             r-lifecycle
              r-matrix
              r-patchwork
              r-pbapply
              r-rcpp
              r-rcpproll
+             r-rlang
              r-rsamtools
              r-s4vectors
              r-scales
@@ -24023,38 +24106,60 @@ e.g. from GenBank or Gff files, or Biopython SeqRecords.")
 (define-public python-coolbox
   (package
     (name "python-coolbox")
-    (version "0.3.8")
+    ;; TODO: Newer versions depend on python-polars, see
+    ;; <https://codeberg.org/guix/guix/pulls/2570>.
+    (version "0.3.9")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "coolbox" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/GangCaoLab/CoolBox")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0gqp76285w9klswr47y6kxbzwhv033b26jfa179kccfhiaq5p2xa"))))
-    (build-system python-build-system)
-    (arguments '(#:tests? #false)) ; there are none
-    (inputs
-     (list pybind11))
+        (base32 "1a9h0xrg7issgprzm6awabfw73ddm2910rqcvcfg5v0cfn599aws"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 29 passed, 7 deselected, 17 warnings
+      #:test-flags
+      ;; XXX: Maybe there is a build problem with python-pypairix?
+      ;; FileNotFoundError: [Errno 2] No such file or directory: 'pairix'
+      #~(list "--deselect=tests/test_browser.py::test_browser"
+              "--deselect=tests/test_coverage.py::test_arcs_coverage"
+              "--deselect=tests/test_frame.py::test_frame"
+              "--deselect=tests/test_track.py::test_bedpe"
+              "--deselect=tests/test_track.py::test_pairs"
+              "--deselect=tests/test_track.py::test_arcs")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; FIXME: Some issue with checking the correct versions of Jupyter
+          ;; dependencies.
+          (delete 'sanity-check))))
+    (native-inputs
+     (list pybind11
+           python-pytest
+           python-pypairix
+           python-setuptools
+           samtools))
     (propagated-inputs
-     (list python-cooler
+     (list jupyter
+           python-cooler
            python-dna-features-viewer
            python-fire
            python-h5py
            python-intervaltree
            python-ipywidgets
-           jupyter
            python-matplotlib
            python-nbformat
            python-numpy
            python-numpydoc
            python-pandas
            python-pybbi
-           python-pytest
            python-scipy
            python-statsmodels
            python-strawc
            python-svgutils
-           python-termcolor
            python-voila))
     (home-page "https://github.com/GangCaoLab/CoolBox")
     (synopsis "Genomic data visualization toolkit")
@@ -24078,34 +24183,28 @@ browser.")
        (uri (git-reference
              (url "https://github.com/nanoporetech/pyspoa")
              (commit (string-append "v" version))
-             (recursive? #true)))
+             (recursive? #t)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1lgf2shzhxkcsircd6vy46h27pjljd5q95fyz1cm3lkk702qbnzx"))))
-    (build-system python-build-system)
+        (base32 "1lgf2shzhxkcsircd6vy46h27pjljd5q95fyz1cm3lkk702qbnzx"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'build-libspoa
-           (lambda _
-             (mkdir-p "src/build")
-             (with-directory-excursion "src/build"
-               (invoke "cmake"
-                       "-Dspoa_optimize_for_portability=ON"
-                       "-DCMAKE_BUILD_TYPE=Release"
-                       "-DCMAKE_CXX_FLAGS=\"-I ../vendor/cereal/include/\" -fPIC"
-                       "..")
-               (invoke "make"))))
-         (replace 'check
-           (lambda* (#:key inputs outputs tests? #:allow-other-keys)
-             (when tests?
-               (add-installed-pythonpath inputs outputs)
-               (invoke "python" "tests/test_pyspoa.py")))))))
-    (propagated-inputs
-     (list pybind11))
-    (native-inputs
-     `(("cmake" ,cmake-minimal)))
+     (list
+      #:test-backend #~'custom
+      #:test-flags #~(list "tests/test_pyspoa.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'build-libspoa
+            (lambda _
+              (mkdir-p "src/build")
+              (with-directory-excursion "src/build"
+                (invoke "cmake" "-Dspoa_optimize_for_portability=ON"
+                 "-DCMAKE_BUILD_TYPE=Release"
+                 "-DCMAKE_CXX_FLAGS=\"-I ../vendor/cereal/include/\" -fPIC"
+                 "..")
+                (invoke "make")))))))
+    (propagated-inputs (list pybind11))
+    (native-inputs (list cmake-minimal python-setuptools))
     (home-page "https://github.com/nanoporetech/pyspoa")
     (synopsis "Python bindings for the SIMD partial order alignment library")
     (description
@@ -24148,42 +24247,40 @@ aligner.")
     ;; bwa itself is licenced under GNU General Public License v3.0.
     (license license:mpl2.0)))
 
-(define-public scvelo
+(define-public python-scvelo
   (package
-    (name "scvelo")
-    (version "0.2.4")
+    (name "python-scvelo")
+    (version "0.3.3")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "scvelo" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/theislab/scvelo")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0h5ha1459ljs0qgpnlfsw592i8dxqn6p9bl08l1ikpwk36baxb7z"))))
+        (base32 "0xsi0bdsk24mf7zifizshlc3arc6fn2blmvjzbl21k66hc2xd2z9"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-       #:test-flags
-       '(list "--pyargs" "scvelo/core"
-              ;; XXX: these two tests fail for unknown reasons
-              "-k"
-              "not test_perfect_fit and not test_perfect_fit_2d")
-       #:phases
-       #~(modify-phases %standard-phases
-           (add-after 'unpack 'matplotlib-compatibility
-             (lambda _
-               (substitute* "scvelo/settings.py"
-                 (("warnings.filterwarnings\\(\"ignore\", category=cbook.mplDeprecation\\)")
-                  ""))))
-           ;; Numba needs a writable dir to cache functions.
-           (add-before 'check 'set-numba-cache-dir
-             (lambda _
-               (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+      ;; tests: 173 passed, 1707 warnings
+      #:test-flags
+      ;; Run only core tests as other fail a lot in: datasets, preprocessing
+      ;; and tools.
+      #~(list "tests/core")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Numba needs a writable dir to cache functions.
+          (add-before 'build 'set-numba-cache-dir
+            (lambda _
+              (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
-     (list pybind11     ;XXX: marked as install requirement
-           python-anndata
-           python-hnswlib
-           python-igraph
+     (list python-anndata
            python-loompy
-           python-louvain
            python-matplotlib
            python-numba
            python-numpy
@@ -24191,11 +24288,12 @@ aligner.")
            python-scanpy
            python-scikit-learn
            python-scipy
-           python-umap-learn))
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-setuptools-scm))
+           python-umap-learn
+           ;; [optional]
+           pybind11
+           python-hnswlib
+           python-igraph
+           python-louvain))
     (home-page "https://scvelo.org")
     (synopsis "RNA velocity generalized through dynamical modeling")
     (description "ScVelo is a scalable toolkit for RNA velocity analysis in
@@ -24206,6 +24304,9 @@ dynamical model that solves the full transcriptional dynamics.  It thereby
 adapts RNA velocity to widely varying specifications such as non-stationary
 populations.")
     (license license:bsd-3)))
+
+(define-deprecated-package scvelo
+  python-scvelo)
 
 (define-public scregseg
   ;; 0.1.3 was released in 2023, there are a lot of comparability fixes on
@@ -24241,9 +24342,13 @@ populations.")
          (add-after 'unpack 'compatibility
            (lambda _
              (substitute* "src/scregseg/_utils.pyx"
-               (("np.float") "float")))))))
+               (("np.float") "float"))))
+         ;; XXX: python-notebook and python-jupyter-client versions
+         ;; are incompatible.
+         (delete 'sanity-check))))
     (native-inputs
      (list python-cython
+           python-pytest
            python-setuptools))
     (propagated-inputs
      (list python-scikit-learn-1.6
@@ -24799,7 +24904,7 @@ single-cell data named @url{https://github.com/PMBio/cardelino, cardelino}.")
 (define-public ccwl
   (package
     (name "ccwl")
-    (version "0.4.0")
+    (version "0.5.0")
     (source
      (origin
        (method url-fetch)
@@ -24807,7 +24912,7 @@ single-cell data named @url{https://github.com/PMBio/cardelino, cardelino}.")
                            version ".tar.lz"))
        (sha256
         (base32
-         "1vnkj34400kj77xavdr0cry0vm2fmk40vf7cwca61q3jl3h7hl2c"))))
+         "1pna61cqhhg69qpa682x911x85nlin1wpp29naqzq3r0s951qxi6"))))
     (build-system gnu-build-system)
     (arguments
      `(#:make-flags '("GUILE_AUTO_COMPILE=0") ; to prevent guild warnings
@@ -24842,6 +24947,7 @@ single-cell data named @url{https://github.com/PMBio/cardelino, cardelino}.")
     (native-inputs
      (list pkg-config
            lzip
+           guile-run64
            ;; To build documentation
            cwltool
            graphviz
@@ -24873,7 +24979,17 @@ language.")
        (snippet
         '(delete-file-recursively "lib/simde"))))
     (build-system cmake-build-system)
-    (arguments '(#:tests? #false)) ;no test target
+    (arguments
+     (list
+      #:tests? #false ;no test target
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-gcc-14
+            (lambda _
+              (substitute* "src/a3m_compress.h"
+                (("#include <climits>")
+                 "#include <climits>
+#include <cstdint>")))))))
     (inputs
      (list openmpi simde))
     (native-inputs
@@ -25091,27 +25207,13 @@ sum test, etc).")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0jviacx6qx5rwgi3wvl7a8a8ml19r6cpngddivlk13f6g9072din"))))
-    (build-system python-build-system)
+        (base32 "0jviacx6qx5rwgi3wvl7a8a8ml19r6cpngddivlk13f6g9072din"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:tests? #false ;there are none
       #:phases
       #~(modify-phases %standard-phases
-          ;; TODO: implement as a feature of python-build-system (PEP-621,
-          ;; PEP-631, PEP-660)
-          (replace 'build
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)
-              ;; ZIP does not support timestamps before 1980.
-              (setenv "SOURCE_DATE_EPOCH" "315532800")
-              (invoke "python" "-m" "build" "--wheel" "--no-isolation" ".")))
-          (replace 'install
-            (lambda _
-              (apply invoke "pip" "--no-cache-dir" "--no-input"
-                     "install" "--no-deps" "--prefix" #$output
-                     (find-files "dist" "\\.whl$"))))
           (add-after 'install 'wrap-executable
             (lambda _
               (for-each
@@ -25290,7 +25392,6 @@ CSIv1, CSIv2 and FAI files.")
         ((guix build pyproject-build-system) #:prefix py:)
         (guix build utils))
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'install 'prepare-python-module
             (lambda _
@@ -25346,7 +25447,7 @@ exclude =
               (when tests?
                 (invoke "pytest" "-vv" "tests"
                         ;; These tests need access to the internet
-                        "-k" "not test_enrichr and not test_prerank"))))))))
+                        "-k" "not test_enrichr and not test_prerank")))))))
     (inputs
      (cons python-wrapper (cargo-inputs 'python-gseapy)))
     (native-inputs

@@ -42,11 +42,13 @@
 ;;; Copyright © 2024 Juliana Sims <juli@incana.org>
 ;;; Copyright © 2024 Nguyễn Gia Phong <cnx@loang.net>
 ;;; Copyright © 2025 Frederick Muriuki Muriithi <fredmanglis@gmail.com>
-;;; Copyright © 2025 nomike Postmann <nomike@nomike.com>
+;;; Copyright © 2025, 2026 nomike Postmann <nomike@nomike.com>
 ;;; Copyright © 2025 Matthew Elwin <elwin@northwestern.edu>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Remco van 't Veer <remco@remworks.net>
 ;;; Copyright © 2025 bdunahu <bdunahu@operationnull.com>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -148,6 +150,7 @@
   #:use-module (gnu packages nettle)
   #:use-module (gnu packages networking)
   #:use-module (gnu packages node)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages openkinect)
   #:use-module (gnu packages parallel)
   #:use-module (gnu packages pcre)
@@ -169,12 +172,12 @@
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages sagemath)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages stb)
   #:use-module (gnu packages swig)
-  #:use-module (gnu packages tbb)
   #:use-module (gnu packages tcl)
   #:use-module (gnu packages tex)
   #:use-module (gnu packages texinfo)
@@ -865,7 +868,7 @@ required for Fritzing app.")
     (native-inputs
      (list pkg-config qttools-5))
     (inputs
-     (list kcoreaddons-5 kwidgetsaddons-5 qtbase-5 qtsvg-5 sqlite))
+     (list kcoreaddons-5 kwidgetsaddons-5 qtbase-5 qtsvg-5 qtwayland-5 sqlite))
     (home-page "https://qelectrotech.org/")
     (synopsis "CAD/CAE editor focusing on schematics drawing features")
     (description "QElectroTech, or QET in short, is a desktop application to
@@ -1141,7 +1144,7 @@ Emacs).")
 (define-public kicad
   (package
     (name "kicad")
-    (version "9.0.6")
+    (version "9.0.7")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1149,7 +1152,7 @@ Emacs).")
                     (commit version)))
               (sha256
                (base32
-                "0mfnlx0dlpk3jz1b8pard6b7ax1ycyv069k4vg89ph2bia1a9d98"))
+                "0glsdq5c54d2sif0jmpym79i6vham5w3kzcvcr0yq5nimqig7h0q"))
               (file-name (git-file-name name version))))
     (build-system cmake-build-system)
     (arguments
@@ -1266,7 +1269,7 @@ electrical diagrams), gerbview (viewing Gerber files) and others.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0sdardnkr8ayrzahhy8hmq5yhlh1fprj5rxf7wq44cn2biyzfr5c"))))
+                "1b03mc5ad0w3lhgig131jkfa243mlkzk9myjyr78lhqw07k7sxk2"))))
     (build-system cmake-build-system)
     (arguments
      `(#:configure-flags (list "-DBUILD_FORMATS=html")
@@ -1297,7 +1300,7 @@ electrical diagrams), gerbview (viewing Gerber files) and others.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "03k3y86mgc10ir5l1gdzc0r7w1gg7iavb1zl31kgfh9hnfmgv06w"))))
+                "08qb4rqxsyhrcvj1k200m2c06jjy7jwjmf9n1qkcm0biqqc5dba4"))))
     (build-system cmake-build-system)
     (arguments
      `(#:tests? #f))                    ; no tests exist
@@ -1326,7 +1329,7 @@ libraries.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0jzkrmzkxv3kqqmkpq5dpp3shy9ajfg1b1yzhk4ddzvy8l05qym4"))))
+                "1w7dkb93s84ymi1syxpzacbmkxlnlh0k4z1c62nabspb901nn524"))))
     (synopsis "Official KiCad footprint libraries")
     (description "This package contains the official KiCad footprint libraries.")))
 
@@ -1343,7 +1346,7 @@ libraries.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "04hw6b4hyl2plfgynin3dv7siqml4341264wz2wngddszq8z32ki"))))
+                "1bv1k8i01x7gyayrlkzl3d2nsf7mcdmzx8gjwx1i2va9557rgli9"))))
     (synopsis "Official KiCad 3D model libraries")
     (description "This package contains the official KiCad 3D model libraries.")))
 
@@ -1586,19 +1589,20 @@ use on a given system.")
 (define-public libredwg
   (package
     (name "libredwg")
-    (version "0.12.5")
+    (version "0.13.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://gnu/libredwg/libredwg-"
                            version ".tar.xz"))
        (sha256
-        (base32 "1gginbl76vmpccjwx93cmg8ibap8l40swly3bjv7rhmdwv6ikpnk"))))
+        (base32 "0vl1x20zw4nafw86f98w5i5sry7krvj20igzh6j7fivlibkzdwc3"))))
     (build-system gnu-build-system)
     (arguments
      (list
       #:configure-flags
       #~(list "--disable-bindings"
+              "--disable-write"         ;check fails, see README
               #$(string-append "CFLAGS="
                                " -Wno-error=implicit-function-declaration"))))
     (native-inputs
@@ -2046,7 +2050,7 @@ bindings for Python, Java, OCaml and more.")
 (define-public python-platypush
   (package
     (name "python-platypush")
-    (version "1.3.7")
+    (version "1.3.17")
     (source
      (origin
        (method git-fetch)
@@ -2055,35 +2059,29 @@ bindings for Python, Java, OCaml and more.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0nh7107j4j0l65bsqpff0ar1609n5a5lh78d8wjsmylwyg9j9kyk"))))
+        (base32 "0b9374dcp6bqwq0mj273g0bjh5h9i8mzria3yby04d0i9zbf1wyl"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "requirements.txt"
-                (("zipp>=3.19.1")
-                 "zipp")
-                (("urllib3>=2.2.2")
-                 "urllib3"))))
           (add-before 'check 'pre-check
             (lambda _
               (setenv "HOME" "/tmp"))))))
-    (native-inputs (list python-setuptools python-wheel python-pytest redis))
+    (native-inputs (list python-setuptools python-pytest redis))
     (propagated-inputs (list python-alembic
                              python-croniter
+                             python-dateutil
                              python-docutils
                              python-flask
+                             python-magic
                              ;; v4 is supported in upcomming release, see
                              ;; <https://git.platypush.tech/platypush/platypush/issues/445>.
                              python-marshmallow-3
                              python-pillow
+                             python-psutil
                              python-pygments
                              python-pyotp
-                             python-dateutil
-                             python-magic
                              python-pyyaml
                              python-pyzbar
                              python-qrcode
@@ -2234,6 +2232,89 @@ It can also compare (@dfn{diff}) binaries with graphs and extract information
 like relocation symbols.  It is able to deal with malformed binaries, making
 it suitable for security research and analysis.")
     (license license:lgpl3)))
+
+(define-public rayforge
+  (package
+    (name "rayforge")
+    (version "1.0.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/barebaric/rayforge")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1c6dl0x3pafmh4p533jbk2cj73q90vz1797jya3hzzxdv0h383yc"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-gitpython
+                         python-pytest
+                         python-pytest-asyncio
+                         python-pytest-cov
+                         python-pytest-mock
+                         python-setuptools))
+    (inputs (list bash-minimal
+                  libadwaita
+                  opencv
+                  python-aiohttp
+                  python-asyncudp
+                  python-blinker
+                  python-ezdxf
+                  python-numpy
+                  python-platformdirs
+                  python-pycairo
+                  python-pyclipper
+                  python-pygobject
+                  python-pyopengl
+                  python-pyopengl-accelerate
+                  python-pypdf
+                  python-pyserial-asyncio
+                  python-pyvips
+                  python-pyyaml
+                  python-scipy
+                  python-semver
+                  python-svgelements
+                  python-websockets
+                  vtracer))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'write-version-file
+            (lambda _
+              (call-with-output-file "rayforge/version.txt"
+                (lambda (port)
+                  (display #$version port)))
+              (let ((port (open-file "MANIFEST.in" "a")))
+                (display "include rayforge/version.txt\n" port)
+                (close-port port))))
+          (add-after 'unpack 'fix-tests
+            (lambda _
+              (mkdir "tmp-home")
+              (setenv "HOME"
+                      (string-append (getcwd) "/tmp-home"))
+              ;; Fix abstract class test for older Python error message format
+              (substitute* "tests/pipeline/stage/test_base_stage.py"
+                (("without an implementation for abstract method 'reconcile'")
+                 "abstract method '?reconcile'?"))
+              ;; Fix arc fitting test: add looser tolerance for floating point comparison
+              (substitute* "tests/core/geo/test_fitting.py"
+                (("(assert np\\.allclose\\(.*, \\(-10\\.0, 0\\.0\\))" match)
+                 (string-append match ", atol=1e-3")))))
+          (delete 'sanity-check) ; Tests against python package version of rayforge
+          (add-after 'wrap 'wrap-rayforge
+            (lambda _
+              (wrap-program (string-append #$output "/bin/rayforge")
+                `("GI_TYPELIB_PATH" ":" prefix
+                  (,(getenv "GI_TYPELIB_PATH")))))))))
+    (home-page "https://github.com/barebaric/rayforge")
+    (synopsis "Desktop application for laser cutting and engraving")
+    (description
+     "Rayforge is a cross-platform 2D CAD and G-code control software designed
+for GRBL-based laser cutters and engravers.  It features an interface built
+using GTK4 and Libadwaita, with support for SVG, DXF, PDF, and various image
+formats.")
+    (license license:expat)))
 
 (define-public zycore
   (package
@@ -2484,60 +2565,6 @@ slicing software to x3g files for standalone 3D printing on common 3D
 printers.")
     (license license:gpl2+)))
 
-(define-public gnucap
-  (package
-    (name "gnucap")
-    (version "20171003")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://git.savannah.gnu.org/cgit/gnucap.git/snapshot/gnucap-"
-                           version ".tar.gz"))
-       (sha256
-        (base32
-         "16m09xa685qhj5fqq3bcgakrwnb74xhf5f7rpqkkf9fg8plzbb1g"))))
-    (build-system gnu-build-system)
-    (inputs
-     (list readline))
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (replace 'configure
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               ;; Set correct rpath so that gnucap finds libgnucap.so.
-               (substitute* (list "apps/configure" "lib/configure"
-                                  "main/configure" "modelgen/configure")
-                 (("LDFLAGS =")
-                  (string-append "LDFLAGS = -Wl,-rpath=" out "/lib")))
-               ;; gnucap uses a hand-written configure script that expects the
-               ;; --prefix argument to be the first argument passed to it.
-               (invoke "./configure" (string-append "--prefix=" out)))))
-         (replace 'check
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (libpath "../lib/O:../apps/O"))
-               (with-directory-excursion "tests"
-                 ;; Make test return non-zero exit code when a test fails.
-                 (substitute* "test"
-                   (("/bin/sh") "/bin/sh -e")
-                   (("\\|\\| echo \"\\*\\*\\*\\* \\$ii fails \\*\\*\\*\\*\"") ""))
-                 ;; Fix expected plugin search path for test c_attach.1.gc
-                 (substitute* "==out/c_attach.1.gc.out"
-                   (("/usr/local/lib/gnucap")
-                    (string-append libpath ":" out "/lib/gnucap")))
-                 ;; Set library path so that gnucap can find libgnucap.so
-                 ;; while running the tests.
-                 (setenv "LD_LIBRARY_PATH" libpath)
-                 (invoke "./test" "../main/O/gnucap" "" "test-output" "==out"))))))))
-    (home-page "https://www.gnu.org/software/gnucap/")
-    (synopsis "Mixed analog and digital circuit simulator")
-    (description "GNUcap is a circuit analysis package.  It offers a general
-purpose circuit simulator and can perform DC and transient analyses, fourier
-analysis and AC analysis.  The engine is designed to do true mixed-mode
-simulation.")
-    (license license:gpl3+)))
-
 (define-public cutter
   (package
     (name "cutter")
@@ -2643,7 +2670,7 @@ specification can be downloaded at @url{http://3mf.io/specification/}.")
 (define-public manifold
   (package
     (name "manifold")
-    (version "3.2.1")
+    (version "3.3.2")
     (source
      (origin
        (method git-fetch)
@@ -2652,9 +2679,9 @@ specification can be downloaded at @url{http://3mf.io/specification/}.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0fy78axwhlk3gpxhmac4gbyvsadky1kzqbh4cv5snahzmi4bixvp"))))
+        (base32 "0bq1gzvhyp0b9v0q6magwf0yi9lzqgh3fj9104wqfvpl2skgzkg7"))))
     (build-system cmake-build-system)
-    (inputs (list tbb clipper2 assimp python-nanobind googletest))
+    (inputs (list onetbb clipper2 assimp python-nanobind googletest))
     (arguments
      (list #:tests? #f
            ;; can be removed once emscripten is packaged
@@ -2771,28 +2798,51 @@ some well developed, easy to deploy and cross platform libraries.")
 (define-public python-pandapower
   (package
     (name "python-pandapower")
-    (version "2.14.11")
+    (version "3.3.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pandapower" version ".zip"))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/e2nIEE/pandapower")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "139ahp08kci8asmv35bcibbnkfr5s1ff5j84n490s47ibsglk4yi"))))
+        (base32 "01ybwvbzld202yhhi9l3djp1nr0k57lrqh7k5819n58brv3hcki9"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-pyproj
-                         python-pytest
-                         python-setuptools
-                         python-wheel
-                         unzip))
-    (propagated-inputs (list python-deepdiff
-                             python-geojson
-                             python-networkx
-                             python-numpy
-                             python-packaging
-                             python-pandas
-                             python-scipy
-                             python-tqdm
-                             python-typing-extensions))
+    (arguments
+     (list
+      ;; tests: 1161 passed, 140 skipped, 23 xfailed, 11 xpassed, 4529 warnings
+      #:test-flags
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("pandera~=0.26.1") "pandera~=0.27.1")))))))
+    (native-inputs
+     (list python-nbmake
+           python-pytest
+           python-pytest-xdist
+           python-setuptools))
+    (propagated-inputs
+     (list python-deepdiff
+           python-geojson
+           python-networkx
+           python-numpy
+           python-packaging
+           python-pandas
+           python-pandera
+           python-scipy
+           python-tqdm
+           python-typing-extensions
+           ;; [optional]
+           python-geopandas
+           python-lxml
+           python-matplotlib
+           python-openpyxl
+           python-pyproj
+           python-shapely))
     (home-page "https://www.pandapower.org/")
     (synopsis "Power system modelling and analysis")
     (description "@code{pandapower} is an easy to use network calculation
@@ -2809,20 +2859,17 @@ Newton-Raphson power flow solvers in the C++ library lightsim2grid, and the
 (define-public python-pandapipes
   (package
     (name "python-pandapipes")
-    (version "0.11.0")
+    (version "0.13.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pandapipes" version))
        (sha256
-        (base32 "0rvbfpb42hd2hh2321vwj758yda2zrpj62hmdr7qrhfnzjhcr9z3"))))
+        (base32 "1wgxnbb68spd9gc2brb0lin1j2h44m04aa1rfks65ky5h5drgjmx"))))
     (build-system pyproject-build-system)
     (native-inputs (list python-nbmake
                          python-pytest
-                         python-pytest-xdist
-                         python-setuptools
-                         python-wheel
-                         unzip))
+                         python-setuptools))
     (propagated-inputs (list python-matplotlib
                              python-pandapower
                              python-shapely))
@@ -3017,7 +3064,7 @@ ontinuous-time and discret-time expressions.")
                     qtsvg-5
                     qtwayland-5
                     sanitizers-cmake
-                    tbb))
+                    onetbb))
       (native-inputs (list bison
                            extra-cmake-modules
                            flex
@@ -3054,85 +3101,78 @@ models in the STL and OFF file formats.")
       (license license:gpl2+))))
 
 (define-public pythonscad
-  (let ((commit "92071afdffa6e2f6d99fe7e695c40044ec8aa16a")
-        (version "0.0.0")
-        (revision "5"))
-    (package
-      (inherit openscad)
-      (name "pythonscad")
-      (version (git-version version revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/pythonscad/pythonscad")
-               (commit commit)
-               ;; Needed for libraries/MCAD, a library specific to OpenSCAD
-               ;; which is included as a submodule. All other libraries are
-               ;; deleted in the patch-source build phase.
-               (recursive? #t)))
-         (sha256
-          (base32 "1ivjbcf52xzavyrld5xjii7yrqf27c244ndzvysrdaz53s06nk90"))
-         (modules '((guix build utils)))
-         (snippet #~(begin
-                      ;; Delete all unbundled libraries to replace them with
-                      ;; guix packages.
-                      (delete-file-recursively "submodules")
-                      (substitute* "CMakeLists.txt"
-                        ;; Remove bundled libraries from cmake.
-                        (("add_subdirectory\\(submodules\\)")
-                         ""))))
-         (file-name (git-file-name name version))))
-      (arguments
-       (substitute-keyword-arguments (package-arguments openscad)
-         ((#:configure-flags flags)
-          #~(begin
-              (use-modules (srfi srfi-1))
-              (append
-               (remove (lambda (flag)
-                         (or (string-prefix? "-DOPENSCAD_VERSION=" flag)
-                             (string-prefix? "-DOPENSCAD_COMMIT=" flag)))
-                       #$flags)
-               (list "-DENABLE_LIBFIVE=ON"
-                     "-DUSE_BUILTIN_LIBFIVE=OFF"
-                     (string-append "-DOPENSCAD_VERSION="
-                                    #$version)
-                     (string-append "-DOPENSCAD_COMMIT="
-                                    #$commit)
-                     (string-append "-DPYTHON_VERSION="
-                                    #$(version-major+minor
-                                       (package-version python)))))))
-         ((#:phases phases)
-          #~(modify-phases #$phases
-              (replace 'patch-source
-                (lambda* (#:key inputs #:allow-other-keys)
-                  (substitute* "CMakeLists.txt"
-                    ;; Fix detection of EGL (see
-                    ;; https://github.com/openscad/openscad/issues/5880).
-                    (("target_link_libraries\\(OpenSCAD PRIVATE OpenGL::EGL\\)")
-                     "find_package(ECM REQUIRED NO_MODULE)
+  (package
+    (inherit openscad)
+    (name "pythonscad")
+    (version "0.8.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pythonscad/pythonscad")
+             (commit (string-append "v" version))
+             ;; Needed for libraries/MCAD, a library specific to OpenSCAD
+             ;; which is included as a submodule. All other libraries are
+             ;; deleted in the patch-source build phase.
+             (recursive? #t)))
+       (sha256
+        (base32 "0gnifi8is0dl00vir5nd1k76kkcavb62v115g34198lzqnwiy0fc"))
+       (modules '((guix build utils)))
+       (snippet #~(begin
+                    ;; Delete all unbundled libraries to replace them with
+                    ;; guix packages.
+                    (delete-file-recursively "submodules")
+                    (substitute* "CMakeLists.txt"
+                      ;; Remove bundled libraries from cmake.
+                      (("add_subdirectory\\(submodules\\)")
+                       ""))))
+       (file-name (git-file-name name version))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments openscad)
+       ((#:configure-flags flags)
+        #~(begin
+            (use-modules (srfi srfi-1))
+            (append (remove (lambda (flag)
+                              (or (string-prefix? "-DOPENSCAD_VERSION=" flag)
+                                  (string-prefix? "-DOPENSCAD_COMMIT=" flag)))
+                            #$flags)
+                    (list "-DENABLE_LIBFIVE=ON" "-DUSE_BUILTIN_LIBFIVE=OFF"
+                          (string-append "-DOPENSCAD_VERSION="
+                                         #$version)
+                          (string-append "-DPYTHON_VERSION="
+                                         #$(version-major+minor (package-version
+                                                                 python)))))))
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (replace 'patch-source
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "CMakeLists.txt"
+                  ;; Fix detection of EGL (see
+                  ;; https://github.com/openscad/openscad/issues/5880).
+                  (("target_link_libraries\\(OpenSCADLibInternal PUBLIC OpenGL::EGL\\)")
+                   "find_package(ECM REQUIRED NO_MODULE)
         list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
         find_package(EGL REQUIRED)
-        target_link_libraries(OpenSCAD PRIVATE EGL::EGL)")
-                    ;; Use the system sanitizers-cmake module.
-                    (("\\$\\{CMAKE_SOURCE_DIR\\}/submodules/sanitizers-cmake/cmake")
-                     (string-append (assoc-ref inputs "sanitizers-cmake")
-                                    "/share/sanitizers-cmake/cmake")))))))))
-      (inputs (modify-inputs (package-inputs openscad)
-                (append curl libfive)))
-      (synopsis "Script-based 3D modeling app with Python support")
-      (description
-       "PythonSCAD is a programmatic 3D modeling application.  It allows you
+        target_link_libraries(OpenSCADLibInternal PUBLIC EGL::EGL)")
+                  ;; Use the system sanitizers-cmake module.
+                  (("\\$\\{CMAKE_SOURCE_DIR\\}/submodules/sanitizers-cmake/cmake")
+                   (string-append (assoc-ref inputs "sanitizers-cmake")
+                                  "/share/sanitizers-cmake/cmake")))))))))
+    (inputs (modify-inputs (package-inputs openscad)
+              (append curl libfive)))
+    (synopsis "Script-based 3D modeling app with Python support")
+    (description
+     "PythonSCAD is a programmatic 3D modeling application.  It allows you
 to turn simple code into 3D models suitable for 3D printing.  It is a fork of
 OpenSCAD which not only adds support for using Python as a native language,
 but also adds new features and improves existing ones.")
-      (home-page "https://pythonscad.org/")
-      (license license:gpl2+))))
+    (home-page "https://pythonscad.org/")
+    (license license:gpl2+)))
 
 (define-public emacs-scad-mode
   (package
     (name "emacs-scad-mode")
-    (version "97.0")
+    (version "98.0")
     (source
      (origin
        (method git-fetch)
@@ -3140,7 +3180,7 @@ but also adds new features and improves existing ones.")
              (url "https://github.com/openscad/emacs-scad-mode")
              (commit version)))
        (sha256
-        (base32 "1h86z2qn9q7ww2m7p992fx8abzdffcd3bcp3bmck3c9q2aksjl5j"))
+        (base32 "19mn6z98c8s7mspa7j8xw7za33gmpsy4iw2r9xiggdv7yh6mh8h8"))
        (file-name (git-file-name name version))))
     (build-system emacs-build-system)
     (propagated-inputs (list emacs-compat))
@@ -3291,7 +3331,7 @@ dynamics is used by FreeCAD 1.0.0 for its new Assembly workbench.")
            qtx11extras
            qtxmlpatterns-5
            sqlite
-           tbb-2020                     ; Same version as opencascade-occt
+           onetbb                       ;same version as opencascade-occt
            vtk
            xerces-c
            yaml-cpp
@@ -3600,42 +3640,60 @@ export filters.")
 (define-public meshlab
   (package
     (name "meshlab")
-    (version "2022.02")
+    (version "2025.07")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/cnr-isti-vclab/meshlab")
                     (commit (string-append "MeshLab-" version))
-                    (recursive? #t)))
+                    (recursive? #t)))    ;for vcglib
               (file-name (git-file-name name version))
               (sha256
-               (base32 "0dkh9qw9z2160s6gjiv0a601kp6hvl66cplvi8rfc892zcykgiwd"))))
-    (build-system cmake-build-system)
+               (base32 "2n1l1rd2qbdsy9vw4pdlz19hsg7x8zkd6vfvdqh54gzhkn4f2k08"))))
+    (build-system qt-build-system)
     (inputs
-     (list qtbase-5
-           mesa
-           glu
+     (list boost
+           cgal
+           embree
            glew
-           muparser
-           gmp
-           eigen
-           libfreenect
            lib3ds
+           lib3mf
+           libe57format
+           libigl
+           mpfr
+           muparser
+           onetbb
            openctm
-           qhull))
+           qhull
+           tinygltf
+           xerces-c))
     (arguments
      (list #:tests? #f                  ; Has no tests
            #:configure-flags
-           #~(list (string-append "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,-rpath="
-                                  #$output "/lib/meshlab")
-                   (string-append "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath="
-                                  #$output "/lib/meshlab")
-                   (string-append "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath="
-                                  #$output "/lib/meshlab"))
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'go-to-source-dir
-                 (lambda _ (chdir "src"))))))
+           #~(list
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_BOOST=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_CGAL=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_EMBREE=OFF"
+              "-DMESHLAB_ALLOW_BUNDLED_SOURCE_GLEW=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_LEVMAR=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_LIB3DS=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_LIB3MF=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_LIBE57=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_LIBIGL=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_MUPARSER=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_NEXUS=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_OPENCTM=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_QHULL=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_STRUCTURE_SYNTH=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_TINYGLTF=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_U3D=OFF"
+              "-DMESHLAB_ALLOW_DOWNLOAD_SOURCE_XERCES=OFF"
+              (string-append "-DCMAKE_MODULE_LINKER_FLAGS=-Wl,-rpath="
+                             #$output "/lib/meshlab")
+              (string-append "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath="
+                             #$output "/lib/meshlab")
+              (string-append "-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath="
+                             #$output "/lib/meshlab"))))
     (synopsis "3D triangular mesh processing and editing software")
     (home-page "https://www.meshlab.net/")
     (description "MeshLab is a system for the processing and editing of large,
@@ -4197,7 +4255,7 @@ perform various useful functions such as:
        ("gmp" ,gmp)
        ("mesa" ,mesa)
        ("mpfr" ,mpfr)
-       ("tbb" ,tbb)
+       ("onetbb" ,onetbb)
        ("tinyxml2" ,tinyxml2)
        ("openblas" ,openblas)
        ("imgui" ,imgui)
@@ -4464,7 +4522,7 @@ G-codes to binary and vice versa.")
            ;; with regular wxwidgets.
            prusa-wxwidgets
            qhull
-           tbb
+           onetbb
            webkitgtk-for-gtk3
            webkitgtk-with-libsoup2
            z3
@@ -4678,7 +4736,6 @@ line tool called @command{udcli} that incorporates the library.")
            graphviz
            pkg-config
            python-pytest
-           python-mypy
            python-certifi
            python-twisted))
     (propagated-inputs
@@ -4881,7 +4938,6 @@ python bindings.  It belongs to the Cura project from Ultimaker.")
     (build-system qt-build-system)
     (native-inputs
      (list python-certifi
-           python-mypy
            python-pytest
            python-requests))
     (inputs
@@ -5141,7 +5197,7 @@ more.")
 (define-public python-asyncua
   (package
     (name "python-asyncua")
-    (version "1.1.5")
+    (version "1.1.8")
     (source
      (origin
        (method git-fetch)
@@ -5153,14 +5209,14 @@ more.")
              (recursive? #t)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0aisj8cpfhq50h4pv2p0c9iw5cqy3hxhn5adp8wd01c46dhg6y2x"))))
+        (base32 "1ngh3m45mnqxlvyhhz66bkgk5ppxzmclw7sxl0v457snv7yb5rni"))))
     (build-system pyproject-build-system)
+    ;; tests: 709 passed, 5 skipped, 3 warnings
     (native-inputs
-     (list python-pytest
-           python-pytest-asyncio-0.21
-           python-pytest-mock
-           python-setuptools
-           python-wheel))
+     (list python-hatchling
+           python-pytest
+           python-pytest-asyncio
+           python-pytest-mock))
     (propagated-inputs
      (list python-aiofiles
            python-aiosqlite
@@ -5168,15 +5224,18 @@ more.")
            python-dateutil
            python-pyopenssl
            python-pytz
-           python-importlib-metadata
            python-sortedcontainers
-           python-typing-extensions))
+           python-typing-extensions
+           python-wait-for2))   ;for Python version < 3.12
     (home-page "https://freeopcua.github.io/")
     (synopsis "OPC UA / IEC 62541 client and server library")
     (description "This package provides an OPC UA / IEC 62541 client and
 server for Python and pypy3.")
     (license license:lgpl3+)))
 
+;; NOTE: modglue is frozen, receiving zero development since 2017-01-19.
+;; However it is a dependency of cadabra 1.x, and cadabra 1.x is a
+;; soft dependency of TeXmacs.
 (define-public modglue
   (package
     (name "modglue")
@@ -5212,6 +5271,8 @@ multiple co-processes in cadabra.")
     (home-page "https://cadabra.science/")
     (license license:gpl2+)))
 
+;; NOTE: cadabra is frozen, receiving zero development since 2016-12-20.
+;; However it is a soft dependency of TeXmacs (as a plugin).
 (define-public cadabra
   (package
     (name "cadabra")

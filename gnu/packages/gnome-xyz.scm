@@ -23,7 +23,7 @@
 ;;; Copyright © 2022 Trevor Richards <trev@trevdev.ca>
 ;;; Copyright © 2023 Eidvilas Markevičius <markeviciuseidvilas@gmail.com>
 ;;; Copyright © 2025 aurtzy <aurtzy@gmail.com>
-;;; Copyright © 2025 Ashvith Shetty <ashvithshetty0010@zohomail.in>
+;;; Copyright © 2025, 2026 Ashvith Shetty <ashvithshetty0010@zohomail.in>
 ;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Gabriel Santos <gabrielsantosdesouza@disroot.org>
 ;;; Copyright © 2025 Noé Lopez <noelopez@free.fr>
@@ -49,6 +49,7 @@
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system meson)
+  #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
@@ -82,8 +83,9 @@
   #:use-module (gnu packages photo)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
-  #:use-module (gnu packages python-xyz)
+  #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-graphics)
+  #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages textutils)
   #:use-module (gnu packages tls)
@@ -513,26 +515,12 @@ provides the @command{g4music} command.")
               (sha256
                (base32
                 "168wcsrkmvq79xmwvbq615msd4q0rg7f57xqicidnr78jx4x37rd"))))
-    (build-system python-build-system)
-    (inputs
-     (list bash-minimal                 ; for wrap-program
-           gtk+
-           pango
-           python-freetype-py
-           python-jinja2
-           python-lark
-           python-numpy
-           python-pycairo
-           python-pyglm
-           python-pygobject
-           python-pyopengl))
-    (native-inputs
-     (list python-pytest))
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:imported-modules `((guix build glib-or-gtk-build-system)
-                           ,@%python-build-system-modules)
-      #:modules '((guix build python-build-system)
+                           ,@%pyproject-build-system-modules)
+      #:modules '((guix build pyproject-build-system)
                   ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
                   (guix build utils)
                   (ice-9 match))
@@ -556,10 +544,6 @@ provides the @command{g4music} command.")
                               (string-append icons "/scalable/apps/"))
                 (install-file "res/com.github.alexhuntley.Plots-symbolic.svg"
                               (string-append icons "/symbolic/apps/")))))
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (invoke "pytest" "-vv"))))
           (add-after 'wrap 'gi-wrap
             (lambda _
               (let ((prog (string-append #$output "/bin/plots")))
@@ -567,6 +551,20 @@ provides the @command{g4music} command.")
                   `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))
           (add-after 'wrap 'glib-or-gtk-wrap
             (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap)))))
+    (inputs
+     (list bash-minimal                 ; for wrap-program
+           gtk+
+           pango
+           python-freetype-py
+           python-jinja2
+           python-lark
+           python-numpy
+           python-pycairo
+           python-pyglm
+           python-pygobject
+           python-pyopengl))
+    (native-inputs
+     (list python-pytest python-setuptools))
     (home-page "https://apps.gnome.org/app/com.github.alexhuntley.Plots/")
     (synopsis "Simple graph plotting")
     (description "Plots makes it easy to visualise mathematical formulae.  In
@@ -590,33 +588,32 @@ takes advantage of modern hardware using OpenGL.")
                (base32
                 "1s06kd2dhsb143piw89yzwfck7qwzlh4nlgjj2bxpsa3g68c1g11"))))
     (arguments
-     (list #:glib-or-gtk? #t
-           #:imported-modules `(,@%meson-build-system-modules
-                                (guix build python-build-system))
-           #:modules '((guix build meson-build-system)
-                       ((guix build python-build-system)
-                        #:prefix python:)
-                       (guix build utils))
-           #:phases #~(modify-phases %standard-phases
-                        (add-after 'install 'rename-executable
-                          (lambda _
-                            (with-directory-excursion (string-append #$output
-                                                                     "/bin")
-                              (symlink "dev.tchx84.Portfolio" "portfolio"))))
-                        (add-after 'unpack 'skip-gtk-update-icon-cache
-                          (lambda _
-                            (substitute* "build-aux/meson/postinstall.py"
-                              (("gtk-update-icon-cache") "true"))))
-                        (add-after 'glib-or-gtk-wrap 'python-and-gi-wrap
-                          (lambda* (#:key inputs outputs #:allow-other-keys)
-                            (wrap-program (search-input-file outputs
-                                                             "bin/dev.tchx84.Portfolio")
-                              `("GUIX_PYTHONPATH" =
-                                (,(getenv "GUIX_PYTHONPATH") ,(python:site-packages
-                                                               inputs
-                                                               outputs)))
-                              `("GI_TYPELIB_PATH" =
-                                (,(getenv "GI_TYPELIB_PATH")))))))))
+     (list
+      #:glib-or-gtk? #t
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '((guix build meson-build-system)
+                  ((guix build pyproject-build-system) #:prefix python:)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'rename-executable
+            (lambda _
+              (with-directory-excursion (string-append #$output "/bin")
+                (symlink "dev.tchx84.Portfolio" "portfolio"))))
+          (add-after 'unpack 'skip-gtk-update-icon-cache
+            (lambda _
+              (substitute* "build-aux/meson/postinstall.py"
+                (("gtk-update-icon-cache") "true"))))
+          (add-after 'glib-or-gtk-wrap 'python-and-gi-wrap
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (wrap-program (search-input-file outputs
+                                               "bin/dev.tchx84.Portfolio")
+                `("GUIX_PYTHONPATH" =
+                  (,(getenv "GUIX_PYTHONPATH")
+                   ,(python:site-packages inputs outputs)))
+                `("GI_TYPELIB_PATH" =
+                  (,(getenv "GI_TYPELIB_PATH")))))))))
     (build-system meson-build-system)
     (inputs (list bash-minimal python-pygobject gtk libadwaita))
     (native-inputs
@@ -1773,10 +1770,10 @@ that are completely black and completely white.")
     (build-system meson-build-system)
     (arguments
      (list
-      #:imported-modules `(,@%meson-build-system-modules
-                           (guix build python-build-system))
+      #:imported-modules (append %meson-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix python:)
                   (guix build utils))
       #:glib-or-gtk? #t
       #:phases
@@ -2074,45 +2071,51 @@ way they prefer.")
     (license license:gpl3+)))
 
 (define-public blackbox-terminal
-  (package
-    (name "blackbox-terminal")
-    (version "0.14.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://gitlab.gnome.org/raggesilver/blackbox")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0g7n2z0m7jjbn93zvx3ix7ph4mpncwq80cjjc2prp878cksj3g3r"))))
-    (build-system meson-build-system)
-    (arguments
-     (list #:glib-or-gtk? #t
-           #:configure-flags #~(list "-Dblackbox_is_flatpak=false")
-           #:phases #~(modify-phases %standard-phases
-                        (add-after 'unpack 'fix-gtk4-update-icon-cache
-                          (lambda _
-                            (substitute* "build-aux/meson/postinstall.py"
-                              (("gtk-update-icon-cache")
-                               "true")))))))
-    (native-inputs (list pkg-config
-                         vala
-                         python
-                         desktop-file-utils ;for update-desktop-database
-                         (list glib "bin") ;for glib-compile-schemas, etc.
-                         gettext-minimal))
-    (inputs (list gtk
-                  vte-with-sixel
-                  json-glib
-                  libpqmarble
-                  libadwaita
-                  pcre2
-                  libxml2
-                  libgee
-                  librsvg))
-    (home-page "https://gitlab.gnome.org/raggesilver/blackbox/")
-    (synopsis "Beautiful GTK 4 terminal")
-    (description
-     "@code{blackbox-terminal} is an elegant and customizable terminal for GNOME.")
-    (license license:gpl3+)))
+  ;; Last release from 2023 fails to build.
+  (let ((commit "4bf9ac59a53801df7de538d426721af590689dcc")
+        (revision "0"))
+    (package
+      (name "blackbox-terminal")
+      (version (git-version "0.14.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://gitlab.gnome.org/raggesilver/blackbox")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1sijhhw2crhxa19d1l3y7aimz6hz8yjwyawydr91ziad8qq38z3i"))))
+      (build-system meson-build-system)
+      (arguments
+       (list
+        #:glib-or-gtk? #t
+        #:configure-flags
+        #~(list "-Dblackbox_is_flatpak=false")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-gtk4-update-icon-cache
+              (lambda _
+                (substitute* "build-aux/meson/postinstall.py"
+                  (("gtk-update-icon-cache")
+                   "true")))))))
+      (native-inputs (list pkg-config
+                           vala
+                           python
+                           desktop-file-utils ;for update-desktop-database
+                           (list glib "bin") ;for glib-compile-schemas, etc.
+                           gettext-minimal))
+      (inputs (list gtk
+                    vte-with-sixel
+                    json-glib
+                    libpqmarble
+                    libadwaita
+                    pcre2
+                    libxml2
+                    libgee
+                    librsvg))
+      (home-page "https://gitlab.gnome.org/raggesilver/blackbox/")
+      (synopsis "Beautiful GTK 4 terminal")
+      (description
+       "@code{blackbox-terminal} is an elegant and customizable terminal for GNOME.")
+      (license license:gpl3+))))

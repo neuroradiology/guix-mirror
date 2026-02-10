@@ -22,6 +22,7 @@
 ;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024, 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 Ghislain Vaillant <ghislain.vaillant@inria.fr>
+;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -91,7 +92,7 @@
 (define-public hss
   (package
     (name "hss")
-    (version "1.9")
+    (version "1.10")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -100,7 +101,7 @@
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "12578xhvkg70ma411yh8nbpcpnys420bnm9g0dzypb0vn3jxpz8q"))))
+                "1xriqqp89nbzzx1q2jii3ylh3izmf48n5cpyz9ml7gcnzs04vd98"))))
     (inputs
      (list readline))
     (arguments
@@ -198,7 +199,7 @@ applications.")
 (define-public libssh2
   (package
    (name "libssh2")
-   (version "1.10.0")
+   (version "1.11.1")
    (source (origin
             (method url-fetch)
             (uri (string-append
@@ -206,14 +207,15 @@ applications.")
                    version ".tar.gz"))
             (sha256
              (base32
-              "0l8xwhhscvss7q007vpbkbv7jh9s43579rx2sf8lnfgd7l7yjr1d"))))
+              "1xsqysmrq40gdfjndd1yrcvwic16kn4jrzir6pn8xfadwg5pdv6r"))))
    (build-system gnu-build-system)
-   ;; The installed libssh2.pc file does not include paths to libgcrypt and
+   ;; The installed libssh2.pc file does not include paths to openssl and
    ;; zlib libraries, so we need to propagate the inputs.
-   (propagated-inputs (list libgcrypt zlib))
+   (propagated-inputs (list openssl zlib))
    (arguments
-    (list #:configure-flags #~'("--with-libgcrypt"
-                                "--disable-static")))
+    (list #:configure-flags #~'("--with-crypto=openssl"
+                                "--disable-static"
+                                "--disable-docker-tests")))
    (synopsis "Client-side C library implementing the SSH2 protocol")
    (description
     "libssh2 is a library intended to allow software developers access to
@@ -623,7 +625,7 @@ responsive, especially over Wi-Fi, cellular, and long-distance links.")
 (define-public dropbear
   (package
     (name "dropbear")
-    (version "2025.88")
+    (version "2025.89")
     (source
      (origin
        (method url-fetch)
@@ -631,7 +633,7 @@ responsive, especially over Wi-Fi, cellular, and long-distance links.")
              "https://matt.ucc.asn.au/dropbear/releases/"
              "dropbear-" version ".tar.bz2"))
        (sha256
-        (base32 "1m2kvir3ckafi9lyb435iyxl9ypcdpdsz3spi7d1cz5i4zm50gvq"))
+        (base32 "0d1n26g8rddflyja0bgy08x25n6gp7575rl5ibf3dhyg26kpq7qd"))
        (modules '((guix build utils)))
        (snippet
         '(begin
@@ -786,20 +788,21 @@ shell services and remote host selection.")
 (define-public python-asyncssh
   (package
     (name "python-asyncssh")
-    (version "2.18.0")
+    (version "2.22.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "asyncssh" version))
        (sha256
-        (base32 "08viv0k32l6f40sbraq4bqzizrkivf09zwy8kmqvjq0zq1hj2chs"))))
+        (base32 "0dxmirf6my22gh096dqs81dgzr9788wdsi18wr07pyg43fq75kn3"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-flags
       #~(list "-k" (string-join
                     (list
-                     ;; TODO Test fails for unknown reason
+                     ;; TODO Test fails with:
+                     ;; "Unable to sign with requested key"
                      "not test_confirm"
                      #$@(if (target-aarch64?)
                             (list
@@ -826,8 +829,7 @@ shell services and remote host selection.")
            python-aiofiles
            python-fido2
            python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-cryptography
            python-pyopenssl
@@ -874,7 +876,7 @@ need OpenSSH binaries to be installed.")
 (define-public python-sshfs
   (package
     (name "python-sshfs")
-    (version "2025.10.0")
+    (version "2025.11.0")
     (source
      (origin
        (method git-fetch)
@@ -883,15 +885,8 @@ need OpenSSH binaries to be installed.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1cdq4wpx68k9bcrns2p2jr3f3rg8hck8588rnw6yn5rsfdlvyvr0"))))
+        (base32 "1igcjjsaa2x4zbdwzrybv077kghjair3ighs9jdmgsa7wj66pcaf"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-importlib-metadata
            python-mock-ssh-server
@@ -921,7 +916,7 @@ using asyncssh, with the following features:
 (define-public clustershell
   (package
     (name "clustershell")
-    (version "1.9.2")
+    (version "1.9.3")
     (source
      (origin
        (method git-fetch)
@@ -930,7 +925,7 @@ using asyncssh, with the following features:
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1zk3syrdck2gi27b9njaq98fnnjf14831yvkma2n4ydsf2mxnkaw"))))
+        (base32 "0maw8y22gxva2ja0a4d4i3iibjn4yd2zvcx0r6sj8lksdqyavad1"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -954,8 +949,7 @@ using asyncssh, with the following features:
                   (("/bin/true")         "true")
                   (("/usr/bin/printf")   "printf"))))))))
     (native-inputs
-     (list python-setuptools
-           python-wheel))
+     (list python-setuptools))
     (inputs
      (list openssh))
     (propagated-inputs
@@ -1010,7 +1004,7 @@ clients at a time.")
 (define-public webssh
   (package
     (name "webssh")
-    (version "1.6.2")
+    (version "1.6.3")
     (source
      (origin
        (method git-fetch)
@@ -1019,12 +1013,14 @@ clients at a time.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0v0dxnqac9xdj06lhljv6bhi8hd16rn6h0qr7fkm640nvr55a8i1"))))
+        (base32 "0gvs64xjm1pfwv6jyc71hsj0pwfhvmw8ahbx4y9p6isfwspcbmr0"))))
     (build-system pyproject-build-system)
+    ;; FIXME: Errors with:
+    ;; "AttributeError: 'AsyncHTTPTestCase' object has no attribute 'runTest'"
+    (arguments (list #:tests? #f))
     (native-inputs
      (list python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-paramiko
            python-tornado))

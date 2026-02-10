@@ -194,7 +194,8 @@ bioinformatics, materials science, and related areas.")
            (sha256
              (base32
                "1vhjh0gilmm90269isrkvyzwwh1cj3bwcxls394psadw1a89mk14"))))))
-    (inputs (list avogadrolibs hdf5 molequeue openbabel qtbase-5 qtsvg-5))
+    (inputs (list avogadrolibs hdf5 molequeue openbabel qtbase-5 qtsvg-5
+                  qtwayland-5))
     ;; TODO: Enable tests with "-DENABLE_TESTING" configure flag.
     (arguments
      (list
@@ -216,7 +217,8 @@ bioinformatics, materials science, and related areas.")
                 (list
                   "QT_PLUGIN_PATH"
                   'suffix
-                  (list (string-append #$qtsvg-5 "/lib/qt5/plugins")))))))))
+                  (list (string-append #$qtsvg-5 "/lib/qt5/plugins")
+                        (string-append #$qtwayland-5 "/lib/qt5/plugins")))))))))
     (home-page "https://www.openchemistry.org/projects/avogadro2/")
     (synopsis "Advanced molecule editor")
     (description
@@ -812,7 +814,7 @@ quantum chemistry (and molecular mechanics) softwares.")
                   glm
                   netcdf))
     (native-inputs (list cmake-minimal catch2 python-pytest python-setuptools))
-    (propagated-inputs (list python-numpy))
+    (propagated-inputs (list python-numpy-1))
     (home-page "https://pymol.org")
     (synopsis "Molecular visualization system")
     (description
@@ -1049,55 +1051,55 @@ integrals for Gaussian type functions.")
     (build-system cmake-build-system)
     (arguments
      (list
-      #:modules '((guix build cmake-build-system)
-                  (guix build utils)
-                  ((guix build python-build-system)
-                   #:select (site-packages)))
       #:imported-modules (append %cmake-build-system-modules
-                                 '((guix build python-build-system)))
+                                 %pyproject-build-system-modules)
+      #:modules
+      '((guix build cmake-build-system)
+        (guix build utils)
+        ((guix build pyproject-build-system) #:select (site-packages)))
       #:configure-flags
       #~(list "-DUSE_PYTHON=ON"
               (string-append "-DPYTHON_INSTALL_DIR="
                              (site-packages %build-inputs %outputs)))
       #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-includes
-            (lambda _
-              (substitute* (list "src/json.cpp"
-                                 "src/sprintf.cpp"
-                                 "include/gemmi/dirwalk.hpp"
-                                 "include/gemmi/cif.hpp"
-                                 "include/gemmi/json.hpp"
-                                 "python/gemmi.cpp"
-                                 "python/serial.h"
-                                 "include/gemmi/atof.hpp"
-                                 "include/gemmi/numb.hpp"
-                                 "include/gemmi/fourier.hpp")
-                (("<stb/stb_sprintf.h>") "<stb_sprintf.h>")
-                (("\"third_party/tinydir.h\"") "<tinydir.h>")
-                (("\"third_party/tao/pegtl.hpp\"") "<tao/pegtl.hpp>")
-                (("\"\\.\\./third_party/sajson.h\"") "<sajson.h>")
-                (("\"gemmi/third_party/tao/pegtl/parse_error.hpp\"")
-                 "<tao/pegtl/parse_error.hpp>")
-                (("\"third_party/fast_float.h\"")
-                 "<fast_float/fast_float.h>")
-                (("\"third_party/pocketfft_hdronly.h\"")
-                 "<pocketfft_hdronly.h>")
-                (("\"\\.\\./third_party/serializer.h\"")
-                 "<zpp/serializer.h>"))))
-          (add-after 'unpack 'change-bin-prefix
-            (lambda _
-              (substitute* "CMakeLists.txt"
-                (("install\\(TARGETS program DESTINATION bin\\)")
-                 (string-append
-                  "install(TARGETS program DESTINATION "
-                  #$output:bin "/bin)")))))
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (with-directory-excursion "../source"
-                  (setenv "PYTHONPATH" "../build/py")
-                  (invoke "python3" "-m" "unittest" "discover" "-v"
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-includes
+              (lambda _
+                (substitute* (list "src/json.cpp"
+                                   "src/sprintf.cpp"
+                                   "include/gemmi/dirwalk.hpp"
+                                   "include/gemmi/cif.hpp"
+                                   "include/gemmi/json.hpp"
+                                   "python/gemmi.cpp"
+                                   "python/serial.h"
+                                   "include/gemmi/atof.hpp"
+                                   "include/gemmi/numb.hpp"
+                                   "include/gemmi/fourier.hpp")
+                  (("<stb/stb_sprintf.h>") "<stb_sprintf.h>")
+                  (("\"third_party/tinydir.h\"") "<tinydir.h>")
+                  (("\"third_party/tao/pegtl.hpp\"") "<tao/pegtl.hpp>")
+                  (("\"\\.\\./third_party/sajson.h\"") "<sajson.h>")
+                  (("\"gemmi/third_party/tao/pegtl/parse_error.hpp\"")
+                   "<tao/pegtl/parse_error.hpp>")
+                  (("\"third_party/fast_float.h\"")
+                   "<fast_float/fast_float.h>")
+                  (("\"third_party/pocketfft_hdronly.h\"")
+                   "<pocketfft_hdronly.h>")
+                  (("\"\\.\\./third_party/serializer.h\"")
+                   "<zpp/serializer.h>"))))
+            (add-after 'unpack 'change-bin-prefix
+              (lambda _
+                (substitute* "CMakeLists.txt"
+                  (("install\\(TARGETS program DESTINATION bin\\)")
+                   (string-append
+                    "install(TARGETS program DESTINATION "
+                    #$output:bin "/bin)")))))
+            (replace 'check
+              (lambda* (#:key tests? #:allow-other-keys)
+                (when tests?
+                  (with-directory-excursion "../source"
+                    (setenv "PYTHONPATH" "../build/py")
+                    (invoke "python3" "-m" "unittest" "discover" "-v"
                           "-s" "tests"))))))))
     (inputs (list python zlib))
     (native-inputs
@@ -1463,56 +1465,54 @@ and rendering molecules.")
               "-DPYTHON_EXECUTABLE=python3"
               (string-append "-DPYTHON_FLAGS=;--prefix=" #$output ";--root=/"))
       #:imported-modules (append %cmake-build-system-modules
-                                 '((guix build python-build-system)))
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
                   (guix build utils)
-                  ((guix build python-build-system)
-                   #:select (add-installed-pythonpath)))
+                  ((guix build pyproject-build-system) #:prefix py:))
       #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'configure 'patch-cmake
-            (lambda _
-              (substitute* (list "src/Test/CMakeLists.txt"
-                                 "src/RingDecomposerLib/CMakeLists.txt")
-                (("build_.*STATIC") "#"))
-              (substitute* "test/CMakeLists.txt"
-                (("STATIC_TEST") "SHARED_TEST"))
-              ;; Link Python library against shared library
-              (substitute* "src/python/CMakeLists.txt"
-                (("RingDecomposerLibStatic") "RingDecomposerLib"))
-              (substitute* "src/python/setup.py.in"
-                (("static_libs =.*") "static_libs = []\n")
-                (("shared_libs\\s*=.*")
-                 (string-append
-                  "shared_libs = ['RingDecomposerLib']"))
-                (("library_dirs\\s*=\\s*\\[\\]")
-                 "library_dirs = ['${CMAKE_BINARY_DIR}/src/RingDecomposerLib']")
-                (("extra_objects=.*")
-                 (string-append
-                  "extra_link_args=['-Wl,-rpath=" #$output "/lib'],\n")))))
-          (add-after 'build 'build-doc
-            (lambda _
-              ;; Disable redundant LaTeX documentation
-              (substitute* "../source/documentation/sphinx/conf.py"
-                (("^(subprocess.*latex|shutil).*") ""))
-              (substitute* "../source/documentation/doxygen.cfg"
-                (("GENERATE_LATEX.*YES") "GENERATE_LATEX = NO"))
-              ;; Build HTML documentation
-              (invoke "sphinx-build" "-b" "html"
-                      "../source/documentation/sphinx" "html")))
-          (add-after 'install 'install-doc
-            (lambda _
-              ;; Not reproducible
-              (delete-file-recursively "html/.doctrees")
-              (copy-recursively "html"
-                                (string-append #$output "/share/doc/"
-                                               #$name "-" #$version "/html"))))
-          (delete 'check)
-          (add-after 'install 'check
-            (assoc-ref %standard-phases 'check))
-          (add-before 'check 'set-pythonpath
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (add-installed-pythonpath inputs outputs))))))
+        #~(modify-phases %standard-phases
+            (add-before 'configure 'patch-cmake
+              (lambda _
+                (substitute* (list "src/Test/CMakeLists.txt"
+                                   "src/RingDecomposerLib/CMakeLists.txt")
+                  (("build_.*STATIC") "#"))
+                (substitute* "test/CMakeLists.txt"
+                  (("STATIC_TEST") "SHARED_TEST"))
+                ;; Link Python library against shared library
+                (substitute* "src/python/CMakeLists.txt"
+                  (("RingDecomposerLibStatic") "RingDecomposerLib"))
+                (substitute* "src/python/setup.py.in"
+                  (("static_libs =.*") "static_libs = []\n")
+                  (("shared_libs\\s*=.*")
+                   (string-append
+                    "shared_libs = ['RingDecomposerLib']"))
+                  (("library_dirs\\s*=\\s*\\[\\]")
+                   "library_dirs = ['${CMAKE_BINARY_DIR}/src/RingDecomposerLib']")
+                  (("extra_objects=.*")
+                   (string-append
+                    "extra_link_args=['-Wl,-rpath=" #$output "/lib'],\n")))))
+            (add-after 'build 'build-doc
+              (lambda _
+                ;; Disable redundant LaTeX documentation
+                (substitute* "../source/documentation/sphinx/conf.py"
+                  (("^(subprocess.*latex|shutil).*") ""))
+                (substitute* "../source/documentation/doxygen.cfg"
+                  (("GENERATE_LATEX.*YES") "GENERATE_LATEX = NO"))
+                ;; Build HTML documentation
+                (invoke "sphinx-build" "-b" "html"
+                        "../source/documentation/sphinx" "html")))
+            (add-after 'install 'install-doc
+              (lambda _
+                ;; Not reproducible
+                (delete-file-recursively "html/.doctrees")
+                (copy-recursively "html"
+                                  (string-append #$output "/share/doc/"
+                                                 #$name "-" #$version "/html"))))
+            (delete 'check)
+            (add-after 'install 'check
+              (assoc-ref %standard-phases 'check))
+            (add-before 'check 'add-install-to-pythonpath
+            (assoc-ref py:%standard-phases 'add-install-to-pythonpath)))))
     (inputs (list python))
     (native-inputs (list doxygen python python-cython-0 python-sphinx))
     (home-page "https://github.com/rareylab/RingDecomposerLib")
@@ -1602,11 +1602,10 @@ Tanimoto scoring.")
     (arguments
      (list
       #:imported-modules (append %cmake-build-system-modules
-                                 '((guix build python-build-system)))
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
                   (guix build utils)
-                  ((guix build python-build-system)
-                   #:select (add-installed-pythonpath)))
+                  ((guix build pyproject-build-system) #:prefix py:))
       #:configure-flags
       #~(list "-DRDK_BUILD_AVALON_SUPPORT=ON"
               "-DRDK_BUILD_CAIRO_SUPPORT=ON"
@@ -1631,66 +1630,65 @@ Tanimoto scoring.")
                "-DCMAKE_INCLUDE_PATH="
                (search-input-directory %build-inputs "/include/avalontoolkit")))
       #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'copy-external-dependencies
-            (lambda _
-              (symlink
-               (string-append
-                (search-input-file
-                 %build-inputs "/share/fonts/truetype/ComicNeue-Regular.ttf"))
-               "Data/Fonts/ComicNeue-Regular.ttf")))
-          (add-after 'unpack 'fix-inchi-include
-            (lambda _
-              (substitute* "Code/cmake/Modules/FindInchi.cmake"
-                (("inchi_api.h.*\\)") "inchi/inchi_api.h)")
-                (("INCHI_LIBRARY NAMES.*\\)")
-                 "INCHI_LIBRARY NAMES inchi PATH_SUFFIXES inchi)")
-                (("find_library" prev)
-                 (string-append
-                  "list(APPEND CMAKE_FIND_LIBRARY_SUFFIXES .so.1)\n"
-                  prev)))
-              (substitute* "External/INCHI-API/inchi.cpp"
-                (("<inchi_api.h>") "<inchi/inchi_api.h>"))))
-          (add-before 'build 'enable-bytecode-determinism
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'copy-external-dependencies
               (lambda _
-                (setenv "PYTHONHASHSEED" "0")
-                (setenv "PYTHONDONTWRITEBYTECODE" "1")))
-          (add-after 'install 'pre-check
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (with-directory-excursion "../source"
-                (invoke "sqlite3" "Data/RDData.sqlt"
-                        ".read rdkit/Dbase/test_data/RDData.sqlite")
-                (invoke "sqlite3" "Data/RDTests.sqlt"
-                        ".read rdkit/Dbase/test_data/RDTests.sqlite")
-                (setenv "RDBASE" (canonicalize-path ".")))
-              (add-installed-pythonpath inputs outputs)))
-          (delete 'check)
-          (add-after 'pre-check 'check
-            (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
-              (when tests?
-                (let ((job-count (number->string
-                                  (if parallel-tests? (parallel-job-count) 1))))
-                  (invoke
-                   "ctest" "-j" job-count
-                   "-E" (string-append
-                         "("
-                         (string-join
-                          '(;; need pickled data
-                            "pyDiscreteValueVect" "pySparseIntVect"
-                            "graphmoltestPickler" "pyPartialCharges"
-                            "substructLibraryTest" "pyFeatures"
-                            "pythonTestDirML" "pythonTestDirChem"
-                            "pyRealValueVect" "pyDiscreteValueVect"
-                            "pickleTestsCatch"
-                            ;; Catching Python exception fails
-                            "pyRanker"
-                            ;; Flaky test depending on floating point rounding
-                            "testConrec"
-                            ;; Expensive test which may time out
-                            "pySynthonSpaceSearch"
-                            ;; Circular import
-                            "pythonSourceTests"
-                            ) "|")
+                (symlink
+                 (string-append
+                  (search-input-file
+                   %build-inputs "/share/fonts/truetype/ComicNeue-Regular.ttf"))
+                 "Data/Fonts/ComicNeue-Regular.ttf")))
+            (add-after 'unpack 'fix-inchi-include
+              (lambda _
+                (substitute* "Code/cmake/Modules/FindInchi.cmake"
+                  (("inchi_api.h.*\\)") "inchi/inchi_api.h)")
+                  (("INCHI_LIBRARY NAMES.*\\)")
+                   "INCHI_LIBRARY NAMES inchi PATH_SUFFIXES inchi)")
+                  (("find_library" prev)
+                   (string-append
+                    "list(APPEND CMAKE_FIND_LIBRARY_SUFFIXES .so.1)\n"
+                    prev)))
+                (substitute* "External/INCHI-API/inchi.cpp"
+                  (("<inchi_api.h>") "<inchi/inchi_api.h>"))))
+            (add-before 'build 'enable-bytecode-determinism
+              (assoc-ref py:%standard-phases 'enable-bytecode-determinism))
+            (add-after 'install 'pre-check
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (with-directory-excursion "../source"
+                  (invoke "sqlite3" "Data/RDData.sqlt"
+                          ".read rdkit/Dbase/test_data/RDData.sqlite")
+                  (invoke "sqlite3" "Data/RDTests.sqlt"
+                          ".read rdkit/Dbase/test_data/RDTests.sqlite")
+                  (setenv "RDBASE" (canonicalize-path ".")))))
+            (add-after 'install 'add-install-to-pythonpath
+              (assoc-ref py:%standard-phases 'add-install-to-pythonpath))
+            (delete 'check)
+            (add-after 'pre-check 'check
+              (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
+                (when tests?
+                  (let ((job-count (number->string
+                                    (if parallel-tests? (parallel-job-count) 1))))
+                    (invoke
+                     "ctest" "-j" job-count
+                     "-E" (string-append
+                           "("
+                           (string-join
+                            '(;; need pickled data
+                              "pyDiscreteValueVect" "pySparseIntVect"
+                              "graphmoltestPickler" "pyPartialCharges"
+                              "substructLibraryTest" "pyFeatures"
+                              "pythonTestDirML" "pythonTestDirChem"
+                              "pyRealValueVect" "pyDiscreteValueVect"
+                              "pickleTestsCatch"
+                              ;; Catching Python exception fails
+                              "pyRanker"
+                              ;; Flaky test depending on floating point rounding
+                              "testConrec"
+                              ;; Expensive test which may time out
+                              "pySynthonSpaceSearch"
+                              ;; Circular import
+                              "pythonSourceTests"
+                              ) "|")
                          ")")))))))))
     (inputs
      (list avalon-toolkit
@@ -1717,7 +1715,7 @@ Tanimoto scoring.")
            rapidjson
            tar))
     (propagated-inputs
-     (list python-numpy python-cairocffi python-pillow))
+     (list python-numpy-1 python-cairocffi python-pillow))
     (home-page "https://rdkit.org/")
     (synopsis "Collection of cheminformatics software")
     (description "RDKit is a C++ and Python library for cheminformatics, which

@@ -1,6 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2016-2017, 2019-2024 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2016-2017, 2019-2024, 2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2021 Marius Bakke <marius@gnu.org>
+;;; Copyright © 2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -372,6 +373,22 @@
                      ((("x" dep3))
                       (map package-source (list dep1 dep3)))))))))))
 
+(test-equal "options->transformation, with-git-url, recursive? inheritance"
+  (git-checkout (url "https://example2.org")
+                (recursive? #f))
+  (let* ((p (dummy-package "chbouib"
+              (source (origin
+                        (method git-fetch)
+                        (uri (git-reference
+                               (url "https://example1.org")
+                               (commit "cabba9e")
+                               (recursive? #f)))
+                        (sha256 #f)))))
+         (t (options->transformation
+             '((with-git-url . "chbouib=https://example2.org")))))
+    (let ((new (t p)))
+      (package-source new))))
+
 (define* (depends-on-toolchain? p #:optional (toolchain "gcc-toolchain"))
   "Return true if P depends on TOOLCHAIN instead of the default tool chain."
   (define toolchain-packages
@@ -636,6 +653,45 @@
                (member "nonexistent-superfast"
                        (formatted-message-arguments c))))
       (package->bag (t p))
+      #f)))
+
+(test-equal "options->transformations, amd-gpu"
+  '("gfx90a" "gfx942")
+  (let ((p (dummy-package "amd-gpu-code"
+             (native-inputs
+              (list (@ (gnu packages llvm) clang-rocm)))
+             (properties '((amd-gpu-targets . ("whatever"))))))
+        (t (options->transformation '((amd-gpu . ("gfx90a" "gfx942"))))))
+    (assoc-ref (package-properties (t p)) 'amd-gpu-targets)))
+
+(test-equal "options->transformations, amd-gpu, not applicable"
+  #f
+  (let ((p (dummy-package "not-amd-gpu-code"))
+        (t (options->transformation '((amd-gpu . ("gfx90a" "gfx942"))))))
+    (assoc-ref (package-properties (t p)) 'amd-gpu-targets)))
+
+(test-assert "options->transformations, amd-gpu, missing clang-rocm input"
+  (let ((p (dummy-package "amd-gpu-code"
+             (properties '((amd-gpu-targets . ("whatever"))))))
+        (t (options->transformation '((amd-gpu . ("generic"))))))
+    ;; Since 'clang-rocm' is not among the inputs, an error should be raised.
+    (guard (c ((formatted-message? c)
+               (string-contains (formatted-message-string c)
+                                "no ROCm compiler")))
+      (t p)
+      #f)))
+
+(test-assert "options->transformations, amd-gpu, wrong GPU"
+  (let ((p (dummy-package "amd-gpu-code"
+             (native-inputs
+              (list (@ (gnu packages llvm) clang-rocm)))
+             (properties '((amd-gpu-targets . ("whatever"))))))
+        (t (options->transformation '((amd-gpu . ("does-not-exist"))))))
+    ;; Since this AMD GPU target is not known to 'clang-rocm', an error should
+    ;; be raised.
+    (guard (c ((formatted-message? c)
+               (member "does-not-exist" (formatted-message-arguments c))))
+      (t p)
       #f)))
 
 (test-equal "options->transformation + package->manifest-entry"

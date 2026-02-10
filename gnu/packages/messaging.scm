@@ -109,6 +109,7 @@
   #:use-module (gnu packages hunspell)
   #:use-module (gnu packages icu4c)
   #:use-module (gnu packages image)
+  #:use-module (gnu packages java)
   #:use-module (gnu packages kde-frameworks)
   #:use-module (gnu packages kerberos)
   #:use-module (gnu packages less)
@@ -431,25 +432,23 @@ TCP sessions from existing clients.")
     (source
      (origin
        (method git-fetch)
-       (uri
-        (git-reference
-         (url "https://codeberg.org/poezio/poezio")
-         (commit
-          (string-append "v" version))))
-       (file-name
-        (git-file-name name version))
+       (uri (git-reference
+             (url "https://codeberg.org/poezio/poezio")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
         (base32 "15vlmymqlcf94h1g6dvgzjvj15c47dqsm78qs40wl2dlwspvqkxj"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
-      (list #:tests? #f ; tests fails without the OTR plugin
-            #:phases
-            #~(modify-phases %standard-phases
-                (add-after 'unpack 'patch
-                  (lambda _
-                    (substitute* "setup.py"
-                      (("'CC', 'cc'")
-                       "'CC', 'gcc'")))))))
+     (list
+      #:tests? #f ;tests fails without the OTR plugin
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch
+            (lambda _
+              (substitute* "setup.py"
+                (("'CC', 'cc'")
+                 "'CC', 'gcc'")))))))
     (native-inputs
      (list pkg-config python-setuptools python-sphinx))
     (inputs
@@ -1629,6 +1628,13 @@ to affiliated users who are not in the room.  This is a custom extension by
 Tigase to allow push notifications from MUCs to users who are not currently
 connected.")))
 
+(define-public prosody-rest
+  (package
+    (inherit (prosody-module "mod_rest"))
+    (synopsis "REST API support")
+    (description "This module adds an API for sending and receiving XMPP
+stanzas.")))
+
 (define-public prosody-smacks
   (package
     (inherit (prosody-module "mod_smacks"))
@@ -2250,7 +2256,7 @@ notifications, and Python scripting support.")
 (define-public libqmatrixclient
   (package
     (name "libqmatrixclient")
-    (version "0.9.3")
+    (version "0.9.5")
     (source
      (origin
        (method git-fetch)
@@ -2259,7 +2265,7 @@ notifications, and Python scripting support.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0liidazw1ff1f73lb476pvrhzkmmk9dbgf5qsfajkxdj4xvy047k"))))
+        (base32 "100l7nbpr8yhhx9zcd9wd6bw3j7j9f8a17wipsa7b5rqnbj09ln1"))))
     (build-system qt-build-system)
     (inputs
      (list olm openssl qtkeychain-qt6 qtmultimedia))
@@ -2638,7 +2644,7 @@ asynchronicity.")
 (define-public libphonenumber
   (package
    (name "libphonenumber")
-   (version "8.11.3")
+   (version "9.0.21")
    (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2649,7 +2655,7 @@ asynchronicity.")
                         "libphonenumber-reproducible-build.patch"))
               (sha256
                (base32
-                "06y3mh1d1mks6d0ynxp3980g712nkf8l5nyljpybsk326b246hg9"))))
+                "07ap8qvzlm4wb7x8qvs4n1jhb50fgwsy41ck4ivsj427wy79726r"))))
    (arguments
     (list
      #:modules '((guix build cmake-build-system)
@@ -2667,13 +2673,30 @@ asynchronicity.")
    (native-inputs
     (list googletest pkg-config))
    (inputs
-    (list boost-1.83 protobuf icu4c))
+    (list abseil-cpp boost-1.83 protobuf icedtea icu4c))
    (synopsis "Library for parsing and using phone numbers")
    (description
     "This package provides a C++ library for parsing, formatting, and
 validating international phone numbers.")
    (home-page "https://github.com/google/libphonenumber")
    (license license:asl2.0)))
+
+(define-public libphonenumber-8.11
+  (package/inherit libphonenumber
+    (name (package-name libphonenumber))
+    (version "8.11.5")
+    (source (origin
+              (inherit (package-source libphonenumber))
+              (uri (git-reference
+                    (url "https://github.com/google/libphonenumber")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1y4ivhy3kwgggrr3g521zaf97334aan0yqpzzryss80k326q5rhf"))))
+    (inputs
+     (modify-inputs (package-inputs libphonenumber)
+       (delete "abseil-cpp" "icedtea")))))
 
 (define-public chatty
   (package
@@ -2930,6 +2953,7 @@ implementation of an MQTT version client class.")
            qtkeychain
            qtmultimedia-5
            qtsvg-5
+           qtwayland-5
            qtx11extras
            usrsctp
            libx11
@@ -3270,7 +3294,7 @@ a number of clients.")
 (define-public weechat-wee-slack
   (package
     (name "weechat-wee-slack")
-    (version "2.10.2")
+    (version "2.11.0")
     (source
      (origin
        (method git-fetch)
@@ -3279,35 +3303,28 @@ a number of clients.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0klvvrrvdjh3wph1cdqd4x3nj170v1wirmr2mm91q3sqs5lf3lqj"))))
-    (build-system python-build-system)
+        (base32 "0kz0cskfqmf3wz71rvxrkiz40j7d084mawspzv72j9995v5by0y5"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (delete 'build)
-         (replace 'install
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             ;; Augment sys.path so that dependencies are found.
-             (substitute* "wee_slack.py"
-               (("import sys\n" all)
-                (apply string-append
-                       all
-                       (map (lambda (path)
-                              (string-append "sys.path.append('" path "')\n"))
-                            (string-split (getenv "GUIX_PYTHONPATH") #\:)))))
-             ;; Install script.
-             (install-file "wee_slack.py"
-                           (string-append (assoc-ref outputs "out")
-                                          "/share/weechat/python"))))
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (invoke "pytest")))))))
-    (inputs
-     (list python-websocket-client))
-    (native-inputs
-     (list python-mock python-pytest))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'build)
+          (replace 'install
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              ;; Augment sys.path so that dependencies are found.
+              (substitute* "wee_slack.py"
+                (("import sys\n" all)
+                 (apply string-append all
+                        (map (lambda (path)
+                               (string-append "sys.path.append('" path "')\n"))
+                             (string-split (getenv "GUIX_PYTHONPATH") #\:)))))
+              ;; Install script.
+              (install-file "wee_slack.py"
+                            (string-append #$output
+                                           "/share/weechat/python")))))))
+    (inputs (list python-websocket-client))
+    (native-inputs (list python-mock python-pytest python-setuptools))
     (home-page "https://github.com/wee-slack/wee-slack")
     (synopsis "Weechat Slack script")
     (description "@code{weechat-wee-slack} is a WeeChat native client for
@@ -3316,54 +3333,6 @@ clients such as synchronizing read markers, typing notification, threads (and
 more)!  It connects via the Slack API, and maintains a persistent websocket
 for notification of events.")
     (license license:expat)))
-
-(define-public python-librecaptcha
-  (package
-    (name "python-librecaptcha")
-    (version "0.7.3")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/taylordotfish/librecaptcha")
-                     (commit version)))
-              (file-name (string-append name "-" version "-checkout"))
-              (sha256
-               (base32
-                "0r35ws6vdf31j01kpacvpjplddm254r0cgy0npmhgnfxd5kpjf3s"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-pillow python-requests python-esprima python-pygobject gobject-introspection gtk+))
-    (synopsis "Show CAPTCHA without running proprietary code")
-    (description "This package shows CAPTCHA without running proprietary code.")
-    (home-page "https://github.com/taylordotfish/librecaptcha")
-    (license license:gpl3+)))
-
-(define-public python-harmony
-  ;; TODO: Remove python-harmony? Repository is archived.
-  (package
-    (name "python-harmony")
-    (version "0.7.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/taylordotfish/harmony")
-                     (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1d202pymabzvkzmxpplyjv55x74g937abxmnxdg9bxjjvp85c1nv"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:tests? #f)) ;no tests in repository
-    (native-inputs
-     (list python-setuptools))
-    (inputs
-     (list python-librecaptcha python-keyring python-requests))
-    (synopsis "Discord account management")
-    (description "This package provides account management tools for
-Discord.")
-    (home-page "https://github.com/taylordotfish/harmony")
-    (license license:gpl3+)))
 
 (define-public python-pypresence
   (package

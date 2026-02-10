@@ -255,8 +255,6 @@ driver.")
 extracting firmware images.")
     (license license:expat)))
 
-(define-deprecated-package python-binwalk binwalk)
-
 (define-public fwupd-efi
   (package
     (name "fwupd-efi")
@@ -1308,7 +1306,7 @@ Virtual Machines.  OVMF contains a sample UEFI firmware for QEMU and KVM.")
         (string=? (%current-system) (gnu-triplet->nix-system triplet))))
   (package
     (name (downstream-package-name "arm-trusted-firmware-" platform))
-    (version "2.12.2")
+    (version "2.12.9")
     (source
      (origin
        (method git-fetch)
@@ -1318,7 +1316,7 @@ Virtual Machines.  OVMF contains a sample UEFI firmware for QEMU and KVM.")
               (commit (string-append "lts-v" version))))
        (file-name (git-file-name "arm-trusted-firmware" version))
        (sha256
-        (base32 "01i40asy9dsbx4l5kbvsvi55bdf308nnraf8kfli5d4cx8pxqmrj"))
+        (base32 "0zlb3g9qn7i8xr731nrsdqf00s03wv1ybhc28ka5nwniaccpg9dx"))
        (patches (search-patches "8mq-enable-imx_hab_handler.patch"
                                 "8mq-move-stack-to-ocram_s.patch"))
        (modules '((guix build utils)))
@@ -1623,13 +1621,13 @@ corresponding layout." layout))
 (define-public qmk
   (package
     (name "qmk")
-    (version "1.1.6")
+    (version "1.2.0")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "qmk" version))
               (sha256
                (base32
-                "0l4b5bi6x1i9bh3ik73yisn1pq1bhgiksiddvg3cxy7jmgdnqhyw"))))
+                "0j4ana65v5x1rg262a9nvwnr8hc1zay1gw74brv2n6s09ind2jqn"))))
     (build-system pyproject-build-system)
     (arguments
      (list

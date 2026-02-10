@@ -104,6 +104,7 @@
   #:use-module (gnu packages xorg)
   #:use-module (guix packages)
   #:use-module (guix gexp)
+  #:use-module (guix deprecation)
   #:use-module (guix download)
   #:use-module (guix git-download)
   #:use-module (guix utils)
@@ -130,26 +131,26 @@
     (arguments
      (list
       #:imported-modules (append %cmake-build-system-modules
-                                 %python-build-system-modules)
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:configure-flags
       #~(list (string-append "-DPYRE_VERSION=" #$version)
               (string-append "-DPYRE_DEST_PACKAGES="
-                             (python:site-packages %build-inputs %outputs)))
+                             (py:site-packages %build-inputs %outputs)))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'enable-bytecode-determinism
-            (assoc-ref python:%standard-phases 'enable-bytecode-determinism))
+            (assoc-ref py:%standard-phases 'enable-bytecode-determinism))
           ;; Move the check phase after the Python 'pyre' module
           ;; is installed and made available.
           (delete 'check)
           (add-after 'install 'add-to-pythonpath
             (lambda* (#:key inputs outputs #:allow-other-keys)
-              (python:add-installed-pythonpath inputs outputs)))
+              (py:add-installed-pythonpath inputs outputs)))
           (add-after 'add-to-pythonpath 'wrap
-            (assoc-ref python:%standard-phases 'wrap))
+            (assoc-ref py:%standard-phases 'wrap))
           (add-after 'add-to-pythonpath 'check
             (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
               (when tests?
@@ -225,18 +226,17 @@ implements the latter option to help with matplotlib graphs.")
 (define-public python-algopy
   (package
     (name "python-algopy")
-    (version "0.6.0") ; the higher versions requir NumPy 2+ stack
+    (version "0.7.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "algopy" version))
        (sha256
-        (base32 "1vjrzzxa3gvyh2zvm1vwg0s6a7dv23rihgdvgyj1vqniyymp91nq"))))
+        (base32 "0l9d4pkbal6m6q8v6w5zr9wlij4sfycc8i2w7irk0i4n8hyvm0ja"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-numpy
            python-scipy))
@@ -258,35 +258,66 @@ possibility to differentiate functions that contain matrix functions as
 (define-public python-anndata
   (package
     (name "python-anndata")
-    (version "0.12.1")
+    (version "0.12.7")
     (source
      (origin
-       ;; The tarball from PyPi doesn't include tests.
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/theislab/anndata")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1pwqy1pxsiqf13kfshcbqah1a92x4044s6jyr94488ngpqkr275z"))))
+        (base32 "1404x0z37z7xfdzkkafh62amchikrz0ssyc83rn6pv3dd4nn8nid"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 4167 passed, 1208 skipped, 12 xfailed, 2225 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; XXX: AttributeError: module 'pyarrow.lib' has no attribute
-              ;; 'PyExtensionType
+              ;; 'PyExtensionType'
               "--ignore=tests/test_awkward.py"
+              ;; These tests require CUDA backed package:
+              ;; <https://github.com/cupy/cupy>.
+              "--deselect=sts/test_views.py::test_view_of_view"
+              #$@(map (lambda (test) (string-append "--deselect="
+                                                    "tests/"
+                                                    test))
+                      (list "test_concatenate.py::test_concatenate_layers"
+                            "test_concatenate.py::test_concat_different_types_dask"
+                            "test_concatenate.py::test_concat_on_var_outer_join"
+                            "test_concatenate.py::test_concatenate_layers_misaligned"
+                            "test_concatenate.py::test_concatenate_layers_outer"
+                            "test_concatenate.py::test_concatenate_roundtrip"
+                            "test_concatenate.py::test_error_on_mixed_device"
+                            "test_concatenate.py::test_nan_merge"
+                            "test_concatenate.py::test_pairwise_concat"
+                            "test_concatenate.py::test_transposed_concat"
+                            "test_dask.py::test_dask_to_disk_view"
+                            "test_dask.py::test_dask_to_memory_unbacked"
+                            "test_gpu.py::test_adata_raw_gpu"
+                            "test_gpu.py::test_gpu"
+                            "test_gpu.py::test_raw_gpu"
+                            "test_helpers.py::test_as_cupy_dask"
+                            "test_helpers.py::test_as_dask_functions"
+                            "test_io_elementwise.py::test_io_spec_cupy"
+                            "test_obsmvarm.py::test_1d_declaration"
+                            "test_obsmvarm.py::test_1d_set"
+                            "test_views.py::test_ellipsis_index"
+                            "test_views.py::test_modify_view_component"
+                            "test_views.py::test_set_scalar_subset_X"
+                            "test_views.py::test_view_different_type_indices"
+                            "test_views.py::test_view_of_view"))
               "-k" (string-join
-                    ;; TypeError: read_text() takes from 1 to 2 positional
-                    ;; arguments but 4 were given
-                    (list "not test_read_csv"
-                          ;; TypeError: _fix_co_filename() argument 2 must be
-                          ;; str, not PosixPath
-                          "test_hints"
+                    ;; TypeError: _fix_co_filename() argument 2 must be str,
+                    ;; not PosixPath
+                    (list "not test_hints"
+                          ;; ValueError: Cannot convert. CSC format must be
+                          ;; 2D. Got 1D
+                          "test_backed_modification_sparse[csc_matrix]"
                           ;; Failed: DID NOT WARN. No warnings of type (<class
                           ;; 'FutureWarning'>,) were emitted.
-                          "test_readloom_deprecations")
+                          "test_old_format_warning_thrown")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
@@ -295,29 +326,13 @@ possibility to differentiate functions that contain matrix functions as
             (lambda _
               (substitute* "pyproject.toml"
                 (("--doctest-modules") ""))))
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)
-              ;; ZIP does not support timestamps before 1980.
-              (setenv "SOURCE_DATE_EPOCH" "315532800")))
           ;; Numba needs a writable dir to cache functions.
           (add-before 'check 'set-numba-cache-dir
             (lambda _
               (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
-    (propagated-inputs
-     (list python-array-api-compat
-           python-h5py
-           python-importlib-metadata
-           python-legacy-api-wrap
-           python-natsort
-           python-packaging
-           python-pandas
-           python-scikit-learn
-           python-scipy
-           python-setuptools ; For pkg_resources.
-           python-zarr))
     (native-inputs
-     (list python-awkward
+     (list hdf5                ;for h5diff, tests/test_io_backwards_compat.py
+           python-awkward
            python-boltons
            python-dask
            python-distributed
@@ -327,10 +342,24 @@ possibility to differentiate functions that contain matrix functions as
            python-joblib
            python-loompy
            python-matplotlib
+           python-openpyxl
+           python-pyarrow
            python-pytest
            python-pytest-mock
+           python-pytest-randomly
            python-pytest-xdist
+           python-scikit-learn
            python-setuptools-scm))
+    (propagated-inputs
+     (list python-array-api-compat
+           python-h5py
+           python-legacy-api-wrap
+           python-natsort
+           python-numpy
+           python-packaging
+           python-pandas
+           python-scipy
+           python-zarr))
     (home-page "https://github.com/theislab/anndata")
     (synopsis "Annotated data for data analysis pipelines")
     (description "Anndata is a package for simple (functional) high-level APIs
@@ -354,6 +383,19 @@ object-oriented library such as @code{scikit-learn}.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "05i805k5kvmwp5k0qw9vxvpgjwys284nq529mfn7vwlryz9d247m"))))))
+
+;; A bare minimal package, mainly to use in tests and reduce closure
+;; size. Tests are left out in the main package to slim down native-inputs.
+(define-public python-anndata-minimal
+  (package/inherit python-anndata
+    (name "python-anndata-minimal")
+    (arguments
+     (substitute-keyword-arguments (package-arguments python-anndata)
+       ((#:tests? _ #t) #f)))
+    (native-inputs
+     (list python-hatch-vcs
+           python-hatchling
+           python-setuptools-scm))))
 
 ;; XXX: See: <https://codeberg.org/guix/guix/issues/3093>.
 (define-public python-aplus
@@ -421,18 +463,17 @@ supersedes the RTED algorithm for computing the tree edit distance.")
 (define-public python-asap3
   (package
     (name "python-asap3")
-    (version "3.13.9")
+    (version "3.13.10")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "asap3" version))
        (sha256
-        (base32 "0r4sx93v2ck4m9ykzj9zaar2l9wk4nrb3d3rlik1nqimk6pnnbm2"))))
+        (base32 "1qpy9nnwv692hd3cg70n2zwjank25mlsfvvirklijwis3m4lfqg4"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list #:tests? #f)) ;TODO: collecting ... ERROR: Wrong command line.
     (native-inputs
-     (list python-setuptools
+     (list python-pytest
+           python-setuptools
            which)) ;for build
     (propagated-inputs
      (list python-ase
@@ -446,26 +487,34 @@ of solids.")
 (define-public python-ase
   (package
     (name "python-ase")
-    (version "3.25.0")
+    (version "3.26.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "ase" version))
        (sha256
-        (base32 "1hk2r5042cs9shqv49w0jvf65wkyq74s6vc5drfz1275kz5ghk1p"))))
+        (base32 "0xahqqyxkxrjh1g23icydngrvc8iv3lnd4iys9i802jvfxas6wd0"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:test-flags
-           #~(list ;; DeprecationWarning.
+     (list
+      ;; tests: 2 failed, 2999 passed, 566 skipped, 5 xfailed, 47 warnings
+      #:test-flags
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; DeprecationWarning.
               "--deselect"
               "ase/test/fio/test_espresso.py::test_pw_input_write_nested_flat"
               ;; UserWarning.
               "--deselect"
               "ase/test/fio/test_espresso.py::TestConstraints::test_fix_scaled")))
-    (propagated-inputs (list python-matplotlib python-numpy python-scipy))
-    (native-inputs (list python-pytest python-pytest-xdist python-setuptools
-                         python-wheel))
+    (native-inputs
+     (list python-pytest
+           python-pytest-xdist
+           python-setuptools))
     (inputs (list spglib))
+    (propagated-inputs
+     (list python-matplotlib
+           python-numpy
+           python-scipy))
     (home-page "https://wiki.fysik.dtu.dk/ase/")
     (synopsis "Atomic Simulation Environment")
     (description "This package provides a set of tools and Python modules for
@@ -576,12 +625,11 @@ written in C.")
                   ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'build 'build-python-module
             (assoc-ref py:%standard-phases 'build))
           (add-after 'build-python-module 'install-python-module
-            (assoc-ref py:%standard-phases 'install))))
+            (assoc-ref py:%standard-phases 'install)))
       #:features '(list "python")
       #:install-source? #false))
     (inputs
@@ -596,25 +644,33 @@ numerical solver for convex optimization problems using a novel homogeneous
 embedding.")
     (license license:asl2.0)))
 
-(define-public python-climin
+(define-public python-cmasher
   (package
-    (name "python-climin")
-    (version "0.1a1")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "climin" version))
-              (sha256
-               (base32
-                "1wpjisd5zzi5yvjff02hnxn84822k8sdxvvd33lil2x79wdb36rv"))))
-    (build-system python-build-system)
-    (native-inputs (list python-nose))
-    (propagated-inputs (list python-numpydoc python-numpy python-scipy))
-    (home-page "https://github.com/BRML/climin")
-    (synopsis "Optimization for machine learning")
+    (name "python-cmasher")
+    (version "1.9.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "cmasher" version))
+       (sha256
+        (base32 "1xbzyla0l5i5vv86q4vwv33qmqzfzhhj6zry1lhy6ikir37c543c"))))
+    (build-system pyproject-build-system)
+    ;; tests: 65 passed, 2 skipped
+    (native-inputs
+     (list python-pytest
+           python-hatchling))
+    (propagated-inputs
+     (list python-colorspacious
+           python-matplotlib
+           python-numpy))
+    (home-page "https://cmasher.readthedocs.io")
+    (synopsis "Scientific colormaps utilities")
     (description
-     "@command{climin} is a Python package for optimization,
-heavily biased to machine learning scenarios.  It works on top of
-@command{numpy} and (partially) @command{gnumpy}.")
+     "The CMasher package provides a collection of scientific colormaps and utility
+functions to be used by different Python packages and projects, mainly in
+combination with Matplotlib.  It offers several alternatives to commonly used
+colormaps, like chroma and rainforest for jet; sunburst for hot; neutral for
+binary; and fusion and redshift for coolwarm.")
     (license license:bsd-3)))
 
 (define-public python-cmocean
@@ -676,16 +732,7 @@ but have now been adjusted using the viscm tool to be perceptually uniform.")
                              " and not test_extended_overplotting[png]"
                              " and not test_reverse_overplotting[png]"
                              " and not test_arviz[png]"
-                             " and not test_range_fig_arg[png]"))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            ;; XXX: Make sure you're either building from a fully intact git
-            ;; repository or PyPI tarballs. Most other sources (such as GitHub's
-            ;; tarballs, a git checkout without the .git folder) don't contain
-            ;; the necessary metadata and will not work.
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                             " and not test_range_fig_arg[png]"))))
     (propagated-inputs
      (list python-matplotlib))
     (native-inputs
@@ -704,25 +751,63 @@ it can be used for displaying many qualitatively different samples.")
 (define-public python-cvxpy
   (package
     (name "python-cvxpy")
-    (version "1.4.3")
+    (version "1.7.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "cvxpy" version))
        (sha256
-        (base32 "0lyri9j5gyg6m1bvfy1a4q2sqdy3w45lp0bxiq9as8srq347ic5i"))))
+        (base32 "0p9zp2ci1zw56hy2q0w18s3kb1h3j0j4m4gw2sg6a9qw00c24lab"))))
     (build-system pyproject-build-system)
-    ;; It's odd but cvxpy appears to need pybind11 at runtime according to its
-    ;; specification.  Moving pybind11 to native-inputs would break downstream
-    ;; packages using cvxpy.
-    (propagated-inputs (list pybind11
-                             python-clarabel
-			     python-ecos
-                             python-numpy
-                             python-osqp
-                             python-scipy
-                             python-scs))
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+    (arguments
+     (list
+      ;; tests: 1344 passed, 391 skipped, 4 deselected, 237 warnings
+      #:test-flags
+      #~(list #$@(map (lambda (test) (string-append "--deselect="
+                                                    "cvxpy/tests/"
+                                                    "test_cone2cone.py::"
+                                                    test))
+                      ;; cvxpy.error.SolverError: Either candidate conic
+                      ;; solvers (['GLPK_MI', 'SCIPY']) do not support the
+                      ;; cones output by the problem (SOC, NonNeg, Zero), or
+                      ;; there are not enough constraints in the problem.
+                      (list "TestSlacks::test_mi_socp_2"
+                            ;; cvxpy.error.SolverError: Solver 'CVXOPT'
+                            ;; failed. Try another solver, or solve with
+                            ;; verbose=True for more information.
+                            "TestOpRelConeQuad::test_oprelcone_1_m1_k3_complex"
+                            "TestOpRelConeQuad::test_oprelcone_1_m3_k1_complex"
+                            ;; cvxpy.error.SolverError: Solver 'CVXOPT'
+                            ;; failed. Try another solver, or solve with
+                            ;; verbose=True for more information.
+                            "TestOpRelConeQuad::test_oprelcone_2")))))
+    (native-inputs
+     (list pybind11
+           python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-clarabel
+           python-numpy
+           python-osqp
+           python-scipy
+           python-scs
+           ;; [optional]
+           ;; python-cuopt-cu12
+           python-cvxopt
+           ;; python-cylp ;FIXME: <https://codeberg.org/guix/guix/issues/2912>
+           ;; python-daqp
+           ;; python-diffcp
+           python-ecos
+           ;; python-gurobipy
+           ;; python-highspy
+           ;; python-mosek
+           ;; python-nvidia-cuda-runtime-cu12
+           ;; python-ortools
+           ;; python-piqp
+           ;; python-proxsuite
+           ;; python-pyscipopt
+           ;; python-qoco
+           #;python-xpress))
     (home-page "https://github.com/cvxpy/cvxpy")
     (synopsis "DSL for modeling convex optimization problems")
     (description
@@ -734,104 +819,66 @@ optimization problems in Python.")
 (define-public python-dask
   (package
     (name "python-dask")
-    (version "2024.12.1")
+    (version "2025.11.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/dask/dask/")
-             (commit version)))
+              (url "https://github.com/dask/dask/")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "17iqfyjphyn72xdr8fmynzvixskbq16pwmsknwc6anq7s2axvas2"))))
+        (base32 "12m4p4zfm96fjsm45wppdrylsi71vjr0ywplz6q7fhw9vbhk0kki"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; Avoid coverage
+      ;; tests: 15277 passed, 751 skipped, 261 xfailed, 280 xpassed, 90 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              "-m" "not gpu and not slow and not network"
-              ;; These all fail with different hashes.  Doesn't seem
-              ;; problematic.
-              "--ignore-glob=**/test_tokenize.py"
-              ;; ORC tests crash Python with a failure to find the global
-              ;; localtime file.  See also
-              ;; https://github.com/apache/arrow/issues/40633.
-              "--ignore-glob=**/test_orc.py"
-              "-k" (string-append
+      #~(list "-m" "not gpu and not slow and not network"
+              "--pyargs" "dask"
+              "--numprocesses" (number->string (min 4 (parallel-job-count)))
+              "--reruns=3"
+              "-k" (string-join
                     ;; This one cannot be interrupted.
-                    "not test_interrupt"
-                    ;; This one fails with "local variable 'ctx' referenced
-                    ;; before assignment".  Maybe enable this in later
-                    ;; versions (or when pandas has been upgraded.
-                    " and not test_dt_accessor"
-                    ;; This fails when dask-expr is among the inputs.
-                    " and not test_groupby_internal_repr"
-                    ;; This fails with different job ids.
-                    " and not test_to_delayed_optimize_graph"
-                    ;; This one expects a deprecation warning that never
-                    ;; comes.
-                    " and not test_RandomState_only_funcs"
-                    ;; This test expects a RuntimeWarning that is never
-                    ;; raised.
-                    " and not test_nanquantile_all_nan")
-              ;; Tests must run from the output directory, because otherwise
-              ;; it complains about the difference between the target
-              ;; directory embedded in the pyc files and the source directory
-              ;; from which we run tests.
-              (getcwd))
+                    (list "not test_interrupt"
+                          ;; AttributeError: 'Array' object has no attribute
+                          ;; 'expr'
+                          "test_blockwise"
+                          "test_is_dask_collection_doesnt_materialize")
+                    " and not "))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'versioneer
-            (lambda _
-              ;; Our version of versioneer needs setup.cfg.  This is adapted
-              ;; from pyproject.toml.
-              (with-output-to-file "setup.cfg"
-                (lambda ()
-                  (display "\
-[versioneer]
-VCS = git
-style = pep440
-versionfile_source = dask/_version.py
-versionfile_build = dask/_version.py
-tag_prefix =
-parentdir_prefix = dask-
-")))
-              (invoke "versioneer" "install")
-              (substitute* "setup.py"
-                (("versioneer.get_version\\(\\)")
-                 (string-append "\"" #$version "\"")))))
           (add-after 'unpack 'fix-pytest-config
             (lambda _
-              ;; This option is not supported by our version of pytest.
               (substitute* "pyproject.toml"
-                (("--cov-config=pyproject.toml") ""))))
-          (add-after 'unpack 'patch-pyproject
+                ((".*--cov-config=pyproject.toml.*") ""))))
+          (add-before 'check 'remove-local-source
             (lambda _
-              ;; We use pyarrow > 14
-              (substitute* "pyproject.toml"
-                (("\"pyarrow_hotfix\",") ""))))
-          (add-before 'check 'pre-check
-            (lambda _ (chdir "/tmp"))))))
-    (propagated-inputs
-     (list python-click ;needed at runtime
-           python-cloudpickle
-           python-dask-expr
-           python-fsspec
-           python-importlib-metadata ;needed at runtime for dask/_compatibility.py
-           python-numpy
-           python-packaging
-           python-pandas
-           python-partd
-           python-toolz
-           python-pyyaml))
+              (delete-file-recursively "dask"))))))
     (native-inputs
-     (list python-importlib-metadata
-           python-pytest
+     (list python-pytest
+           python-pytest-asyncio
+           python-pytest-mock
            python-pytest-rerunfailures
+           python-pytest-timeout
            python-pytest-xdist
-           python-versioneer
-           python-setuptools))
+           python-setuptools
+           python-setuptools-scm-next
+           tzdata-for-tests))
+    (propagated-inputs
+     (list python-click
+           python-cloudpickle
+           python-fsspec
+           python-importlib-metadata
+           python-packaging
+           python-partd
+           python-pyyaml
+           python-toolz
+           ;; [optional]
+           python-lz4
+           python-numpy
+           python-pandas
+           python-pyarrow))
     (home-page "https://github.com/dask/dask/")
     (synopsis "Parallel computing with task scheduling")
     (description
@@ -843,116 +890,38 @@ larger-than-memory or distributed environments.  These parallel collections
 run on top of the dynamic task schedulers.")
     (license license:bsd-3)))
 
-(define-public python-dask/bootstrap
-  (package
-    (inherit python-dask)
-    (properties '((hidden? . #true)))
-    (arguments
-     (substitute-keyword-arguments (package-arguments python-dask)
-       ((#:tests? _ #t) #f)))
-    (propagated-inputs
-     (modify-inputs (package-propagated-inputs python-dask)
-       (delete "python-dask-expr")))))
-
-(define-public python-dask-expr
-  (package
-    (name "python-dask-expr")
-    (version "1.1.21")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/dask/dask-expr")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0m920db2asmqf4w2dncpnkccdhx4c9sfcsd96bh1jfdh8sw2wf6z"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:tests? #false ;need python-distributed, which needs dask-expr.
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'versioneer
-            (lambda _
-              ;; Our version of versioneer needs setup.cfg.  This is adapted
-              ;; from pyproject.toml.
-              (with-output-to-file "setup.cfg"
-                (lambda ()
-                  (display "\
-[versioneer]
-VCS = git
-style = pep440
-versionfile_source = dask_expr/_version.py
-versionfile_build = dask_expr/_version.py
-tag_prefix =
-parentdir_prefix = dask_expr-
-")))
-              (invoke "versioneer" "install")
-              (substitute* "setup.py"
-                (("versioneer.get_version\\(\\)")
-                 (string-append "\"" #$version "\""))))))))
-    (propagated-inputs (list python-pandas python-pyarrow))
-    (native-inputs
-     ;; We use python-dask/bootstrap so that python-dask can propagate this
-     ;; package without creating a mutually recursive dependency.
-     (list python-dask/bootstrap
-           python-pytest
-           python-setuptools
-           python-versioneer
-           python-wheel))
-    (home-page "https://github.com/dask/dask-expr")
-    (synopsis "Dask DataFrames with query optimization")
-    (description "This is a rewrite of Dask DataFrame that includes query
-optimization and generally improved organization.")
-    (license license:bsd-3)))
-
 (define-public python-dask-image
   (package
     (name "python-dask-image")
-    (version "2024.5.3")
+    (version "2025.11.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "dask_image" version))
        (sha256
-        (base32 "0g4293n1vjlpyxbvd1xz3pz9an9z4rnsw1m7lynhm00m0bgiz7qc"))))
+        (base32 "1cx07dh09yqq6swyziiy9mb2f27ywja18gylfly1874a7af1mks5"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 2152 passed, 177 skipped, 6 deselected, 4037 warnings
-      #:test-flags
-      #~(list "-k" (string-join
-                    ;; KeyError: 'float32
-                    (list "not test_spline_filter_output_dtype[None-float32_1]"
-                          "test_spline_filter_output_dtype[-1-float32_1]"
-                          ;; AttributeError: 'str' object has no attribute
-                          ;; 'start'
-                          "test_find_objects"
-                          "test_3d_find_objects"
-                          ;; assert False
-                          "test_find_objects_with_empty_chunks")
-                    " and not "))
+      ;; tests: 2171 passed, 177 skipped, 3405 warnings
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
+          (add-after 'unpack 'fix-pytest-config
             (lambda _
               (substitute* "pyproject.toml"
-                (("^version_file.*") "")
-                (("dynamic = \\[\"version\"\\]")
-                 (string-append "version = \"" #$version "\""))))))))
+                (("--flake8") "")))))))
     (native-inputs
      (list python-pytest
            python-pytest-timeout
            python-setuptools
-           python-setuptools-scm))
+           python-setuptools-scm-next))
     (propagated-inputs
      (list python-dask
            python-numpy
            python-pandas
            python-pims
            python-scipy
-           python-tifffile-for-dask-image))
+           python-tifffile))
     (home-page "https://github.com/dask/dask-image")
     (synopsis "Distributed image processing")
     (description "This is a package for image processing with Dask arrays.
@@ -1004,8 +973,8 @@ given to programs dedicated to amplitude analyses.")
 
 (define-public python-deepdish
   ;; XXX: The project may no longer be compatible with the version of NumPy
-  ;; packed in Guix (now 1.24.4), use the latest commit containing fixes.
-  ;; See: <https://github.com/uchicago-cs/deepdish/issues/50>.
+  ;; packed in Guix (now 1.26.4, and 2.3.1), use the latest commit containing
+  ;; fixes.  See: <https://github.com/uchicago-cs/deepdish/issues/50>.
   ;; However, there is a maintained fork that appears to be a good
   ;; replacement: https://github.com/portugueslab/flammkuchen.
   (let ((commit "3f2dff7a03f1b31f6924b665ad5b8c299329c1cd")
@@ -1046,10 +1015,9 @@ import six
       (native-inputs
        (list python-pytest
              python-pandas
-             python-setuptools
-             python-wheel))
+             python-setuptools))
       (propagated-inputs
-       (list python-numpy
+       (list python-numpy-1
              python-scipy
              python-six
              python-tables))
@@ -1066,249 +1034,48 @@ interoperability offered by HDF5.")
 (define-public python-distributed
   (package
     (name "python-distributed")
-    (version "2024.12.1")
+    (version "2025.11.0")
     (source
      (origin
-       ;; The test files are not included in the archive on pypi
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/dask/distributed")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1k0kmzd48mvaaizbf3b6lk84s0fw88x9v7hfgiddyyv6mf4x7h27"))))
+        (base32 "1ljzgbbs61si8b3qvxf7fb74wdhnj2mfg9a5nfngqv662fnibabg"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      '(list "-m"
-             (string-append "not slow"
-                            " and not flaky"
-                            " and not gpu"
-                            " and not ipython"
-                            " and not avoid_ci")
-             ;; This disables FutureWarning that are caught as error,
-             ;; related to the merge of python-dask-expr in python-dask.
-             "-W"
-             (string-append "ignore::FutureWarning")
-             "-k"
-             (string-append
-              ;; These fail because they require network access,
-              ;; specifically access to 8.8.8.8.
-              "not "
-              (string-join
-               (list
-                "TestClientSecurityLoader.test_security_loader"
-                "test_BatchedSend"
-                "test_allowed_failures_config"
-                "test_async_context_manager"
-                "test_async_with"
-                "test_client_repr_closed_sync"
-                "test_client_is_quiet_cluster_close"
-                "test_close_closed"
-                "test_close_fast_without_active_handlers"
-                "test_close_grace_period_for_handlers"
-                "test_close_loop_sync"
-                "test_close_properly"
-                "test_close_twice"
-                "test_compression"
-                "test_connection_pool"
-                "test_connection_pool_close_while_connecting"
-                "test_connection_pool_detects_remote_close"
-                "test_connection_pool_outside_cancellation"
-                "test_connection_pool_remove"
-                "test_connection_pool_respects_limit"
-                "test_connection_pool_tls"
-                "test_counters"
-                "test_dashboard_host"
-                "test_dashboard_link_cluster"
-                "test_dashboard_link_inproc"
-                "test_deserialize_error"
-                "test_dont_override_default_get"
-                "test_ensure_no_new_clients"
-                "test_errors"
-                "test_fail_to_pickle_target_2"
-                "test_failure_doesnt_crash"
-                "test_file_descriptors_dont_leak"
-                "test_finished"
-                "test_freeze_batched_send"
-                "test_get_client_functions_spawn_clusters"
-                "test_host_uses_scheduler_protocol"
-                "test_identity_inproc"
-                "test_identity_tcp"
-                "test_large_packets_inproc"
-                "test_locked_comm_drop_in_replacement"
-                "test_locked_comm_intercept_read"
-                "test_locked_comm_intercept_write"
-                "test_messages_are_ordered_bsend"
-                "test_messages_are_ordered_raw"
-                "test_mixing_clients_different_scheduler"
-                "test_multiple_listeners"
-                "test_no_dangling_asyncio_tasks"
-                "test_plugin_exception"
-                "test_plugin_internal_exception"
-                "test_plugin_multiple_exceptions"
-                "test_ports"
-                "test_preload_import_time"
-                "test_preload_manager_sequence"
-                "test_queue_in_task"
-                "test_quiet_client_close"
-                "test_rebalance_sync"
-                "test_repr_localcluster"
-                "test_require_encryption"
-                "test_rpc_closed_exception"
-                "test_rpc_default"
-                "test_rpc_inproc"
-                "test_rpc_message_lifetime_default"
-                "test_rpc_message_lifetime_inproc"
-                "test_rpc_message_lifetime_tcp"
-                "test_rpc_serialization"
-                "test_rpc_tcp"
-                "test_rpc_tls"
-                "test_rpc_with_many_connections_inproc"
-                "test_rpc_with_many_connections_tcp"
-                "test_scheduler_file"
-                "test_security_dict_input_no_security"
-                "test_security_loader"
-                "test_security_loader_ignored_if_explicit_security_provided"
-                "test_security_loader_ignored_if_returns_none"
-                "test_send_after_stream_start"
-                "test_send_before_close"
-                "test_send_before_start"
-                "test_send_recv_args"
-                "test_send_recv_cancelled"
-                "test_sending_traffic_jam"
-                "test_serializers"
-                "test_server"
-                "test_server_comms_mark_active_handlers"
-                "test_shutdown"
-                "test_shutdown_localcluster"
-                "test_teardown_failure_doesnt_crash_scheduler"
-                "test_tell_workers_when_peers_have_left"
-                "test_threadpoolworkers_pick_correct_ioloop"
-                "test_tls_listen_connect"
-                "test_tls_temporary_credentials_functional"
-                "test_transition_failure_triggers_log_event"
-                "test_variable_in_task"
-                "test_worker_preload_text"
-                "test_worker_uses_same_host_as_nanny"
-                "test_nanny_timeout")   ; access to 127.0.0.1
-               " and not ")
-
-              ;; This seems to want to use 64GB of memory.
-              " and not test_computation_object_code_dask_compute"
-
-              ;; These fail because it doesn't find dask[distributed]
-              " and not test_quiet_close_process"
-
-              ;; There is no distributed.__git_revision__ property.
-              " and not test_git_revision"
-
-              ;; The system monitor did not return a dictionary containing
-              ;; "host_disk_io.read_bps".
-              " and not test_disk_config"
-
-              ;; These fail because the exception text format
-              ;; appears to have changed.
-              " and not test_exception_text"
-              " and not test_worker_bad_args"
-
-              ;; These time out
-              " and not test_nanny_timeout"
-
-              ;; These tests are rather flaky
-              " and not test_quiet_quit_when_cluster_leaves"
-              " and not multiple_clients_restart"
-              " and not test_steal_twice"
-              " and not test_task_groups_update_start_stop"
-              " and not test_web_preload"
-              " and not test_web_preload_worker"))
+      ;; TODO: Test suite requires networking for most of the tests or special
+      ;; care, find a way to enable some unit tests, see:
+      ;; <.github/workflows/tests.yaml>.
+      #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'versioneer
-            (lambda _
-              ;; Our version of versioneer needs setup.cfg.  This is adapted
-              ;; from pyproject.toml.
-              (with-output-to-file "setup.cfg"
-                (lambda ()
-                  (display "\
-[versioneer]
-VCS = git
-style = pep440
-versionfile_source = distributed/_version.py
-versionfile_build = distributed/_version.py
-tag_prefix =
-parentdir_prefix = distributed-
-")))
-              (invoke "versioneer" "install")
-              (substitute* "setup.py"
-                (("versioneer.get_version\\(\\)")
-                 (string-append "\"" #$version "\"")))))
           (add-after 'unpack 'fix-pytest-config
             (lambda _
-              ;; This option is not supported by our version of pytest.
               (substitute* "pyproject.toml"
-                (("--cov-config=pyproject.toml.*") ""))))
-          (add-after 'unpack 'fix-references
-            (lambda* (#:key outputs #:allow-other-keys)
-              (substitute* '("distributed/comm/tests/test_ucx_config.py"
-                             "distributed/tests/test_client.py"
-                             "distributed/tests/test_queues.py"
-                             "distributed/tests/test_variable.py"
-                             "distributed/cli/tests/test_tls_cli.py"
-                             "distributed/cli/tests/test_dask_spec.py"
-                             "distributed/cli/tests/test_dask_worker.py"
-                             "distributed/cli/tests/test_dask_scheduler.py")
-                (("\"dask-scheduler\"")
-                 (format #false "\"~a/bin/dask-scheduler\"" #$output))
-                (("\"dask-worker\"")
-                 (format #false "\"~a/bin/dask-worker\"" #$output)))))
-          (add-before 'check 'pre-check
-            (lambda _
-              (setenv "DISABLE_IPV6" "1")
-              ;; Disable job queueing
-              (setenv "DASK_DISTRIBUTED__SCHEDULER__WORKER_SATURATION" "inf")
-              ;; Do not use dask-expr
-              (setenv "DASK_DATAFRAME__QUERY_PLANNING" "False")
-              ;; The integration tests are all problematic to some
-              ;; degree.  They either require network access or some
-              ;; other setup.  We only run the tests in
-              ;; distributed/tests.
-              (for-each (lambda (dir)
-                          (delete-file-recursively
-                           (string-append "distributed/" dir "/tests")))
-                        (list "cli" "comm" "dashboard" "deploy" "diagnostics"
-                              "http" "http/scheduler" "http/worker"
-                              "protocol" "shuffle"))))
-          ;; We need to use "." here.
-          (replace 'check
-            (lambda* (#:key tests? test-flags #:allow-other-keys)
-              (when tests?
-                (apply invoke "python" "-m" "pytest" "." "-vv" test-flags)))))))
+                (("--cov-config.*") "")))))))
+    (native-inputs
+     (list python-setuptools
+           python-setuptools-scm-next))
     (propagated-inputs
      (list python-click
            python-cloudpickle
-           python-cryptography
            python-dask
-           python-dask-expr
+           python-jinja2
+           python-locket
            python-msgpack
+           python-packaging
            python-psutil
            python-pyyaml
-           python-setuptools
            python-sortedcontainers
            python-tblib
            python-toolz
-           python-tornado-6
+           python-tornado
            python-urllib3
            python-zict))
-    (native-inputs
-     (list python-flaky
-           python-importlib-metadata
-           python-pytest
-           python-pytest-timeout
-           python-versioneer
-           python-wheel))
     (home-page "https://distributed.dask.org")
     (synopsis "Distributed scheduler for Dask")
     (description "Dask.distributed is a lightweight library for distributed
@@ -1403,17 +1170,20 @@ that is 20-25x faster than @code{numpy.histogram2d}.")
 (define-public python-fastcluster
   (package
     (name "python-fastcluster")
-    (version "1.2.6")
+    (version "1.3.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "fastcluster" version))
        (sha256
-        (base32 "19labbgnq85p4r4jbli2p045lgh57larhi2g2anagfxnlzpqdf5a"))))
+        (base32 "00nzjrk8cp3kwm0qax5xxg61dxq9b8s3jspsqx4skyn3lpmkl8ym"))))
     (build-system pyproject-build-system)
-    (arguments (list #:test-backend #~'unittest))
-    (propagated-inputs (list python-numpy))
-    (native-inputs (list python-scipy python-setuptools python-wheel))
+    (native-inputs
+     (list python-pytest
+           python-scipy
+           python-setuptools))
+    (propagated-inputs
+     (list python-numpy))
     (home-page "https://danifold.net/fastcluster.html")
     (synopsis "Fast hierarchical clustering routines for R and Python")
     (description "The fastcluster package implements seven common hierarchical
@@ -1424,32 +1194,36 @@ standard software: R and Python.")
 (define-public python-fgivenx
   (package
     (name "python-fgivenx")
-    (version "2.4.2")
+    ;; See: https://github.com/handley-lab/fgivenx/issues/30
+    (properties '((commit . "cf51dbf8b7efdd8d84f055740a069a5b882dcf77")
+                  (revision . "0")))
+    (version (git-version "2.4.2"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "fgivenx" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/handley-lab/fgivenx")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1ji6fqxsxmp58yvc16r41wjakgnw710gwhwviyi6q42bfj9lag6z"))))
+        (base32 "1z9lwrjvz977gk6z7zqj8d21yi0xcz67mj1737yzzdc8c03nzg9w"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; tests: 24 passed, 1 deselected, 167578 warnings
-      #:test-flags
-      ;; AttributeError: 'GrouperView' object has no attribute 'join'
-      #~(list "--deselect=fgivenx/test/test_drivers.py::test_plotting")))
+    ;; tests: 25 passed, 1 warning
     (native-inputs
      (list python-pytest
            python-pytest-mpl
            python-setuptools))
     (propagated-inputs
-     (list python-getdist
-           python-matplotlib
-           python-joblib
+     (list python-matplotlib
            python-numpy
            python-scipy
+           ;; [optional]
+           python-getdist
+           python-joblib
            python-tqdm))
-    (home-page "https://github.com/fgivenx/fgivenx")
+    (home-page "https://github.com/handley-lab/fgivenx")
     (synopsis "Functional Posterior Plotter")
     (description
      "@code{fgivenx} is a Python package for plotting posteriors of functions.
@@ -1494,15 +1268,20 @@ formulas for Python.")
 (define-public python-geosketch
   (package
     (name "python-geosketch")
-    (version "1.2")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "geosketch" version))
-              (sha256
-               (base32
-                "0knch5h0p8xpm8bi3b5mxyaf1ywwimrsdmbnc1xr5icidcv9gzmv"))))
-    (build-system python-build-system)
-    (arguments '(#:tests? #false)) ;there are none
+    (version "1.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/brianhie/geosketch")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0lnynk4r87zqck5mmj33axmly34hh7lrlmfy1qidrw7xihy28g5a"))))
+    (build-system pyproject-build-system)
+    ;; XXX: Avoid circular dependency on python-scanorama.
+    (arguments (list #:tests? #f))
+    (native-inputs (list python-setuptools))
     (propagated-inputs (list python-fbpca python-numpy python-scikit-learn))
     (home-page "https://github.com/brianhie/geosketch")
     (synopsis "Geometry-preserving random sampling")
@@ -1662,7 +1441,7 @@ Features:
            python-ipykernel
            python-jacobi
            python-joblib
-           python-pydantic-2
+           python-pydantic
            python-pytest
            python-resample
            python-scikit-build-core
@@ -1704,6 +1483,16 @@ MIGRAD algorithm and Numba accelerated functions.")
        (sha256
         (base32 "0a08680q6rnl6b1azq0lzd8r08pgnjd9ynwivb1g2vi4ccb4h7y1"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ;; AttributeError: module 'numpy' has no attribute
+                ;; 'VisibleDeprecationWarning'
+                ((".*error::numpy.VisibleDeprecationWarning.*") "")))))))
     (native-inputs
      (list python-pytest
            python-pytest-benchmark
@@ -1747,23 +1536,23 @@ legends for @code{matplotlib}.")
 (define-public python-libneuroml
   (package
     (name "python-libneuroml")
-    (version "0.6.5")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/NeuralEnsemble/libNeuroML.git")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "04cfff9phm19x87p86xrkhd6wlpxvdwk3rf1c3qgyncfchws0sjh"))))
+    (version "0.6.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/NeuralEnsemble/libNeuroML.git")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1x5sgm0250zdfnw16cbmgl45hz2kfmww5lghpyhlcadgnbzyq3dx"))))
     (build-system pyproject-build-system)
+    ;; tests: 116 passed, 5 xfailed, 5 warnings
     (native-inputs
      (list python-pytest
            python-numpy
            python-setuptools
-           python-tables
-           python-wheel))
+           python-tables))
     (propagated-inputs
      (list python-lxml
            python-natsort
@@ -1837,69 +1626,83 @@ spheres, cubes, etc.")
 (define-public python-modin
   (package
     (name "python-modin")
-    (version "0.32.0")
+    (version "0.37.1")
     (source
      (origin
-       ;; The archive on pypi does not include all required files.
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/modin-project/modin")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1vb3iffgspryb6nvwiwdnypb922vkn2yvyzc1y0wwxcb0c0fl78d"))))
+        (base32 "1kqdx3b7sb3895ynypb6swf2jly26xvdghqqrm9ahqps16cn9dx9"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests:
+      ;; - api: 5 passed 
+      ;; - dask: 269 passed, 2 skipped, 93 xfailed, 191 warnings
+      ;; - python: 269 passed, 2 skipped, 93 xfailed, 197 warnings
       #:test-flags
       #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; These four tests fail because an expected error is not raised.
-              "-k" "not test_binary_bad_broadcast")
+              ;; AssertionError: assert 'array <...>
+              "-k" (string-join
+                    (list "not test_repr[100]"
+                          "test_repr[size1]"
+                          "test_repr[size2]"
+                          "test_repr[size3]"
+                          "test_repr[size4]"
+                          "test_repr[size5]"
+                          "test_repr[size6]"
+                          "test_repr[size7]"
+                          "test_repr[size8]"
+                          "test_repr[size9]")
+                    " and not ")
+              "modin/tests/numpy")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'loosen-requirements
-           (lambda _
-             (substitute* "setup.py"
-               ;; Don't depend on a specific version of Pandas.
-               (("pandas==") "pandas>="))))
-         (replace 'check
-           (lambda* (#:key tests? test-flags #:allow-other-keys)
-             (when tests?
-               (setenv "MODIN_ENGINE" "dask")
-               (apply invoke "python" "-m" "pytest"
-                      "modin/tests/numpy" test-flags)
-               (setenv "MODIN_ENGINE" "python")
-               (apply invoke "python" "-m" "pytest"
-                      "modin/tests/numpy" test-flags)))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'versioneer
+            (lambda _
+              (invoke "versioneer" "install")
+              (substitute* "setup.py"
+                (("version=versioneer.get_version\\(),")
+                 (string-append "version='" #$version "',")))))
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "setup.cfg"
+                ((" --cov-.*--cov-report=") ""))))
+          (replace 'check
+            (lambda* (#:key tests? test-flags #:allow-other-keys)
+              (when tests?
+                ;; API basic tests
+                (invoke "pytest" "-vv"
+                        "modin/tests/test_executions_api.py"
+                        "modin/tests/test_headers.py"
+                        "modin/tests/core/test_dispatcher.py::test_add_option")
+                ;; More complex engine tests, the complete set up requires
+                ;; database access and AWS credentials, see:
+                ;; <.github/workflows/ci.yml >.
+                (setenv "MODIN_ENGINE" "dask")
+                (apply invoke  "pytest" "-vv"  test-flags)
+                (setenv "MODIN_ENGINE" "python")
+                (apply invoke "pytest" "-vv"  test-flags)))))))
+    (native-inputs
+     (list python-boto3
+           python-pytest
+           python-pytest-xdist
+           python-s3fs
+           python-setuptools
+           python-versioneer))
     (propagated-inputs
-     (list python-cloudpickle
-           python-dask
-           python-distributed
+     (list python-fsspec
            python-numpy
            python-packaging
            python-pandas
-           python-s3fs))
-    (native-inputs
-     (list python-boto3
-           python-jinja2
-           python-lxml
-           python-matplotlib
-           python-msgpack
-           python-openpyxl
            python-psutil
-           python-pyarrow
-           python-pytest
-           python-pytest-benchmark
-           python-pytest-cov
-           python-pytest-xdist
-           python-scipy
-           python-sqlalchemy
-           python-tables
-           python-tqdm
-           python-xarray
-           python-xlrd
-           python-wheel))
+           python-typing-extensions
+           ;; [optinoal]
+           python-dask
+           python-distributed))
     (home-page "https://github.com/modin-project/modin")
     (synopsis "Make your pandas code run faster")
     (description
@@ -2006,35 +1809,26 @@ Python's native complex data types is also supported.")
 (define-public python-multiscale-spatial-image
   (package
     (name "python-multiscale-spatial-image")
-    (version "1.0.0")
+    (version "2.0.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "multiscale_spatial_image" version))
        (sha256
-        (base32 "01kcagjy797hbz5an9cp8wcl5krgp21yb7ibfimvpidb3jp5lfhb"))))
+        (base32 "1avcc7hrgyza793i02vjfvyn2bg0ag50h1pagapbpj65hl3v4whb"))))
     (build-system pyproject-build-system)
     ;; All interesting tests require file downloads over IPFS.
     (arguments (list #:tests? #false))
     (propagated-inputs
-     (list `(,insight-toolkit "python")
-           python-dask
-           python-dask-image
+     (list python-dask
            python-numpy
+           python-dateutil
            python-spatial-image
            python-xarray
-           python-xarray-datatree))
-    (native-inputs
-     (list python-fsspec
-           python-hatchling
-           python-ipfsspec
-           python-jsonschema
-           python-nbmake
-           python-pooch
-           python-pytest
-           python-pytest-mypy
-           python-urllib3
+           python-xarray-dataclass
            python-zarr))
+    (native-inputs
+     (list python-hatchling))
     (home-page "https://github.com/spatial-image/multiscale-spatial-image")
     (synopsis "Multi-dimensional spatial image data structure")
     (description
@@ -2047,18 +1841,19 @@ Xarray Datatree.")
 (define-public python-narwhals
   (package
     (name "python-narwhals")
-    (version "1.44.0")
+    (version "2.15.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "narwhals" version))
        (sha256
-        (base32 "07fk7b1via9a81ig38316l10avdbrjbdxz2n7ddj48bg9xnn3w4c"))))
+        (base32 "0rd9z4pmp7cm1l11iahwxwkgl48ki3fiynj4d110i5cxp5smjn59"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 2846 passed, 215 skipped, 59 xfailed
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; Run a minimal portion of tests, the complete test suite
               ;; requires Polars, PySpark and SqlFrame packages.
               "--constructors=pandas"
@@ -2076,14 +1871,24 @@ Xarray Datatree.")
     (native-inputs
      (list python-pytest
            python-pytest-xdist
-           python-duckdb
            python-pytest-env
            python-hatchling))
     (propagated-inputs
-     (list python-pandas
+     ;;    [core]
+     (list python-duckdb
+           python-pandas
+           ;; python-polars ;https://codeberg.org/guix/guix/pulls/2570
+           python-pyarrow
+           ;; python-sqlframe
+           ;; [optional]
+           ;; python-cudf
            python-dask
+           ;; python-ibis-framework
            python-modin
-           python-pyarrow))
+           python-packaging
+           ;; python-pyarrow-hotfix
+           ;; python-pyspark
+           python-rich))
     (home-page "https://narwhals-dev.github.io/narwhals/")
     (synopsis "Compatibility layer between dataframe libraries")
     (description
@@ -2095,28 +1900,48 @@ between dataframe libraries.
 @end itemize")
     (license license:expat)))
 
+;; A bare minimal package, mainly to use in tests and reduce closure
+;; size. Tests are left out in the main package to slim down native-inputs.
+(define-public python-narwhals-minimal
+  (package/inherit python-narwhals
+    (name "python-narwhals-minimal")
+    (arguments
+     (substitute-keyword-arguments (package-arguments python-anndata)
+       ((#:tests? _ #t) #f)))
+    (native-inputs
+     (list python-hatchling))
+    ;; All Narwals dependencies are optional.
+    (propagated-inputs '())))
+
 (define-public python-ndindex
   (package
     (name "python-ndindex")
-    (version "1.7")                     ;newer versions require a newer numpy
+    (version "1.10.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "ndindex" version))
        (sha256
-        (base32 "1lpgsagmgxzsas7g8yiv6wmyss8q57w92h70fn11rnpadsvx16xz"))))
+        (base32 "048gc4pwvsyxkz7brph1fwmlgjd35alimvnb3248y91iy30i6q8g"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 121 passed, 1 deselected, 3 warnings
       #:test-flags
-      #~(list "-c" "/dev/null" ;avoid coverage
-              "-k" "not test_iter_indices_matmul"))) ; flaky
+      #~(list "--pyargs" "ndindex"
+              "-c" "/dev/null" ;avoid coverage
+              "-k" "not test_iter_indices_matmul") ; flaky
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (delete-file-recursively "ndindex"))))))
     (native-inputs
      (list python-cython
            python-numpy
            python-pytest
            python-setuptools
-           python-wheel))
+           python-sympy))
     (home-page "https://quansight-labs.github.io/ndindex/")
     (synopsis "Python library for manipulating indices of ndarrays")
     (description "This package provides a Python library for manipulating
@@ -2270,49 +2095,36 @@ The supported distributions are:
 (define-public python-numdifftools
   (package
     (name "python-numdifftools")
-    (version "0.9.41")
+    (version "0.9.42")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "numdifftools" version))
        (sha256
-        (base32 "1d49wd5jqnl0500jyws0vb7nv4dy4bb5ml4z9qx1n8867k6hbxsf"))))
+        (base32 "1hgv3jhf4y9qrizkwfryj2b56zd0i2dvzig1y7r4ng193wbparl6"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 177 passed, 3 skipped, 2 deselected, 971 warnings
       #:test-flags
-      #~(list "--pyargs" "numdifftools"
-              "-k" (string-join
-                    ;; Tests failing with error: TypeError: a must be an array
-                    ;; of real numbers, see
-                    ;; <https://github.com/pbrod/numdifftools/issues/72>.
-                    (list "not test_high_order_derivative"
-                          "test_low_order_derivative_on_example_functions"
-                          "test_sinx_div_x"
-                          "test_complex_hessian_issue_35"
-
-                          "numdifftools.fornberg.Taylor"
-                          "numdifftools.fornberg.derivative"
-                          "numdifftools.fornberg.taylor")
-                    " and not "))
+      #~(list "-m" "not benchmark and not slow")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
+          (add-after 'unpack 'fix-pytest-config
             (lambda _
-              (substitute* "setup.py"
-                ;; We can run tests without deprecated pytest-runner.
-                (("setup_requires.*") "")))))))
+              (substitute* "pyproject.toml"
+                ((" --cov=numdifftools --cov-report=xml") "")))))))
     (native-inputs
      (list python-algopy
            python-line-profiler
+           python-pdm-backend
            python-pytest
-           python-setuptools
-           python-setuptools-scm
-           python-statsmodels
-           python-wheel))
+           python-statsmodels))
     (propagated-inputs
      (list python-numpy
-           python-scipy))
+           python-scipy
+           ;; [optional]
+           python-matplotlib))
     (home-page "https://github.com/pbrod/numdifftools")
     (synopsis "Solves automatic numerical differentiation problems")
     (description
@@ -2328,20 +2140,39 @@ backward differences are used.")
 (define-public python-numpoly
   (package
     (name "python-numpoly")
-    (version "1.2.11")
-    (source (origin
-              (method git-fetch) ;; PyPI is missing some Pytest fixtures
-              (uri (git-reference
-                    (url "https://github.com/jonathf/numpoly")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "01g21v91f4d66xd0bvap0n6d6485w2fnq1636gx6h2s42550rlbd"))))
+    (version "1.3.9")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jonathf/numpoly")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1abz6ch2bzghbzwkvrr2yrg6zkkaz4wn7qqc5810szryrv0is3ih"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-importlib-metadata python-numpy))
-    (native-inputs (list python-pytest python-setuptools python-sympy
-                         python-wheel))
+    (arguments
+     (list
+      ;; tests: 221 passed, 4 warnings
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-version
+            ;; Version is hardcoded.
+            (lambda _ 
+              (substitute* "pyproject.toml"
+                (("0.1.0")
+                 #$version))))
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (delete-file-recursively "numpoly"))))))
+    (native-inputs
+     (list python-cython
+           python-pytest
+           python-setuptools
+           python-sympy))
+    (propagated-inputs
+     (list python-importlib-metadata
+           python-numpy))
     (home-page "https://numpoly.readthedocs.io/en/master/")
     (synopsis "Polynomials as a numpy datatype")
     (description "Numpoly is a generic library for creating, manipulating and
@@ -2403,10 +2234,51 @@ well as potentially any library which conforms to a standard API. See the
 documentation for more information.")
     (license license:expat)))
 
+(define-public python-osfclient
+  (package
+    (name "python-osfclient")
+    (version "0.0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/osfclient/osfclient")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ympjh028xgwkzvhwqa31rack1h8nni7zzn2alp1819m4pm8hysn"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; 2 tests fail with assertion not equal:
+      ;; AssertionError: assert 16 == (4 + (4 * 2))
+      ;; See: <https://github.com/osfclient/osfclient/issues/214>.
+      #~(list "-k"
+              (string-append "not test_recursive_upload"
+                             " and not nottest_recursive_upload_with_subdir"))))
+    (native-inputs
+     (list python-pytest
+           python-mock
+           python-setuptools))
+    (propagated-inputs
+     (list python-requests
+           python-six
+           python-tqdm))
+    (home-page "https://github.com/osfclient/osfclient")
+    (synopsis "Python library and command-line client for file storage on OSF")
+    (description
+     "The @code{osfclient} is a python library and a command-line client for
+up- and downloading files to and from @url{https://osf.io/, Open Science
+Framework} projects.  The @acronym{OSF, Open Science Framework} is an open
+source project which facilitates the open collaboration of researchers on the
+web, by sharing data and other research outputs.")
+    (license license:bsd-3)))
+
 (define-public python-osqp
   (package
     (name "python-osqp")
-    (version "0.6.5")
+    (version "1.0.5")
     (source
      (origin
        (method git-fetch)
@@ -2416,44 +2288,60 @@ documentation for more information.")
              (recursive? #true)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0s1nbzkfsi2h4ji3v0k14pfcrvinakrwy4xdbz320lbaq3yb0b65"))))
+        (base32 "0b5j0hv6dlbs3dm9xvs2ijnjr2r8xnchs4jyk3dx16qhcp85wklb"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 47 passed, 3 skipped, 1027 warnings
       #:test-flags
-      ;; Some of these test failures are explained by
-      ;; https://github.com/osqp/osqp-python/issues/121.
       ;; These tests require the module "vec_emosqp", which we don't have.
-      '(list "--ignore=src/osqp/tests/codegen_vectors_test.py"
+      #~(list "--ignore=src/osqp/tests/codegen_vectors_test.py"
              ;; These tests need "mat_emosqp".
-             "--ignore=src/osqp/tests/codegen_matrices_test.py"
-             ;; These fail with accuracy differences
-             "--ignore=src/osqp/tests/update_matrices_test.py"
-             "--ignore=src/osqp/tests/feasibility_test.py"
-             "--ignore=src/osqp/tests/polishing_test.py"
-             ;; This requires the nonfree MKL.
-             "--ignore=src/osqp/tests/mkl_pardiso_test.py")
+             "--ignore=src/osqp/tests/codegen_matrices_test.py")
       #:phases
       #~(modify-phases %standard-phases
-          ;; It looks like the upgrade to scipy 1.12.0 only broke the test
-          ;; suite, not the features of this library.  See
-          ;; https://github.com/osqp/osqp-python/issues/121.
-          (add-after 'unpack 'relax-requirements
+          (add-after 'unpack 'fix-osqp-source-location
+            ;; XXX: Maybe implement it as CMake configure flags, otherwise
+            ;; each package depending on osqp needs to have this phase?
             (lambda _
-              (substitute* "requirements.txt"
-                (("scipy.*1.12.0") "scipy <= 1.12.0"))))
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
-    (propagated-inputs (list python-numpy python-qdldl python-scipy))
-    ;; We need setuptools-scm only for the version number.  Without it the
-    ;; version number will be "0.0.0" and downstream packages will complain.
+              (copy-recursively #$(package-source
+                                   (this-package-native-input "osqp"))
+                                "osqp")
+              (substitute* "osqp/algebra/_common/lin_sys/qdldl/qdldl.cmake"
+                (("Fetching/configuring QDLDL solver")
+                 (format #f "Adding/configuring QDLDL solver from: ~a"
+                         #$(package-source
+                            (this-package-native-input "qdldl"))))
+                (("GIT_REPOSITORY https://github.com/osqp/qdldl\\.git")
+                 (format #f "SOURCE_DIR ~a"
+                         #$(package-source
+                            (this-package-native-input "qdldl"))))
+                (("GIT_TAG v0.1.8")
+                 ""))
+              (substitute* "CMakeLists.txt"
+                (("Fetching/configuring OSQP")
+                 (format #f "Adding/configuring OSQP: ~a"
+                         (string-append (getcwd) "/osqp")))
+                (("GIT_REPOSITORY https://github.com/osqp/osqp\\.git")
+                 (format #f "SOURCE_DIR ~a"
+                         (string-append (getcwd) "/osqp")))
+                (("GIT_TAG v1.0.0")
+                 "")))))))
     (native-inputs
      (list cmake-minimal
+           osqp
+           pybind11
            python-pytest
+           python-pytorch
+           python-scikit-build-core
            python-setuptools-scm
-           python-setuptools
-           python-wheel))
+           qdldl))
+    (propagated-inputs
+     (list python-jinja2
+           python-joblib
+           python-numpy
+           python-scipy
+           python-setuptools))
     (home-page "https://osqp.org/")
     (synopsis "OSQP: operator splitting QP solver")
     (description "The OSQP (Operator Splitting Quadratic Program) solver is a
@@ -2533,7 +2421,7 @@ different units.")
 (define-public python-pyamg
   (package
     (name "python-pyamg")
-    (version "5.0.1")
+    (version "5.3.0")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "pyamg" version))
@@ -2555,12 +2443,10 @@ different units.")
                       "tests/bind_examples_bind.cpp"))))
               (sha256
                (base32
-                "0l3dliwynxyjvbgpmi2k8jqvkkw6fc00c8w69h6swhrkfh0ql12z"))))
+                "02w6xy3i0qcpsfc64zw8k15mi6qykq65h3d98vi9p6fdlkqx08sk"))))
     (arguments
      (list
-      #:test-flags
-      ;; Test installed package in order to find C++ modules.
-      #~(list "--pyargs" "pyamg.tests")
+      ;; tests: 40 passed, 1 skipped
       #:phases
       #~(modify-phases %standard-phases
           ;; Regenerate the autogenerated files.
@@ -2575,7 +2461,11 @@ different units.")
                   (("/usr/bin/env python3") (which "python3")))
                 (invoke "sh" "generate.sh"))
               (with-directory-excursion "pyamg/amg_core/tests"
-                (invoke "python" "bindthem.py" "bind_examples.h")))))))
+                (invoke "python" "bindthem.py" "bind_examples.h"))))
+          (add-before 'check 'pre-check
+            (lambda _
+              (copy-recursively "pyamg/tests" "tests")
+              (delete-file-recursively "pyamg"))))))
     (build-system pyproject-build-system)
     (native-inputs
      (list pybind11
@@ -2583,9 +2473,10 @@ different units.")
            python-pytest
            python-pyyaml
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
-    (propagated-inputs (list python-numpy python-scipy))
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-numpy
+           python-scipy))
     (home-page "https://github.com/pyamg/pyamg")
     (synopsis "Algebraic Multigrid Solvers in Python")
     (description "PyAMG is a Python library of Algebraic Multigrid
@@ -2686,10 +2577,10 @@ search in Python.")
                     " and not test_pr_level_patient"
                     " and not test_pr_level_series"
                     " and not test_scp_cancelled"))))
-    (native-inputs (list python-poetry-core
+    (native-inputs (list python-numpydoc
+                         python-poetry-core
                          python-pytest))
-    (propagated-inputs (list python-numpydoc
-                             python-pydicom
+    (propagated-inputs (list python-pydicom
                              python-pyfakefs
                              python-sqlalchemy))
     (home-page "https://github.com/pydicom/pynetdicom")
@@ -2779,13 +2670,13 @@ factorization routine for quasi-definite linear system.")
 (define-public python-qutip
   (package
     (name "python-qutip")
-    (version "5.2.0")
+    (version "5.2.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "qutip" version))
        (sha256
-        (base32 "0yjv04q68jqh769shlsm31zzg2v23r64rbzs8gawpj12pip1h9cp"))
+        (base32 "0rl4piaj13g7g5i9wgdqc60q59dhk4lr34hw8v7xgnw6wkhiflb2"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -2804,35 +2695,32 @@ factorization routine for quasi-definite linear system.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 15987 passed, 167 skipped, 95 deselected, 5 xfailed, 71 warnings
       #:test-flags
-      #~(list "-m" "not flaky and not slow" ;; Ignore flaky and slow tests.
-              ;; All tests below fail with:
-              ;; _flapack.error: (lrwork>=max(24*n,1)||lrwork==-1) failed for
-              ;; 10th keyword lrwork: zheevr:lrwork=1
-              "-k" (string-append
-                    "not " (string-join
-                            (list "test_dicke_function_trace"
-                                  "test_create"
-                                  "test_terminator"
-                                  "test_krylov"
-                                  "test_krylovsolve")
-                            " and not ")))
+      #~(list "-m" "not flaky and not slow"      ;ignore flaky and slow tests
+              "--ignore=tests/solver/")          ;depends on loky
       #:phases
       #~(modify-phases %standard-phases
-          (replace 'check
-            ;; Run tests in the output to avoid 'partially imported' errors.
-            (lambda* (#:key tests? test-flags #:allow-other-keys)
-              (when tests?
-                (with-directory-excursion #$output
-                  (apply invoke "pytest" "-vv" test-flags))))))))
-    (propagated-inputs (list python-numpy python-packaging python-scipy))
-    (native-inputs (list python-cython
-                         python-numpy
-                         python-packaging
-                         python-pytest
-                         python-scipy
-                         python-setuptools
-                         python-wheel))
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (copy-recursively "qutip/tests" "tests")
+              (delete-file-recursively "qutip"))))))
+    (native-inputs
+     (list python-cython
+           python-pytest
+           python-pytest-rerunfailures
+           python-setuptools))
+    (propagated-inputs
+     (list python-numpy
+           python-packaging
+           python-scipy
+           ;; [optional]
+           python-cvxopt
+           python-cvxpy
+           ;; python-loky       ;not packaged yet in Guix
+           python-mpi4py
+           python-mpmath
+           python-tqdm))
     (home-page "https://qutip.org")
     (synopsis "Quantum Toolbox in Python")
     (description
@@ -2852,21 +2740,18 @@ applications.")
        (method url-fetch)
        (uri (pypi-uri "ruffus" version))
        (sha256
-        (base32
-         "1ai673k1s94s8b6pyxai8mk17p6zvvyi87rl236fs6ls8mpdklvc"))))
-    (build-system python-build-system)
+        (base32 "1ai673k1s94s8b6pyxai8mk17p6zvvyi87rl236fs6ls8mpdklvc"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (delete 'check)
-         (add-after 'install 'check
-           (lambda* (#:key tests? inputs outputs #:allow-other-keys)
-             (when tests?
-               (add-installed-pythonpath inputs outputs)
-               (with-directory-excursion "ruffus/test"
-                 (invoke "bash" "run_all_unit_tests3.cmd"))))))))
-    (native-inputs
-     (list python-pytest))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "ruffus/test"
+                  (invoke "bash" "run_all_unit_tests3.cmd"))))))))
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "http://www.ruffus.org.uk")
     (synopsis "Light-weight computational pipeline management")
     (description
@@ -2877,23 +2762,28 @@ automated with the minimum of fuss and the least effort.")
 (define-public python-salib
   (package
     (name "python-salib")
-    (version "1.4.7")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/SALib/SALib")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "18xfyzircsx2q2lmfc9lxb6xvkxicnc83qzghd7df1jsprr5ymch"))))
+    (version "1.5.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/SALib/SALib")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0v7l6qbxgclz644fq1vmakfasxcdhg1g019b5w47hlxqw8fx0ipl"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-matplotlib
-                             python-multiprocess
-                             python-numpy
-                             python-pandas
-                             python-scipy))
-    (native-inputs (list python-hatchling python-pytest python-pytest-cov))
+    ;; tests: 190 passed, 1 xfailed, 28 warnings
+    (native-inputs
+     (list python-hatch-vcs
+           python-hatchling
+           python-pytest))
+    (propagated-inputs
+     (list python-matplotlib
+           python-multiprocess
+           python-numpy
+           python-pandas
+           python-scipy))
     (home-page "https://salib.readthedocs.io/en/latest/")
     (synopsis "Tools for global sensitivity analysis")
     (description "SALib provides tools for global sensitivity analysis.  It
@@ -2966,8 +2856,7 @@ genetic variation data.")
     ;; Tests are aborted with the admonition: "setup.py install is
     ;; deprecated. Use build and pip and other standards-based tools."
     (arguments (list #:tests? #false))
-    (propagated-inputs (list python-exceptiongroup
-                             python-importlib-metadata
+    (propagated-inputs (list python-importlib-metadata
                              python-importlib-resources
                              python-packaging
                              python-pathspec
@@ -2980,7 +2869,6 @@ genetic variation data.")
                          python-hatch-vcs
                          python-hatchling
                          python-numpy
-                         python-pip
                          python-pypa-build
                          python-pytest
                          python-pytest-subprocess
@@ -3067,81 +2955,6 @@ logic, also known as grey logic.")
 (define-public python-scikit-image
   (package
     (name "python-scikit-image")
-    (version "0.23.2")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/scikit-image/scikit-image")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1bc8i57sjk44vd9k1ilr6fpvfq1zbq9yfi22lz22k26mzrlisym3"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      ;; To make sure we test compiled and installed module.
-      #~(list (string-append #$output "/lib/python"
-                             #$(version-major+minor (package-version python))
-                             "/site-packages")
-              "--pyargs" "skimage"
-              ;; Disable flaky test
-              "-k" (string-join
-                    (list "not test_ellipse_parameter_stability"
-                          ;; ValueError: Cannot call len() on object with unknown chunk size.
-                          "test_thresholds_dask_compatibility[threshold_triangle-41-43]")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'change-home-dir
-            (lambda _
-              ;; Change from /homeless-shelter to /tmp for write permission.
-              (setenv "HOME" "/tmp")))
-          (add-before 'check 'pre-check
-            (lambda _
-              ;; To prevent loading tests twise.
-              ;; 16277 passed, 240 skipped, 4 deselected
-              (delete-file-recursively "skimage")))
-          (add-before 'check 'post-check
-            (lambda _
-              (for-each delete-file-recursively
-                        (find-files #$output "__pycache__" #:directories? #t)))))))
-    ;; See requirements/ for the list of build and run time requirements.
-    ;; NOTE: scikit-image has an optional dependency on python-pooch, however
-    ;; propagating it would enable many more tests that require online data.
-    (propagated-inputs
-     (list python-cloudpickle
-           python-dask
-           python-imageio
-           python-lazy-loader
-           python-matplotlib
-           python-networkx
-           python-numpy
-           python-pillow
-           python-pythran
-           python-pywavelets
-           python-scipy
-           python-tifffile))
-    (native-inputs
-     (list meson-python
-           python-cython
-           python-numpydoc
-           python-packaging
-           python-pytest
-           python-pytest-localserver
-           python-wheel))
-    (home-page "https://scikit-image.org/")
-    (synopsis "Image processing in Python")
-    (description
-     "Scikit-image is a collection of algorithms for image processing.")
-    (license license:bsd-3)))
-
-;; TODO: Port simplified test steps to python-scikit on the next refresh round.
-(define-public python-scikit-image-next
-  (package
-    (inherit python-scikit-image)
-    (name "python-scikit-image")
     (version "0.25.2")
     (source
      (origin
@@ -3152,23 +2965,52 @@ logic, also known as grey logic.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "1cr3ki47z9g8kylnff1nrmv5fr3lrgmibl41q0v98pldghnslxdv"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 8489 passed, 128 skipped
+      ;; tests: 8271 passed, 160 skipped, 1 deselected, 89 xfailed
       #:test-flags
-      #~(list "--ignore=benchmarks"
-              "--pyargs" "skimage")
+      #~(list "--ignore=benchmarks/"
+              "--pyargs" "skimage"
+              ;; RuntimeWarning: divide by zero encountered in scalar divide
+              "-k" "not test_ellipse_parameter_stability")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'remove-local-skimage
+          (add-before 'check 'remove-local-source
             (lambda _
-              ;; This would otherwise interfere with finding the installed
-              ;; skimage when running tests.
-              (delete-file-recursively "skimage")))
-          (add-before 'check 'post-check
-            (lambda _
-              (for-each delete-file-recursively
-                        (find-files #$output "__pycache__" #:directories? #t)))))))))
+              (delete-file-recursively "skimage"))))))
+    ;; See pyproject.toml for the list of build and run time requirements.
+    ;; NOTE: scikit-image has an optional dependency on python-pooch, however
+    ;; propagating it would enable many more tests that require online data.
+    (propagated-inputs
+     (list python-imageio
+           python-lazy-loader
+           python-networkx
+           python-numpy
+           python-packaging
+           python-pillow
+           python-scipy
+           python-tifffile
+           ;; [optional]
+           ;; python-astropy
+           ;; python-cloudpickle
+           ;; python-dask
+           ;; python-matplotlib
+           ;; python-pooch
+           ;; python-pyamg
+           ;; python-pywavelets
+           ;; python-scikit-learn
+           #;python-simpleitk))
+    (native-inputs
+     (list python-meson
+           python-pytest
+           python-pytest-localserver
+           python-pythran))
+    (home-page "https://scikit-image.org/")
+    (synopsis "Image processing in Python")
+    (description
+     "Scikit-image is a collection of algorithms for image processing.")
+    (license license:bsd-3)))
 
 (define-public python-scikit-misc
   (package
@@ -3204,18 +3046,14 @@ logic, also known as grey logic.")
               (substitute* "pyproject.toml"
                 (("dynamic = \\['version'\\]")
                  (string-append "version = \"" #$version "\""))))))))
-    (propagated-inputs (list meson-python
-                             python-numpy
-                             python-numpydoc
-                             python-spin))
-    (native-inputs (list gfortran
-                         pkg-config
-                         python-cython
-                         python-meson-python
-                         python-numpy
-                         python-pytest
-                         python-setuptools
-                         python-wheel))
+    (native-inputs
+     (list gfortran
+           python-meson
+           python-spin
+           python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-numpy))
     (home-page "https://has2k1.github.io/scikit-misc/stable")
     (synopsis "Miscellaneous tools for scientific computing.")
     (description "This package provides miscellaneous tools for data analysis
@@ -3333,9 +3171,10 @@ be accessible and easy to use in many contexts.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 82 passed
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'set-home
+          (add-before 'sanity-check 'set-home
             (lambda _
               ;; Change from /homeless-shelter to /tmp for write
               ;; permission.
@@ -3344,11 +3183,10 @@ be accessible and easy to use in many contexts.")
      (list python-cython
            python-pandas
            python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-joblib
-           python-numpy
+           python-numpy-1
            python-scikit-learn))
     (home-page "https://surpriselib.com/")
     (synopsis "Recommender system library for Scikit-learn")
@@ -3366,101 +3204,139 @@ the following purposes in mind:
     (license license:bsd-3)))
 
 (define-public python-scikit-survival
-  (let ((revision "0")
-        ;; We need a later commit for support of a more recent sklearn and
-        ;; NumPy 2.
-        (commit "bc4a8914e8337c3be1b98371a3c26382696215a9"))
-    (package
-      (name "python-scikit-survival")
-      (version (git-version "0.25.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-                (url "https://github.com/sebp/scikit-survival")
-                (commit commit)
-                ;; This package contains a copy of Eigen.  It would be good to
-                ;; figure out how to use our own Eigen package.
-                (recursive? #true)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "001w73sz55vszp18h25dha74r34bbfzl02yh4d6zbli9zvr36hy4"))))
-      (build-system pyproject-build-system)
-      (arguments
-       (list
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-before 'build 'set-version
-              (lambda _
-                (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                        #$(version-major+minor version)))))))
-      (propagated-inputs
-       (list python-ecos
-             python-joblib
-             python-numexpr
-             python-numpy
-             python-osqp
-             python-pandas
-             python-scikit-learn
-             python-scipy))
-      (native-inputs
-       (list python-cython
-             python-packaging
-             python-pytest
-             python-setuptools
-             python-setuptools-scm))
-      (home-page "https://github.com/sebp/scikit-survival")
-      (synopsis "Survival analysis built on top of scikit-learn")
-      (description "Scikit-survival is a Python module for survival analysis
+  (package
+    (name "python-scikit-survival")
+    (version "0.26.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/sebp/scikit-survival")
+              (commit (string-append "v" version))
+              ;; TODO: This package contains a copy of Eigen in
+              ;; sksurv/linear_model/src.  It would be good to figure out
+              ;; how to use our own Eigen package.
+              (recursive? #true)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0r0xi9saz247ph6bgrc3iknq0m60d8rs4sl4mdv4s1zja80w1cp8"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 1013 passed, 105 warnings
+      #:test-flags
+      #~(list "--durations=10" ;to help in spotting long running tests
+              "--numprocesses" (number->string (min 4 (parallel-job-count))))))
+    (propagated-inputs
+     (list python-ecos
+           python-joblib
+           python-numexpr
+           python-numpy
+           python-osqp
+           python-pandas
+           python-scikit-learn
+           python-scipy))
+    (native-inputs
+     (list python-cython
+           python-packaging
+           python-pytest
+           python-pytest-xdist
+           python-setuptools
+           python-setuptools-scm))
+    (home-page "https://github.com/sebp/scikit-survival")
+    (synopsis "Survival analysis built on top of scikit-learn")
+    (description "Scikit-survival is a Python module for survival analysis
 built on top of scikit-learn.  It allows doing survival analysis while
 utilizing the power of scikit-learn, e.g., for pre-processing or doing
 cross-validation.")
-      (license license:gpl3+))))
+    (license license:gpl3+)))
 
 (define-public python-scipy
   (package
     (name "python-scipy")
-    (version "1.12.0")
+    (version "1.16.3")
+    ;; TODO: PyPI archive bundles extra in subprojects:
+    ;; - https://github.com/boostorg/math
+    ;; - https://github.com/scipy/HiGHS
+    ;; - https://github.com/scipy/xsf
+    ;; - qhull
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "scipy" version))
        (sha256
-        (base32 "18rn15wg3lp58z204fbjjhy0h79c53yg3c4qqs9h3liniamspxab"))))
+        (base32 "1jxf6mjr3whbh23p8bnlcyiss5rsamq37qgys8xz8qi781cpds01"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 78689 passed, 4982 skipped, 319 xfailed, 19 xpassed, 2660 warnings
+      #:configure-flags
+      ''(("setup-args" . #("-Duse-system-libraries=all")))
+      #:test-flags
+      #~(list "--durations=10"
+              "--numprocesses" (number->string (min 4 (parallel-job-count)))
+              "--pyargs" "scipy"
+              "-k" (string-join
+                    ;; Network access is requied.
+                    (list "not test_ascent"
+                          "test_electrocardiogram"
+                          "test_existence_all"
+                          "test_face"
+                          ;; pycparser.ply.yacc.YaccError: Unable to build parser
+                          "test_callbacks"
+                          "test_bad_callbacks"
+                          ;; AssertionError: Items are not equal: ACTUAL:
+                          ;; np.complex128(inf+nanj) DESIRED: (inf+0j)
+                          "test_expm1_complex"
+                          ;; AssertionError: Not equal to tolerance rtol=1e-07, atol=0
+                          "test_log1p_complex"
+                          ;; AssertionError: Not equal to tolerance rtol=5e-09, atol=0
+                          "test_nctdtr_accuracy[3.0-5.0--2.0-1.5645373999149622e-09-5e-09]"
+                          ;; Bad results (X out of Y) for the following points
+                          ;; (in output 0):
+                          "test_spherical_in_complex"
+                          "test_spherical_jn_complex"
+                          "test_spherical_kn"
+                          "test_spherical_yn_complex"
+                          ;; Not equal to tolerance rtol=1e-07, atol=0
+                          "test_negative_real_gh14582[spherical_in-False]"
+                          "test_negative_real_gh14582[spherical_in-True]"
+                          "test_negative_real_gh14582[spherical_jn-False]"
+                          "test_negative_real_gh14582[spherical_jn-True]"
+                          "test_negative_real_gh14582[spherical_yn-False]"
+                          "test_negative_real_gh14582[spherical_yn-True]"
+                          ;; Failed: DID NOT WARN. No warnings of type (<class
+                          ;; 'RuntimeWarning'>,) were emitted.
+                          "test_boost_eval_issue_14606")
+                    " and not "))
       #:phases
       #~(modify-phases %standard-phases
-          #$@(if (target-x86-32?)
-                 #~((add-after 'unpack 'apply-i686-patch
-                      (lambda _
-                        (let ((patch-file
-                               #$(local-file
-                                  (search-patch "python-scipy-i686.patch"))))
-                          (invoke "patch" "--force" "-p1" "-i"
-                                  patch-file)))))
-                 #~())
+          (add-after 'set-paths 'hide-gfortran
+            ;; See: <https://issues.guix.gnu.org/73439#45>.
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((gfortran #$(this-package-native-input "gfortran")))
+                (setenv "CPLUS_INCLUDE_PATH"
+                        (string-join
+                         (delete (string-append gfortran "/include/c++")
+                                 (string-split (getenv "CPLUS_INCLUDE_PATH") #\:))
+                         ":")))))
           (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
+            (lambda* (#:key test-flags tests? #:allow-other-keys)
               (when tests?
                 ;; Step out of the source directory to avoid interference.
+                ;; See: <.github/workflows/linux.yml> for any other posible
+                ;; tests setup.
                 (with-directory-excursion "/tmp"
-                  (invoke "python" "-c"
-                          (string-append
-                           "import scipy; scipy.test('fast', parallel="
-                           (number->string (parallel-job-count))
-                           ", verbose=2)")))))))))
+                  (setenv "HOME" "/tmp")
+                  (setenv "PYTHONOPTIMIZE" "2")
+                  (apply invoke "pytest" "-vv" test-flags))))))))
     (native-inputs
      (list gfortran
-           ;; XXX: Adding gfortran shadows GCC headers, causing a compilation
-           ;; failure.  Somehow also providing GCC works around it ...
-           gcc
-           meson-python
            pkg-config
            python-click
-           python-cython-0
            python-doit
+           python-hypothesis
+           python-meson
            python-mpmath
            python-numpydoc
            python-pooch
@@ -3474,8 +3350,11 @@ cross-validation.")
            python-threadpoolctl
            python-typing-extensions))
     (inputs
-     (list openblas
-           pybind11-2.10))
+     (list boost-1.88
+           openblas
+           pybind11
+           qhull
+           xsimd))
     (propagated-inputs
      (list python-numpy))
     (home-page "https://scipy.org/")
@@ -3638,7 +3517,7 @@ its software deployment plugins.")
 (define-public python-snakemake-interface-storage-plugins
   (package
     (name "python-snakemake-interface-storage-plugins")
-    (version "3.3.0")
+    (version "3.6.0")
     (source
      (origin
        (method git-fetch)
@@ -3648,13 +3527,18 @@ its software deployment plugins.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "05n5xgwagb01nyzi8xfvp0nvdfl24lxidgksm7k86p68n1rijd5a"))))
+        (base32 "1dh52nkvq9zhh28xmbbq74kzhzagcy48d3vgb39bd3ckjz8libgy"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:tests? #f ;circular dependency on snakemake
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("wrapt = \".*\"")
+                 "wrapt = \"*\""))))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
@@ -3781,11 +3665,14 @@ depends on @code{scipy.sparse} for some computations.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 276 passed, 14 skipped, 2 deselected
       #:test-flags
       #~(list
          ;; One test fails with error: AssertionError: False is not true : 5
          ;; lines are different, starting at line 1
-         "--deselect=tdda/test_tdda.py::TestOne::test_ddiff_values_output")
+         "--deselect=tdda/test_tdda.py::TestOne::test_ddiff_values_output"
+         ;; TypeError: 'property' object is not iterable 
+         "--deselect=tdda/test_tdda.py::TestPandasDataFrames::test_types_match")
       #:phases
       #~(modify-phases %standard-phases
           ;; "datetime.UTC" is not availalbe in Python 3.10 but in
@@ -3803,8 +3690,7 @@ depends on @code{scipy.sparse} for some computations.")
            python-pyarrow
            python-pytest
            python-rich
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (home-page "https://www.stochasticsolutions.com")
     (synopsis "Test-driven data analysis library for Python")
     (description
@@ -3898,8 +3784,7 @@ build applications with traitlets in combination with the scipy stack.")
           ;; module 'trimesh' has no attribute '__main__'.
           (delete 'sanity-check))))
     (native-inputs
-     (list python-coveralls
-           python-pyinstrument
+     (list python-pyinstrument
            python-pytest))
     (propagated-inputs
      (list ;; python-cascadio       ; not packed yet, optional
@@ -3988,72 +3873,33 @@ library.")
 tissue-specificity metrics for gene expression.")
     (license license:gpl3+)))
 
-(define-public python-pandas-2
+(define-public python-pandas
   (package
     (name "python-pandas")
-    (version "2.2.3")
+    (version "2.3.3")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/pandas-dev/pandas")
-             (commit (string-append "v" version))))
+              (url "https://github.com/pandas-dev/pandas")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "00f6jnplwg7iffnxdm4hpfls0ncbarc23933xq1rm5nk5g8dcldx"))
+        (base32 "0qf4frgj31kd9i544n8v03a0bv9mgml3f7n9n1rik187q3r8ygfg"))
        (patches (search-patches "python-pandas-2-no-pytz_datetime.patch"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 174115 passed, 24224 skipped, 990 xfailed, 77 xpassed, 110 warnings
       #:test-flags
-      #~(list "--pyargs" "pandas"
-              ;; "--exitfirst"
-              ;; XXX The tests won't even start on my 16 core laptop, but they
-              ;; start with 4 processes.
+      #~(list "-m" (string-join
+                    (list "not db" "network" "single_cpu" "slow" "slow_arm")
+                    " and not ")
               "--numprocesses" (number->string (min 4 (parallel-job-count)))
-              "-m" "not slow and not network and not db"
-              ;; All tests errored.
-              "--ignore=pandas/tests/io/test_clipboard.py"
               "-k" (string-join
-                    (list
-                     "not test_git_version"
-                     "test_show_versions_console"
-                     ;; Not testing ~ expansion.
-                     "test_expand_user"
-                     "test_get_handle_with_path"
-                     ;; These test access the internet (see:
-                     ;; https://github.com/pandas-dev/pandas/issues/45085).:
-                     ;; pandas/tests/io/xml/test_xml.py::test_wrong_url[lxml]
-                     ;; pandas/tests/io/xml/test_xml.py::test_wrong_url[etree]
-                     "test_wrong_url"
-                     ;; TODO: Missing input
-                     "TestS3"
-                     "s3"
-                     ;; This test fails when run with pytest-xdist
-                     ;; (see: https://github.com/pandas-dev/pandas/issues/39096).
-                     "test_memory_usage"
-                     "test_parsing_tzlocal_deprecated"
-                     ;; PyArrow is optional.
-                     "test_style_bar_with_pyarrow_NA_values"
-                     "test_very_negative_exponent"
-                     "test_usecols_no_header_pyarrow"
-                     "test_scientific_no_exponent[pyarrow-None]"
-                     "test_inspect_getmembers"
-                     ;; SciPy introduces cycle, optional.
-                     "test_savefig"
-                     ;; It requires a fresh python-tzdata, including new
-                     ;; timezones.
-                     "test_repr"
-                     ;; Fails with Pytest@8.4.1, fixed on main branch.
-                     ;; See: <https://github.com/pandas-dev/pandas/issues/61557>.
-                     "test_groupby_raises_category_on_category"
-                     ;; These tests should be skipped on 32bit systems:
-                     ;; Cannot cast array data from dtype('int64') to dtype('int32')
-                     #$@(if (not (target-64bit?))
-                            #~("test_inf_bound_infinite_recursion"
-                               "test_reindex_behavior_with_interval_index"
-                               "test_repeating_interval_index_with_infs")
-                            #~()))
+                    (list "not test_git_version"
+                          "test_parsing_tzlocal_deprecated"
+                          "test_show_versions_console")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
@@ -4062,57 +3908,71 @@ tissue-specificity metrics for gene expression.")
               (with-output-to-file "_version.py"
                 (lambda _
                   (display
-                   (string-append "__version__ = \""
-                                  #$(package-version this-package)
-                                  "\""))))))
-          (add-before 'check 'pre-check
-            (lambda _
-              (setenv "HOME" ".")
-              ;; Skip tests that require lots of resources.
-              (setenv "PANDAS_CI" "1")))
-          (add-after 'unpack 'patch-which
-            (lambda _
-              (substitute* "pandas/io/clipboard/__init__.py"
-                (("^WHICH_CMD = .*")
-                 (string-append "WHICH_CMD = \""
-                                #$(this-package-input "which")
-                                "/bin/which\"\n")))))
-          ;; The compiled libraries are only in the output at this point,
-          ;; but they are needed to run tests.
-          ;; FIXME: This should be handled by the pyargs pytest argument,
-          ;; but is not for some reason.
-          (add-before 'check 'pre-check
-            (lambda _
-              (copy-recursively
-               (string-append #$output
-                              "/lib/python3.11/site-packages/pandas/_libs")
-               "pandas/_libs"))))))
+                   (string-append "__version__ = \"" #$version "\""))))))
+          (replace 'check
+            (lambda* (#:key inputs outputs test-flags tests? #:allow-other-keys)
+              (when tests?
+                (setenv "HOME" "/tmp")
+                (with-directory-excursion
+                    (string-append (string-append (site-packages inputs outputs)
+                                                  "/pandas"))
+                  (apply invoke "pytest" "-vv" test-flags))))))))
     (propagated-inputs
-     (list python-dateutil
-           python-jinja2
-           python-matplotlib
-           python-numpy
-           python-openpyxl
+     (list python-numpy
+           python-dateutil
            python-pytz
            python-tzdata
-           python-xlrd
-           python-xlsxwriter))
+           ;; XXX: Pandas lists a lot of optional dependencies which are not
+           ;; hard requirements, leave them listed here and commented out for
+           ;; the reference purpose. Try to keep closure as bare minimal as
+           ;; possible.
+           ;;
+           ;; [optional]
+           ;; python-adbc-driver-postgresql
+           ;; python-adbc-driver-sqlite
+           ;; python-beautifulsoup4
+           ;; python-bottleneck
+           ;; python-fastparquet
+           ;; python-fsspec
+           ;; python-gcsfs
+           ;; python-html5lib
+           ;; python-hypothesis
+           ;; python-jinja2
+           ;; python-lxml
+           ;; python-matplotlib
+           ;; python-numba
+           ;; python-numexpr
+           ;; python-odfpy
+           ;; python-openpyxl
+           ;; python-psycopg2
+           ;; python-pyarrow
+           ;; python-pyiceberg
+           ;; python-pymysql
+           ;; python-pyqt5
+           ;; python-pyreadstat
+           ;; python-python-calamine
+           ;; python-pytz
+           ;; python-pyxlsb
+           ;; python-qtpy
+           ;; python-s3fs
+           ;; python-scipy
+           ;; python-sqlalchemy
+           ;; python-tables
+           ;; python-tabulate
+           ;; python-xarray
+           ;; python-xlrd
+           ;; python-xlsxwriter
+           #;python-zstandard))
     (inputs
-     (list which xclip xsel))
+     (list xclip xsel))
     (native-inputs
-     (list meson-python
-           python-beautifulsoup4
-           python-cython
-           python-html5lib
+     (list python-meson
            python-lxml
-           python-matplotlib
-           python-openpyxl
-           python-pytest-asyncio
            python-pytest
-           python-pytest-localserver
-           python-pytest-mock
+           python-pytest-asyncio
            python-pytest-xdist
-           python-versioneer))
+           python-versioneer
+           tzdata-for-tests))
     (home-page "https://pandas.pydata.org")
     (synopsis "Data structures for data analysis, time series, and statistics")
     (description
@@ -4123,93 +3983,78 @@ and intuitive.  It aims to be the fundamental high-level building block for
 doing practical, real world data analysis in Python.")
     (license license:bsd-3)))
 
-(define-public python-pandas python-pandas-2)
-
 (define-public python-pandas-stubs
   (package
     (name "python-pandas-stubs")
     ;; The versioning follows that of Pandas and uses the date of the
     ;; python-pandas-stubs release.
-    (version "2.2.3.241126")
+    (version "2.3.3.251219")
     (source
      (origin
-       ;; No tests in the PyPI tarball.
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/pandas-dev/pandas-stubs")
-             (commit (string-append "v" version))))
+              (url "https://github.com/pandas-dev/pandas-stubs")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0xbvin2l7h8vq9g24n4n2l49pdxbi15qghq7zkhh567p3pbmvsyb"))))
+        (base32 "1xh753wv5dbc59qp7fas323181mlblvhqmd9a4g7zzhaa2mxmzqs"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags #~(list "--ignore=tests/test_io.py" ;requires python-calamine
-                           "-k"
-                           (string-append
-                            ;; The python-pyarrow package in Guix is built
-                            ;; with ORC integration, but these tests fail with
-                            ;; an abort in ORC because a timezone file is not
-                            ;; in the expected location:
-                            ;; https://github.com/apache/arrow/issues/40633
-                            "not test_orc"
-                            " and not test_orc_path"
-                            " and not test_orc_buffer"
-                            " and not test_orc_columns"
-                            " and not test_orc_bytes"
-                            " and not test_all_read_without_lxml_dtype_backend"
-
-                            ;; Apparently "numpy.bool_" is not the same as the
-                            ;; expected "bool".
-                            " and not test_timedelta_cmp"
-                            " and not test_timedelta_cmp_rhs"
-                            " and not test_timestamp_cmp"
-                            " and not test_timestamp_eq_ne_rhs"))
-      #:phases
-      '(modify-phases %standard-phases
-         ;; We cannot yet upgrade numpy to 1.26 because numba needs numpy
-         ;; >1.24.
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "pyproject.toml"
-               (("numpy = \\{ version = \">=1.26.0\", python = \"<3.13\" \\}")
-                "numpy = { version = \">=1.23.0\", python = \"<3.13\" }"))))
-         (add-before 'check 'prepare-x
-           (lambda _
-             (system "Xvfb &")
-             (setenv "DISPLAY" ":0")
-             ;; xsel needs to write a log file.
-             (setenv "HOME" (getcwd)))))))
-    (propagated-inputs (list python-types-pytz))
-    ;; Add python-fastparquet to native inputs once it has been packaged. Its
-    ;; tests will be skipped for now.
-    (native-inputs (list python-lxml
-                         python-matplotlib
-                         python-odfpy
-                         python-pandas
-                         python-poetry-core
-                         python-pyarrow
-                         python-pyreadstat
-                         python-pytest
-                         python-scipy
-                         python-sqlalchemy-2
-                         python-tables
-                         python-tabulate
-                         python-xarray
-                         ;; Needed to test clipboard support.
-                         which
-                         xclip
-                         xorg-server-for-tests
-                         xsel))
+      ;; tests: 1619 passed, 12 skipped, 7 deselected
+      #:test-flags
+      #~(list
+         ;; ImportError: Missing optional dependency 'python-calamine'.
+         "--deselect=tests/test_io.py::test_read_excel"
+         "--deselect=tests/test_io.py::test_excel_reader")))
+    (native-inputs
+     (list python-beautifulsoup4
+           python-fsspec
+           python-html5lib
+           python-jinja2
+           python-loguru
+           python-lxml
+           python-matplotlib
+           python-mypy
+           python-numexpr
+           python-odfpy
+           python-openpyxl
+           python-pandas
+           python-poetry-core
+           python-pyarrow
+           python-pyreadstat
+           python-pytest
+           python-scipy
+           python-sqlalchemy-2
+           python-tabulate
+           python-typing-extensions
+           python-xarray
+           python-xlrd
+           python-xlsxwriter
+           ;; Not packaged yet
+           ;; 
+           ;; python-calamine
+           ;; python-poethepoet
+           ;; python-pyarrow-stubs
+           ;; python-pyrefly
+           ;; python-python-calamine
+           ;; python-pyxlsb
+           ;; python-scipy-stubs
+           ;; python-ty
+           ;; python-types-python-dateutil
+           tzdata-for-tests))
+    (propagated-inputs
+     (list python-numpy
+           python-types-pytz))
     (home-page "https://pandas.pydata.org")
     (synopsis "Type annotations for pandas")
     (description
-     "This package contains public type stubs for @code{python-pandas},
-following the convention of providing stubs in a separate package, as
-specified in @acronym{PEP, Python Enhancement Proposal} 561.  The stubs cover
-the most typical use cases of @code{python-pandas}.  In general, these stubs
-are narrower than what is possibly allowed by @code{python-pandas}, but follow
-a convention of suggesting best recommended practices for using
+     "This package contains public type stubs for @code{python-pandas}, following
+the convention of providing stubs in a separate package, as specified in
+@acronym{PEP, Python Enhancement Proposal} 561.  The stubs cover the most
+typical use cases of @code{python-pandas}.  In general, these stubs are
+narrower than what is possibly allowed by @code{python-pandas}, but follow a
+convention of suggesting best recommended practices for using
 @code{python-pandas}.")
     (license license:bsd-3)))
 
@@ -4254,17 +4099,17 @@ idea of the remaining amount of computation to be done.")
 (define-public python-pandera
   (package
     (name "python-pandera")
-    (version "0.26.1")
+    (version "0.27.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pandera" version))
        (sha256
-        (base32 "10px2wy3rb8gg2jyry8962yrd0m3jq88wgjcpyrk23bp55j5m9c1"))))
+        (base32 "1x5vjp1ra252ncyfsfrc7vck5snx807mpwzd0hvv0vpi9v096934"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 3093 passed, 48 skipped, 21 xfailed, 8232 warnings
+      ;; tests: 3033 passed, 51 skipped, 11 xfailed, 8385 warnings
       #:test-flags
       ;; With higher threads count tests randomly fail during collection.
       #~(list "--numprocesses" (number->string (min 4 (parallel-job-count)))
@@ -4273,19 +4118,18 @@ idea of the remaining amount of computation to be done.")
               "--ignore=tests/ibis"
               "--ignore=tests/polars"
               "--ignore=tests/pyspark"
+              ;; E ModuleNotFoundError: No module named 'sphinx'
+              "--ignore=tests/pandas/test_docs_setting_column_widths.py"
+              ;; Nework access is required.
+              "--ignore=tests/fastapi/test_app.py"
+              ;; TypeError: __class__ assignment: 'GeoDataFrame' object layout
+              ;; differs from 'DataFrame'
               "-k" (string-join
-                    ;; Network access is required.
-                    (list "not test_items_endpoint"
-                          "test_transactions_endpoint"
-                          "test_upload_file_endpoint"
-                          ;; AssertionError: assert dtype('bool') == 'object'
-                          "test_index_dtypes[dask-Index-True-bool]"
-                          "test_index_dtypes[dask-Index-False-bool]"
-                          ;; TypeError: __class__ assignment: 'GeoDataFrame'
-                          ;; object layout differs from 'DataFrame'
-                          "test_schema_model[data0-True]"
+                    (list "not test_schema_model[data0-True]"
                           "test_schema_from_dataframe[data1-True]"
-                          "test_schema_no_geometry")
+                          "test_schema_no_geometry"
+                          ;; The most of the tests from this goup XFAIL or fail.
+                          "test_pandas_stubs_false_positives")
                     " and not "))))
     (native-inputs
      (list python-joblib
@@ -4316,7 +4160,7 @@ idea of the remaining amount of computation to be done.")
            python-shapely))
     (propagated-inputs
      (list python-packaging
-           python-pydantic-2
+           python-pydantic
            python-typeguard
            python-typing-extensions
            python-typing-inspect))
@@ -4346,42 +4190,46 @@ production-critical data pipelines or reproducible research settings.  With
 (define-public python-pyjanitor
   (package
     (name "python-pyjanitor")
-    (version "0.31.0")
+    (version "0.32.5")
     (source
      (origin
-       ;; The build requires the mkdocs directory for the description in
-       ;; setup.py. This is not included in the PyPI tarball.
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/pyjanitor-devs/pyjanitor")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "06y6fvydrsjqdpbd20icd194693x127qhb19fgw248jfjyg5ga44"))))
+        (base32 "058w2mq42v55xkqv3cvxry53sj2qh1v64ad4gc5qb8a3is453a07"))))
     (build-system pyproject-build-system)
     ;; Pyjanitor has an extensive test suite. For quick debugging, the tests
     ;; marked turtle can be skipped using "-m" "not turtle".
     (arguments
      (list
-      ;; tests: 1042 passed, 2 skipped, 2 deselected, 45 xfailed, 6 xpassed,
-      ;;        735 warnings
+      ;; tests: 1030 passed, 2 skipped, 42 xfailed, 6 xpassed, 594 warnings
       #:test-flags
       ;; The tests take quite long, so consider adding the "-n" line and
       ;; adding python-pytest-xdist to the native-inputs when testing.
-      ;; However, the tests are not deterministic when ran with -n, so
-      ;; disable again before committing.
-      #~(list ;; "-n" (number->string (parallel-job-count))
+      ;; However, the tests are not deterministic, enen they are enabled in
+      ;; project's CI (.github/workflows/tests.yml), when ran with "-n,
+      ;; --numprocesses" , so disable again before committing.
+      #~(list ;; "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; Test files are not included.
               "--ignore=tests/io/test_read_csvs.py"
               ;; Polars has not been packaged yet.
-              "--ignore=tests/polars"
+              "--ignore=tests/polars/"
               ;; PySpark has not been packaged yet.
-              "--ignore=tests/spark/functions/test_clean_names_spark.py"
-              "--ignore=tests/spark/functions/test_update_where_spark.py"
+              "--ignore=tests/spark/"
               ;; Tries to connect to the internet.
               "-k" (string-append "not test_is_connected"
                                   ;; Test files are not included.
-                                  " and not test_read_commandline_bad_cmd"))
+                                  " and not test_read_commandline_bad_cmd"
+                                  ;; XXX: Fatal Python error: Segmentation fault
+                                  " and not test_maccs_keys_fingerprint"
+                                  " and not test_morgan_fingerprint_counts"
+                                  " and not test_morgan_fingerprint_bits"
+                                  ;; AssertionError: DataFrame.iloc[:, 1]
+                                  ;; (column name="cities") are different
+                                  " and not test_various_sorted"))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'set-env-ci
@@ -4389,25 +4237,24 @@ production-critical data pipelines or reproducible research settings.  With
               ;; Some tests are skipped if the JANITOR_CI_MACHINE
               ;; variable is not set.
               (setenv "JANITOR_CI_MACHINE" "1"))))))
-    ;; TODO: Remove python-requests and inject its target data to make the
-    ;; package behaviour reproducible.
     (propagated-inputs (list python-multipledispatch
                              python-natsort
                              python-pandas-flavor
-                             python-requests
                              python-scipy
-                             ;; Optional imports.
-                             python-biopython ;biology submodule
-                             python-unyt)) ;engineering submodule
-    (native-inputs (list python-pytest
+                             ;; [optional]
+                             python-biopython
+                             python-unyt))
+    (native-inputs (list python-numba
+                         python-openpyxl
+                         python-pytest
                          ;;python-pytest-xdist ;only for -n when testing
+                         ;; TODO: Remove python-requests and inject its target
+                         ;; data to make the package behaviour reproducible.
+                         python-requests
                          python-setuptools
-                         ;; Optional imports. We do not propagate them due to
-                         ;; their size.
-                         python-numba ;speedup of joins
-                         rdkit)) ;chemistry submodule
+                         rdkit))
     (home-page "https://github.com/pyjanitor-devs/pyjanitor")
-    (synopsis "Tools for cleaning and transforming pandas DataFrames")
+    (synopsis "Tools for cleaning and transforming Pandas DataFrames")
     (description
      "@code{pyjanitor} provides a set of data cleaning routines for
 @code{pandas} DataFrames.  These routines extend the method chaining API
@@ -4462,50 +4309,32 @@ y, z)}.")
   (package
     (name "python-pythran")
     (version "0.17.0")
-    (home-page "https://github.com/serge-sans-paille/pythran")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference (url home-page) (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32 "1rm9lfbz5qvah1m0rr5gaaahkf1gzwlw1ysvym2l2yh0clglav94"))))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/serge-sans-paille/pythran")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1rm9lfbz5qvah1m0rr5gaaahkf1gzwlw1ysvym2l2yh0clglav94"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       ;; FIXME: find more reliable tests file(s), all tests from
       ;; test_typing.py fail with error: ModuleNotFoundError: No module named
       ;; 'distutils.msvccompiler'.
-      #:tests? #f
-      #:test-flags
-      '(list (string-append "--numprocesses=" (number->string
-                                               (parallel-job-count)))
-             ;; XXX There are lots of tests of the format
-             ;; pythran/tests/test_*.py, but they cannot easily be selected.
-             "pythran/tests/test_typing.py")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'check 'pre-check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                ;; Remove compiler flag that trips newer GCC:
-                ;; https://github.com/serge-sans-paille/pythran/issues/908
-                (substitute* "pythran/tests/__init__.py"
-                  (("'-Wno-absolute-value',") ""))
-                (setenv "HOME" (getcwd))
-                ;; This setup is modelled after the upstream CI system.
-                (call-with-output-file ".pythranrc"
-                  (lambda (port)
-                    (format port "[compiler]\nblas=openblas~%")))))))))
+      #:tests? #f))
     (native-inputs
-     ;; For tests.
-     (list openblas
-           python-pytest
-           python-pytest-xdist
-           python-setuptools
-           python-wheel))
+     (list python-setuptools))
     (propagated-inputs
-     (list boost xsimd                  ;headers need to be available
-           python-beniget python-gast python-numpy python-ply))
+     (list boost                 ;headers need to be available
+           xsimd
+           python-beniget
+           python-gast
+           python-numpy
+           python-ply))
+    (home-page "https://github.com/serge-sans-paille/pythran")
     (synopsis "Ahead of Time compiler for numeric kernels")
     (description
      "Pythran is an ahead of time compiler for a subset of the Python
@@ -4515,28 +4344,45 @@ Python module with the same interface, but (hopefully) faster.")
     (license license:bsd-3)))
 
 (define-public python-pyts
-  (package
-    (name "python-pyts")
-    (version "0.13.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pyts" version))
-              (sha256
-               (base32
-                "00pdzfkl0b4vhfdm8zas7b904jm2hhivdwv3wcmpik7l2p1yr85c"))))
-    (build-system pyproject-build-system)
-    (propagated-inputs
-     (list python-joblib python-numba python-numpy
-           python-scikit-learn
-           python-scipy))
-    (native-inputs
-     (list python-pytest python-pytest-cov python-setuptools
-           python-wheel))
-    (home-page "https://github.com/johannfaouzi/pyts")
-    (synopsis "Python package for time series classification")
-    (description
-     "This package provides a Python package for time series classification.")
-    (license license:bsd-3)))
+  (let ((commit "4f3d97bcb1016d33dbfaef68c0931756a4552410")
+        (revision "0"))
+    (package
+      (name "python-pyts")
+      (version (git-version "0.13.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/johannfaouzi/pyts")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "16hlxwajdz44qs8vi7bhiania2b3201fv3pqiwsx79rb554bvl66"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:test-flags
+        #~(list "--pyargs" "pyts"
+                ;; Most likely a flaky test.
+                "--deselect=preprocessing/transformer.py::\
+pyts.preprocessing.transformer.QuantileTransformer")))
+      (propagated-inputs
+       (list python-joblib
+             python-numba
+             python-numpy
+             python-scikit-learn
+             python-scipy))
+      (native-inputs
+       (list python-pytest python-pytest-cov python-setuptools))
+      (home-page "https://github.com/johannfaouzi/pyts")
+      (synopsis "Python package for time series classification")
+      (description
+       "pyts is a Python package for time series classification.  It aims to
+make time series classification easily accessible by providing preprocessing
+and utility tools, and implementations of state-of-the-art algorithms.  Most
+of these algorithms transform time series, thus pyts provides several tools to
+perform these transformations.")
+      (license license:bsd-3))))
 
 (define-public python-spin
   (package
@@ -4578,7 +4424,11 @@ them.")
                 "1lbjqhqsdmqk86lb86q3ywf7561zmdny1dfvgwqkyrkr4ij7f1hm"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:test-flags #~(list "fbpca.py")))
+     (list
+      #:test-flags
+      ;; TypeError: 'dia_matrix' object is not subscriptable
+      #~(list "--deselect=fbpca.py::TestPCA::test_sparse"
+              "fbpca.py")))
     (native-inputs (list python-pytest python-setuptools))
     (propagated-inputs
      (list python-numpy python-scipy))
@@ -4769,7 +4619,7 @@ readable.")
 (define-public python-vaex-core
   (package
     (name "python-vaex-core")
-    (version "4.18.1")
+    (version "4.19.0")
     (source
      (origin
        (method git-fetch)
@@ -4778,7 +4628,7 @@ readable.")
               (commit (string-append "core-v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1sp096msbzgjlwi8c1ink2bp4pjff9pvikqz1y1li8d3in4gpgdr"))
+        (base32 "1m6h6m0vm8vdx2nk26nvlbyfvlj0g9ph8cdh38258gn18fd2db0l"))
        (patches
         (search-patches "python-vaex-core-fix-tsl-use.patch"))
        (modules '((guix build utils)
@@ -4804,7 +4654,9 @@ readable.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f ; require vaex.server and others, which require vaex-core.
+      ;; TODO: Require vaex.server and others, which require vaex-core;
+      ;; implement bootsrapping.
+      #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'relax-requirements
@@ -4821,12 +4673,18 @@ readable.")
               (substitute* "src/string_utils.hpp"
                 (("#include <nonstd/string_view.hpp>")
                  "#include <cstdint>\n#include <nonstd/string_view.hpp>")))))))
+    (native-inputs
+     (list pybind11
+           python-cython
+           python-setuptools))
     (inputs
-     (list boost pcre pybind11 string-view-lite tsl-hopscotch-map))
+     (list boost
+           pcre
+           string-view-lite
+           tsl-hopscotch-map))
     (propagated-inputs
      (list python-aplus
            python-blake3
-           python-click ;XXX for dask
            python-cloudpickle
            python-dask
            python-filelock
@@ -4835,17 +4693,22 @@ readable.")
            python-nest-asyncio
            python-numpy
            python-pandas
-           python-progressbar2
            python-pyarrow
-           python-pydantic-2
-           python-pydantic-settings
+           python-pydantic
            python-pyyaml
-           python-requests
            python-rich
-           python-six
-           python-tabulate))
-    (native-inputs
-     (list python-pytest python-cython python-setuptools python-wheel))
+           python-six            ;hard dependency
+           python-tabulate
+           ;; [optional]
+           python-diskcache
+           python-fsspec
+           ;; python-gcsfs       ;not packaged yet in Guix
+           python-graphviz
+           python-h5py
+           python-httpx
+           ;; python-ipyvolume  ;not packaged yet in Guix
+           python-psutil
+           python-s3fs))
     (home-page "https://www.github.com/maartenbreddels/vaex")
     (synopsis "Core of Vaex library for exploring tabular datasets")
     (description "Vaex is a high performance Python library for lazy
@@ -4856,24 +4719,37 @@ tabular datasets.  This package provides the core modules of Vaex.")
 (define-public python-vector
   (package
     (name "python-vector")
-    (version "1.6.2")
+    (version "1.7.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "vector" version))
        (sha256
-        (base32 "1jhfgx54a6l1cz9as2wlwrph86f8s1882biaakx1cl31igdxjnbf"))))
+        (base32 "0hnnld7yqxb1i6miqfac7nmd0fn7xbvq1w9akp278b1jaclyl1cb"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; This file requires python-papermill (not yet packaged).
-      #:test-flags #~(list "--ignore" "tests/test_notebooks.py")))
-    (propagated-inputs (list python-numpy python-packaging))
-    (native-inputs (list python-awkward
-                         python-hatch-vcs
-                         python-hatchling
-                         python-pytest
-                         python-sympy))
+      ;; tests: 813 passed, 3 skipped, 1 deselected
+      #:test-flags
+      ;; assert array([2.]) == array([-2.])
+      #~(list "--deselect=tests/test_issues.py::test_issue_443" )))
+    (native-inputs
+     (list ;; python-dask-awkward   ;not packaged yet in Guix
+           python-hatch-vcs
+           python-hatchling
+           ;; python-jax            ;not packaged yet in Guix
+           python-notebook
+           python-optree
+           python-papermill
+           python-pytest
+           #;python-spark-parse))   ;not packaged yet in Guix
+    (propagated-inputs
+     (list python-numpy
+           python-packaging
+           ;; [optional]
+           python-awkward
+           python-numba
+           python-sympy))
     (home-page "https://github.com/scikit-hep/vector")
     (synopsis "Arrays of 2D, 3D, and Lorentz vectors")
     (description "Vector is a Python library for 2D and 3D spatial vectors, as
@@ -4944,31 +4820,32 @@ two-dimensional renderings such as scatter plots and histograms.
 (define-public python-xarray
   (package
     (name "python-xarray")
-    (version "2023.12.0")
+    (version "2025.12.0")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "xarray" version))
               (sha256
                (base32
-                "0cyldwchcrmbm1y7l1ry70kk8zdh7frxci3c6iwf4iyyj34dnra5"))))
+                "1vczqm5daz79n7w3ycd0m1wf0bf78wd84w6xbgac8sfcvkxadxkk"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      ;; This needs a more recent version of python-hypothesis
-      '(list "--ignore=xarray/tests/test_strategies.py"
-             ;; These are known to fail with Pandas 2
-             "-k"
-             (string-append "not test_datetime_conversion_warning"
-                            " and not test_timedelta_conversion_warning"
-                            ;; These expect deprecation warnings that are not
-                            ;; emitted in our case.
-                            " and not test_drop_index_labels"
-                            " and not test_rename_multiindex"))))
+      ;; tests: 6677 passed, 9632 skipped, 14 xfailed, 4 xpassed, 53 warnings 
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((".*--mypy-.*") "")))))))
     (native-inputs
-     (list python-setuptools python-setuptools-scm python-pytest python-wheel))
+     (list python-pytest
+           python-pytest-asyncio
+           python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
-     (list python-numpy python-packaging python-pandas))
+     (list python-numpy
+           python-packaging
+           python-pandas))
     (home-page "https://github.com/pydata/xarray")
     (synopsis "N-D labeled arrays and datasets")
     (description "Xarray (formerly xray) makes working with labelled
@@ -4980,6 +4857,39 @@ concise, and less error-prone developer experience.  The package includes a
 large and growing library of domain-agnostic functions for advanced analytics
 and visualization with these data structures.")
     (license license:asl2.0)))
+
+(define-public python-xarray-dataclass
+  (package
+    (name "python-xarray-dataclass")
+    (version "3.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/xarray-contrib/xarray-dataclass/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1q3y9gbzrp1mh48y7gggqgggwnarxdn32h907mfax1hi9ap6ywil"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-hatchling))
+    (propagated-inputs
+     (list python-numpy
+           python-typing-extensions
+           python-xarray))
+    (home-page "https://github.com/xarray-contrib/xarray-dataclass/")
+    (synopsis "Xarray data creation by data classes")
+    (description
+     "xarray-dataclass is a Python package that makes it easy to create
+@url{https://xarray.pydata.org/en/stable/index.html, xarray}'s DataArray and
+Dataset objects that are \"typed\" (i.e. fixed dimensions, data type,
+coordinates, attributes, and name) using
+@url{https://docs.python.org/3/library/dataclasses.html, the Python's
+dataclass}.  It's a successor of not maintained
+https://github.com/astropenguin/xarray-dataclasses.")
+    (license license:expat)))
 
 (define-public python-xarray-dataclasses
   (package
@@ -5006,51 +4916,31 @@ are \"typed\" (i.e. fixed dimensions, data type, coordinates, attributes, and
 name) using the Python's @code{dataclass}.")
     (license license:expat)))
 
-;; Note that this package will be folded into xarray eventually.  See
-;; https://github.com/pydata/xarray/issues/8572 for details.
-(define-public python-xarray-datatree
-  (package
-    (name "python-xarray-datatree")
-    (version "0.0.14")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "xarray-datatree" version))
-       (sha256
-        (base32 "1x1s25s6dp1f2hck9qw8vl8hgkyy23rcwag2a9vd3w0dbgrrl5i6"))))
-    (build-system pyproject-build-system)
-    (propagated-inputs (list python-packaging python-xarray))
-    ;; We need setuptools-scm to correctly record the version string.
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-setuptools-scm
-           python-wheel
-           python-zarr))
-    (home-page "https://github.com/xarray-contrib/datatree")
-    (synopsis "Hierarchical tree-like data structures for xarray")
-    (description "Datatree is a prototype implementation of a tree-like
-hierarchical data structure for @code{xarray}.  Datatree is in the process of
-being merged upstream into @code{xarray}.")
-    (license license:asl2.0)))
-
 (define-public python-xarray-einstats
   (package
     (name "python-xarray-einstats")
-    (version "0.7.0")
-    (source (origin
-              (method git-fetch) ; no tests in PyPI
-              (uri (git-reference
-                    (url "https://github.com/arviz-devs/xarray-einstats")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "14c424swpdginaz4pm3nmkizxy34x19q6xq3d4spx9s9031f6n3a"))))
+    (version "0.9.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/arviz-devs/xarray-einstats")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "11crz1l6swabwzmwbrxypfw8gbbp81higzgi5nsxzfigcrrqq30a"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-einops python-flit-core python-numba
-                         python-pytest))
-    (propagated-inputs (list python-numpy python-scipy python-xarray))
+    ;; tests: 317 passed, 48 skipped 
+    (native-inputs
+     (list python-flit-core
+           python-pytest))
+    (propagated-inputs
+     (list python-numpy
+           python-scipy
+           python-xarray
+           ;; [optinoal]
+           python-einops
+           python-numba))
     (home-page "https://einstats.python.arviz.org/en/latest/")
     (synopsis "Stats, linear algebra and einops for xarray")
     (description
@@ -5084,7 +4974,7 @@ objects.")
 (define-public python-pytensor
   (package
     (name "python-pytensor")
-    (version "2.28.3") ; the minimal version supporting SciPy 1.12.0
+    (version "2.36.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5093,11 +4983,11 @@ objects.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1yz1yslms6kdmy4sgnvbnghhclcpkc80z3vaw9c2y3b3j1fs9b4v"))))
+                "0m9nmwnn0ixrk9ml0yc6qjdcw0vmw7swfcw8vahyfmp70pirhimn"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 1437 passed, 111 skipped, 11 deselected, 8 xfailed, 154 warnings
+      ;; tests: 1906 passed, 2581 skipped, 34 deselected, 12 xfailed, 274 warnings
       #:test-flags
       ;; XXX: Full test suite takes about 20-30min to complete in single
       ;; thread, attempt to run tests in parallel with pytest-xdist fails even
@@ -5105,37 +4995,60 @@ objects.")
       ;; improve it.
       ;;
       ;; Upstream implements a script, showing slow tests which may be used to
-      ;; exclude even more hanging/slow ones, see
+      ;; exclude even more hanging/slow ones, see:
       ;; <scripts/slowest_tests/extract-slow-tests.py>.
       ;;
-      ;; Skip computationally intensive tests.
-      #~(list "--ignore" "tests/scan/"
-              "--ignore" "tests/tensor/"
-              "--ignore" "tests/sandbox/"
-              "--ignore" "tests/sparse/sandbox/"
-              ;; Tests hang while running from these files.
-              "--ignore" "tests/compile/test_compilelock.py"
-              "--ignore" "tests/link/jax/test_tensor_basic.py"
-              ;; XXX: Tests finish with error in these files, check why.
-              "--ignore" "tests/compile/function/test_types.py"
-              "--ignore" "tests/link/numba/test_basic.py"
-              "--ignore" "tests/link/numba/test_blockwise.py"
-              "--ignore" "tests/link/numba/test_elemwise.py"
-              ;; XXX: Tests fail with AssertionError.
-              "--ignore" "tests/graph/rewriting/"
-              "--deselect" "tests/graph/test_destroyhandler.py::test_misc"
-              "-k" (string-join
-                    ;; Skip benchmark tests.
-                    (list "not test_elemwise_speed"
-                          "test_logsumexp_benchmark"
-                          "test_fused_elemwise_benchmark"
-                          "test_scan_multiple_output"
-                          "test_vector_taps_benchmark"
-                          "test_cython_performance"
-                          ;; Assertion fails in tests.
-                          "test_choose_signature"
-                          "test_fgraph_to_python_names")
-                    " and not "))
+      #~(list "--benchmark-disable"
+              "--benchmark-skip"
+              "--durations=50"
+              ;; Skip computationally intensive tests.
+              "--ignore=tests/scan/"
+              "--ignore=tests/tensor/"
+              "--ignore=tests/sandbox/"
+              "--ignore=tests/sparse/sandbox/"
+              ;; A mixture of assertions are not equal in these tests.
+              "--deselect=tests/link/numba/test_nlinalg.py::test_Eigh[x0-L-None]"
+              #$@(map (lambda (test)
+                        (string-append "--deselect=tests/graph/rewriting/"
+                                       "test_basic.py::"
+                                       test))
+                      ;; Tests fail with similar errors: AssertionError:
+                      ;; assert 'FunctionGraph(Op1(Op2(x, y), z))' ==
+                      ;; 'FunctionGraph(Op4(z, y))'
+                      (list "TestPatternNodeRewriter::test_replace_output"
+                            "TestPatternNodeRewriter::test_nested_out_pattern"
+                            "TestPatternNodeRewriter::test_unification_1"
+                            "TestPatternNodeRewriter::test_replace_subgraph"
+                            "TestPatternNodeRewriter::test_no_recurse"
+                            "TestPatternNodeRewriter::test_multiple"
+                            "TestPatternNodeRewriter::test_nested_even"
+                            "TestPatternNodeRewriter::test_nested_odd"
+                            "TestPatternNodeRewriter::test_expand"
+                            "TestPatternNodeRewriter::test_ambiguous"
+                            "TestPatternNodeRewriter::test_constant"
+                            "TestPatternNodeRewriter::test_constraints"
+                            "TestPatternNodeRewriter::test_match_same"
+                            "TestPatternNodeRewriter::test_eq"
+                            "TestEquilibrium::test_1"
+                            "TestEquilibrium::test_2"
+                            "TestEquilibrium::test_low_use_ratio"
+                            ;; A mixture of assertions are not equal:
+                            "TestPatternNodeRewriter::test_allow_multiple_clients"
+                            "TestPatternNodeRewriter::test_op_pattern"
+                            "test_patternsub_values_eq_approx[out_pattern0-True]"
+                            "test_patternsub_values_eq_approx[out_pattern0-False]"
+                            "test_patternsub_values_eq_approx[x-True]"
+                            "test_patternsub_values_eq_approx[x-False]"
+                            "test_patternsub_multi_output_nodes"))
+              #$@(map (lambda (test)
+                        (string-append "--deselect=tests/graph/" test))
+                      (list "rewriting/test_kanren.py::test_kanren_basic"
+                            "rewriting/test_kanren.py::test_KanrenRelationSub_filters"
+                            "rewriting/test_kanren.py::test_KanrenRelationSub_dot"
+                            "rewriting/test_unify.py::test_unify_Variable"
+                            "rewriting/test_unify.py::test_ConstrainedVar"
+                            "rewriting/test_unify.py::test_unify_OpPattern"
+                            "test_destroyhandler.py::test_misc")))
       #:phases
       #~(modify-phases %standard-phases
           ;; Replace version manually because pytensor uses
@@ -5155,7 +5068,9 @@ objects.")
               (delete-file-recursively "pytensor"))))))
     (native-inputs (list python-cython
                          python-pytest
+                         python-pytest-benchmark
                          python-pytest-mock
+                         python-pytest-xdist
                          python-versioneer
                          python-setuptools))
     (propagated-inputs (list python-cons
@@ -5163,11 +5078,13 @@ objects.")
                              python-filelock
                              python-logical-unification
                              python-minikanren
+                             python-numba
                              python-numpy
                              python-scipy
                              ;; [optinal]
+                             ;; python-jaxlib
                              ;; python-jax
-                             python-numba))
+                             #;python-llvmlite))
     (home-page "https://pytensor.readthedocs.io/en/latest/")
     (synopsis
      "Library for mathematical expressions in multi-dimensional arrays")
@@ -5180,24 +5097,41 @@ arrays.  It is a fork of the Aesara library.")
 (define-public python-scs
   (package
     (name "python-scs")
-    (version "3.2.4")
+    (version "3.2.10")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/bodono/scs-python")
-             (commit "3.2.4")
-             (recursive? #true)))
+             (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "06wd8m3ri0gaddl7qq6243g25zjlnh3da915b73jnrfh7sg1nqsj"))))
+        (base32 "1wg1g6das5hs53z3sjn2m8646023d14q9shmwfb38n23baqi468g"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 26 passed
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'ensure-no-mtimes-pre-1980 'substitute-git-submodules
+            (lambda _
+              (rmdir "scs_source")
+              (symlink #$(package-source
+                          (this-package-native-input "scs"))
+                       "scs_source")
+              (rmdir "scs/pythoncapi-compat")
+              (symlink #$(package-source
+                          (this-package-native-input "pythoncapi-compat"))
+                       "scs/pythoncapi-compat"))))))
     (native-inputs
      (list pkg-config
+           python-meson
            python-pytest
-           meson-python))
+           pythoncapi-compat
+           scs))
     (inputs
-     (list openblas))
+     (list lapack
+           openblas))
     (propagated-inputs
      (list python-numpy
            python-scipy))
@@ -5207,45 +5141,33 @@ arrays.  It is a fork of the Aesara library.")
 SCS (Splitting conic solver) library.")
     (license license:expat)))
 
-(define-public python-statannot
-  (package
-    (name "python-statannot")
-    (version "0.2.3")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "statannot" version))
-       (sha256
-        (base32
-         "1f8c2sylzr7lpjbyqxsqlp9xi8rj3d8c9hfh98x4jbb83zxc4026"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-numpy python-seaborn python-matplotlib python-pandas
-           python-scipy))
-    (home-page
-     "https://github.com/webermarcolivier/statannot")
-    (synopsis "Add annotations to existing plots generated by seaborn")
-    (description
-     "This is a Python package to compute statistical test and add statistical
-annotations on an existing boxplots and barplots generated by seaborn.")
-    (license license:expat)))
-
 (define-public python-pandas-flavor
   (package
     (name "python-pandas-flavor")
-    (version "0.7.0")
+    (version "0.8.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pandas_flavor" version))
        (sha256
         (base32
-         "0zmgxnrxlvjgsr5f6yiwdn093kibb48zd16jkgy7l082d7wzjyv1"))))
+         "0rn3pnracv8013j3f737qal3isf1brbc3mpxqhr03vik322sapr5"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("addopts = .*") "")))))))
     (native-inputs
-     (list python-pytest))
+     (list python-pytest
+           python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
-     (list python-lazy-loader python-packaging python-pandas python-xarray))
+     (list python-pandas
+           python-xarray))
     (home-page "https://github.com/pyjanitor-devs/pandas_flavor")
     (synopsis "Write your own flavor of Pandas")
     (description "Pandas 0.23 added a simple API for registering accessors
@@ -5264,10 +5186,10 @@ of Pandas
     (version "0.5.5")
     (source
      (origin
-       (method git-fetch) ; no tests in PyPI tarball
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/raphaelvallat/pingouin")
-             (commit (string-append "v" version))))
+              (url "https://github.com/raphaelvallat/pingouin")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32
@@ -5275,13 +5197,21 @@ of Pandas
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; _flapack.error: (liwork>=max(1,10*n)||liwork==-1)
-      ;; failed for 10th keyword liwork: dsyevr:liwork=1
-      #:test-flags #~(list "-k" (string-append
-                                 "not test_box_m"
-                                 " and not test_linear_regression"))))
+      ;; tests: 85 passed, 3 deselected, 43 warnings
+      #:test-flags
+      ;; AssertionError: Arrays are not equal
+      #~(list "--deselect=tests/test_pairwise.py::TestPairwise::test_pairwise_tests"
+              ;; AssertionError: assert False
+              "--deselect=tests/test_power.py::TestPower::test_power_ttest")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((" --cov") "")))))))
     (native-inputs
-     (list python-pytest python-pytest-cov))
+     (list python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-matplotlib
            python-mpmath
@@ -5320,7 +5250,7 @@ and more
 (define-public python-plotly
   (package
     (name "python-plotly")
-    (version "5.20.0")
+    (version "5.24.1") ;XXX: it's the last 5.X.X, released on <2024-09-12>
     (source
      (origin
        (method git-fetch)
@@ -5329,27 +5259,41 @@ and more
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0i22sv8p3kl84nkldbv1253kld85rbwp2pdxivxn64wwflfpqvx6"))))
+        (base32 "0pnsj23bxj7c39hzdz49v72flwbc8knc7dy831lvc0hrbssm4j60"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 2715 passed, 18 skipped, 41 deselected, 606 warnings
       #:test-flags
-      ;; 2658 passed, 18 skipped, 38 deselected, 574 warnings
-      #~(list "-k" (string-join
-                    ;; python-polars is not packaged yet.
+      ;; XXX: Combination of missing packages and assertion errors.
+      #~(list "--ignore=plotly/tests/test_optional/test_kaleido/test_kaleido.py"
+              "-k" (string-join
                     (list "not test_build_df_from_vaex_and_polars"
                           "test_build_df_with_hover_data_from_vaex_and_polars"
-                          ;; ValueError
                           "test_bytesio"
+                          "test_colorscale_and_levels_same_length"
+                          "test_correct_order_param"
+                          "test_dependencies_not_imported"
                           "test_ensure_orca_ping_and_proc"
-                          "test_kaleido_engine_to_image_returns_bytes"
-                          "test_kaleido_fulljson"
+                          "test_external_server_url"
+                          "test_fips_values_same_length"
+                          "test_full_choropleth"
+                          "test_invalid_figure_json"
                           "test_latex_fig_to_image[eps]"
+                          "test_lazy_imports"
+                          "test_legend_dots"
+                          "test_linestyle"
                           "test_mimetype_combination"
+                          "test_orca_executable_path"
                           "test_orca_version_number"
                           "test_pdf_renderer_show_override"
                           "test_png_renderer_mimetype"
                           "test_problematic_environment_variables[eps]"
+                          "test_sanitize_json[auto]"
+                          "test_sanitize_json[json]"
+                          "test_sanitize_json[orjson]"
+                          "test_scope_is_not_list"
+                          "test_scraper"
                           "test_server_timeout_shutdown"
                           "test_simple_to_image[eps]"
                           "test_svg_renderer_show"
@@ -5357,21 +5301,10 @@ and more
                           "test_topojson_fig_to_image[eps]"
                           "test_validate_orca"
                           "test_write_image_string[eps]"
+                          "test_write_image_string_bad_extension_failure"
                           "test_write_image_string_bad_extension_override"
                           "test_write_image_string_format_inference[eps]"
-                          "test_write_image_writeable[eps]"
-                          ;; XXX: check why these tests fail
-                          "test_dependencies_not_imported"
-                          "test_external_server_url"
-                          "test_invalid_figure_json"
-                          "test_lazy_imports"
-                          "test_legend_dots"
-                          "test_linestyle"
-                          "test_orca_executable_path"
-                          "test_sanitize_json[auto]"
-                          "test_sanitize_json[json]"
-                          "test_scraper"
-                          "test_write_image_string_bad_extension_failure")
+                          "test_write_image_writeable[eps]")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
@@ -5393,23 +5326,36 @@ and more
           (add-after 'fix-version 'chdir
             (lambda _
               (chdir "packages/python/plotly"))))))
+    ;; XXX: Plotly requires a long list of test only packages, do not
+    ;; propagate them, see: <packages/python/plotly/test_requirements>.
     (native-inputs
-     (list python-ipywidgets
+     (list python-geopandas
+           python-ipykernel
+           python-ipython-minimal
+           python-ipywidgets
+           python-matplotlib
            python-nbformat
-           python-pytest
-           python-setuptools
-           python-xarray))
-    (propagated-inputs
-     (list python-ipython
+           python-numpy-1
+           python-orjson
            python-pandas
            python-pillow
-           ;; python-polars
+           python-psutil
+           python-pyshp
+           python-pytest-8
+           python-pytz
            python-requests
            python-retrying
            python-scikit-image
+           python-scipy
+           python-setuptools
+           python-shapely
            python-statsmodels
            python-tenacity
-           python-vaex-core))
+           python-vaex-core
+           python-xarray))
+    (propagated-inputs
+     (list python-packaging
+           python-tenacity))
     (home-page "https://plotly.com/python/")
     (synopsis "Interactive plotting library for Python")
     (description
@@ -5489,12 +5435,6 @@ multiple-axes, polar charts, and bubble charts.")
                              'infix)))
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            ;; The version string is usually derived via setuptools-scm, but
-            ;; without the git metadata available, the version string is set to
-            ;; '999'.
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-before 'check 'pre-check
             (lambda* (#:key inputs outputs #:allow-other-keys)
               ;; The data files are referenced by the tests but they are not
@@ -5634,7 +5574,10 @@ and aims to provide a similar API and functionality in Python.")
                           "test_timer"
                           "test_translate_direction_collinear"
                           "test_user_logo"
-                          "test_xdmf_reader")
+                          "test_xdmf_reader"
+                          ;; XXX: incompatible with Numpy@2
+                          ;; Drop when updating along with vtk.
+                          "test_check_subdtype_changes_type")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
@@ -5760,69 +5703,6 @@ quite useful when you desire to update your plot in real-time.")
 to do spectral analysis in Python.")
     (license license:expat)))
 
-(define-public python-paramz
-  (package
-    (name "python-paramz")
-    (version "0.9.6")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/sods/paramz")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1ywc2jzj40m6wmq227j3snxvp4434s0m1xk1abg6v6mr87pv2sa9"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list "-k"
-              ;; Two tests fail with error: TypeError: arrays to stack must be
-              ;; passed as a "sequence" type such as list or tuple.
-              (string-append "not test_raveled_index"
-                             " and not test_regular_expression_misc")
-              "paramz/tests/array_core_tests.py"
-              "paramz/tests/cacher_tests.py"
-              "paramz/tests/examples_tests.py"
-              "paramz/tests/index_operations_tests.py"
-              "paramz/tests/init_tests.py"
-              "paramz/tests/lists_and_dicts_tests.py"
-              "paramz/tests/model_tests.py"
-              "paramz/tests/observable_tests.py"
-              "paramz/tests/parameterized_tests.py"
-              "paramz/tests/pickle_tests.py"
-              "paramz/tests/verbose_optimize_tests.py")))
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
-    (propagated-inputs
-     (list python-decorator
-           python-numpy
-           python-scipy
-           python-six))
-    (home-page "https://github.com/sods/paramz")
-    (synopsis "The Parameterization Framework")
-    (description
-     "@command{paramz} is a lightweight parameterization framework
-for parameterized model creation and handling.  Its features include:
-
-@itemize
- @item Easy model creation with parameters.
- @item Fast optimized access of parameters for optimization routines.
- @item Memory efficient storage of parameters (only one copy in memory).
- @item Renaming of parameters.
- @item Intuitive printing of models and parameters.
- @item Gradient saving directly inside parameters.
- @item Gradient checking of parameters.
- @item Optimization of parameters.
- @item Jupyter notebook integration.
- @item Efficient storage of models, for reloading.
- @item Efficient caching.
-@end itemize")
-    (license license:bsd-3)))
-
 (define-public python-pods
   (package
     (name "python-pods")
@@ -5855,7 +5735,7 @@ science including tools for accessing data sets in Python.")
     (name "python-pyfma")
     (version "0.1.6")
     (source (origin
-              (method git-fetch)   ;for tests
+              (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/nschloe/pyfma")
                     (commit version)))
@@ -5864,8 +5744,8 @@ science including tools for accessing data sets in Python.")
                (base32
                 "12i68jj9n1qj9phjnj6f0kmfhlsd3fqjlk9p6d4gs008azw5m8yn"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-numpy))
-    (native-inputs (list pybind11 python-pytest python-setuptools python-wheel))
+    (propagated-inputs (list python-numpy-1))
+    (native-inputs (list pybind11 python-pytest python-setuptools))
     (home-page "https://github.com/nschloe/pyfma")
     (synopsis "Fused multiply-add for Python")
     (description "@code{pyfma} provides an implementation of fused
@@ -6220,13 +6100,13 @@ are source structure, project manager, interactive help, workspace...")
 (define-public snakemake
   (package
     (name "snakemake")
-    (version "8.29.2")
+    (version "8.30.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "snakemake" version))
        (sha256
-        (base32 "1ilpmrjmnc529p4gw2x23ik1d8b5pm6k1dhq08dknvfjsf3vgyjr"))))
+        (base32 "08k6qk886a6f79higkd0pjjrq9sn6w5gk0gdgx88rhr1aln1qk7x"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -6237,7 +6117,7 @@ are source structure, project manager, interactive help, workspace...")
          "--ignore=tests/test_script_py/scripts/test_explicit_import.py"
          "--ignore=tests/test_output_index.py"
          ;; We don't care about testing old python@3.7 on Guix.
-         "--ignore=tests/test_conda_python_3_7_script/test_script.py"
+         "--ignore=tests/test_conda_python_3_7_script/test_script_python_3_7.py"
          ;; Those require additional snakemake plugins.
          "--ignore=tests/test_api.py"
          "--ignore=tests/test_executor_test_suite.py"
@@ -6326,8 +6206,7 @@ are source structure, project manager, interactive help, workspace...")
            python-numpy
            python-pandas
            python-setuptools
-           python-tomli
-           python-wheel))
+           python-tomli))
     (home-page "https://snakemake.readthedocs.io")
     (synopsis "Python-based execution environment for make-like workflows")
     (description

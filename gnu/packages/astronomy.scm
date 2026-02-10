@@ -5,7 +5,7 @@
 ;;; Copyright © 2019 by Amar Singh <nly@disroot.org>
 ;;; Copyright © 2020 R Veera Kumar <vkor@vkten.in>
 ;;; Copyright © 2020, 2021 Guillaume Le Vaillant <glv@posteo.net>
-;;; Copyright © 2021-2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2021-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2021, 2022 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2021 Greg Hogan <code@greghogan.com>
 ;;; Copyright © 2021 Foo Chuan Wei <chuanwei.foo@hotmail.com>
@@ -17,7 +17,7 @@
 ;;; Copyright © 2024-2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2025 Vasilii Smirnov <vasilii.smirnov@mailbox.org>
 ;;; Copyright © 2025 Daniel Ziltener <dziltener@lyrion.ch>
-;;; Copyright © 2025 Hugo Buddelmeijer <hugo@buddelmeijer.nl>
+;;; Copyright © 2025-2026 Hugo Buddelmeijer <hugo@buddelmeijer.nl>
 ;;; Copyright © 2025 Brendan Tildesley <mail@brendan.scot>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -194,8 +194,8 @@ randomly altered.
     (license license:gpl3)))
 
 (define-public aocommon
-  (let ((commit "1444d66a59e757e7a0c74447e9f8d7a69c5e102d")
-        (revision "3"))
+  (let ((commit "5f3f28099f354cfd4d077ed461c365ba46eb9ffb")
+        (revision "4"))
     (package
       (name "aocommon")
       (version (git-version "0.0.0" revision commit))
@@ -206,7 +206,7 @@ randomly altered.
                 (url "https://gitlab.com/aroffringa/aocommon")
                 (commit commit)))
          (sha256
-          (base32 "06kdkkarx4bmp9808bwlx35vnp6g0vfzaxx1ijvzwgsjgg8yi5cp"))
+          (base32 "0a5bmjpx6g0hpr9v9njsmlza0inckcmhfhnkk3lipg32rl6b5398"))
          (file-name (git-file-name name version))))
       (build-system copy-build-system)
       (arguments
@@ -224,8 +224,8 @@ reused in several astronomical applications, such as @code{wsclean},
 (define-public aoflagger
   ;; 3.4.0 was released in 2023, there are a lot of changes and compatibility
   ;; for EveryBeam.
-  (let ((commit "b3a459df54b35ec18821ae0a392eeef1ca92cdba")
-        (revision "0"))
+  (let ((commit "b97943fd4c809f73ce1de2129a529d702cb133aa")
+        (revision "1"))
     (package
       (name "aoflagger")
       (version (git-version "3.4.0" revision commit))
@@ -236,7 +236,7 @@ reused in several astronomical applications, such as @code{wsclean},
                 (url "https://gitlab.com/aroffringa/aoflagger")
                 (commit commit)))
          (sha256
-          (base32 "0fgm2svdw52m348hi28pnknxsdy54dkfd7y388b14hwf9z5ransa"))
+          (base32 "1m391a5dg0vlnblqc2l5r3pyys2zjl9v6c66hxibaq1rmlj7b41m"))
          (file-name (git-file-name name version))))
       (build-system cmake-build-system)
       (arguments
@@ -258,7 +258,7 @@ reused in several astronomical applications, such as @code{wsclean},
                          (string-append (getcwd) "/external/aocommon")))))))
       (native-inputs
        (list aocommon
-             boost-1.83
+             boost
              pkg-config
              python
              pybind11))
@@ -267,7 +267,7 @@ reused in several astronomical applications, such as @code{wsclean},
              cfitsio
              fftw
              gsl
-             gtkmm-3
+             gtkmm
              hdf5
              libpng
              libsigc++
@@ -287,7 +287,7 @@ wide set of telescopes.")
 (define-public astroterm
   (package
     (name "astroterm")
-    (version "1.0.9")
+    (version "1.0.10")
     (source
      (origin
        (method git-fetch)
@@ -296,7 +296,7 @@ wide set of telescopes.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03vrprrahhfp7jbl1apmpxmv05fb8lw469fnsnq7sajdhc3waifx"))))
+        (base32 "1k946b5qv6jqiap3pi4gv2w46lq0j9q19lfrzkzlypi8h2a9plng"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -363,16 +363,16 @@ moment, supported SPICE files are:
 (define-public calcmysky
   (package
     (name "calcmysky")
-    (version "0.3.5")
+    (version "0.4.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/10110111/CalcMySky")
-             (commit (string-append "v" version))))
+              (url "https://github.com/10110111/CalcMySky")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03h93jxpxfa7gy4z3pvh8xy60z2f5n5id9k2wkzmf81zrvakbvgv"))))
+        (base32 "0yavkxb15j8ylgsk6jbw3ni0vcky2wpmcl12qnv2py4j0cpcgq02"))))
     (build-system cmake-build-system)
     (arguments
      (list #:configure-flags
@@ -403,7 +403,8 @@ atmosphere model.
 @item @code{ShowMySky} preview GUI that makes it possible to preview the
 rendering of the atmosphere model and examine its properties.
 @end itemize")
-    (license license:gpl3+)))
+    (license (list license:gpl2
+                   license:gpl3))))
 
 (define-public calcmysky-qt5
   (package/inherit calcmysky
@@ -548,8 +549,8 @@ Library with namespaces, exception handling, and member template functions.")
 (define-public celestia
   ;; 1.6.4 was placed in 2023 while master migrated to Qt6, use the lates
   ;; commit for now.
-  (let ((commit "d3f4040401f5f71bcca79e55d53be75c05b867ef")
-        (revision "0"))
+  (let ((commit "6de0339a85be38e85e2ad34f58850700be4342c5")
+        (revision "1"))
     (package
       (name "celestia")
       (version (git-version "1.6.4" revision commit))
@@ -561,7 +562,7 @@ Library with namespaces, exception handling, and member template functions.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0rqkzxyf8gfjprhj1c19d7chhc3b94wlq2119wz0c344rx7hnh9l"))))
+          (base32 "0jjcirjnvj670m2xmcsmvqxpk303mb7bf3y41zrr53rgykqd7ypf"))))
       (build-system cmake-build-system)
       (arguments
        (list
@@ -617,8 +618,8 @@ accurately in real time at any rate desired.")
 
 (define-public celestia-content
   ;; No rleases or version tags.
-  (let ((commit "e707d64080558860ea647f72f25571f3f9b05f53")
-        (revision "2"))
+  (let ((commit "7c1a1f7f9189b5c207d0ef185e880077136716a3")
+        (revision "4"))
     (package
       (name "celestia-content")
       (version (git-version "0.0.0" revision commit))
@@ -630,7 +631,7 @@ accurately in real time at any rate desired.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1a0rphyr795vbj1gqlz4873q5x6kq4jqh7wzrf4kbl2wryp7sw4p"))))
+          (base32 "1rq68zrx0l33zi2scnn1aycl5qvbn1qjlb64sn9m11mvpwv37g54"))))
       (build-system cmake-build-system)
       (arguments
        (list
@@ -1037,7 +1038,7 @@ document}.")
            git-minimal/pinned
            highfive
            pkg-config
-           python-pynbody-1
+           python-pynbody
            python-wrapper))
     (inputs
      (list fftw
@@ -1059,18 +1060,17 @@ for \"genetic modifications\" as described by e.g.
 (define-public ginga
   (package
     (name "ginga")
-    (version "5.4.0")
+    (version "5.5.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "ginga" version))
        (sha256
-        (base32 "0wv8fb8p8icsvkh2rn8jcxxx33kgac36gm9xqbgpm2z7z6m4haa7"))))
+        (base32 "1fw3h0x74hmwkfypjpy1q80kkds26fnv8ig65jb5hj1l4g3p8wj6"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; AssertionError: Not equal to tolerance rtol=1e-07, atol=0.0001
-      #:test-flags #~(list "-k" "not test_fwhm")
+      ;; tests: 256 passed, 13 skipped
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'set-home
@@ -1129,9 +1129,6 @@ standard plugins are provided for features that we expect from a modern FITS
 viewer: panning and zooming windows, star catalog access, cuts, star
 pick/FWHM, thumbnails, etc.")
 (license license:bsd-3)))
-
-(define-deprecated-package ginga-qt5
-  ginga)
 
 (define-public glnemo2
   (package
@@ -1231,35 +1228,40 @@ programs for the manipulation and analysis of astronomical data.")
     (license license:gpl3+)))
 
 (define-public gpredict
-  ;; The latest tag, 2.3, has no major difference with 2.2.1 and is dated for
-  ;; 2018. Additionally, there is some activity on the master branch, see
-  ;; <https://github.com/csete/gpredict/issues/368>.
   (package
     (name "gpredict")
-    (version "2.2.1")
+    (version "2.4")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "https://github.com/csete/gpredict/releases"
-                           "/download/v" version
-                           "/gpredict-" version ".tar.bz2"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/csete/gpredict")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0hwf97kng1zy8rxyglw04x89p0bg07zq30hgghm20yxiw2xc8ng7"))))
+        (base32 "0dfwb6h7bkhx782pj78xw4c1h1r6kd3md7xjz1jvxapsx0iypclw"))))
     (build-system gnu-build-system)
     (arguments
      (list
-      #:configure-flags #~(list "CFLAGS=-O2 -g -fcommon")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-tests
+          (replace 'bootstrap
             (lambda _
-              ;; Remove reference to non-existent file.
-              (substitute* "po/POTFILES.in"
-                (("src/gtk-sat-tree\\.c") "")))))))
+              (invoke "autoreconf" "-vif")
+              (invoke "intltoolize" "--force" "--automake"))))))
     (native-inputs
-     (list gettext-minimal intltool pkg-config))
+     (list autoconf
+           automake
+           gettext-minimal
+           (list glib "bin") ; glib-gettextize
+           intltool
+           libtool
+           pkg-config))
     (inputs
-     (list curl glib goocanvas gtk+))
+     (list curl
+           glib
+           goocanvas
+           gtk+))
     (home-page "https://oz9aec.dk/gpredict/")
     (synopsis "Satellite tracking and orbit prediction application")
     (description
@@ -1422,7 +1424,7 @@ floating-point (no compression, LZW- or ZIP-compressed), FITS 8-bit, 16-bit,
 (define-public indi
   (package
     (name "indi")
-    (version "2.1.6")
+    (version "2.1.7")
     (source
      (origin
        (method git-fetch)
@@ -1431,7 +1433,7 @@ floating-point (no compression, LZW- or ZIP-compressed), FITS 8-bit, 16-bit,
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1a0yc4svs18gd182flwbyl7cc8v2b8kgsvxas2w27hzk4bj45xar"))))
+        (base32 "0sa74i7352g567p1i29mr8qdgb2z481zvqa3f8x2xnmim8brirbm"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -1878,22 +1880,18 @@ R. Seaman's protocol}
     (license license:gpl3+)))
 
 (define-public phd2
-  ;; The tag 2.6.13 was placed in 2023, but there are a lot of changes, fixes
-  ;; and compatability with indi@2, use the latest commit from master branch.
-  (let ((commit "7ed00ec3e05fddb81b2026a07db9431e551f150e")
-        (revision "2"))
     (package
       (name "phd2")
-      (version (git-version "2.6.13" revision commit))
+      (version "2.6.14")
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
                 (url "https://github.com/OpenPHDGuiding/phd2")
-                (commit commit)))
+                (commit (string-append "v" version))))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1x9068w6x7hghkval5dq8c33zhyvfh5bsrb3g3lq6bxz0abw6s2l"))
+          (base32 "0n2jzlpwvjgj8ydg7hsqxnvy8s9pdi5z96id0231kgi87pyfkh7s"))
          (modules '((guix build utils)
                     (ice-9 ftw)
                     (srfi srfi-26)))
@@ -1939,7 +1937,7 @@ R. Seaman's protocol}
       (description
        "PHD2 is the enhanced,second generation version of the PHD guiding
 software from Stark Labs.")
-      (license license:bsd-3))))
+      (license license:bsd-3)))
 
 (define-public psfex
   (package
@@ -2048,22 +2046,25 @@ model-fitting photometry or morphological analyses.")
 (define-public python-aiapy
   (package
     (name "python-aiapy")
-    (version "0.10.2")
+    (version "0.11.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "aiapy" version))
        (sha256
-        (base32 "0lr8v2bakqxqn516fr45905lcql72kac3q6rdzn24rn95f812n27"))))
+        (base32 "11hjqk8840y7dwny0r8apqf0a0kb0lyn7kr1syzqhp87zjslna5q"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 47 passed, 76 skipped
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count))))
+      ;; Remove data is required: ValueError: Did not find any files
+      ;; at https:/github.com/sunpy/data/blob/main/aiapy/aia_lev1_\
+      ;; 193a_2013_03_15t12_01_06_84z_image_lev1.fits?raw=true
+      #~(list (string-append "--deselect=aiapy/calibrate/tests/test_meta.py"
+                             "::test_fix_pointing_missing_value"))
       #:phases
       #~(modify-phases %standard-phases
-          ;; It fails to check SunPy's optional inputs versions.
-          (delete 'sanity-check)
           (add-before 'check 'set-home
             (lambda _
               ;; E PermissionError: [Errno 13] Permission denied:
@@ -2071,11 +2072,10 @@ model-fitting photometry or morphological analyses.")
               (setenv "HOME" "/tmp"))))))
     (native-inputs
      (list nss-certs-for-test
+           python-hissw
            python-pytest
            python-pytest-astropy
-           python-pytest-cov
            python-pytest-doctestplus
-           python-pytest-xdist
            python-setuptools
            python-setuptools-scm))
     (propagated-inputs
@@ -2303,13 +2303,6 @@ Astropy objects.")
        (sha256
         (base32 "0fd2d5raglp1nwjy0hr3kckk518xrph451zymlw58jgwg5l1vq3m"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-numpy
            python-pytest
@@ -2384,12 +2377,7 @@ implementation package such as asdf-astropy.")
        (build-system pyproject-build-system)
        (arguments
         (list
-         #:tests? #f ; cycle with python-asdf
-         #:phases
-         #~(modify-phases %standard-phases
-             (add-before 'build 'set-version
-               (lambda _
-                 (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" "0.0.1"))))))
+         #:tests? #f)) ; cycle with python-asdf
        (native-inputs
         (list python-setuptools
               python-setuptools-scm
@@ -2542,6 +2530,33 @@ support for reading and writing chunked
 format for chunked, compressed, N-dimensional arrays based on an open-source
 specification.")
     (license license:bsd-3)))
+
+(define-public python-astlib
+  (package
+    (name "python-astlib")
+    (version "0.13.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "astlib" version))
+       (sha256
+        (base32 "0iffjk05gm0kdksjw4kx3g231rq0dmp1vgvidj42bznfjq1z3iag"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-astropy
+           python-matplotlib
+           python-numpy
+           python-scipy))
+    (home-page "https://astlib.readthedocs.io")
+    (synopsis "Plots with World Coordinate System information")
+    (description
+     "This package provides a set of Python modules for producing simple plots,
+statistics, common calculations, coordinate conversions, and manipulating FITS
+images with World Coordinate System (WCS) information.")
+    (license license:lgpl2.1)))
 
 (define-public python-astral
   (package
@@ -2820,13 +2835,14 @@ a path (for moving targets) and combining cutouts
      (list python-poetry-core
            python-objgraph
            python-pytest
-           python-pytest-doctestplus))
+           python-pytest-doctestplus
+           python-tomli))
     (propagated-inputs
      (list python-asdf-3
            python-astropy-6
            python-gwcs-0.21
            python-jsonschema
-           python-numpy))
+           python-numpy-1))
     (home-page "https://github.com/GeminiDRSoftware/astrodata")
     (synopsis "Managing astronomical data through a uniform interface")
     (description
@@ -2875,7 +2891,7 @@ simulated Astronomical data in Python.")
 (define-public python-astromartini
   (package
     (name "python-astromartini")
-    (version "2.1.11")
+    (version "2.1.15")
     (source
      (origin
        (method git-fetch)
@@ -2884,16 +2900,14 @@ simulated Astronomical data in Python.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1xbddyxnm8vy60x5d9bs3y09d4w1wm3yvyr89zmkapdn4qsxjjmr"))))
+        (base32 "18fbygh6vimjdwb7k9kdqzi1v8yfailrh4m5c5pgj20043n8xh8s"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; tests: 2527 passed, 11 skipped, 4 xfailed
-      #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count))))))
+    ;; Tests are not thread save, see
+    ;; <https://github.com/kyleaoman/martini/issues/98>.
+    ;; 
+    ;; tests: 2529 passed, 11 skipped, 4 xfailed, 8 warnings
     (native-inputs
      (list python-pytest
-           python-pytest-xdist
            python-setuptools))
     (propagated-inputs
      (list python-astropy
@@ -2901,17 +2915,17 @@ simulated Astronomical data in Python.")
            python-scipy
            python-tqdm
            ;; [optional]
-           ;; python-eaglesqltools
-           ;; python-gizmo-analysis
+           python-eaglesqltools
+           python-gizmo-analysis
            python-h5py
-           ;; python-halo-analysis
-           ;; python-hdecompose
-           ;; python-pyread-eagle
+           python-halo-analysis
+           python-hdecompose
+           python-pyread-eagle
            python-requests
-           ;; python-swiftgalaxy
-           ;; python-swiftsimio
-           ;; python-utilities-awetzel
-           #;python-velociraptor))
+           python-swiftgalaxy
+           python-swiftsimio
+           python-utilities-awetzel
+           #;python-velociraptor))      ;not packaged yet in Guix
     (home-page "https://github.com/kyleaoman/martini")
     (synopsis "Synthetic datacube creation from simulations")
     (description
@@ -2950,7 +2964,9 @@ of functions to execute the desired steps in the mock-observing process.")
         "--ignore=astroML/density_estimation/tests/test_hist_binwidth.py"
         ;; Disalbe tests with NumPy, see
         ;; <https://github.com/astroML/astroML/issues/281>.
-        "--ignore=astroML/tests/test_resample.py")
+        "--ignore=astroML/tests/test_resample.py"
+        "-k" (string-append "not astroML.density_estimation.empirical.EmpiricalDistribution"
+                            " and not astroML.utils.utils.log_multivariate_gaussian"))
       #:phases
       '(modify-phases %standard-phases
          (add-after 'unpack 'patch-build-system
@@ -2977,11 +2993,12 @@ of functions to execute the desired steps in the mock-observing process.")
            (lambda _
              (setenv "HOME" "/tmp"))))))
     (native-inputs
-     (list python-pytest-astropy-header
-           python-pytest-cov
+     (list python-pytest
+           python-pytest-astropy
+           python-pytest-astropy-header
            python-pytest-doctestplus
            python-pytest-remotedata
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-astropy
            python-matplotlib
@@ -3226,10 +3243,25 @@ astronomy and astrophysics.")
        (modules '((guix build utils)))
        (snippet
         #~(begin
-           (with-directory-excursion "astropy/extern"
-             (for-each delete-file-recursively '("ply" "configobj")))
-           (with-directory-excursion "cextern"
-             (for-each delete-file-recursively '("expat" "wcslib")))))))
+            (with-directory-excursion "astropy/extern"
+              (for-each delete-file-recursively '("ply" "configobj")))
+            (with-directory-excursion "cextern"
+              (for-each delete-file-recursively '("expat" "wcslib")))))))
+    ;; tests: 28419 passed, 316 skipped, 233 xfailed, 25 warnings
+    (arguments
+     (substitute-keyword-arguments
+         (package-arguments python-astropy)
+       ((#:test-flags test-flags #~(list))
+        #~(list "--pyargs" "astropy"
+                "--numprocesses" (number->string (min 8 (parallel-job-count)))
+                "-k" (string-join
+                      (list "not test_skip_meta"
+                            "test_all_included"
+                            "test_basic_testing_completeness"
+                            "test_ephemeris_local_file_not_ephemeris"
+                            "test_non_linear_lsq_fitter_with_weights[LMLSQFitter]"
+                            "test_testing_completeness")
+                      " and not ")))))
     (propagated-inputs
      (modify-inputs (package-propagated-inputs python-astropy)
        (replace "python-jplephem" python-jplephem-2.22)))))
@@ -3237,32 +3269,32 @@ astronomy and astrophysics.")
 (define-public python-astropy-healpix
   (package
     (name "python-astropy-healpix")
-    (version "1.1.2")
+    (version "1.1.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "astropy_healpix" version))
        (sha256
-        (base32 "1r362081aj5jqxshcxw0bpzn4qvqnra52k94ghskpv1n5bqisrq3"))))
+        (base32 "1dxkh5fxfqxq5md0s4azynk3dvki27cjnyx3w7ld65c2pqxdh87m"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 81 passed, 1 skipped
+      #:test-flags
+      #~(list "--pyargs" "astropy_healpix")
       #:phases
       #~(modify-phases %standard-phases
-          (replace 'check
-            (lambda* (#:key tests? test-flags #:allow-other-keys)
-              (when tests?
-                (with-directory-excursion #$output
-                  (apply invoke "pytest" "-vv" test-flags))))))))
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (delete-file-recursively "astropy_healpix"))))))
     (native-inputs
      (list python-extension-helpers
-           python-hypothesis
-           python-pytest-astropy
+           python-pytest
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
-     (list python-astropy python-numpy))
+     (list python-astropy
+           python-numpy))
     (home-page "https://github.com/astropy/astropy-healpix")
     (synopsis "HEALPix for Astropy")
     (description "This package provides HEALPix to the Astropy project.")
@@ -3271,13 +3303,13 @@ astronomy and astrophysics.")
 (define-public python-astropy-iers-data
   (package
     (name "python-astropy-iers-data")
-    (version "0.2025.11.10.0.38.31")
+    (version "0.2026.1.19.0.42.31")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "astropy_iers_data" version))
        (sha256
-        (base32 "1sa2r2ww4f415dy2y2842mzd19wg9qj9dzglbz3ll4d5p5scjza8"))))
+        (base32 "0q3fnjh555vf9c1np3gja8kf9n7yllf2ciyafdgxm16fg42ib2g3"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:tests? #f)) ; no tests
@@ -3335,53 +3367,48 @@ celestial-to-terrestrial coordinate transformations.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; Tests are not thread save, see:
+      ;; <https://github.com/astropy/astroquery/issues/2968>.
+      ;; 
+      ;; tests: 1823 passed, 21 skipped, 2047 deselected, 2 xfailed
       #:test-flags
       #~(list "--pyargs" "astroquery"
               "-m" "not remote_data"
-              ;; Some tests failed with parallel run, see
-              ;; <https://github.com/astropy/astroquery/issues/2968>.
-              ;; "-n" "auto"
               "-k" (string-join
-                    (list
-                     ;; Failed: DID NOT RAISE <class
-                     ;; 'astropy.utils.exceptions.AstropyDeprecationWarning'>
-                     "not test_raises_deprecation_warning"
-                     ;; E       fixture 'tmp_cwd' not found
-                     "test_download_cache"
-                     "test_download_local"
-                     "test_download_table"
-                     "test_read_uncompressed")
+                    ;; E fixture 'tmp_cwd' not found
+                    (list "not test_download_cache"
+                          "test_download_local"
+                          "test_download_table"
+                          "test_read_uncompressed")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
-          (replace 'check
-            (lambda* (#:key tests? test-flags #:allow-other-keys)
-              (when tests?
-                ;; Some tests require write access to $HOME.
-                (setenv "HOME" "/tmp")
-                ;; Step out of the source directory to avoid interference;
-                ;; we want to run the installed code with extensions etc.
-                (with-directory-excursion "/tmp"
-                  (apply invoke "pytest" "-v" test-flags))))))))
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp")
+              (delete-file-recursively "astroquery"))))))
     (native-inputs
      (list nss-certs-for-test
            python-matplotlib
            python-pytest-astropy
            python-pytest-dependency
            python-pytest-doctestplus
+           python-pytest-rerunfailures
+           python-pytest-timeout
            python-setuptools))
     (propagated-inputs
      (list python-astropy
-           python-astropy-healpix
            python-beautifulsoup4
-           python-boto3
            python-html5lib
            python-keyring
-           ;; python-mocpy : Not packed yet, optional and Rust is required
            python-numpy
            python-pyvo
-           python-regions
-           python-requests))
+           python-requests
+           ;; [optional]
+           python-astropy-healpix
+           python-boto3
+           ;; python-mocpy      ;not packaged yet in Guix
+           python-regions))
     (home-page "https://astroquery.readthedocs.io/en/latest/index.html")
     (synopsis "Access online astronomical data resources")
     (description
@@ -3508,6 +3535,68 @@ evidence calculation, it is a Python version of the the fitter classes in
 software system for the operations and analysis of the ESA satelite Herschel.")
     (license license:gpl3+)))
 
+(define-public python-bdsf
+  (package
+    (name "python-bdsf")
+    (version "1.13.0.post2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/lofar-astron/PyBDSF")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "01lvvm81icb5p73ckh10gvvn8rwhf92kcs7l3qhvf7pr0v15gknr"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+         (add-after 'unpack 'relax-requirements
+           (lambda _
+             (substitute* "pyproject.toml"
+               ;; This looks like not required, as the project was last time
+               ;; updated in 2015,
+               ;; <https://github.com/chrippa/backports.shutil_get_terminal_size>:
+               ;; "A backport of the get_terminal_size function from Python
+               ;; 3.3's shutil."
+               ((".*backports.shutil_get_terminal_size.*") ""))))
+          (add-before 'build 'set-version
+            (lambda _
+              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
+                      #$(version-major+minor+point version))))
+          (replace 'check
+            (lambda* (#:key tests? test-flags #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "test"
+                  (invoke "python" "tbdsf_process_image.py"))))))))
+    (native-inputs
+     (list boost-with-numpy
+           cmake-minimal
+           gfortran
+           python-meson-python
+           python-pytest
+           python-scikit-build
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-astropy
+           python-numpy
+           python-scipy))
+    (home-page "https://github.com/lofar-astron/PyBDSF")
+    (synopsis "Blob Detector and Source Finder")
+    (description
+     "PyBDSF (the Python Blob Detection and Source Finder) is a tool designed
+to decompose radio interferometry images into sources and make available their
+properties for further use.  PyBDSF can decompose an image into a set of
+Gaussians, shapelets, or wavelets as well as calculate spectral indices and
+polarization properties of sources and measure the psf variation across an
+image.  PyBDSF uses an interactive environment based on CASA that will be
+familiar to most radio astronomers.  Additionally, PyBDSF may also be used in
+Python scripts.")
+    (license license:gpl3 )))
+
 (define-public python-calcos
   (package
     (name "python-calcos")
@@ -3589,6 +3678,65 @@ background evolution.  The code is in Python, with numerical code implemented
 in fast modern Fortran.")
     (license license:gpl3+)))
 
+(define-public python-casa-cube
+  (package
+    (name "python-casa-cube")
+    ;; PyPI lacks documentations, Git has no tags, use the latest commit from
+    ;; master HEAD.
+    (properties '((commit . "57c9dbc7130da236aff65a355047fcaa1a282292")
+                  (revision . "0")))
+    (version (git-version "0.1.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/cpinte/casa_cube")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1g6d7ilvgl4fwj8gi4j7fwwasccycjd1m45fycf7aqzdwpnfi664"))))
+    (outputs '("out" "doc"))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-home
+            (lambda _
+              (setenv "HOME" "/tmp")))
+          (add-after 'install 'build-and-install-doc
+            (lambda _
+              (let* ((data (string-append #$output:doc "/share"))
+                     (doc (string-append data "/doc/" #$name "-" #$version))
+                     (man (string-append doc "/man/man1"))
+                     (html (string-append doc "/html")))
+                (invoke "make" "-C" "docs" "html" "man")
+                (copy-recursively "docs/_build/html" html)
+                (copy-recursively "docs/_build/man" man)))))))
+    (native-inputs
+     (list python-setuptools
+           python-sphinx
+           python-sphinx-rtd-theme))
+    (propagated-inputs
+     (list python-astropy
+           python-astroquery
+           python-cmasher
+           python-matplotlib
+           python-numpy))
+    (home-page "https://github.com/cpinte/casa_cube")
+    (synopsis "Plot data cube from CASA in Python")
+    (description
+     "casa_cube is a python package that provides an interface to data cubes
+generates by CASA or Gildas.  It allows the user to perform simple tasks such
+plotting given channel maps, moment maps, line profile in various units,
+correcting for cloud extinction, reconvolving with a beam taper, triming a
+cube.  The syntax is similar to pymcfost to perform quick and easy comparison
+with models.")
+    (license license:expat)))
+
 (define-public python-casa-formats-io
   (package
     (name "python-casa-formats-io")
@@ -3602,17 +3750,21 @@ in fast modern Fortran.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 17 passed, 58 skipped, 1 deselected, 1 xfailed, 25 warnings
+      #:test-flags
+      #~(list "--pyargs" "casa_formats_io"
+              ;; AttributeError: module 'numpy' has no attribute 'product'
+              "-k" "not test_ms_tables[.]")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'build-extensions
+          (add-before 'check 'remove-local-source
             (lambda _
-              (invoke "python" "setup.py" "build_ext" "--inplace"))))))
+              (delete-file-recursively "casa_formats_io"))))))
     (native-inputs
      (list python-pytest
-           python-pytest-cov
            python-pytest-openfiles
            python-setuptools
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-astropy
            python-click
@@ -3692,37 +3844,40 @@ bad pixel tracking throughout the reduction process.")
 (define-public python-cdflib
   (package
     (name "python-cdflib")
-    (version "1.3.6")
+    (version "1.3.8")
     (source
      (origin
-       (method git-fetch)               ; no tests in PyPI release
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/MAVENSDC/cdflib")
-             (commit version)))
+              (url "https://github.com/lasp/cdflib")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1rlzmwnlz77n8c62h050jc2njy10bfby671p3w7y6r6y6642xrdi"))))
+        (base32 "13hh8mc6qcxyiz3wli9v91irllh7bmjsh05d5p4cy9wsbzv62728"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'build 'set-env-version
-                 (lambda _
-                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
-               (add-before 'check 'set-home-env
-                 (lambda _
-                   (setenv "HOME" (getcwd)))))))
+     (list
+      ;; tests: 71 passed, 1 skipped, 25 deselected, 17 warnings
+      #:test-flags
+      #~(list "-m" "not remote_data")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((" --cov=cdflib --cov-report=xml") ""))))
+          (add-before 'check 'set-home-env
+            (lambda _
+              (setenv "HOME" (getcwd)))))))
     (native-inputs
      (list python-astropy-minimal
            python-pytest
-           python-pytest-cov
-           python-pytest-remotedata
            python-setuptools
            python-setuptools-scm
            python-xarray))
     (propagated-inputs
      (list python-numpy))
-    (home-page "https://github.com/MAVENSDC/cdflib")
+    (home-page "https://github.com/lasp/cdflib")
     (synopsis "Python library to deal with NASA's CDF astronmical data format")
     (description
      "This package provides a Python @acronym{CDF, Computable Document Format}
@@ -3742,13 +3897,13 @@ attempting to maintain ISTP compliance
 (define-public python-cesium
   (package
     (name "python-cesium")
-    (version "0.12.1")
+    (version "0.12.4")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "cesium" version))
               (sha256
                (base32
-                "0jr0ycqz9ns6mcskm4sxx92k40fj3v0x9knjaw5ac9f3mpqxsfbv"))))
+                "0kfz2fgi2hnl1a9pz8nk0cr1vyk4c7cg1vmkpnwpgy7n44fkbxwa"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -3760,9 +3915,13 @@ attempting to maintain ISTP compliance
           ;; this mismatch is to jump to the output directory.
           (add-before 'check 'check-chdir
             (lambda _ (chdir #$output))))))
+    (native-inputs
+     (list python-cython
+           python-pytest
+           python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
-     (list python-click ;XXX required by python-dask
-           python-cloudpickle
+     (list python-cloudpickle
            python-dask
            python-gatspy
            python-joblib
@@ -3771,12 +3930,17 @@ attempting to maintain ISTP compliance
            python-scikit-learn
            python-scipy
            python-toolz))
-    (native-inputs (list python-cython python-pytest python-setuptools-scm
-                         python-setuptools python-wheel))
-    (home-page "https://pypi.org/project/cesium/")
+    (home-page "https://cesium-ml.org/")
     (synopsis "Library for time-series feature extraction and processing")
     (description
-     "Cesium is a library for time-series feature extraction and processing.")
+     "Cesium is an end-to-end machine learning platform for time-series, from
+calculation of features to model-building to predictions.  Cesium has two main
+components - a Python library, and a web application platform that allows
+interactive exploration of machine learning pipelines.  Take control over the
+workflow in a Python terminal or Jupyter notebook with the Cesium library, or
+upload your time-series files, select your machine learning model, and watch
+Cesium do feature extraction and evaluation right in your browser with the web
+application.")
     (license license:bsd-3)))
 
 (define-public python-ci-watson
@@ -3912,11 +4076,11 @@ with Docker/Shifter and Singularity).")
 (define-public python-colossus
   ;; There is no source distribution in PyPI and no version tags, use the
   ;; latest commit from the master HEAD.
-  (let ((commit "8c5546eea1cbd35c2d78825e248928d376e9d6da")
-        (revision "1"))
+  (let ((commit "5ea40f83d6f3bb56c6e1f2eb31b90dabebf60d3d")
+        (revision "0"))
     (package
       (name "python-colossus")
-      (version (git-version "1.3.9" revision commit))
+      (version (git-version "1.3.11" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -3925,14 +4089,11 @@ with Docker/Shifter and Singularity).")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0x4kdwl05gcfkypfmv6sji54nh2jm8s4bb7ra6y8rcfw3hi8ckdk"))))
+          (base32 "1iqs5cfdpp3sypqi7ycb1qv0gyf7im3ynx5dbsj0m7v7ky5r3qw6"))))
       (build-system pyproject-build-system)
       (arguments
        (list
-        #:test-flags
-        ;; TODO: Skip test files requiring not packaged lenstronomy.
-        #~(list "--ignore=test/api/profiles/light_test.py"
-                "--ignore=test/api/profiles/mass_test.py")
+        ;; tests: 105 passed, 1 warning
         #:phases
         #~(modify-phases %standard-phases
             (add-before 'check 'pre-check
@@ -3941,6 +4102,7 @@ with Docker/Shifter and Singularity).")
       (native-inputs
        (list python-astropy-minimal
              python-jsonpickle
+             python-lenstronomy-minimal
              python-pytest
              python-scikit-image
              python-setuptools))
@@ -4001,31 +4163,26 @@ lens models possibly obtained from different modeling codes.")
 (define-public python-corsikaio
   (package
     (name "python-corsikaio")
-    (version "0.5.0")
+    (version "0.6.1")
     (source
      (origin
-       (method git-fetch) ; no tests in the PyPI tarball
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/cta-observatory/pycorsikaio")
-             (commit (string-append "v" version))))
+              (url "https://github.com/cta-observatory/pycorsikaio")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1afv7jra31fi2g85z8jzmjr6w1wk9xs4v2cg06df2zffqfgfjnjj"))))
+        (base32 "0rnp1myhilkcr7mnv6x3cmxqjn0adgmb89crszn536qphsisyc35"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-env-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+    ;; tests: 51 passed
     (native-inputs
      (list python-pytest
            python-scipy
            python-setuptools
            python-setuptools-scm))
     (propagated-inputs
-     (list python-numpy))
+     (list python-numpy
+           python-zstandard))
     (home-page "https://github.com/cta-observatory/pycorsikaio")
     (synopsis "Reader for CORSIKA binary output files")
     (description
@@ -4094,14 +4251,14 @@ Spectrograph}.")
 (define-public python-crds
   (package
     (name "python-crds")
-    (version "13.0.6")
+    (version "13.1.1")
     ;; Git: <https://github.com/spacetelescope/crds>
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "crds" version))
        (sha256
-        (base32 "1i0si0z400grdwrkni8fcp58m8f8n2k18n319cwfdlasbw6r2pr5"))))
+        (base32 "1wzyh404ghjv8k9rdbbm7yghsffmamq357n5bjldypnqlfbzq0hi"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -4110,7 +4267,7 @@ Spectrograph}.")
       ;; XXX: Tests require a complex set up and test data, try to run some
       ;; minimal portion of unit tests to persist package comparability during
       ;; updates, see:
-      ;; <https://github.com/spacetelescope/crds/blob/13.0.6/TESTING>.
+      ;; <https://github.com/spacetelescope/crds/blob/13.1.1/TESTING>.
       #~(list #$@(map (lambda (file) (string-append "--ignore=" file))
                       ;; Network acces to <https://hst-crds.stsci.edu> or
                       ;; additional test data is required.
@@ -4196,13 +4353,13 @@ files and provide related services.")
 (define-public python-ctapipe
   (package
     (name "python-ctapipe")
-    (version "0.27.0")
+    (version "0.29.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "ctapipe" version))
        (sha256
-        (base32 "0flcrq6agmvpfb3wbixrmsizsna5vinb5w9k9r3vrx3i7hx2zfld"))))
+        (base32 "063j4xdqj93i00pbsc406iz1rj0qjmqwd46jrd8s7nqnks4f0y2m"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -4230,7 +4387,7 @@ files and provide related services.")
            ;; [poptional]
            python-bokeh
            python-eventio
-           ;; python-iminuit ;see guix/guix#2381
+           python-iminuit
            python-matplotlib
            python-pyirf))
     (home-page "https://github.com/cta-observatory/ctapipe/")
@@ -4244,7 +4401,7 @@ Observatory}.")
 (define-public python-czml3
   (package
     (name "python-czml3")
-    (version "3.0.0")
+    (version "3.1.0")
     (source
      (origin
        (method git-fetch)
@@ -4255,15 +4412,16 @@ Observatory}.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0jqzhhw51q8cbgcwxdc9a5dfkxz5xs7f3x95darvslh9fdd09xgc"))))
+        (base32 "1ra0m0c4y6k2v0lzi73xfvq26pcvsspimzz237fcs4mbg35hjd4z"))))
     (build-system pyproject-build-system)
+    ;; tests: 229 passed, 3 xfailed, 1 warning
     (native-inputs
      (list python-pytest
            python-setuptools))
     (propagated-inputs
      (list python-dateutil
            python-numpy
-           python-pydantic-2
+           python-pydantic
            python-strenum
            python-typing-extensions
            python-w3lib))
@@ -4351,35 +4509,35 @@ help you search, obtain and use DKIST data as part of your Python software.")
 (define-public python-drizzle
   (package
     (name "python-drizzle")
-    (version "2.1.1")
+    (version "2.2.0")
     (source
      (origin
-       (method git-fetch)       ;no test data in PyPI archive
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/spacetelescope/drizzle")
-             (commit version)))
+              (url "https://github.com/spacetelescope/drizzle")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0s2vydy3fp6hvlzxdhx6my4js3vc7vpvy3hpgj4kjkl0r47s9vpx"))))
+        (base32 "1chy80svnbj2z215slxvnih097gh4c08wwchv2nk2ydmgra1bvli"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 257 passed, 9 xfailed
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'set-env-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-before 'check 'build-extensions
             (lambda _
+              ;; XXX: "drizzle/tests/data" is not part of the final package
+              ;; which blocks using "--pyargs".
               ;; Cython extensions have to be built before running the tests.
               (invoke "python" "setup.py" "build_ext" "--inplace"))))))
     (native-inputs
      (list python-astropy-minimal
            python-gwcs
            python-pytest
+           python-pytest-doctestplus
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-numpy))
     (home-page "https://github.com/spacetelescope/drizzle")
@@ -4397,32 +4555,44 @@ code to be greatly simplified.")
 (define-public python-drizzlepac
   (package
     (name "python-drizzlepac")
-    (version "3.7.1") ; higher versions require NumPy 2+
+    ;; 3.10.0 requires astrocut<0.9.
+    (properties '((commit . "6ac0ef1a27b0e2a568b1aa1f24b118ed322db409")
+                  (revision . "1")))
+    (version (git-version "3.10.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "drizzlepac" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/spacetelescope/drizzlepac")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0vb1sxq4hjh9p7gi320k7nwmm7f0dm4i9dn5wl56h30n0m16lp37"))))
+        (base32 "1hbr5scj90b8anhj4vrsaj04c5ygn6b09waha9m4pdcvkqplp462"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       ;; TODO: Tests fail to load with error: E ModuleNotFoundError: No module
       ;; named 'stsci.tools'
       #:tests? #f
-      ;; TODO: Sanity check phase fails a lot on mismatched versions or failed
-      ;; to load "stsci.tools" module.
-      #:phases #~(modify-phases %standard-phases
-                   (delete 'sanity-check))))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; TODO: Sanity check phase fails a lot on mismatched versions or
+          ;; failed to load "stsci.tools" module.
+          (delete 'sanity-check)
+          (add-before 'build 'set-version
+            (lambda _
+              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
+                      #$(version-major+minor+point version)))))))
     (native-inputs
-     (list python-astropy
-           python-ci-watson
+     (list python-ci-watson
            python-crds-minimal
+           python-markupsafe
            python-pytest
            python-pytest-remotedata
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-astrocut
            python-astropy
@@ -4430,13 +4600,12 @@ code to be greatly simplified.")
            python-bokeh
            python-fitsblender
            python-lxml
-           python-markupsafe
            python-matplotlib
            python-numpy
            python-pandas
            python-photutils
-           python-pypdf2
-           python-regions
+           python-pypdf
+           python-stregion
            python-requests
            python-scikit-image
            python-scikit-learn
@@ -4449,7 +4618,6 @@ code to be greatly simplified.")
            python-stsci-stimage
            python-stsci-tools
            python-stwcs
-           python-tables
            python-tweakwcs))
     (home-page "https://drizzlepac.readthedocs.io/")
     (synopsis "AstroDrizzle for HST images")
@@ -4515,10 +4683,43 @@ used with local NetDRMS sites.")
 implemented using the astropy.modeling framework.")
     (license license:bsd-3)))
 
+(define-public python-eaglesqltools
+  (package
+    (name "python-eaglesqltools")
+    ;; 2.0.0 was published in 2018 on PyPI, where Git repository has no tags,
+    ;; use the latest commit to have latest changes.
+    (properties '((commit . "31732c696681adc27ee8ea3cd23ae06652f2401b")
+                  (revision . "0")))
+    (version (git-version "2.0.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/kyleaoman/eagleSqlTools")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "007inh0i3jk47agmvk10g4ifqi1grqp2s6ywx769pl95yn4y8435"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f)) ;no tests
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-numpy))
+    (home-page "https://github.com/kyleaoman/eagleSqlTools")
+    (synopsis "Python API for the EAGLE cosmological simulation database")
+    (description
+     "This package provides utilities for accessing
+@url{https://arxiv.org/abs/1510.01320, EAGLE public database}.")
+    (license license:gpl3)))
+
 (define-public python-edps
   (package
     (name "python-edps")
-    (version "1.6.0")
+    (version "1.7.0")
     (source
      (origin
        (method url-fetch)
@@ -4526,7 +4727,7 @@ implemented using the astropy.modeling framework.")
              "https://ftp.eso.org/pub/dfs/pipelines/libraries/edps/edps-"
              version ".tar.gz"))
        (sha256
-        (base32 "0wigb3ni663a8fp9wdsnlbg789y2898j3x523isb68mnq72fqblw"))))
+        (base32 "0r8afkpviihy9pd7hvgnc3amblzmbz21kbrdvynmz25w7fj7q9jk"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -4544,7 +4745,7 @@ implemented using the astropy.modeling framework.")
            python-tinydb
            python-frozendict
            python-jinja2
-           python-pydantic-2
+           python-pydantic
            python-psutil))
     (home-page "https://www.eso.org/sci/software/edps.html")
     (synopsis "ESO's Data Processing System")
@@ -4603,19 +4804,27 @@ of dates.")
     (version "0.6.16")
     (source
      (origin
-       (method git-fetch) ; no tests in the PyPI tarball
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/esheldon/esutil")
-             (commit version)))
+              (url "https://github.com/esheldon/esutil")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
         (base32 "05csk5asq3si7gdq8mpfh288z10rs45ylpcrrcjx0009q52l95xq"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'relax-gcc-14-strictness
+            (lambda _
+              (setenv "CFLAGS" (string-join
+                                (list "-g" "-O2"
+                                      "-Wno-error=incompatible-pointer-types")
+                                " ")))))))
     (native-inputs
      (list python-pytest
-           python-numpy
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-numpy
            python-scipy))
@@ -4630,7 +4839,7 @@ tools for astronomers.")
 (define-public python-eventio
   (package
     (name "python-eventio")
-    (version "2.0.0")
+    (version "2.1.0")
     (source
      (origin
        (method git-fetch) 
@@ -4639,22 +4848,9 @@ tools for astronomers.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "10d2gmniwrljwgrs936v06gf5biz6h5zsjrc6kqk9qb1rcrb6gpw"))))
+        (base32 "0g548pca43iwpq1641w3jzrb3rk2kqjf5gcjbcymfpdif1982zv2"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-env-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
-          (add-before 'build 'relax-gcc-14-strictness
-            (lambda _
-              (setenv "CFLAGS" (string-join
-                                (list "-g" "-O2"
-                                      "-Wno-error=implicit-function-declaration"
-                                      "-Wno-error=int-conversion")
-                                " ")))))))
+    ;; tests: 163 passed, 3 skipped, 4 xfailed
     (native-inputs
      (list python-cython
            python-numpy
@@ -4671,22 +4867,6 @@ tools for astronomers.")
     (description
      "Python read-only implementation of the @code{EventIO} file format.")
     (license license:expat)))
-
-;; 2.0.0 introduced breaching changes in API.
-(define-public python-eventio-1
-  (package
-    (inherit python-eventio)
-    (name "python-eventio")
-    (version "1.16.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/cta-observatory/pyeventio")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0jg2zgs0z5jfkdkbgxiiclxkyxrz4zhb57x1ji0c5pd2vsrn4g92"))))))
 
 (define-public python-extinction
   (package
@@ -4721,27 +4901,27 @@ exitinction laws found in the literature.")
 (define-public python-fits-schema
   (package
     (name "python-fits-schema")
-    (version "0.5.6")
+    ;; 0.5.6 was released in 2022, there are NumPy 2 comparability changes
+    ;; which are available on master HEAD, use the latest commit for now.
+    (properties '((commit . "ccffe04a8a47f2bd0f69014caaf73d9679b89a87")
+                  (revision . "0")))
+    (version (git-version "0.5.6"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "fits_schema" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/VODF/fits_schema")
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1y6an115k7x31hbb67bfp513k802c1nfz2rxy418qkf832blnqfd"))))
+        (base32 "0lj8vb3b2s7m56bs4am6856w8vdlyi4p86gj7hlkncfngsgx1f8v"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; TODO: It's removed on Git's master.
-          ;; ModuleNotFoundError: No module named 'eschool21_demo'
-          (add-after 'unpack 'fix-setup.cfg
-            (lambda _
-              (substitute* "setup.cfg"
-                (("fibonacci = eschool21_demo.__main__:main") "")))))))
     (native-inputs
      (list python-pytest
-           python-setuptools))
+           python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
      (list python-astropy
            python-numpy))
@@ -4945,6 +5125,78 @@ CFITSIO library.  Among other things, it can
  galaxies) in a variety of ways.")
     (license license:bsd-3)))
 
+(define-public python-gammapy
+  (package
+    (name "python-gammapy")
+    (version "2.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "gammapy" version))
+       (sha256
+        (base32 "0b3gy005zjp1cj5l6ba130r650a1c05krma6vxp902pqvpbyiz8f"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 1830 passed, 800 skipped, 9 xfailed, 1 xpassed, 479 warnings
+      #:test-flags
+      #~(list "--pyargs" "gammapy"
+              "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; AttributeError: 'TableLoc' object has no attribute 'with_index'
+              "--deselect=data/tests/test_obs_table.py::test_basics")
+      #:phases
+      #~(modify-phases %standard-phases
+         (add-after 'unpack 'relax-requirements
+           (lambda _
+             (substitute* "pyproject.toml"
+               ;; "matplotlib>=3.8,<3.10",
+               ((">=3.8,<3.10") ">=3.8"))))
+          (add-before 'build 'set-home-env
+            (lambda _
+              (setenv "HOME" "/tmp")))
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (delete-file-recursively "gammapy"))))))
+    (native-inputs
+     (list python-cython
+           python-pytest
+           python-pytest-astropy
+           python-pytest-xdist
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-astropy
+           python-click
+           python-iminuit
+           python-matplotlib
+           python-numpy
+           python-pydantic
+           python-pyyaml
+           python-regions
+           python-scipy
+           ;; [optional]
+           python-healpy-1.18
+           python-ipywidgets
+           python-naima
+           python-numba
+           ;;python-ray         ;not packaged yet in Guix
+           python-requests
+           ;;python-sherpa      ;not packaged yet in Guix
+           python-tqdm
+           #;python-ultranest)) ;not packaged yet in Guix
+    (home-page "https://gammapy.org")
+    (synopsis "Gamma-ray astronomy in Python")
+    (description
+     "Gammapy is an Python package for gamma-ray astronomy built on Numpy, Scipy and
+Astropy.  It is used as core library for the Science Analysis tools of the
+Cherenkov Telescope Array (CTA), recommended by the H.E.S.S. collaboration to
+be used for Science publications, and is already widely used in the analysis
+of existing gamma-ray instruments, such as @acronym{MAGIC, Major Atmospheric
+Gamma Imaging Cherenkov Telescopes} @acronym{VERITAS, Very Energetic Radiation
+Imaging Telescope Array System} and @acronym{HAWC, The High-Altitude Water
+Cherenkov Gamma-Ray Observatory}.")
+    (license license:bsd-3)))
+
 (define-public python-gatspy
   (package
     (name "python-gatspy")
@@ -4986,6 +5238,34 @@ Python.")
            python-pyyaml
            python-qtpy))))
 
+(define-public python-gizmo-analysis
+  (package
+    (name "python-gizmo-analysis")
+    (version "1.0.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "gizmo_analysis" version))
+       (sha256
+        (base32 "199wvy9jnb76dp1xvh8r3gyjrxipvh51fpvhqgc6gq0frkjxxnf9"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f)) ;no tests
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-h5py
+           python-matplotlib
+           python-numpy
+           python-scipy
+           python-utilities-awetzel))
+    (home-page "https://bitbucket.org/awetzel/gizmo_analysis")
+    (synopsis "Read and analyze Gizmo simulations")
+    (description
+     "Python package for reading and analyzing simulations generated using
+the Gizmo code, in particular, the FIRE cosmological simulations.")
+    (license license:expat)))
+
 (define-public python-glue-astronomy
   (package
     (name "python-glue-astronomy")
@@ -5002,6 +5282,7 @@ Python.")
       ;; tests: 77 passed, 2 skipped, 3 deselected
       #:test-flags
       #~(list "--pyargs" "glue_astronomy"
+              ;; XXX: See: <https://github.com/glue-viz/glue-astronomy/issues/117>.
               "-k" (string-join
                     ;; Not equal to tolerance rtol=1e-07, atol=0
                     (list "not test_from_spectrum1d[wcs3d]"
@@ -5009,8 +5290,19 @@ Python.")
                           ;; multi-dimensional. Please specify
                           ;; spectral_axis_index.
                           "test_spectrum1d_2d_data[2]"
-                          "test_spectrum1d_2d_data[3]")
-                    " and not "))))
+                          "test_spectrum1d_2d_data[3]"
+                          ;; AssertionError: assert False
+                          "test_identifier_casa"
+                          ;; AttributeError: module 'numpy' has no attribute
+                          ;; 'product'
+                          "test_reader_casa"
+                          "test_spectral_cube_io")
+                    " and not "))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
     (native-inputs
      (list python-mock
            python-pytest-astropy
@@ -5107,24 +5399,27 @@ across many files.")
 (define-public python-glue-qt
   (package
     (name "python-glue-qt")
-    (version "0.4.0")
+    (version "0.4.1")
     (source
      (origin
-       (method git-fetch) ; no fresh release PyPI
+       (method git-fetch)
        (uri (git-reference
               (url "https://github.com/glue-viz/glue-qt")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ay0y0g2vgy2mn1dk9yxim0449lnny9fd7lplqqwy9vxhkh4gnxp"))))
+        (base32 "1hs1njs25mzmkxr84mrmw4p3pl1fkdlagpnflcd0cvdn9g2mbdsq"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 618 passed, 4 skipped, 2 xfailed, 436 warnings
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'set-env-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
+         (add-after 'unpack 'relax-requirements
+           (lambda _
+             (substitute* "pyproject.toml"
+               ;; ipython>=4.0,<9.0
+               ((">=4.0,<9\\.0") ">=4.0"))))
           (add-before 'check 'prepare-x
             (lambda _
               (system "Xvfb &")
@@ -5156,13 +5451,13 @@ across many files.")
 (define-public python-glue-vispy-viewers
   (package
     (name "python-glue-vispy-viewers")
-    (version "1.2.3")
+    (version "1.3.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "glue_vispy_viewers" version))
        (sha256
-        (base32 "0i9539h55b95c1f2p79qbr0xgvg3c7mddykzqij939r0b5jabwbj"))))
+        (base32 "0pnlkrkc6vn6mrqlw8xknb01rp7dy3qng4vaaiz9fry50nkf4gsd"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -5214,13 +5509,19 @@ and a 3D volume rendering viewer.")
        (sha256
         (base32 "0k2qgy6d443lgxb140w70q078hclaf2c1jl85czkzkmz77yiiblc"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; See: <https://github.com/Hazboun6/gw_sky/issues/2>.
+      ;; 
+      ;; 0.1.0 was released in 2023 and might be not compatible with some
+      ;; function in Jupyter: subprocess.CalledProcessError: Command
+      ;; '['jupyter', 'nbconvert', <...>
+      #~(list "--deselect=tests/test_notebooks.py::test_pta_smbbh")))
     (native-inputs
-     (list jupyter
-           python-pytest
+     (list python-pytest
            python-healpy
-           python-nbconvert
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-astropy
            python-matplotlib
@@ -5233,27 +5534,18 @@ and a 3D volume rendering viewer.")
 specifically pulsar timing array signals.")
     (license license:expat)))
 
-(define-public python-gwcs
+(define-public python-gwcs-1
   (package
     (name "python-gwcs")
-    (version "0.26.0")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "gwcs" version))
        (sha256
-        (base32 "0r9r6ns4gcszq199pwiw4pb4lydp16i4zdp136az8y6f994lrzqb"))))
+        (base32 "08s7blad5idafx565745my72hjsxz4dqrg2kzppqw2isgr7bs8gr"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; tests: 1023 passed, 10 skipped, 10 warnings 
-      #:phases
-      #~(modify-phases %standard-phases
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "pyproject.toml"
-               ;; scipy>=1.14.1
-               ((">=1.14.1") ">=1.12.0")))))))
+    ;; tests: 1038 passed, 6 skipped, 10 warnings
     (native-inputs
      (list python-pytest
            python-pytest-astropy
@@ -5281,7 +5573,7 @@ default) to world coordinates.")
 
 (define-public python-gwcs-0.21
   (package
-    (inherit python-gwcs)
+    (inherit python-gwcs-1)
     (name "python-gwcs")
     (version "0.21.0")
     (source
@@ -5294,6 +5586,61 @@ default) to world coordinates.")
      (modify-inputs (package-propagated-inputs python-gwcs)
        (replace "python-astropy" python-astropy-6)
        (replace "python-asdf" python-asdf-3)))))
+
+;; The last 0.X.X version, providing breaking changes with 1.X.X.
+(define-public python-gwcs-0
+  (package
+    (inherit python-gwcs-1)
+    (version "0.26.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "gwcs" version))
+       (sha256
+        (base32 "0gkxgwzlazg0xihhgg9vlss6jj7lg6i6r2z6igpxcnyc5s147d0p"))))))
+
+;; Not all of the dependeds are ready to use 1.X.X, pin on the highest 0.X.X
+;; for now.
+(define-public python-gwcs python-gwcs-0)
+
+(define-public python-halo-analysis
+  (package
+    (name "python-halo-analysis")
+    (version "1.0.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "halo_analysis" version))
+       (sha256
+        (base32 "072s29b73591n26r3i67wflh5sh67bjrnch6wi691v871xcpr4rl"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f          ;no tests in PyPI or Git
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-home
+            (lambda _
+              ;; There is a silent error during sanity-check: mkdir -p failed
+              ;; for path /homeless-shelter/.config/matplotlib: [Errno 13]
+              ;; Permission denied: '/homeless-shelter'
+              (setenv "HOME" "/tmp"))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-h5py
+           python-matplotlib
+           python-numpy
+           python-scipy
+           python-utilities-awetzel))
+    (home-page "https://bitbucket.org/awetzel/halo_analysis/src/master/" )
+    (synopsis "Read and analyze halo/galaxy catalogs")
+    (description
+     "This package implements a functionality to read and analyze halo/galaxy
+ catalogs (generated from Rockstar or AHF) and merger trees (generated from
+ConsistentTrees).")
+    (license license:expat)))
 
 (define-public python-halotools
   (package
@@ -5379,28 +5726,49 @@ sensitivity or energy density
 @end itemize")
     (license license:expat)))
 
+(define-public python-hdecompose
+  (package
+    (name "python-hdecompose")
+    (version "0.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "hdecompose" version))
+       (sha256
+        (base32 "0bjvzighrywcys31aypjbyyc9xmzwws7fl0lp6aywcm9akgb9578"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))        ;no tests
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-astropy
+           python-numpy))
+    (home-page "https://github.com/kyleaoman/Hdecompose")
+    (synopsis "Decomposition of hydrogen into neutral/ionized and atomic/molecular")
+    (description
+     "This package implements functionality for decomposition of Hydrogen
+content of simulation particles into neutral/ionized and atomic/molecular.
+Implementations of @url{https://iopscience.iop.org/article/10.1086/505417,
+Blitz & Rosolowsky (2006) and Rahmati et al (2013)}.")
+    (license license:gpl3)))
+
 (define-public python-healpy
   (package
     (name "python-healpy")
-    (version "1.18.1")
+    (version "1.19.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "healpy" version))
        (sha256
-        (base32 "1v7bsxz05k36cw596yyaahcx6h8blhy1qlzpwcjj5cvg4vrynnff"))))
+        (base32 "1i8f2d0zjaf35z8mn24lv9zs0wcjrfij6d7wfxnd68ssi35kks18"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 11 passed
       #:test-flags
-      #~(list "--pyargs" "healpy"
-              "-k" (string-join
-                    ;; Tests requiring network access.
-                    (list "not test_astropy_download_file"
-                          "test_pixelweights_local_datapath"
-                          "test_rotate_map_polarization_alms")
-                    " and not ")
-              "test")))
+      #~(list "--pyargs" "healpy")))
     (native-inputs
      (list nss-certs-for-test
            pkg-config
@@ -5410,17 +5778,16 @@ sensitivity or energy density
            python-pytest-cython
            python-pytest-doctestplus
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (inputs
      (list cfitsio
            healpix-cxx
            libsharp))
     (propagated-inputs
      (list python-astropy
-           python-colorlog
-           python-matplotlib
            python-numpy
+           ;; [optional]
+           python-matplotlib
            python-scipy))
     (home-page "http://healpy.readthedocs.org/")
     (synopsis "Healpix tools package for Python")
@@ -5429,6 +5796,29 @@ sensitivity or energy density
 is based on the Hierarchical Equal Area isoLatitude Pixelization (HEALPix)
 scheme and builds with the HEALPix C++ library.")
     (license license:gpl2+)))
+
+(define-public python-healpy-1.18
+  (package
+    (inherit python-healpy)
+    (version "1.18.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "healpy" version))
+       (sha256
+        (base32 "1v7bsxz05k36cw596yyaahcx6h8blhy1qlzpwcjj5cvg4vrynnff"))))
+    (arguments
+     (list
+      ;; tests: 181 passed, 4 deselected, 7 warnings
+      #:test-flags
+      #~(list "--pyargs" "healpy"
+              "-k" (string-join
+                    ;; Tests requiring network access.
+                    (list "not test_astropy_download_file"
+                          "test_pixelweights_local_datapath"
+                          "test_rotate_map_polarization_alms")
+                    " and not ")
+              "test")))))
 
 (define-public python-hierarc
   (package
@@ -5490,6 +5880,43 @@ simultaneously.  It allows to fit lenses with measured time delays, imaging
 information, kinematics constraints and standardizable magnifications with
 parameters described on the ensemble level.")
     (license license:bsd-3)))
+
+(define-public python-hissw
+  (package
+    (name "python-hissw")
+    (version "2.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/wtbarnes/hissw")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1fcd4m7m34g7b6higdxy58aw7dbjqh7wfzn82zv72vzy4rayi1qc"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))        ;they need local installation of IDL
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-jinja2
+           python-scipy))
+    (home-page "https://github.com/wtbarnes/hissw")
+    (synopsis "Seamlessly integrate SSWIDL code into Python workflow")
+    (description
+     "@code{hissw} (hiss (like a snake) + @url{http://www.lmsal.com/solarsoft/,
+@acronym{SSW, SolarSoftware }}) is a (VERY) lightweight (~1 file) Python
+package that helps one to write IDL scripts (either inline or in a separate
+file) which use your installed SSW packages and return the results to local
+Python namespace.  @code{hissw} uses @code{Jinja2} templates to generate SSW
+startup scripts and then runs IDL code using @code{subprocess}, i.e. the
+shell.  Jinja2 syntax may be used to inject arguments from Python into IDL.
+The results are then saved to a file and then loaded back in using the amazing
+@code{readsav()} function in
+@url{https://docs.scipy.org/doc/scipy-0.14.0/reference/generated/scipy.io.readsav.html,
+scipy.io}.")
+    (license license:expat)))
 
 (define-public python-holodeck
   (package
@@ -5561,7 +5988,7 @@ observationally-derived galaxy merger catalogs.")
            python-setuptools
            python-wheel))
     (propagated-inputs
-     (list python-pydantic-2
+     (list python-pydantic
            python-pydantic-settings
            python-requests))
     (home-page "https://helioviewer.org/")
@@ -5583,27 +6010,10 @@ observationally-derived galaxy merger catalogs.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 65 passed, 1 skipped, 9 deselected
-      #:test-flags
-      ;; See: <https://github.com/LM-SAL/irispy-lmsal/issues/83>.
-      ;; Expected:
-      ;;     np.float64(0.33)
-      ;; Got:
-      ;;     0.33
-      #~(list "--deselect=irispy/obsid.py::irispy.obsid.ObsID"
-              ;; TODO: NumPy 2+ is required to fully resolve this.
-              ;; Arrays are not almost equal to 4 decimals
-              ;; Mismatched elements: 42 / 3601 (1.17%)
-              ;; Max absolute difference: 0.34272391
-              ;; Max relative difference: 0.00491848
-              ;;  x: array([0., 0., 0., ..., 0., 0., 0.])
-              ;;  y: array([0., 0., 0., ..., 0., 0., 0.], dtype='>f4')
-              "-k" "not test_get_latest_response_to_idl")
+      ;; tests: 65 passed, 2 skipped, 9 deselected
       #:phases
       #~(modify-phases %standard-phases
-          ;; XXX: It fails to check SunPy's optional inputs versions.
-          (delete 'sanity-check)
-          (add-before 'check 'set-home
+          (add-before 'sanity-check 'set-home
             (lambda _
               ;; E PermissionError: [Errno 13] Permission denied:
               ;; '/homeless-shelter'
@@ -5726,11 +6136,11 @@ milliarcsecond).")
       #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'relax-requirements
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; scipy>=1.14.1
-                (("1.14.1") "1.12.0")))))))
+         (add-after 'unpack 'relax-requirements
+           (lambda _
+             (substitute* "pyproject.toml"
+               ;; drizzle>=2.1.1,<2.2.0
+               ((">=2.1.1,<2.2.0") ">=2.1.1")))))))
     (native-inputs
      (list python-ci-watson
            python-pysiaf
@@ -5746,7 +6156,6 @@ milliarcsecond).")
            python-crds-minimal
            python-drizzle
            python-gwcs
-           python-importlib-metadata
            python-jsonschema
            python-numpy
            python-packaging
@@ -5849,7 +6258,7 @@ files.")
     (version "0.6.6")
     (source
      (origin
-       (method git-fetch)               ; no release in PyPI
+       (method git-fetch)
        (uri (git-reference
              (url "https://github.com/ALFA-project-erc/kanon")
              (commit (string-append "v" version))))
@@ -5859,10 +6268,10 @@ files.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 150 passed, 18 deselected, 246 warnings
       #:test-flags
-      #~(list ;"--numprocesses" "auto"
-              ;; XXX: This tests failing a lot.
-              "-k" (string-append "not test_attribute_forwardin"
+      ;; XXX: This tests failing a lot.
+      #~(list "-k" (string-append "not test_attribute_forwardin"
                                   " and not test_declination"
                                   " and not test_init_basedquantity"
                                   " and not test_ptolemy_viz"
@@ -5899,11 +6308,11 @@ files.")
     (propagated-inputs
      (list python-astropy-6
            python-matplotlib
-           python-numpy
+           python-numpy-1
            python-pandas
            python-requests
            python-scipy
-           ;; Optional
+           ;; [optional]
            python-ipykernel
            python-papermill))
     (home-page "https://dishas.obspm.fr")
@@ -5929,7 +6338,7 @@ astronomical tables
 (define-public python-lenstronomy
   (package
     (name "python-lenstronomy")
-    (version "1.13.2")
+    (version "1.13.5")
     (source
      (origin
        (method git-fetch)
@@ -5938,24 +6347,28 @@ astronomical tables
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0j0qc8vw53n9sg5yncilkfd6n5s2jixrm83an0q1gv2m2yk5dsn7"))))
+        (base32 "17kb3la02rdbkx8n1vdgr9b7yizahcx2hli56flsv4pnvnp6q6kx"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 1452 passed, 2163 warnings
+      ;; tests: 1509 passed, 55331 warnings
       #:test-flags
       #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; TypeError: SparseSolverBase.__init__() got an unexpected
               ;; keyword argument 'num_iter_lens'
               "--ignore=test/test_ImSim/test_image_model_pixelbased.py"
-              "-k" (string-join
-                    ;; _flapack.error: (liwork>=max(1,10*n)||liwork==-1)
-                    ;; failed for 10th keyword liwork: dsyevr:liwork=1
-                    (list "not test_sampler"
-                          ;; TypeError: SLIT_Starlets.function_2d() got an
-                          ;; unexpected keyword argument 'n_pix_x'
-                          "test_pixelbased_modelling")
-                    " and not "))
+              ;; TypeError: SLIT_Starlets.function_2d() got an unexpected
+              ;; keyword argument 'n_pix_x'
+              (string-append "--deselect=test/test_Sampling/test_likelihood.py"
+                             "::TestLikelihoodModule"
+                             "::test_pixelbased_modelling")
+              ;; XXX: Arrays are not almost equal to 2 decimals ACTUAL:
+              ;; np.float64(-0.45561142171932245) DESIRED:
+              ;; -0.43443425572190225
+              (string-append "--deselect=test/test_Sampling/test_Likelihoods/"
+                             "test_position_likelihood.py"
+                             "::TestPositionLikelihood"
+                             "::test_multiplane_position_likelihood"))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
@@ -5984,7 +6397,7 @@ astronomical tables
            python-slitronomy
            python-zeus-mcmc))
     (propagated-inputs
-     (list python-astropy-6
+     (list python-astropy
            python-configparser
            python-corner
            python-h5py
@@ -6073,6 +6486,13 @@ pulsar timing tool.")
        (sha256
         (base32 "1nljcaz0r60wvsy5dwb040wll2dd764dvib5xzkpc59cbw5lz85h"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; AttributeError: `np.string_` was removed in the NumPy 2.0
+      ;; release. Use `np.bytes_` instead.
+      #~(list "--deselect=linetools/tests/test_init_absline.py::test_dicts"
+              "--deselect=linetools/tests/test_init_emissline.py::test_dicts")))
     (native-inputs
      (list python-pytest
            python-pytest-astropy
@@ -6097,20 +6517,22 @@ emission lines in 1-D spectra, especially galaxy and quasar spectra.")
 (define-public python-lofar-h5plot
   (package
     (name "python-lofar-h5plot")
-    (version "2.9.1")
+    (version "2.9.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "lofar_h5plot" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/tikk3r/lofar-h5plot")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0gxri18iqsw1l5zxn40475zj34h5nn1bscfrhkc739vpqjmj60hz"))))
+        (base32 "14v7jld6cd39f4l57jk93xn94s911x1zi53ms3dmd414chklsgys"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:tests? #f)) ; no tests provided
     (native-inputs
      (list python-cython
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-losoto
            python-matplotlib
@@ -6125,39 +6547,65 @@ It is a spiritual successor to @code{ParmDBplot} for quickly reviewing gain
 solutions generated by NDPPP.")
     (license license:gpl3)))
 
+(define-public python-lofar-parameterset
+  (package
+    (name "python-lofar-parameterset")
+    (version "1.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "lofar_parameterset" version))
+       (sha256
+        (base32 "059k9kvv0rfg1npc75mrr8qa3k8x7h0572jvfzbm5w66qx5jy0nh"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-setuptools
+           python-setuptools-scm))
+    (home-page "https://git.astron.nl/lofar2.0/lofar_pyparameterset")
+    (synopsis "Minimal Python implementation of the LOFAR ParameterSet")
+    (description
+     "This package contains a pure-python drop-in replacement for the Python
+wrapper around the original LOFAR ParameterSet that is written in C++.  It
+supports only the basic features of the original.")
+    (license license:gpl3+)))
+
 (define-public python-losoto
   (package
     (name "python-losoto")
-    (version "2.5.0")
+    (version "2.6.0")
     (source
      (origin
-       (method git-fetch) ; no tests data in the PyPI tarball
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/revoltek/losoto")
-             (commit version)))
+              (url "https://github.com/revoltek/losoto")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1bpp156rrn35x1350kn1g7h6s9427yh1mhs5dbdyzy264z1m2gdr"))))
+        (base32 "0wqqjc7iaphiq517n939s3wmsypyxwjaqrr51q21343m2blrl40m"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 19 failed, 23 passed, 53 warnings
+      ;; XXX: See: <https://github.com/revoltek/losoto/issues/186>.
+      #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                ;; Test steps are taken from GitHub Actions
-                ;; <.github/workflows/python.yml>.
-                (invoke "python" "tools/losoto_test.py")))))))
+         (add-after 'unpack 'relax-requirements
+           (lambda _
+             (substitute* "pyproject.toml"
+               ;; XXX: See: <https://github.com/revoltek/losoto/issues/187>.
+               (("progressbar") "progressbar2")))))))
     (native-inputs
-     (list python-cython
+     (list python-pytest
            python-setuptools
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
-     (list python-configparser
+     (list python-casacore
+           python-lofar-parameterset
            python-matplotlib
            python-numpy
-           python-casacore
+           python-progressbar2
            python-scipy
            python-tables))
     (home-page "https://github.com/revoltek/losoto")
@@ -6199,16 +6647,20 @@ will depend on your needs.")
 (define-public python-mapsims
   (package
     (name "python-mapsims")
-    (version "2.6.0")
+    (version "2.7.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "mapsims" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/galsci/mapsims")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "15mkdbmcys42vh46wzvaw8avx54dicav3dazflpfr634jw9bd8hs"))))
+        (base32 "0w3vslss6aal1ll91pvg23r9f6l63jhbkvjz2756hm7r4b468h5w"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 12 passed, 2 skipped, 8 deselected, 2 warnings
       #:test-flags
       ;; Tests requiring additional FITS files.
       ;; <https://portal.nersc.gov/project/cmb>
@@ -6221,14 +6673,7 @@ will depend on your needs.")
                           "test_from_config_v02"
                           "test_from_classes"
                           "test_s4sim_202222_ame_high")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "pyproject.toml"
-               ;; pixell==0.17.3
-               (("==0.17.3") ">=0.17.3")))))))
+                    " and not "))))
     (native-inputs
      (list nss-certs-for-test
            python-flit-core
@@ -6238,7 +6683,7 @@ will depend on your needs.")
            python-pytest-astropy))
     (propagated-inputs
      (list python-astropy
-           python-healpy
+           python-healpy-1.18
            python-numpy
            python-pixell
            python-pysm3
@@ -6303,25 +6748,26 @@ the easy construction of interactive matplotlib widget based animations.")
 (define-public python-naima
   (package
     (name "python-naima")
-    (version "0.10.0")
+    (version "0.10.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "naima" version))
        (sha256
-        (base32 "1lng2prl2kzzpgrkj11hl53cvqdh0gpk8cdqkvcg08k3bivzk8q8"))))
+        (base32 "16z3qzdd31is2dxkp4jgazcykrhx3m2i3qrs7dl9rbhlj5nxx1iy"))))
     (build-system pyproject-build-system)
+    ;; tests: 213 passed, 2 skipped, 1 xpassed, 99 warnings
     (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-setuptools-scm
-           python-wheel))
+     (list python-hatch-vcs
+           python-hatchling
+           python-pytest))
     (propagated-inputs
      (list python-astropy
            python-corner
            python-emcee
            python-h5py
            python-matplotlib
+           python-numpy
            python-pyyaml
            python-scipy))
     (home-page "http://github.com/zblz/naima")
@@ -6337,33 +6783,27 @@ Carlo.")
 (define-public python-ndcube
   (package
     (name "python-ndcube")
-    (version "2.3.4")
+    (version "2.4.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "ndcube" version))
        (sha256
-        (base32 "0nwy0h1xvs6gw13nygfqx34nqkiixj40pf913n6h7bjfvqkyg2f1"))))
+        (base32 "1344zzjp90s9cfvckf70gsby4ypav1xi2wx9s8cpcv05yzypmiqw"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 397 passed, 7 skipped, 10 xfailed
+      ;; tests: 533 passed, 9 skipped, 10 xfailed, 18 warnings
       #:test-flags
       #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              #$@(map (lambda (test) (string-append "--deselect="
-                                                    "ndcube/wcs/wrappers/tests/"
-                                                    "test_resampled_wcs.py::"
-                                                    test))
-                      ;; ResampledLowLevelWCS Transformation
-                      ;; This transformation has 2 pixel and 2 world dimensions
-                      ;;
-                      ;; - Array shape (Numpy order): (2.3333333333333335, 15.0)
-                      ;; + Array shape (Numpy order): (2, 15)
-                      (list "test_2d[celestial_2d_ape14_wcs]"
-                            "test_2d[celestial_2d_fitswcs]")))
+              ;; See: <https://github.com/sunpy/ndcube/issues/913>.
+              ;;
+              ;; TypeError: Invalid types were passed, got (Quantity,
+              ;; Quantity, Quantity) expected (Time, Quantity, Quantity).
+              "-k" "not test_crop_by_extra_coords_values_all_axes_with_coord")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'set-home-env
+          (add-before 'sanity-check 'set-home-env
             (lambda _
               ;; Tests require HOME to be set.
               ;;  Permission denied: '/homeless-shelter'
@@ -6374,7 +6814,7 @@ Carlo.")
            python-pytest
            python-pytest-astropy
            python-pytest-mpl
-           ;; python-pytest-memray ; not packaged yet
+           ;; python-pytest-memray                  ;not packaged yet in Guix
            python-pytest-xdist
            python-setuptools
            python-setuptools-scm
@@ -6413,7 +6853,12 @@ translations.")
      (list #:tests? #f))
     (native-inputs
      (list python-setuptools
-           python-setuptools-scm))))
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-astropy
+           python-gwcs
+           python-numpy
+           python-scipy))))
 
 (define-public python-ogadf-schema
   (package
@@ -6493,33 +6938,31 @@ Astronomy.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count))))
+      ;; tests: 28 passed, 2033 warnings
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+         (add-after 'unpack 'relax-requirements
+           (lambda _
+             ;; XXX: I'm not sure we need to propagate Jupyter requirements.
+             (substitute* "pyproject.toml"
+               (("'ipywidgets',") "")
+               (("'jupyter',") "")
+               (("'notebook',") "")))))))
     (native-inputs
-     (list python-hatch-vcs
+     (list python-cython
+           python-hatch-vcs
            python-hatchling
            python-pytest
+           python-pytest-astropy-header
            python-pytest-randomly
-           python-pytest-xdist
-           python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
-     (list jupyter
-           python-astropy
-           python-cython
+     (list python-astropy
            python-extension-helpers
-           python-ipywidgets
            python-matplotlib
            python-notebook
            python-numpy
            python-photutils
-           python-pytest-astropy-header
            python-pyyaml
            python-regions
            python-scikit-image
@@ -6712,32 +7155,32 @@ and the use of a modern programming language, techniques, and libraries
 (define-public python-pixell
   (package
     (name "python-pixell")
-    (version "0.31.3")
+    (version "0.31.7")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pixell" version))
        (sha256
-        (base32 "0ff9vk6lv3rvv6kgh0pnk9zrca81q4wx12c6dwlqh4l61bqsb8ch"))))
+        (base32 "0i09gv19mpw0mr3l9yyvmq7x2ln57fmc87qz863d9blw3g1rj5za"))))
     (build-system pyproject-build-system)
+    ;; tests: 41 passed, 2 warnings
     (native-inputs
      (list gfortran
-           meson-python
            perl ; fortran/Makefile
-           pkg-config
-           python-cython
-           python-pytest))
+           python-h5py
+           python-meson
+           python-pytest
+           python-pyyaml))
     (propagated-inputs
      (list python-astropy
            python-dateutil
            python-ducc0
-           python-h5py
-           python-healpy
+           python-ephem
+           python-healpy-1.18
            python-matplotlib
            python-numba
            python-numpy
            python-pillow
-           python-pyyaml
            python-scipy))
     (home-page "https://pixell.readthedocs.io/")
     (synopsis "Tectangular pixel map manipulation and harmonic analysis")
@@ -7222,7 +7665,7 @@ and Sensitivities.")
 (define-public python-pynbody
   (package
     (name "python-pynbody")
-    (version "2.3.3")
+    (version "2.4.1")
     (source
      (origin
        (method git-fetch)
@@ -7231,7 +7674,7 @@ and Sensitivities.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "004aq98f65qk7wy0nvm0a71mgvlcn06r6khiblpi2j249zvicqgf"))
+        (base32 "1jh83xp2grln58p4pr2d0627f7ldsqwib1ipjkg1snpb4vw9hfag"))
        (modules '((guix build utils)))
        (snippet
         ;; Symlink goes to not existing directory.
@@ -7240,7 +7683,7 @@ and Sensitivities.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 91 passed, 6 skipped, 12 deselected
+      ;; tests: 92 passed, 6 skipped, 10 deselected
       #:test-flags
       ;; XXX: testdata is distributed via Zenodo
       ;; <https://zenodo.org/records/17084976> with total size more than 2GiB,
@@ -7275,6 +7718,7 @@ and Sensitivities.")
                             "ramses_new_ptcl_format_test.py"
                             "ramses_test.py"
                             "rockstar_test.py"
+                            "schmidtlaw_test.py"
                             "snapshot_test.py"
                             "sph_image_test.py"
                             "subfind_test.py"
@@ -7303,7 +7747,7 @@ and Sensitivities.")
               (setenv "HOME" "/tmp"))))))
     (native-inputs
      (list python-cython
-           python-ipython
+           python-ipython-minimal
            python-pandas
            python-pytest
            python-setuptools))
@@ -7312,8 +7756,9 @@ and Sensitivities.")
            python-h5py
            python-matplotlib
            python-numpy
+           python-osfclient
            python-scipy))
-    (home-page "https://pynbody.github.io/pynbody/index.html")
+    (home-page "https://pynbody.readthedocs.io/latest/")
     (synopsis "Light-weight astronomical N-body/SPH analysis for python")
     (description
      "@code{Pynbody} is an analysis framework for N-body and hydrodynamic
@@ -7321,26 +7766,10 @@ astrophysical simulations supporting PKDGRAV/Gasoline, Gadget, Gadget4/Arepo,
 N-Chilada and RAMSES AMR outputs.")
     (license license:gpl3+)))
 
-(define-public python-pynbody-1
-  (package
-    (inherit python-pynbody)
-    (name "python-pynbody")
-    (version "1.6.0.post0")
-    (source
-     (origin
-       (inherit (package-source python-pynbody))
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/pynbody/pynbody")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0rl9ais4yc6kdijq1il4vi3mplp7z6bcih4x55axhan5n3n7riwi"))))))
-
 (define-public python-pypeit
   (package
     (name "python-pypeit")
-    (version "1.17.4") ;XXX: Newer versions need to be built with NumPy 2+
+    (version "1.18.1")
     (source
      (origin
        (method git-fetch)
@@ -7349,11 +7778,11 @@ N-Chilada and RAMSES AMR outputs.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "16y4vkjmd29zrjhhv2fyv9rksjblri3zf6m81mhmhys5sy09xmfz"))))
+        (base32 "171sbw8r83ll994nn2faz3b7c381hrss84fgih3lqqij1d4395hm"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 242 passed, 10 skipped, 5 deselected, 120 warnings
+      ;; tests: 245 passed, 5 deselected, 112 warnings
       #:test-flags
       ;; Tests still try to download test data even it's available in
       ;; "pypeit/data".
@@ -7370,12 +7799,9 @@ N-Chilada and RAMSES AMR outputs.")
           ;; XXX: See: <https://github.com/pypeit/PypeIt/issues/1786>.
           (add-after 'unpack 'remove-missing-scripts-entry-points
             (lambda _
-              (substitute* "setup.cfg"
+              (substitute* "pyproject.toml"
                 ((".*pypeit_install_ql_calibs.*") "")
                 ((".*pypeit_ql_multislit.*") ""))))
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'install 'include-package-data
             ;; XXX: PyPI archive provides pypeit/data but during build from
             ;; Git it's ignored for some reason, add it manually.
@@ -7388,11 +7814,7 @@ N-Chilada and RAMSES AMR outputs.")
               (system "Xvfb &")
               (setenv "DISPLAY" ":0")
               (setenv "HOME" "/tmp")
-              (setenv "MPLBACKEND" "agg")))
-          (add-before 'check 'post-check
-            (lambda _
-              (for-each delete-file-recursively
-                        (find-files #$output "__pycache__" #:directories? #t)))))))
+              (setenv "MPLBACKEND" "agg"))))))
     (native-inputs
      (list nss-certs-for-test
            python-cython
@@ -7405,10 +7827,9 @@ N-Chilada and RAMSES AMR outputs.")
            python-specutils
            xorg-server-for-tests))
     (propagated-inputs
-     (list python-astropy-6
+     (list python-astropy
            python-bottleneck
            python-configobj
-           python-extension-helpers
            python-fast-histogram
            python-ginga
            python-ipython
@@ -7445,10 +7866,7 @@ as cross-dispersed echelle spectra.")
     (arguments
      (substitute-keyword-arguments
          (package-arguments python-pypeit)
-       ((#:tests? _ #t) #f)
-       ((#:phases phases '%standard-phases)
-        #~(modify-phases #$phases
-            (delete 'pre-check)))))
+       ((#:tests? _ #t) #f)))
     (native-inputs
      (list python-setuptools
            python-setuptools-scm))))
@@ -7507,38 +7925,57 @@ Features:
     (version "3.2.2")
     (source
      (origin
-       (method git-fetch) ; no tests data in the PyPI tarball
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/pysat/pysat")
-             (commit (string-append "v" version))))
+              (url "https://github.com/pysat/pysat")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32 "0gm71zafigwc94s37wqyl86yjabpq6wx9izwxag74wg1ynhqyvf0"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 2190 passed, 39 skipped, 1475 warnings
       #:test-flags
       #~(list "--durations=10" ; report 10 slowest tests
+              "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; Tests require pysatSpaceWeather which is not packed yet.
               "--ignore=pysat/tests/test_utils_files.py"
-              "-k" "not test_from_os")
+              ;; TODO: Report upstream, probably comparability issue with
+              ;; Pandas v2.3.3. Tests fail with error:
+              ;; pandas.errors.EmptyDataError: No columns to parse from file.
+              "--ignore=pysat/tests/test_instrument.py"
+              "-k" (string-join
+                    ;; ValueError: Lengths must match to compare
+                    (list "not test_get_new_files_after_refresh"
+                          "test_get_new_files_after_adding_files"
+                          "test_get_new_files_after_adding_files_and_adding_file"
+                          "test_get_new_files_after_deleting_files_and_adding_files"
+                          "test_get_new_files_after_multiple_refreshes"
+                          ;; AttributeError: 'NoneType' object has no
+                          ;; attribute 'squeeze'
+                          "test_single_lon_calc_solar_local_time"
+                          ;; XXX: Hangs
+                          "test_from_os")
+                    " and not "))
       #:phases
       #~(modify-phases %standard-phases
+          (add-before 'build 'set-home-env
+            (lambda _
+              ;; No such file or directory: '/homeless-shelter/.pysat'
+              (setenv "HOME" "/tmp")))
           (add-before 'check 'pre-check
             (lambda _
               ;; Do not run test coverage.
               (substitute* "pyproject.toml"
                 ((".*addopts.*cov.*") ""))
-              ;; No such file or directory: '/homeless-shelter/.pysat'
-              (setenv "HOME" "/tmp")
               (mkdir "pysatData")
               (invoke "python" "-c"
                       "import pysat; pysat.params['data_dirs'] = 'pysatData'"))))))
     (native-inputs
      (list python-pytest
            python-pytest-xdist
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-dask
            python-netcdf4
@@ -7561,28 +7998,26 @@ user provided data sets.")
 (define-public python-pysiaf
   (package
     (name "python-pysiaf")
-    (version "0.24.1")
+    (version "0.25.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pysiaf" version))
        (sha256
-        (base32 "0jgs50jmisv7b7am677q2c3kqjk0fch8gpvijzhdllhkav9wdhs0"))))
+        (base32 "17r06dzx8r12llrhjlp23mmdb5bw4ydmnswdzyincvsz1gc55f9r"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 32 passed, 2 deselected
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              ;; Disable 2 failing tests, see
-              ;; <https://github.com/spacetelescope/pysiaf/issues/338>
-              "-k" (string-append "not test_write_jwst_siaf_xlsx"
+      ;; Disable 2 failing tests, see
+      ;; <https://github.com/spacetelescope/pysiaf/issues/338>
+      #~(list "-k" (string-append "not test_write_jwst_siaf_xlsx"
                                   " and not test_write_jwst_siaf_xml" ))))
     (native-inputs
      (list python-pytest
-           python-pytest-xdist
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-astropy
            python-lxml
@@ -7630,16 +8065,21 @@ natively in Siril.")
 (define-public python-pysm3
   (package
     (name "python-pysm3")
-    (version "3.4.3")
+    ;; NumPy2 support was added after 3.4.4 was released.
+    (properties '((commit . "7e5980e18a03aac9adf0eea09ef94b8e359a7fe0")
+                  (revision . "0")))
+    (version (git-version "3.4.3"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/galsci/pysm")
-              (commit version)))
+              (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1qi01g71m0biqchdy1v7sk54kg1w3s75qfbf2s50ifsmprajjs5r"))))
+        (base32 "03d4dn79741j7acgma4ida8q6ps4xf5d4mpfv22rl3f1s8fbfx6y"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -7695,9 +8135,10 @@ natively in Siril.")
               "tests")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
+          (add-after 'unpack 'relax-requirements
             (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+              (substitute* "pyproject.toml"
+                (("scipy < 1.15") "scipy")))))))
     (native-inputs
      (list nss-certs-for-test
            python-hatch-vcs
@@ -7713,7 +8154,7 @@ natively in Siril.")
     (propagated-inputs
      (list python-astropy
            python-h5py
-           python-healpy
+           python-healpy-1.18
            python-numba
            python-numpy
            python-scipy
@@ -7732,8 +8173,8 @@ memory usage, improving performance and run in parallel with MPI.")
   ;; XXX: 2.0.0 was released in 2021 there are a lot of changes since that
   ;; time and it failed to build with python-astropy 6.0.0, use the latest
   ;; upstream commit for now.
-  (let ((commit "54e9e2a624910c4d177ca70f8e9fb8110c8fae5b")
-        (revision "0"))
+  (let ((commit "a5e76c398f5b03192fa54659f81e7e1a929d9f7c")
+        (revision "1"))
     (package
       (name "python-pysynphot")
       (version (git-version "2.0.0" revision commit))
@@ -7745,15 +8186,19 @@ memory usage, improving performance and run in parallel with MPI.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "09sivpfqilk86zp8k5wmrs4g48m4kypn34jcy95y5h4ygbn5zbzy"))))
+          (base32 "1a1gr39jl0ivc9wviwlbn1hq542chd2psy23hjxpjrhq33ppa7bn"))))
       (build-system pyproject-build-system)
       (arguments
        (list
+        ;; tests: 189 passed, 213 skipped, 3 xfailed
         #:phases
         #~(modify-phases %standard-phases
-            (add-before 'build 'set-version
+            ;; NumPy2 should work even though not officially supported.
+            ;; See <https://github.com/spacetelescope/pysynphot/pull/164>
+            (add-after 'unpack 'relax-dependencies
               (lambda _
-                (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" "2.0.0")))
+                (substitute* "setup.py"
+                  (("'numpy<2'") "'numpy'"))))
             (add-before 'check 'set-env-data-path
               (lambda _
                 (setenv "PYSYN_CDBS" (string-append #$output "/crds")))))))
@@ -7761,8 +8206,7 @@ memory usage, improving performance and run in parallel with MPI.")
        (list python-pytest
              python-pytest-remotedata
              python-setuptools
-             python-setuptools-scm
-             python-wheel))
+             python-setuptools-scm))
       (propagated-inputs
        (list python-astropy
              python-beautifulsoup4
@@ -7801,9 +8245,6 @@ spectra, and data.")
       #~(list "--pyargs" "pyvo")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'install 'include-package-data
             ;; FIXME: Check why pyproject-build-system ignores coping some
             ;; package data files during build/install phases.
@@ -7935,17 +8376,17 @@ wiggles are caused by resampling noise or aliasing artifacts.")
 (define-public python-rad
   (package
     (name "python-rad")
-    (version "0.28.0")
+    (version "0.29.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "rad" version))
        (sha256
-        (base32 "0va7yfy3pcd6fp49ni7388lic3fv77n3qhvaxk6jw535v41by381"))))
+        (base32 "1v28wm4lggk8lj8vlzf059v01mny7vk5njhmyyg4f8bl5syrj5qy"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 1798 passed, 1 skipped, 17 xfailed
+      ;; tests: 1886 passed, 1 skipped, 17 xfailed
       #:test-flags
       ;; Ignore tests requiring python-crds to break cycle:
       ;; python-rad -> python-roman-datamodels -> python-crds -> python-rad
@@ -7974,6 +8415,19 @@ processing and archive.  These schemas are schemas for the ASDF file file
 format, which are used by ASDF to serialize and deserialize data for the Nancy
 Grace Roman Space Telescope.")
     (license license:bsd-3)))
+
+;; For python-stpreview@0.6.0, remove when a fresh version is released.
+(define-public python-rad-0.28
+  (hidden-package
+  (package
+    (inherit python-rad)
+    (version "0.28.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "rad" version))
+       (sha256
+        (base32 "0va7yfy3pcd6fp49ni7388lic3fv77n3qhvaxk6jw535v41by381")))))))
 
 (define-public python-radio-beam
   (package
@@ -8061,16 +8515,17 @@ solar physics.")
 (define-public python-regions
   (package
     (name "python-regions")
-    (version "0.10")
+    (version "0.11")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "regions" version))
        (sha256
-        (base32 "10cswrknj3qh9i1daynlx4ild66lwcyra5rs03h8s9j4l275274n"))))
+        (base32 "0dmfvk33ywlmxr3f6p9vhr7aq4mf57l1y7ls12d6ds9dibbxl2h0"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 1112 passed, 8 skipped, 13 xfailed
       #:test-flags
       #~(list "--numprocesses" (number->string (parallel-job-count)))
       #:phases
@@ -8079,23 +8534,20 @@ solar physics.")
             (lambda* (#:key tests? test-flags #:allow-other-keys)
               (with-directory-excursion #$output
                 (apply invoke "pytest" "-vv" test-flags)))))))
-    (propagated-inputs
-     (list python-astropy
-           python-h5py
-           python-matplotlib
-           python-numpy
-           python-scipy
-           python-shapely))
     (native-inputs
      (list python-cython
            python-extension-helpers
            python-pytest-arraydiff
            python-pytest-astropy
-           python-pytest-runner
            python-pytest-xdist
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-astropy
+           python-numpy
+           ;; [optional]
+           python-matplotlib
+           python-shapely))
     (home-page "https://github.com/astropy/regions")
     (synopsis "Package for region handling")
     (description "Regions is an Astropy package for region handling.")
@@ -8104,14 +8556,15 @@ solar physics.")
 (define-public python-regularizepsf
   (package
     (name "python-regularizepsf")
-    (version "1.1.0")
+    (version "1.1.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "regularizepsf" version))
        (sha256
-        (base32 "16kk2rfcs7dkasij225j9z99gwdnxxlamj704d7f3h1lj7yl3vdv"))))
+        (base32 "1dd50dam227ifhf4d81nr0fgb9gwxrihs80svbwd86f18x5jlnwi"))))
     (build-system pyproject-build-system)
+    ;; tests: 61 passed, 26 warnings
     (native-inputs
      (list python-pytest
            python-pytest-mpl
@@ -8135,24 +8588,24 @@ PSF} describing how the optical system spreads light from sources.")
 (define-public python-reproject
   (package
     (name "python-reproject")
-    (version "0.14.1") ;XXX: Newer versions need to be built with NumPy 2+
+    (version "0.19.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "reproject" version))
        (sha256
-        (base32 "0yg5dga054xdwsx75q204h04gmrw0mgayc74l4rpymcbkckymj2k"))))
+        (base32 "1jbjq54kp438zbjpmd3kxm9r4h6p7dgq11ywf3iajn0j6k4nlpds"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 2062 passed, 398 skipped, 3 warnings
+      ;; tests: 2288 passed, 566 skipped, 99 warnings
       #:test-flags
-      #~(list "--arraydiff"
-              "--arraydiff-default-format=fits"
-              "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; ValueError: Could not determine celestial frame corresponding
-              ;; to the specified WCS object
-              "-k" "not test_solar_wcs")
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; AssertionError: assert 'Broadcasting is being used' in ''
+              "-k" (string-append
+                    "not test_reproject_parallel_broadcasting[none]"
+                    " and not test_reproject_parallel_broadcasting[None]"
+                    " and not test_reproject_parallel_broadcasting[memmap]"))
       #:phases
       #~(modify-phases %standard-phases
           (replace 'check
@@ -8166,24 +8619,25 @@ PSF} describing how the optical system spreads light from sources.")
               (for-each delete-file-recursively
                         (find-files #$output "__pycache__" #:directories? #t)))))))
     (native-inputs
-     (list python-cython
+     (list python-asdf
+           python-cython
            python-extension-helpers
+           python-gwcs
            python-pytest-astropy
            python-pytest-xdist
-           python-setuptools-scm))
-    (inputs
-     (list python-asdf
-           python-gwcs
            python-pyvo
+           python-setuptools-scm
            python-shapely
            python-sunpy-minimal))
     (propagated-inputs
      (list python-astropy
            python-astropy-healpix
-           python-cloudpickle
            python-dask
+           python-dask-image
            python-fsspec
            python-numpy
+           python-pillow
+           python-pyavm
            python-scipy
            python-zarr))
     (home-page "https://reproject.readthedocs.io")
@@ -8198,17 +8652,17 @@ changing the pixel resolution, orientation, coordinate system.")
 (define-public python-roman-datamodels
   (package
     (name "python-roman-datamodels")
-    (version "0.28.1")
+    (version "0.29.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "roman_datamodels" version))
        (sha256
-        (base32 "0j5y6d4zz1zyfwp05iwlvn0708hsh7phvp2j3zpi9pczljp78aw0"))))
+        (base32 "0vcs635gkccbya649dscqp8wwksmqckxsz5v51nyx1bs6h55ldma"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 4618 passed, 1 skipped, 11 xfailed
+      ;; tests: 4659 passed, 1 skipped
       #:test-flags
       #~(list "--numprocesses" (number->string (min 8 (parallel-job-count))))
       #:phases
@@ -8232,7 +8686,8 @@ changing the pixel resolution, orientation, coordinate system.")
            python-lz4
            python-numpy
            python-pyarrow
-           python-rad))
+           python-rad
+           python-semantic-version))
     (home-page "https://github.com/spacetelescope/roman_datamodels")
     (synopsis "Roman Datamodels Support")
     (description
@@ -8245,6 +8700,22 @@ representation of the same items within the Python code.  That is not a concern
 for Roman since FITS format data files will not be used by the Roman calibration
 pipelines.")
     (license license:bsd-3)))
+
+;; For python-stpreview@0.6.0, remove when a fresh version is released.
+(define-public python-roman-datamodels-0.28
+  (hidden-package
+   (package
+     (inherit python-roman-datamodels)
+     (version "0.28.1")
+     (source
+      (origin
+        (method url-fetch)
+        (uri (pypi-uri "roman_datamodels" version))
+        (sha256
+         (base32 "0j5y6d4zz1zyfwp05iwlvn0708hsh7phvp2j3zpi9pczljp78aw0"))))
+     (propagated-inputs
+      (modify-inputs (package-propagated-inputs python-roman-datamodels)
+        (replace "python-rad" python-rad-0.28))))))
 
 (define-public python-romancal
   (package
@@ -8262,7 +8733,8 @@ pipelines.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 294 passed, 298 skipped, 2 deselected, 1 warning
+      ;; tests:  3 skipped, 2 deselected, 1 warning, 37 errors
+      #:tests? #f ;XXX: up to the next release.
       #:test-flags
       #~(list "--color=no"
               ;; Tests requiring calibration data.
@@ -8292,15 +8764,8 @@ pipelines.")
               "-k" "not test_inject_sources and not test_grid_injection")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; XXX: scipy >=1.14.1
-                ((" >=1.14.1") ""))))
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$(version-major+minor+point version)))))))
+          ;; XXX: Up to the next release.
+          (delete 'sanity-check))))
     (native-inputs
      (list nss-certs-for-test
            python-ci-watson
@@ -8423,43 +8888,51 @@ to produce realistic WFI images.")
 (define-public python-sbpy
   (package
     (name "python-sbpy")
-    (version "0.5.0")
+    (version "0.6.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "sbpy" version))
        (sha256
-        (base32 "1xqi29rrh7v05zmvyl8gffrkrw5rlcxig1w6xw1v8f7ikydb5plv"))))
+        (base32 "1dvc9ihzziyw69a0h1f3wr7jzzp4v8zm9x71fasw4sx2i0vab21v"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 590 passed, 108 skipped, 287 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count)))
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; Unit conversions between flux density and Vega-based
+              ;; magnitudes use the `astropy.units equivalency system
+              ;; <https://docs.astropy.org/en/stable/units/equivalencies.html#unit-equivalencies>`_.
+              ;; sbpy's :func:`~sbpy.units.spectral_density_vega` provides the
+              ;; equivalencies, which astropy would use to convert the units.
+              ;; The function requires a wavelength, frequency, or bandpass:
+              "--deselect=docs/sbpy/units.rst::units.rst")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'set-home-env
+          (add-before 'check 'pre-check
             (lambda _
-              ;; Tests require HOME to be set.
-              ;;  No such file or directory: '/homeless-shelter/.astropy'
               (setenv "HOME" "/tmp"))))))
-    (propagated-inputs
-     (list python-ads
-           python-astropy
-           python-astroquery
-           python-ginga
-           python-numpy
-           python-photutils
-           ;python-pyoorb ;not packed yet in Guix
-           python-pyyaml
-           python-scipy
-           python-synphot))
     (native-inputs
      (list python-pytest
            python-pytest-astropy
            python-pytest-doctestplus
            python-pytest-remotedata
            python-pytest-xdist
+           python-setuptools
            python-setuptools-scm))
+    (propagated-inputs
+     (list python-astropy
+           python-numpy
+           ;; [optional]
+           python-ads
+           python-astroquery
+           python-ginga
+           python-photutils
+           ;; python-pyoorb     ;not packed yet in Guix
+           python-pyyaml
+           python-scipy
+           python-synphot))
     (home-page "https://sbpy.org")
     (synopsis "Python module for small-body planetary astronomy")
     (description
@@ -8489,24 +8962,12 @@ well as ephemerides services
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags #~(list "test.py")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; numpy = "^1.26.4"
-                (("1.26.4") "1.26.2"))))
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$(package-version this-package)))))))
+      #:test-flags #~(list "test.py")))
     (native-inputs
      (list python-cython
            python-pytest
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-numpy))
     (synopsis "Python library for Source Extraction and Photometry")))
@@ -8588,19 +9049,20 @@ and the options
 (define-public python-skyfield
   (package
     (name "python-skyfield")
-    (version "1.53")
+    (version "1.54")
     (source
      (origin
-       (method git-fetch) ; PyPI tarball lacks test data
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/skyfielders/python-skyfield")
-             (commit version)))
+              (url "https://github.com/skyfielders/python-skyfield")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0jj0bjvzlfxr4qaq6mnybhwabhz9n70afi8sd6a26wl79s5bw1q9"))))
+        (base32 "1aayhbdnai6szld0vq7g69cva2y1gwj8zaxa97gcvajmq1rjd4d1"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 594 passed
       #:test-flags
       #~(list "-m" "assay" "--batch" "skyfield.tests")
       #:phases
@@ -8614,8 +9076,7 @@ and the options
      (list nss-certs-for-test
            python-assay
            python-pandas
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-certifi
            python-jplephem
@@ -8670,45 +9131,42 @@ framework of lens modelling software lenstronomy.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 83 passed, 4 skipped, 19 deselected
       #:test-flags
-      #~(list
-         ;; 23/27 tests fail requiring network access, ignore the whole file.
-         "--ignore=sncosmo/tests/test_builtins.py"
-         "-k" (string-join
-               ;; Tests require network access.
-               (list "not test_C11"
-                     "test_G10"
-                     "test_bandflux"
-                     "test_bandflux_multi"
-                     "test_bandflux_zpsys"
-                     "test_bandfluxcov"
-                     "test_bandmag"
-                     "test_compositemagsystem_band_error"
-                     "test_csp_magsystem"
-                     "test_megacampsf_bandpass"
-                     "test_salt2source_rcov_vs_snfit"
-                     "test_salt2source_timeseries_vs_snfit"
-                     "test_sugarsource"
-                     "test_ztf_bandpass")
-               " and not "))
+      ;; Network access is required.
+      #~(list "--ignore=tests/test_download_builtins.py"
+              "--ignore=tests/test_builtins.py"
+              "-k" (string-join
+                    (list "not test_C11"
+                          "test_G10"
+                          "test_bandflux"
+                          "test_bandflux_multi"
+                          "test_bandflux_zpsys"
+                          "test_bandfluxcov"
+                          "test_bandmag"
+                          "test_compositemagsystem_band_error"
+                          "test_csp_magsystem"
+                          "test_fit_lc_vs_snfit"
+                          "test_megacampsf_bandpass"
+                          "test_salt2source_rcov_vs_snfit"
+                          "test_salt2source_timeseries_vs_snfit"
+                          "test_sugarsource"
+                          "test_ztf_bandpass")
+                    " and not "))
       #:phases
       #~(modify-phases %standard-phases
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "setup.cfg"
-               ;; h5py>=3.11
-               (("3.11") "3.8.0"))))
-          (add-before 'check 'prepare-test-environment
+          (add-before 'check 'pre-check
             (lambda _
               (setenv "HOME" "/tmp")
-              (invoke "python" "setup.py" "build_ext" "--inplace"))))))
+              (copy-recursively "sncosmo/tests" "tests")
+              (delete-file-recursively "sncosmo" ))))))
     (native-inputs
-     (list ;; python-iminuit ; not packed, optional
+     (list python-iminuit
            python-cython
            python-pytest
+           python-pytest-xdist
            python-pytest-astropy
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-astropy
            python-extinction
@@ -8825,13 +9283,13 @@ will be provided to supplement published projections and simulations.")
 (define-public python-soxs
   (package
     (name "python-soxs")
-    (version "5.0.1")
+    (version "5.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "soxs" version))
        (sha256
-        (base32 "1q485ygalnnmx2imzm5qlfvblki63bhgmwzxv8gqfqraxk0midv5"))))
+        (base32 "019pswp5mzfg546f9crf6q3xadvw5kzpajckpblj01clk39sqfmx"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -8991,15 +9449,6 @@ owners/operators, academia and other entities.")
               "-k" "not test_init_line_list")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; XXX: The most of the tests passed, Matplotlib may be
-                ;; upgraded only when we have NumPy 2 as a default.
-                (("matplotlib>=3.10") "matplotlib>=3.8"))))
           (add-before 'check 'set-home
             (lambda _
               ;; Relax matplotlib warning: ... because the default path
@@ -9034,41 +9483,48 @@ instruments.")
 (define-public python-spectral-cube
   (package
     (name "python-spectral-cube")
-    (version "0.6.6")
+    (version "0.6.7")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "spectral_cube" version))
        (sha256
-        (base32 "0hz2pxc7fnxd1xr1n74ljjc84j25plnclp3y6jwg1banps360c3f"))))
+        (base32 "1r3mwrnjw2yfjsd3bskl013c3yk0ad3ky1yhxlvyiz4phrahhb3f"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; See <https://github.com/radio-astro-tools/radio-beam/issues/129>.
-      #:tests? #f
+      ;; tests: 1520 passed, 185 skipped, 17 xfailed, 6048 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count)))))
+      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; AttributeError: module 'numpy' has no attribute 'product'
+              #$@(map (lambda (test) (string-append "--deselect="
+                                                    "spectral_cube/tests/"
+                                                    "test_casafuncs.py::"
+                                                    "test"))
+                      (list "test_casa_read_basic[False-False]"
+                            "test_casa_read_basic[False-True]"
+                            "test_casa_read_basic[True-False]"
+                            "test_casa_read_basic[True-True]"
+                            "test_casa_read_basic_nomask")))))
+    (native-inputs
+     (list python-pytest
+           python-pytest-astropy
+           python-pytest-xdist
+           python-regions
+           python-setuptools
+           python-setuptools-scm))
     (propagated-inputs
-     (list python-aplpy
-           python-astropy
+     (list python-astropy
            python-casa-formats-io
            python-dask
-           python-distributed
-           python-fsspec
            python-joblib
-           python-matplotlib
            python-numpy
            python-packaging
-           python-pvextractor-bootstrap
            python-radio-beam
-           python-reproject
-           python-scipy
            python-tqdm
+           ;; [optional]
+           python-scipy
            python-zarr))
-    (native-inputs
-     (list python-regions
-           python-setuptools-scm
-           python-wheel))
     (home-page "https://spectral-cube.readthedocs.io/en/latest/")
     (synopsis "Library for reading and analyzing astrophysical spectral data cubes")
     (description
@@ -9100,32 +9556,23 @@ of axis order, spatial projections, and spectral units that exist in the wild.
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; 571 passed, 130 skipped, 2 deselected, 3 xfailed
+      ;; tests: 559 passed, 130 skipped, 1 deselected, 3 xfailed
       #:test-flags
-      #~(list "-k" (string-join
-                    (list
-                     ;; Disabling test requiring access to download
-                     ;; <https://datacenter.iers.org/data/9/finals2000A.all>.
-                     ;; XXX: Check if test data may be packed as standalone
-                     ;; package.
-                     "not test_create_spectral_axis"
-                     ;; ValueError: Expected the following order of world
-                     ;; arguments: SpectralCoord
-                     "test_wcs_transformations")
-                    " and not "))
+      #~(list "--pyargs" "specutils"
+              ;; Disabling test requiring access to download
+              ;; <https://datacenter.iers.org/data/9/finals2000A.all>.
+              ;; XXX: Check if test data may be packed as standalone package.
+              "--deselect=tests/test_spectral_axis.py::test_create_spectral_axis")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "setup.cfg"
-                ;; scipy>=1.14.1; all tests passed, it will remove after
-                ;; python-team is merged.
-                ((">=1.14") ">=1.12.0"))))
-          (add-before 'check 'set-home-env
+          (add-before 'build 'set-home-env
             (lambda _
               ;; Tests require HOME to be set.
               ;;  Permission denied: '/homeless-shelter'
-              (setenv "HOME" "/tmp"))))))
+              (setenv "HOME" "/tmp")))
+          (add-before 'check 'remove-local-source
+            (lambda _
+              (delete-file-recursively "specutils"))))))
     (native-inputs
      (list python-matplotlib
            python-pytest-asdf-plugin
@@ -9197,7 +9644,6 @@ about the underlying principles, see
       #~(modify-phases %standard-phases
           (add-after 'unpack 'preparations
             (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)
               ;; Use our own libraries in place of bundles.
               (setenv "USE_SYSTEM_QD" "1"))))))
     (native-inputs
@@ -9256,8 +9702,7 @@ spherical polygons that represent arbitrary regions of the sky.")
                   (display
                    (string-append "__version__ = \""
                                   #$(package-version this-package)
-                                  "\""))))
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                                  "\"")))))))))
     (native-inputs
      (list python-cython
            python-extension-helpers
@@ -9299,17 +9744,22 @@ over many parameters:
        (sha256
         (base32 "1c4srrmfzx8iszcc140ylljs0dzqs6d9ya2z7wic96p6y6gixb9h"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; Test fails due to numerical uncertainties.
+      ;; See: <https://github.com/vrodgom/statmorph/issues/17>.
+      #~(list"--deselect=statmorph/tests/test_statmorph.py::test_full_gini_segmap")))
     (native-inputs
      (list python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-astropy
            python-numpy
            python-photutils
-           python-scikit-image-next
+           python-scikit-image
            python-scipy
-           ;; [extras-require]
+           ;; [optional]
            python-matplotlib))
     (home-page "https://github.com/vrodgom/statmorph")
     (synopsis "Non-parametric morphological diagnostics of galaxy images")
@@ -9349,19 +9799,9 @@ and CAS statistics), as well as fitting 2D Sérsic profiles.")
               "tests")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-slope-fitter
-            (lambda _
-              (substitute* "src/stcal/ramp_fitting/src/slope_fitter.c"
-                ;; It's failing to build, it looks like Guix's NumPy does not
-                ;; contain the variable: error: ‘NPY_NTYPES_LEGACY’ undeclared
-                ;; (first use in this function)
-                ((".*NPY_NTYPES_LEGACY.*") ""))))
           (add-before 'build 'relax-requirements
             (lambda _
               (substitute* "pyproject.toml"
-                ;; Relax some requirements as all tests passed successfully.
-                ;; scipy>=1.14.1
-                (("1.14.1") "1.12.0")
                 ;; XXX: Can't detect opencv-python version. The input opencv
                 ;; might not set the version correctly.
                 ((".*opencv-python-headless.*") "")))))))
@@ -9372,8 +9812,7 @@ and CAS statistics), as well as fitting 2D Sérsic profiles.")
            python-pytest-xdist
            python-pytest-doctestplus
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list opencv        ;Provides OpenCV-Python
            python-asdf
@@ -9426,7 +9865,7 @@ and CAS statistics), as well as fitting 2D Sérsic profiles.")
            python-setuptools
            python-setuptools-scm))
     (propagated-inputs
-     (list python-asdf-4
+     (list python-asdf
            python-asdf-transform-schemas
            python-asdf-astropy
            python-astropy
@@ -9456,10 +9895,13 @@ implemented in the @acronym{JWST, James Webb Space Telescope} and
     (version "0.11.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "stpipe" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/spacetelescope/stpipe")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1and1hjlwbmqb2nkw04gmp7q0nrnc0s22vgkq6bfs78c77z7cswf"))
+        (base32 "13vg3fjk9sqyyi4gwa3m5a2kzqh87vh36px07lbb0kx4fby5cnam"))
        (modules '((guix build utils)))
        (snippet
         '(begin
@@ -9470,6 +9912,31 @@ implemented in the @acronym{JWST, James Webb Space Telescope} and
              (("from astropy.extern.configobj.configobj import ") "from configobj import ")
              (("from astropy.extern.configobj.validate import ") "from validate import "))))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 261 passed, 1 skipped, 6 deselected, 1 warning
+      #:test-flags
+      ;; XXX: These tests faileur might be something to investigate deeper,
+      ;; the project was released on <2025-09-26>.
+      #~(list #$@(map (lambda (test)
+                        (string-append "--deselect=tests/" test))
+                      ;; ModuleNotFoundError: No module named
+                      ;; 'roman_datamodels.maker_utils'
+                      (list "test_abstract_datamodel.py::test_roman_datamodel"
+                            ;; FileNotFoundError: Unable to fetch schema from
+                            ;; non-file URL:
+                            ;; http://stsci.edu/schemas/stpipe/step_config-1.0.0
+                            "test_step.py::test_build_config_pipe_config_file"
+                            "test_step.py::test_build_config_pipe_kwarg"
+                            "test_step.py::test_build_config_step_config_file"
+                            "test_step.py::test_build_config_step_kwarg"
+                            "test_step.py::test_step_list_args")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-version
+            (lambda _
+              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
+                      #$(version-major+minor+point version)))))))
     (native-inputs
      (list python-pytest
            python-pytest-doctestplus
@@ -9479,7 +9946,6 @@ implemented in the @acronym{JWST, James Webb Space Telescope} and
      (list python-asdf
            python-astropy
            python-crds
-           python-importlib-metadata
            python-pyyaml))
     (home-page "https://github.com/spacetelescope/stpipe")
     (synopsis "STScI framework for calibration pipeline software")
@@ -9502,10 +9968,9 @@ implementing calibration pipeline software.")
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
-           python-roman-datamodels
+           python-roman-datamodels-0.28
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-asdf
            python-astropy
@@ -9522,13 +9987,13 @@ implementing calibration pipeline software.")
 (define-public python-stpsf
   (package
     (name "python-stpsf")
-    (version "2.1.0")
+    (version "2.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "stpsf" version))
        (sha256
-        (base32 "191bwwv0ji7m74cglk5jvfgx6c4yfxhx6fd0w5n9k363cxqqp0x6"))))
+        (base32 "0vrrx7zjj4zpachj2zn92rgn7lfnzps32hyhkbxlmg043aq3a1pj"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -9541,8 +10006,7 @@ implementing calibration pipeline software.")
       #:tests? #f))
     (native-inputs
      (list python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-astropy
            python-astroquery
@@ -9561,6 +10025,35 @@ flagship infrared space telescope.  STPSF can simulate images for any of the fou
 science instruments plus the fine guidance sensor, including both direct
 imaging, coronagraphic, and spectroscopic modes.")
     (license license:bsd-3)))
+
+(define-public python-stregion
+  (package
+    (name "python-stregion")
+    (version "1.1.12")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "stregion" version))
+       (sha256
+        (base32 "0clcv76x8pj61dvyh9pa6gp3kskc9g11i1fi559ax2qa2pgqhh1n"))))
+    (build-system pyproject-build-system)
+    (arguments
+     ;; AttributeError: module 'astropy.io.fits' has no attribute 'CardList'
+     ;; AttributeError: 'WCS' object has no attribute 'wcs_pix2sky'
+     (list #:tests? #f)) ;depends on deprecated Astropy functions
+    (native-inputs
+     (list python-cython
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-numpy
+           python-pyparsing))
+    (home-page "https://github.com/spacetelescope/stregion")
+    (synopsis "Python parser for DS9 region files")
+    (description
+     "This package implements a functionality to parse
+@url{https://github.com/SAOImageDS9/SAOImageDS9, DS9} region files.")
+    (license license:expat)))
 
 (define-public python-stsci-image
   (package
@@ -9610,13 +10103,7 @@ Telescope Science Institute} image array manipulation functions.")
     (arguments
      (list
       #:test-flags
-      #~(list "--pyargs" "stsci.imagestats")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$(version-major+minor+point version)))))))
+      #~(list "--pyargs" "stsci.imagestats")))
     (native-inputs
      (list python-pytest
            python-setuptools
@@ -9829,16 +10316,7 @@ packages for HST.")
                           "test_update_legacy_file"
                           "test_update_stis_asn"
                           "test_update_waiver_wfpc2")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; XXX: Build and check phases passed just fine, it looks like
-                ;; a blind pin to 2+ version, see:
-                ;; <https://github.com/spacetelescope/stwcs/releases/tag/1.7.4>.
-                (("numpy>=2.0") "numpy")))))))
+                    " and not "))))
     (native-inputs
      (list nss-certs-for-test
            python-pytest
@@ -9959,50 +10437,39 @@ and @code{astropy}.")
 (define-public python-sunkit-spex
   (package
     (name "python-sunkit-spex")
-    (version "0.4.0")
+    (properties '((commit . "bb544c44573d6de44e3d5ba08d06cab0059a4db7")
+                  (revision . "0")))
+    (version (git-version "0.4.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method git-fetch) ; not published on PyPI
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/sunpy/sunkit-spex")
-             (commit (string-append "v" version))))
+              (url "https://github.com/sunpy/sunkit-spex")
+              (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1fa4n7vkg2az4f07i21a7plssqgz770vfhf6k9qngi6f8bkib83w"))))
+        (base32 "1n6if5zpbblp5bjy93bzh5bwrmbjfn2lkc850j4d9n5cw4jia3gy"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       ;; TODO: tests require some remove data, findout how to run bare minmal
       ;; unit tests withou it.
-      #:tests? #f
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
-          (add-before 'check 'pre-check
-            (lambda _
-              ;; PermissionError: [Errno 13] Permission denied:
-              ;; '/homeless-shelter'
-              (setenv "HOME" "/tmp")))
-          ;; The module tries to load remote data during sanity check:
-          ;; WARNING: SunpyUserWarning: <urlopen error [Errno -3] Temporary
-          ;; failure in name resolution> [sunpy.data.data_manager.cache]
-          (delete 'sanity-check))))
+      #:tests? #f))
     (native-inputs
      (list python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-corner
            python-emcee
+           python-gwcs
            python-matplotlib
-           python-ndim
+           python-ndcube
            python-nestle
            python-numdifftools
-           python-orthopy
+           python-numpy
            python-parfive
-           python-quadpy
            python-scipy
            python-sunpy
            python-xarray))
@@ -10016,13 +10483,13 @@ SunPy.")
 (define-public python-sunpy
   (package
     (name "python-sunpy")
-    (version "7.0.3")
+    (version "7.0.4")   ; higher versions require NumPy 2+
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "sunpy" version))
        (sha256
-        (base32 "03qpg64a5gb82fv8w0j7ba5xsf6g3x8gzmiiqh0qhv1npwh8c2c7"))))
+        (base32 "0ylzxb52ii8s7i9imc0mpj3pgsa1lz4b8dmjk3kwnf8hrdzzd1ry"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -10036,7 +10503,7 @@ SunPy.")
               "-k" "not test_print_params")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'pre-check
+          (add-before 'build 'set-HOME
             ;; It requires during sanity check as well to prevent error like:
             ;; PermissionError: [Errno 13] Permission denied:
             ;; '/homeless-shelter'
@@ -10066,12 +10533,12 @@ SunPy.")
            python-setuptools-scm))
     (propagated-inputs
      (list python-astropy
+           python-fsspec
            python-numpy
            python-packaging
            python-parfive
            python-pyerfa
            python-requests
-           python-fsspec
            ;; [optional]
            opencv
            python-aiobotocore
@@ -10133,16 +10600,17 @@ functionality needed for solar data analysis.")
 (define-public python-sunpy-soar
   (package
     (name "python-sunpy-soar")
-    (version "1.11.1")
+    (version "1.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "sunpy_soar" version))
        (sha256
-        (base32 "04zdfxb0y7m94lna6bikdc4rwa8n11wh42jyha0fxc604xhy2b3l"))))
+        (base32 "0ma4j8wy3hbshzafq1xvfifvinx9ahr4r6gvzyqahf2wp5y9rr8l"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 10 passed, 1 skipped, 21 deselected, 1 xfailed
       #:test-flags
       ;; Disable tests requiring network access to download test data from
       ;; <http://soar.esac.esa.int> and <http://docs.virtualsolar.org>.
@@ -10165,30 +10633,24 @@ functionality needed for solar data analysis.")
                           "test_wavelength_column_wavelength_exists"
                           "test_wavelength_range"
                           "test_wavelength_single"
-                          "test_when_sdac_provider_passed"
                           "test_when_soar_provider_passed"
                           "test_when_wrong_provider_passed")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
-          ;; XXX: It fails to check SunPy's optional inputs versions.
-          (delete 'sanity-check)
-          (add-before 'check 'set-home-env
+          (add-before 'build 'set-home-env
             (lambda _
-              ;; Tests require HOME to be set.
-              ;;  Permission denied: '/homeless-shelter'
               (setenv "HOME" "/tmp"))))))
     (native-inputs
      (list nss-certs-for-test
+           python-matplotlib
            python-pytest
            python-pytest-doctestplus
            python-responses
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-astropy
-           python-matplotlib
            python-requests
            python-sunpy))
     (home-page "https://docs.sunpy.org/projects/soar")
@@ -10217,7 +10679,7 @@ functionality needed for solar data analysis.")
               "--ignore=docs/data_types/spectrogram.rst")
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'check 'pre-check
+          (add-before 'build 'set-home-env
             (lambda _
               ;; PermissionError: [Errno 13] Permission denied:
               ;; '/homeless-shelter'
@@ -10271,20 +10733,101 @@ WGS84 (GPS) latitude/longitude as input as well as an UTC or local datetime
 object.")
     (license license:lgpl3+)))
 
+(define-public python-swiftgalaxy
+  (package
+    (name "python-swiftgalaxy")
+    (version "2.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/SWIFTSIM/swiftgalaxy")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "06sb3s7n5617ygm3jg40ki2py0223nf4v86f7r6rdm0q9v9xgyg4"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f)) ;tests need to download remote datasets
+    (native-inputs
+     (list python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-h5py
+           python-numpy
+           python-scipy
+           python-swiftsimio
+           python-unyt))
+    (home-page "https://github.com/SWIFTSIM/swiftgalaxy")
+    (synopsis "Code abstraction of objects (galaxies) in simulations")
+    (description
+     "SWIFTGalaxy is an astrophysics module that extends
+@url{http://swiftsimio.readthedocs.org/, SWIFTSimIO} tailored to analyses of
+particles belonging to individual galaxies simulated with
+@url{https://swift.strw.leidenuniv.nl/, SWIFT}.  It inherits from and extends
+the functionality of the @code{SWIFTDataset}.  It understands the content of
+halo catalogues (supported:
+@url{https://ui.adsabs.harvard.edu/abs/2019PASA...36...21E/abstract,
+Velociraptor}, @url{https://caesar.readthedocs.io/en/latest/, Caesar},
+@url{https://github.com/SWIFTSIM/SOAP, SOAP}) and therefore which particles
+belong to a galaxy or other group of particles, and its integrated properties.
+The particles occupy a coordinate frame that is enforced to be consistent,
+such that particles loaded on-the-fly will match e.g.  rotations and
+translations of particles already in memory.  Intuitive masking of particle
+datasets is also enabled.  Utilities to make working in cylindrical and
+spherical coordinate systems more convenient are also provided.  Finally,
+tools to iterate efficiently over multiple galaxies are also provided.")
+    (license license:gpl3+)))
+
+(define-public python-swiftsimio
+  (package
+    (name "python-swiftsimio")
+    (version "10.7.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/SWIFTSIM/swiftsimio")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1b6ff39h86wq9br38ci4x5vhv3gafr1d6mlppd5r4zfjybykzzy7"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f)) ;tests need to download remote datasets
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-astropy
+           python-h5py
+           python-numba
+           python-numpy
+           python-unyt))
+    (home-page "https://github.com/SWIFTSIM/swiftsimio")
+    (synopsis "SWIFTsim I/O routines for Python")
+    (description
+     "@code{swiftsimio} is a toolkit for reading data produced by the
+@url{https://swift.strw.leidenuniv.nl/,SWIFT} astrophysics simulation code.
+It is used to ensure that all data have a symbolic unit attached, and can be
+used for visualisation.  Another key feature is the use of the cell metadata
+in @code{SWIFT} snapshots to enable efficient reading of sub-regions.")
+    (license (list license:lgpl3+
+                   license:gpl3+))))
+
 (define-public python-synphot
   (package
     (name "python-synphot")
-    (version "1.6.0")
+    (version "1.6.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "synphot" version))
        (sha256
-        (base32 "0vcai5kdfv6286qdyhg58i6f980s028dh5r4fmlhdk872qci574r"))))
+        (base32 "12rmm1hr1f0bsgqsqsa7bz4lfijsv4fd978cvgw5xk66a3266z7b"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; 394 passed, 29 skipped, 12 deselected, 4 xfailed
+      ;; tests: 406 passed, 29 skipped, 4 xfailed
       #:test-flags
       #~(list "--pyargs" "synphot"
               ;; Not harmful deprecation warning as synphot is compatible with
@@ -10292,26 +10835,12 @@ object.")
               ;; cycle.
               ;;
               ;; See: <https://github.com/spacetelescope/synphot_refactor/issues/411>.
-              "-k" (string-join
-                    (list "not test_from_spectrum1d_Empirical1D_bandpass"
-                          "test_from_spectrum1d_Empirical1D_bandpass_masked"
-                          "test_from_spectrum1d_Empirical1D_source"
-                          "test_from_spectrum1d_Empirical1D_source_masked"
-                          "test_spectrum1d_source"
-                          "test_to_spectrum1d_Const1D"
-                          "test_to_spectrum1d_ConstFlux1D"
-                          "test_to_spectrum1d_Empirical1D_bandpass"
-                          "test_to_spectrum1d_Empirical1D_source"
-                          "test_to_spectrum1d_GaussianFlux1D"
-                          "test_to_spectrum1d_compound_bandpass"
-                          "test_to_spectrum1d_compound_source")
-                    " and not "))))
+              "-W" "ignore::astropy.utils.exceptions.AstropyDeprecationWarning")))
     (native-inputs
      (list python-pytest
            python-pytest-astropy
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (propagated-inputs
      (list python-astropy
            python-dust-extinction
@@ -10360,22 +10889,52 @@ between image and reference catalogs.  Currently only aligning images with
 @code{FITS WCS} and @code{JWST gWCS} are supported.")
     (license license:bsd-3)))
 
+(define-public python-utilities-awetzel
+  (package
+    (name "python-utilities-awetzel")
+    (version "1.0.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "utilities_awetzel" version))
+       (sha256
+        (base32 "049caadnxny330jday9hbg643b1fxpmkccjbxn1w9n6pmsx0ypql"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f)) ;no tests
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-h5py
+           python-matplotlib
+           python-numpy
+           python-scipy))
+    (home-page "https://bitbucket.org/awetzel/utilities")
+    (synopsis "General routines for analyzing astrophysical data sets")
+    (description
+     "Python package of utility functions that are useful in analyzing various
+datasets, in particular, catalogs of particles or galaxies/halos from
+cosmological simulations.")
+    (license license:expat)))
+
 (define-public python-viresclient
   (package
     (name "python-viresclient")
-    (version "0.13.0")
+    (version "0.14.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "viresclient" version))
        (sha256
-        (base32 "1bq2ippb91nxsd2rmw0wjq2x1v2xim1a28g0bkmfxvap4qr53cy6"))))
+        (base32 "0chxchmr78wkh9zm7w1nj4kbnplhs159mwbdgkn2qssm8rjacrzs"))))
     (build-system pyproject-build-system)
+    ;; tests: 9 passed
     (native-inputs
      (list python-flit-core
            python-pytest))
     (propagated-inputs
      (list python-cdflib
+           python-h5py
            python-jinja2
            python-netcdf4
            python-pandas
@@ -10392,10 +10951,6 @@ between image and reference catalogs.  Currently only aligning images with
 @url{https://aeolus.services, Aeolus}")
     (license license:expat)))
 
-;; See <https://github.com/spacetelescope/webbpsf/pull/951>
-(define-deprecated-package python-webbpsf
-  python-stpsf)
-
 (define-public python-wiimatch
   (package
     (name "python-wiimatch")
@@ -10408,8 +10963,10 @@ between image and reference catalogs.  Currently only aligning images with
                 "15kq7z30m9i286ncs9xvpaq3dq1p5fa47jz21prq146qwr7j6dm8"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-numpy python-scipy))
-    (native-inputs (list python-codecov python-pytest python-pytest-cov
-                         python-pytest-doctestplus python-setuptools-scm
+    (native-inputs (list python-pytest
+                         python-pytest-cov
+                         python-pytest-doctestplus
+                         python-setuptools-scm
                          python-wheel))
     (home-page "https://github.com/spacetelescope/wiimatch")
     (synopsis
@@ -10574,7 +11131,7 @@ analysis.  This package contains functionality for:
     (version "1.1.1")
     (source
      (origin
-       (method git-fetch) ;; no tests in the PyPI tarball
+       (method git-fetch)
        (uri (git-reference
              ;; XXX: Upstream is not stable with version style
              ;; <https://github.com/Cosmoglobe/zodipy/issues/48>
@@ -10584,15 +11141,6 @@ analysis.  This package contains functionality for:
        (sha256
         (base32 "0n51bism8irj2afj4xjyx438ylcc8f1dw2x0jy8xg90x7wdh30cm"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; scipy = "^1.13.0"
-                (("1.13.0") "1.12.0")))))))
     (native-inputs
      (list python-poetry-core
            python-pytest))
@@ -10794,7 +11342,7 @@ It can be used to calculate the trajectory of satellites.")
 (define-public siril
   (package
     (name "siril")
-    (version "1.4.0-beta4")
+    (version "1.4.1")
     (source
      (origin
        (method git-fetch)
@@ -10802,7 +11350,7 @@ It can be used to calculate the trajectory of satellites.")
              (url "https://gitlab.com/free-astro/siril")
              (commit version)))
        (sha256
-        (base32 "104wb5m2bb51mi3yqndp0s69281i6px5dxcwlldhjp85cwp3qv51"))
+        (base32 "0yjyqxk5wcfh28x1qmamjbap4b8bbsph5pp1w3s3jyph609nx46h"))
        (file-name (git-file-name name version))
        (modules '((guix build utils)))
        (snippet
@@ -11001,7 +11549,7 @@ astronomical fields.  SkyMaker is part of the
 (define-public splash
   (package
     (name "splash")
-    (version "3.11.6")
+    (version "3.11.7")
     (source
      (origin
        (method git-fetch)
@@ -11010,7 +11558,7 @@ astronomical fields.  SkyMaker is part of the
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1gxkk0qsadsd6v9ymfjd7i27ydv4cdmpsip950qkvfwkfv2fqyvj"))))
+        (base32 "0jd8pcy9gj8xw515x4rd7pdxz02z24y5nb0gqfapncr9j8qpd6jp"))))
     (build-system gnu-build-system)
     (arguments
      ;; FIXME: Tests failed
@@ -11112,7 +11660,7 @@ deconvolution).  Such post-processing is not performed by Stackistry.")
 (define-public stellarium
   (package
     (name "stellarium")
-    (version "25.3")
+    (version "25.4")
     (source
      (origin
        (method git-fetch)
@@ -11121,7 +11669,7 @@ deconvolution).  Such post-processing is not performed by Stackistry.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "05r3faqarhi4jipaphs6yh4aq6jy2aln67kg53kcqjlxbyxkmr7n"))))
+        (base32 "085ip706z3jsjgyp114h9x8sl7g947mrfrhgckrk86fmajwia3hc"))))
     (build-system qt-build-system)
     ;; TODO: Complete documentation build and split into dedicated outputs.
     (arguments
@@ -11352,7 +11900,7 @@ any arbitrary astrometric projection defined in the WCS standard.")
 (define-public tangos
   (package
     (name "tangos")
-    (version "1.10.0")
+    (version "1.11.0")
     (source
      (origin
        (method git-fetch)
@@ -11361,7 +11909,7 @@ any arbitrary astrometric projection defined in the WCS standard.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1dbjpmhbz6hqq9r7hpxqsw2pcqfr2g4x35pb0j01w0m902w823s3"))))
+        (base32 "0mvg6qvalm4rf8gwi0d8lbljww51ym2lmc044i28fr1815prdhng"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -11526,7 +12074,7 @@ See related paper
 (define-public tenmon
   (package
     (name "tenmon")
-    (version "20251101")
+    (version "20260119")
     (source
      (origin
        (method git-fetch)
@@ -11535,13 +12083,11 @@ See related paper
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0m6hhyd64lichxr06b93bl6vfacfya3xwq47m5m4d6y5awkqc4ij"))))
+        (base32 "115ik1ldas20jkfcka7cydr1l5i4zw7zfxkcqq1v8vs2qsjyrgnn"))))
     (build-system cmake-build-system)
     (arguments
      (list
       #:tests? #f ;no test target
-      #:configure-flags
-      #~(list "-DCMAKE_C_FLAGS=-Wno-error=implicit-function-declaration")
       #:phases
       #~(modify-phases %standard-phases
           ;; libxisf is expected to be found as git submodule, link it before
@@ -11745,14 +12291,15 @@ traveling to a star 100 light years away looks like.")
 (define-public wcslib
   (package
     (name "wcslib")
-    (version "8.4")
+    (version "8.5")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://www.atnf.csiro.au/computing/software/wcs/"
+                           "wcslib-releases/"
                            "wcslib-" version ".tar.bz2"))
        (sha256
-        (base32 "1p1606jscky6cw32qwx7k7nwv24jm9c85mzfrm9qnjni4r2882wn"))
+        (base32 "1kpacbh6zrci44qab0jllkn3a9z3b465w17qcfivvfpxzdw1pzgi"))
        (snippet
         #~(begin (use-modules (guix build utils))
                  (delete-file-recursively "C/flexed")))))
@@ -11777,7 +12324,7 @@ traveling to a star 100 light years away looks like.")
      (list cfitsio))
     (native-inputs
      (list flex))
-    (home-page "https://www.atnf.csiro.au/people/mcalabre/WCS/WCS")
+    (home-page "https://www.atnf.csiro.au/computing/software/wcs/")
     (synopsis "Library which implements the FITS WCS standard")
     (description "The FITS \"World Coordinate System\" (@dfn{WCS}) standard
 defines keywords and usage that provide for the description of astronomical

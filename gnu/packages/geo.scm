@@ -159,6 +159,7 @@
   #:use-module (gnu packages video)
   #:use-module (gnu packages web)
   #:use-module (gnu packages webkit)
+  #:use-module (gnu packages wget)
   #:use-module (gnu packages wxwidgets)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
@@ -1727,11 +1728,11 @@ vector data.")
     (arguments
      (list
       #:tests? #f
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
-                  ((guix build python-build-system) #:prefix python:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
-      #:imported-modules `(,@%cmake-build-system-modules
-                           (guix build python-build-system))
       #:configure-flags
       #~(list "-DGDAL_USE_INTERNAL_LIBS=WHEN_NO_EXTERNAL"
               "-DGDAL_USE_JPEG12_INTERNAL=OFF"
@@ -1740,20 +1741,19 @@ vector data.")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'swap-files
-            (lambda _
+            (lambda* (#:key inputs outputs #:allow-other-keys)
               ;; The RPATH of the binaries in build/swig/python/build/ is
               ;; rewritten in build/swig/python/for_install/build/.  For
               ;; unknown reasons the files in the former directory are
               ;; installed when it should be those in the latter directory.
               ;; So we copy them ourselves.
-              (with-directory-excursion "../build/swig/python/for_install/build"
+              (with-directory-excursion
+                  "../build/swig/python/for_install/build"
                 (for-each (lambda (file)
                             (install-file file
                                           (string-append
-                                           #$output
-                                           "/lib/python"
-                                           (python:python-version #$(this-package-native-input "python"))
-                                           "/site-packages/osgeo")))
+                                           (py:site-packages inputs outputs)
+                                           "/osgeo")))
                           (find-files "." "\\.so"))))))))
     (inputs
      (list curl
@@ -1847,32 +1847,48 @@ utilities for data translation and processing.")
 (define-public python-verde
   (package
     (name "python-verde")
-    (version "1.8.0")
+    (version "1.8.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "verde" version))
        (sha256
-        (base32 "1hnh91dsk2dxfbk7p2hv3hajaa396139pd6apabgdrp5b7s54k97"))))
+        (base32 "1hsya3nlv8fycjglnl9dv29nqnz9rhw2f8q9mp3bp95ixk75ayp9"))))
     (build-system pyproject-build-system)
     (arguments
-     ;; Tests below fetch data remotely.
-     (list #:test-flags #~(list "-k" (string-append
-                                      "not test_minimal_integration_2d_gps"
-                                      " and not test_datasets_locate"
-                                      " and not test_fetch_texas_wind"
-                                      " and not test_fetch_baja_bathymetry"
-                                      " and not test_fetch_rio_magnetic"
-                                      " and not test_fetch_california_gps"))))
-    (native-inputs (list python-cartopy python-distributed python-pytest
-                         python-setuptools python-wheel))
-    (propagated-inputs (list python-dask
-                             python-numpy
-                             python-pandas
-                             python-pooch
-                             python-scikit-learn
-                             python-scipy
-                             python-xarray))
+     ;; tests: 171 passed, 7 deselected, 470 warnings
+     (list
+      #:test-flags
+      ;; AssertionError: Regex pattern did not match.  Input: "Window size '5'
+      ;; is larger than dimensions of the region '(np.float64(-5.0),
+      ;; np.float64(-1.0), np.float64(6.0), np.float64(20.0))'."
+      #~(list (string-append "--deselect=verde/tests/test_coordinates.py"
+                             "::test_rolling_window_oversized_window")
+              ;; Tests below fetch data remotely.
+              "-k" (string-append "not test_minimal_integration_2d_gps"
+                                  " and not test_datasets_locate"
+                                  " and not test_fetch_texas_wind"
+                                  " and not test_fetch_baja_bathymetry"
+                                  " and not test_fetch_rio_magnetic"
+                                  " and not test_fetch_california_gps"))))
+    (native-inputs
+     (list python-cartopy
+           python-distributed    ;for Dask
+           python-matplotlib
+           python-pytest
+           python-pytest-mpl
+           python-setuptools))
+    (propagated-inputs
+     (list python-dask
+           python-numpy
+           python-pandas
+           python-pooch
+           python-scikit-learn
+           python-scipy
+           python-xarray
+           ;; [optional]
+           python-pykdtree
+           python-numba))
     (home-page "https://github.com/fatiando/verde")
     (synopsis "Processing and gridding spatial data, machine-learning style")
     (description
@@ -2213,17 +2229,18 @@ databases that are optimized for rendering/tile/map-services.")
 (define-public python-metpy
   (package
     (name "python-metpy")
-    (version "1.7.0")
+    (version "1.7.1")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "metpy" version))
               (sha256
                (base32
-                "1r3adxf6knplp96s5jp65lahg9r096iaq5hdhzyqpkrmqwyy1mxa"))))
+                "0xfficr4jw6yn0l0nrm4yvymywd7lcp6y0acjyhr5h4bnpd8zzfd"))))
     (build-system pyproject-build-system)
     (arguments
      ;; Too many of the tests in the files below require online data.
      (list
+      ;; tests: 752 passed, 55 skipped, 17 deselected, 1 xfailed
       #:test-flags
       #~(list "--ignore" "tests/io/test_nexrad.py"
               "--ignore" "tests/plots/test_declarative.py"
@@ -2428,10 +2445,20 @@ dropping features at lower levels.")
         (base32
          "1m8d3r1q1v05pkr8k9czrmb4xjszw6hvgsf3kn9pf0v14gpn4r8f"))))
     (build-system gnu-build-system)
+    (arguments
+     (list #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'install 'wrap
+                 (lambda _
+                   (wrap-program (string-append #$output "/bin/osmupdate")
+                     `("PATH" prefix
+                       (,(string-append #$(this-package-input "wget")
+                                        "/bin")))))))))
     (native-inputs
      (list autoconf automake))
     (inputs
-     (list zlib))
+     (list wget ;required by osmupdate
+           zlib))
     (home-page "https://gitlab.com/osm-c-tools/osmctools")
     (synopsis "Tools to convert, filter and update OpenStreetMap data files")
     (description "This project contains a few tools which are used in the
@@ -2576,6 +2603,29 @@ persisted.
 ")
     (license license:expat)))
 
+(define-public libmo-unpack
+  (package
+    (name "libmo-unpack")
+    (version "3.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/SciTools/libmo_unpack")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14das3rrha3mlw1p57nn67sg22yig0jnmf86w8jqvj98v06f5xl3"))))
+    (build-system cmake-build-system)
+    (arguments (list #:out-of-source? #t))
+    (native-inputs (list cmake-minimal check))
+    (home-page "https://github.com/SciTools/libmo_unpack")
+    (synopsis "Handle WGDOS and RLE compression schemes")
+    (description
+     "This package provides a library for handling the WGDOS and RLE
+compression schemes used in UM files.")
+    (license license:bsd-3)))
+
 (define-public libmseed
   (package
     (name "libmseed")
@@ -2607,13 +2657,13 @@ from multiple records.")
 (define-public python-rtree
   (package
     (name "python-rtree")
-    (version "1.0.1")
+    (version "1.4.1")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "Rtree" version))
+       (uri (pypi-uri "rtree" version))
        (sha256
-        (base32 "0aalh07fyf6vpr0a6zswnqvvrjhyic1zg6w4bl368fihkilj2892"))))
+        (base32 "0ijyhw8giab5824ppcrhkks9pkc7zkzczihcafz7xrc111av7cf6"))))
     (build-system pyproject-build-system)
     (arguments
      `(#:phases
@@ -2635,10 +2685,22 @@ from multiple records.")
      "RTree is a Python package with bindings for @code{libspatialindex}.")
     (license license:expat)))
 
+(define iris-test-data
+  (let ((name "iris-test-data")
+        (version "2.28"))
+    (origin
+      (method git-fetch)
+      (uri (git-reference
+             (url "https://github.com/SciTools/iris-test-data")
+             (commit (string-append "v" version))))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32 "11pfd7jrmznvgcwwr4nfyd9w1rfx377svzlfzalbdcv7rhg2pcfx")))))
+
 (define-public python-scitools-iris
   (package
     (name "python-scitools-iris")
-    (version "3.12.3")                  ;3.13.x fails some tests
+    (version "3.14.1")
     (source
      (origin
        (method git-fetch)
@@ -2647,13 +2709,24 @@ from multiple records.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09al2nkn1ndjib84fck61njz3y76k7zn7496gwaq582h30akxd1n"))))
+        (base32 "0l94bmc7bc0q76nabr67ndxfrdbcl2smp1v94y03gzdrwf2lf2nd"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-flags
       #~(list "--numprocesses" (number->string (parallel-job-count))
-              "--pyargs" "iris"
+              ;; XXX: Currently incompatible with pytest@9.
+              "--ignore=iris/tests/test_plot.py"
+              "--ignore=iris/tests/test_quickplot.py"
+              ;; XXX: Requires network.
+              "--ignore=iris/tests/integration/test_mask_cube_from_shape.py"
+              "--deselect=iris/tests/integration/plot/test_vector_plots.py::TestBarbs"
+              "--deselect=iris/tests/integration/plot/test_vector_plots.py::TestQuiver"
+              "--deselect=iris/tests/integration/plot/test_plot_2d_coords.py::Test"
+              ;; XXX: Requires the iris-sample-data.
+              "--deselect=iris/tests/test_constraints.py::TestCubeExtract__name_constraint"
+              "--deselect=iris/tests/test_constraints.py::TestCubeExtract__names"
+
               "-k" (string-join
                     ;; Tests requiring additional data files distributed
                     ;; separately from this project from
@@ -2662,138 +2735,69 @@ from multiple records.")
                     ;;
                     ;; XXX: Review this list and try to ignore by files
                     ;; instead in individual tests.
-                    (list "not test_both_transposed"
-                          "test_2d_coords_contour"
-                          "test_2d_plain_latlon"
-                          "test_2d_plain_latlon_on_polar_map"
-                          "test_2d_rotated_latlon"
-                          "test_2d_rotated_latlon"
-                          "test_ancillary_variables_pass_0"
-                          "test_auxiliary_coordinates_pass_0"
-                          "test_bounds"
-                          "test_bounds_pass_0"
-                          "test_broadcast_cubes"
-                          "test_broadcast_cubes_weighted"
-                          "test_broadcast_transpose_cubes_weighted"
-                          "test_cell_measures_pass_0"
-                          "test_common_mask_broadcast"
-                          "test_common_mask_simple"
-                          "test_compatible_cubes"
-                          "test_compatible_cubes_weighted"
-                          "test_coord_transposed"
-                          "test_coordinates_pass_0"
-                          "test_cube_transposed"
-                          "test_cube_with_deferred_unit_conversion"
-                          "test_data_pass_0"
-                          "test_destructor"
-                          "test_formula_terms_pass_0"
-                          "test_global_attributes_pass_0"
-                          "test_grid_mapping_pass_0"
-                          "test_grouped_dim"
-                          "test_incompatible_cubes"
-                          "test_izip_different_shaped_coords"
-                          "test_izip_different_valued_coords"
-                          "test_izip_extra_coords_both_slice_dims"
-                          "test_izip_extra_coords_slice_dim"
-                          "test_izip_extra_coords_step_dim"
-                          "test_izip_extra_dim"
-                          "test_izip_input_collections"
-                          "test_izip_missing_slice_coords"
-                          "test_izip_nd_non_ortho"
-                          "test_izip_nd_ortho"
-                          "test_izip_no_args"
-                          "test_izip_no_common_coords_on_step_dim"
-                          "test_izip_onecube_height_lat_long"
-                          "test_izip_onecube_lat"
-                          "test_izip_onecube_lat_lon"
-                          "test_izip_onecube_no_coords"
-                          "test_izip_ordered"
-                          "test_izip_returns_iterable"
-                          "test_izip_same_cube_lat"
-                          "test_izip_same_cube_lat_lon"
-                          "test_izip_same_cube_no_coords"
-                          "test_izip_same_dims_single_coord"
-                          "test_izip_same_dims_two_coords"
-                          "test_izip_subcube_of_same"
-                          "test_izip_unequal_slice_coords"
-                          "test_izip_use_in_analysis"
-                          "test_label_dim_end"
-                          "test_label_dim_start"
-                          "test_lenient_handling"
-                          "test_load_laea_grid"
-                          "test_load_pp_timevarying_orography"
-                          "test_load_pp_timevarying_orthography"
-                          "test_mdtol"
-                          "test_netcdf_v3"
-                          "test_no_delayed_writes"
-                          "test_no_transpose"
-                          "test_no_u"
-                          "test_no_v"
-                          "test_non_existent_coord"
-                          "test_none"
-                          "test_perfect_corr"
-                          "test_perfect_corr_all_dims"
-                          "test_points"
+                    (list "not test_load_pp_timevarying_orography"
+                          "test_oblique_cs"
                           "test_python_versions"
-                          "test_realfile_loadsave_equivalence"
-                          "test_realise_data"
-                          "test_realise_data_multisource"
-                          "test_realistic"
-                          "test_scheduler_types"
-                          "test_single_coord"
-                          "test_stream"
-                          "test_stream_multisource"
-                          "test_stream_multisource__manychunks"
-                          "test_time_of_writing"
-                          "test_ungrouped_dim"
-                          "test_variable_attribute_touch_pass_0"
-                          "test_variable_cf_group_pass_0"
-                          "test_weight_error")
-                    " and not "))
+                          "test_simple"
+                          "test_scatter"
+                          "test_transform_geometry")
+                    " and not ")
+              )
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "requirements/pypi-core.txt"
-                ;; dask[array]>=2025.1.0  # github.com/SciTools/iris/issues/6264
-                ;; TODO: Update python-dask to >=2025.1.0 to fix referenced bug.
-                ((">=2025.1.0") ""))))
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'unpack 'delete-failing-test-files
             (lambda _
               (with-directory-excursion "lib/iris/tests"
-                ;; Tries to load the test data on import. Uncomment for 3.13.x.
-                ;; (delete-file
-                ;;  "tests/integration/netcdf/derived_bounds/test_bounds_files.py")
+                ;; Tries to load the test data on import.
+                (delete-file
+                 "integration/netcdf/derived_bounds/test_bounds_files.py")
                 ;; GeoVista is not packaged yet, "--ignore" option did not work
                 ;; to skip test files.
                 (for-each delete-file-recursively
                           (list "integration/experimental/geovista"
                                 "unit/experimental/geovista")))))
           (add-after 'unpack 'fix-paths
-            (lambda _
-              (let ((netcdf #$(this-package-native-input "netcdf")))
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((netcdf-bin (dirname
+                                 (search-input-file inputs "bin/ncgen"))))
                 (substitute* (list "lib/iris/tests/__init__.py"
-                                   ;; "tests/_shared_utils.py" ;for 3.13.x.
+                                   "lib/iris/tests/_shared_utils.py"
                                    "lib/iris/tests/stock/netcdf.py")
                   (("env_bin_path\\(\"ncgen\"\\)")
-                   (format #f "'~a/bin/ncgen'" netcdf))
+                   (format #f "'~a/ncgen'" netcdf-bin))
                   (("env_bin_path\\(\"ncdump\"\\)")
-                   (format #f "'~a/bin/ncdump'" netcdf))))))
-          (add-before 'check 'pre-check
-            (lambda _
-              (setenv "HOME" "/tmp"))))))
+                   (format #f "'~a/ncdump'" netcdf-bin))))))
+          ;; XXX: Tests are installed, but they need to be compiled
+          ;; before being run, and I fear breaking the ABI/compiled
+          ;; files when removing.
+          (replace 'check
+            (lambda* (#:key tests? test-flags inputs outputs
+                      #:allow-other-keys)
+              (setenv "HOME" "/tmp")
+              (delete-file-recursively "lib")
+              (let ((site (site-packages inputs outputs)))
+                (with-directory-excursion site
+                  ((assoc-ref %standard-phases 'unpack)
+                   #:source #$iris-test-data)
+                  (copy-recursively "test_data" "../iris/test_data")
+                  (chdir "..")
+                  (delete-file-recursively "source")
+                  ((assoc-ref %standard-phases 'check)
+                   #:tests? tests?
+                   #:test-flags test-flags)
+                  (delete-file-recursively "iris/test_data"))))))))
     (native-inputs
      (list netcdf ; for ncdump and ncgen
            nss-certs-for-test
+           python-affine
            python-distributed
            python-filelock
            python-imagehash
            python-pytest
            python-pytest-mock
            python-pytest-xdist          ;for 'pytest -n'
+           python-rasterio
+           python-scitools-mo-pack
            python-setuptools
            python-setuptools-scm))
     (propagated-inputs
@@ -2817,6 +2821,48 @@ data.  It excels when working with multi-dimensional Earth Science data, where
 tabular representations become unwieldy and inefficient.  Iris implements a
 data model based on the CF conventions.")
     (license license:lgpl3+)))
+
+(define-public python-scitools-mo-pack
+  (package
+    (name "python-scitools-mo-pack")
+    (version "0.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/SciTools/mo_pack")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zg6vsicvx1yxw0vky71dax3nnfk8yl6li4vnwvd50smxm3lv6hj"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags #~(list "src/mo_pack/tests")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'compile-bytecode 'cleanup-installed-tests
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((site (site-packages inputs outputs)))
+                (delete-file-recursively
+                 (string-append site "/mo_pack/tests")))
+              (for-each delete-file
+                        (list "src/mo_pack/__init__.py"
+                              "src/mo_pack/_version.py")))))))
+    (native-inputs
+     (list python-cython
+           python-pytest
+           python-setuptools
+           python-setuptools-scm))
+    (inputs (list libmo-unpack))
+    (propagated-inputs (list python-numpy))
+    (home-page "https://github.com/SciTools/mo_pack")
+    (synopsis "Python wrapper for @code{libmo_unpack}")
+    (description
+     "This package provide Python bindings to the C library
+@code{libmo_unpack} which contains packing methods used to encode and decode
+the data payloads of Met Office UM Post-Processing and Fields files.")
+    (license license:bsd-3)))
 
 (define-public java-jmapviewer
   (package

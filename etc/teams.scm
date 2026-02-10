@@ -14,7 +14,7 @@ exec $pre_inst_env_maybe guix repl -- "$0" "$@"
 ;;; Copyright © 2022 Simon Tournier <zimon.toutoune@gmail.com>
 ;;; Copyright © 2025 Jelle Licht <jlicht@fsfe.org>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
-;;; Copyright © 2025 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2025-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2025 jgart <jgart@dismail.de>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -92,7 +92,7 @@ exec $pre_inst_env_maybe guix repl -- "$0" "$@"
   (email   person-email)
   (account person-codeberg-account))
 
-(define* (person name #:optional email account)
+(define (person name email account)
   (make-person name email account))
 
 (define* (team id #:key name description (members '())
@@ -285,13 +285,24 @@ PARAMETERS."
 
 ;; API documentation at <https://codeberg.org/api/swagger>.
 
-(define-forgejo-request (organization-teams organization)
-  "Return the list of teams of ORGANIZATION."
+(define-forgejo-request (organization-teams/paginated organization page)
+  "Return the list of teams of ORGANIZATION, for the given PAGE (1-indexed)."
   (GET "orgs" organization "teams"
-       & '(("limit" . "100")))                    ;get up to 100 teams
+       & `(("page" . ,(number->string page))))
   => 200
   (lambda (port)
     (map json->forgejo-team (vector->list (json->scm port)))))
+
+(define (organization-teams token organization)
+  "Return the list of teams of ORGANIZATION."
+  (let loop ((index 1)
+             (pages '()))
+    (match (organization-teams/paginated token organization index)
+      (()
+       (concatenate (reverse pages)))
+      (lst
+       (loop (+ 1 index)
+             (cons lst pages))))))
 
 (define-forgejo-request (create-team organization team)
   "Create TEAM, a Forgejo team, under ORGANIZATION."
@@ -489,7 +500,8 @@ of Rebar and Mix build systems and Hex.pm importer."
   (team 'bootstrap
         #:name "Bootstrap"
         #:description "Full-source bootstrap: stage0, Mes, Gash, etc."
-        #:scope (list "gnu/packages/commencement.scm"
+        #:scope (list "gnu/packages/bootstrap.scm"
+                      "gnu/packages/commencement.scm"
                       "gnu/packages/mes.scm")))
 
 (define-team c++
@@ -509,7 +521,8 @@ of Rebar and Mix build systems and Hex.pm importer."
   (team 'core
         #:name "Core / Tools / Internals"
         #:scope
-        (list "guix/avahi.scm"
+        (list "etc/teams.scm"
+              "guix/avahi.scm"
               "guix/base16.scm"
               "guix/base32.scm"
               "guix/base64.scm"
@@ -569,6 +582,7 @@ of Rebar and Mix build systems and Hex.pm importer."
               "guix/read-print.scm"
               "guix/records.scm"
               "guix/remote.scm"
+              "guix/remote-procedures.scm"
               "guix/repl.scm"
               "guix/search-paths.scm"
               "guix/self.scm"
@@ -630,6 +644,7 @@ of Rebar and Mix build systems and Hex.pm importer."
         #:name "Electronics team"
         #:description "Electronics and hardware related packages."
         #:scope (list "gnu/packages/electronics.scm"
+                      "gnu/packages/hdl.scm"
                       "gnu/packages/libftdi.scm"
                       "gnu/packages/engineering.scm"
                       "gnu/packages/flashing-tools.scm")))
@@ -666,6 +681,8 @@ ecosystem."
                       "gnu/packages/luanti.scm"
                       "gnu/packages/esolangs.scm" ; granted, rather niche
                       "gnu/packages/motti.scm"
+                      "gnu/services/games.scm"
+                      "gnu/tests/games.scm"
                       "guix/build/luanti-build-system.scm")))
 
 (define-team gnome
@@ -697,6 +714,17 @@ GLib/GIO, GTK, GStreamer and Webkit."
                       "guix/import/go.scm"
                       "guix/scripts/import/go.scm"
                       "tests/import/go.scm")))
+
+(define-team guile
+  (team 'guile
+        #:name "Guile team"
+        #:description
+        "Team for the Guile platform, libraries, and build system."
+        #:scope (list "gnu/packages/guile.scm"
+                      "gnu/packages/guile-wm.scm"
+                      "gnu/packages/guile-xyz.scm"
+                      "guix/build-system/guile.scm"
+                      "guix/build/guile-build-system.scm")))
 
 (define-team hare
   (team 'hare
@@ -739,6 +767,8 @@ the haskell-build-system."
         #:description "High-performance computing (HPC) related packages."
         #:scope (list "gnu/packages/mpi.scm"
                       "gnu/packages/oneapi.scm"
+                      "gnu/packages/opencl.scm"
+                      "gnu/packages/parallel.scm"
                       "gnu/packages/rocm.scm"
                       "gnu/packages/sycl.scm"
                       "gnu/packages/tbb.scm"
@@ -766,16 +796,20 @@ the haskell-build-system."
         "The JDK and JRE, the Maven build system, Java packages, the ant-build-system,
 and the maven-build-system."
         #:scope
-        (list ;; Match java.scm and java-*.scm.
+        (list "gnu/packages/clojure.scm"
+              ;; Match java.scm and java-*.scm.
               (make-regexp* "^gnu/packages/java(-.+|)\\.scm$")
               ;; Match maven.scm and maven-*.scm
               (make-regexp* "^gnu/packages/maven(-.+|)\\.scm$")
               "guix/build/ant-build-system.scm"
+              "guix/build/clojure-build-system.scm"
+              "guix/build/clojure-utils.scm"
               "guix/build/java-utils.scm"
               "guix/build/maven-build-system.scm"
               ;; The maven directory
               (make-regexp* "^guix/build/maven/")
               "guix/build-system/ant.scm"
+              "guix/build-system/clojure.scm"
               "guix/build-system/maven.scm")))
 
 (define-team javascript
@@ -842,6 +876,12 @@ asdf-build-system."
         #:name "LXQt team"
         #:description "LXQt desktop environment."
         #:scope (list "gnu/packages/lxqt.scm")))
+
+(define-team mate
+  (team 'mate
+        #:name "MATE team"
+        #:description "MATE desktop environment"
+        #:scope (list "gnu/packages/mate.scm")))
 
 (define-team mentors
   (team 'mentors
@@ -952,7 +992,7 @@ release."
 (define-team ruby
   (team 'ruby
         #:name "Ruby team"
-        #:scope (list "gnu/packages/ruby.scm"
+        #:scope (list (make-regexp* "^gnu/packages/(ruby)(-.+|)\\.scm$")
                       "guix/build/ruby-build-system.scm"
                       "guix/build-system/ruby.scm"
                       "guix/import/gem.scm"
@@ -978,12 +1018,14 @@ release."
         #:description
         "Secrets, passwords, cryptography and security related packages."
         #:scope (list (make-regexp* "^gnu/packages/(.*-|)crypto\\.scm$")
+                      "gnu/packages/cryptsetup.scm"
                       "gnu/packages/gnupg.scm"
                       "gnu/packages/nettle.scm"
                       "gnu/packages/password-utils.scm"
                       "gnu/packages/security-token.scm"
                       "gnu/packages/ssh.scm"
-                      "gnu/packages/tls.scm")))
+                      "gnu/packages/tls.scm"
+                      "gnu/packages/vpn.scm")))
 
 (define-team science
   (team 'science
@@ -1106,7 +1148,7 @@ the \"texlive\" importer."
                        "ludo@gnu.org"
                        "civodul")
   core core-packages hpc installer
-  mentors)
+  guile)
 
 (define-member (person "Andreas Enge"
                        "andreas@enge.fr"
@@ -1198,10 +1240,6 @@ the \"texlive\" importer."
                        "jpoiret")
   installer)
 
-(define-member (person "("
-                       "paren@disroot.org")
-  )
-
 (define-member (person "Simon Tournier"
                        "zimon.toutoune@gmail.com"
                        "zimoun")
@@ -1230,7 +1268,7 @@ the \"texlive\" importer."
 (define-member (person "Katherine Cox-Buday"
                        "cox.katherine.e+guix@gmail.com"
                        "katco")
-  emacs go lisp)
+  emacs lisp)
 
 (define-member (person "Munyoki Kilyungi"
                        "me@bonfacemunyoki.com"
@@ -1262,18 +1300,15 @@ the \"texlive\" importer."
                        "Hellseher")
   go julia python science sysadmin)
 
-(define-member (person "Vivien Kraus"
-                       "vivien@planete-kraus.eu")
-  gnome)
+(define-member (person "Arthur Rodrigues"
+                       "arthurhdrodrigues@proton.me"
+                       "arthurhdrodrigues")
+  go)
 
 (define-member (person "Mark H Weaver"
                        "mhw@netris.org"
                        "mhw")
   mozilla)
-
-(define-member (person "Adam Faiz"
-                       "adam.faiz@disroot.org")
-  games)
 
 (define-member (person "Laurent Gatto"
                        "lgatto@protonmail.ch"
@@ -1318,7 +1353,7 @@ the \"texlive\" importer."
 (define-member (person "Cayetano Santos"
                        "csantosb@inventati.org"
                        "csantosb")
-  ai emacs electronics hpc crypto)
+  ai emacs electronics hpc crypto reproduciblebuilds)
 
 (define-member (person "Greg Hogan"
                        "code@greghogan.com"
@@ -1338,10 +1373,6 @@ the \"texlive\" importer."
                        "ashvithshetty0010@zohomail.in"
                        "Ashvith")
   games go javascript sysadmin xfce)
-
-(define-member (person "Trevor Richards"
-                       "trev@trevdev.ca")
-  lisp emacs)
 
 (define-member (person "Konrad Hinsen"
                        "guix@khinsen.fastmail.net"
@@ -1378,6 +1409,11 @@ the \"texlive\" importer."
                        "rodion-goritskov")
   release)
 
+(define-member (person "Jason Conroy"
+                       "jconroy@tscripta.net"
+                       "conroj")
+  ocaml)
+
 (define-member (person "Rutherther"
                        "rutherther@ditigal.xyz"
                        "Rutherther")
@@ -1411,13 +1447,62 @@ the \"texlive\" importer."
 (define-member (person "Nguyễn Gia Phong"
                        "cnx@loang.net"
                        "cnx")
-  python)
+  python sysadmin)
 
 (define-member (person "Lilah Tascheter"
                        "lilah@lunabee.space"
                        "tinystar")
   hare)
 
+(define-member (person "FuncProgLinux"
+                       "softwarelibre@urutau-ltd.org"
+                       "FuncProgLinux")
+  mate)
+
+(define-member (person "Reza Housseini"
+                       "reza@housseini.me"
+                       "rhou")
+  python science c++)
+
+(define-member (person "Yunqi Shao"
+                       "me@yqshao.se"
+                       "yqshao")
+  sysadmin)
+
+(define-member (person "Collin Doering"
+                       "collin@rekahsoft.ca"
+                       "rekahsoft")
+  embedded electronics haskell sysadmin)
+
+(define-member (person "Mathieu Lirzin"
+                       "mthl@gnu.org"
+                       "mthl")
+  java)
+
+(define-member (person "Hugo Buddelmeijer"
+                       "hugo@buddelmeijer.nl"
+                       "hugobuddel")
+  python)
+
+(define-member (person "Yan Abu Arab"
+                       "yanabuarab@gmail.com"
+                       "tux1c")
+  python sysadmin)
+
+(define-member (person "Wilko Meyer"
+                       "w@wmeyer.eu"
+                       "theesm")
+  kernel)
+
+(define-member (person "Untrusem"
+                       "mysticmoksh@riseup.net"
+                       "untrusem")
+  mozilla)
+
+(define-member (person "David Thompson"
+                       "dthompson2@worcester.edu"
+                       "flockofbirbs")
+  guile)
 
 (define (find-team name)
   (or (hash-ref %teams (string->symbol name))

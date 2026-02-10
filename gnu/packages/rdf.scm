@@ -442,26 +442,6 @@ powerful language for representing information.")
     (license (license:non-copyleft "file://LICENSE"
                                    "See LICENSE in the distribution."))))
 
-(define-public python-cfgraph
-  (package
-    (name "python-cfgraph")
-    (version "0.2.1")
-    (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "CFGraph" version))
-        (sha256
-         (base32
-          "0x7yz0lvqb6mkhl5fbml27sppmscgpf8v2ism9jzzf0h982ffzxm"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-rdflib))
-    (home-page "https://github.com/hsolbrig/CFGraph")
-    (synopsis "RDF Collections flattener for rdflib")
-    (description
-     "This package contains RDF Collections flattener for @code{rdflib}.")
-    (license license:asl2.0)))
-
 (define-public hdt-cpp
   (package
     (name "hdt-cpp")
@@ -521,9 +501,11 @@ Graph.")
               (sha256
                (base32
                 "1b4vg754kcxvinwdv7pjfmwbnmgm50w8mb2naf2lwp27bpyllvkb"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
-     '(#:tests? #f)) ; The test suite simply queries external HTTP endpoints.
+     ;; The test suite simply queries external HTTP endpoints.
+     (list #:tests? #f))
+    (native-inputs (list python-setuptools))
     (propagated-inputs (list python-rdflib))
     (home-page "https://rdflib.dev/sparqlwrapper/")
     (synopsis "SPARQL Endpoint interface to Python")

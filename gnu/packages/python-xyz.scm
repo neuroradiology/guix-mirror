@@ -7,14 +7,14 @@
 ;;; Copyright © 2014, 2015 Federico Beffa <beffa@fbengineering.ch>
 ;;; Copyright © 2015 Omar Radwan <toxemicsquire4@gmail.com>
 ;;; Copyright © 2015 Pierre-Antoine Rault <par@rigelk.eu>
-;;; Copyright © 2015-2025 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2015-2026 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2015, 2016, 2020 Christine Lemmer-Webber <cwebber@dustycloud.org>
 ;;; Copyright © 2015 Eric Dvorsak <eric@dvorsak.fr>
 ;;; Copyright © 2015, 2016 David Thompson <davet@gnu.org>
 ;;; Copyright © 2015, 2016, 2017, 2019, 2022 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2015, 2017 Ben Woodcroft <donttrustben@gmail.com>
 ;;; Copyright © 2015, 2016 Erik Edrosa <erik.edrosa@gmail.com>
-;;; Copyright © 2015-2025 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2015-2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2015, 2017, 2020 Kyle Meyer <kyle@kyleam.com>
 ;;; Copyright © 2015, 2016 Chris Marusich <cmmarusich@gmail.com>
 ;;; Copyright © 2016 Danny Milosavljevic <dannym+a@scratchpost.org>
@@ -64,7 +64,7 @@
 ;;; Copyright © 2019, 2020 Alex Griffin <a@ajgrf.com>
 ;;; Copyright © 2019, 2020, 2021, 2022, 2023 Pierre Langlois <pierre.langlois@gmx.com>
 ;;; Copyright © 2019 Jacob MacDonald <jaccarmac@gmail.com>
-;;; Copyright © 2019-2021, 2023, 2024 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2019-2021, 2023, 2024, 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2019 Wiktor Żelazny <wzelazny@vurv.cz>
 ;;; Copyright © 2019, 2020, 2021, 2022 Tanguy Le Carrour <tanguy@bioneland.org>
 ;;; Copyright © 2019, 2021-2023 Mădălin Ionel Patrașcu <madalinionel.patrascu@mdc-berlin.de>
@@ -95,7 +95,7 @@
 ;;; Copyright © 2020, 2021, 2024, 2025 Zheng Junjie <z572@z572.online>
 ;;; Copyright © 2020 EuAndreh <eu@euandre.org>
 ;;; Copyright © 2021, 2022 Morgan Smith <Morgan.J.Smith@outlook.com>
-;;; Copyright © 2021-2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2021-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2021 Ellis Kenyő <me@elken.dev>
 ;;; Copyright © 2021 LibreMiami <packaging-guix@libremiami.org>
 ;;; Copyright © 2021 Mathieu Othacehe <othacehe@gnu.org>
@@ -166,7 +166,7 @@
 ;;; Copyright © 2024 Markku Korkeala <markku.korkeala@iki.fi>
 ;;; Copyright © 2025 Jordan Moore <lockbox@struct.foo>
 ;;; Copyright © 2025 Dariqq <dariqq@posteo.net>
-;;; Copyright © 2025 Nguyễn Gia Phong <cnx@loang.net>
+;;; Copyright © 2025-2026 Nguyễn Gia Phong <cnx@loang.net>
 ;;; Copyright © 2025, Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright © 2025 Luis Felipe López Acevedo <sirgazil@zoho.com>
@@ -174,9 +174,11 @@
 ;;; Copyright © 2025 Matthias Riße <matrss@0px.xyz>
 ;;; Copyright © 2025 Ghislain Vaillant <ghislain.vaillant@inria.fr>
 ;;; Copyright © 2025 Allan Adair <allan@adair.no>
-;;; Copyright © 2025 Hennadii Stepanov <hebasto@gmail.com>
+;;; Copyright © 2025-2026 Hennadii Stepanov <hebasto@gmail.com>
 ;;; Copyright © 2025 Luca Kredel <luca.kredel@web.de>
 ;;; Copyright © 2025 Isidor Zeuner <guix@quidecco.pl>
+;;; Copyright © 2025 Andy Tai <atai@atai.org>
+;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -210,6 +212,7 @@
   #:use-module (gnu packages check)
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages c)
   #:use-module (gnu packages cpp)
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages databases)
@@ -347,7 +350,7 @@
     (native-inputs
      (list python-hatch-vcs
            python-hatchling
-           python-pytest
+           python-pytest-8
            python-pytest-mock
            python-setuptools-scm))
     (propagated-inputs
@@ -390,6 +393,31 @@ git-annex.  AnnexRemote implements the line-based external special remote
 protocol of git-annex, while leaving the behavior of the remote up to the
 user.")
     (license license:gpl3)))
+
+(define-public python-annotated-doc
+  (package
+    (name "python-annotated-doc")
+    (version "0.0.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/fastapi/annotated-doc")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13fh58q1a8kvrx1kjgr6qmd09jhikxc7wlyccajpfz657ipjif9v"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-pdm-backend))
+    (home-page "https://github.com/fastapi/annotated-doc")
+    (synopsis "Annotated for some Python objects")
+    (description
+     "This package implements a funtionality for document parameters, class
+attributes, return types, and variables inline, with
+Annotated.")
+    (license license:expat)))
 
 (define-public python-archspec
   (package
@@ -500,29 +528,25 @@ compare against a vast section of other version formats.")
 (define-public python-awkward-cpp
   (package
     (name "python-awkward-cpp")
-    (version "43")
+    ;; TODO: any higher versions need pybind11 >= 3, see:
+    ;; <https://codeberg.org/guix/guix/pulls/4696>.
+    (version "47")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "awkward_cpp" version))
        (sha256
-        (base32 "1bays82mjyg0clmms0rdaf1jrdyr0pw5njq8v9kgcan8drcpbvf1"))))
+        (base32 "03wm649lzr1vgp99d303p53m1ybaf655mpvy30rapv8hd2bz8v37"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      '(modify-phases %standard-phases
-         ;; TODO: Remove this on python-team branch.
-         (add-after 'unpack 'relax-requirements
-           (lambda _
-             (substitute* "pyproject.toml"
-               (("scikit-build-core..0.10")
-                "scikit-build-core")
-               (("^minimum-version =.*") "")))))))
-    (propagated-inputs (list python-numpy))
+    ;; tests: 22304 passed, 524 skipped
     (native-inputs
-     (list cmake-minimal pybind11 python-pytest python-scikit-build-core))
-    (home-page "https://github.com/scikit-hep/awkward-1.0")
+     (list cmake-minimal
+           pybind11
+           python-pytest
+           python-scikit-build-core))
+    (propagated-inputs
+     (list python-numpy))
+    (home-page "https://awkward-array.org/")
     (synopsis "CPU kernels and compiled extensions for Awkward Array")
     (description "Awkward CPP provides precompiled routines for the awkward
 package.  It is not useful on its own, only as a dependency for awkward.")
@@ -531,64 +555,37 @@ package.  It is not useful on its own, only as a dependency for awkward.")
 (define-public python-awkward
   (package
     (name "python-awkward")
-    (version "2.7.2")
+    (version "2.8.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "awkward" version))
        (sha256
-        (base32 "1bfg4pggahnfvq4n71ydkb1pwzc89plfdgp9wcv7ky4dss37y1ay"))))
+        (base32 "12bw8hkxnx4pkwamih933c5syrjg1pyql288b7h190mr1d24k42b"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 2798 passed, 156 skipped
       #:test-flags
       ;; CUDA is and requires proprietary software.
-      '(list "--ignore-glob=tests-cuda**"
-             "-k"
-             (string-append
-              ;; BrokenProcessPool
-              "not test_noop_pickler"
-              " and not test_non_packing_pickler"
-              ;; Regex pattern did not match.
-              " and not test_malformed_pickler"))))
-    (propagated-inputs (list python-awkward-cpp
-                             python-fsspec
-                             python-importlib-metadata
-                             python-numpy
-                             python-packaging
-                             python-typing-extensions))
+      #~(list "--ignore=tests-cuda-kernels/"
+              "--ignore=tests-cuda/")))
     (native-inputs
      (list python-hatch-fancy-pypi-readme
            python-hatchling
            python-pytest))
-    (home-page "https://github.com/scikit-hep/awkward-1.0")
+    (propagated-inputs
+     (list python-awkward-cpp
+           python-fsspec
+           python-importlib-metadata
+           python-numpy
+           python-packaging))
+    (home-page "https://awkward-array.org/")
     (synopsis "Manipulate JSON-like data with NumPy-like idioms")
     (description "Awkward Array is a library for nested, variable-sized data,
 including arbitrary-length lists, records, mixed types, and missing data,
 using NumPy-like idioms.")
     (license license:bsd-3)))
-
-(define-public python-backports-tarfile
-  (package
-    (name "python-backports-tarfile")
-    (version "1.2.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "backports_tarfile" version))
-       (sha256
-        (base32 "14d9xibla5aahjqf9y0nmpk5vs4qds5rfy628j0invkld3104pnp"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:tests? #f)) ;XXX: Cycles with python-jaraco-context
-    (native-inputs
-     (list python-setuptools
-           python-setuptools-scm
-           python-wheel))
-    (home-page "https://github.com/jaraco/backports.tarfile")
-    (synopsis "Backport of CPython tarfile module")
-    (description "This package provides a backport of CPython tarfile module.")
-    (license license:expat)))
 
 (define-public python-bresenham
   (package
@@ -696,10 +693,7 @@ templates language.")
           (add-after 'unpack 'fix-pytest-config
             (lambda _
               (substitute* "setup.cfg"
-                (("--cov.*") ""))))
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                (("--cov.*") "")))))))
     (native-inputs
      (list python-hatch-vcs
            python-hatchling
@@ -833,6 +827,35 @@ Configurations:
 @end table")
     (license license:bsd-2)))
 
+(define-public python-cron-converter
+  (package
+    (name "python-cron-converter")
+    (version "1.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Sonic0/cron-converter")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0k5svwh9g6fxjx567iwjysq8x07cmy8qfwpk0pm0jjrgr42w9l6c"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:test-backend #~'unittest
+           #:test-flags #~(list "discover" "--verbose" "tests/unit")))
+    (native-inputs
+     (list python-dateutil
+           python-setuptools))
+    (propagated-inputs
+     (list python-dateutil))
+    (home-page "https://github.com/Sonic0/cron-converter")
+    (synopsis "Cron string parser and scheduler for Python")
+    (description
+     "Cron-converter provides a Cron string parser (from string/lists to
+string/lists) and iteration for the datetime object with a cron like format.")
+    (license license:expat)))
+
 (define-public python-curtsies
   (package
     (name "python-curtsies")
@@ -858,6 +881,51 @@ Configurations:
      "Curtsies is a Python library for interacting with the terminal.  It
 features string-like objects which carry formatting information, per-line
 fullscreen terminal rendering, and keyboard input event reporting.")
+    (license license:expat)))
+
+(define-public python-customtkinter
+  (package
+    (name "python-customtkinter")
+    (version "5.2.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/TomSchimansky/CustomTkinter")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0vma6x8zg7d5h2ggphi6m7bnqzskxysi9rcpkr6rrgylfrsv03fn"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'start-xorg-server
+            (lambda _
+              (setenv "HOME" "/tmp")
+              ;; The test suite requires a running X server.
+              (system "Xvfb :99 -screen 0 1024x768x24 &")
+              (setenv "DISPLAY" ":99.0")))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "test"
+                  (invoke "python" "unit_tests/test_all.py"))))))))
+    (propagated-inputs
+     (list (list python "tk")
+           python-darkdetect
+           python-packaging))
+    (native-inputs
+     (list python-setuptools
+           xorg-server-for-tests))
+    (home-page "https://customtkinter.tomschimansky.com")
+    (synopsis
+     "Python @acronym{User Interface, UI} library based on Tkinter")
+    (description
+     "CustomTkinter provides fully customizable widgets, created and used
+like normal Tkinter widgets, which can also be used in combination with normal
+Tkinter elements.")
     (license license:expat)))
 
 (define-public python-darkdetect
@@ -972,7 +1040,9 @@ packaging tasks.")
     (arguments
      (list #:test-backend #~'unittest))
     (native-inputs
-     (list python-poetry-core))
+     (list python-packaging python-poetry-core))
+    (propagated-inputs
+     (list python-click python-jinja2 python-terminaltables))
     (home-page "https://github.com/capless/envs")
     (synopsis "Easy access of environment variables from Python")
     (description
@@ -1003,6 +1073,29 @@ dicts.")
      "This package implements a preferred system exit codes as defined by
 @url{https://man.openbsd.org/sysexits, sysexits.h}. This library is inspired by
 Rust's @url{https://docs.rs/exitcode, exitcode}.")
+    (license license:expat)))
+
+(define-public python-ezdxf
+  (package
+    (name "python-ezdxf")
+    (version "1.3.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mozman/ezdxf")
+             (commit (string-append "v" version))))
+       (sha256
+        (base32 "14rb99dakzzpdflnsw2wr2y0s28fhqz4dp78mi823457bdpv18ix"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-cython python-pillow python-pytest
+                         python-setuptools unzip))
+    (propagated-inputs (list python-fonttools python-numpy python-pyparsing
+                             python-typing-extensions))
+    (home-page "https://ezdxf.mozman.at/")
+    (synopsis "Python library to read and write DXF drawings")
+    (description "ezdxf is a Python package to create new DXF files and
+read/modify/write existing DXF files.")
     (license license:expat)))
 
 (define-public python-fastnumbers
@@ -1618,6 +1711,41 @@ various languages.")
 be displayed on the terminal, with color if possible, for logging purposes.")
     (license license:expat)))
 
+(define-public python-lsprotocol
+  (package
+    (name "python-lsprotocol")
+    (version "2025.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/microsoft/lsprotocol")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0m5c2wd7f3i1ipdf0lqhfmgi7d9jw6sa49pvx8828r83r0f9gd8f"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f       ;no tests for Python package
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'cd-packages-python
+            (lambda _
+              (chdir "packages/python"))))))
+    (native-inputs
+     (list python-flit-core))
+    (propagated-inputs
+     (list python-attrs
+           python-cattrs))
+    (home-page "https://github.com/microsoft/lsprotocol")
+    (synopsis "Python types for Language Server Protocol.")
+    (description
+     "@code{lsprotocol} is a Python implementation of object types used in
+the Language Server Protocol (LSP). This repository contains the code
+generator and the generated types for LSP.")
+    (license license:expat)))
+
 (define-public python-marisa-trie
   (package
     (name "python-marisa-trie")
@@ -1658,12 +1786,7 @@ for Python.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f ;tests need conda
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #:tests? #f)) ;tests need conda
     (native-inputs
      (list python-setuptools
            python-setuptools-scm))
@@ -1958,6 +2081,36 @@ cache directory, to avoid modifying the host's environment, and further
 activated using a set of environment variables.")
     (license (list license:expat license:asl2.0))))
 
+(define-public python-pygls
+  (package
+    (name "python-pygls")
+    (version "2.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/openlawlibrary/pygls")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1y1adnmr4w4c3zk1lzk21fdz9ab9c1az7acm1rz262h0q7bwl0km"))))
+    (build-system pyproject-build-system)
+    ;; tests: 265 passed, 8 skipped
+    (native-inputs
+     (list python-pytest
+           python-pytest-asyncio
+           python-poetry-core))
+    (propagated-inputs
+     (list python-attrs
+           python-cattrs
+           python-lsprotocol))
+    (home-page "https://github.com/openlawlibrary/pygls")
+    (synopsis "Pythonic generic language server")
+    (description
+     "This package provides a pythonic generic language server (pronounced
+like pie glass').")
+    (license license:asl2.0)))
+
 (define-public python-pypydispatcher
   (package
     (name "python-pypydispatcher")
@@ -1980,6 +2133,35 @@ activated using a set of environment variables.")
 signal dispatching mechanism.  It's a fork of
 http://pydispatcher.sourceforge.net/ with PyPy support.")
     (license license:bsd-3)))
+
+(define-public python-pyread-eagle
+  (package
+    (name "python-pyread-eagle")
+    (version "1.0.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/kyleaoman/pyread_eagle")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0x8j5wkp46hbfccm88c7dmf8ak488llv1748i2g94npic2rx8yd4"))))
+    (build-system pyproject-build-system)
+    (arguments
+     ;; TODO: Tests need additional test data, see tests/test_regions.py.
+     (list #:tests? #f))
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-h5py
+           python-numpy))
+    (home-page "https://github.com/kyleaoman/pyread_eagle")
+    (synopsis "Read routines for Eagle HDF5 snapshots for Python")
+    (description
+     "This package provides a pure-python port of
+@url{https://github.com/jchelly/read_eagle, J. Helly's read_eagle}.")
+    (license license:gpl3)))
 
 (define-public python-pyte
   (package
@@ -2083,6 +2265,24 @@ edit distance algorithm for Python in Cython for high performance.")
 requiring minimal changes to the code.")
     (license license:expat)))
 
+(define-public python-roman-numerals
+  (package
+    (name "python-roman-numerals")
+    (version "3.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "roman_numerals" version))
+       (sha256
+        (base32 "0l956dwchx6hjncax2kh7xdk8ymfz90jhrxkpmhx6jwd3vy3ckiq"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-flit-core python-pytest))
+    (home-page "https://pypi.org/project/roman-numbers/")
+    (synopsis "Python library to manipulate Roman numerals")
+    (description "This package provides a Python library to manipulate
+well-formed Roman numerals.")
+    (license license:expat)))
+
 (define-public python-rush
   (package
     (name "python-rush")
@@ -2144,7 +2344,7 @@ reused when throttling user interactions with a resource (e.g., an API).")
                     " and not "))))
     (propagated-inputs (list python-dparse
                              python-packaging
-                             python-pydantic-2
+                             python-pydantic
                              python-ruamel.yaml
                              python-typing-extensions))
     (native-inputs (list python-deepdiff python-hatchling python-pytest))
@@ -2288,6 +2488,51 @@ three consecutive points in a polyline or polygon
 @item Douglas-Peucker - gives a better representation of the convex hull
 @end itemize")
     (license license:expat)))
+
+(define-public python-siphash24
+  (package
+    (name "python-siphash24")
+    (version "1.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/dnicolodi/python-siphash24/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0i75mrm2w10njxqb3g1kp9v8r5d22a0v8vc68v0k8c7l3ncf0lp7"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-backend #~'custom
+      #:test-flags #~(list "test.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-pyproject
+            (lambda _
+              (substitute* "pyproject.toml"
+                ;; meson-python: error: Field `project.license` has an invalid
+                ;; type, expecting a dictionary of strings (got `Apache-2.0 OR
+                ;; LGPL-2.1-or-later`)
+                (("^license = .*")
+                 "license = {text = \"Apache-2.0 OR LGPL-2.1-or-later\"}\n")))))))
+    (native-inputs
+     (list pkg-config
+           python-meson
+           python-pytest))
+    (inputs
+     (list c-siphash))
+    (home-page "https://github.com/dnicolodi/python-siphash24/")
+    (synopsis "Streaming-capable SipHash-1-3 and SipHash-2-4 Implementation")
+    (description
+     "This package provides a C-based implementation of
+@url{https://cr.yp.to/siphash/siphash-20120918.pdf, SipHash} with an interface
+compatible with the hash functions provided by the hashlib standard library
+module.  SipHash-1-3 and SipHash-2-4 variants are currently implemented.")
+    ;; They are in LICENSES directory:
+    (license (list license:asl2.0
+                   license:lgpl2.1+))))
 
 (define-public python-snakesay
   (package
@@ -2596,39 +2841,6 @@ Python dataclasses.")
 from JSON payloads using the @code{databind.core} framework.")
     (license license:expat)))
 
-(define-public python-dlmanager
-  (package
-    (name "python-dlmanager")
-    (version "0.1.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/parkouss/dlmanager")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0f2j7d396z50yd5r86jx8m5bxyv2i0cw967j68xcwpcg3b216zmr"))
-              (modules '((guix build utils)))
-              (snippet
-               #~(begin
-                   (substitute* "setup.py"
-                     (("pytest.main.self.pytest_args.")
-                      "pytest.main(self.pytest_args.split(' '))"))))))
-    (build-system python-build-system)
-    (native-inputs
-     (list python-pytest python-mock))
-    (propagated-inputs
-     (list python-requests python-six))
-    (home-page "https://github.com/parkouss/dlmanager")
-    (synopsis "Download manager library")
-    (description
-     "Dlmanager is a download manager library.  It can download files in
-background and in parallel, and cancel downloads.  It stores downloads in
-a given directory, avoiding re-downloading files and limits the size of this
-directory, removing oldest files.")
-    (license license:gpl3+)))
-
 (define-public python-docspec
   (package
     (name "python-docspec")
@@ -2831,7 +3043,7 @@ using a dot syntax, for example: @code{dictionary['deeply.nested.key']}.")
                (base32
                 "1shyvajayyzbkp9dihb4mz835jnkp0kqqbyjfqci6v43da6q2kd2"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-coveralls python-flake8 python-pydocstyle
+    (propagated-inputs (list python-flake8
                              python-pytest python-pytest-cov))
     (native-inputs (list python-flit-core))
     (home-page "https://github.com/rasterio/affine")
@@ -2885,6 +3097,41 @@ from a docstring rather than the other way around.")
      "This package provides a wrapper around @code{NumPy} and other array
 libraries to make them compatible with the Array API standard")
     (license license:expat)))
+
+(define-public python-array-api-strict
+  (package
+    (name "python-array-api-strict")
+    (version "2.4.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "array_api_strict" version))
+       (sha256
+        (base32 "0k1v3h54y1yny8mhgwjk6p51zf87farfk1xn9842g5lcrfhxqxvc"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 584 passed, 1 skipped, 2 deselected
+      #:test-flags
+      ;; ModuleNotFoundError: No module named 'numpy', not sure why?
+      #~(list "-k" (string-append "not test_disabled_extensions"
+                                  " and not test_environment_variables"))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-numpy))
+    (home-page "https://data-apis.org/array-api-strict/")
+    (synopsis "Strict implementation of the Python array API")
+    (description
+     "@code{array_api_strict} is a strict, minimal implementation of the
+@url{https://data-apis.org/array-api/latest/, Python array API}.
+
+The purpose of array-api-strict is to provide an implementation of the array
+API for consuming libraries to test against so they can be completely sure
+their usage of the array API is portable.")
+    (license license:bsd-3)))
 
 (define-public python-cachetools
   (package
@@ -3109,31 +3356,29 @@ into dataclasses.")
 (define-public python-contourpy
   (package
     (name "python-contourpy")
-    (version "1.3.2")
+    (version "1.3.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "contourpy" version))
        (sha256
-        (base32 "0m5by0zqycm87ip6kcixya5hnsqji2alzibz3dklq0ssf515k55n"))))
+        (base32 "1078vg1lha4z8adrfnpr68sdqmjdn0ml74d4pk804191bcai4gh8"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 1746 passed, 17 skipped, 750 deselected, 1 warning
       #:test-flags
-      #~(list
-         ;; Image tests require matplotlib and create a circular dependency.
-         "-m" "not image"
-         ;; Tests that pass but avoided for load reasons.
-         "-k" "not test_filled_random_big and not test_lines_random_big")))
-    (propagated-inputs
-     (list python-numpy))
+      ;; To prevent adding Matplotlib reducing closure size, and break cycle.
+      #~(list "-m" "not image"
+              ;; Tests that pass but avoided for load reasons.
+              "-k" "not test_filled_random_big and not test_lines_random_big")))
     (native-inputs
-     (list cmake-minimal
-           meson-python
-           pkg-config
-           pybind11
+     (list pybind11
+           python-meson
            python-pytest
            python-wurlitzer))
+    (propagated-inputs
+     (list python-numpy))
     (home-page "https://contourpy.readthedocs.io/")
     (synopsis
      "Python library for calculating contours of 2D quadrilateral grids")
@@ -3235,45 +3480,40 @@ that best match text queries.")
 (define-public python-mkdocs
   (package
     (name "python-mkdocs")
-    (version "1.3.0")
+    (version "1.6.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/mkdocs/mkdocs")
-             (commit version)))
+              (url "https://github.com/mkdocs/mkdocs")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1n5rdllrxvhnxmdrddf55p3s86dakx0rq2gg6bj6pr6jg2pn932b"))))
+        (base32 "02gllyq6myvgmqqsmj3il4f48bsvd617dwg62qx832bnbn0qw115"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 724 passed
       #:test-backend #~'unittest
       #:test-flags
-      #~(list "discover" "-p" "*tests.py" "mkdocs" "--top-level-directory" ".")
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; Requirements refer to a specific version of dependencies,
-          ;; which are too old. So we patch to refer to any later version.
-          (add-after 'unpack 'patch-requirements
-            (lambda _
-              (substitute* "setup.py"
-                (("==") ">=")))))))
-    (native-inputs (list python-setuptools))
+      #~(list "discover" "-p" "*tests.py" "mkdocs" "--top-level-directory" ".")))
+    (native-inputs
+     (list python-hatchling))
     (propagated-inputs
-     (list python-babel
-           python-click
+     (list python-click
            python-ghp-import
-           python-importlib-metadata
            python-jinja2
            python-markdown
            python-markupsafe
-           python-mdx-gh-links
            python-mergedeep
+           python-mkdocs-get-deps
            python-packaging
+           python-pathspec
            python-pyyaml
            python-pyyaml-env-tag
-           python-watchdog))
+           python-watchdog
+           ;; [optional]
+           python-babel))
     (home-page "https://www.mkdocs.org")
     (synopsis "Project documentation with Markdown")
     (description
@@ -3281,6 +3521,36 @@ that best match text queries.")
 documentation.  Documentation source files are written in Markdown, and
 configured with a single YAML configuration file.")
     (license license:bsd-3)))
+
+(define-public python-mkdocs-get-deps
+  (package
+    (name "python-mkdocs-get-deps")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mkdocs/get-deps")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0f5ibliw1ccqgydsin27bb7sl7haca09s24xywhmg1cqhm4nda0d"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-hatchling))
+    (propagated-inputs
+     (list python-mergedeep
+           python-platformdirs
+           python-pyyaml))
+    (home-page "https://github.com/mkdocs/get-deps")
+    (synopsis "MkDocs extension to list dependencies according to a mkdocs.yml")
+    (description
+     "This package provides an @code{MkDocs} extension that lists all dependencies
+according to a mkdocs.yml file. This command guesses the Python dependencies
+that a MkDocs site requires in order to build.  It simply prints the PyPI
+packages that need to be installed.")
+    (license license:expat)))
 
 (define-public python-mkdocs-markdownextradata-plugin
   (package
@@ -3326,10 +3596,7 @@ variables into the markdown template.")
                 (("(^.*cov.*$|^.*flake8.*$)") "")))))))
     (native-inputs
      (list python-pytest
-           python-pytest-cov
-           python-pytest-flake8
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (home-page "https://github.com/python-lsp/docstring-to-markdown")
     (synopsis "On the fly conversion of Python docstrings to markdown")
     (description
@@ -3354,6 +3621,7 @@ Markdown.  It also includes initial support for Google-formatted docstrings.")
     (build-system python-build-system)
     (arguments
      (list
+      ;; tests: 1371 passed
       #:configure-flags
       #~(list (string-append "--with-mysql-capi="
                              #$(this-package-input "mysql"))
@@ -3415,7 +3683,10 @@ Markdown.  It also includes initial support for Google-formatted docstrings.")
                 (substitute* "tests/test_mysqlx_connection.py"
                   ;; This fails because of expired certificates.
                   (("def test_ssl_connection")
-                   "def _do_not_test_ssl_connection"))
+                   "def _do_not_test_ssl_connection")
+                  ;; ValueError: Invalid IPv6 URL
+                  (("def test_connection_uri")
+                   "def _do_not_test_connection_uri"))
                 (substitute* "tests/test_constants.py"
                   (("def test_deprecated")
                    "def _do_not_test_deprecated"))
@@ -3657,6 +3928,64 @@ the versioning system in PEP 517 build frontends.")
 ports.")
     (license license:asl2.0)))
 
+(define-public python-md-ulb-pwrap
+  (package
+    (name "python-md-ulb-pwrap")
+    (version "0.1.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mondeja/md-ulb-pwrap")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "08zqms8mz3m4kfsnjqapc8sjyjcaz82pq45lix6rjag67s0dhcn6"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:imported-modules `(,@%cargo-build-system-modules
+                           ,@%pyproject-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
+                  (guix build utils))
+      #:test-backend #~'custom
+      #:test-flags #~(list "test.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each
+               (lambda (phase)
+                 (format #t "Running cargo phase: ~a~%" phase)
+                 (apply (assoc-ref cargo:%standard-phases phase)
+                        #:cargo-target #$(cargo-triplet)
+                        args))
+               '(unpack-rust-crates
+                 configure
+                 check-for-pregenerated-files
+                 patch-cargo-checksums))))
+          (add-after 'prepare-cargo-build-system 'chdir
+            (lambda _
+              (chdir "python"))))))
+    (native-inputs
+     (append
+      (list maturin
+            python-pytest
+            python-unicode-linebreak
+            rust
+            `(,rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
+    (inputs (cargo-inputs 'md_ulb_pwrap))
+    (home-page "https://github.com/mondeja/md-ulb-pwrap")
+    (synopsis "Markdown paragraph wrapper")
+    (description
+     "This package provides a Markdown paragraph wrapper using Unicode Line
+Breaking Algorithm written in Rust with Python bindings.")
+    (license license:expat)))
+
 (define-public python-mdx-gh-links
   (package
     (name "python-mdx-gh-links")
@@ -3764,16 +4093,17 @@ generator MkDocs.")
 (define-public python-nanobind
   (package
     (name "python-nanobind")
-    (version "2.4.0")
+    (version "2.10.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "nanobind" version))
        (sha256
-        (base32 "15hw9r0znv7pz8mlgcb892m8ahppaf7gx2xcna2i122qbzp2sfd0"))))
+        (base32 "0sscrair34s1nj7vvybakirpgjsg9l6qic4wsvpas7vdrq89jl08"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 466 passed, 27 skipped
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'configure-cmake
@@ -3784,12 +4114,17 @@ generator MkDocs.")
               (invoke "cmake" "--build" "build" "-j" "2")))
           (add-before 'check 'pre-check
             (lambda _ (chdir "build"))))))
-    (inputs (list eigen))
-    (native-inputs (list cmake-minimal
-                         python-pytest
-                         python-scikit-build-core))
+    (native-inputs
+     (list cmake-minimal
+           python-numpy
+           python-pathspec
+           python-pytest
+           python-scikit-build-core
+           python-scipy))
+    (inputs
+     (list eigen))
     (home-page "https://github.com/wjakob/nanobind/")
-    (synopsis "nanobind: tiny and efficient C++/Python bindings")
+    (synopsis "Tiny and efficient C++/Python bindings")
     (description "Nanobind is a small binding library that exposes C++ types
 in Python and vice versa.  It is reminiscent of @code{Boost.Python} and
 @code{pybind11} and uses near-identical syntax.  In contrast to these existing
@@ -3887,7 +4222,11 @@ library.")
        (uri (pypi-uri "slicerator" version))
        (sha256
         (base32 "0ik0bmh18zgffd9kx53254jp3yyih6zcmd8kfb080xnqbizhl0a4"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-numpy
+           python-pytest
+           python-setuptools))
     (home-page "https://github.com/soft-matter/slicerator")
     (synopsis "Lazy-loading, fancy-sliceable iterable")
     (description
@@ -3939,15 +4278,18 @@ implementation for the Telegram Bot API.")
        (sha256
         (base32 "1bnvg9yiwp2fn0lvzhp1dd2mvrymxvjnasmbdap3i0hhdwdbvrji"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-packaging
-                             python-platformdirs
-                             python-pydantic-2
-                             python-sphinx
-                             python-sphinx-autodoc-typehints
-                             python-sphinx-rtd-theme
-                             python-tabulate
-                             python-tomli))
-    (native-inputs (list python-pdm-backend python-pytest))
+    (arguments
+     (list
+      #:test-flags
+      ;; Requires Sphinx.
+      #~(list "--ignore=tests/test_documentation.py")))
+    (native-inputs
+     (list python-pdm-backend
+           python-pytest))
+    (propagated-inputs
+     (list python-tomli
+           python-packaging
+           python-platformdirs))
     (home-page "https://pypi.org/project/pytoolconfig/")
     (synopsis "Python tool configuration")
     (description "The goal of this project is to manage configuration for
@@ -3958,7 +4300,7 @@ configuration file.")
 (define-public python-pytooling
   (package
     (name "python-pytooling")
-    (version "8.7.6")
+    (version "8.11.0")
     (source
      (origin
        (method git-fetch)
@@ -3967,7 +4309,7 @@ configuration file.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1n0idfiwcsssvy3kfwkgdpwx7zmvzp44mv0285d8argdy6rd48p0"))))
+        (base32 "07vlx2kfcxhkm0dj3d3pgdxmqbv2hzgzgdrnpnjjf30pacwrlq1m"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -3976,17 +4318,26 @@ configuration file.")
       #:tests? (not (or (%current-target-system)
                              (target-x86-32?)))
       #:test-flags
-      #~(list "tests/unit"
-              "-k" (string-join
-                    ;; Tests checking in /usr/bin and /usr/bin/git paths.
-                    (list "not test_BinaryDirectory"
-                          "test_ExecutablePath"
-                          "test_VersionFlag")
-                    " and not "))))
+      #~(list
+         "tests/unit"
+         ;; These tests try to access the network.
+         "--deselect=tests/unit/Dependency/Python.py::PyPI::test_SphinxReports"
+         "--deselect=tests/unit/Dependency/Python.py::PyPI::test_pyTooling"
+         "--deselect=tests/unit/Dependency/Python.py::PyPI::test_pyVersioning")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-git-bin-for-tests
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* (list "tests/unit/CLIAbstraction/Executable.py"
+                                 "tests/unit/CLIAbstraction/Program.py")
+                (("/usr/bin")
+                 (dirname (search-input-file inputs "/bin/git")))))))))
     (native-inputs
      (list git-minimal/pinned
+           python-aiohttp
            python-colorama
            python-pytest
+           python-requests
            python-ruamel.yaml
            python-setuptools))
     (home-page "https://pytooling.github.io/pyTooling/")
@@ -4339,7 +4690,7 @@ state changes.")
 (define-public python-pymd4c
   (package
     (name "python-pymd4c")
-    (version "0.4.6.0b1")
+    (version "1.3.0")
     (source
      (origin
        (method git-fetch)
@@ -4348,11 +4699,12 @@ state changes.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0skmdn2bxfc546djxapdgb0bjvlr3c7a3kkv7j3bpx9zw09m0rcs"))))
+        (base32 "1pv8k2nfxnlwgmx13rl5vq9v64s564skpk0qnw41c2rhn13rxl4f"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))      ; No tests.
+    (arguments (list #:test-flags #~(list "test")))
     (inputs (list md4c))
-    (native-inputs (list pkg-config python-pkgconfig python-setuptools))
+    (native-inputs
+     (list pkg-config python-pkgconfig python-pytest python-setuptools))
     (home-page "https://github.com/dominickpastore/pymd4c")
     (synopsis "Python bindings for MD4C")
     (description
@@ -4708,15 +5060,6 @@ module and then similar looking characters are removed.")
        (sha256
         (base32 "07m4c87pavpdak1lx4bvdz43y2wwzm6fc54x947cssgwqz8mw3zp"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            ;; Indicate version to setuptools-scm
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$(package-version this-package)))))))
     (native-inputs (list python-pytest
                          python-setuptools
                          python-setuptools-scm
@@ -4913,56 +5256,6 @@ compositions like @code{XOR} and @code{NAND} are emulated on top of them.
 Expressions are constructed from parsed strings or directly in Python.")
     (license license:bsd-2)))
 
-(define-public python-pyhdf
-  (package
-    (name "python-pyhdf")
-    (version "0.11.6")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pyhdf" version))
-       (sha256
-        (base32 "0nlcz7p3mcqa0s161iqnnfgwgx0np8rhz8p924g5hlcn1bfy6vcz"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags #~(list "--pyargs" "pyhdf")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'relax-gcc-14-strictness
-            (lambda _
-              (setenv "CFLAGS" (string-join
-                                (list "-g" "-O2"
-                                      "-Wno-error=incompatible-pointer-types")
-                                " "))))
-          (add-after 'check 'run-example-tests
-            (lambda _
-              (invoke "python" "examples/runall.py"))))))
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-setuptools-scm))
-    (inputs
-     (list hdf4
-           libjpeg-turbo
-           zlib))
-    (propagated-inputs
-     (list python-numpy))
-    (home-page "https://github.com/fhs/pyhdf")
-    (synopsis "Python interface to the NCSA HDF4 library")
-    (description
-     "PYHDF4 is a python wrapper around the NCSA HDF version 4 library,
-which implements the SD (Scientific Dataset), VS (Vdata) and V (Vgroup) API’s.
-NetCDF files can also be read and modified.  It is a successor of Python-HDF4
-which is a fork of @url{http://hdfeos.org/software/pyhdf.php,pyhdf}.")
-    (license license:expat)))
-
-;; Version 0.9.x was called python-hdf4 in PyPI because at that time upstream
-;; didn't have access to the pyhdf package in PyPI. For version 0.10.0 and
-;; onward, please install pyhdf instead of python-hdf4.
-(define-deprecated-package python-hdf4
-  python-pyhdf)
-
 (define-public python-h5netcdf
   (package
     (name "python-h5netcdf")
@@ -4994,48 +5287,44 @@ library.")
 (define-public python-h5py
   (package
     (name "python-h5py")
-    (version "3.13.0")
+    (version "3.15.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "h5py" version))
        (sha256
-        (base32 "1hq5f5mnkv2138xsq7k7qncf6b7zc0cmm2fhhpd2603j31jy8w0q"))))
+        (base32 "0sbbw9100f2763czngbpg1jxisp5r5pkpa2swm6mcws4bka3wvn8"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 800 passed, 18 skipped, 4 deselected, 12 warnings
+      #:test-flags
+      ;; Tests requiring the build with  MPI.
+      #~(list "-k" (string-append "not test_mpio"
+                                  " and not test_mpio_append"
+                                  " and not test_mpi_atomic"
+                                  " and not test_close_multiple_mpio_driver"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-hdf5-paths
             (lambda _
               (setenv "HDF5_DIR" #$(this-package-input "hdf5"))))
-          ;; The tests only work after being installed.
-          (delete 'check)
-          (add-after 'install 'check
-            (lambda* (#:key inputs outputs tests? #:allow-other-keys)
+          (replace 'check
+            (lambda* (#:key tests? test-flags #:allow-other-keys)
               (when tests?
                 (setenv "H5PY_TEST_CHECK_FILTERS" "1")
-                (with-directory-excursion (site-packages inputs outputs)
-                  (invoke "pytest" "-vv")))))
-          (add-before 'build 'relax-gcc-14-strictness
-            (lambda _
-              (setenv
-               "CFLAGS"
-               (string-append
-                "-g -O2"
-                `" -Wno-error=incompatible-pointer-types")))))))
-    (propagated-inputs (list python-six python-numpy))
-    (inputs (list hdf5))
+                (with-directory-excursion #$output
+                  (apply invoke "pytest" "-vv" test-flags))))))))
     (native-inputs
      (list pkg-config
            python-cython
-           python-ipython
            python-pkgconfig
            python-pytest
-           ;; Required to run tests, but the MPI tests are skipped anyway.
-           python-pytest-mpi
-           python-setuptools
-           python-wheel))
+           python-setuptools))
+    (inputs
+     (list hdf5))
+    (propagated-inputs
+     (list python-numpy))
     (home-page "https://www.h5py.org/")
     (synopsis "Read and write HDF5 files from Python")
     (description
@@ -5047,8 +5336,11 @@ concepts.")
     (license license:bsd-3)))
 
 (define-public python-hdf5storage
-  ;; Use the latest commit containing compatability with Pytest and Python
-  ;; 3.11, see <https://github.com/frejanordsiek/hdf5storage/issues/135>.
+  ;; XXX: Use the latest commit containing compatability with Pytest and Python
+  ;; 3.11, see: <https://github.com/frejanordsiek/hdf5storage/issues/135>.
+  ;;
+  ;; This package probably is sun setting, consider to remove when stops
+  ;; building, see: <https://github.com/frejanordsiek/hdf5storage/issues/136>.
   (let ((commit "7ee2a96de134b44beaa79c3a11c559f9ac87c5a6")
         (revision "0"))
     (package
@@ -5066,11 +5358,10 @@ concepts.")
       (build-system pyproject-build-system)
       (native-inputs
        (list python-pytest
-             python-setuptools
-             python-wheel))
+             python-setuptools))
       (propagated-inputs
        (list python-h5py
-             python-numpy))
+             python-numpy-1))
       (home-page "https://github.com/frejanordsiek/hdf5storage")
       (synopsis "Read and write Python data types from and to HDF5 files")
       (description
@@ -5171,7 +5462,7 @@ interface utility to parse @url{https://hjson.github.io/, HJSON}) documents.")
 (define-public python-hnswlib
   (package
     (name "python-hnswlib")
-    (version "0.5.2")
+    (version "0.8.0")
     (source
      (origin
        (method git-fetch)
@@ -5180,7 +5471,7 @@ interface utility to parse @url{https://hjson.github.io/, HJSON}) documents.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ixhpsqlikjf7id1zlgqakq2ihpvq5h3npxj7mqjbx09ncsjam1m"))))
+        (base32 "0l5ry8c1qkck8w5acdl4k3acs9qfxiq0lc7f50x8vz53imgh1afl"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -5191,8 +5482,12 @@ interface utility to parse @url{https://hjson.github.io/, HJSON}) documents.")
               (substitute* "setup.py"
                 ((", '-march=native'")
                  "")))))))
-    (propagated-inputs (list python-numpy))
-    (native-inputs (list pybind11 python-pytest python-setuptools))
+    (native-inputs
+     (list pybind11
+           python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-numpy))
     (home-page "https://github.com/nmslib/hnswlib")
     (synopsis "Fast approximate nearest neighbor search")
     (description "Hnswlib is a header-only C++ implementation of fast
@@ -5369,27 +5664,32 @@ of the netcdf4 package before.")
 (define-public python-netcdf4
   (package
     (name "python-netcdf4")
-    (version "1.6.2")
+    (version "1.7.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "netCDF4" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Unidata/netcdf4-python")
+              (commit (string-append "v" version "rel"))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0lxfykqdkpbmqma72m2mhwdz8lgl83n5vj7ydygl3252yqpv10h3"))))
+        (base32 "1bq0dkgq795z00j5z4xi1dqqw0chaj5j80hg5nci1piyr2ic41v9"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: Ran 113 tests; skipped=7
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'set-configure-flags
             (lambda _
               (setenv "CFLAGS" (string-join
-                                (list "-Wno-error=incompatible-pointer-types"
+                                (list "-g -O2"
+                                      "-Wno-error=incompatible-pointer-types"
                                       "-Wno-error=implicit-function-declaration"
                                       "-Wno-error=int-conversion")
                                 " "))
               (setenv "HDF5_DIR" #$(this-package-input "hdf5"))
+              (setenv "JPEG_DIR" #$(this-package-input "libjpeg-turbo"))
               (setenv "NETCDF4_DIR" #$(this-package-input "netcdf"))
               (setenv "USE_NCCONFIG" "0")))
           (replace 'check
@@ -5401,12 +5701,19 @@ of the netcdf4 package before.")
                   (invoke "python" "run_all.py"))))))))
     (native-inputs
      (list python-cython
+           python-packaging
+           python-pytest
            python-setuptools
-           python-wheel))
-    (propagated-inputs
-     (list python-numpy python-cftime))
+           python-setuptools-scm
+           python-typing-extensions))
     (inputs
-     (list netcdf hdf5 zlib))
+     (list netcdf
+           hdf5
+           zlib))
+    (propagated-inputs
+     (list python-certifi
+           python-cftime
+           python-numpy))
     (home-page "https://github.com/Unidata/netcdf4-python")
     (synopsis "Python/numpy interface to the netCDF library")
     (description "Netcdf4-python is a Python interface to the netCDF C
@@ -5552,28 +5859,6 @@ conventions and aliases in the same expression.")
 commonly used storage backends.")
     (license license:expat)))
 
-(define-public python-lockfile
-  (package
-    (name "python-lockfile")
-    (version "0.12.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "lockfile" version))
-       (sha256
-        (base32
-         "16gpx5hm73ah5n1079ng0vy381hl802v606npkx4x8nb0gg05vba"))))
-    (build-system python-build-system)
-    (arguments '(#:test-target "check"))
-    (native-inputs
-     (list python-pbr))
-    (home-page "https://launchpad.net/pylockfile")
-    (synopsis "Platform-independent file locking module")
-    (description
-     "The lockfile package exports a LockFile class which provides a simple
-API for locking files.")
-    (license license:expat)))
-
 (define-public python-fb-re2
   (package
     (name "python-fb-re2")
@@ -5601,6 +5886,8 @@ Python's built-in @code{re} module with compatible interfaces.")
     (license license:bsd-3)))
 
 (define-public python-filelock
+  ;; Try to update simultaneously with the bootstrap version in
+  ;; (gnu packages python-build).
   (package
     (name "python-filelock")
     (version "3.16.1")
@@ -5681,8 +5968,7 @@ diagrams.")
        (sha256
         (base32 "0704smz9k6hdd6i5xh0xf0sk47kannjb77abilvvp34r6v9vdaxx"))))
     (build-system pyproject-build-system)
-    (arguments (list #:test-backend #~'custom
-                     #:test-flags #~(list "-m" "nose2")))
+    (arguments (list #:test-backend #~'nose2))
     (native-inputs
      (list python-nose2
            python-setuptools))
@@ -5754,18 +6040,22 @@ other machines, such as over the network.")
 (define-public python-humanfriendly
   (package
     (name "python-humanfriendly")
-    (version "8.2")
+    (version "10.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "humanfriendly" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/xolox/python-humanfriendly")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "04ixg8b7p6xc8x8lffhi7wfl77xhszakhd0s6j0cf6a84j8yqlmz"))))
-    (build-system python-build-system)
+        (base32 "07di334y2xbyl9bd2c9q55sm0llmvz80a4p7frlkvq2w6l2d47bv"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(;; XXX: Tests depend on coloredlogs, which in turn depends on humanfriendly.
-       #:tests? #f))
+     (list
+       ;XXX: Tests depend on coloredlogs, which in turn depends on humanfriendly.
+      #:tests? #f))
+    (native-inputs (list python-setuptools))
     (home-page "https://humanfriendly.readthedocs.io")
     (synopsis "Human-friendly input and output in Python")
     (description
@@ -5881,9 +6171,11 @@ your Python package version as a calendar version.")
          "-k" "not BasicTestUdpMulticastBusIPv")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
+          (add-after 'unpack 'relax-requirements
             (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+              (substitute* "pyproject.toml"
+                (("\"wrapt~=.*\"")
+                 "\"wrapt\"")))))))
     (propagated-inputs (list python-packaging python-wrapt))
     (native-inputs
      (list ;; python-canalystii ; Not packed yet
@@ -6056,12 +6348,11 @@ help formatter.")
                   ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'build 'build-python-module
             (assoc-ref py:%standard-phases 'build))
           (add-after 'build-python-module 'install-python-module
-            (assoc-ref py:%standard-phases 'install))))
+            (assoc-ref py:%standard-phases 'install)))
       #:install-source? #false))
     (inputs
      (cons maturin (cargo-inputs 'python-orjson)))
@@ -6152,17 +6443,6 @@ of primitive data types like @code{char}, @code{int}, etc.")
        (sha256
         (base32 "0ldqdsvkvy7vmplyiqcfqqwbh8v88ha98hgdrnlm09g4qbylh5d4"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      ;; TODO: Build documentation, it's failing with error:
-      ;; importlib.metadata.PackageNotFoundError: No package metadata was
-      ;; found for cantools.
-      ;; See: https://github.com/eerimoq/cantools/issues/190.
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-freezegun
            python-parameterized
@@ -6197,19 +6477,19 @@ can be used to:
 (define-public python-capturer
   (package
     (name "python-capturer")
-    (version "2.4")
+    (version "3.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "capturer" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/xolox/python-capturer")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "05d6ji4j8ipiq0br7bwam38qc6hd9l1djmfxlzrxx19ziyjl4089"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:tests? #f))
-    (propagated-inputs
-     (list python-humanfriendly))
+        (base32 "0fwrxa049gzin5dck7fvwhdp1856jrn0d7mcjcjsd7ndqvhgvjj1"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
+    (propagated-inputs (list python-humanfriendly))
     (home-page "https://capturer.readthedocs.io")
     (synopsis "Capture stdout and stderr streams of the current process")
     (description
@@ -6249,20 +6529,30 @@ for additional processing.")
 (define-public python-coloredlogs
   (package
     (name "python-coloredlogs")
-    (version "10.0")
+    (version "15.0.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "coloredlogs" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/xolox/python-coloredlogs")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0dkw6xp0r1dwgz4s2f58npx5nxfq51wf4l6qkm5ib27slgfs4sdq"))))
-    (build-system python-build-system)
+        (base32 "1c83h3cvd2qww2m9myxrnqh0lr9fllx8zfb26f64lcvwd3cli1sf"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(;Tests require some updated modules
-       #:tests? #f))
-    (propagated-inputs
-     (list python-capturer))
+     (list
+      #:test-flags
+      #~(list "-k"
+              (string-join
+               (list "not test_auto_install" ; Unclear why this fails.
+                     ;; XXX: Require a "script" executable.
+                     "test_cli_conversion"
+                     "test_empty_conversion"
+                     "test_output_interception")
+               " and not "))))
+    (native-inputs (list python-pytest python-setuptools python-verboselogs))
+    (propagated-inputs (list python-capturer))
     (home-page "https://coloredlogs.readthedocs.io")
     (synopsis "Colored stream handler for Python's logging module")
     (description
@@ -6462,7 +6752,7 @@ of @code{xmlfile}.")
       (propagated-inputs
        (list python-appdirs
              python-future
-             python-numpy-2
+             python-numpy
              python-pillow
              python-pyyaml
              python-requests
@@ -6508,6 +6798,24 @@ server.")
        (sha256
         (base32 "17z6rrvv3q1axy9r13c2hln2pazfn9n5bhkzrbjcjakgbfjl6mss"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; XXX: The workbook writer doesn't respect SOURCE_DATE_EPOCH
+      ;; https://foss.heptapod.net/openpyxl/openpyxl/-/issues/2268
+      ;; It makes a few tests fail.
+      #:test-flags
+      #~(list "--ignore=openpyxl/worksheet/tests/test_read_only.py"
+              "-k" (string-join
+                    (list "not test_unsupport_drawing"
+                          "test_broken_sheet_ref"
+                          "test_no_default_style"
+                          "test_ctor"
+                          "test_force_dimension"
+                          "test_get_max_cell"
+                          "test_read_hyperlinks_read_only"
+                          "test_read_with_missing_cells"
+                          "test_read_empty_rows")
+                    " and not "))))
     (native-inputs
      (list python-lxml-4.9
            python-pillow
@@ -6545,33 +6853,6 @@ standard.")
     (description "This package outputs version information for modules loaded
 in the current session, Python, and the OS.")
     (license license:bsd-3)))
-
-(define-public python-six
-  (package
-    (name "python-six")
-    (version "1.17.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "six" version))
-       (sha256
-        (base32 "109ajcsfhrz33lbwbb337w34crc3lb9rjnxrcpnbczlf8rfk6w7z"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-pytest-bootstrap
-           python-setuptools
-           python-wheel))
-    (home-page "https://pypi.org/project/six/")
-    (synopsis "Python 2 and 3 compatibility utilities")
-    (description
-     "Six is a Python 2 and 3 compatibility library.  It provides utility
-functions for smoothing over the differences between the Python versions with
-the goal of writing Python code that is compatible on both Python versions.
-Six supports every Python version since 2.5.  It is contained in only one
-Python file, so it can be easily copied into your project.")
-    (license license:x11)))
-
-(define-public python-six-bootstrap python-six)
 
 (define-public python-schedule
   (package
@@ -6704,7 +6985,6 @@ after Andy Lester’s Perl module WWW::Mechanize.")
                              python-pillow))
     (native-inputs
      (list python-flit-core
-           python-pylint
            python-pytest
            python-pytest-xdist))
     (home-page "https://github.com/google/mediapy")
@@ -6719,18 +6999,25 @@ videos in a notebook.")
     (version "1.0.4")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "simpleaudio" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/hamiltron/py-simple-audio")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "07glihg0fpca0gvbbvqs9q815w8xhflzdvg72yvlsm23j9j8h739"))))
-    (build-system python-build-system)
+        (base32 "12nypzb1m14yip4zrbzin5jc5awyp1d5md5y40g5anj4phb4hx1i"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f))
-    (inputs
-      (list alsa-lib))
-    (home-page
-     "https://github.com/hamiltron/py-simple-audio")
+     (list
+      #:test-backend #~'unittest
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'fix-test-run
+            (lambda _
+              (delete-file-recursively "simpleaudio"))))))
+    (native-inputs (list python-setuptools))
+    (inputs (list alsa-lib))
+    (home-page "https://github.com/hamiltron/py-simple-audio")
     (synopsis "Simple, asynchronous audio playback for Python 3")
     (description
      "The @code{simplaudio} package provides cross-platform, dependency-free
@@ -7013,17 +7300,24 @@ other Python program.")
 (define-public python-empy
   (package
     (name "python-empy")
-    (version "3.3.3")
-    (source (origin
-             (method url-fetch)
-             (uri (string-append "http://www.alcyone.com/software/empy/empy-"
-                                 version ".tar.gz"))
-             (sha256
-              (base32
-               "1mxfy5mgp473ga1pgz2nvm8ds6z4g3hdky8523z6jzvcs9ny6hcq"))))
-    (build-system python-build-system)
+    (version "3.3.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "http://www.alcyone.com/software/empy/empy-"
+                           version ".tar.gz"))
+       (sha256
+        (base32 "1cgikljjcqxgz168prpvb0bnirbdxf9wmgj0vlzzhzzwf4a229li"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f))                    ; python2 only
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "./test.sh")))))))
+    (native-inputs (list python-setuptools))
     (home-page "http://www.alcyone.com/software/empy/")
     (synopsis "Templating system for Python")
     (description
@@ -7063,21 +7357,24 @@ matplotlib plots or supply colors for a web application.")
 (define-public python-parse-type
   (package
     (name "python-parse-type")
-    (version "0.6.0")
+    (version "0.6.6")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "parse_type" version))
        (sha256
         (base32
-         "07smqnzc9km7sbvxfyx4gdm9njrx58x8grdw6gs4gva81rk3rd10"))))
+         "1cmzjw8gryc08lp9znaxrngl6csdifd3610fd46pffa82223ffji"))))
     (build-system pyproject-build-system)
+    ;; tests: 332 passed, 2 skipped
     (native-inputs
      (list python-pytest
            python-pytest-html
            python-setuptools
-           python-wheel))
-    (propagated-inputs (list python-six python-parse))
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-six   ;hard dependency
+           python-parse))
     (home-page "https://github.com/jenisys/parse_type")
     (synopsis "Extended parse module")
     (description "Parse_type extends the python parse module.")
@@ -7086,20 +7383,18 @@ matplotlib plots or supply colors for a web application.")
 (define-public python-parse
   (package
     (name "python-parse")
-    (version "1.18.0")
+    (version "1.20.2")
     (source
      (origin
-      (method url-fetch)
-      (uri (pypi-uri "parse" version))
-      (sha256
-       (base32
-        "19063x4xdjpaf7rfxai6jpgm2k4yvkq7wha8aa8cagbjsqr60rli"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda _ (invoke "python" "test_parse.py"))))))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/r1chardj0n3s/parse")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s3dgafh1mz8g32gwk5vp0azdq168yjhbg5liivapgkwyq9zgwcb"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-pytest-cov python-setuptools))
     (home-page "https://github.com/r1chardj0n3s/parse")
     (synopsis "Parse strings")
     (description
@@ -7174,20 +7469,26 @@ formats, including:
 (define-public python-polib
   (package
     (name "python-polib")
-    (version "1.1.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "polib" version))
-               (sha256
-                (base32
-                  "0aikb8gcarhifn3sadrbbs5czagih9hjv250gsrgy9v1d49pvn7s"))))
-    (build-system python-build-system)
-    (native-inputs (list python-setuptools-67))
-    (home-page "https://bitbucket.org/izi/polib/wiki/Home")
+    (version "1.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/izimobil/polib/")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "12n2skqj2qydcjp1r2ppzjcfc0fx4l23061x8bfqxx5pdvhnfpyb"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:test-backend #~'custom
+           #:test-flags #~(list "tests/tests.py")))
+    (native-inputs (list python-setuptools))
+    (home-page "https://github.com/izimobil/polib/")
     (synopsis "Manipulate, create and modify gettext files")
-    (description "Polib can manipulate any gettext format (po, pot and mo)
-files.  It can be used to create po files from scratch or to modify
-existing ones.")
+    (description
+     "Polib can manipulate any gettext format (po, pot and mo) files.  It can
+be used to create po files from scratch or to modify existing ones.")
     (license license:expat)))
 
 (define-public python-polling2
@@ -7196,56 +7497,22 @@ existing ones.")
     (version "0.5.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "polling2" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ddmee/polling2")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0hp3238fv6k1qk43gv4jwnv1mwlkmx33akbj560b9nvsry1dmdwh"))))
-    (build-system python-build-system)
-    (arguments '(#:tests? #false)) ; no tests included
-    (native-inputs
-     (list python-mock python-pytest python-pytest-runner))
+        (base32 "17q5nw9wab9p092r2bvmnk5nrzlwg5by6wf5wkbxnsz100nww7la"))))
+    (build-system pyproject-build-system)
+    (arguments
+     ;; XXX: Additional , in string comparison.
+     (list #:test-flags #~(list "-k" "not test_log_error_set_at_debug_level")))
+    (native-inputs (list python-mock python-pytest python-setuptools))
     (home-page "https://github.com/ddmee/polling2")
     (synopsis "Polling utility with many configurable options")
     (description "Polling2 is a utility used to wait for a function to return
 a certain expected condition.")
-    (license license:expat)))
-
-(define-public python-pomegranate
-  (package
-    (name "python-pomegranate")
-    (version "0.14.8")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pomegranate" version))
-              (sha256
-               (base32
-                "0gb9srkbxzlkjyfizvxkw5y0bvnfcyiaxapz0hrdaba8j096b5i2"))
-              (modules '((guix build utils)))
-              ;; Delete generated Cython C files.
-              (snippet
-               '(for-each delete-file (find-files "." "\\.c$")))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; XXX: Update to python@3.11 broke some python-nose functionality.
-      ;; Tests are broken but the package itself is most likely fine.
-      #:tests? #f))
-    (propagated-inputs
-     (list python-joblib
-           python-networkx
-           python-numpy
-           python-pyyaml
-           python-scipy))
-    (native-inputs
-     (list python-cython
-           python-pandas
-           python-setuptools
-           python-wheel))
-    (home-page "https://pypi.python.org/pypi/pomegranate/")
-    (synopsis "Graphical models library for Python")
-    (description
-     "Pomegranate is a graphical models library for Python, implemented in
-Cython for speed.")
     (license license:expat)))
 
 (define-public python-daft
@@ -7348,14 +7615,15 @@ and is not compatible with JSON.")
 (define-public python-expandvars
   (package
     (name "python-expandvars")
-    (version "0.12.0")
+    (version "1.1.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "expandvars" version))
        (sha256
-        (base32 "0i6q4i8dzsax85w1l2hc7saymyh3fw43vkifh5flpkr8ayjxy6kx"))))
+        (base32 "1mviiwv5vgglswxrcdd1z978masjgwkd2pcidcsrmaannyvj4n3c"))))
     (build-system pyproject-build-system)
+    (arguments (list #:test-flags #~(list "-o" "addopts=''")))
     (native-inputs
      (list python-hatchling python-pytest))
     (home-page "https://pypi.org/project/expandvars/")
@@ -7393,14 +7661,7 @@ defined.")
                     (list "not test_only_pyproject"
                           "test_no_setup_py"
                           "test_limited_api")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; LookupError: setuptools-scm was unable to detect version for
-          ;; /tmp/guix-build-python-extension-helpers-1.2.0.drv-0/source.
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                    " and not "))))
     (native-inputs
      (list python-pytest
            python-setuptools-scm))
@@ -7570,16 +7831,6 @@ processing tasks.")
                (base32
                 "0ij0fk4w0jyyj44ij3i2j1nfa0d7dk783w9r25cpwjkpn690xqfx"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            ;; The version string is usually derived via setuptools-scm, but
-            ;; without the git metadata available, the version string is set to
-            ;; '999'.
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs
      (list python-matplotlib python-numpy python-pandas python-scipy))
     (native-inputs
@@ -8068,7 +8319,6 @@ and convert DDL to BigQuery JSON schema.")
        ((#:tests? _ #t) #f)))
     (propagated-inputs
      (list python-attrs
-           python-importlib-metadata
            python-pyrsistent
            python-typing-extensions))
     (native-inputs
@@ -8186,9 +8436,6 @@ structures, such as those obtained from config-files, forms, external
 services or command-line parsing, converted from JSON/YAML (or
 something else) to Python data-types.")
     (license license:psfl)))
-
-;; It may be removed after 2025-11-29.
-(define-deprecated/public-alias python-schema-0.5 python-schema)
 
 (define-public python-kitchen
   (package
@@ -8447,21 +8694,28 @@ provides Python-specific tags that represent an arbitrary Python object.")
 (define-public python-crossenv
   (package
     (name "python-crossenv")
-    (version "1.5.0")
+    (version "1.6.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "crossenv" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/benfogle/crossenv")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0f9x3f506pl45ip1nm3fx8gzwm1hr7w1b0bib4kg74zph7jmz72x"))))
-    (build-system python-build-system)
+        (base32 "15mj5kfb30jj0m1jj8qz19zdf53380j14hzj2rx13ilnr1d7j6rn"))))
+    (build-system pyproject-build-system)
     (arguments
-     (list #:tests? #f)) ; tests not distributed on pypi
+     (list
+      ;; XXX: Running test require setting environment variables for
+      ;; architectures.
+      #:tests? #f))
+    (native-inputs (list python-hatchling))
     (home-page "https://github.com/benfogle/crossenv")
     (synopsis "Cross-compiling virtualenv for Python")
-    (description "This package is a tool for cross-compiling extension
-modules.  It creates a special virtual environment such that @command{pip} or
+    (description
+     "This package is a tool for cross-compiling extension modules.  It
+creates a special virtual environment such that @command{pip} or
 @file{setup.py} will cross compile packages for you, usually with no further
 work on your part.")
     (license license:expat)))
@@ -8549,15 +8803,18 @@ possible.")
 (define-public python-markupsafe
   (package
     (name "python-markupsafe")
-    (version "3.0.2")
+    (version "3.0.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "markupsafe" version))
        (sha256
-        (base32 "1w1b1a5pskpqhx1mb53rgpv9srplhrrkr4hsl67f8rq1z3nx6mgf"))))
+        (base32 "160npsg7jh6mbiwy23xm9aqcxgcn0wl33hgx42rmfr2biy09a9kj"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+    ;; tests: 79 passed, 1 skipped
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (home-page "https://markupsafe.palletsprojects.com")
     (synopsis "XML/HTML/XHTML markup safe string implementation for Python")
     (description
@@ -8585,29 +8842,6 @@ for Python.")
 written in pure Python.")
     (license license:bsd-3)))
 
-(define-public python-jinja2-time
-  (package
-    (name "python-jinja2-time")
-    (version "0.2.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jinja2-time" version))
-       (sha256
-        (base32
-         "0h0dr7cfpjnjj8bgl2vk9063a53649pn37wnlkd8hxjy656slkni"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-arrow python-jinja2))
-    (home-page
-     "https://github.com/hackebrot/jinja2-time")
-    (synopsis "Jinja2 Extension for Dates and Times")
-    (description
-     "This package provides an extension for the template engine Jinja2.  It
-adds a 'now' tag providing a convenient access to the arrow.now() API from
-templates.  A format string can be provided to control the output.")
-    (license license:expat)))
-
 (define-public python-pypugjs
   (package
     (name "python-pypugjs")
@@ -8628,7 +8862,7 @@ templates.  A format string can be provided to control the output.")
                          python-mako
                          python-poetry-core
                          python-pytest
-                         python-tornado-6))
+                         python-tornado))
     (propagated-inputs (list python-charset-normalizer python-six))
     (home-page "https://github.com/kakulukia/pypugjs")
     (synopsis "Convert Pug source files into different template languages")
@@ -8676,17 +8910,8 @@ logic-free templating system Mustache.")
        (sha256
         (base32 "02q03smvfz6x8v45s6qcgh1r2plpcam7ra24ikgqlmq005w7nhv3"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$(assoc-ref properties 'upstream-version)))))))
     (native-inputs (list python-hatchling python-hatch-vcs python-pytest))
     (inputs (list python-html5lib
-                  python-importlib-metadata
                   python-markdown
                   python-pypdf
                   python-validators))
@@ -8741,7 +8966,9 @@ logging and tracing of the execution.")
               (commit (string-append "release/" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0rfchh68pxg68s02idc0qcm2s9yn587hv0b83r4isy5ccb3g60y4"))))
+        (base32 "0rfchh68pxg68s02idc0qcm2s9yn587hv0b83r4isy5ccb3g60y4"))
+       (patches
+        (search-patches "python-daemon-relax-lockfile.patch"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -8758,7 +8985,7 @@ logging and tracing of the execution.")
                         '("setup.py"
                           "test/test_util_metadata.py"
                           "test/test_setup.py")))))))
-    (propagated-inputs (list python-lockfile))
+    (propagated-inputs (list python-filelock))
     (native-inputs (list python-testscenarios python-setuptools))
     (home-page "https://pagure.io/python-daemon/")
     (synopsis "Python library for making a Unix daemon process")
@@ -8873,7 +9100,7 @@ structure for Python.")
     ;; TODO: Add python-pytest-ruff to native-inputs once it has been
     ;; packaged.
     (native-inputs
-     (list python-hatchling python-mypy python-pytest))
+     (list python-hatchling python-pytest))
     (home-page "https://github.com/OneDeadKey/kalamine")
     (synopsis "Keyboard layout maker")
     (description
@@ -9030,22 +9257,6 @@ via commands such as @command{rst2man}, as well as supporting Python code.")
     ;; licensed under the PFSL, BSD 2-clause, and GPLv3+ licenses.
     (license (list license:public-domain license:psfl license:bsd-2 license:gpl3+))))
 
-;; awscli refuses to be built with docutils < 0.17.
-(define-public python-docutils-0.16
-  (package
-    (inherit python-docutils)
-    (version "0.16")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "docutils" version))
-              (sha256
-               (base32
-                "1z3qliszqca9m719q3qhdkh0ghh90g500avzdgi7pl77x5h3mpn2"))))
-    ;; tests contain Python 2 syntax.
-    (arguments '(#:tests? #false))
-    (native-inputs
-     (list python-setuptools python-wheel))))
-
 (define-public python-docutils-0.19
   (hidden-package
    (package
@@ -9199,53 +9410,6 @@ decorator for retrying on exceptions.")
 with Python.")
     (license license:expat)))
 
-(define-public python-pygments
-  (package
-    (name "python-pygments")
-    (version "2.19.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pygments" version))
-       (sha256
-        (base32
-         "07qm8mx3y5r8ri6zpn0hp9zx5g02bydhi7pkv54hdp3nhlm6vhb1"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      ;; 4568 passed, 16 skipped, 597 deselected
-      ;;
-      ;; Ignore tests requiring "wcag_contrast_ratio"
-      #~(list "--ignore=tests/contrast/test_contrasts.py"
-              ;; Tests fail with not matched diff.
-              "--ignore=tests/examplefiles/awk/test.awk"
-              "--ignore=tests/examplefiles/bash/example.sh"
-              "--ignore=tests/examplefiles/make/Makefile"
-              "--ignore=tests/examplefiles/phix/example.exw"
-              "--ignore=tests/examplefiles/sed/all_sorts_of_syntax.sed"
-              "--ignore=tests/examplefiles/sed/count_words.sed"
-              "--ignore=tests/examplefiles/sed/increment_number.sed"
-              "--ignore=tests/examplefiles/sed/reverse.sed"
-              "--ignore=tests/examplefiles/slurm/example.sl"
-              ;; Assertion error to find example file by following symlink:
-              ;; assert p.is_file(), f"Example file {p} not found"
-              "--deselect=tests/test_basic_api.py::test_lexer_classes")))
-    (native-inputs
-     (list python-hatchling python-pytest-bootstrap))
-    (home-page "https://pygments.org/")
-    (synopsis "Syntax highlighting")
-    (description
-     "Pygments is a syntax highlighting package written in Python.")
-    (license license:bsd-2)))
-
-(define-public python-pygments-bootstrap
-   (package/inherit python-pygments
-     (name "python-pygments-bootstrap")
-     (native-inputs
-      (list python-hatchling))
-     (arguments `(#:tests? #f))))
-
 (define-public python-pygtrie
   (package
     (name "python-pygtrie")
@@ -9313,25 +9477,26 @@ increment.  It also creates commits and tags.")
 (define-public python-deprecated
   (package
     (name "python-deprecated")
-    (version "1.2.14")
+    (version "1.3.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/tantale/deprecated")
-             (commit (string-append "v" version))))
+              (url "https://github.com/tantale/deprecated")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0knjsacv0r4gyz6ngjn3ih6352yz05r63ll73y2cg162bzcak48z"))))
+        (base32 "07rppvppxwnlf4pgaci5nd1sqfv1i0jxabm76axsbcaf2rlpsq6n"))))
     (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
     (propagated-inputs
      (list python-wrapt))
-    (native-inputs
-     (list python-pytest python-setuptools python-wheel))
     (home-page "https://github.com/tantale/deprecated")
     (synopsis "Python decorator to deprecate classes, functions or methods")
-    (description "The @code{deprecated} decorator provides a convenient way to deprecate
+    (description
+     "The @code{deprecated} decorator provides a convenient way to deprecate
 to deprecate classes, functions or methods.")
     (license license:expat)))
 
@@ -9349,13 +9514,6 @@ to deprecate classes, functions or methods.")
        (sha256
         (base32 "0c5qp69qfkfcp8lfmfh0a2rcb1azsrlrc525qd8blnkrmz2mmayz"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs
      (list python-pyjwt
            python-pynacl
@@ -9501,7 +9659,7 @@ process automation (RPA).")
      (list python-docutils
            python-robotframework-stacktrace
            python-setuptools
-           python-wheel))
+           python-xlrd))
     (propagated-inputs
      (list python-openpyxl
            python-pandas
@@ -9840,16 +9998,6 @@ for visual regression testing purposes.")
       (sha256
        (base32 "1z9d660jnv72jn8qzpa9hddpv5f953js8i75hfhkcw68vmdfndnr"))))
    (build-system pyproject-build-system)
-   (arguments
-    (list
-     #:phases
-     #~(modify-phases %standard-phases
-         (add-before 'build 'pretend-version
-           ;; The version string is usually derived via setuptools-scm, but
-           ;; without the git metadata available, the version string is set to
-           ;; '0.0.0'.
-           (lambda _
-             (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
    (native-inputs (list python-pytest
                         python-setuptools
                         python-setuptools-scm
@@ -9900,13 +10048,6 @@ via the SCP1 protocol, as implemented by the OpenSSH @command{scp} program.")
        (sha256
         (base32 "1pcnhib881p0vgm0s8jj6inzzs98raz70sc2z6m6wlgrj9ivv5jj"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs (list python-jaraco-context))
     (native-inputs
      (list python-path
@@ -9960,10 +10101,7 @@ which can produce feeds in RSS 2.0, RSS 0.91, and Atom formats.")
          "04n95h0cqnsrdyh1gv0abh2i5ynyrq2wfqpppx9djp7mxr9y9226"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-coverage
-           python-pycodestyle
-           python-pyflakes
-           python-pylint
+     (list python-pyflakes
            python-pytest
            python-pytest-cov
            python-setuptools
@@ -9977,19 +10115,60 @@ which can produce feeds in RSS 2.0, RSS 0.91, and Atom formats.")
      "This package provides a JSON RPC 2.0 server library for Python.")
     (license license:expat)))
 
-(define-deprecated-package python-jsonrpc-server
-  python-lsp-jsonrpc)
-
 (define-public python-pydantic
   (package
+    (name "python-pydantic")
+    (version "2.12.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/samuelcolvin/pydantic")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0h1dwnd16smyknv7fzskv8akp96pw18mrd3l8a3nbhs1afslnd7m"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 5428 passed, 1091 skipped, 24 xfailed
+      #:test-flags
+      #~(list "--parallel-threads" (number->string (parallel-job-count)))))
+    (native-inputs
+     (list tzdata-for-tests
+           python-dirty-equals
+           python-faker
+           python-hatch-fancy-pypi-readme
+           python-hatchling
+           python-jsonschema
+           python-pytest
+           python-pytest-benchmark
+           python-pytest-examples
+           python-pytest-mock
+           python-pytest-run-parallel))
+    (propagated-inputs
+     (list python-annotated-types
+           python-pydantic-core ;it's hard == requirement, keep it in sync
+           python-typing-extensions
+           python-typing-inspection))
+    (home-page "https://github.com/samuelcolvin/pydantic")
+    (synopsis "Python data validation and settings management")
+    (description
+     "Pydantic enforces type hints at runtime, and provides user friendly
+errors when data is invalid.")
+    (license license:expat)))
+
+(define-public python-pydantic-1
+  (package
+    (inherit python-pydantic)
     (name "python-pydantic")
     (version "1.10.19")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/samuelcolvin/pydantic")
-             (commit (string-append "v" version))))
+              (url "https://github.com/samuelcolvin/pydantic")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32 "0swcpfq1y0h5dcj82idls8k5la4xh4c0vz47y7jci2qass8gjffc"))))
@@ -10002,82 +10181,80 @@ which can produce feeds in RSS 2.0, RSS 0.91, and Atom formats.")
     (native-inputs
      (list python-pytest
            python-pytest-mock
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
-     (list python-typing-extensions))
-    (home-page "https://github.com/samuelcolvin/pydantic")
-    (synopsis "Python data validation and settings management")
-    (description
-     "Pydantic enforces type hints at runtime, and provides user friendly
-errors when data is invalid.")
-    (license license:expat)))
+     (list python-typing-extensions))))
 
-(define-public python-pydantic-2
-  (package
-    (inherit python-pydantic)
-    (name "python-pydantic")
-    (version "2.10.4")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pydantic" version))
-       (sha256
-        (base32 "01jg4ll2py05izm7s9hlv5xbxcsp26bvb2585gzf8vfs4fbjxwc2"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list "--ignore=tests/test_docs.py"   ; no pytest_examples
-              "--ignore-glob=tests/benchmarks/*"
-              ;; Unimportant difference in one test's error message.
-              "--ignore=tests/test_networks.py")))
-    (native-inputs
-     (list tzdata-for-tests
-           python-dirty-equals
-           python-hatch-fancy-pypi-readme
-           python-hatchling
-           python-jsonschema
-           python-pytest
-           python-pytest-benchmark
-           python-pytest-mock))
-    (propagated-inputs
-     (list python-annotated-types
-           python-pydantic-core
-           python-rich
-           python-typing-extensions))))
+;; It may be removed after 2026-01-05.
+(define-deprecated/public-alias python-pydantic-2 python-pydantic)
 
 (define-public python-pydantic-core
   (package
     (name "python-pydantic-core")
-    (version "2.27.2")
+    (version "2.41.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pydantic_core" version))
        (sha256
-        (base32 "0fgv3xdn4n7a606sjz8b15cnzyqy3pspycvjc1r0bvhz9id6w0pb"))))
-    (build-system cargo-build-system)
+        (base32 "0vj72r481py6r5mlna185g3ppw1jri964q77spzp7lval4gabnh8"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:imported-modules `(,@%cargo-build-system-modules
                            ,@%pyproject-build-system-modules)
-      #:modules '((guix build cargo-build-system)
-                  ((guix build pyproject-build-system) #:prefix py:)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
                   (guix build utils))
+      ;; tests: 5318 passed, 123 skipped, 10 xfailed
+      #:test-flags
+      #~(list "--ignore=tests/benchmarks"
+              ;; XXX: It cycles, bootstrap variant needs to be introduced:
+              ;; python-pydantic-core -> python-pydantic ->
+              ;; python-inline-snapshot -> python-pydantic-core
+              "--ignore=tests/test_docstrings.py"
+              "--ignore=tests/test_hypothesis.py"
+              "--ignore=tests/validators/test_allow_partial.py"
+              "--ignore=tests/validators/test_frozenset.py"
+              "--ignore=tests/validators/test_list.py"
+              "--ignore=tests/validators/test_set.py")
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
-          (add-after 'build 'build-python-module
-            (assoc-ref py:%standard-phases 'build))
-          (add-after 'build-python-module 'install-python-module
-            (assoc-ref py:%standard-phases 'install))))
-      #:install-source? #false))
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each (lambda (phase)
+                          (format #t "Running cargo phase: ~a~%" phase)
+                          (apply (assoc-ref cargo:%standard-phases phase)
+                                 #:cargo-target #$(cargo-triplet)
+                                 args))
+                        '(unpack-rust-crates
+                          configure
+                          check-for-pregenerated-files
+                          patch-cargo-checksums))))
+          (add-after 'unpack 'patch-pyproject
+            (lambda _
+              ;; maturin failed to parce pyproject.toml.
+              (substitute* "pyproject.toml"
+                (("^license-files = .*") "")))))))
     (native-inputs
-     (list maturin python-typing-extensions python-wrapper))
+     (append
+      (list maturin
+            python-dirty-equals
+            python-pytest
+            python-pytest-benchmark ;TODO: disable in pyproject.toml
+            python-pytest-mock
+            python-pytest-timeout
+            python-typing-inspection
+            python-tzdata
+            rust
+            `(,rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
+    (inputs
+     (cargo-inputs 'python-pydantic-core))
     (propagated-inputs
      (list python-typing-extensions))
-    (inputs (cargo-inputs 'python-pydantic-core))
     (home-page "https://github.com/pydantic/pydantic-core")
     (synopsis "Core validation logic for pydantic")
     (description "This package provides the core functionality for pydantic
@@ -10100,7 +10277,7 @@ validation and serialization.")
          "1rfffz4kasjihys8qgnvjb8cwm0dycsdj7qnggi9372b9q1ng4zg"))))
     (build-system pyproject-build-system)
     (propagated-inputs
-     (list python-pydantic-2))
+     (list python-pydantic))
     (native-inputs
      (list python-hatchling python-pytest))
     (home-page "https://github.com/mpkocher/pydantic-cli")
@@ -10110,62 +10287,97 @@ validation and serialization.")
 Interfaces} via data models provided in the JSON format.")
     (license license:expat)))
 
+(define-public python-pydantic-extra-types
+  (package
+    (name "python-pydantic-extra-types")
+    (version "2.10.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pydantic/pydantic-extra-types")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0n3w6zm7wdj0xb2c4kjkysfxhcr5pzbgcpcw158pzdsxz6svnrl3"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 13079 passed, 1 deselected
+      #:test-flags
+      ;; See: <https://github.com/pydantic/pydantic-extra-types/issues/345>.
+      #~(list "--ignore=tests/test_s3.py"
+              "--deselect=tests/test_coordinate.py::test_json_schema"
+              ;; XXX: The most of the tests fail, pendulum is optional package
+              ;; and needs to be =>3 where we have 2.1.2, updating to 3+
+              ;; requires Rust.
+              "--ignore=tests/test_pendulum_dt.py"
+              "--ignore=tests/test_json_schema.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "TZ" "UTC")
+              (setenv "TZDIR" (search-input-directory inputs
+                                                      "share/zoneinfo")))))))
+    (native-inputs
+     (list python-pytest
+           python-hatchling
+           tzdata-for-tests))
+    (propagated-inputs
+     (list python-pydantic
+           python-typing-extensions
+           ;; [optional]
+           python-cron-converter
+           ;; python-pendulum
+           python-phonenumbers
+           python-pycountry
+           python-pymongo
+           python-pytz
+           python-semver
+           python-tzdata
+           python-ulid))
+    (home-page "https://github.com/pydantic/pydantic-extra-types")
+    (synopsis "Extra Pydantic types")
+    (description "This package provides sxtra types for Pydantic.")
+    (license license:expat)))
+
 (define-public python-pydantic-settings
   (package
     (name "python-pydantic-settings")
-    (version "2.7.1")
+    (version "2.12.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pydantic_settings" version))
        (sha256
-        (base32 "14zcbl32m53zfh054bkqk4jcjp72q1wa0w5z5wygnjz66nnwmj8h"))))
+        (base32 "1l6gmw6v1nlm3cid92c5xw6ljw9fbwmjk2y0w5l2lg0yjppkhm80"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 399 passed, 27 skipped
       #:test-flags
-      #~(list "-k" (string-append
-                    ;; Disable tests requiring python-ruff.
-                    "not test_docs_examples[docs/index.md:24-83]"
-                    " and not test_docs_examples[docs/index.md:113-137]"
-                    " and not test_docs_examples[docs/index.md:148-156]"
-                    " and not test_docs_examples[docs/index.md:173-183]"
-                    " and not test_docs_examples[docs/index.md:193-201]"
-                    " and not test_docs_examples[docs/index.md:212-243]"
-                    " and not test_docs_examples[docs/index.md:286-317]"
-                    " and not test_docs_examples[docs/index.md:331-372]"
-                    " and not test_docs_examples[docs/index.md:430-439]"
-                    " and not test_docs_examples[docs/index.md:453-459]"
-                    " and not test_docs_examples[docs/index.md:514-522]"
-                    " and not test_docs_examples[docs/index.md:547-549]"
-                    " and not test_docs_examples[docs/index.md:553-585]"
-                    " and not test_docs_examples[docs/index.md:620-645]"
-                    " and not test_docs_examples[docs/index.md:654-732]"
-                    " and not test_docs_examples[docs/index.md:738-772]")
-              "--ignore=tests/test_docs.py")
+      ;; XXX: Ignore tests requiring python-ruff.
+      #~(list "--ignore=tests/test_docs.py")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; hatchling.build failed on this line with error:
-                ;; ValueError: Unknown classifier in field
-                ;; `project.classifiers`: Framework :: Pydantic :: 2
-                (("'Framework :: Pydantic :: 2',") "")
-                ;; python-dotenv>=0.21.0
-                ((">=0.21.0") ">=0.20.0"))))
           (add-before 'check 'set-home
             (lambda _
               ;; FileNotFoundError: [Errno 2] No such file or directory:
               ;; '/homeless-shelter/
               (setenv "HOME" "/tmp"))))))
-    (propagated-inputs
-     (list python-dotenv python-pydantic-2))
     (native-inputs
      (list python-hatchling
            python-pytest
            python-pytest-examples
            python-pytest-mock))
+    (propagated-inputs
+     (list python-dotenv
+           python-pydantic
+           python-typing-inspection
+           ;; [optional]
+           python-pyyaml
+           python-tomli))
     (home-page "https://docs.pydantic.dev/latest/usage/pydantic_settings/")
     (synopsis "Settings management using Pydantic")
     (description
@@ -10289,11 +10501,9 @@ Server (PLS).")
     (propagated-inputs
      (list python-black
            python-docstring-to-markdown
-           python-importlib-metadata
            python-jedi
            python-lsp-jsonrpc
            python-pluggy
-           python-pycodestyle
            python-pydocstyle
            python-ujson
            python-whatthepatch
@@ -10317,9 +10527,6 @@ Python 3 language specification for the Language Server Protocol (LSP).
 This tool is used in text editing environments to provide a complete
 and integrated feature-set for programming Python effectively.")
     (license license:expat)))
-
-(define-deprecated-package python-language-server
-  python-lsp-server)
 
 (define-public python-black
   (package
@@ -10355,7 +10562,7 @@ and integrated feature-set for programming Python effectively.")
            python-pathspec
            python-platformdirs))
     (native-inputs
-     (list python-pytest
+     (list python-pytest-8
            python-pytest-xdist
            python-hatch-fancy-pypi-readme
            python-hatch-vcs
@@ -10501,13 +10708,13 @@ For some datatypes the overhead can be reduced by using khash by factor 4-8.")
   ;; TODO: Move to python-build.
   (package
     (name "python-cython")
-    (version "3.1.2")
+    (version "3.1.7")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "cython" version))
        (sha256
-        (base32 "108k6gsn63qkz98xhnm4440ir9ab0lxmw0gcrpz2sxm67yapmgvb"))))
+        (base32 "0gaslzb3virk4v6yh5a7dp6ka1lm267v994g8r25lck1702vjy3g"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -10607,14 +10814,134 @@ writing C extensions for Python as easy as Python itself.")
               ;; time of the test suite.
               (setenv "CFLAGS" "-O0"))))))))
 
-;; It may be removed after 2026-01-24.
-(define-deprecated/public-alias python-cython-3 python-cython)
+(define-public python-cython-next
+  (package
+    (inherit python-cython)
+    (version "3.2.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "cython" version))
+       (sha256
+        (base32 "0d0n0yyicr7icd4f5kn1wwbjqyad6j4m640xlqlk3ixchgad7bf3"))))))
 
 ;; NOTE: when upgrading numpy please make sure that python-numba,
 ;; python-pandas and python-scipy still build, as these three packages are
 ;; often used together.
 (define-public python-numpy
   (package
+    (name "python-numpy")
+    (version "2.3.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/numpy/numpy/releases/download/v"
+             version "/numpy-" version ".tar.gz"))
+       (sha256
+        (base32 "0aqx8hsw54wfp7iv0h0ljlpsygvmrmi3rjic6rsa6v92lhhaxj8y"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 47513 passed, 1740 skipped, 33 xfailed, 5 xpassed, 341 warnings
+      #:modules '((guix build utils)
+                  (guix build pyproject-build-system)
+                  (ice-9 format))
+      #:test-flags
+      #~(list "-m" "not slow"
+              "--numprocesses" (number->string (min 8 (parallel-job-count)))
+              ;; See: <https://github.com/numpy/numpy/issues/27531>,
+              ;;      <https://github.com/numpy/numpy/issues/17685>,
+              ;;      <https://github.com/numpy/numpy/issues/17635>.
+              "-k" "not test_api_importable")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-executable-paths
+            (lambda _
+              (substitute* "numpy/distutils/exec_command.py"
+                (("'/bin/sh'")
+                 (format #f "~s" (which "bash"))))
+              (substitute* "numpy/meson.build"
+                ;; Relay on python from the PATH instead of full reference
+                ;; stored in built wheel.
+                (("'py.full_path\\(\\)'") "'python'"))))
+          ;; This isn't architecture specific.
+          ;; TODO: Remove this conditional and apply for all builds.
+          #$@(if (target-ppc64le?)
+                 #~((add-after 'unpack 'patch-bin-true
+                      (lambda* (#:key inputs #:allow-other-keys)
+                        (substitute* "numpy/_core/tests/test_cpu_features.py"
+                          (("/bin/true")
+                           (search-input-file inputs "bin/true"))))))
+                 #~())
+          (add-before 'build 'parallelize-build
+            (lambda _
+              (setenv "OMP_NUM_THREAD"
+                      (number->string (parallel-job-count)))
+              (setenv "NPY_NUM_BUILD_JOBS"
+                      (number->string (parallel-job-count)))))
+          ;; XXX: It fails with an issue "'fenv_t' has not been declared..."
+          ;; when the gfortran header is used.  Remove gfortran from
+          ;; CPLUS_INCLUDE_PATH as a workaround.  Taken from
+          ;; <https://issues.guix.gnu.org/73439#45>.
+          (add-after 'set-paths 'hide-gfortran
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((gfortran (assoc-ref inputs "gfortran")))
+                (setenv "CPLUS_INCLUDE_PATH"
+                        (string-join
+                         (delete (string-append gfortran "/include/c++")
+                                 (string-split (getenv "CPLUS_INCLUDE_PATH") #\:))
+                         ":")))))
+          (add-before 'build 'configure-blas
+            (lambda* (#:key inputs #:allow-other-keys)
+              (call-with-output-file "site.cfg"
+                (lambda (port)
+                  (format port
+                          "[openblas]
+libraries = openblas
+library_dirs = ~a/lib
+include_dirs = ~:*~a/include~%" #$(this-package-input "openblas"))))))
+          (replace 'check
+            (lambda* (#:key tests? test-flags #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion #$output
+                  (apply invoke "pytest" test-flags)))))
+          ;; The executables provided by this package ('f2py' and 'numpy-config')
+          ;; only depend on Python.  By customizing the wrap phase we can ensure
+          ;; that we don't add all Python packages listed in native-inputs to
+          ;; the closure.  This significantly reduces the overall closure size.
+          ;;
+          ;; See also <https://bugs.gnu.org/25235>.
+          (replace 'wrap
+                   (lambda* (#:key inputs outputs #:allow-other-keys)
+                     (for-each
+                       (lambda (program)
+                         (wrap-program program
+                                       `("GUIX_PYTHONPATH" ":" suffix
+                                         ,(list (site-packages inputs outputs)))))
+                       (find-files (in-vicinity #$output "/bin"))))))))
+    (native-inputs
+     (list gfortran
+           python-hypothesis
+           python-meson
+           python-pytest
+           python-pytest-xdist
+           python-setuptools
+           python-typing-extensions))
+    (home-page "https://numpy.org")
+    (synopsis "Fundamental package for scientific computing with Python")
+    (description "NumPy is the fundamental package for scientific computing
+with Python.  It contains among other things: a powerful N-dimensional array
+object, sophisticated (broadcasting) functions, tools for integrating C/C++
+and Fortran code, useful linear algebra, Fourier transform, and random number
+capabilities.")
+    (properties
+     '((upstream-name . "numpy")))
+    (license license:bsd-3)))
+
+(define-public python-numpy-1
+  (package
+    (inherit python-numpy)
     (name "python-numpy")
     ;; XXX: Starting from v1.26.0 the project includes a vendored-meson which
     ;; is needed for SIMD and BLAS/LAPACK features that are not yet available
@@ -10635,14 +10962,23 @@ writing C extensions for Python as easy as Python itself.")
         (base32
          "0410j6jfz1yzm5s0v0yrc1j0q6ih4322357and7arr0jxnlsn0ia"))
        (patches (search-patches "python-numpy-gcc-14.patch"))))
-    (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 35652 passed, 2403 skipped, 32 xfailed, 2 xpassed
       #:modules '((guix build utils)
                   (guix build pyproject-build-system)
                   (ice-9 format))
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'delete-test-files
+            (lambda _
+              ;; These tests depend on older setuptools, see:
+              ;; <https://github.com/numpy/numpy/issues/27531>.
+              ;;
+              ;; E ModuleNotFoundError: No module named
+              ;; 'distutils.msvccompiler'
+              (delete-file "numpy/distutils/tests/test_mingw32ccompiler.py")
+              (delete-file "numpy/distutils/tests/test_system_info.py")))
           ;; XXX: It fails with an issue "'fenv_t' has not been declared..."
           ;; when the gfortran header is used.  Remove gfortran from
           ;; CPLUS_INCLUDE_PATH as a workaround.  Taken from
@@ -10760,116 +11096,36 @@ include_dirs = ~:*~a/include~%"
                               " and not test_square_values"
                               " and not test_sum"
                               " and not test_switch_owner"
-                              " and not test_thread_locality"))))))))
+                              " and not test_thread_locality"
+
+                              ;; These tests depend on older setuptools, see:
+                              ;; <https://github.com/numpy/numpy/issues/27531>.
+                              " and not test_api_importable"
+                              " and not test_all_modules_are_expected_2")))))
+          ;; See comment for custom python-numpy wrap phase above.
+          (replace 'wrap
+                   (lambda* (#:key inputs outputs #:allow-other-keys)
+                     (for-each
+                       (lambda (program)
+                         (wrap-program program
+                                       `("GUIX_PYTHONPATH" ":" suffix
+                                         ,(list (site-packages inputs outputs)))))
+                       (find-files (in-vicinity #$output "/bin"))))))))
     (native-inputs
-     (list meson-python
-           pkg-config
-           python-cython
-           python-hypothesis
-           python-mypy
+     (list python-hypothesis
+           python-meson
            python-pytest
            python-pytest-xdist
-           python-setuptools-67 ;see: <https://github.com/numpy/numpy/issues/27531>
+           python-setuptools
            python-typing-extensions
-           python-wheel-0.40
            ;; XXX: Avoid to: 'fenv_t' has not been declared in '::' 58 | using ::fenv_t;
            ;; See <https://github.com/numpy/numpy/issues/21075#issuecomment-1047976197>,
            ;; <https://github.com/numpy/numpy/issues/24318>.
            gcc                    ;fevn.h c[++] include must precede fortran's
            gfortran))
-    (inputs (list bash openblas))
-    (home-page "https://numpy.org")
-    (synopsis "Fundamental package for scientific computing with Python")
-    (description "NumPy is the fundamental package for scientific computing
-with Python.  It contains among other things: a powerful N-dimensional array
-object, sophisticated (broadcasting) functions, tools for integrating C/C++
-and Fortran code, useful linear algebra, Fourier transform, and random number
-capabilities.")
-    (properties
-     '((upstream-name . "numpy")))
-    (license license:bsd-3)))
+    (inputs (list bash openblas))))
 
-(define-public python-numpy-2
-  (package
-    (inherit python-numpy)
-    (name "python-numpy")
-    (version "2.3.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://github.com/numpy/numpy/releases/download/v"
-             version "/numpy-" version ".tar.gz"))
-       (sha256
-        (base32 "0aqx8hsw54wfp7iv0h0ljlpsygvmrmi3rjic6rsa6v92lhhaxj8y"))))
-    (arguments
-     (list
-      #:modules '((guix build utils)
-                  (guix build pyproject-build-system)
-                  (ice-9 format))
-      #:test-flags
-      #~(list "-m" "not slow"
-              "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; See: <https://github.com/numpy/numpy/issues/27531>,
-              ;;      <https://github.com/numpy/numpy/issues/17685>,
-              ;;      <https://github.com/numpy/numpy/issues/17635>.
-              "-k" "not test_api_importable")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-executable-paths
-            (lambda _
-              (substitute* "numpy/distutils/exec_command.py"
-                (("'/bin/sh'")
-                 (format #f "~s" (which "bash"))))
-              (substitute* "numpy/meson.build"
-                ;; Relay on python from the PATH instead of full reference
-                ;; stored in built wheel.
-                (("'py.full_path\\(\\)'") "'python'"))))
-          (add-before 'build 'parallelize-build
-            (lambda _
-              (setenv "OMP_NUM_THREAD"
-                      (number->string (parallel-job-count)))
-              (setenv "NPY_NUM_BUILD_JOBS"
-                      (number->string (parallel-job-count)))))
-          ;; XXX: It fails with an issue "'fenv_t' has not been declared..."
-          ;; when the gfortran header is used.  Remove gfortran from
-          ;; CPLUS_INCLUDE_PATH as a workaround.  Taken from
-          ;; <https://issues.guix.gnu.org/73439#45>.
-          (add-after 'set-paths 'hide-gfortran
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((gfortran (assoc-ref inputs "gfortran")))
-                (setenv "CPLUS_INCLUDE_PATH"
-                        (string-join
-                         (delete (string-append gfortran "/include/c++")
-                                 (string-split (getenv "CPLUS_INCLUDE_PATH") #\:))
-                         ":")))))
-          (add-before 'build 'configure-blas
-            (lambda* (#:key inputs #:allow-other-keys)
-              (call-with-output-file "site.cfg"
-                (lambda (port)
-                  (format port
-                          "[openblas]
-libraries = openblas
-library_dirs = ~a/lib
-include_dirs = ~:*~a/include~%" #$(this-package-input "openblas"))))))
-          (replace 'check
-            (lambda* (#:key tests? test-flags #:allow-other-keys)
-              (when tests?
-                (with-directory-excursion #$output
-                  (apply invoke "pytest" test-flags))))))))
-    (native-inputs
-     (list gfortran
-           meson-python
-           ninja
-           pkg-config
-           python-hypothesis
-           python-mypy
-           python-pytest
-           python-pytest-xdist
-           python-setuptools
-           python-setuptools
-           python-typing-extensions
-           python-wheel))))
+(define-deprecated/public-alias python-numpy-2 python-numpy)
 
 (define-public python-numpysane
   (package
@@ -10902,7 +11158,7 @@ include_dirs = ~:*~a/include~%" #$(this-package-input "openblas"))))))
               (setenv "CC"
                       #$(cc-for-target))
               (invoke "make" "check"))))))
-    (propagated-inputs (list python-numpy))
+    (propagated-inputs (list python-numpy-1))
     (native-inputs (list perl pkg-config python-setuptools))
     (home-page "https://github.com/dkogan/numpysane")
     (synopsis "More-reasonable core functionality for numpy")
@@ -11192,7 +11448,7 @@ parser that can be used to decode raw NTLM/SPNEGO/Kerberos tokens into a human
 readable format.")
     (license license:expat)))
 
-(define-public python-pygit2
+(define-public python-pygit2-1.11
   (package
     (name "python-pygit2")
     (version "1.11.1")
@@ -11203,7 +11459,7 @@ readable format.")
        (sha256
         (base32 "1v34xdvh6i5cn5srwicvp0i2kvv8fzsv0v9p72ng081nsczmhgvr"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-cffi libgit2))
+    (propagated-inputs (list python-cffi libgit2-1.5))
     (native-inputs (list python-pytest python-setuptools python-wheel))
     (home-page "https://github.com/libgit2/pygit2")
     (synopsis "Python bindings for libgit2")
@@ -11211,8 +11467,8 @@ readable format.")
     ;; GPL2.0 only, with linking exception.
     (license license:gpl2)))
 
-(define-public python-pygit2-1.18
-  (package/inherit python-pygit2
+(define-public python-pygit2
+  (package/inherit python-pygit2-1.11
     (name "python-pygit2")
     (version "1.18.2")
     (source
@@ -11221,7 +11477,7 @@ readable format.")
        (uri (pypi-uri "pygit2" version))
        (sha256
         (base32 "0m8g8s72c0xwwayykpj1hf8c1wldhmg1sj8kgxdp2rf9c837xa7c"))))
-    (propagated-inputs (list python-cffi libgit2-1.9))))
+    (propagated-inputs (list python-cffi libgit2))))
 
 (define-public python-patiencediff
   (package
@@ -11491,21 +11747,26 @@ apply unified diffs.  It has features such as:
 (define-public python-numpydoc
   (package
     (name "python-numpydoc")
-    (version "1.5.0")
+    (version "1.10.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "numpydoc" version))
        (sha256
         (base32
-         "0k2z3g4s3w39h1nd293542hl9qv55j29gcr3bkia0rr3ldsppnxh"))))
+         "00gsbzpx7s3yq6g5c8k7rlq2hhx2pdraqcbb18k142g3xvv70y9z"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:test-flags
-           '(list "numpydoc/tests"
-                  ;; TODO: unclear why these fail.
-                  "-k" "not test_MyClass and not test_my_function")))
-    (propagated-inputs (list python-jinja2 python-sphinx))
+     (list
+      #:test-flags
+      '(list "numpydoc/tests"
+             "-k" (string-append
+                   ;; TODO: unclear why these fail.
+                   "not test_MyClass and not test_my_function "
+                   ;; This test compares installed vs source absolute file
+                   ;; names.
+                   "and not test_source_file_name_with_properties"))))
+    (propagated-inputs (list python-sphinx python-tomli))
     (native-inputs
      (list python-matplotlib
            python-pytest
@@ -11520,16 +11781,17 @@ apply unified diffs.  It has features such as:
 (define-public python-numexpr
   (package
     (name "python-numexpr")
-    (version "2.12.1")
+    (version "2.14.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "numexpr" version))
        (sha256
-        (base32 "1aslzx2mzgk1xxxpm3mrvl8ngfxj7dxlz4q2xbqx20gh1bnzlfg2"))))
+        (base32 "12xla8qkza3xjrqb2yc517z460mqnwi82m9i5v1sbdy7hq80pq2b"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 6039 passed, 8 warnings
       #:phases
       #~(modify-phases %standard-phases
           (replace 'check
@@ -11541,7 +11803,7 @@ apply unified diffs.  It has features such as:
      (list python-pytest
            python-setuptools))
     (propagated-inputs
-     (list python-numpy-2))
+     (list python-numpy))
     (home-page "https://github.com/pydata/numexpr")
     (synopsis "Fast numerical expression evaluator for NumPy")
     (description
@@ -11686,122 +11948,72 @@ comparison.
 (define-public python-matplotlib
   (package
     (name "python-matplotlib")
-    (version "3.8.2")
+    (version "3.10.8")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "matplotlib" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/matplotlib/matplotlib")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "18amhxyxa6yzy1nwky4ggdgvvxnbl3qz2lki05vfx0dqf6w7ia81"))
-       (patches (search-patches "python-matplotlib-fix-legend-loc-best-test.patch"))))
+        (base32 "1rlday52hcyrp7xfbdf4z8lzgnxkpfvjxnl9qmq0jvc3ph3n8k5i"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 6584 passed, 1519 skipped, 29 xfailed
+      #:configure-flags
+      ''(("setup-args" . #("-DrcParams-backend=TkAgg"
+                           "-Dsystem-freetype=true"
+                           "-Dsystem-qhull=true"))
+         ("install-args" . "--tags=data,python-runtime,runtime,tests"))
       #:test-flags
-      '(list "-m" "not network"
-        "-k" (string-join
-              (list
-               ;; This one fails with a small difference in the upper left.
-               "not test_figure_legend_outside"
-               "test_warn_big_data_best_loc"
-               ;; The 'test_lazy_auto_backend_selection' fails because it
-               ;; would require an X server; skip it.
-               "test_lazy_auto_backend_selection"
-               ;; It fails with deprecation warning The register_cmap function
-               ;; was deprecated in Matplotlib 3.7 and will be removed two
-               ;; minor releases later.
-               "test_double_register_builtin_cmap"
-               ;; Failed: DID NOT WARN. No warnings of type (<class
-               ;; 'UserWarning'>,) were emitted.
-               "test_rcparams_update"
-               "test_rcparams_init"
-               ;; ResourceWarning: unclosed file <_io.BufferedWriter
-               ;; name='a.pdf'>
-               "test_multipage_keep_empty"
-               ;; UserWarning: Glyph 8722 (\N{MINUS SIGN}) missing from
-               ;; current font.
-               "test_mathtext_ticks")
-              " and not "))
+      #~(list "-m" "not network"
+              "-n" (number->string (parallel-job-count))
+              ;; Run the installed tests, which is what we want since not
+              ;; everything gets built in the source directory.
+              "--pyargs" "matplotlib"
+              "-k"
+              (string-join
+               (list
+                ;; XXX: Disable all image comparison tests because we're using
+                ;; a newer version of FreeType than matplotlib expects.  This
+                ;; leads to minor differences throughout the tests.
+                "not image_comparison"
+                "check_figures_equal"
+                "png"                   ;disables many problematic image tests
+                "test_figure_legend_outside"
+                "test_ft2font_get_kerning"
+                "test_normal_axes"
+                "test_get_tightbbox_polar"
+                ;; The invisible line ordering test fails due to a too short
+                ;; timeout (see:
+                ;; <https://github.com/matplotlib/matplotlib/issues/30809>).
+                "test_invisible_Line_rendering"
+                ;; The determinism check test is not deterministic (see:
+                ;; <https://github.com/matplotlib/matplotlib/issues/30360>)
+                "test_determinism_check")
+               " and not "))
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            ;; The version string is usually derived via setuptools-scm, but
-            ;; without the git metadata available, the version string is set to
-            ;; '0.0.0'.
+          (add-after 'unpack 'patch-commands
             (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
-          (add-after 'unpack 'fix-and-disable-failing-tests
-            ;; XXX: Disable all image comparison tests because we're using a
-            ;; newer version of FreeType than matplotlib expects.  This leads
-            ;; to minor differences throughout the tests.
-            (lambda _
-              (substitute* (append (find-files "lib/matplotlib/tests/"
-                                               "test_.*\\.py$")
-                                   (find-files "lib/mpl_toolkits/tests"
-                                               "test_.*\\.py$"))
-                (("^from matplotlib" match)
-                 (string-append "import pytest\n" match))
-                (("( *)@([^_]+_)*(image_comparison|check_figures_equal)" match
-                  indent)
-                 (string-append indent "@pytest.mark.skip(\
-reason=\"unknown minor image differences\")\n" match)))
               (substitute* "lib/matplotlib/tests/test_animation.py"
-                (("/bin/sh") (which "sh")))
-              (for-each delete-file
-                        ;; test_normal_axes, test_get_tightbbox_polar
-                        '("lib/matplotlib/tests/test_axes.py"
-                          "lib/matplotlib/tests/test_polar.py"
-                          ;; We don't use the webagg backend and this test
-                          ;; forces it.
-                          "lib/matplotlib/tests/test_backend_webagg.py"
-                          ;; test_outward_ticks
-                          "lib/matplotlib/tests/test_tightlayout.py"
-                          ;; test_hidden_axes fails with minor extent
-                          ;; differences, possibly due to the use of a
-                          ;; different version of FreeType.
-                          "lib/matplotlib/tests/test_constrainedlayout.py"
-                          ;; Fontconfig returns no fonts.
-                          "lib/matplotlib/tests/test_font_manager.py"
-                          ;; The images comparison test fails
-                          ;; non-deterministically when run in parallel (see:
-                          ;; https://github.com/matplotlib/matplotlib/issues/22992).
-                          "lib/matplotlib/tests/test_compare_images.py"))))
+                (("/bin/sh") (which "sh")))))
           (add-after 'unpack 'patch-dlopen
             (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* "src/_c_internal_utils.c"
+              (substitute* "src/_c_internal_utils.cpp"
                 (("libX11.so.6")
                  (search-input-file inputs "lib/libX11.so.6")))))
           (add-before 'build 'configure-environment
             (lambda* (#:key inputs #:allow-other-keys)
               ;; Fix rounding errors when using the x87 FPU.
               (when (string-prefix? "i686" #$(%current-system))
-                (setenv "CFLAGS" "-ffloat-store"))
-              (call-with-output-file "mplsetup.cfg"
-                (lambda (port)
-                  (format port "\
-[libs]
-system_freetype = true
-system_qhull = true
-
-[rc_options]
-backend=TkAgg
-
-[directories]
-basedirlist = ~a,~a
-
-[packages]
-tests = True~%" #$(this-package-input "tcl") #$(this-package-input "tk"))))))
-          (replace 'check
-            (lambda* (#:key tests? test-flags #:allow-other-keys)
-              (when tests?
-                ;; Step out of the source directory to avoid interference.
-                (with-directory-excursion "/tmp"
-                  ;; Run the installed tests, which is what we want since not
-                  ;; everything gets built in the source directory.
-                  (apply invoke "pytest"
-                         "-n" (number->string (parallel-job-count))
-                         "--pyargs" "matplotlib"
-                         test-flags))))))))
+                (setenv "CFLAGS" "-ffloat-store"))))
+          (add-before 'check 'chdir
+            (lambda _
+              ;; Step out of the source directory to avoid interference.
+              (chdir "/tmp"))))))
     (propagated-inputs
      (list python-contourpy
            python-cycler
@@ -11824,13 +12036,13 @@ tests = True~%" #$(this-package-input "tcl") #$(this-package-input "tk"))))))
            tk))
     (native-inputs
      (list pkg-config
+           python-meson
            pybind11
            python-pytest
            python-pytest-timeout
            python-pytest-xdist
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
     (home-page "https://matplotlib.org/")
     (synopsis "2D plotting library for Python")
     (description
@@ -11882,20 +12094,25 @@ toolkits.")
                 (symlink (string-append html "/_images")
                          (string-append info "/matplotlib-figures"))))))))
     (native-inputs
-     (list graphviz
+     (list ffmpeg                       ;for matplotlib animation support
+           graphviz
            inkscape/pinned
            python-colorspacious
            python-ipython
            python-ipykernel
            python-ipywidgets
+           python-matplotlib
            python-mpl-sphinx-theme
            python-numpydoc
+           python-pyyaml
            python-scipy
            python-sphinx
            python-sphinx-copybutton
            python-sphinx-design
            python-sphinx-gallery
+           python-sphinx-tags
            python-sphinxcontrib-svg2pdfconverter
+           python-sphinxcontrib-video
            texinfo
            texlive-dvipng-bin
            (texlive-local-tree
@@ -12098,7 +12315,7 @@ and provides convenience methods for performing common object operations.")
     (build-system pyproject-build-system)
     (propagated-inputs (list python-matplotlib
                              python-matplotx
-                             python-numpy
+                             python-numpy-1
                              python-rich))
     (native-inputs (list python-flit-core
                          python-pytest))
@@ -12108,6 +12325,37 @@ and provides convenience methods for performing common object operations.")
 snippets with input parameters (e.g., the size of an array) and plotting
 the results.")
     (license license:gpl3+)))
+
+(define-public python-persist-queue
+  (package
+    (name "python-persist-queue")
+    (version "1.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/peter-wangxu/persist-queue")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "02agwksg0idyhbd4q2sn36igi0zv4kfbkn8vixnbv4q0ki75gfzh"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-pytest-asyncio
+           python-setuptools))
+    (propagated-inputs
+     (list python-aiofiles
+           python-aiosqlite
+           python-cbor2
+           python-dbutils
+           python-msgpack))
+    (home-page "https://github.com/peter-wangxu/persist-queue")
+    (synopsis "Thread-safe disk based persistent queue in Python")
+    (description
+     "This package provides a thread-safe disk (file and sqlite) based
+persistent queue in Python.")
+    (license license:bsd-3)))
 
 (define-public python-socksipy-branch
   (package
@@ -12196,21 +12444,20 @@ Python code against some of the style conventions in
 (define-public python-pycollada
   (package
     (name "python-pycollada")
-    (version "0.8")
+    (version "0.9.2")
     (source
      (origin
-       (method git-fetch)   ; no tests data in PyPi package
+       (method git-fetch)
        (uri (git-reference
              (url "https://github.com/pycollada/pycollada")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0by8b46gji9npsgnx91cvzjrfcsm7r4d23gvn7h2h9ninaxlv7zw"))))
+        (base32 "13pj179p9gdiza409n8mdl7cpfasc3mrmk40p1vqplfdshks75dy"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-numpy
            python-dateutil))
@@ -12259,22 +12506,39 @@ e.g. copy examples, fetch data, etc.")
 (define-public python-multidict
   (package
     (name "python-multidict")
-    (version "6.1.0")
+    (version "6.7.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "multidict" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/aio-libs/multidict/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0jlgjpclkh5g6vr1danl6alz0cza2jlzdqh3q03d4s8ckfzjxbi2"))))
+        (base32 "1rcd2vi4837ahb6nyi0vxhvvzaa7bpc7zpg0xynbdv8qgif98j1l"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-typing-extensions))
+    (arguments
+     (list
+      ;; tests: 1395 passed
+      #:test-flags
+      #~(list "--ignore-glob=tests/test_*_benchmarks.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              (substitute* "pytest.ini"
+                (("-p pytest_cov") "")
+                (("--cov.*") "")))))))
     (native-inputs
-     (list python-pytest python-pytest-cov python-setuptools python-wheel))
+     (list python-objgraph
+           python-psutil
+           python-pytest
+           python-setuptools))
     (home-page "https://github.com/aio-libs/multidict/")
     (synopsis "Multidict implementation")
-    (description "Multidict is dict-like collection of key-value pairs
-where key might be occurred more than once in the container.")
+    (description
+     "Multidict is dict-like collection of key-value pairs where key might be
+occurred more than once in the container.")
     (license license:asl2.0)))
 
 (define-public python-orderedmultidict
@@ -12300,25 +12564,6 @@ dictionaries.  A multivalue dictionary is a dictionary that can store
 multiple values for the same key.  An ordered multivalue dictionary is a
 multivalue dictionary that retains the order of insertions and deletions.")
     (license license:unlicense)))
-
-(define-public python-autocommand
-  (package
-    (name "python-autocommand")
-    (version "2.2.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "autocommand" version))
-       (sha256
-        (base32 "0d2zjms5xm236k46la5pnl7i7hs3a12jlp12cw8lk5jm7i1fk3c7"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-pytest python-setuptools))
-    (home-page "https://github.com/Lucretiel/autocommand")
-    (synopsis "Python library to build a command-line from a function")
-    (description "@code{autocommand} is library to automatically generate and
-run simple @code{argparse} parsers from function signatures.")
-    (license license:lgpl3+)))
 
 (define-public python-autopage
   (package
@@ -12396,43 +12641,6 @@ from a program in a @dfn{pager} such as @command{less}.")
 @code{__eq__} method to make code (generally unit tests) more declarative
 and therefore easier to read and write.")
     (license license:expat)))
-
-(define-public python-distlib
-  (package
-    (name "python-distlib")
-    (version "0.3.7")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "distlib" version))
-       (sha256
-        (base32
-         "1a27f5p93j9i1l3324qgahs3g8ai91fmx783jpyyla506i5ybbwx"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'no-/bin/sh
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((/bin/sh (search-input-file inputs "bin/sh")))
-                (substitute* '("distlib/scripts.py" "tests/test_scripts.py")
-                  (("/bin/sh") /bin/sh)))))
-          (add-before 'check 'prepare-test-environment
-            (lambda _
-              (setenv "HOME" "/tmp")
-              ;; NOTE: Any value works, the variable just has to be present.
-              (setenv "SKIP_ONLINE" "1"))))))
-    (native-inputs
-     (list python-pytest python-setuptools python-wheel))
-    (inputs
-     (list bash-minimal))
-    (home-page "https://github.com/pypa/distlib")
-    (synopsis "Distribution utilities")
-    (description "Distlib is a library which implements low-level functions that
-relate to packaging and distribution of Python software.  It is intended to be
-used as the basis for third-party packaging tools.")
-    (license license:psfl)))
 
 (define-public python-distutils-extra
   (package
@@ -12557,13 +12765,6 @@ Python list with elements of type @code{PIL.Image} (from the
        (sha256
         (base32 "0hpnb63xp8yaflah3i1z5azh6mg36rz0liy27km47417w2q72v0c"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list pybind11
            python-attrs
@@ -12724,6 +12925,7 @@ metrics.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 2023 passed, 7841 skipped, 200 deselected, 1626 xfailed, 4 warnings
       #:test-flags
       ;; Some of those tests are flaky.
       #~(list "-k" "not test_cms_identity_transforms")
@@ -12756,9 +12958,10 @@ def customize_build(EXTENSIONS, OPTIONS):
             (lambda _
               (setenv "HOME" (getcwd)))))))
     (inputs
-     (list c-blosc
+     (list brotli
+           c-blosc
+           c-blosc2
            giflib
-           brotli
            lcms
            libheif
            libjpeg-turbo
@@ -12767,7 +12970,6 @@ def customize_build(EXTENSIONS, OPTIONS):
            libwebp
            lz4
            lzfse
-           python-blosc2
            snappy
            xz
            zlib
@@ -13126,50 +13328,6 @@ It implements generator functions for reading and writing data to and from
 FFMPEG, reliably terminating the process when done.")
     (license license:bsd-2)))
 
-(define-public python-imageio-freeimage
-  (package
-    (name "python-imageio-freeimage")
-    (version "0.1.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "imageio_freeimage" version))
-       (sha256
-        (base32 "1la0iv3617m52dnidhhrdaz9dpnlfqs7b83550d3jkjavv30md72"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:tests? #f ; tests need internet and are not distributed in PyPI
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; imageio_freeimage expects a copy of the library in its source
-          ;; tree.  Changing this would require hacky substitutions.
-          (add-after 'install 'freeimage-path
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let* ((pylib (string-append #$output "/lib/python"
-                                           #$(version-major+minor
-                                              (package-version python))
-                                           "/site-packages"))
-                     (iofi (string-append pylib "/imageio_freeimage")))
-                (mkdir-p (string-append iofi "/_lib"))
-                (symlink (search-input-file inputs "lib/libfreeimage.so")
-                         (string-append iofi "/_lib/libfreeimage.so"))))))))
-    (native-inputs (list python-poetry-core python-requests python-setuptools
-                         python-wheel))
-    (inputs (list freeimage))
-    (propagated-inputs (list python-imageio))
-    (home-page "https://github.com/imageio/imageio-freeimage")
-    (synopsis "Plugin for ImageIO that wraps the FreeImage library")
-    (description
-     "This package provides a plugin for @code{ImageIO} that wraps the
-@code{FreeImage} library.")
-    ;; As a derivative work of FreeImage, imageio_freeimage is licensed under
-    ;; GPLv2 or GPLv3, and the FreeImage Public License (FIPL).
-    ;; For more information, see the LICENSE file.
-    (license
-     (list license:gpl2 license:gpl3
-           (license:non-copyleft "https://spdx.org/licenses/FreeImage.html")))))
-
 (define-public python-imageio
   (package
     (name "python-imageio")
@@ -13309,7 +13467,7 @@ a front-end for C compilers or analysis tools.")
            ninja
            pkg-config
            python-cython
-           python-meson-python
+           python-meson
            python-numpy
            python-pytest))
     (propagated-inputs
@@ -13478,18 +13636,18 @@ ManimPango is internally used in Manim to render (non-LaTeX) text.")
 (define-public python-cairocffi
   (package
     (name "python-cairocffi")
-    (version "1.6.1")
+    (version "1.7.1")
     (source
      (origin
        ;; The PyPI archive does not include the documentation, so use Git.
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/Kozea/cairocffi")
-             (commit (string-append "v" version))))
+              (url "https://github.com/Kozea/cairocffi")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "161z2bsp0ai4311mz9n0h6vmz80690jbijxx2gqkknygwm2ynjgd"))))
+         "08ilpzf1027f5w461yx2cg0ky64pd41kclfklyn8n292dmc9sk4g"))))
     (build-system pyproject-build-system)
     (outputs '("out" "doc"))
     (inputs
@@ -13504,46 +13662,46 @@ ManimPango is internally used in Manim to render (non-LaTeX) text.")
            python-sphinx
            python-sphinx-rtd-theme))
     (propagated-inputs
-     (list python-xcffib)) ; used at run time
+     (list python-xcffib))              ; used at run time
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'patch-paths
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "cairocffi/__init__.py"
-               ;; Hack the dynamic library loading mechanism.
-               (("find_library\\(library_name\\)")
-                "\"found\"")
-               (("filenames = \\(library_filename,\\) \\+ filenames")
-                "pass")
-               (("libcairo.so.2")
-                (search-input-file inputs "/lib/libcairo.so.2")))
-             (substitute* "cairocffi/pixbuf.py"
-               (("libgdk_pixbuf-2.0.so.0")
-                (search-input-file inputs "/lib/libgdk_pixbuf-2.0.so.0"))
-               (("libgobject-2.0.so.0")
-                (search-input-file inputs "/lib/libgobject-2.0.so.0"))
-               (("libglib-2.0.so.0")
-                (search-input-file inputs "/lib/libglib-2.0.so.0"))
-               (("libgdk-3.so.0")
-                (search-input-file inputs "/lib/libgdk-3.so.0")))))
-         (add-after 'install 'install-doc
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((data (string-append (assoc-ref outputs "doc") "/share"))
-                    (doc (string-append data "/doc/" ,name "-" ,version))
-                    (html (string-append doc "/html")))
-               (setenv "LD_LIBRARY_PATH"
-                       (string-append (assoc-ref inputs "cairo") "/lib" ":"
-                                      (assoc-ref inputs "gdk-pixbuf") "/lib"))
-               (setenv "LANG" "en_US.UTF-8")
-               (mkdir-p html)
-               (for-each (lambda (file)
-                           (copy-file (string-append "." file)
-                                      (string-append doc file)))
-                         '("/README.rst" "/NEWS.rst"))
-               (system* "python" "setup.py" "build_sphinx")
-               (copy-recursively "docs/_build/html" html)
-               #t))))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "cairocffi/__init__.py"
+                ;; Hack the dynamic library loading mechanism.
+                (("find_library\\(library_name\\)")
+                 "\"found\"")
+                (("filenames = \\(library_filename,\\) \\+ filenames")
+                 "pass")
+                (("libcairo.so.2")
+                 (search-input-file inputs "/lib/libcairo.so.2")))
+              (substitute* "cairocffi/pixbuf.py"
+                (("libgdk_pixbuf-2.0.so.0")
+                 (search-input-file inputs "/lib/libgdk_pixbuf-2.0.so.0"))
+                (("libgobject-2.0.so.0")
+                 (search-input-file inputs "/lib/libgobject-2.0.so.0"))
+                (("libglib-2.0.so.0")
+                 (search-input-file inputs "/lib/libglib-2.0.so.0"))
+                (("libgdk-3.so.0")
+                 (search-input-file inputs "/lib/libgdk-3.so.0")))))
+          (add-after 'install 'install-doc
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((data (string-append #$output:doc "/share"))
+                     (doc (string-append data "/doc/" #$name "-" #$version))
+                     (html (string-append doc "/html")))
+                (setenv "LD_LIBRARY_PATH"
+                        (string-append (assoc-ref inputs "cairo") "/lib" ":"
+                                       (assoc-ref inputs "gdk-pixbuf") "/lib"))
+                (setenv "LANG" "en_US.UTF-8")
+                (mkdir-p html)
+                (for-each (lambda (file)
+                            (copy-file (string-append "." file)
+                                       (string-append doc file)))
+                          '("/README.rst" "/NEWS.rst"))
+                (system* "python" "setup.py" "build_sphinx")
+                (copy-recursively "docs/_build/html" html)))))))
     (home-page "https://github.com/Kozea/cairocffi")
     (synopsis "Python bindings and object-oriented API for Cairo")
     (description
@@ -13790,21 +13948,18 @@ percentage.")
 (define-public python-pebble
   (package
     (name "python-pebble")
-    (version "4.6.1")
+    (version "5.1.3")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "Pebble" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/noxdafox/pebble")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "16siqc3brbk7dp4d9sg48bjl6a8wyy24aib3il1hf4y2624draxh"))))
-    (build-system python-build-system)
-    (native-inputs
-     (list python-pytest))
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda _ (invoke "python" "-m" "pytest" "-sv"))))))
+        (base32 "1x3rvgm5b0g33xlh8w68r50zwqrdwjafwri8y2lzxny8y4i01ffp"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://github.com/noxdafox/pebble")
     (synopsis "Threading and multiprocessing for Python")
     (description
@@ -13975,6 +14130,30 @@ its top-level name.  This functionality intends to replace most uses of
 need to use the older and less efficient @code{pkg_resources} package.")
     (license license:asl2.0)))
 
+(define-public python-importlib-metadata-argparse-version
+  (package
+    (name "python-importlib-metadata-argparse-version")
+    (version "2.0.1")
+    (home-page
+     "https://github.com/mondeja/importlib-metadata-argparse-version")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url home-page)
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "02jbfv7xkd4lhdcsr232b6x8xcpv93micz7848fhi5946grvm1j2"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-hatchling))
+    (synopsis "Get Python package version more efficiently")
+    (description
+     "This package provides an @code{argparse} action to define CLI version
+with a delayed call to @code{importlib.metadata}, avoiding to load this module
+when not needed.")
+    (license license:bsd-3)))
+
 (define-public python-importmagic
   (package
     (name "python-importmagic")
@@ -14042,146 +14221,6 @@ finding unresolved symbols in Python code and their corresponding imports.")
 enforced method signatures and consistent documentation.")
     (license license:expat)))
 
-(define-public python-jaraco-classes
-  (package
-    (name "python-jaraco-classes")
-    (version "3.4.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jaraco.classes" version))
-       (sha256
-        (base32 "1k9s7wxhsy15730qab8bry7kpgl4yk3wch45ikfw0f823nsj9827"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list  ; Do not test the myproject.toml build as it pulls dependencies.
-      #:test-flags '(list "-k" "not project")))
-    (native-inputs
-     (list python-pytest
-           python-setuptools))
-    (propagated-inputs
-     (list python-more-itertools))
-    (home-page "https://github.com/jaraco/jaraco.classes")
-    (synopsis "Utility functions for Python class constructs")
-    (description "This Python library contains utility functions for Python
-class constructs.")
-    (license license:expat)))
-
-(define-public python-jaraco-collections
-  (package
-    (name "python-jaraco-collections")
-    (version "5.2.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jaraco_collections" version))
-       (sha256
-        (base32 "1v8qza70spm4d822bm7wq3j2cyd33nqg2i87n99spw6np9q1kf6s"))))
-    (build-system pyproject-build-system)
-    ;; Do not test pyproject.toml with python-pytest-checkdocs as it tries to
-    ;; download dependencies.
-    (arguments
-     '(#:test-flags '("-k" "not project")))
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-setuptools-scm
-           python-wheel))
-    (propagated-inputs
-     (list python-jaraco-text))
-    (home-page "https://github.com/jaraco/jaraco.collections")
-    (synopsis "Provides various collection objects")
-    (description
-     "This package provides models and classes to supplement the
-standard library @code{collections} module.  Examples include
-@itemize
-@item
-RangeMap: A mapping that accepts a range of values for keys.
-@item
-Projection: A subset over an existing mapping.
-@item
-KeyTransformingDict: Generalized mapping with keys transformed by a function.
-@item
-FoldedCaseKeyedDict: A dict whose string keys are case-insensitive.
-@item
-BijectiveMap: A map where keys map to values and values back to their keys.
-@item
-ItemsAsAttributes: A mapping mix-in exposing items as attributes.
-@item
-IdentityOverrideMap: A map whose keys map by default to themselves unless overridden.
-@item
-FrozenDict: A hashable, immutable map.
-@item
-Enumeration: An object whose keys are enumerated.
-@item
-Everything: A container that contains all things.
-@item
-Least, Greatest: Objects that are always less than or greater than any other.
-@item
-pop_all: Return all items from the mutable sequence and remove them from that sequence.
-@item
-DictStack: A stack of dicts, great for sharing scopes.
-@item
-WeightedLookup: A specialized RangeMap for selecting an item by weights.
-@end itemize")
-    (license license:expat)))
-
-(define-public python-jaraco-context
-  (package
-    (name "python-jaraco-context")
-    (version "6.0.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jaraco_context" version))
-       (sha256
-        (base32 "1cyija3n4481r1ykxdx342m07lrfyg4ygbn0in9i82yganjlxblv"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:tests? #f))        ;no tests in PyPI archive and Git checkout
-    (native-inputs
-     (list python-setuptools
-           python-setuptools-scm
-           python-wheel))
-    (propagated-inputs
-     (list python-backports-tarfile))
-    (home-page "https://github.com/jaraco/jaraco.context")
-    (synopsis "Context managers Python library")
-    (description "This Python library provides context managers-related
-procedures.")
-    (license license:expat)))
-
-(define-public python-jaraco-functools
-  (package
-    (name "python-jaraco-functools")
-    (version "4.2.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jaraco_functools" version))
-       (sha256
-        (base32 "0lvk12qbl5zd1ikr6xzflj1jcs3vwgmwgy2k63x5dkmbrjzllqxy"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:tests? (not (%current-target-system))
-           ;; Do not test the myproject.toml build as it pulls dependencies.
-           ;; Do not run a test that tries to emulate a broken proprietary
-           ;; CI set-up, fails to do so correctly, and then throws an error.
-           #:test-flags
-           '(list "-k" "not project and not test_function_throttled")))
-    (native-inputs
-     (list python-jaraco-classes
-           python-pytest
-           python-setuptools
-           python-setuptools-scm
-           python-wheel))
-    (propagated-inputs (list python-more-itertools))
-    (home-page "https://github.com/jaraco/jaraco.functools")
-    (synopsis "Python library extending Python's @code{functools}")
-    (description "This library extends the standard @code{functools} Python
-module with a few extra procedures.")
-    (license license:expat)))
-
 (define-public python-jaraco-packaging
   (package
     (name "python-jaraco-packaging")
@@ -14212,94 +14251,6 @@ module with a few extra procedures.")
 releases.")
     (license license:expat)))
 
-(define-public python-jaraco-path
-  (package
-    (name "python-jaraco-path")
-    (version "3.7.2")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/jaraco/jaraco.path")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "12bj9za1yp0yn0ppya6a4kwgmh7hvmw64x7ivp4y0sbv20r0vfdq"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
-    (native-inputs
-     (list python-pytest python-setuptools python-setuptools-scm))
-    (home-page "https://github.com/jaraco/jaraco.path")
-    (synopsis "Miscellaneous path functions")
-    (description
-     "This package provides miscellaneous path functions for Python.")
-    (license license:expat)))
-
-(define-public python-jaraco-test
-  (package
-    (name "python-jaraco-test")
-    (version "5.5.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jaraco_test" version))
-       (sha256
-        (base32 "0xfkly5w4i4npi4pq1g32y8q8iijkq4pfcfs8wcjhfn4amj6212c"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:test-flags '(list "-k" "http")))
-    (native-inputs
-     (list python-pytest
-           python-setuptools))
-    (propagated-inputs
-     (list python-jaraco-collections
-           python-jaraco-context
-           python-jaraco-functools))
-    (home-page "https://github.com/jaraco/jaraco.test")
-    (synopsis "Testing support by jaraco")
-    (description "This package provides testing support by jaraco.")
-    (license license:expat)))
-
-(define-public python-jaraco-text
-  (package
-    (name "python-jaraco-text")
-    (version "4.0.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jaraco_text" version))
-       (sha256
-        (base32 "1c0dy5jvhigcyryi2h8n1m87dnhyxr7w01n9shwzkdlslv7gwwav"))))
-    (build-system pyproject-build-system)
-    ;; Do not test pyproject.toml with python-pytest-checkdocs as it tries to
-    ;; download dependencies.
-    (arguments
-     '(#:test-flags '("-k" "not project")))
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-setuptools-scm))
-    (propagated-inputs
-     (list python-autocommand
-           python-inflect
-           python-jaraco-context
-           python-jaraco-functools
-           python-more-itertools))
-    (home-page "https://github.com/jaraco/jaraco.text")
-    (synopsis "Provides various routines for text manipulation")
-    (description
-     "This package provides handy routines for dealing with text,
-such as wrapping, substitution, trimming, stripping, prefix and suffix
-removal, line continuation, indentation, comment processing, identifier
-processing, values parsing, case insensitive comparison, and more.")
-    (license license:expat)))
-
 (define-public python-jaraco-vcs
   (package
     (name "python-jaraco-vcs")
@@ -14316,12 +14267,7 @@ processing, values parsing, case insensitive comparison, and more.")
      (list
       #:test-flags
       ;; Ignore doctests.
-      #~(list "--ignore-glob=jaraco/vcs/*.py")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #~(list "--ignore-glob=jaraco/vcs/*.py")))
     (propagated-inputs (list python-jaraco-classes
                              python-jaraco-path
                              python-jaraco-versioning
@@ -14355,13 +14301,6 @@ Python.")
        (sha256
         (base32 "12svnpa5sl3r5lci9bybzy5gb8pd4clfkl65x5hsap00ada2w91r"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs (list python-packaging))
     (native-inputs
      (list python-pytest python-setuptools python-setuptools-scm))
@@ -14497,7 +14436,7 @@ away.")
             python-jupyter-client-bootstrap
             python-psutil
             python-pyzmq
-            python-tornado-6
+            python-tornado
             python-tqdm
             python-traitlets))
      (home-page "https://ipython.org/")
@@ -14609,165 +14548,6 @@ connect strings, then issue SQL commands within IPython or IPython Notebook.")
     (description "This package contains operations on PyTrees (a tree made of
 container data structures in Python).")
     (license license:asl2.0)))
-
-(define-public python-jupyter-core
-  (package
-    (name "python-jupyter-core")
-    (version "5.7.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append (pypi-uri "jupyter_core" version)))
-       (sha256
-        (base32
-         "1n9nyp1skljbbkqp4j7mnihnyp83j9rxm5h4hfn33d7npcr8spxa"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list "-k" (string-join
-                    ;; XXX: These tests fail with "ModuleNotFoundError: No
-                    ;; module named 'jupyter_core'".
-                    (list "not test_argv0"
-                          "test_path_priority "
-                          "test_not_on_path"
-                          ;; These fail with: An incompatible sibling of
-                          ;; 'AsyncTornadoApp' is already instantiated as
-                          ;; singleton: SyncTornadoApp
-                          "test_async_app"
-                          "test_async_tornado_app"
-                          ;; Fails with a deprecation warning
-                          "test_sync_tornado_run"
-                          ;; Expecting pip in the PATH.
-                          "test_troubleshoot")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          ;;  Some tests write to $HOME.
-          (add-before 'check 'pre-check
-            (lambda _ (setenv "HOME" "/tmp")))
-          ;; Migration is running whenever etc/jupyter exists, but the
-          ;; Guix-managed directory will never contain any migratable IPython
-          ;; config files and cannot be written to anyway, so just pretend we
-          ;; already did that.
-          (add-after 'install 'disable-migration
-            (lambda _
-              (mkdir-p (string-append #$output "/etc/jupyter"))
-              (invoke "touch" (string-append #$output "/etc/jupyter/migrated")))))))
-    (native-inputs
-     (list python-hatchling
-           python-pytest
-           python-pytest-timeout))
-    (propagated-inputs
-     (list python-platformdirs
-           python-traitlets))
-    ;; This package provides the `jupyter` binary and thus also exports the
-    ;; search paths.
-    (native-search-paths
-     (list (search-path-specification
-             (variable "JUPYTER_CONFIG_PATH")
-             (files '("etc/jupyter")))
-           (search-path-specification
-             (variable "JUPYTER_PATH")
-             (files '("share/jupyter")))))
-    (home-page "https://jupyter.org/")
-    (synopsis "Jupyter base package")
-    (description
-     "Jupyter core is the base package on which Jupyter projects rely.")
-    (license license:bsd-3)))
-
-;; Bootstrap variant of jupyter-client, which breaks the loop between ipykernel
-;; and jupyter-client by removing the former from its native-inputs and
-;; disabling tests.
-(define-public python-jupyter-client-bootstrap
-  (hidden-package
-   (package
-     (name "python-jupyter-client-bootstrap")
-     (version "7.4.4")
-     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "jupyter_client" version))
-        (sha256
-         (base32
-          "0ck8fb0d582r8izkcn7087zmbmmqf9jkv2abd8p44867k9hdn5jn"))))
-     (build-system pyproject-build-system)
-     (arguments
-      (list
-       #:tests? #f
-       #:phases
-       #~(modify-phases %standard-phases
-           ;; The deprecation warnings break the tests.
-           (add-after 'unpack 'hide-zmq-deprecation-warnings
-             (lambda _
-               (substitute* "pyproject.toml"
-                 (("\"ignore:There is no current event loop:DeprecationWarning:zmq\"," m)
-                  (string-append m "
-\"ignore:zmq.eventloop.ioloop.*:DeprecationWarning\",
-\"ignore:zmq.tests.BaseZMQTestCase.*:DeprecationWarning\"")))))
-           (add-after 'unpack 'set-tool-file-names
-             (lambda* (#:key inputs #:allow-other-keys)
-               (substitute* "jupyter_client/localinterfaces.py"
-                 (("'ip'")
-                  (format #f "'~a'" (search-input-file inputs "sbin/ip"))))))
-           ;; Hatchling seems to generate entry scripts with invalid imports.
-           (add-after 'check 'fix-syntax-error
-             (lambda _
-               (substitute* (string-append #$output "/bin/.jupyter-kernelspec-real")
-                 (("import KernelSpecApp.launch_instance") "import KernelSpecApp")))))))
-     (inputs (list iproute))
-     (propagated-inputs
-      (list python-dateutil
-            python-entrypoints
-            python-jupyter-core
-            python-nest-asyncio
-            python-pyzmq
-            python-tornado-6
-            python-traitlets))
-     (native-inputs
-      (list python-hatchling))
-     (home-page "https://jupyter.org/")
-     (synopsis "Jupyter protocol implementation and client libraries")
-     (description
-      "The @code{jupyter_client} package contains the reference implementation
-of the Jupyter protocol.  It also provides client and kernel management APIs
-for working with kernels, and the @code{jupyter kernelspec} entrypoint for
-installing @code{kernelspec}s for use with Jupyter frontends.")
-     (license license:bsd-3))))
-
-(define-public python-jupyter-client
-  (let ((base python-jupyter-client-bootstrap))
-    (package
-      (inherit base)
-      (name "python-jupyter-client")
-      (arguments
-       (substitute-keyword-arguments (package-arguments base)
-         ((#:tests? _ #f)
-          (not (%current-target-system)))
-         ((#:phases phases #~%standard-phases)
-          #~(modify-phases #$phases
-              (replace 'check
-                (lambda* (#:key tests? #:allow-other-keys)
-                  (when tests?
-                    ;; Some tests try to write to $HOME.
-                    (setenv "HOME" "/tmp")
-                    ;; jupyter-core demands this be set.
-                    (setenv "JUPYTER_PLATFORM_DIRS" "1")
-                    (invoke "pytest" "-vv" "-Wignore::DeprecationWarning"
-                            "-k"
-                            ;; XXX "RuntimeError: Kernel died before replying
-                            ;; to kernel_info", but there's no more
-                            ;; information.
-                            "not test_start_parallel_process_kernels"))))))))
-      (native-inputs
-       (list python-hatchling
-             python-pytest
-             python-pytest-asyncio
-             python-pytest-timeout
-             python-async-generator
-             python-ipython
-             python-ipykernel-bootstrap))
-      (properties (alist-delete 'hidden? (package-properties base))))))
 
 (define-public python-backcall
   (package
@@ -14948,7 +14728,7 @@ functions, useful in the context of writing unit tests among other uses.")
 (define-public python-ipython
   (package
     (name "python-ipython")
-    (version "8.37.0")   ;it's the latest version in 8.*.* series
+    (version "9.8.0")
     (source
      (origin
        (method git-fetch)
@@ -14957,13 +14737,19 @@ functions, useful in the context of writing unit tests among other uses.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "02jrmqalcbj0vg887ssavlk6hqyiqkkk4y0cha8vcfbzwibp7lhc"))))
+        (base32 "01xislvlz33hlpbpf9cfgqabva3wzg49gb5437ypdzwldf8q25cg"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; 1523 passed, 90 skipped, 5 deselected, 3 xfailed, 722 warnings
+      ;; tests: 1655 passed, 118 skipped, 3 xfailed, 7 warnings
+      ;; with-extra: 1681 passed, 87 skipped, 5 deselected, 3 xfailed, 8 warnings
+      #:test-backend #~'custom
+      ;; XXX: It's a workaround to fix the error with module import
+      ;; "_pytest.pathlib.ImportPathMismatchError:", see:
+      ;; <https://codeberg.org/guix/guix/issues/2108>.
       #:test-flags
-      #~(list "-k" (string-join
+      #~(list "-m" "pytest" "-vv"
+              "-k" (string-join
                     ;; These need git.
                     (list "not test_json_getsysinfo"
                           "IPython.utils.sysinfo.sys_info"
@@ -14973,24 +14759,13 @@ functions, useful in the context of writing unit tests among other uses.")
                           "test_time_raise_on_interrupt")
                     " and not "))
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'make-docs-reproducible
-           (lambda _
-             (substitute* "IPython/sphinxext/ipython_directive.py"
-               ((".*import datetime") "")
-               ((".*datetime.datetime.now\\(\\)") "")
-               (("%timeit") "# %timeit"))))
-         (replace 'check
-           (lambda* (#:key tests? test-flags #:allow-other-keys)
-             (when tests?
-               (setenv "HOME" "/tmp/")  ;required by some tests
-               (apply invoke "python" "-m" "pytest" "-vv"
-                      test-flags)))))))
-    (inputs (list readline which))
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
     (propagated-inputs
-     (list python-colorama
-           python-decorator
-           python-exceptiongroup
+     (list python-decorator
+           python-ipython-pygments-lexers
            python-jedi
            python-matplotlib-inline
            python-pexpect
@@ -15000,17 +14775,20 @@ functions, useful in the context of writing unit tests among other uses.")
            python-traitlets
            python-typing-extensions))
     (native-inputs
-     (list python-curio
+     (list python-pytest
+           python-pytest-asyncio
+           python-setuptools
+           python-testpath
+           ;; [extra]
+           ;; python-curio      ;deprecated
+           ;; python-ipykernel  ;cycles
+           ;; python-jupyter-ai ;not packaged
            python-matplotlib
+           ;; python-nbclient   ;cycles
            python-nbformat
            python-numpy
            python-pandas
-           python-pickleshare
-           python-pytest
-           python-pytest-asyncio-0.21
-           python-setuptools
-           python-testpath
-           python-wheel))
+           python-trio))
     (home-page "https://ipython.org")
     (synopsis "IPython is a tool for interactive computing in Python")
     (description
@@ -15094,6 +14872,16 @@ computing.")
                   texlive-polyglossia
                   texlive-xetex
                   texlive-xindy))))))
+
+;; A bare minimal package, mainly to use in tests and reduce closure
+;; size. Tests are left out in the main package to slim down native-inputs.
+(define-public python-ipython-minimal
+  (package/inherit python-ipython
+    (name "python-ipython-minimal")
+    (arguments
+     (list #:tests? #f))
+    (native-inputs
+     (list python-setuptools))))
 
 (define-public python-ipython-pygments-lexers
   (package
@@ -15187,10 +14975,10 @@ implementation of D-Bus.")
        (sha256
         (base32
          "0z8rrv9rsg1r2qgh2dxj3dfj5xnki98kgi3w839kqby4a26i1yik"))))
-    (build-system python-build-system)
-    (arguments `(#:tests? #f))                    ; tests depend on system state
-    (propagated-inputs
-     (list python-dbus))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; tests depend on system state
+    (native-inputs (list python-setuptools))
+    (propagated-inputs (list python-dbus))
     (home-page "https://bitbucket.org/takluyver/pynotify2")
     (synopsis "Python interface to D-Bus notifications")
     (description
@@ -15421,16 +15209,16 @@ solve linear problems.")
 (define-public python-py-partiql-parser
   (package
     (name "python-py-partiql-parser")
-    (version "0.6.1")
+    (version "0.6.3")
     (source
      (origin
-       (method git-fetch)   ; no tests data in PyPi package
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/getmoto/py-partiql-parser")
-             (commit version)))
+              (url "https://github.com/getmoto/py-partiql-parser")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "008vj0f09gzk6pijwvxs6m860rmszm85is7wgjwifc8y38sqd86s"))))
+        (base32 "1jkdndlih5zapi6ypq1z2rkqbgadyl4lcghb0gajfwiczdhs9lgp"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-hatchling
@@ -15526,12 +15314,19 @@ PNG and terminal output.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; 2358 passed, 16 skipped, 6 xfailed, 17 warnings
+      ;; tests: 2354 passed, 16 skipped, 6 xfailed, 224 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count)) )))
+      #~(list "--numprocesses" (number->string (parallel-job-count))
+              ;; XXX: See: <https://github.com/mwaskom/seaborn/issues/3892>.
+              ;; KeyError: 'labelleft'
+              "--deselect=tests/_core/test_plot.py::TestLabelVisibility::test_1d_column_wrapped"
+              "--deselect=tests/_core/test_plot.py::TestLabelVisibility::test_1d_row_wrapped"
+              ;; AttributeError: module 'numpy' has no attribute
+              ;; 'VisibleDeprecationWarning'
+              "--deselect=tests/test_distributions.py::TestKDEPlotBivariate::test_weights")))
     (native-inputs
      (list python-flit-core
-           python-pytest
+           python-pytest-8
            python-pytest-xdist))
     (propagated-inputs
      (list python-matplotlib
@@ -15807,6 +15602,8 @@ tie-resolvement is accelerated by numba.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:test-flags
+      '(list "-m" "not flaky")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'configure
@@ -15903,14 +15700,18 @@ addition to a bunch of aliases.")
 (define-public python-sarge
   (package
     (name "python-sarge")
-    (version "0.1.7.post1") ; post release only to correct errors in metadata
+    (version "0.1.7.post1") ;post release only to correct errors in metadata
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "sarge" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/vsajip/sarge")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0g9a53mfnp96877n1yq2jdk1mcv3xm0d93iisvgcn2prdsp45zv4"))))
-    (build-system python-build-system)
+        (base32 "0kn577lnaznr2hz1w1617l1agd21xs1fq2qv8kg2dy92qinl6gbd"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://docs.red-dove.com/sarge/")
     (synopsis "Subprocess wrapper with command pipeline functionality")
     (description "@code{sarge} is a wrapper for subprocess which provides
@@ -16018,24 +15819,10 @@ application monitoring and error tracking software.")
 versions number match PEP 440.")
     (license license:expat)))
 
-(define-public python-pep517
-  (package
-    (inherit python-pep517-bootstrap)
-    (name "python-pep517")
-    (arguments
-     '(#:phases (modify-phases %standard-phases
-                  (replace 'check
-                    (lambda* (#:key tests? #:allow-other-keys)
-                      (delete-file "pytest.ini")
-                      (delete-file "tests/test_meta.py")
-                      (if tests?
-                          (invoke "pytest") #t))))))
-    (native-inputs (list python-mock python-pytest python-testpath))))
-
 (define-public python-pyproject-metadata
   (package
     (name "python-pyproject-metadata")
-    (version "0.7.1")
+    (version "0.10.0")
     (source
      (origin
        (method git-fetch)
@@ -16044,8 +15831,7 @@ versions number match PEP 440.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0yvs59ymz5gdix34a95wxlxvk9bnvjgrzsnmnc3ws7whpfv3yasm"))))
+        (base32 "1vz2dx46ag42bqp81frd92pfnryfdry6112g6z5inrywqs8vymkw"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -16054,8 +15840,8 @@ versions number match PEP 440.")
       ;; tests' regular expressions no longer match.
       '(list "--ignore=tests/test_standard_metadata.py")))
     (propagated-inputs (list python-packaging))
-    (native-inputs (list python-pypa-build python-pytest python-setuptools
-                         python-tomli python-wheel))
+    (native-inputs
+     (list python-flit-core python-pytest python-tomli))
     (home-page "https://github.com/FFY00/python-pyproject-metadata")
     (synopsis "Dataclass for PEP 621 metadata")
     (description "This project does not implement the parsing of
@@ -16065,27 +15851,40 @@ validate this input and generate a PEP 643-compliant metadata
 file (e.g. @file{PKG-INFO}).")
     (license license:expat)))
 
-;; pep621 was renamed to pyproject-metadata.
-(define-deprecated-package python-pep621
-  python-pyproject-metadata)
-
-(define-public python-meson-python
+(define-public python-meson
   (package
-    (name "python-meson-python")
-    (version "0.15.0")
+    (name "python-meson")
+    (version "0.19.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "meson_python" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mesonbuild/meson-python")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0vyjhjabvm41hqijifk33idbdl62i76kfyf884f9rs29rpp77nzx"))))
-    (build-system meson-build-system)
-    (propagated-inputs (list python-pyproject-metadata python-tomli))
+        (base32 "0kbp3iax1w12bkx0kfxsavdw4almksi1yh9866pcsf9zim49k5nz"))))
+    (build-system pyproject-build-system)
+    ;; tests: 124 passed, 16 skipped
+    (native-inputs
+     (list git-minimal
+           patchelf
+           python-pytest
+           python-pytest-mock))
+    (propagated-inputs
+     (list meson
+           ninja
+           python-cython
+           python-packaging
+           python-pyproject-metadata))
     (home-page "https://github.com/mesonbuild/meson-python")
     (synopsis "Meson Python build backend (PEP 517)")
     (description "This package provides a PEP 517 build backend that makes
 use of the Meson build system.")
     (license license:expat)))
+
+;; XXX: Deprecated on <2026-01-26>.
+(define-deprecated/public-alias python-meson-python python-meson)
 
 (define-public python-mccabe
   (package
@@ -16868,7 +16667,9 @@ lines in the contained files easily.")
                (sha256
                 (base32
                  "08pgq9nrj3r81gzb6gbf5mcak0xyqrj26cw0rc5za4v1n14hfb77"))))
-     (build-system python-build-system)
+     (build-system pyproject-build-system)
+     (native-inputs
+      (list python-setuptools))
      (arguments '(#:tests? #f))
      (home-page "https://github.com/fonttools/fonttools")
      (synopsis "Tools to manipulate font files")
@@ -17069,21 +16870,22 @@ third-party code.")
 (define-public python-msgpack
   (package
     (name "python-msgpack")
-    (version "1.1.1")
+    (version "1.1.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "msgpack" version))
        (sha256
-        (base32 "1k84s6w17i1ylrcm39wi1djjv832vn08w3299xcv5nib9birrdvp"))))
+        (base32 "0zpl4sb9zk7fh3abaxqlf65d0g3hvjy6k028k3rn1pbk2cy7cq1v"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-pytest python-setuptools))
+     (list python-pytest
+           python-setuptools))
+    (home-page "https://msgpack.org/")
     (synopsis "MessagePack (de)serializer")
     (description "MessagePack is a fast, compact binary serialization format,
 suitable for similar data to JSON.  This package provides CPython bindings for
 reading and writing MessagePack data.")
-    (home-page "https://pypi.org/project/msgpack/")
     (license license:asl2.0)))
 
 (define-public python-msgpack-for-borg
@@ -17112,14 +16914,6 @@ reading and writing MessagePack data.")
        (sha256
         (base32 "1rxjgzh0p069ncsr2986rn32vhdqyq35irbqg2559jh18456mkca"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'pretend-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$(package-version this-package)))))))
     (native-inputs (list python-cython-0 python-pytest python-setuptools-scm
                          python-setuptools))
     (home-page "https://github.com/fonttools/openstep-plist")
@@ -17185,13 +16979,22 @@ native modules.")
     (version "0.21")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "immutables" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/MagicStack/immutables")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0jpw9nr2mbzqykigjhqa3a095bx7krwsnmjcxcpj944p8kqglpxm"))))
+        (base32 "1p5g20y7di5xglk6yyhb010vdmz73q9fsxpq0cm2gksp8mj856y1"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list #:phases #~(modify-phases %standard-phases
+                        (add-after 'unpack 'remove-mypy-dependency
+                          (lambda _
+                            (delete-file "tests/test_mypy.py")
+                            (delete-file "tests/conftest.py"))))))
     (native-inputs
-     (list python-mypy python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools python-wheel))
     (home-page "https://github.com/MagicStack/immutables")
     (synopsis "High-performance immutable mapping type for Python")
     (description
@@ -17246,7 +17049,9 @@ printing of sub-tables by specifying a row range.")
     (description "This package is a simple RTF tokenizer.")
     (license license:gpl2+)))
 
-(define-public python-curio
+;; XXX: The package is not maintained anymore, and fails to build
+;; with the current python and pytest versions.
+(define-deprecated/public python-curio #f
   (package
     (name "python-curio")
     (version "1.6")
@@ -17298,8 +17103,12 @@ tasks, sockets, files, locks, and queues.")
        (sha256
         (base32 "1p496yran6zwg47m7w26r8y89nrsbkrrbf4119slj3qaczf4wcpl"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "--deselect=sniffio/_tests/test_sniffio.py::test_curio")))
     (native-inputs
-     (list python-curio python-pytest python-setuptools))
+     (list python-pytest python-setuptools))
     (home-page "https://github.com/python-trio/sniffio")
     (synopsis "Detect which async library a program is running under")
     (description
@@ -17487,19 +17296,21 @@ classes to wrap functions in a similar way, including a function decorator.")
 (define-public python-legacy-api-wrap
   (package
     (name "python-legacy-api-wrap")
-    (version "1.4.1")
+    (version "1.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "legacy_api_wrap" version))
        (sha256
         (base32
-         "1d5jyd8d2wxm6y0s39wwqw87gdm4zqlbyz78cf3yqbrim1xdch4w"))))
+         "1wmdkhfbkwc9rwmnq3s55awh9gn3vsbpynm3jylf7gry5x9sc6xl"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list python-hatch-vcs
+     (list python-hatch-docstring-description
+           python-hatch-vcs
            python-hatchling
-           python-pytest))
+           python-pytest
+           python-typer))
     (home-page "https://github.com/flying-sheep/legacy-api-wrap")
     (synopsis "Legacy API wrapper")
     (description "This module defines a decorator to wrap legacy APIs.  The
@@ -17731,72 +17542,9 @@ is binding LibSass.")
 @code{ssl} module.  It patches @code{ssl.match_hostname} for that purpose.")
     (license license:expat)))
 
-(define-public python-path
-  (package
-    (name "python-path")
-    (version "17.1.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "path" version))
-       (sha256
-        (base32 "1scqbwgcbisx8mb28hw789a7np953851wg6z0bbzdm519znha7nl"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:tests? (not (%current-target-system))
-      #:test-flags
-      #~(list "-k"
-              (string-append
-               ;; Do not test the myproject.toml build as it tries
-               ;; to pull dependencies from the Internet.
-               "not project "
-               ;; This tests assumes a root user exists.
-               "and not test_get_owner"))))
-    (native-inputs
-     (list python-appdirs
-           python-more-itertools
-           python-packaging
-           python-pygments
-           python-pytest
-           python-setuptools
-           python-setuptools-scm))
-    (home-page "https://github.com/jaraco/path")
-    (synopsis "Object-oriented file system path manipulation library")
-    (description "@code{path} (formerly @code{path.py}) implements path
-objects as first-class entities, allowing common operations on files to be
-invoked on those path objects directly.")
-    (license license:expat)))
-
 ;; It may be removed after 2026-01-24.
 (define-deprecated/public-alias python-path-bootstrap python-path)
 (define-deprecated/public-alias python-pathpy python-path)
-
-(define-public python-pretend
-  (package
-    (name "python-pretend")
-    (version "1.0.9")
-    (source
-     (origin
-       (method git-fetch)       ;no tests in PyPI archive
-       (uri (git-reference
-              (url "https://github.com/alex/pretend")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "156l685r9mg7i4xyrk9ql3sxk088irxlg8x7md5i0d05hdw1z8rs"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-pytest
-           python-setuptools))
-    (home-page "https://github.com/alex/pretend")
-    (synopsis "Library for stubbing in Python")
-    (description
-     "Pretend is a library to make stubbing with Python easier.  Stubbing is a
-technique for writing tests.  You may hear the term mixed up with mocks,fakes,
-or doubles.  Basically, a stub is an object that returns pre-canned responses,
-rather than doing any computation.")
-    (license license:bsd-3)))
 
 (define-public python-pip-run
   (package
@@ -17824,12 +17572,7 @@ rather than doing any computation.")
                     ;; the network and fail.
                     "and not test_pkg_imported "
                     "and not test_pkg_loaded_from_alternate_index "
-                    "and not test_pkg_loaded_from_url "))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                    "and not test_pkg_loaded_from_url "))))
     (native-inputs
      (list python-nbformat
            python-pygments
@@ -18543,7 +18286,6 @@ time.")
      (list python-beautifulsoup4
            python-bleach
            python-defusedxml
-           python-importlib-metadata
            python-jinja2
            python-jupyter-core
            python-jupyterlab-pygments
@@ -18557,7 +18299,7 @@ time.")
            python-tinycss2
            python-traitlets
            ;; Required, even if [serve] is not used.
-           python-tornado-6
+           python-tornado
            ;; Required at runtime for `jupyter nbconvert --to=pdf`.
            texlive-adjustbox
            texlive-amsmath
@@ -18618,21 +18360,29 @@ convert an @code{.ipynb} notebook file into various static formats including:
 (define-public python-ipywidgets
   (package
     (name "python-ipywidgets")
-    (version "8.1.2")
+    ;; XXX: Newer version requires python-jupyterlab, see guix/guix#2073.
+    (version "8.1.4")
     (source
      (origin
        (method url-fetch)
+       ;; Git: <https://github.com/jupyter-widgets/ipywidgets/tree/8.1.8/python/ipywidgets>
        (uri (pypi-uri "ipywidgets" version))
        (sha256
         (base32
-         "1ja2xibll6v40va3s7wz5dfp95q01yds64z6csl2dsds94gb9ffh"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-comm python-ipython python-jupyterlab-widgets
-           python-traitlets python-widgetsnbextension))
+         "0f9i3ycyc8c3rs3xk30hvq7mjs37phbxv4p8parrm02cxn9yzdc5"))))
+    (build-system pyproject-build-system)
     (native-inputs
-     (list python-ipykernel python-jsonschema python-pytest python-pytest-cov
-           python-pytz python-setuptools-67))
+     (list python-ipykernel
+           python-jsonschema
+           python-pytest
+           python-pytz
+           python-setuptools))
+    (propagated-inputs
+     (list python-comm
+           python-ipython
+           python-jupyterlab-widgets
+           python-traitlets
+           python-widgetsnbextension))
     (home-page "https://ipython.org")
     (synopsis "IPython HTML widgets for Jupyter")
     (description "Ipywidgets are interactive HTML widgets for Jupyter
@@ -18640,54 +18390,6 @@ notebooks and the IPython kernel.  Notebooks come alive when interactive
 widgets are used.  Users gain control of their data and can visualize changes
 in the data.")
     (license license:bsd-3)))
-
-(define-public python-jupyter-console
-  (package
-    (name "python-jupyter-console")
-    (version "6.4.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "jupyter_console" version))
-       (sha256
-        (base32
-         "1iqrxhd8hvlyf8cqbc731ssnwm61wrycnbiczy5wsfahd3hlh8i4"))))
-    (build-system pyproject-build-system)
-    (arguments (list #:test-backend #~'unittest))
-    (native-inputs (list python-pytest python-setuptools))
-    (propagated-inputs
-     (list python-ipykernel python-jupyter-client python-prompt-toolkit
-           python-pygments))
-    (home-page "https://jupyter.org")
-    (synopsis "Jupyter terminal console")
-    (description "This package provides a terminal-based console frontend for
-Jupyter kernels.  It also allows for console-based interaction with non-Python
-Jupyter kernels such as IJulia and IRKernel.")
-    (license license:bsd-3)))
-
-;; The python-ipython and python-jupyter-console require each other. To get
-;; the functionality in both packages working, strip down the
-;; python-jupyter-console package when using it as an input to python-ipython.
-(define python-jupyter-console-minimal
-  (package/inherit python-jupyter-console
-    (name "python-jupyter-console-minimal")
-    (arguments
-     (substitute-keyword-arguments
-         (package-arguments python-jupyter-console)
-       ((#:phases phases)
-        `(modify-phases ,phases
-           (add-after 'install 'delete-bin
-             (lambda* (#:key outputs #:allow-other-keys)
-               ;; Delete the bin files, to avoid conflicts in profiles
-               ;; where python-ipython and python-jupyter-console are
-               ;; both present.
-               (delete-file-recursively
-                (string-append
-                 (assoc-ref outputs "out") "/bin"))))))))
-    ;; Remove the python-ipython propagated input, to avoid the cycle
-    (propagated-inputs
-     (modify-inputs (package-propagated-inputs python-jupyter-console)
-       (delete "python-ipython")))))
 
 (define-public python-jsbeautifier
   (package
@@ -18798,16 +18500,13 @@ taking a new approach.  All IANA character set names for which the Python core
 library provides codecs are supported.")
     (license license:expat)))
 
-(define-deprecated/public-alias python-charset-normalizer-3
-  python-charset-normalizer)           ;may be removed after 2025-12-01
-
 (define-public python-docopt
   (package
     (name "python-docopt")
     (version "0.6.2")
     (source
      (origin
-       (method git-fetch)       ;no tests in PyPI archive
+       (method git-fetch)
        (uri (git-reference
               (url "https://github.com/docopt/docopt")
               (commit version)))
@@ -18816,8 +18515,9 @@ library provides codecs are supported.")
         (base32 "0aad9gbswnnhssin2q0m5lmpm0ahyf80ahs2zjigbn5y7fvljnd0"))
        (patches (search-patches "python-docopt-pytest6-compat.patch"))))
     (build-system pyproject-build-system)
+    ;; tests: 203 passed, 6 warnings
     (native-inputs
-     (list python-pytest python-setuptools))
+     (list python-pytest-8 python-setuptools))
     (home-page "http://docopt.org")
     (synopsis "Command-line interface description language for Python")
     (description
@@ -18962,8 +18662,7 @@ easy to use, pythonic and comprehensive Python interface to dialog.  This
 allows one to make simple text-mode user interfaces on Unix-like systems")
     (license license:lgpl2.1)))
 
-(define-public python-pythondialog
-  (deprecated-package "python-pythondialog" python-dialog))
+(define-deprecated-package python-pythondialog python-dialog)
 
 (define-public python-confection
   (package
@@ -18976,7 +18675,7 @@ allows one to make simple text-mode user interfaces on Unix-like systems")
                (base32
                 "03hgb6601mx6iip4nr8i0is8x5vmh85z286j7j8lhkxxlqydswlf"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-pydantic-2 python-srsly))
+    (propagated-inputs (list python-pydantic python-srsly))
     (native-inputs (list python-pytest python-setuptools python-wheel))
     (home-page "https://github.com/explosion/confection")
     (synopsis "Config system for Python")
@@ -19338,63 +19037,47 @@ friendly JSON encoder, decorators for retries and logging.")
     (license license:expat)))
 
 (define-public python-execnet
-    (package
-      (name "python-execnet")
-      (version "2.1.1")
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://github.com/pytest-dev/execnet")
-                      (commit (string-append "v" version))))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "0xlfd0h9sjl0jpc2fc689a497chwbagali7qr364k75hdyax3jfq"))))
-      (build-system pyproject-build-system)
-      (arguments
-       (list
-        ;; ;; This test hasn't been updated for the latest Pytest yet:
-        ;; #:test-flags #~(list "--ignore" "testing/test_rsync.py")
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'adjust-for-pytest-7.2+
-              (lambda _
-                ;; This test fails with an error because @py.test has been
-                ;; deprecated for @pytest in recent Pytest.
-                (substitute* "testing/test_rsync.py"
-                  (("@py.test")
-                   "@pytest"))))
-            (add-before 'build 'pretend-version
-              ;; The version string is usually derived via setuptools-scm, but
-              ;; without the git metadata available this fails.
-              (lambda _
-                ;; hatch-vcs uses setuptools under the hood.
-                (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                        ;; Massage the version string to a PEP-0440 compatible
-                        ;; one.
-                        #$(car (string-split version #\-)))))
-            (add-before 'check 'prepare-for-tests
-              (lambda _
-                ;; Unset PYTHONDONTWRITEBYTECODE to match the
-                ;; expectations of a test in
-                ;; 'testing/test_gateway.py'.
-                (unsetenv "PYTHONDONTWRITEBYTECODE"))))))
-      (native-inputs
-       (list python-hatchling
-             python-hatch-vcs
-             python-pytest-bootstrap))
-      (synopsis "Rapid multi-Python deployment")
-      (description "Execnet provides a share-nothing model with
-channel-send/receive communication for distributing execution across many
-Python interpreters across version, platform and network barriers.  It has a
-minimal and fast API targeting the following uses:
+  (package
+    (name "python-execnet")
+    (version "2.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pytest-dev/execnet")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1msiqa1qz6dkdh4c3z351cld12qh8amhq4j1mdkq8sz015j47vnx"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; tests: 466 passed, 614 skipped, 4 xfailed, 11 xpassed, 1 warning
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              ;; Unset PYTHONDONTWRITEBYTECODE to match the expectations of a
+              ;; test in 'testing/test_gateway.py'.
+              (unsetenv "PYTHONDONTWRITEBYTECODE"))))))
+    (native-inputs
+     (list python-hatchling
+           python-hatch-vcs
+           python-pytest-bootstrap))
+    (home-page "https://codespeak.net/execnet/")
+    (synopsis "Rapid multi-Python deployment")
+    (description
+     "Execnet provides a share-nothing model with channel-send/receive communication
+for distributing execution across many Python interpreters across version,
+platform and network barriers.  It has a minimal and fast API targeting the
+following uses:
+
 @enumerate
 @item distribute tasks to (many) local or remote CPUs
 @item write and deploy hybrid multi-process applications
 @item write scripts to administer multiple environments
 @end enumerate")
-      (home-page "https://codespeak.net/execnet/")
-      (license license:expat)))
+    (license license:expat)))
 
 (define-public python-icalendar
   (package
@@ -19707,24 +19390,6 @@ for the module to work under Python 3.3.")
     ;; Either or both of these licenses may be selected.
     (license (list license:lgpl2.1+ license:bsd-3))))
 
-(define-public python-colorama
-  (package
-   (name "python-colorama")
-   (version "0.4.6")
-   (source
-    (origin
-     (method url-fetch)
-     (uri (pypi-uri "colorama" version))
-     (sha256
-      (base32 "0i3fpq0w5mbfdpy3z9p5raw4fg17jxr6jwh5l8qhavpdnxf5ys88"))))
-   (build-system pyproject-build-system)
-   (native-inputs (list python-hatchling python-pytest))
-   (home-page "https://pypi.org/project/colorama/")
-   (synopsis "Colored terminal text rendering for Python")
-   (description "Colorama is a Python library for rendering colored terminal
-text.")
-   (license license:bsd-3)))
-
 ;; XXX: Not maintained since 2012.
 (define-public python-monthdelta
   (package
@@ -19738,7 +19403,7 @@ text.")
         (base32 "0iwcsk7ryjw5h1wp10ykwd01f3am8gdlga6461q1v1njsk0rxh41"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:test-backend #~'unittest))
+     (list #:tests? #f))  ; No tests.
     (native-inputs (list python-setuptools))
     (home-page "http://packages.python.org/MonthDelta")
     (synopsis "Date computations with months")
@@ -19749,107 +19414,36 @@ text.")
 (define-public python-moto
   (package
     (name "python-moto")
-    (version "5.1.5")
+    (version "5.1.20")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "moto" version))
               (sha256
-               (base32 "0kpqdn96gw9h2bq05bp943q85f4lq89c4nk1gf71w60nkbm65cs2"))))
+               (base32 "1h1yy584gs061s3yrgggqvg3m3hp71aivq5pwj00smbawa0xf4kd"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 10158 passed, 41 skipped, 143 deselected, 2 xfailed, 4 warnings
+      ;; tests: 11149 passed, 38 skipped, 52 deselected, 2 xfailed, 4 warnings
       #:test-flags
       #~(list "-m" "not network and not requires_docker"
               ;; Not all of the tests are thread save, see:
               ;; <https://github.com/getmoto/moto/issues/7786>.
               ;; "--numprocesses" (number->string (min 8 (parallel-job-count)))
               "-k" (string-join
-                    ;; Outbound access to AWS servcies is required to reach
-                    ;; endpoint URLs:
-                    ;; "https://s3.amazonaws.com/"
-                    ;; "https://realbucket.s3.amazonaws.com/"
-                    ;; "https://s3.amazonaws.com/companyname_prod"
+                    ;; Network access is required.
                     (list "not test_passthrough_calls_for_entire_service"
                           "test_passthrough_calls_for_specific_url"
                           "test_passthrough_calls_for_wildcard_urls"
-                          ;; TypeError: Got unexpected keyword argument
-                          ;; 'account_id_endpoint_mode'
-                          "test_dynamodb_with_account_id_routing[disabled]"
-                          "test_dynamodb_with_account_id_routing[preferred]"
-                          "test_dynamodb_with_account_id_routing[required]"
-                          ;; botocore.exceptions.ParamValidationError:
-                          ;; Parameter validation failed: Missing required
-                          ;; parameter in input: "VpcId"; Missing required
-                          ;; parameter in input: "SubnetMappings"
-                          "test_create_firewall"
-                          "test_describe_logging_configuration"
-                          "test_list_firewalls"
-                          "test_update_logging_configuration"
-                          ;; RuntimeError: Firehose PutRecord(Batch) to HTTP
-                          ;; destination failed
-                          "test_put_record_http_destination"
                           "test_put_record_batch_http_destination"
-                          ;; Timed out to connect to foo.localhost:5001
-                          "test_with_custom_request_header"
-                          ;; Timed out to connect to testcors.localhost:6789
+                          "test_put_record_http_destination"
                           "test_s3_server_post_cors_multiple_origins"
-                          ;; AttributeError: 'TimestreamInfluxDB' object has
-                          ;; no attribute 'list_db_clusters'
-                          "test_list_db_clusters"
-                          "test_get_db_cluster"
-                          "test_create_db_cluster"
-                          ;; Checksum error
-                          "test_upload_file_with_checksum_algorithm"
-                          "test_list_objects_v2_checksum_algo"
-                          ;; Assertion is not equal
-                          "test_create_describe_update_and_delete_ledger"
-                          "test_s3tables_get_table"
-                          "test_tag_resource_and_list_tags_for_resource"
-
-                          ;; XXX: Probably will be resolved in the next
-                          ;; release, as botocore's refresh pace is fast.
-                          ;;
-                          ;; botocore.exceptions.UnknownServiceError: Unknown
-                          ;; service: <...>
-                          "test_create_app_response"
-                          "test_describe_apps"
-                          "test_create_instance"
-                          "test_describe_instances"
-                          "test_ec2_integration"
-                          "test_create_layer_response"
-                          "test_describe_layers"
-                          "test_create_stack_response"
-                          "test_describe_stacks"
-                          "test_robot_application"
-                          "test_create_describe_update_and_delete_ledger"
-                          "test_tag_resource_and_list_tags_for_resource"
-                          ;; botocore.exceptions.ClientError: An error
-                          ;; occurred (404) when calling <...>
-                          "test_create_event_source_mapping"
-                          "test_delete_event_source_mapping"
-                          "test_delete_table_deletes_underlying_table_storage"
-                          "test_event_source_mapping_create_from_cloudformation_json"
-                          "test_event_source_mapping_delete_from_cloudformation_json"
-                          "test_event_source_mapping_delete_stack"
-                          "test_event_source_mapping_update_from_cloudformation_json"
-                          "test_get_event_source_mapping"
-                          "test_get_table"
-                          "test_invoke_fake_function_from_sqs_queue"
-                          "test_list_event_source_mappings"
-                          "test_rename_table"
-                          "test_underlying_table_storage_does_not_support_delete_object"
-                          "test_underlying_table_storage_does_not_support_list_objects"
-                          "test_update_event_source_mapping"
-                          "test_update_table_metadata_location"
-                          "test_write_metadata_to_table"
-                          ;; botocore.exceptions.ParamValidationError:
-                          ;; Parameter validation failed <...>
-                          "test_create_db_proxy"
-                          "test_create_db_proxy_duplicate_name"
-                          "test_create_db_proxy_invalid_subnet"
-                          "test_describe_db_proxies"
-                          "test_list_tags_db_proxy")
+                          "test_with_custom_request_header"
+                          ;; AttributeError: 'ImportError' object has no
+                          ;; attribute 'message'
+                          "test_batch_update"
+                          "test_batch_update__not_enough_parameters"
+                          "test_execute_transaction"
+                          "test_without_primary_key_in_where_clause")
                     " and not ")
               "tests")
       #:phases
@@ -19928,12 +19522,7 @@ text.")
                                  "test_iter_lines_error"
                                  "test_quoting"
                                  "test_copy_move_delete")
-                           " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                           " and not "))))
     (native-inputs
      (list procps
            python-psutil
@@ -19988,24 +19577,24 @@ that deprecated code is eventually removed.")
 
 (define-public python-jmespath
   (package
-   (name "python-jmespath")
-   (version "1.0.1")
-   (source
-    (origin
-     (method url-fetch)
-     (uri (pypi-uri "jmespath" version))
-     (sha256
-      (base32
-       "1gpdc1f0q5c9scmbw1l9g40jjfk3pxwg91ayvn7xbvvddlh1n9lh"))))
-   (build-system python-build-system)
-   (native-inputs
-    (list python-pytest python-setuptools-67))
-   (synopsis "JSON Matching Expressions")
-   (description "JMESPath (pronounced “james path”) is a Python library that
-allows one to declaratively specify how to extract elements from a JSON
-document.")
-   (home-page "https://github.com/jmespath/jmespath.py")
-   (license license:expat)))
+    (name "python-jmespath")
+    (version "1.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jmespath" version))
+       (sha256
+        (base32 "1gpdc1f0q5c9scmbw1l9g40jjfk3pxwg91ayvn7xbvvddlh1n9lh"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (home-page "https://github.com/jmespath/jmespath.py")
+    (synopsis "JSON Matching Expressions")
+    (description
+     "JMESPath (pronounced “james path”) is a Python library that allows one
+to declaratively specify how to extract elements from a JSON document.")
+    (license license:expat)))
 
 (define-public python-asteval
   (package
@@ -20162,7 +19751,7 @@ enhancements to optimization and data fitting problems.")
            python-pandas
            python-pillow
            python-pyyaml
-           python-tornado-6
+           python-tornado
            python-xyzservices))
     (native-inputs
      (list python-beautifulsoup4
@@ -20183,23 +19772,24 @@ enhancements to optimization and data fitting problems.")
 browser from Python.")
     (license license:bsd-3)))
 
+;; TODO: Move to python-web.
 (define-public python-botocore
   ;; Note: When updating botocore, also make sure that boto3 and awscli
   ;; are compatible.
   (package
     (name "python-botocore")
-    (version "1.40.61")
+    (version "1.42.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "botocore" version))
        (sha256
         (base32
-         "1kajxzrh4nq4hx7rgbam0sffx06d45q7rw2csv69q3q9kgb7lj52"))))
+         "0vqkfzrljd15qnzgdzqqbf1l1f8qhg5pz010b5wxk1j2y63w9grp"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 4491 passed, 72 skipped
+      ;; tests: 4496 passed, 87 skipped
       #:test-flags
       #~(list "--numprocesses" (number->string (min (parallel-job-count) 8))
               ;; The full test suite is huge, run some of it's portion.
@@ -20224,7 +19814,7 @@ Amazon Web Services (AWS) API.")
 (define-public python-boto3
   (package
     (name "python-boto3")
-    (version "1.40.61")
+    (version "1.42.5")
     (source
      (origin
        (method git-fetch)
@@ -20233,11 +19823,11 @@ Amazon Web Services (AWS) API.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0rjcs9grnrcak6w4l5plqcbwvknmg1k3q0xzg11kpp0sfiszbdph"))))
+        (base32 "15xpx54k503zcr03rx5q4fc3wf4f9zxnmghah9shamb61k2zriv1"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 1415 passed, 17 skipped, 1 warning
+      ;; tests: 1435 passed, 22 skipped, 1 warning
       #:test-flags
       #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; Integration tests are trying to connect to AWS.
@@ -20484,7 +20074,7 @@ or compiler for Python.")
 (define-public python-kombu
   (package
     (name "python-kombu")
-    (version "5.5.4")
+    (version "5.6.2")
     (source
      (origin
        (method git-fetch)
@@ -20493,32 +20083,38 @@ or compiler for Python.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1fzpnwr3rhyf4fis1xmbdwlz40j9c09zpzzrchwxcvwsc6r45mcj"))))
+        (base32 "1yglhylq1vfi43yv2q02k9kf5kwdr0xhrmghmmhyna87qd108ir7"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 854 passed, 193 skipped
       #:test-flags
       #~(list
          ;; TODO: Package azure-identity (required for this file)
          "--ignore=t/unit/transport/test_azurestoragequeues.py"
          ;; XXX: Requires google-cloud-pubsub.
-         "--ignore=t/unit/transport/test_gcpubsub.py")
+         "--ignore=t/unit/transport/test_gcpubsub.py"
+         ;; XXX: Requires pyro, see:
+         ;; <https://codeberg.org/guix/guix/issues/5857>
+         "--ignore=t/unit/transport/test_pyro.py")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'relax-requirements
             (lambda _
               (substitute* "requirements/default.txt"
-                (("^tzdata.*")
-                 "tzdata\n")))))))
+                (("tzdata>=2025.2")
+                 "tzdata>=2025.1")))))))
     (native-inputs
      (list python-botocore
-           python-pyro4
            python-pytest
+           python-pytest-freezer
            python-pytest-sugar
-           python-setuptools
-           python-tzdata))
+           python-setuptools))
     (propagated-inputs
-     (list python-amqp python-typing-extensions python-vine))
+     (list python-amqp
+           python-packaging
+           python-tzdata
+           python-vine))
     (home-page "https://kombu.readthedocs.io")
     (synopsis "Message passing library for Python")
     (description
@@ -20566,16 +20162,18 @@ Python 2.4 and 2.5, and will draw its fixes/improvements from python-trunk.")
 (define-public python-celery
   (package
     (name "python-celery")
-    (version "5.5.3")
+    (version "5.6.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "celery" version))
        (sha256
-        (base32 "198hdgy2mk2h6nzhg78jqlhps0w4z6iw60bz4a0m4awcjvkjm5vc"))))
+        (base32 "16q0hlsw9p2mri1c1i2l4knq2d8hf83h4a9vglqpdbgjzk1j32aa"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 3248 passed, 26 skipped, 8 deselected, 3 xfailed, 54 warnings,
+      ;;        28958 subtests passed
       #:test-flags
       ;; The MongoDB backend test appears to expect an older version of
       ;; MongoDB which provided its own bson module, fails with "
@@ -20583,15 +20181,17 @@ Python 2.4 and 2.5, and will draw its fixes/improvements from python-trunk.")
       #~(list "--ignore=t/unit/backends/test_mongodb.py"
               ;; XXX: Requires google-cloud-firestore
               "--ignore=t/unit/backends/test_gcs.py"
-              ;; AssertionError.
-              "-k" "not test_check_privileges_no_fchown")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-requirements
-            (lambda _
-              (substitute* "requirements/default.txt"
-                (("^tzdata.*")
-                 "tzdata\n")))))))
+              "-k" (string-join
+                    (list ;; AssertionError.
+                          "not test_check_privileges_no_fchown"
+                          ;; These 3 tests error out on ci.guix.gnu.org with
+                          ;; OSError: [Errno 24] Too many open files
+                          "test_register_with_event_loop__no_on_tick_dupes"
+                          "test_with_autoscaler_file_descriptor_safety"
+                          "test_with_file_descriptor_safety"
+                          ;; XXX: Fails to compare local timezones.
+                          "test_use_local_timezone")
+                    " and not "))))
     (native-inputs
      (list python-azure-core
            python-dnspython
@@ -20605,6 +20205,7 @@ Python 2.4 and 2.5, and will draw its fixes/improvements from python-trunk.")
            python-pytest
            python-pytest-celery
            python-pytest-click
+           python-pytest-order
            python-pytest-subtests
            python-pytest-timeout
            python-redis
@@ -20617,7 +20218,7 @@ Python 2.4 and 2.5, and will draw its fixes/improvements from python-trunk.")
            python-click-repl
            python-dateutil
            python-kombu
-           python-tzdata
+           python-tzlocal
            python-vine))
     (home-page "https://celeryproject.org")
     (synopsis "Distributed Task Queue")
@@ -20812,8 +20413,8 @@ for solving the Assignment Problem.")
       (list python-pygments
             python-pytest
             python-pytest-dependency
-            python-tomli
             python-setuptools
+            python-setuptools-scm
             python-wheel))
     (propagated-inputs
       (list python-chardet))
@@ -20837,26 +20438,49 @@ doesn't know about.")
 (define-public python-jellyfish
   (package
     (name "python-jellyfish")
-    (version "0.8.8")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "jellyfish" version))
-              (sha256
-               (base32
-                "0p2s6b30sfffx8sya2i8kz0i0riw9fq1fi0k89s8kdgrmjf0h1h5"))))
-    (build-system python-build-system)
+    (version "1.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jamesturk/jellyfish")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1zsbvyq608yrfv29hlwjkr6ycrghy8s5hpwnj3aa9symihazpb4c"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f ; XXX: Tests cannot find C coded version.
-       #:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key inputs outputs tests? #:allow-other-keys)
-             (when tests?
-               (add-installed-pythonpath inputs outputs)
-               (invoke "pytest" "-vv" "jellyfish/test.py")))))))
+     (list
+      #:imported-modules (append %cargo-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each
+               (lambda (phase)
+                 (format #t "Running cargo phase: ~a~%" phase)
+                 (apply (assoc-ref cargo:%standard-phases phase)
+                        #:cargo-target #$(cargo-triplet)
+                        args))
+               '(unpack-rust-crates
+                 configure
+                 check-for-pregenerated-files
+                 patch-cargo-checksums)))))))
+    (inputs (cons* maturin (cargo-inputs 'jellyfish)))
     (native-inputs
-     (list python-pytest))
-    (home-page "https://github.com/jamesturk/jellyfish")
+     (append
+      (list python-pytest
+            python-setuptools
+            rust
+            `(,rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
+    (home-page "https://www.jpt.sh/projects/jellyfish/")
     (synopsis "Approximate and phonetic matching of strings")
     (description "Jellyfish uses a variety of string comparison and phonetic
 encoding algorithms to do fuzzy string matching.")
@@ -20961,39 +20585,25 @@ into 22 character URL-safe base64 slug representation.")
 (define-public python-rich
   (package
     (name "python-rich")
-    (version "13.7.1")
+    (version "14.2.0")
     (source
-      (origin
-        ;; There are no tests in the PyPI tarball.
-        (method git-fetch)
-        (uri (git-reference
+     (origin
+       (method git-fetch)
+       (uri (git-reference
               (url "https://github.com/willmcgugan/rich")
               (commit (string-append "v" version))))
-        (file-name (git-file-name name version))
-        (sha256
-         (base32
-          "0jvkcp473c0icbb8md3grc3285j2cy0z0swxgk2g67d9n0zfdfzc"))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zwjry4ylqncqvxrywp0km96jng4f288dgz8kz5vymk7nr2z21m1"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      ;; These fail for unknown reasons, but the results look identical.
-      ;; Perhaps only the terminal escape sequences are superficially
-      ;; different?
-      '(list "-k" (string-append "not test_card_render"
-                                 " and not test_markdown_render"
-                                 " and not test_python_render"
-                                 " and not test_python_render_simple"
-                                 " and not test_python_render_simple_passing_lexer_instance"
-                                 " and not test_python_render_indent_guides"
-                                 " and not test_option_no_wrap"
-                                 " and not test_syntax_highlight_ranges"
-                                 " and not test_inline_code"
-                                 " and not test_blank_lines"))))
-    (propagated-inputs
-     (list python-markdown-it-py python-pygments))
+    ;; tests: 856 passed, 24 skipped
     (native-inputs
-     (list python-poetry-core python-pytest))
+     (list python-poetry-core
+           python-pytest
+           which))
+    (propagated-inputs
+     (list python-markdown-it-py
+           python-pygments))
     (home-page "https://github.com/willmcgugan/rich")
     (synopsis "Render rich text and more to the terminal")
     (description
@@ -21001,22 +20611,8 @@ into 22 character URL-safe base64 slug representation.")
 syntax highlighting, markdown and more to the terminal.")
     (license license:expat)))
 
-(define-public python-rich-next
-  (package
-    (inherit python-rich)
-    (name "python-rich")
-    (version "14.2.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/willmcgugan/rich")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0zwjry4ylqncqvxrywp0km96jng4f288dgz8kz5vymk7nr2z21m1"))))
-    (native-inputs (modify-inputs (package-native-inputs python-rich)
-                     (append which)))))
+;; XXX: Deprecated on <2026-01-18>.
+(define-deprecated/public-alias python-rich-next python-rich)
 
 (define-public python-rich-click
   (package
@@ -21226,11 +20822,9 @@ codebase to support both Python 2 and Python 3 with minimal overhead.")
        (sha256
         (base32 "1syixz6xlmy1pjcr03ij7hcvaklgjy4mmwggssrmmnr9pxnn5xw9"))))
     (build-system pyproject-build-system)
-    (native-inputs (list meson-python
-                         pkg-config
+    (native-inputs (list python-meson
                          python-cython
-                         python-pytest
-                         python-sphinx))
+                         python-pytest))
     (home-page "https://github.com/sagemath/cysignals")
     (synopsis "Handling of interrupts and signals for Cython")
     (description
@@ -21727,28 +21321,6 @@ Freecell and similar variants of Card Solitaire such as Eight Off, Forecell,
 and Seahaven Towers, as well as Simple Simon boards.")
     (license license:expat)))
 
-(define-public python-inflect
-  (package
-    (name "python-inflect")
-    (version "7.5.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "inflect" version))
-              (sha256
-               (base32
-                "07spmlkmskwhxc0j5j4ms3w0f6pyv3h8iqwcbahdabklqc0riwgs"))))
-    (build-system pyproject-build-system)
-    (propagated-inputs (list python-more-itertools python-typeguard
-                             python-typing-extensions))
-    (native-inputs (list python-pygments python-pytest python-setuptools
-                         python-setuptools-scm python-wheel))
-    (home-page "https://github.com/jaraco/inflect")
-    (synopsis "Correctly generate plurals, singular nouns, ordinals, indefinite articles")
-    (description
-     "This Python module lets you correctly generate plurals, singular nouns,
-ordinals, indefinite articles; it also can convert numbers to words.")
-    (license license:expat)))
-
 (define-public python-inflection
   (package
     (name "python-inflection")
@@ -22059,7 +21631,6 @@ interfaces.")
     (propagated-inputs
      (list python-attrs
            python-cbor2
-           python-exceptiongroup
            python-orjson
            python-pyyaml
            python-tomlkit
@@ -22138,8 +21709,7 @@ database, file, dict stores.  Cachy supports python versions 2.7+ and 3.2+.")
                    ;; This fails because wheel shows up in requirements
                    " and not test_setuptools_get_requires_for_build_wheel"))))
     (native-inputs
-     (list python-covdefaults
-           python-hatch-vcs
+     (list python-hatch-vcs
            python-hatchling
            python-pytest
            python-pytest-cov
@@ -22153,29 +21723,6 @@ database, file, dict stores.  Cachy supports python versions 2.7+ and 3.2+.")
     (description
      "@code{pyproject-api} aims to abstract away interaction with
 @code{pyproject.toml} style projects in a flexible way.")
-    (license license:expat)))
-
-(define-public python-pyproject-hooks
-  (package
-    (name "python-pyproject-hooks")
-    (version "1.2.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pyproject_hooks" version))
-       (sha256
-        (base32 "1y511nblr0lslz1d5s46844f5raryjnp3n1dci499bhgqkarp18y"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-flit-core
-           python-pytest
-           python-testpath))
-    (home-page "https://github.com/pypa/pyproject-hooks")
-    (synopsis "Low-level library for calling @file{pyproject.toml} backends")
-    (description
-     "@code{pyproject-hooks} is a low-level library for calling build backends
-in @file{pyproject.toml}-based projects.  It provides basic functionality to
-write tooling that generates distribution files from Python projects.")
     (license license:expat)))
 
 (define-public python-lark
@@ -22259,7 +21806,6 @@ members = [
                   ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'unpack 'prepare-source
             (lambda _
@@ -22284,7 +21830,7 @@ members = [
           ;;           #:test-flags '()
           ;;           args)))
           (replace 'install
-            (assoc-ref py:%standard-phases 'install))))))
+            (assoc-ref py:%standard-phases 'install)))))
     (native-inputs
      (list python-minimal-wrapper
            python-hypothesmith
@@ -22545,7 +22091,6 @@ lightweight implementation.")
      (list python-freezegun
            python-pytest
            python-setuptools
-           python-ukpostcodeparser
            python-validators))
     (propagated-inputs
      (list python-tzdata))
@@ -23223,13 +22768,13 @@ natural language processing libraries.")
 (define-public python-pymongo
   (package
     (name "python-pymongo")
-    (version "4.14.0")
+    (version "4.16.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "pymongo" version))
        (sha256
-        (base32 "1ld18zyh4f6zxwswsc018d48lq7imf85zrf49w9wyy6fvlzlwrqm"))))
+        (base32 "0330bj24xl0yq19p330p28x3i3x2jzbn5zkjz2k5iqpncm841a4b"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -23287,8 +22832,6 @@ natural language processing libraries.")
      "Python client for @url{http://www.consul.io/,Consul}, a tool for service
 discovery, monitoring and configuration.")
     (license license:expat)))
-
-(define-deprecated-package python-consul python-py-consul)
 
 (define-public python-schematics
   (package
@@ -23704,13 +23247,13 @@ as well as section details and data available.")
                (base32
                 "1zh0v47lxa33xg04jyvblzl1g4m3k2khx0b3xr6isnyinbkmlaxl"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-numpy))
     (native-inputs
      (list python-cython
            python-pytest
            python-setuptools
-           python-setuptools-scm
-           python-wheel))
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-numpy-1))
     (home-page "https://github.com/wmayner/pyemd")
     (synopsis
      "Wrapper for Pele and Werman's implementation of the Earth Mover's Distance")
@@ -24265,18 +23808,16 @@ Problem} (SAT) solver.")
        (method url-fetch)
        (uri (pypi-uri "pyPEG2" version))
        (sha256
-        (base32
-         "0v8ziaam2r637v94ra4dbjw6jzxz99gs5x4i585kgag1v204yb9b"))))
-    (build-system python-build-system)
+        (base32 "0v8ziaam2r637v94ra4dbjw6jzxz99gs5x4i585kgag1v204yb9b"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
     (propagated-inputs (list python-lxml))
-    (arguments
-     ;;https://bitbucket.org/fdik/pypeg/issues/36/test-failures-on-py35
-     '(#:tests? #f))
     (home-page "https://fdik.org/pyPEG/")
     (synopsis "Parsing Expression Grammars in Python")
-    (description "PyPEG is an intrinsic parser interpreter framework for
-     Python.  It is based on Parsing Expression Grammars, PEG.  With pyPEG you can
-     parse many formal languages.")
+    (description
+     "PyPEG is an intrinsic parser interpreter framework for Python.  It is
+based on Parsing Expression Grammars, PEG.  With pyPEG you can parse many
+formal languages.")
     (license license:gpl2)))
 
 (define-public python-pyformlang
@@ -24357,15 +23898,7 @@ manipulation and interaction with formal grammars.")
               (let ((bash #$(this-package-input "bash-minimal")))
                 (substitute* "invoke/config.py"
                   (("shell = \"/bin/bash\"")
-                   (string-append "shell = \"" bash "/bin/bash\""))))))
-          (add-after 'wrap 'fix-entry-points
-            ;; TODO: Remove after https://codeberg.org/guix/guix/issues/4509
-            ;; is fixed.
-            (lambda _
-              (substitute* (list (string-append #$output "/bin/.invoke-real")
-                                 (string-append #$output "/bin/.inv-real"))
-                (("from invoke.main import program.run")
-                 "from invoke.main import program")))))))
+                   (string-append "shell = \"" bash "/bin/bash\"")))))))))
     (native-inputs
      (list python-setuptools
            python-wheel))
@@ -24470,35 +24003,6 @@ instead of servers and network commands.")
                          python-hatch-fancy-pypi-readme
                          python-hatch-vcs))
     (arguments `(#:tests? #f))))
-
-(define-public python-cliapp
-  (package
-    (name "python-cliapp")
-    (version "1.20180812.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append
-             "http://git.liw.fi/cgi-bin/cgit/cgit.cgi/cliapp/snapshot/cliapp-"
-             version ".tar.gz"))
-       (sha256
-        (base32
-         "1c1jlblbns8qhiaqjpg4xi6lip8xwfc5w643p43rg543havaj45x"))))
-    (build-system python-build-system)
-    (arguments
-     `(;; XXX: The tests only do style and coverage checks, which
-       ;; fails due to deprecation warnings, etc.
-       #:tests? #f))
-    (native-inputs
-     (list python-coverage-test-runner))
-    (propagated-inputs
-     (list python-pyaml))
-    (home-page "https://liw.fi/cliapp/")
-    (synopsis "Python framework for command line programs")
-    (description "@code{cliapp} is a Python framework for command line
-     programs.  It contains the typical stuff such programs need to do, such
-     as parsing the command line for options, and iterating over input files.")
-    (license license:gpl2+)))
 
 (define-public python-astroid
   (package
@@ -24622,16 +24126,11 @@ package attempts to address the shortcomings of @code{isodate}.")
                           "test_requirements_finder"
                           "test_sort_configurable_sort_issue_1732"
                           "test_sort_imports_error_handling")
-                    " and not "))
+                    " and not "))))
       ;; TODO: Package example plugins separately, available in PyPI:
       ;; - example_isort_formatting_plugin
       ;; - example_isort_sorting_plugin
       ;; - example_shared_isort_profile
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'pretend-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-colorama
            python-hatch-vcs
@@ -24668,34 +24167,6 @@ command line utility, a python library and plugins for various editors.")
     (description "@code{python-configparser} is a backport of
      @code{configparser} from Python 3.5 so that it can be used directly
      in other versions.")
-    (license license:expat)))
-
-(define-public python-iniconfig
-  (package
-    (name "python-iniconfig")
-    (version "2.1.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "iniconfig" version))
-       (sha256
-        (base32 "1iz1fg3n6pv4q8jzv1q0izl5001diwqggizrg3p3ywrn1gix5frs"))))
-    (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))      ;no tests in PyPI, tests introduce cycle with pytest
-    (native-inputs
-     (list python-hatch-vcs
-           python-hatchling))
-    (home-page "https://github.com/RonnyPfannschmidt/iniconfig")
-    (synopsis "Simple INI-file parser")
-    (description "The @code{iniconfig} package provides a small and simple
-     INI-file parser module having a unique set of features ; @code{iniconfig}
-     @itemize
-     @item maintains the order of sections and entries              ;
-     @item supports multi-line values with or without line-continuations ;
-     @item supports \"#\" comments everywhere                            ;
-     @item raises errors with proper line-numbers                        ;
-     @item raises an error when two sections have the same name.
-     @end itemize")
     (license license:expat)))
 
 (define-public python-mando
@@ -24963,31 +24434,6 @@ interface with the Google Translate text-to-speech API.  It lets you write
 spoken MP3 data to a file, a file-like object (bytestring) for further audio
 manipulation, or @code{stdout}.")
     (license license:expat)))
-
-(define-public python-packaging
-  (package/inherit python-packaging-bootstrap
-    (name "python-packaging")
-    (arguments
-     `(#:phases (modify-phases %standard-phases
-                  (replace 'check
-                    (lambda* (#:key tests? #:allow-other-keys)
-                      (if tests?
-                          (invoke "pytest" "-vv")
-                          (format #t "test suite not run~%")))))))
-    (native-inputs
-     (list python-flit-core
-           python-pretend python-pytest))
-    (propagated-inputs (list python-pyparsing python-six))
-    (home-page "https://github.com/pypa/packaging")
-    (synopsis "Core utilities for Python packages")
-    (description "Packaging is a Python module for dealing with Python packages.
-     It offers an interface for working with package versions, names, and dependency
-     information.")
-    ;; From 'LICENSE': This software is made available under the terms of
-    ;; *either* of the licenses found in LICENSE.APACHE or LICENSE.BSD.
-    ;; Contributions to this software is made under the terms of *both* these
-    ;; licenses.
-    (license (list license:asl2.0 license:bsd-2))))
 
 (define-public python-packaging-legacy
   (package
@@ -25279,16 +24725,7 @@ and integration into other projects.")
           "12qfqha70vhc8pclq0kzv7xk0i44ramnlkphybv7419vdl4aay40"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'build 'pretend-version
-                 (lambda _
-                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                           #$(package-version this-package))))
-               (replace 'check
-                 (lambda* (#:key tests? #:allow-other-keys)
-                   (when tests?
-                     (invoke "pytest" "-vv" "test.py")))))))
+     (list #:test-flags #~(list "test.py")))
     (native-inputs
      (list python-pytest python-setuptools python-setuptools-scm python-wheel))
     (home-page "https://libraryofcongress.github.io/bagit-python/")
@@ -25377,42 +24814,6 @@ consuming multiple archives), security constraints (avoiding \"climb out\"
 from the archive), or for externally identiyfing sub-resources referenced by
 hypermedia formats.")
     (license license:asl2.0)))
-
-(define-public python-shellescape
-  (package
-    (name "python-shellescape")
-    (version "3.8.1")
-    (source
-      (origin
-        (method git-fetch)
-        (uri (git-reference
-               (url "https://github.com/chrissimpkins/shellescape")
-               (commit (string-append "v" version))))
-        (file-name (git-file-name name version))
-        (sha256
-         (base32
-          "0wzccxk139qx1lb2g70f5b2yh9zq15nr2mgvqdbfabg5zm0vf1qw"))))
-    (build-system python-build-system)
-    (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key tests? inputs outputs #:allow-other-keys)
-             (when tests?
-               (add-installed-pythonpath inputs outputs)
-               (invoke "python" "tests/test_shellescape.py"))
-             #t)))))
-    (native-inputs
-     (list python-pytest))
-    (home-page "https://github.com/chrissimpkins/shellescape")
-    (synopsis
-     "Shell escape a string to safely use it as a token in a shell command")
-    (description
-     "The shellescape Python module defines the @code{shellescape.quote()}
-     function that returns a shell-escaped version of a Python string.  This is a
-     backport of the @code{shlex.quote()} function from Python 3.8 that makes it
-     accessible to users of Python 3 versions < 3.3 and all Python 2.x versions.")
-    (license license:expat)))
 
 ;; XXX: Project has no updates since 2019, consider to remove when nothing
 ;; depends on it in the next refresh cycle.
@@ -25793,7 +25194,7 @@ created by running @code{python setup.py develop}).")
                   (substitute* "tests/conftest.py"
                     (("pytest.collect.File") "pytest.File")))))))
     (native-inputs
-     (list python-pytest
+     (list python-pytest-8
            python-pytest-asyncio-0.26
            python-setuptools))
     (home-page "https://github.com/RazerM/ratelimiter")
@@ -25876,9 +25277,9 @@ offset, or using offset reference
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-backend #~'unittest
-      #:test-flags #~(list "-k" "not test_multicall_success")))
-    (native-inputs (list python-setuptools))
+      #:test-flags #~(list "--deselect=\
+tests/test_internal.py::InternalTests::test_multicall_success")))
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://github.com/tcalmant/jsonrpclib")
     (synopsis "JSON-RPC 2.0 client library for Python")
     (description
@@ -25980,13 +25381,6 @@ Rust Python extensions implemented with @code{PyO3} or @code{rust-cpython}.")
          (sha256
           (base32 "1sza6n2fg8zml0v1s5zwzrlsb79s2abn1n4pr1l8r15al4g9z0c6"))))
       (build-system pyproject-build-system)
-      (arguments
-       (list
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'set-version
-              (lambda _
-                (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" "0.2.2"))))))
       (native-inputs
        (list python-pytest
              python-setuptools
@@ -26019,9 +25413,6 @@ definitions to simplify the use of C bindings.")
      (list
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-before 'build 'cythonize-sources
             (lambda _
               (with-directory-excursion "src/pyclipper"
@@ -26074,7 +25465,7 @@ http://semver.org/}.")
            #~(list "-k"
                    (string-join
                     ;; Those tests require network.
-                    (list "testBCstart"
+                    (list "not testBCstart"
                           "testAutoClean"
                           "testDaemonPyroObj"
                           "testLookupAndRegister"
@@ -26094,18 +25485,12 @@ http://semver.org/}.")
                           "testGetIP"
                           ;; XXX: Unclear why this test fails.
                           "testCustomClassFail")
-                    " and not "))
-           #:phases
-           #~(modify-phases %standard-phases
-               (replace 'check
-                 (lambda* (#:key tests? test-flags #:allow-other-keys)
-                   (if tests?
-                       (apply invoke "python" "-m" "unittest" test-flags)
-                       (format #t "test suite not run.~%")))))))
+                    " and not "))))
     (native-inputs
      (list python-cloudpickle
            python-dill
            python-msgpack
+           python-pytest
            python-setuptools
            python-wheel))
     (propagated-inputs
@@ -26215,7 +25600,6 @@ user's @file{~/Trash} directory.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-backend #~'unittest
       #:test-flags
       #~(list "-k" (string-join (list
                                  ;; Socket name resolution fails.
@@ -26224,7 +25608,7 @@ user's @file{~/Trash} directory.")
                                  ;; Tuples differ.
                                  "test_largest_icon")
                                 " and not "))))
-    (native-inputs (list python-setuptools))
+    (native-inputs (list python-pytest python-setuptools))
     (propagated-inputs
      (list python-aiohttp python-beautifulsoup4 python-pillow))
     (home-page "https://github.com/bilelmoussaoui/pyfavicon")
@@ -26427,56 +25811,80 @@ interpreter. bpython's main features are
   (package
     (name "python-pyinotify")
     (version "0.9.6")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "pyinotify" version))
-              (sha256
-               (base32
-                "1x3i9wmzw33fpkis203alygfnrkcmq9w1aydcm887jh6frfqm6cw"))))
-    (build-system python-build-system)
-    (arguments `(#:tests? #f))          ;no tests
-    (home-page "https://github.com/seb-m/pyinotify")
-    (synopsis "Python library for monitoring inotify events")
-    (description
-     "@code{pyinotify} provides a Python interface for monitoring
-file system events on Linux.")
-    (license license:expat)))
-
-(define-public python-more-itertools
-  (package
-    (name "python-more-itertools")
-    (version "10.6.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "more-itertools" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/seb-m/pyinotify")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0fzfnfga0jdx217kff57lx3pam76162i0dd0nsgwqccw038zmmrc"))
-       (snippet
-        ;; distutils.errors.DistutilsOptionError: No configuration found for
-        ;; dynamic 'description'. Some dynamic fields need to be specified via
-        ;; `tool.setuptools.dynamic`others must be specified via the equivalent
-        ;; attribute in `setup.py`.
-        '(delete-file "setup.py"))))
+        (base32 "0qfvs1sfvlpfb10rxlivwa96mg0ibczis554s2rx32s11nynzvbk"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:tests? #f          ;no tests
       #:phases
       #~(modify-phases %standard-phases
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (invoke "python" "-m" "unittest")))))))
+          (add-after 'unpack 'drop-shebang
+            (lambda _
+              ;; Dropping this shebang prevents the build system from adding
+              ;; python-wrapper as an input, reducing package closure size from
+              ;; ~200 MiB to ~0.2 MiB.
+              (substitute* "python3/pyinotify.py"
+                (("#!/usr/bin/env python") "")))))))
     (native-inputs
-     (list python-flit-core))
-    (home-page "https://github.com/erikrose/more-itertools")
-    (synopsis "More routines for operating on iterables, beyond itertools")
-    (description "Python's built-in @code{itertools} module implements a
-number of iterator building blocks inspired by constructs from APL, Haskell,
-and SML.  @code{more-itertools} includes additional building blocks for
-working with iterables.")
+     (list python-setuptools))
+    (home-page "https://github.com/seb-m/pyinotify")
+    (synopsis "Python library for monitoring inotify events")
+    (description
+     "@code{pyinotify} provides a Python interface for monitoring file system
+events on Linux.")
     (license license:expat)))
+
+(define-public python-pyinotify-cli
+  (package
+    (inherit python-pyinotify)
+    (name "python-pyinotify-cli")
+    (arguments
+     (substitute-keyword-arguments (package-arguments python-pyinotify)
+       ((#:phases phases #~%standard-phases)
+        #~(modify-phases #$phases
+            (delete 'drop-shebang)
+            (add-after 'install 'install-entrypoint
+              (lambda _
+                (let ((entrypoint
+                       (string-append #$output "/lib/python"
+                                      (python-version (which "python"))
+                                      "/site-packages/pyinotify.py"))
+                      (bin (string-append #$output "/bin")))
+                  (mkdir-p bin)
+                  (invoke "chmod" "+x" entrypoint)
+                  (symlink
+                   entrypoint (string-append #$output "/bin/pyinotify")))))))))
+    (description
+     "This package provides, in addition to the @code{pyinotify} Python library,
+a command line application exposing the same functionality.")))
+
+(define-public python-latex2pydata
+  (package
+    (name "python-latex2pydata")
+    (version "0.5.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "latex2pydata" version))
+       (sha256
+        (base32 "12a2ayhgp5plxkdikhy3myin14ydkj0msgb5j82dfvis7h4d5jmw"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-setuptools python-wheel python-pytest))
+    (home-page "https://github.com/gpoore/latex2pydata")
+    (synopsis "Load data from LaTeX in Python literal format")
+    (description
+      "This package is designed to load data in Python literal format that was
+saved to file by the @code{latex2pydata} LaTeX package.  This allows data to be
+passed from LaTeX to Python.")
+    (license license:bsd-3)))
 
 (define-public python-latexcodec
   (package
@@ -26497,6 +25905,74 @@ working with iterables.")
     (synopsis "Work with LaTeX code in Python")
     (description "Lexer and codec to work with LaTeX code in Python.")
     (license license:expat)))
+
+(define-public python-latexminted
+  (package
+    (name "python-latexminted")
+    ;; Version 0.6.0 is not compatible with our packaged python-pygments.
+    (version "0.5.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "latexminted" version))
+       (sha256
+        (base32 "12pj51nw7k3h6pv8r7k7382jwvs5wsd80cpkv222nkv07gnfg390"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-latex2pydata
+                             python-latexrestricted
+                             python-pygments))
+    (native-inputs (list texlive-kpathsea python-setuptools python-wheel))
+    (home-page "https://github.com/gpoore/minted")
+    (synopsis "Python library for the LaTeX minted package")
+    (description "This Python package provides the Python side of the
+@code{texlive-minted} LaTeX package.  It performs syntax highlighting using the
+@code{python-pygments} library.  It also provides several code formatting and
+manipulation features implemented in Python that would be difficult to perform
+in LaTeX, such as dedenting code and extracting code snippets from source files
+using regular expressions.")
+    (license license:lppl1.3c+)))
+
+(define-public python-latexrestricted
+  (package
+    (name "python-latexrestricted")
+    (version "0.6.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "latexrestricted" version))
+       (sha256
+        (base32 "0q5alxifggf0k9wjkyfyj1l0xyhn3xaiiy6057zq39cp26j227fm"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((pystr (lambda (s) (string-append "'" s "'")))
+                    (kpse (search-input-file inputs "/bin/kpsewhich")))
+                (substitute* "latexrestricted/_latex_config.py"
+                  ;; `latexminted' relies on SELFAUTOLOC to locate `kpsewhich', but
+                  ;; this variable is bogus in Guix because binaries are scattered
+                  ;; across multiple directories.  This phase sets SELFAUTOLOC to
+                  ;; the specific directory containing `kpsewhich'.
+                  (("os\\.getenv\\('SELFAUTOLOC'\\)")
+                   (pystr (dirname kpse)))
+                  ;; Refer to kpse by store path instead of looking it upein $PATH.
+                  (("shutil.which\\('kpse'.*$")
+                   (string-append (pystr kpse) "\n")))))))))
+    (native-inputs (list python-setuptools python-wheel))
+    (inputs (list texlive-kpathsea))
+    (home-page "https://github.com/gpoore/latexrestricted")
+    (synopsis
+     "Library for creating executables compatible with LaTeX's shell escape")
+    (description
+      "This Python package is designed to simplify the process of creating Python
+executables compatible with LaTeX restricted shell escape.  Restricted shell
+escape allows LaTeX to run trusted executables as part of compiling documents.
+These executables have restricted access to the file system and restricted
+ability to launch subprocesses.")
+    (license license:lppl1.3+)))
 
 (define-public python-pybloom-live
   (package
@@ -26586,6 +26062,28 @@ You can simply type pybtex instead of bibtex.")
     (synopsis "APA style for pybtex")
     (description
      "This package provides support for the APA style within pybtex.")
+    (license license:expat)))
+
+(define-public python-pybtex-docutils
+  (package
+    (name "python-pybtex-docutils")
+    (version "1.0.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mcmtroffaes/pybtex-docutils")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s21ik0ql7qi3cf6v5fdmlwbzidwdqpsswwsh1vihhz066n2ycps"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-docutils python-pybtex))
+    (native-inputs (list python-setuptools python-pytest))
+    (home-page "https://github.com/mcmtroffaes/pybtex-docutils")
+    (synopsis "Docutils backend for pybtex")
+    (description "The pybtex docutils backend allows bibtex citations to be
+inserted into documentation generated by docutils.")
     (license license:expat)))
 
 (define-public python-onetimepass
@@ -26749,18 +26247,17 @@ Kodi plugin.")
 (define-public python-parso
   (package
     (name "python-parso")
-    (version "0.8.4")
+    (version "0.8.5")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "parso" version))
        (sha256
-        (base32 "0bdr38l6p7d9q8agxljdbzm4158grkp1sms5lfcr1f8g4ic7nfpb"))))
+        (base32 "0npyvabbvdp9ci3vhpg8dsfmxw2hljlb4j1g6p7bs650m5a76k83"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (home-page "https://github.com/davidhalter/parso")
     (synopsis "Python Parser")
     (description "Parso is a Python parser that supports error recovery and
@@ -27072,38 +26569,6 @@ commit, but it also includes some other useful statistics.")
 binding is created using the standard @code{ctypes} library.")
     (license license:isc)))
 
-(define-public python-fusepyng
-  (package
-    (name "python-fusepyng")
-    (version "1.0.7")
-    (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "fusepyng" version))
-        (sha256
-         (base32
-          "17w9iw6m6zjbmnhs4ikd27pq4mb1nan6k4ahlwyz40463vw6wkwb"))))
-    (build-system python-build-system)
-    (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'set-libfuse-path
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((fuse (assoc-ref inputs "fuse")))
-               (substitute* "fusepyng.py"
-                 (("os.environ.get\\('FUSE_LIBRARY_PATH'\\)")
-                  (string-append "\"" fuse "/lib/libfuse.so\"")))))))))
-    (inputs
-     (list fuse-2))
-    (propagated-inputs
-     (list python-paramiko))
-    (home-page "https://github.com/rianhunter/fusepyng")
-    (synopsis "Simple ctypes bindings for FUSE")
-    (description "@code{fusepyng} is a Python module that provides a simple
-interface to FUSE on various operating systems.  It's just one file and is
-implemented using @code{ctypes}.")
-    (license license:isc)))
-
 (define-public pybind11
   (package
     (name "pybind11")
@@ -27118,36 +26583,34 @@ implemented using @code{ctypes}.")
                 "1dbnki0pnky39kr04afd9ks597bzjc530zbk33jjss53nfvdvlj8"))
               (file-name (git-file-name name version))))
     (build-system cmake-build-system)
-    (native-inputs
-     `(("python" ,python-wrapper)
-
-       ;; The following dependencies are used for tests.
-       ("python-pytest" ,python-pytest)
-       ("catch" ,catch2-1)
-       ("eigen" ,eigen)))
     (arguments
      (list
       #:configure-flags
       #~(list (string-append "-DCATCH_INCLUDE_DIR="
-                           (assoc-ref %build-inputs "catch")
-                           "/include/catch"))
+                             (assoc-ref %build-inputs "catch2")
+                             "/include/catch"))
       #:modules '((guix build cmake-build-system)
                   ((guix build gnu-build-system) #:prefix gnu:)
                   (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
           (replace 'check
-            (lambda* (#:rest args)
+            (lambda args
               (apply (assoc-ref gnu:%standard-phases 'check) args)))
           (add-after 'install 'install-python
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((out (assoc-ref outputs "out")))
-                (with-directory-excursion "../source"
-                  (setenv "PYBIND11_USE_CMAKE" "yes")
-                  (invoke "python" "setup.py" "install"
-                          "--single-version-externally-managed"
-                          "--root=/"
-                          (string-append "--prefix=" out)))))))))
+            (lambda _
+              (with-directory-excursion "../source"
+                (setenv "PYBIND11_USE_CMAKE" "yes")
+                (invoke "python" "setup.py" "install"
+                        "--single-version-externally-managed"
+                        "--root=/"
+                        (string-append "--prefix=" #$output))))))))
+    (native-inputs
+     (list catch2-1
+           eigen
+           python-pytest
+           python-setuptools
+           python-wrapper))
     (home-page "https://github.com/pybind/pybind11/")
     (synopsis "Seamless operability between C++11 and Python")
     (description
@@ -27157,22 +26620,6 @@ C++ code.  Its goals and syntax are similar to the @code{Boost.Python}
 library: to minimize boilerplate code in traditional extension modules by
 inferring type information using compile-time introspection.")
     (license license:bsd-3)))
-
-;; Needed for scipy
-(define-public pybind11-2.10
-  (package
-    (inherit pybind11)
-    (name "pybind11")
-    (version "2.10.4")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/pybind/pybind11")
-                    (commit (string-append "v" version))))
-              (sha256
-               (base32
-                "0rbcfvl7y472sykzdq3vrkw83kar0lpzhk3wq9yj9cdydl8cpfcz"))
-              (file-name (git-file-name name version))))))
 
 (define-public python-pooch
   (package
@@ -27341,8 +26788,7 @@ identifying what the file is.")
                          "not test_smoke"
                          " and not test_smoke_n_system_special_chars"))))
     (native-inputs
-     (list python-coverage
-           python-mock
+     (list python-mock
            python-pytest
            python-setuptools
            python-wheel))
@@ -27374,6 +26820,47 @@ environments.")
     (description
      "PyNamecheap is a Namecheap API client in Python.")
     (license license:expat)))
+
+(define-public python-pynput
+  (package
+    (name "python-pynput")
+    (version "1.8.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/moses-palmer/pynput")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "00lnram5rm0amp5c1cjsw476bzi59g9m3l76ra29mp4jnz519sdc"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-backend #~'unittest
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "setup.py"
+                (("RUNTIME_PACKAGES \\+ SETUP_PACKAGES")
+                 "RUNTIME_PACKAGES"))))
+          (add-before 'check 'start-xserver
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((Xvfb (search-input-file inputs "/bin/Xvfb")))
+                (system (format #f "~a :1 -screen 0 640x480x24 &"
+                                Xvfb))
+                (setenv "DISPLAY" ":1")))))))
+    (propagated-inputs
+     (list python-evdev python-xlib))
+    (native-inputs
+     (list python-setuptools xorg-server-for-tests))
+    (home-page "https://github.com/moses-palmer/pynput")
+    (synopsis "Send virtual input commands")
+    (description
+     "This package provides tools to monitor and control user input devices in
+Python.")
+    (license license:lgpl3)))
 
 (define-public python-pynixutil
   (package
@@ -27440,7 +26927,6 @@ derivation parsing, namingly @code{b32decode()}, @code{b32encode()} and
      (list python-beautifulsoup4
            python-cryptography
            python-dnspython
-           python-importlib-metadata
            python-pyotp
            python-pyyaml
            python-requests
@@ -27506,95 +26992,66 @@ validation testing and application logic.")
 (define-public python-numba
   (package
     (name "python-numba")
-    (version "0.61.0")
+    (version "0.62.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "numba" version))
        (sha256
         (base32
-         "09grslc9ij1ry94c5yz10rvf0w29vn7pwilijphrj20np24jx3c8"))))
+         "0qai1npy5x2p68872zi6hr97sxdmwmigr8802b1383l9m9144xvv"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 10723 tests (skipped=708, expected failures=23)
+      #:test-backend #~'custom
+      #:test-flags
+      ;; Check <buildscripts> directory for more build/tests examples.
+      #~(list "-m" "numba.runtests"
+              "--exclude-tags='long_running'"
+              "--multiprocess" (number->string (min 8 (parallel-job-count)))
+              "-b"
+              "-v"
+              "--"
+              "numba.tests")
       #:phases
-      `(modify-phases %standard-phases
-         (add-after 'unpack 'disable-proprietary-features
-           (lambda _
-             (setenv "NUMBA_DISABLE_HSA" "1")
-             (setenv "NUMBA_DISABLE_CUDA" "1")))
-         (add-after 'unpack 'disable-failing-tests
-           (lambda _
-             ;; This expects to be able to run pip.
-             (delete-file "numba/tests/test_sysinfo.py")
-             ;; This one test fails because a deprecation warning is printed.
-             (substitute* "numba/tests/test_import.py"
-               (("def test_no_accidental_warnings")
-                "def disabled_test_no_accidental_warnings"))
-             ;; These tests fail due to result rounding depending on CPU.
-             (substitute* "numba/tests/test_looplifting.py"
-               (("def test_lift_objectmode_issue_4223")
-                "def disabled_test_lift_objectmode_issue_4223"))
-             (substitute* "numba/tests/test_extending.py"
-               (("def test_series_ufunc")
-                "def disabled_test_series_ufunc")
-               (("def test_index_ufunc")
-                "def disabled_test_index_ufunc"))
-             (substitute* "numba/tests/test_array_exprs.py"
-               (("def test_explicit_output")
-                "def disabled_test_explicit_output"))
-             (substitute* "numba/tests/test_target_extension.py"
-               (("def test_basic_offload")
-                "def disabled_test_basic_offload"))
-             (substitute* "numba/tests/test_np_functions.py"
-               (("def test_windowing")
-                "def disabled_test_windowing"))
-             ;; This fails nondeterministically, possibly depending on CPU.
-             ;; https://github.com/numba/numba/issues/8282.
-             (substitute* "numba/tests/test_function_type.py"
-               (("def test_wrapper_address_protocol_libm")
-                "def disabled_test_wrapper_address_protocol_libm"))
-             ;; Some tests timeout or crash on some architectures.
-             ,@(cond
-                ((target-aarch64?)
-                 `((substitute* "numba/tests/test_sets.py"
-                     (("def test_add_discard")
-                      "def disabled_test_add_discard")
-                     (("def test_isdisjoint")
-                      "def disabled_test_isdisjoint")
-                     (("def test_issubset")
-                      "def disabled_test_issubset")
-                     (("def test_issuperset")
-                      "def disabled_test_issuperset")
-                     (("def test_remove_error")
-                      "def disabled_test_remove_error"))))
-                ((target-ppc64le?)
-                 `((substitute* "numba/tests/test_mathlib.py"
-                     (("def test_ldexp")
-                      "def disabled_test_ldexp"))))
-                ((target-arm32?)
-                 ;; Armhf emulation on aarch64 using armv8 machines returns
-                 ;; 'armv8l' from platform.machine() and won't skip some tests.
-                 ;; Fix borrowed from an upstream bug report:
-                 ;; https://github.com/numba/numba/issues/6345#issuecomment-764993001
-                 `((substitute* '("numba/tests/support.py"
-                                  "numba/tests/test_dispatcher.py")
-                     (("platform\\.machine\\(\\) == 'armv7l'")
-                      (string-append
-                       "platform.machine().startswith('armv') and "
-                       "int(platform.machine()[len('armv'):-1]) >= 7")))))
-                (#t '()))))
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               ;; Something is wrong with the PYTHONPATH when running the
-               ;; tests from the build directory, as it complains about not being
-               ;; able to import certain modules.
-               (with-directory-excursion "/tmp"
-                 (setenv "HOME" (getcwd))
-                 (invoke "python3" "-m" "numba.runtests" "-v" "-m"))))))))
-    (propagated-inputs (list python-llvmlite python-numpy))
-    (native-inputs (list python-setuptools python-wheel))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'disable-failing-tests
+            (lambda _
+              ;; This expects to be able to run pip.
+              (delete-file "numba/tests/test_sysinfo.py")
+              ;; This fails nondeterministically, possibly depending on CPU.
+              ;; https://github.com/numba/numba/issues/8282.
+              (substitute* "numba/tests/test_function_type.py"
+                (("def test_wrapper_address_protocol_libm")
+                 "def disabled_test_wrapper_address_protocol_libm"))
+              (substitute* "numba/tests/test_caching.py"
+                ;; RuntimeError: cannot cache function 'simple_usecase': no
+                ;; locator available for file
+                (("def test_non_creatable_pycache")
+                 "def __off_test_non_creatable_pycache")
+                (("def test_non_writable_pycache")
+                 "def __off_test_non_writable_pycache")
+                ;; AssertionError: None is not an instance of <class
+                ;; 'numba.core.caching.UserWideCacheLocator'>
+                (("def test_frozen")
+                 "def __off_test_frozen"))))
+          (add-before 'build 'disable-proprietary-features
+            (lambda _
+              (setenv "NUMBA_DISABLE_HSA" "1")
+              (setenv "NUMBA_DISABLE_CUDA" "1")))
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" "/tmp")
+              ;; XXX: Something is wrong with the PYTHONPATH when running the
+              ;; tests from the build directory, as it complains about not
+              ;; being able to import certain modules.
+              (delete-file-recursively "numba"))))))
+    (native-inputs
+     (list python-setuptools))
+    (propagated-inputs
+     (list python-llvmlite
+           python-numpy))
     (home-page "https://numba.pydata.org")
     (synopsis "Compile Python code using LLVM")
     (description "Numba gives you the power to speed up your applications with
@@ -27979,7 +27436,7 @@ values.  Partd excels at shuffling operations.")
 (define-public python-fsspec
   (package
     (name "python-fsspec")
-    (version "2025.9.0")
+    (version "2026.1.0")
     (source
      (origin
        (method git-fetch)
@@ -27988,10 +27445,11 @@ values.  Partd excels at shuffling operations.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1f11jjp7xd4q9a5lmb00i5l9v36162gjr6h1hkfzvgq78xa735xp"))))
+        (base32 "049ybsinlvaa0br8ijm58jbrwbvaffbdv4gpxjcb2rc06qb4a2wg"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 1500 passed, 267 skipped, 3 deselected, 2 xfailed, 2 warnings
       #:test-flags
       #~(list "--ignore=fsspec/implementations/tests/test_github.py"
               "-k" (string-join
@@ -28002,12 +27460,9 @@ values.  Partd excels at shuffling operations.")
                           "test_gist_public_one_file"
                           ;; Test hangs
                           "test_processes")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+                    " and not "))))
+    ;; The most of the inputs are optional, project does not force to include
+    ;; any dependencies according to pyproject.toml.
     (propagated-inputs
      (list python-aiohttp python-libarchive-c python-requests python-tqdm))
     (native-inputs
@@ -28379,7 +27834,7 @@ and dates in \"human readable\" forms.  For example, it would display
     (version "1.17.3")
     (source
      (origin
-       (method git-fetch)       ;no tests in PyPI archive
+       (method git-fetch)
        (uri (git-reference
               (url "https://github.com/spotify/annoy")
               (commit (string-append "v" version))))
@@ -28388,10 +27843,15 @@ and dates in \"human readable\" forms.  For example, it would display
         (base32 "1zmdp1dws3i35a0psb10k6rkh3iaiq8s9ybxibvfjihbapidd4d0"))))
     (build-system pyproject-build-system)
     (arguments
-     ;; Requires python-h5py
-     (list #:test-flags #~(list "--ignore=test/accuracy_test.py")))
+     (list
+      #:test-flags
+      ;; urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in
+      ;; name resolution>
+      #~(list "--deselect=test/accuracy_test.py::test_glove_25"
+              "--deselect=test/accuracy_test.py::test_nytimes_16"
+              "--deselect=test/accuracy_test.py::test_fashion_mnist")))
     (native-inputs
-     (list ;; python-h5py
+     (list python-h5py
            python-numpy
            python-pytest
            python-setuptools))
@@ -28430,13 +27890,13 @@ format.")
 (define-public python-crontab
   (package
     (name "python-crontab")
-    (version "3.2.0")
+    (version "3.3.0")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri name version))
+       (uri (pypi-uri "python_crontab" version))
        (sha256
-        (base32 "0sy3qlki43n6qmhzzzyya4wcs50mcp3mg1ddn9h39plsscfps1j0"))))
+        (base32 "06r9vqaplqd9saazqw3lprlbv4sb2an0zkjdxh23xpyxd3p8lz00"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:test-flags
@@ -28452,7 +27912,7 @@ format.")
     (inputs
      (list mcron python-dateutil))
     (native-inputs
-     (list python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools))
     (home-page "https://gitlab.com/doctormo/python-crontab/")
     (synopsis "Module for reading and writing crontab files")
     (description "This Python module can read, write crontab files, and
@@ -28691,16 +28151,7 @@ Python 2 or 3.")
                          ;; Requires geodatasets package.
                          " and not test_timedynamic_geo_json"
                          ;; AssertionError.
-                         " and not test_minimap"))
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'build 'pretend-version
-                 ;; The version string is usually derived via setuptools-scm,
-                 ;; but without the git metadata available, the version string
-                 ;; is set to '0.0.0'.
-                 (lambda _
-                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                           #$(package-version this-package)))))))
+                         " and not test_minimap"))))
     (propagated-inputs
      (list python-branca
            python-jinja2
@@ -29082,7 +28533,7 @@ Its algorithms are based on the kakasi library, which is written in C.")
            meson
            ninja/pinned
            patchelf
-           python-meson-python
+           python-meson
            python-setuptools
            python-tappy))
     (inputs
@@ -29096,79 +28547,97 @@ Its algorithms are based on the kakasi library, which is written in C.")
 implementation of the D-Bus protocol.")
     (license license:expat)))
 
+(define python-dbusmock-patch-paths-phase
+  #~(lambda* (#:key inputs #:allow-other-keys)
+      (substitute* "tests/test_api.py"
+        (("/usr/bin/python3")
+         (which "python3")))
+      (substitute* "dbusmock/testcase.py"
+        (("\"dbus-daemon\"")
+         (object->string
+          (search-input-file inputs "/bin/dbus-daemon"))))))
+
 (define-public python-dbusmock
   (package
     (name "python-dbusmock")
-    (version "0.30.0")
+    (version "0.37.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "python-dbusmock" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/martinpitt/python-dbusmock")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1hanz6x76jq66ypdirga5h15zjs67kwysl6rmsf0i22dbdqrxdfv"))))
-    (build-system python-build-system)
+        (base32 "1a70gi3qgjblg9z9id9z0fy3vlhb1cqbmmny14bqhv79qqskspj3"))))
+    (build-system pyproject-build-system)
     (arguments
-     (list #:modules `((guix build python-build-system)
-                       (guix build utils)
-                       (ice-9 match))
-
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'patch-paths
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   (substitute* "tests/test_api.py"
-                     (("/usr/bin/python3")
-                      (which "python3")))
-                   (substitute* "tests/test_code.py"
-                     (("/bin/bash")
-                      (which "bash")))
-                   (substitute* "dbusmock/testcase.py"
-                     (("'dbus-daemon'")
-                      (object->string
-                       (search-input-file inputs "/bin/dbus-daemon"))))))
-               (replace 'check
-                 (lambda* (#:key tests? #:allow-other-keys)
-                   (when tests?
-                     (match (primitive-fork)
-                       (0 ;child process
-                        (execlp "pytest" "pytest" "-vv"))
-                       (pytest-pid
-                        (let loop ()
-                          ;; Reap child processes; otherwise, python-dbusmock
-                          ;; would waste time polling for the dbus processes
-                          ;; it spawns to be reaped, in vain.
-                          (match (waitpid WAIT_ANY)
-                            ((pid . status)
-                             (if (= pid pytest-pid)
-                                 (unless (zero? status)
-                                   (error "`pytest' exited with status"
-                                          status))
-                                 (loop)))))))))))))
-    (native-inputs
-     (list dbus python-pytest upower which))
-    (inputs
-     (list dbus))
-    (propagated-inputs
-     (list python-dbus-python python-pygobject))
+     (list
+      #:modules `((guix build pyproject-build-system)
+                  (guix build utils)
+                  (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-paths
+            #$python-dbusmock-patch-paths-phase)
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (match (primitive-fork)
+                  (0 ;child process
+                   (execlp "pytest" "pytest" "-vv"))
+                  (pytest-pid
+                   (let loop ()
+                     ;; Reap child processes; otherwise, python-dbusmock
+                     ;; would waste time polling for the dbus processes
+                     ;; it spawns to be reaped, in vain.
+                     (match (waitpid WAIT_ANY)
+                       ((pid . status)
+                        (if (= pid pytest-pid)
+                            (unless (zero? status)
+                              (error "`pytest' exited with status"
+                                     status))
+                            (loop)))))))))))))
+    (native-inputs (list python-pytest python-setuptools upower which))
+    (inputs (list dbus))
+    (propagated-inputs (list python-dbus-python python-pygobject))
     (home-page "https://github.com/martinpitt/python-dbusmock")
     (synopsis "Python library for mock D-Bus objects")
-    (description "python-dbusmock allows for the easy creation of mock objects on
-D-Bus.  This is useful for writing tests for software which talks to D-Bus
-services such as upower, systemd, logind, gnome-session or others, and it is
-hard (or impossible without root privileges) to set the state of the real
-services to what you expect in your tests.")
+    (description
+     "python-dbusmock allows for the easy creation of mock objects on D-Bus.
+This is useful for writing tests for software which talks to D-Bus services
+such as upower, systemd, logind, gnome-session or others, and it is hard (or
+impossible without root privileges) to set the state of the real services to
+what you expect in your tests.")
     (license license:lgpl3+)))
 
-(define-public python-dbusmock-minimal
+(define-public python-dbusmock-for-tests
   (package
     (inherit python-dbusmock)
-    (name "python-dbusmock-minimal")
+    (name "python-dbusmock-for-tests")
+    (version "0.37.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/martinpitt/python-dbusmock")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1a70gi3qgjblg9z9id9z0fy3vlhb1cqbmmny14bqhv79qqskspj3"))))
     (arguments
-     (substitute-keyword-arguments (package-arguments python-dbusmock)
-       ((#:tests? _ #t) #f)))
-    (native-inputs (list which))
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-paths
+            #$python-dbusmock-patch-paths-phase))))
+    (native-inputs (list python-setuptools which))
     (properties '((hidden? . #t)))))
+
+;; XXX: Deprecated on <2026-01-21>.
+(define-deprecated/public-alias python-dbusmock-minimal
+  python-dbusmock-for-tests)
 
 (define-public python-jsonplus
   (package
@@ -29231,76 +28700,80 @@ register custom encoders and decoders.")
 (define-public python-anyio
   (package
     (name "python-anyio")
-    (version "4.6.2")
+    (version "4.12.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "anyio" version))
        (sha256
         (base32
-         "0ir3n40gdcm1kd7qyn4c46pgdyyp36h49a0pifyv6lh7vnrpnapp"))))
+         "00ypzqzllinhj2x3ai5x5bvkdb0109nw59rdjdfg1lw59hxcrks1"))
+       (patches
+        ;; Patch uses Python 3.11 except* syntax so can yet be upstreamed.
+        (search-patches "python-anyio-unuse-exceptiongroup-in-test.patch"))))
     (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (invoke
-                "pytest" "-vv" "-p" "no:asyncio"
-                "-m" "not network"
-                "-k"
-                (string-append
-                 "not test_is_block_device"
-
-                 ,@(cond
+     (list
+      ;; tests: 1580 passed, 67 skipped, 700 deselected, 4 xfailed
+      #:test-flags
+      #~(list "-p" "no:asyncio"
+              "-m" "not network"
+              "-k"
+              (string-join
+               (list
+                "not test_is_block_device"
+                #$@(cond
                     ((or (target-aarch64?)
                          (target-riscv64?))
-                     '(" and not test_keyboardinterrupt_during_test"))
-                    (#t '()))
+                     #~("test_keyboardinterrupt_during_test"))
+                    (#t #~()))
 
-                 ;; These fail because of network (or specifically IPv6
-                 ;; network) access (see:
-                 ;; https://github.com/agronholm/anyio/issues/417).
-                 " and not test_accept"
-                 " and not test_accept_after_close"
-                 " and not test_close_during_receive"
-                 " and not test_close_from_other_task"
-                 " and not test_concurrent_receive"
-                 " and not test_concurrent_send"
-                 " and not test_connect_tcp_with_tls"
-                 " and not test_connect_tcp_with_tls_cert_check_fail"
-                 " and not test_connection_refused"
-                 " and not test_extra_attributes"
-                 " and not test_getaddrinfo"
-                 " and not test_getnameinfo"
-                 " and not test_happy_eyeballs"
-                 " and not test_iterate"
-                 " and not test_receive_after_close"
-                 " and not test_receive_timeout"
-                 " and not test_reuse_port"
-                 " and not test_run_process"
-                 " and not test_send_after_close"
-                 " and not test_send_after_eof"
-                 " and not test_send_after_peer_closed"
-                 " and not test_send_eof"
-                 " and not test_send_large_buffer"
-                 " and not test_send_receive"
-                 " and not test_socket_options"
-                 " and not test_unretrieved_future_exception_server_crash"))))))))
+                ;; These fail because of network (or specifically IPv6
+                ;; network) access (see:
+                ;; https://github.com/agronholm/anyio/issues/417).
+                "test_accept"
+                "test_accept_after_close"
+                "test_close_during_receive"
+                "test_close_from_other_task"
+                "test_concurrent_receive"
+                "test_concurrent_send"
+                "test_connect_tcp_with_tls"
+                "test_connect_tcp_with_tls_cert_check_fail"
+                "test_connection_refused"
+                "test_extra_attributes"
+                "test_getaddrinfo"
+                "test_getnameinfo"
+                "test_happy_eyeballs"
+                "test_iterate"
+                "test_receive_after_close"
+                "test_receive_timeout"
+                "test_reuse_port"
+                "test_run_process"
+                "test_send_after_close"
+                "test_send_after_eof"
+                "test_send_after_peer_closed"
+                "test_send_eof"
+                "test_send_large_buffer"
+                "test_send_receive"
+                "test_socket_options"
+                "test_unretrieved_future_exception_server_crash")
+               " and not "))))
     (propagated-inputs
      (list python-idna
-           python-sniffio))
+           python-sniffio
+           python-typing-extensions))
     (native-inputs
-     (list python-psutil
+     (list python-blockbuster
+           python-psutil
            python-pytest
            python-pytest-mock
            python-setuptools
            python-setuptools-scm
            python-trio
            python-trustme
+           python-truststore
            python-uvloop))
-    (home-page "https://github.com/agronholm/anyio")
+    (home-page "https://anyio.readthedocs.io")
     (synopsis "Compatibility layer for multiple asynchronous event loops")
     (description
      "AnyIO is an asynchronous networking and concurrency library that works
@@ -29391,6 +28864,13 @@ and not test_install_requires_extra \
 and not test_validate_classifiers_private")
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-pip-requirement
+            ;; python -m pip is available by default, no need to
+            ;; propagate pip.
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("\"pip\",")
+                 ""))))
           (add-before 'check 'pre-check
             (lambda* (#:key tests? inputs outputs #:allow-other-keys)
               (when tests?
@@ -29547,8 +29027,9 @@ that take parsers as their arguments and return them as result values.")
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
-                (invoke "make" "SKIP_DEPS=1")))))))
-    (native-inputs (list python-coverage python-pynose python-setuptools))
+                (invoke "make" "prepare" "SKIP_DEPS=1")
+                (invoke "nosetests")))))))
+    (native-inputs (list python-pynose python-setuptools))
     (home-page "https://github.com/clarete/forbiddenfruit")
     (synopsis "Patch python built-in objects")
     (description "This project allows Python code to extend built-in types.")
@@ -29614,29 +29095,22 @@ also be usable with other GSSAPI mechanisms.")
 (define-public python-check-manifest
   (package
     (name "python-check-manifest")
-    (version "0.49")
+    (version "0.51")
     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "check-manifest" version))
-        (sha256
-         (base32
-          "05plc1835zz1w1k7wpf2n6jir71ds1w7nz3535lj5ks2am2419k4"))))
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "check_manifest" version))
+       (sha256
+        (base32 "0rvdkddnrh8hr42pqabpfrxb6ncswn7c9qrk7xb5lxbmfriwf0cq"))))
     (build-system pyproject-build-system)
     (arguments
-     '(;; This test requires setting up a venv which does not work
-       ;; properly in the build environment.
-       #:test-flags '("-k" "not test_build_sdist_pep517_isolated")
-       #:phases
-       (modify-phases %standard-phases
-         ;; Tests use git submodule commands over the file transport, which
-         ;; has been disabled in git, see CVE-2022-39253. Enable these
-         ;; commands to allow checks to succeed.
-         (add-before 'check 'allow-git-submodule-add
-           (lambda _
-             (setenv "HOME" "/tmp")
-             (invoke "git" "config" "--global"
-                     "protocol.file.allow" "always"))))))
+     (list
+      ;; tests: 127 passed, 20 skipped, 2 deselected
+      #:test-flags
+      ;; This tests requires setting up a venv which does not work
+      ;; properly in the build environment.
+      #~(list "--deselect=tests.py::Tests::test_build_sdist_pep517_no_isolation"
+              "--deselect=tests.py::Tests::test_build_sdist_pep517_isolated")))
     (native-inputs
      (list git-minimal/pinned python-pytest))
     (propagated-inputs
@@ -29886,13 +29360,6 @@ we can stop writing custom parsers for syslog-type records.")
        (sha256
         (base32 "0vfakncq87s6g67mqihjf32xarphd75c03ammvgavladz0pqhlg4"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs (list python-json-logger))
     (native-inputs (list python-mock python-pytest python-setuptools
                          python-setuptools-scm))
@@ -30129,16 +29596,8 @@ information for your operating system.")
        (sha256
         (base32 "1wkgbwr0hdvafbhbqjibca06rxqbp95gg6rfd3ba6rkgl4g85i5z"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (propagated-inputs
      (list python-canonicaljson
-           python-importlib-metadata
            python-pynacl
            python-typing-extensions
            python-unpaddedbase64))
@@ -30277,7 +29736,7 @@ library.")
        (sha256
         (base32 "0j061hd1iwcyz1rvasprjwwgb39x6h36n1l3dw310ig3pzbr84wh"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-flit-core python-pytest python-setuptools))
+    (native-inputs (list python-flit-core python-pytest-8 python-setuptools))
     (home-page "https://github.com/mahmoud/boltons")
     (synopsis "Extensions to the Python standard library")
     (description
@@ -30352,13 +29811,6 @@ happened, and what caused it.")
        (sha256
         (base32 "01x14j1pliyxvcx8hlwlwfchn893ddkxxpxbyqhyh6hjyag2ammd"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list nss-certs-for-test
            python-certifi
@@ -30463,6 +29915,12 @@ CLI commands via setuptools entry-points.")
     (home-page "https://github.com/click-contrib/click-plugins")
     (license license:bsd-3)))
 
+;; XXX: Upstream note: Final PyPI release to mark the project as inactive.
+;; This PyPI package is no longer actively maintained, but the underlying
+;; library can be vendored.
+;;
+;; Version 2.0 lacks packaging instructions (setup.py, setup.pkg or
+;; pyproject.toml) and can't be used as a common input.
 (define-public python-click-plugins-1
   (package
     (inherit python-click-plugins)
@@ -30519,9 +29977,6 @@ cryptographically signed ones).")
      (list
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
           (add-after 'unpack 'relax-requirements
             (lambda _
               (delete-file "pytest.ini")
@@ -31092,28 +30547,16 @@ It adds a simple and readable way to print stuff during development.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      ;; tests: 23811 passed, 18 skipped, 1 deselected, 1 warning
       #:test-flags
-      #~(cons* "-k" "not test_relative_base_setting_2_en"
-               (map
-                (lambda (name)
-                  (string-append "--ignore=tests/" name ".py"))
-                '("test_dateparser_data_integrity"
-                  "test_hijri"
-                  "test_jalali"
-                  "test_language_detect")))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'check 'set-check-environment
-            (lambda* (#:key inputs #:allow-other-keys)
-              (setenv "TZ" "UTC")
-              (setenv "TZDIR"
-                      (search-input-directory inputs
-                                              "share/zoneinfo")))))))
+      #~(list (string-join '("--deselect=tests/test_search.py"
+                             "TestTranslateSearch"
+                             "test_search_dates_with_prepositions")
+                           "::"))))
     (propagated-inputs
      (list python-dateutil
            python-pytz
            python-regex
-           python-ruamel.yaml
            python-tzlocal))
     (native-inputs
      (list python-parameterized
@@ -31222,7 +30665,7 @@ facility for filtering those results.")
                              python-nltk
                              python-packaging
                              python-psutil
-                             python-pydantic-2
+                             python-pydantic
                              python-requests
                              python-ruamel.yaml
                              python-safety-schemas
@@ -31276,7 +30719,6 @@ By default it uses the open Python vulnerability database Safety DB.")
                   texlive-lm
                   texlive-regexpatch
                   texlive-xcolor))
-           python-pip
            python-poetry-core
            python-setuptools))
     (inputs (list pandoc python-pandocfilters))
@@ -32330,8 +31772,7 @@ Screenflick.")
     (propagated-inputs
      (list python-jinja2))
     (native-inputs
-     (list python-flake8
-           python-jinja2
+     (list python-jinja2
            python-pytest
            python-setuptools
            python-wheel))
@@ -33336,13 +32777,6 @@ worry whether all dependencies that use LooseVersion have migrated.")
        (sha256
         (base32 "07a1gkvc5p3qi55vczhicz3k5bs1c6jdkw6vrrnxrygg357fabh5"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-pytest
            python-setuptools
@@ -33545,14 +32979,16 @@ a Python program in an customizable and pythonic way.")
        (sha256
         (base32 "030lncdmrcvzgp8v1jw04snnplqxlwf3vikzd0a3jbk5sgrp2cih"))))
     (build-system pyproject-build-system)
+    ;; tests: 15102 passed, 36 skipped, 5489 warnings
     (arguments
      (list
-      ;; tests: 15102 passed, 36 skipped, 5489 warnings
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
+          (add-after 'unpack 'relax-requirements
             (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+              (substitute* "pyproject.toml"
+                (("\"deprecated ~=.*\",")
+                 "\"deprecated\",")))))))
     (native-inputs
      (list python-lxml
            python-pytest
@@ -33582,6 +33018,7 @@ spreadsheet), CSV, TSV, XLS, XLSX (Microsoft Excel spreadsheet), and YAML.")
     (inherit python-csb43)
     (name "python-csb43")
     (version "0.10.1")
+    ;; tests: 15493 passed, 37 skipped, 7447 warnings
     (source
      (origin
        (method git-fetch)
@@ -33590,15 +33027,7 @@ spreadsheet), CSV, TSV, XLS, XLSX (Microsoft Excel spreadsheet), and YAML.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0frxcclz7scpndrr7ygqy6k41bcwgwam26yk7n1cnwyim2wkaykd"))))
-    (arguments
-     (list
-      ;; tests: 15493 passed, 37 skipped, 7447 warnings
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))))
+        (base32 "0frxcclz7scpndrr7ygqy6k41bcwgwam26yk7n1cnwyim2wkaykd"))))))
 
 (define-public python-febelfin-coda
   (package
@@ -33679,6 +33108,8 @@ statements in OFX files.")
     (license license:expat)))
 
 (define-public python-platformdirs
+  ;; Try to update simultaneously with the bootstrap version in
+  ;; (gnu packages python-build).
   (package
     (name "python-platformdirs")
     (version "4.3.6")
@@ -33846,7 +33277,7 @@ It implements advanced Python dictionaries with dot notation access.")
       (build-system pyproject-build-system)
       (arguments
        (list #:test-flags #~(list "--ignore=tests/test_perf.py")))
-      (native-inputs (list python-pytest
+      (native-inputs (list python-pytest-8
                            python-pytest-benchmark
                            python-setuptools
                            python-wheel))
@@ -33858,28 +33289,37 @@ It implements advanced Python dictionaries with dot notation access.")
 (define-public python-aspectlib
   (package
     (name "python-aspectlib")
-    (version "1.5.2")
+    (version "2.0.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/ionelmc/python-aspectlib")
-             (commit (string-append "v" version))))
+              (url "https://github.com/ionelmc/python-aspectlib")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1mfhflg33684gkp6ckkywshn4xa3vqaia521kcagaxgr3xm6c9pv"))))
+        (base32 "07xwp6gp1h5hcyakx607xbgmciqxm799v2k7c8wnrqqxd410zyis"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-flags
       #~(list ;; XXX: Require more dependencies.
          "--ignore=tests/test_integrations.py"
-         "--ignore=tests/test_integrations_py3.py"
-         ;; XXX: Unimportant warning errors.
-         "-k" (string-append "not test_story_empty_play_proxy_class"
-                             " and not test_story_half_play_proxy_class"))))
-    (native-inputs (list python-pytest python-setuptools python-tornado python-wheel))
-    (propagated-inputs (list python-fields))
+         "--ignore=tests/test_integrations_py3.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-pytest-config
+            (lambda _
+              ;; Tests fails with warnings: pytest.PytestRemovedIn9Warning:
+              ;; The (path: py.path.local) argument is deprecated, please
+              ;; use (collection_path: pathlib.Path).
+              (delete-file "pytest.ini"))))))
+    (native-inputs
+     (list python-pytest-8
+           python-setuptools
+           python-tornado))
+    (propagated-inputs
+     (list python-fields))
     (home-page "https://github.com/ionelmc/python-aspectlib")
     (synopsis "Python monkey-patching and decorators")
     (description
@@ -33956,13 +33396,7 @@ Python @code{set} interface.")
          "--deselect=src/orgparse/tests/test_data.py::test_data[01_attributes]"
          "--deselect=src/orgparse/tests/test_data.py::test_data[03_repeated_tasks]"
          "--deselect=src/orgparse/tests/test_data.py::test_data[04_logbook]"
-         "--deselect=src/orgparse/tests/test_misc.py::test_level_0_timestamps")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
-                      #$version))))))
+         "--deselect=src/orgparse/tests/test_misc.py::test_level_0_timestamps")))
     (native-inputs (list python-hatchling python-hatch-vcs python-pytest))
     (home-page "https://github.com/karlicoss/orgparse")
     (synopsis "Emacs Org mode parser in Python")
@@ -34084,9 +33518,6 @@ development, testing, production]};
 all the niceties of modern GUI-based debuggers in a more lightweight and
 keyboard-friendly package.")
     (license license:expat)))
-
-(define-deprecated-package pudb
-  python-pudb)
 
 (define-public python-iwlib
   (package
@@ -34242,10 +33673,9 @@ to:
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-backend #~'unittest
       ;; XXX: Unclear why this test fails.
-      #:test-flags #~(list "-k" "not test_dumps_dict")))
-    (native-inputs (list python-setuptools))
+      #:test-flags #~(list "-k" "not test_dumps_dict" "tests.py")))
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://github.com/mitsuhiko/phpserialize")
     (synopsis "Python port of the serialize and unserialize functions of PHP")
     (description
@@ -34478,17 +33908,29 @@ Psycopg 2 is both Unicode and Python 3 friendly.")
 (define-public python-pyfuse3
   (package
     (name "python-pyfuse3")
-    (version "3.3.0")
+    (version "3.4.1")
     (source
       (origin
         (method url-fetch)
         (uri (pypi-uri "pyfuse3" version))
         (sha256
-          (base32 "1gbkwmk7gpyy70cqj9226qvwrx13xlwxfz86l86n5ybr4i0zwc9b"))))
-    (build-system python-build-system)
-    (native-inputs (list pkg-config))
-    (inputs (list fuse))
-    (propagated-inputs (list python-pytest-trio))
+          (base32 "02cjnkhn6rf19bcp5g6spq59fhdg8izhwv2jgxgbvkabjigrqbv0"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; FileNotFoundError: [Errno 2] No such file or directory: '/usr/bin'
+      #~(list "--deselect=test/test_api.py::test_listdir")))
+    (native-inputs
+     (list pkg-config
+           python-cython
+           python-pytest
+           python-setuptools
+           python-setuptools-scm))
+    (inputs
+     (list fuse))
+    (propagated-inputs
+     (list python-trio))
     (home-page "https://github.com/libfuse/pyfuse3")
     (synopsis "Python bindings to FUSE 3")
     (description "This package provides Python 3 bindings for libfuse 3 with
@@ -34662,6 +34104,16 @@ and to reference instance methods using weak-references.")
        (sha256
         (base32 "10xfkf5yvkfyf9ccm0k88gjhqv00hcsal33p937a1lijmxqbx398"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-pytest-config
+            (lambda _
+              (substitute* "pyproject.toml"
+                ;; Pytest 9 expects an argument TOML list here,
+                ;; while we already pass -vv and do not want --capture=no.
+                (("addopts = \"--verbose -s\".*") "")))))))
     (propagated-inputs (list python-typing-extensions))
     (native-inputs
      (list python-mock
@@ -35006,15 +34458,16 @@ object, which can be useful if you want to force your objects into a table.")
 (define-public python-deepdiff
   (package
     (name "python-deepdiff")
-    (version "8.5.0")
+    (version "8.6.1")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "deepdiff" version))
               (sha256
                (base32
-                "1l8wvirgif61cqwsqzd3kf8slzlrjnffmqxnrfwxak4dz8lkbpd4"))))
+                "0fk4zzrv7chynjbpgk7bj7nhqc7c3va7pv00a8dqk06ad6kxfmpc"))))
     (build-system pyproject-build-system)
     (arguments
+     ;; tests: 1028 passed, 10 skipped, 1 deselected
      ;; Ignore Polars test (not packaged).
      (list #:test-flags #~(list "-k" "not test_polars")))
     (propagated-inputs (list python-click ; for CLI
@@ -35026,10 +34479,11 @@ object, which can be useful if you want to force your objects into a table.")
            python-jsonpickle
            python-numpy
            python-pandas
-           python-pydantic-2
+           python-pydantic
            python-pytest
            python-pytest-benchmark
            python-pytz
+           python-uuid6
            python-tomli-w))
     (home-page "https://github.com/seperman/deepdiff")
     (synopsis "Deep difference and search of any Python object/data")
@@ -35050,13 +34504,6 @@ other.")
        (sha256
         (base32 "06hagzg8ccmjzqvszdxb52jgx5il8a1jdz41n4dpkyyjsfg7fi2b"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'build 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
     (native-inputs
      (list python-setuptools-scm
            python-pytest
@@ -35156,12 +34603,7 @@ written in C.")
               ;; FileNotFoundError: [Errno 2] No such file or directory: 'time'
               "--deselect=tests/test_scooby.py::test_import_time"
               ;; Errored
-              "--deselect=tests/test_scooby.py::test_cli")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+              "--deselect=tests/test_scooby.py::test_cli")))
     (native-inputs
      (list python-beautifulsoup4
            python-numpy
@@ -35403,7 +34845,7 @@ client library.")
       ;; test_decode_error[00000101-unpack_from requires a buffer of at least
       ;; 1 bytes] - AssertionError
       #:test-flags #~(list "-k" "not test_decode_error")))
-    (native-inputs (list python-pytest python-setuptools))
+    (native-inputs (list python-pytest-8 python-setuptools))
     (home-page "https://ndeflib.readthedocs.io/")
     (synopsis "NFC Data Exchange Format decoder and encoder.")
     (description "This package provides a NFC (Near-Field Communication)
@@ -35599,6 +35041,29 @@ versa.  Extended WKB/WKT are also supported.")
 Python code as generators in your source files to generate arbitrary text.")
     (license license:expat)))
 
+(define-public python-cxxheaderparser
+  (package
+    (name "python-cxxheaderparser")
+    (version "1.7.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/robotpy/cxxheaderparser")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0x8bd8zffjg1cq9hgglr445582kyjw5qs6mq7n6k7n01ihhni3hs"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-hatch-vcs python-pytest))
+    (home-page "https://github.com/robotpy/cxxheaderparser/")
+    (synopsis "Python C++ header parser")
+    (description "Pure python C++ header parser that parses C++ headers in a
+mildly naive manner that allows it to handle many C constructs, including
+many (C++11 and beyond) features.")
+    (license license:bsd-3)))
+
 (define-public python-bsdiff4
   (package
     (name "python-bsdiff4")
@@ -35778,12 +35243,11 @@ line by line or column by column or a combination of both.")
                   ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (add-after 'build 'build-python-module
             (assoc-ref py:%standard-phases 'build))
           (add-after 'build-python-module 'install-python-module
-            (assoc-ref py:%standard-phases 'install))))
+            (assoc-ref py:%standard-phases 'install)))
       #:install-source? #false))
     (inputs
      (cons maturin (cargo-inputs 'python-rpds-py)))
@@ -35848,7 +35312,7 @@ platform using the ActivityPub protocol.")
 (define-public python-lief
   (package
     (name "python-lief")
-    (version "0.17.1")
+    (version "0.17.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -35857,12 +35321,12 @@ platform using the ActivityPub protocol.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0cxryrxyirx64v6v0rglklqicrkrmwxipb6v430h2shlh25ryl1s"))))
+                "138mkvmbx1yqpk9m2vii1lpb09r3ws5gf2j6a8x3ad6f2xdmx9r6"))))
     (build-system pyproject-build-system)
     (native-inputs (list cmake-minimal
                          ninja
                          python-scikit-build-core
-                         python-pydantic-2))
+                         python-pydantic))
     (arguments
      (list
       #:tests? #f                  ;needs network
@@ -35970,60 +35434,24 @@ functions
 markdown-compliant strings.")
     (license license:expat)))
 
-(define-public python-islenska
-  (package
-    (name "python-islenska")
-    (version "1.0.4")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "islenska" version))
-       (sha256
-        (base32 "1jw3knms8h32jjq64mj4lb7b866dzc3z16w1dkyzd39xbmy4nyqg"))))
-    (build-system pyproject-build-system)
-    (arguments
-     ;; XXX: Test data is not included, see:
-     ;; <.github/workflows/python-package.yml>.
-     (list #:tests? #f))
-    (native-inputs
-     (list python-setuptools))
-    (propagated-inputs
-     (list python-cffi
-           python-typing-extensions))
-    (home-page "https://github.com/mideind/BinPackage")
-    (synopsis
-     "Vocabulary of the modern Icelandic language, in a Python package")
-    (description
-     "Islenska is a Python package that embeds the vocabulary of the Database
-of Icelandic Morphology and offers various lookups and queries of the data.
-The database contains over 6.5 million entries, over 3.1 million unique word
-forms, and about 300,000 distinct lemmas.")
-    (license license:expat)))
-
 (define-public python-icecream
   (package
     (name "python-icecream")
-    (version "2.1.3")
+    (version "2.1.9")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "icecream" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/gruns/icecream")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1pj9kf7lwm799wppvngg3sndi0qf13iq33yhl59n3hsf6z1sg90a"))))
+        (base32 "1scxnjnnapqwzvhii07ax72yp6cj9ksn76bpnw04hg2i92snc3g2"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      '(list "-k"
-             ;; These tests are failing due to a bug:
-             ;; https://github.com/gruns/icecream/issues/144
-             (string-append "not testEnableDisable"
-                            " and not testSingledispatchArgumentToString"))))
     (native-inputs
      (list python-hypothesis
            python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-asttokens
            python-colorama
@@ -36660,34 +36088,39 @@ functionality and customization to your projects with their own plugins.")
        (uri (pypi-uri "streamtracer" version))
        (sha256
         (base32 "01ncr8q58xkz2dydjdg4a0c3kv4mpd6j1lzj4p0cmpg7jdi24cmr"))))
-    (build-system cargo-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
       #:imported-modules `(,@%cargo-build-system-modules
                            ,@%pyproject-build-system-modules)
-      #:modules '((guix build cargo-build-system)
-                  ((guix build pyproject-build-system) #:prefix py:)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
                   (guix build utils))
+      #:test-flags
+      #~(list "--pyargs" "streamtracer")
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
-          (add-after 'build 'build-python-module
-            (assoc-ref py:%standard-phases 'build))
-          (add-after 'build-python-module 'install-python-module
-            (assoc-ref py:%standard-phases 'install))
-          (add-after 'install-python-module 'add-install-to-pythonpath
-            (assoc-ref py:%standard-phases 'add-install-to-pythonpath))
-          (add-after 'check 'check-python-module
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (with-directory-excursion #$output
-                  (invoke "pytest" "-vv")))))))
-      #:install-source? #false))
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each (lambda (phase)
+                          (format #t "Running cargo phase: ~a~%" phase)
+                          (apply (assoc-ref cargo:%standard-phases phase)
+                                 #:cargo-target #$(cargo-triplet)
+                                 args))
+                        '(unpack-rust-crates
+                          configure
+                          check-for-pregenerated-files
+                          patch-cargo-checksums)))))))
     (native-inputs
-     (list maturin
-           python-pytest
-           python-pytest-doctestplus
-           python-wrapper))
+     (append
+      (list maturin
+            python-pytest
+            python-pytest-doctestplus
+            rust
+            `(,rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
     (propagated-inputs
      (list python-numpy
            python-packaging))
@@ -36927,18 +36360,25 @@ as possible in order to be comprehensible and easily extensible.")
 (define-public python-tables
   (package
     (name "python-tables")
-    (version "3.10.2")
+    ;; XXX: Compatability fix for numexpr 2.13.0, see:
+    ;; <https://github.com/PyTables/PyTables/pull/1256>.
+    (properties '((commit . "aad9079c80ce3ae7f385d00af760d171dcc10535")
+                  (revision . "0")))
+    (version (git-version "3.10.2"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "tables" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/PyTables/PyTables")
+             (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32
-         "0469jrkmp0qv8cmlqkizm3b8imyc97mk9pfn66ldpyl6f4m82i15"))
+        (base32 "0gnqj1gj6dnr167pacmynvghw8bwwll6nlz843rm95r07zi6blrm"))
        (snippet '(begin
                    (use-modules (guix build utils))
-                   ;; TODO: Unbundle.
-                   ;; (delete-file-recursively "hdf5-blosc")
+                   (delete-file-recursively "hdf5-blosc")
                    (delete-file-recursively "c-blosc")))))
     (build-system pyproject-build-system)
     (arguments
@@ -36961,6 +36401,10 @@ as possible in order to be comprehensible and easily extensible.")
                                 "\",\n" m)))))
           (add-before 'build 'pre-build
             (lambda _
+              (substitute* "setup.py"
+                (("hdf5-blosc/src")
+                 (format #f "~a/src"
+                         #$(package-source (this-package-input "hdf5-blosc")))))
               (invoke "make" "distclean")       ;Regenerate C code with Cython
               (setenv "BLOSC2_DIR" #$(this-package-input "cblosc2"))
               (setenv "BLOSC_DIR" #$(this-package-input "c-blosc"))
@@ -36993,6 +36437,7 @@ as possible in order to be comprehensible and easily extensible.")
            c-blosc
            c-blosc2
            hdf5
+           hdf5-blosc
            lzo))
     (propagated-inputs
      (list python-blosc2
@@ -37090,28 +36535,6 @@ data in Python.")
     (description
      "This package implements a functionality for time taking using context
 managers.")
-    (license license:expat)))
-
-(define-public python-taskgroup
-  (package
-    (name "python-taskgroup")
-    (version "0.0.0a4")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "taskgroup" version))
-       (sha256
-        (base32 "170m7b59nxrhzs0nz6brj9brz4rzvw6k587ja0cnc9qy48nr027b"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:tests? #f)) ; no tests in PyPI and Git checkout
-    (native-inputs
-     (list python-flit-core))
-    (home-page "https://github.com/graingert/taskgroup")
-    (synopsis "Backport of asyncio.TaskGroup, asyncio.Runner and asyncio.timeout")
-    (description
-     "This package provides a backport of @code{asyncio.TaskGroup},
-@code{asyncio.Runner} and @code{asyncio.timeout}.")
     (license license:expat)))
 
 (define-public python-tasklogger
@@ -37297,7 +36720,7 @@ well as an event scheduler.")
      (list python-pytest
            python-setuptools
            python-setuptools-scm
-           python-tornado-6
+           python-tornado
            python-typeguard
            python-wheel))
     (home-page "https://github.com/jd/tenacity")
@@ -37403,6 +36826,14 @@ ratio)
        (sha256
         (base32 "0vwaxyr2vk8gi7s1slq74nb0ssbb0wcn208ziqp48j3dv8kqv3cr"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-coverage-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                ((".*coverage.*") "")))))))
     (native-inputs
      (list python-hatch-vcs
            python-hatchling
@@ -37434,13 +36865,15 @@ ratio)
 (define-public python-termcolor-next
   (package
     (inherit python-termcolor)
+    (name "python-termcolor-next")
     (version "3.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "termcolor" version))
        (sha256
-        (base32 "0w2rwl4h7664illllkmicdh3fz3z3pznqxbaxkp0j6aqxvxxfvba"))))))
+        (base32 "0w2rwl4h7664illllkmicdh3fz3z3pznqxbaxkp0j6aqxvxxfvba"))))
+    (arguments '())))
 
 (define-public python-terminaltables
   (package
@@ -37594,7 +37027,7 @@ tables.")
 (define-public python-textual
   (package
     (name "python-textual")
-    (version "3.5.0")
+    (version "7.4.0")
     (source
      (origin
        (method git-fetch)
@@ -37603,13 +37036,14 @@ tables.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1sldkhy8phk9c7pln70dyb6aya7qpxb5niym9s91z144dv6ykgws"))))
+        (base32 "0xnfb8g0p66f6i4kzd6l2y2cp1pm33la1rj0hbdws72j5rcpq0nv"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:test-flags
-           ;; Snapshot tests require python-pytest-textual-snapshot which
-           ;; in turn depends on python-textual.
-           '(list "--ignore=tests/snapshot_tests/test_snapshots.py"
+     (list
+      #:test-flags
+      ;; Snapshot tests require python-pytest-textual-snapshot which
+      ;; in turn depends on python-textual.
+      '(list "--ignore=tests/snapshot_tests/test_snapshots.py"
              "-k" (string-append
                    ;; Broken for unknown reason.
                    "not test_textual_env_var"
@@ -37624,9 +37058,18 @@ tables.")
                    " and not test_default_theme"
                    " and not test_setting_builtin_themes"
                    " and not test_setting_unknown_theme_raises_exception"
-                   " and not test_registering_and_setting_theme"))))
+                   " and not test_registering_and_setting_theme"
+                   " and not test_progress_bar_width_1fr"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("pygments =.*")
+                 "pygments = \"*\"\n")))))))
     (propagated-inputs
      (list python-markdown-it-py
+           python-mdit-py-plugins
            python-platformdirs
            python-rich
            python-tree-sitter
@@ -37760,20 +37203,6 @@ MicroManager, MD GEL, and FluoView files.  It also lets you write numpy arrays
 to TIFF, BigTIFF, and ImageJ hyperstack compatible files.")
     (license license:bsd-3)))
 
-(define-public python-tifffile-for-dask-image
-  ;; It's for python-dask-image@2024.5.3, remove when no longer required.
-  (hidden-package
-   (package
-     (inherit python-tifffile)
-     (name "python-tifffile")
-     (version "2023.12.9")
-     (source
-      (origin
-        (method url-fetch)
-        (uri (pypi-uri "tifffile" version))
-        (sha256
-         (base32 "1f6d8qdlq0zlksfdhp1mhj9icpwhw4cz47r4i80m6r0a328xmlcx")))))))
-
 (define-public python-tiktoken
   (package
     (name "python-tiktoken")
@@ -37796,7 +37225,6 @@ to TIFF, BigTIFF, and ImageJ hyperstack compatible files.")
         ((guix build pyproject-build-system) #:prefix py:)
         (guix build utils))
       #:phases
-      (with-extensions (list (pyproject-guile-json))
       #~(modify-phases %standard-phases
           (replace 'build
             (assoc-ref py:%standard-phases 'build))
@@ -37810,7 +37238,7 @@ to TIFF, BigTIFF, and ImageJ hyperstack compatible files.")
               (assoc-ref py:%standard-phases 'create-entrypoints)
               (assoc-ref py:%standard-phases 'compile-bytecode)))
           (replace 'install
-            (assoc-ref py:%standard-phases 'install))))))
+            (assoc-ref py:%standard-phases 'install)))))
     (propagated-inputs (list python-regex python-requests))
     (inputs (cargo-inputs 'python-tiktoken))
     (native-inputs
@@ -38120,25 +37548,18 @@ design and layout.")
 (define-public python-traitlets
   (package
     (name "python-traitlets")
-    (version "5.14.1")
+    (version "5.14.3")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "traitlets" version))
        (sha256
-        (base32 "0zjj8ha4z5lbhhmvcl3q8wp5qmwqq0lwxma3d8qvh10s6xdi11c5"))))
+        (base32 "1dxnjs5vjfsbvr3jhlhl6696zafdfl1i5b1j6x5lpj826nfmgl4y"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      '(list "-k" "not mypy_list_typing and not mypy_dict_typing")))
+    ;; tests: 566 passed, 3 skipped, 1 warning
     (native-inputs
-     (list python-argcomplete
-           python-hatchling
-           python-mypy
-           python-pytest
-           python-pytest-mock
-           python-pytest-mypy-testing))
+     (list python-hatchling
+           python-pytest))
     (home-page "https://ipython.org")
     (synopsis "Configuration system for Python applications")
     (description
@@ -38286,89 +37707,81 @@ ISO 8859, etc.).")
 (define-public python-trio
   (package
     (name "python-trio")
-    (version "0.28.0")
+    (version "0.32.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "trio" version))
        (sha256
-        (base32 "019wqwlbj185skknbjd7paxqqx6vl5gpqk2fwmc5d2lyzsb7hm2f"))))
+        (base32 "0sw04md83splkb0x37bmd1yj8rbf033p2k0x3qim3k9vjbn2j3qm"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-flags
-      `(list "-k"
-             (string-append
-              ;; This tests times out.
-              "not test_ki_protection_works"
-              " and not test_KI_interrupts"
-              ;; This fails with: signal only works in main thread of the main interpreter
-              " and not test_catch_signals_race_condition_on_exit"
-              ;; Assertion errors.
-              " and not test_named_thread_os"
-              " and not test_has_pthread_setname_np"
-              " and not test_guest_mode_ki"
-              " and not test_run_in_trio_thread_ki"
-              " and not test_simple_cancel_scope_usage_doesnt_create\
-_cyclic_garbage"
-              " and not test_nursery_cancel_doesnt_create_cyclic_garbage"
-              " and not test_cancel_scope_exit_doesnt_create_cyclic_garbage"
-              " and not test_locals_destroyed_promptly_on_cancel"
-              " and not test_ipython_exc_handler"
-              " and not test_for_leaking_fds"
-              ;; Signals don’t work in the build sandbox.
-              " and not test_open_signal_receiver"
-              ;; These try to raise KeyboardInterrupt which does not work
-              ;; in the build environment.
-              " and not test_ki_self"
-              " and not test_ki_wakes_us_up"
-              ;; Failure in name resolution.
-              " and not test_getnameinfo"
-              " and not test_SocketType_resolve"
-              ;; OSError: protocol not found.
-              " and not test_getprotobyname"
-              ;; EOFError: Ran out of input.
-              " and not test_static_tool_sees_all_symbols")
-             ,@(if (package? (this-package-native-input "python-trustme"))
-                  '()
-                  `("--ignore=src/trio/_tests/test_dtls.py"
-                    "--ignore=src/trio/_tests/test_highlevel_ssl_helpers.py"
-                    "--ignore=src/trio/_tests/test_ssl.py"))
-             ;; It rerquires black and ruff to generate a final report.
-             "--ignore=src/trio/_tests/tools/test_gen_exports.py"
-             "src/trio/_tests")
+      #~(list
+         #$@(if (package? (this-package-native-input "python-trustme"))
+                #~()
+                #~("--ignore=src/trio/_tests/test_dtls.py"
+                   "--ignore=src/trio/_tests/test_highlevel_ssl_helpers.py"
+                   "--ignore=src/trio/_tests/test_ssl.py"))
+         ;; Skip tests for the upstream repository's tooling.
+         "--ignore=src/trio/_tests/tools"
+         "-k" (string-join
+               (list
+                ;; Keyboard interrupts misbehave in the build sandbox.
+                "not test_ki_in_repl"
+                "test_KI_interrupts"
+                "test_run_in_trio_thread_ki"
+                ;; Somehow f'{check_errno_is_5!r}' evaluates
+                ;; to "'check_errno_is_5'" instead of "<function ...>",
+                ;; and f'{bool!r}' to "'bool'" instead of "<class 'bool'>".
+                ;; Matcher and RaisesGroup are deprecated in Trio 0.33
+                ;; will probably be removed in version 0.35.
+                "test_Matcher_check"
+                "test_matcher_tostring"
+                "test_raisesgroup_tostring"
+                ;; Failure in name resolution.
+                "test_SocketType_resolve"
+                ;; OSError: protocol not found.
+                "test_getprotobyname")
+               " and not ")
+         "src/trio/_tests")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'ignore-deprecations
-           (lambda _
-             (substitute* "pyproject.toml"
-               (("  \"error\",") "  \"ignore\","))))
-         (add-before 'check 'set-env
-           (lambda _
-             ;; Tests require a writable home.
-             (setenv "HOME" "/tmp")
-             ;; #$output is first in path which causes "import file mismatch"
-             (setenv "PYTHONPATH" (string-append (getcwd) "/src:$PYTHONPATH")))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-pthread-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* '("src/trio/_core/_thread_cache.py"
+                             "src/trio/_tests/test_threads.py")
+                (("ctypes.util.find_library\\(\"pthread\"\\)")
+                 (simple-format #f "~s"
+                   (search-input-file inputs "lib/libpthread.so.0"))))))
+          (add-before 'check 'set-env
+            (lambda _
+              ;; Tests require a writable home.
+              (setenv "HOME" "/tmp"))))))
     (native-inputs
      (append
        (if (supported-package? python-pyopenssl)
            (list python-pyopenssl)
            '())
-       (list python-pytest
-             python-setuptools)
        (if (supported-package? python-trustme)
            (list python-trustme)
            '())
-       (list python-wheel)))
+       (list python-async-generator)
+       (if (supported-package? python-cryptography)
+           (list python-cryptography)
+           '())
+       (list python-jedi
+             python-pylint
+             python-pytest
+             python-setuptools)))
     (propagated-inputs
      (list python-attrs
-           python-cffi
-           python-exceptiongroup
            python-idna
            python-outcome
            python-sniffio
            python-sortedcontainers))
-    (home-page "https://github.com/python-trio/trio")
+    (home-page "https://trio.readthedocs.io")
     (synopsis "Friendly Python library for async concurrency and I/O")
     (description
      "Trio strives to be a production-quality, async/await-native I/O library
@@ -38555,6 +37968,7 @@ their files and supports any packaging format (including wheels).")
            python-typing-extensions
            python-zope-interface
            ;; [conch]
+           (list python "tk")
            python-appdirs
            python-bcrypt
            python-cryptography
@@ -38644,31 +38058,6 @@ with Redis.")
 for introspecting PEP484 type hints at runtime, including forward references
 that make use of the more recent PEP585 and PEP604 type hint features in
 Python versions that don't natively support them.")
-    (license license:expat)))
-
-(define-public python-typeguard
-  (package
-    (name "python-typeguard")
-    (version "4.4.4")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "typeguard" version))
-       (sha256
-        (base32 "0x2zkskia5lb1838ys0bhpp9v6y80jkhchzdz874spbhzggx4zrs"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-mypy
-           python-pytest
-           python-setuptools
-           python-setuptools-scm))
-    (propagated-inputs
-     (list python-typing-extensions))
-    (home-page "https://github.com/agronholm/typeguard")
-    (synopsis "Run-time type checker for Python")
-    (description
-     "@code{typeguard} provides run-time type checking for functions defined
-with PEP 484 argument (and return) type annotations.")
     (license license:expat)))
 
 (define-public python-typer
@@ -39141,6 +38530,33 @@ uses ujson.")
 inspection of types defined in the Python standard typing module.")
     (license license:expat)))
 
+(define-public python-typing-inspection
+  (package
+    (name "python-typing-inspection")
+    (version "0.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pydantic/typing-inspection")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dqib4arxxaxwyapw6y4pcvm38l8djkhd8cfr149w42bw4xrqr38"))))
+    (build-system pyproject-build-system)
+    ;; tests: 89 passed, 3 skipped
+    (native-inputs
+     (list python-pytest
+           python-hatchling))
+    (propagated-inputs
+     (list python-typing-extensions))
+    (home-page "https://github.com/pydantic/typing-inspection")
+    (synopsis "Runtime typing introspection tools")
+    (description
+     "@code{typing-inspection} provides tools to inspect type annotations at
+runtime.")
+    (license license:expat)))
+
 (define-public python-typogrify
   (package
     (name "python-typogrify")
@@ -39322,7 +38738,7 @@ bindings for Python 3.")
 distance (Ukkonen).")
     (license license:expat)))
 
-(define-public python-ukpostcodeparser
+(define-deprecated/public python-ukpostcodeparser #f
   (package
     (name "python-ukpostcodeparser")
     (version "1.1.2")
@@ -39353,6 +38769,48 @@ distance (Ukkonen).")
     (description
      "This library provides the @code{parse_uk_postcode} function for
 parsing UK postcodes.")
+    (license license:expat)))
+
+(define-public python-ulid
+  (package
+    (name "python-ulid")
+    (version "3.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mdomke/python-ulid")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0m1sixmqynlalsw50af5mv5q4gpz2052d1p2ig9hr7yqmdvqcz6p"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-freezegun
+           python-hatch-fancy-pypi-readme
+           python-hatch-vcs
+           python-hatchling
+           python-pytest))
+    (propagated-inputs
+     (list python-pydantic))
+    (home-page "https://github.com/mdomke/python-ulid")
+    (synopsis "Universally unique lexicographically sortable identifier")
+    (description
+     "ULID is a universally unique lexicographically sortable identifier.
+It is:
+@itemize
+@item 128-bit compatible with UUID
+@item 1.21e+24 unique ULIDs per millisecond
+@item lexicographically sortable!
+@item canonically encoded as a 26 character string, as opposed to the 36
+character UUID
+@item uses Crockford's base32 for better efficiency and readability (5 bits
+per character)
+@item case insensitive
+@item no special characters (URL safe)
+@item monotonic sort order (correctly detects and handles the same
+millisecond)
+@end itemize")
     (license license:expat)))
 
 (define-public python-uncertainties
@@ -39397,6 +38855,58 @@ expression.")
     (description "This package corresponds to the latest @code{unicodedata}
 standard Python module.")
     (license license:asl2.0)))
+
+(define-public python-unicode-linebreak
+  (package
+    (name "python-unicode-linebreak")
+    (version "0.0.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mondeja/py-unicode-linebreak")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0qvh729b2q82sy057qgldcbz513wxnsckmwl3c18wkyb3c1iq2qk"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:imported-modules `(,@%cargo-build-system-modules
+                           ,@%pyproject-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
+                  (guix build utils))
+      #:test-backend #~'unittest
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each
+               (lambda (phase)
+                 (format #t "Running cargo phase: ~a~%" phase)
+                 (apply (assoc-ref cargo:%standard-phases phase)
+                        #:cargo-target #$(cargo-triplet)
+                        args))
+               '(unpack-rust-crates
+                 configure
+                 check-for-pregenerated-files
+                 patch-cargo-checksums)))))))
+    (native-inputs
+     (append
+      (list maturin
+            rust
+            `(,rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
+    (inputs (cargo-inputs 'unicode_linebreak))
+    (home-page "https://github.com/mondeja/py-unicode-linebreak")
+    (synopsis "Markdown paragraph wrapper")
+    (description
+     "This package provides a Markdown paragraph wrapper using Unicode Line
+Breaking Algorithm written in Rust with Python bindings.")
+    (license license:expat)))
 
 (define-public python-unicodeitplus
   (package
@@ -39518,12 +39028,7 @@ multiple Unicode code points, e.g. \"G\" + acute-accent)
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f  ;requires network
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'set-version
-            (lambda _
-              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version))))))
+      #:tests? #f))  ;requires network
     (native-inputs
      (list python-setuptools
            python-setuptools-scm))
@@ -39822,7 +39327,18 @@ parsing (browser/HTTP) user agent strings.")
         (sha256
          (base32 "0lfzgijza3p4wbrhlf8pzj89j7caj8x6aij78d4izppvq4kfjqs6"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))      ;no tests
+    (arguments
+     (list #:tests? #f  ;no tests
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'hardcode-libfuse
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (substitute* "userspacefs/fusepy.py"
+                     (("^_libfuse_path.*")
+                      (string-append "_libfuse_path = '"
+                                     (search-input-file inputs "lib/libfuse.so")
+                                     "'\n"))))))))
+    (inputs (list fuse-2))
     (native-inputs (list python-setuptools))
     (propagated-inputs (list python-aiohttp python-typing-extensions))
     (home-page "https://thelig.ht/code/userspacefs/readme.html")
@@ -39865,6 +39381,38 @@ user-space file systems in Python.")
      "Python Utils is a collection of small Python functions and classes
 which make common patterns shorter and easier.")
     (license license:bsd-2)))
+
+(define-public python-uuid6
+  (package
+    (name "python-uuid6")
+    (version "2025.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/oittaa/uuid6-python")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xawnq7b0vzcvrw50jfdagn4a2javyav108hlpf31kbn7rn03jhk"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; Test is time based: AssertionError: 13987034766.015247 !=
+      ;; 13987034766.01471 within 3 places (0.000537872314453125 difference)
+      #~(list "--deselect=test/test_uuid6.py::UUIDTests::test_time")))
+    (native-inputs
+     (list python-pytest
+           python-setuptools
+           python-setuptools-scm))
+    (home-page "https://github.com/oittaa/uuid6-python")
+    (synopsis "Time-based UUID formats which are suited for use as a database key")
+    (description
+     "This module extends immutable UUID objects (the UUID class) with the
+functions @code{uuid6()}, @code{uuid7()}, and @code{uuid8()} from the proposed
+@url{https://datatracker.ietf.org/doc/rfc9562/, IETF RFC 9562}.")
+    (license license:expat)))
 
 (define-public python-validate-email
   (package
@@ -40060,7 +39608,6 @@ add the log levels NOTICE, SPAM, SUCCESS and VERBOSE.")
        (sha256
         (base32 "1xp0qfzy4l4fs1rn1670fbf7d7xv1p2s3rplspx8xqszjd5j0n8c"))))
     (build-system pyproject-build-system)
-    (propagated-inputs (list python-importlib-metadata))
     (native-inputs
      (list python-pretend python-pytest python-pytest-cov python-setuptools))
     (home-page "https://github.com/pyveci/verlib2")
@@ -40413,6 +39960,33 @@ built-in pprint.pprint, it produces compact, well-formatted representations
 even for complex custom types.")
     (license license:asl2.0)))
 
+(define-public python-wait-for2
+  (package
+    (name "python-wait-for2")
+    (version "0.4.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Traktormaster/wait-for2")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "08911yby18sw2y6njn1fqlwvf9j2aay0p5d3wykdlcj36nyxfv1w"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-pytest-asyncio
+           python-setuptools))
+    (home-page "https://github.com/Traktormaster/wait-for2")
+    (synopsis "Asyncio wait_for handling simultaneous cancellation and future completion")
+    (description
+     "This package provide an alternate implementation of @code{asyncio.wait_for()}
+introduced in Python 3.12.  It handles several edge cases like simultaneous
+cancellation of wait and completion of future differently and consistently
+across Python versions 3.7+.")
+    (license license:asl2.0)))
+
 (define-public python-wand
   (package
     (name "python-wand")
@@ -40513,17 +40087,16 @@ but portable.")
 (define-public python-watchfiles
   (package
     (name "python-watchfiles")
-    (version "1.0.5")
+    (version "1.1.1")
     (source
      (origin
-       ;; There are no tests in the PyPI tarball.
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/samuelcolvin/watchfiles")
-             (commit (string-append "v" version))))
+              (url "https://github.com/samuelcolvin/watchfiles")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1b5rdj795xcbwg76bd8hs3skhgifd7a8zw2vj76nac2dhjlqg93b"))))
+        (base32 "1jj9lqbkk8q61g74lykqgyx4ck30kxs7ljkxqzwd2lwdhh4jfm2j"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -40565,8 +40138,10 @@ but portable.")
       (or (and=> (%current-target-system)
                  (compose list make-rust-sysroot))
           '())))
-    (inputs (cargo-inputs 'python-watchfiles))
-    (propagated-inputs (list python-anyio)) ;imported in main.py
+    (inputs
+     (cargo-inputs 'python-watchfiles))
+    (propagated-inputs
+     (list python-anyio))
     (home-page "https://github.com/samuelcolvin/watchfiles")
     (synopsis "Simple, modern file watching and code reload in Python")
     (description
@@ -40574,9 +40149,6 @@ but portable.")
 @code{watchdog}.  Among the differences are a unified approach for each
 operating systems and an elegant approach to concurrency using threading.")
     (license license:expat)))
-
-(define-deprecated/alias python-watchgod python-watchfiles)
-(export python-watchgod)
 
 (define-public python-wcwidth
   (package
@@ -40793,16 +40365,25 @@ notebooks.")
 (define-public python-wrapt
   (package
     (name "python-wrapt")
-    (version "1.17.0")
+    (version "2.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "wrapt" version))
        (sha256
-        (base32
-         "00886b7ry1vdbvpc2wi880y563xf6y4mxwwfm1q12wvw66i7l60n"))))
+        (base32 "13s6zkcs2291bf73prrnl73wmap04cdv3y443swaqz29g1g6774w"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+    (arguments
+     (list
+      ;; tests: 562 passed, 1 deselected
+      #:test-flags
+      ;; AssertionError: Output did not match expected for
+      ;; mypy_function_wrapper_fn_t6.py
+      #~(list "--deselect=tests/conftest.py::mypy_function_wrapper_fn_t6")))
+    (native-inputs
+     (list python-mypy  ;hard dependencies in tests
+           python-pytest
+           python-setuptools))
     (home-page "https://github.com/GrahamDumpleton/wrapt")
     (synopsis "Module for decorators, wrappers and monkey patching")
     (description
@@ -41018,29 +40599,21 @@ similar XML files, in the same way the @command{diff} utility does it.")
 (define-public python-xmlsec
   (package
     (name "python-xmlsec")
-    (version "1.3.16")
+    (version "1.3.17")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "xmlsec" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/xmlsec/python-xmlsec")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "178zg6jl3v7j4cdxxzqzr16m3wqfisai98xa0sh4q7bd9ia70v1b"))))
+        (base32 "1kd34c248jz603jisamxcs18xchyyizkzaqnfv5668yl6bj7nxd7"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       ;; See https://github.com/xmlsec/python-xmlsec/issues/210
-      #:test-flags '(list "-n" "1"
-                          ;; This causes other tests to segfault.
-                          "-k" "not test_reinitialize_module")
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; FIXME: This is very unfortunate.  I can't seem to find a way to
-          ;; hardcode the location of this library, so users will also need to
-          ;; set LD_LIBRARY_PATH.
-          (add-before 'check 'pre-check
-            (lambda* (#:key inputs #:allow-other-keys)
-              (setenv "LD_LIBRARY_PATH"
-                      (dirname (search-input-file inputs "lib/libxmlsec1-openssl.so.1.3.7"))))))))
+      #:test-flags #~(list "-n" "1")))
     (inputs (list openssl libltdl libxslt libxml2))
     (propagated-inputs (list python-lxml xmlsec-openssl))
     (native-inputs (list pkg-config
@@ -41060,34 +40633,31 @@ Library.")
 (define-public python-xmp-toolkit
   (package
     (name "python-xmp-toolkit")
-    (version "2.0.2")
+    (version "2.1.0")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "python-xmp-toolkit" version))
+       (uri (pypi-uri "python_xmp_toolkit" version))
        (sha256
-        (base32 "12x6lyaxjpbl8ll3cj97039kwvsha2nkx2v8v8irfbi2p0dl721s"))
-        (patches (search-patches
-                   "python-xmp-toolkit-add-missing-error-codes.patch"))))
+        (base32 "1np2njq6c1fnxh6bbh3xp2slz5dm7aamknv7hxax53a11p3a42na"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      #~(list "-k" (string-append "not test_can_put_xmp and "
-                                  "not test_exempi_bad_combinations and "
-                                  "not test_formats and "
-                                  "not test_get_xmp and "
-                                  "not test_open_file_with_options"))
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'configure-environment
-            (lambda* (#:key outputs inputs #:allow-other-keys)
-              (let ((exempi #$(this-package-input "exempi")))
-                (setenv "LD_LIBRARY_PATH"
-                        (string-append exempi "/lib"))))))))
-    (inputs (list exempi))
-    (propagated-inputs (list python-pytz))
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+          (add-after 'unpack 'patch-source
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "libxmp/exempi.py"
+                (("ctypes.util.find_library\\('exempi'\\)")
+                 (format #f "~s" (search-input-file
+                                  inputs "lib/libexempi.so")))))))))
+    (native-inputs
+     (list python-pytest
+           python-flit-core))
+    (inputs
+     (list exempi))
+    (propagated-inputs
+     (list python-pytz))
     (home-page "https://github.com/python-xmp-toolkit/python-xmp-toolkit")
     (synopsis "Python XMP Toolkit for working with metadata")
     (description "Python XMP Toolkit is a library for working with XMP
@@ -41127,13 +40697,13 @@ such as lines length, trailing spaces, indentation, etc.")
 (define-public python-yamlloader
   (package
     (name "python-yamlloader")
-    (version "1.5.2")
+    (version "1.6.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "yamlloader" version))
        (sha256
-        (base32 "06y4xaajsjjynrv2m6ar3hwiif2mk3z3lgwxn2l1qsv238rc22n1"))))
+        (base32 "0gw21aa94fcbf5knx9csc0l44rzgz5pjdcvlxxwx044rdjbk50li"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:test-backend #~'unittest
@@ -41141,7 +40711,8 @@ such as lines length, trailing spaces, indentation, etc.")
     (native-inputs
      (list python-hatch-vcs
            python-hatchling
-           python-hypothesis))
+           python-hypothesis
+           python-pytest))
     (propagated-inputs
      (list python-pyyaml))
     (home-page "https://github.com/Phynix/yamlloader")
@@ -41593,27 +41164,6 @@ you do not want to store entirely on disk or on memory.")
                               (package-inputs python-dbus))))
     (arguments
      `(#:configure-flags '("PYTHON_VERSION=2")))))
-
-(define-public python2-pycparser
-  (let ((base (package
-                (inherit python-pycparser)
-                (version "2.18")
-                (source
-                 (origin
-                   (method url-fetch)
-                   (uri (pypi-uri "pycparser" version))
-                   (sha256
-                    (base32
-                     "09mjyw82ibqzl449g7swy8bfxnfpmas0815d2rkdjlcqw81wma4r"))))
-                ;; FIXME: package-with-python2 needs to be updated to accept
-                ;; pyproject-build-system packages.
-                (build-system python-build-system)
-                (arguments
-                 (cons* #:tests? #f
-                        (strip-keyword-arguments
-                         '(#:test-backend)
-                         (package-arguments python-pycparser)))))))
-    (package-with-python2 base)))
 
 (define-public shrinkwrap
   (package

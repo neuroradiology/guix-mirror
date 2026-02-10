@@ -2865,6 +2865,109 @@ gracefully enhance standard library testing package and behaviors of the
 @command{go test} command.")
     (license license:expat)))
 
+(define-public go-github-com-ysmood-goob
+  (package
+    (name "go-github-com-ysmood-goob")
+    (version "0.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ysmood/goob")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1z4632i1mx9rxslq7b9jd4zg600wangxyirh99fxsv0i2jprak53"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/ysmood/goob"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              ;; Tests require GODEBUG="tracebackancestors=N" environment
+              ;; setting.
+              (setenv "GODEBUG" "tracebackancestors=1000"))))))
+    (native-inputs
+     (list go-github-com-ysmood-gotrace))
+    (home-page "https://github.com/ysmood/goob")
+    (synopsis "Go observable pattern library")
+    (description
+     "Goob is a Go implementation of the observable pattern, providing a
+simple way to create observable objects and subscribe to their changes.")
+    (license license:expat)))
+
+(define-public go-github-com-ysmood-got
+  (package
+    (name "go-github-com-ysmood-got")
+    (version "0.42.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ysmood/got")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0nlkclkxnmzji6vfacyzl4khfsgdsj8x3m8w33q6f8cr5944vh0y"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/ysmood/got"
+      #:test-flags
+      ;; Tests fail due to: ANSI escape/terminal color differences
+      #~(list "-skip" "TestAssertionColor|TestColor")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              ;; Tests require GODEBUG="tracebackancestors=N" environment
+              ;; setting.
+              (setenv "GODEBUG" "tracebackancestors=1000"))))))
+    (native-inputs
+     (list go-github-com-sergi-go-diff
+           go-github-com-ysmood-gotrace))
+    (propagated-inputs
+     (list go-github-com-ysmood-gop))
+    (home-page "https://github.com/ysmood/got")
+    (synopsis "Go test helpers and assertion library")
+    (description
+     "Got is a Go test helper library that provides assertion functions and
+utilities for writing cleaner test code.")
+    (license license:expat)))
+
+(define-public go-github-com-ysmood-gotrace
+  (package
+    (name "go-github-com-ysmood-gotrace")
+    (version "0.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ysmood/gotrace")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "06jzxbi27mknkx5kp5zramca16r9i423dhmlp17r4r75znhklgaz"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/ysmood/gotrace"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              ;; Tests require GODEBUG="tracebackancestors=N" environment
+              ;; setting.
+              (setenv "GODEBUG" "tracebackancestors=1000"))))))
+    (home-page "https://github.com/ysmood/gotrace")
+    (synopsis "Go goroutine tracer")
+    (description
+     "Gotrace is a Go library for tracing goroutines, useful for debugging
+goroutine leaks and understanding goroutine lifecycles.")
+    (license license:expat)))
+
 (define-public go-github-com-zeebo-assert
   (package
     (name "go-github-com-zeebo-assert")

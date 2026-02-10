@@ -1,9 +1,9 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2013, 2014, 2015, 2016 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2014, 2015, 2016 David Thompson <davet@gnu.org>
-;;; Copyright © 2014-2016, 2018, 2020, 2025 Mark H Weaver <mhw@netris.org>
+;;; Copyright © 2014-2016, 2018, 2020, 2025, 2026 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2015 Taylan Ulrich Bayırlı/Kammer <taylanbayirli@gmail.com>
-;;; Copyright © 2015-2024 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2015-2024, 2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2015, 2016 Andy Patterson <ajpatter@uwaterloo.ca>
 ;;; Copyright © 2015, 2018, 2019, 2020, 2021, 2023, 2025 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2015, 2016, 2017, 2018, 2019 Alex Vong <alexvong1995@gmail.com>
@@ -78,6 +78,7 @@
 ;;; Copyright © 2025 John Kehayias <john@guixotic.coop>
 ;;; Copyright © 2025 Julian Flake <flake@uni-koblenz.de>
 ;;; Copyright © 2025 Karl Hallsby <karl@hallsby.com>
+;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1070,14 +1071,14 @@ H.264 (MPEG-4 AVC) video streams.")
 (define-public mkvtoolnix
   (package
     (name "mkvtoolnix")
-    (version "93.0")
+    (version "97.0")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://mkvtoolnix.download/sources/"
                            "mkvtoolnix-" version ".tar.xz"))
        (sha256
-        (base32 "0y2zhf49s9ajkjl328ayphdzmmlzqk1slc0c8akpj2rf59lac44m"))
+        (base32 "1lr9d6l4jj7pzjc78fhsg4qicyvizfidp8hnjpq5mzqiw1kbyhsx"))
        (modules '((guix build utils)))
        (snippet '(begin
                    ;; Delete bundled libraries.
@@ -1092,7 +1093,7 @@ H.264 (MPEG-4 AVC) video streams.")
     (build-system gnu-build-system)
     (outputs '("out" "gui")) ; "mkvtoolnix-gui" brings the closure size from ~300 MB to 1.5+ GB.
     (inputs
-     (list boost-1.83
+     (list boost
            gmp
            bzip2
            cmark
@@ -1974,14 +1975,14 @@ audio/video codec library.")
 (define-public ffmpeg-6
   (package
     (inherit ffmpeg)
-    (version "6.1.2")
+    (version "6.1.4")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://ffmpeg.org/releases/ffmpeg-"
                                   version ".tar.xz"))
               (sha256
                (base32
-                "0f2fr8ywchhlkdff88lr4d4vscqzsi1ndjh3r5jwbkayf94lcqiv"))
+                "061s10n1z2f5wbhvjv8b7rv14390nvbqmfdzmv6v2i1cfkay6cd2"))
               (patches
                (search-patches
                 "ffmpeg-add-av_stream_get_first_dts-for-chromium.patch"))))
@@ -2481,7 +2482,7 @@ media, 2D/3D graphics and ECMAScript.")
 (define-public vlc
   (package
     (name "vlc")
-    (version "3.0.21")
+    (version "3.0.23")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2490,8 +2491,7 @@ media, 2D/3D graphics and ECMAScript.")
                     "/vlc-" version ".tar.xz"))
               (sha256
                (base32
-                "1c7vbbicx95nymrybgvd2d3p65q0wayhpvsx9ncs1vpsglfvxnr4"))
-              (patches (search-patches "vlc-livemedia-2024.11.28.patch"))))
+                "1q77ygpnjvk646diplmiv6kwfmdwbh8daws1z6dsdk9wmbkcm4g8"))))
     (build-system gnu-build-system)
     (native-inputs
      (list flex bison gettext-minimal pkg-config))
@@ -2565,7 +2565,7 @@ media, 2D/3D graphics and ECMAScript.")
            speex
            speexdsp
            srt
-           taglib
+           taglib-1
            twolame
            unzip
            wayland
@@ -2786,6 +2786,7 @@ SVCD, DVD, 3ivx, DivX 3/4/5, WMV and H.264 movies.")
            libbluray
            libcaca
            libcdio-paranoia
+           libdisplay-info
            libdrm
            libdvdnav
            libdvdread
@@ -2818,6 +2819,65 @@ SVCD, DVD, 3ivx, DivX 3/4/5, WMV and H.264 movies.")
 fork of mplayer2 and MPlayer.  It shares some features with the former
 projects while introducing many more.")
     (license license:gpl2+)))
+
+(define-public mpv-thumbfast
+  ;; Latest commit as of 2025-12-08
+  (let ((commit "9deb0733c4e36938cf90e42ddfb7a19a8b2f4641")
+        (revision "0"))
+    (package
+      (name "mpv-thumbfast")
+      (version (git-version "0.0.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/po5/thumbfast")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0q537fjj9ndq7pzg2rv4h5qas8s3812k21bpw064bcvb204vbwba"))))
+      (build-system copy-build-system)
+      (arguments
+       (list
+        #:install-plan
+        #~'(("thumbfast.lua" "share/mpv/scripts/"))))
+      (home-page "https://github.com/po5/thumbfast")
+      (synopsis "High-performance on-the-fly thumbnailer script for mpv")
+      (description
+       "Thumbfast is a high-performance on-the-fly thumbnailer script for mpv.
+@strong{This script does not display thumbnails on its own}, it is meant to be
+used alongside a @acronym{UI, User Interface} script that calls it.")
+      (license license:mpl2.0))))
+
+(define-public mpv-uosc
+  (package
+    (name "mpv-uosc")
+    (version "5.12.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/tomasklaen/uosc")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0pn9a8jp9v7pf6vpifqy9nwr7ac862cb1p1vgm6wy84nxxgklaxx"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("src/uosc" "share/mpv/scripts/")
+          ("src/fonts" "share/mpv/"))))
+    (propagated-inputs
+     (list mpv-thumbfast))
+    (home-page "https://github.com/tomasklaen/uosc")
+    (synopsis "Feature-rich minimalist proximity-based UI for mpv player")
+    (description
+     "uosc is a minimalist interface for mpv.  It hides and shows elements
+based on cursor proximity and offers configurable controls, thumbnails, and
+tools for selecting subtitles, audio, and video tracks, and downloading
+subtitles.  Menus are searchable and support mouse scroll wheel.")
+    (license license:gpl3+)))
 
 (define-public smplayer
   (package
@@ -2880,7 +2940,7 @@ the last played position, etc.")
        (uri (pypi-uri "jellyfin-mpv-shim" version))
        (sha256
         (base32 "0hcvqskhgwdyi117hqmlhqknsii22qcmiwhzhf50ab5szsy0rg32"))))
-    (build-system python-build-system)
+    (build-system pyproject-build-system)
     (arguments
      (list
       ;; There is no test suite, but the code is ill-behaved and tries
@@ -2923,6 +2983,7 @@ the last played position, etc.")
                                               ".appdata.xml") metainfo)
                  (install-file (string-append desktop-base package-id
                                               ".desktop") apps)))))))
+    (native-inputs (list python-setuptools))
     (inputs (list `(,python "tk")
                   python-jellyfin-apiclient
                   python-jinja2
@@ -2983,7 +3044,7 @@ hosting sites.")
 (define-public mpv-mpris
   (package
     (name "mpv-mpris")
-    (version "1.1")
+    (version "1.2")
     (source
       (origin
         (method git-fetch)
@@ -2992,12 +3053,13 @@ hosting sites.")
                (commit version)))
         (file-name (git-file-name name version))
         (sha256
-         (base32 "1384y8n3l0xk8hbad1nsj9ljzb1h02g3ln3jysd8bd6shbl0x4mx"))))
+         (base32 "1vnkiy4f1mpx1g6m9i5qivi6lxl888gd7x37qwzaa8vdfrlhssa3"))))
     (build-system gnu-build-system)
     (arguments
      (list
       #:make-flags
-      #~(list (string-append "SCRIPTS_DIR=" #$output "/lib")
+      #~(list (string-append "PREFIX=" #$output)
+              (string-append "SYS_SCRIPTS_DIR=" #$output "/etc/mpv/scripts")
               (string-append "CC=" #$(cc-for-target)))
       #:phases
       #~(modify-phases %standard-phases
@@ -3012,7 +3074,10 @@ hosting sites.")
                       (or native-inputs inputs)
                       "share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"))
                     (invoke "make" "test"))
-                  (format #t "test suite not run~%")))))))
+                  (format #t "test suite not run~%"))))
+          (replace 'install
+            (lambda* (#:key (make-flags '()) #:allow-other-keys)
+              (apply invoke "make" "install-system" make-flags))))))
     (native-inputs
      (list dbus
            jq
@@ -3023,7 +3088,7 @@ hosting sites.")
            xorg-server-for-tests
            xvfb-run))
     (inputs
-     (list ffmpeg glib libdisplay-info mpv))
+     (list ffmpeg glib mpv))
     (home-page "https://github.com/hoyon/mpv-mpris")
     (synopsis "MPRIS plugin for mpv")
     (description "This package provides an @dfn{MPRIS} (Media Player Remote
@@ -3050,7 +3115,7 @@ To load this plugin, specify the following option when starting mpv:
               (file-name (git-file-name name version))))
     (build-system meson-build-system)
      (inputs
-      (list mpv libdisplay-info))
+      (list mesa mpv wayland wayland-protocols))
      (native-inputs
       (list pkg-config cmake-minimal))
      (home-page "https://github.com/GhostNaN/mpvpaper")
@@ -3194,7 +3259,7 @@ video streaming services of the Finnish national broadcasting company Yle.")
 (define-public yt-dlp
   (package
     (name "yt-dlp")
-    (version "2025.11.12")
+    (version "2026.02.04")
     (source
      (origin
        (method git-fetch)
@@ -3202,11 +3267,8 @@ video streaming services of the Finnish national broadcasting company Yle.")
              (url "https://github.com/yt-dlp/yt-dlp/")
              (commit version)))
        (file-name (git-file-name name version))
-       (modules '((guix build utils)))
-       (snippet #~(substitute* "pyproject.toml"
-                    (("^.*Programming Language :: Python :: 3\\.13.*$") "")))
        (sha256
-        (base32 "18kqf4z4r6ls9bik8jbwqbj5j4fai7xjhgn8p7pjgkd2q0nhavqj"))))
+        (base32 "030dashvrzhmp76lgdwnmj5p2405d0hhl91mkiggn187hzzg6y99"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -3278,32 +3340,33 @@ original project.")
   (package
     (name "you-get")
     (version "0.4.1555")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/soimort/you-get")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0gn86i6nfsw395r9a3i88nv2g08s5bgjps7w4qawb9gvk4h7zqap"))))
-    (build-system python-build-system)
-    (inputs
-     (list ffmpeg))             ; for multi-part and >=1080p videos
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/soimort/you-get")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0gn86i6nfsw395r9a3i88nv2g08s5bgjps7w4qawb9gvk4h7zqap"))))
+    (build-system pyproject-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'qualify-input-references
-           ;; Explicitly invoke the input ffmpeg, instead of whichever one
-           ;; happens to be in the user's $PATH at run time.
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((ffmpeg (search-input-file inputs "/bin/ffmpeg")))
-               (substitute* "src/you_get/processor/ffmpeg.py"
-                 ;; Don't blindly replace all occurrences of ‘'ffmpeg'’: the
-                 ;; same string is also used when sniffing ffmpeg's output.
-                 (("(FFMPEG == |\\()'ffmpeg'" _ prefix)
-                  (string-append prefix "'" ffmpeg "'")))))))
-       #:tests? #f))                    ; XXX some tests need Internet access
+     (list
+      #:tests? #f ;XXX some tests need Internet access
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'qualify-input-references
+            ;; Explicitly invoke the input ffmpeg, instead of whichever one
+            ;; happens to be in the user's $PATH at run time.
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((ffmpeg (search-input-file inputs "/bin/ffmpeg")))
+                (substitute* "src/you_get/processor/ffmpeg.py"
+                  ;; Don't blindly replace all occurrences of ‘'ffmpeg'’: the
+                  ;; same string is also used when sniffing ffmpeg's output.
+                  (("(FFMPEG == |\\()'ffmpeg'" _ prefix)
+                   (string-append prefix "'" ffmpeg "'")))))))))
+    (native-inputs (list python-setuptools))
+    (inputs (list ffmpeg)) ;for multi-part and >=1080p videos
     (synopsis "Download videos, audio, or images from Web sites")
     (description
      "You-Get is a command-line utility to download media contents (videos,
@@ -3925,7 +3988,6 @@ and custom quantization matrices.")
            python-setuptools))
     (propagated-inputs
      (list python-certifi
-           python-exceptiongroup
            python-isodate
            python-lxml
            python-pycountry
@@ -3942,6 +4004,9 @@ and custom quantization matrices.")
 from sites like Twitch.tv and pipes them into a video player of choice.")
     (license license:bsd-2)))
 
+;; XXX: This package has not been updated in 6 years, is related to an web
+;; application and is not tested, it's most likely not working, but I haven't
+;; tested it.  Consider removal.
 (define-public twitchy
   (let ((commit "9beb36d80b16662414129693e74fa3a2fd97554e")) ; 3.4 has no tag
     (package
@@ -3955,31 +4020,28 @@ from sites like Twitch.tv and pipes them into a video player of choice.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32
-           "0di03h1j9ipp2bbnxxlxz07v87icyg2hmnsr4s7184z5ql8kpzr7"))))
-      (build-system python-build-system)
+          (base32 "0di03h1j9ipp2bbnxxlxz07v87icyg2hmnsr4s7184z5ql8kpzr7"))))
+      (build-system pyproject-build-system)
       (arguments
-       '(#:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'patch-paths
-             (lambda* (#:key inputs #:allow-other-keys)
-               (substitute* "twitchy/twitchy_play.py"
-                 (("\"streamlink ")
-                  (string-append "\"" (assoc-ref inputs "streamlink")
-                                 "/bin/streamlink ")))
-               #t))
-           (add-before 'check 'check-setup
-             (lambda _
-               (setenv "HOME" (getcwd)) ;Needs to write to ‘$HOME’.
-               #t))
-           (add-after 'install 'install-rofi-plugin
-             (lambda* (#:key outputs #:allow-other-keys)
-               (install-file "plugins/rofi-twitchy"
-                             (string-append (assoc-ref outputs "out")
-                                            "/bin"))
-               #t)))))
-      (inputs
-       (list python-requests streamlink))
+       (list
+        #:tests? #f                     ; No tests.
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-paths
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "twitchy/twitchy_play.py"
+                  (("\"streamlink ")
+                   (format #f "\"~a "
+                           (search-input-file inputs "/bin/streamlink"))))))
+            (add-before 'sanity-check 'check-setup
+              (lambda _
+                (setenv "HOME" (getcwd)))) ;Needs to write to ‘$HOME’.
+            (add-after 'install 'install-rofi-plugin
+              (lambda _
+                (install-file "plugins/rofi-twitchy"
+                              (string-append #$output "/bin")))))))
+      (native-inputs (list python-setuptools))
+      (inputs (list python-requests streamlink))
       (home-page "https://github.com/BasioMeusPuga/twitchy")
       (synopsis "Command-line interface for Twitch.tv")
       (description
@@ -5919,9 +5981,9 @@ alpha blending etc).")
      (origin
        (method url-fetch)
        (uri (string-append "https://files.dyne.org/frei0r"
-                            "?file=frei0r/old-releases/frei0r-plugins-"
-                            version
-                            ".tar.gz"))
+                           "/old-releases/frei0r-plugins-"
+                           version
+                           ".tar.gz"))
        (sha256
         (base32
          "0fjji3060r4fwr7vn91lwfzl80lg3my9lkp94kbyw8xwz7qgh7qv"))))
@@ -6077,27 +6139,31 @@ multiplexer and demultiplexer, and can mux video and audio in several formats
 using standalone executable files.")
     (license license:isc)))
 
+;; XXX: This project is not being maintained. Consider removal or patch merges.
 (define-public qtfaststart
   (package
     (name "qtfaststart")
-    (version "1.8")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "qtfaststart" version))
-              (sha256
-               (base32
-                "0hcjfik8hhb1syqvyh5c6aillpvzal26nkjflcq1270z64aj6i5h"))))
-    (build-system python-build-system)
-    (arguments
-     '(#:tests? #f)) ; no test suite
+    (version "1.8.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/danielgtaylor/qtfaststart")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0cgc92dn2r6qmqlvi6d63i0bzsvmcb82301jr1211gsiqi96wmwg"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; No test suite.
+    (native-inputs (list python-setuptools))
     (synopsis "Move QuickTime and MP4 metadata to the beginning of the file")
-    (description "qtfaststart enables streaming and pseudo-streaming of
-QuickTime and MP4 files by moving metadata and offset information to the
-beginning of the file.  It can also print some useful information about the
-structure of the file.  This program is based on qt-faststart.c from the FFmpeg
-project, which is released into the public domain, as well as ISO 14496-12:2005
-(the official spec for MP4), which can be obtained from the ISO or found
-online.")
+    (description
+     "qtfaststart enables streaming and pseudo-streaming of QuickTime and MP4
+files by moving metadata and offset information to the beginning of the file.
+It can also print some useful information about the structure of the file.
+This program is based on qt-faststart.c from the FFmpeg project, which is
+released into the public domain, as well as ISO 14496-12:2005 (the official
+spec for MP4), which can be obtained from the ISO or found online.")
     (home-page "https://github.com/danielgtaylor/qtfaststart")
     (license license:expat)))
 
@@ -6192,69 +6258,6 @@ create smoother and stable videos.")
 editing library with a multi-threaded and feature rich video editing
 API.  It includes bindings for Python, Ruby, and other languages.")
     (license license:lgpl3+)))
-
-(define-public openshot
-  (package
-    (name "openshot")
-    (version "3.3.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/OpenShot/openshot-qt")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0x7fv1c3cr28z5nccw4lv61wnj013l8594p2fyrm1cxjpppka0pr"))
-       (modules '((guix build utils)))
-       (snippet
-        '(begin
-           ;; TODO: Unbundle jquery and others from src/timeline/media
-           (delete-file-recursively "src/images/fonts") #t))))
-    (build-system python-build-system)
-    (inputs
-     (list bash-minimal
-           ffmpeg
-           font-dejavu
-           libopenshot
-           python
-           python-pyqt
-           python-pyqtwebengine
-           python-pyzmq
-           python-requests
-           qtsvg-5
-           qtwebengine-5))
-    (arguments
-     `(#:modules ((guix build python-build-system)
-                  (guix build qt-utils)
-                  (guix build utils))
-       #:imported-modules (,@%python-build-system-modules
-                            (guix build qt-utils))
-       #:phases (modify-phases %standard-phases
-                  (delete 'build)       ;install phase does all the work
-                  (replace 'check
-                    (lambda* (#:key tests? #:allow-other-keys)
-                      (when tests?
-                        (setenv "QT_QPA_PLATFORM" "offscreen")
-                        (invoke "python" "src/tests/query_tests.py"))))
-                  (add-after 'unpack 'patch-font-location
-                    (lambda* (#:key inputs #:allow-other-keys)
-                      (let ((font (assoc-ref inputs "font-dejavu")))
-                        (substitute* "src/classes/app.py"
-                          (("info.IMAGES_PATH") (string-append "\"" font "\""))
-                          (("fonts") "share/fonts/truetype")
-                          (("[A-Za-z_-]+.ttf") "DejaVuSans.ttf")))))
-                  (add-before 'install 'set-tmp-home
-                    (lambda _
-                      ;; src/classes/info.py "needs" to create several
-                      ;; directories in $HOME when loaded during build
-                      (setenv "HOME" "/tmp"))))))
-    (home-page "https://www.openshot.org/")
-    (synopsis "Video editor")
-    (description "OpenShot takes your videos, photos, and music files and
-helps you create the film you have always dreamed of.  Easily add sub-titles,
-transitions, and effects and then export your film to many common formats.")
-    (license license:gpl3+)))
 
 (define-public shotcut
   (package
@@ -6751,23 +6754,18 @@ can also directly record to WebM or MP4 if you prefer.")
                 (("from pip\\._vendor import pkg_resources.*")
                  "")
                 (("__version__ =.*")
-                 (format #f "__version__ = ~s~%"
-                         #$(package-version this-package))))
+                 (format #f "__version__ = ~s~%" #$version)))
               (substitute* "requirements.txt"
                 (("httpx.*")
                  "httpx\n"))))
           (add-before 'check 'configure-tests
             (lambda _
-              (setenv "HOME" (getcwd))))
-          (replace 'sanity-check
-            (lambda _
-              (invoke (string-append #$output "/bin/yt") "-h"))))))
+              (setenv "HOME" (getcwd)))))))
     (native-inputs
      (list python-dbus
            python-pygobject
            python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-pylast
            python-pyperclip
@@ -7016,17 +7014,18 @@ for details on how to change this.")
 (define-public svtplay-dl
   (package
     (name "svtplay-dl")
-    (version "4.17")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/spaam/svtplay-dl")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0yjxmvldskw4pji3lg69pbx05izvxahz9my7z5p31mkiz6v33dmx"))))
-    (build-system python-build-system)
+    (version "4.167")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/spaam/svtplay-dl")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0blpbg5igaahp9x0z31amcjskd2axv4f9458rs2mnby8ajmyyrw8"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-requests-mock python-setuptools))
     (inputs (list ffmpeg python-pyaml python-requests python-pysocks
                   python-cryptography))
     (home-page "https://svtplay-dl.se/")
@@ -7049,30 +7048,34 @@ others.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "08bgndszja4n2kql2qmzl6qrzawxvcwmywsc69lq0dzjnpdk96la"))))
-    (build-system python-build-system)
+        (base32 "08bgndszja4n2kql2qmzl6qrzawxvcwmywsc69lq0dzjnpdk96la"))
+       ;; XXX: python-qt.py has to be unbundled too, with additional efforts.
+       ;; Here, darkdetect is never reached and is thus easier to remove.
+       (modules '((guix build utils)))
+       (snippet #~(delete-file-recursively "syncplay/vendor/darkdetect"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
-      #:imported-modules `(,@%python-build-system-modules
+      #:tests? #f                       ; No tests.
+      #:imported-modules `(,@%pyproject-build-system-modules
                            (guix build qt-utils)
                            (guix build utils))
-      #:modules '((guix build python-build-system)
+      #:modules '((guix build pyproject-build-system)
                   (guix build qt-utils)
                   (guix build utils))
-      #:phases #~(modify-phases %standard-phases
-                   (delete 'check)
-                   (replace 'install
-                     (lambda _
-                       (invoke "make" "install" "DESTDIR="
-                               (string-append "PREFIX="
-                                              #$output))))
-                   (add-after 'install 'wrap-qt
-                     (lambda* (#:key inputs #:allow-other-keys)
-                       (wrap-qt-program "syncplay"
-                                        #:output #$output
-                                        #:inputs inputs
-                                        #:qt-major-version "6"))))))
-    (native-inputs (list python-pyside-6))
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'install
+            (lambda _
+              (invoke "make" "install" "DESTDIR="
+                      (string-append "PREFIX=" #$output))))
+          (add-after 'install 'wrap-qt
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-qt-program "syncplay"
+                               #:output #$output
+                               #:inputs inputs
+                               #:qt-major-version "6"))))))
+    (native-inputs (list python-pyside-6 python-setuptools))
     (inputs (list bash-minimal
                   python-certifi
                   python-idna
@@ -7093,34 +7096,39 @@ included for convenience.")
 (define-public showmethekey
   (package
     (name "showmethekey")
-    (version "1.18.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/AlynxZhou/showmethekey.git")
-                     (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1lmjqr5j8nr990dq5gvkwm33vpvzh8zhcmgxn03m4n4xgq1dg5zy"))))
+    (version "1.19.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/AlynxZhou/showmethekey")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1hz941fb57f0j7j5x9q6gpj34ay18nm2dlidhqndnywb9a8mq14d"))))
     (build-system meson-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'setenv
-                 (lambda _
-                   (substitute* "meson.build"
-                    ;; We do that ourselves later--so replace by a dummy
-                    ;; command.
-                    (("gtk4-update-icon-cache")
-                     "true")))))))
-    (native-inputs
-     (list (list glib "bin") gettext-minimal pkg-config))
-    (inputs
-     (list libevdev eudev libinput glib gtk libadwaita json-glib cairo pango
-           libxkbcommon polkit))
+     (list
+      #:glib-or-gtk? #t
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'setenv
+            (lambda _
+              (substitute* "meson.build"
+                ;; We do that ourselves later--so replace by a dummy
+                ;; command.
+                (("gtk4-update-icon-cache")
+                 "true")))))))
+    (native-inputs (list (list glib "bin") gettext-minimal pkg-config))
+    (inputs (list libevdev
+                  eudev
+                  libinput
+                  glib
+                  libadwaita
+                  json-glib))
     (synopsis "Show keypresses on screen")
-    (description "This package shows the keys that the user presses on the
+    (description
+     "This package shows the keys that the user presses on the
 screen.
 
 Presumably, that's because you are presenting the screen to someone else
@@ -7129,7 +7137,7 @@ that should see the keys.
 This package works in Xorg and Wayland since it directly reads the keys from
 the evdev device via libinput.
 
-Users in group ``wheel'' can skip password authentication.")
+Users in group @code{wheel} can skip password authentication.")
     (home-page "https://github.com/AlynxZhou/showmethekey")
     (license license:asl2.0)))
 
