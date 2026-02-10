@@ -8582,7 +8582,7 @@ inspired by the Sinatra microframework style of specifying actions:
 (define-public ruby-rubocop-ast
   (package
     (name "ruby-rubocop-ast")
-    (version "1.37.0")
+    (version "1.49.1")
     (source
      (origin
        (method git-fetch)               ;no test suite in distributed gem
@@ -8592,7 +8592,7 @@ inspired by the Sinatra microframework style of specifying actions:
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1ww1vxcx6qaih4g68mrbq4xlgrqbv8w7cqxdaz629sazpw2hkycs"))))
+         "1g4cgmz65bc687k9xq71cpc4k21i4097qm7d5wwmsl9h2k3x7zq6"))))
     (build-system ruby-build-system)
     (arguments
      `(#:test-target "spec"
@@ -8614,13 +8614,12 @@ inspired by the Sinatra microframework style of specifying actions:
     (native-inputs
      (list ruby-bump
            ruby-oedipus-lex
-           ruby-prism
            ruby-racc
            ruby-rake
            ruby-rspec
            ruby-simplecov))
     (propagated-inputs
-     (list ruby-parser))
+     (list ruby-parser ruby-prism))
     (synopsis "RuboCop's AST extensions and NodePattern functionality")
     (description "Rubocop::AST extends @code{ruby-parser} with classes used
 by RuboCop to deal with Ruby's Abstract Syntax Tree (AST), in particular:
