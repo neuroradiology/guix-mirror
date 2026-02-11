@@ -497,7 +497,7 @@ trace data.")
 (define-public extrae
   (package
     (name "extrae")
-    (version "5.0.0")
+    (version "5.0.3")
     (source
       (origin
         (method url-fetch)
@@ -506,7 +506,7 @@ trace data.")
                version "-src.tar.bz2"))
         (sha256
           (base32
-            "0hl000j38x5mvcswk1a0y4nwmsyq1p6srab89sn2a80y5b4sinny"))))
+            "01969x0yk6390d1hbc0v3aza09pr6zjhv0acb6pm0x3dy1b31rjc"))))
     (build-system gnu-build-system)
     (arguments
       (list
