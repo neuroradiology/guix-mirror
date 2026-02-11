@@ -888,24 +888,17 @@ Guix service may be out of sync. Please file a bug via bug-guix@gnu.org.")))))))
 @file{~/.config/hypr/hyprland.conf}.")
                 (compose
                  (λ (extensions)
-                   (let ((flatten
-                          (λ (lst)
-                            (let loop ((lst lst) (acc '()))
-                              (cond ((null? lst) acc)
-                                    ((pair? lst) (loop (car lst)
-                                                       (loop (cdr lst) acc)))
-                                    (else (cons lst acc)))))))
-                     (hyprland-extension
-                      (exec-once
-                       (flatten (map hyprland-extension-exec-once extensions)))
-                      (exec
-                       (flatten (map hyprland-extension-exec extensions)))
-                      (environment
-                       (flatten (map hyprland-extension-environment extensions)))
-                      (bindings
-                       (flatten (map hyprland-extension-bindings extensions)))
-                      (windowrule
-                       (flatten (map hyprland-extension-windowrule extensions)))))))
+                   (hyprland-extension
+                    (exec-once
+                     (apply append (map hyprland-extension-exec-once extensions)))
+                    (exec
+                     (apply append (map hyprland-extension-exec extensions)))
+                    (environment
+                     (apply append (map hyprland-extension-environment extensions)))
+                    (bindings
+                     (apply append (map hyprland-extension-bindings extensions)))
+                    (windowrule
+                     (apply append (map hyprland-extension-windowrule extensions))))))
                 (extend
                  (λ (config rules)
                    (hyprland-configuration
