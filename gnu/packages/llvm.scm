@@ -1293,8 +1293,14 @@ Library.")
 ;; referencing both a common origin and llvm helpers (in particular related to
 ;; patches and base packages).  Other ROCm elements are part of rocm.scm
 
-;; This must match '%rocm-version' in rocm.scm.  They cannot be shared because
-;; toplevel variables cannot be called from one file to another.
+;; '%rocm-version' in the following files:
+;; - rocm.scm
+;; - rocm-libs.scm
+;; - rocm-tools.scm
+;; - gdb.scm
+;; and '%rocm-llvm-version' in llvm.scm must match.
+;; They cannot be shared because toplevel variables cannot be called from one
+;; file to another.
 (define %rocm-llvm-version "7.1.1")
 
 (define %clang-rocm-supported-gpu-targets

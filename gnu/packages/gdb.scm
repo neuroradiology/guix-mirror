@@ -317,10 +317,14 @@ the program is running to try to fix bugs.
 This variant of GDB can be used to debug programs written for the AVR
 microcontroller architecture.")))
 
-;; This must match '%rocm-version' in the following files:
+;; '%rocm-version' in the following files:
 ;; - rocm.scm
 ;; - rocm-libs.scm
 ;; - rocm-tools.scm
+;; - gdb.scm
+;; and '%rocm-llvm-version' in llvm.scm must match.
+;; They cannot be shared because toplevel variables cannot be called from one
+;; file to another.
 (define %rocm-gdb-version "7.1.1")
 
 (define-public rocdbgapi

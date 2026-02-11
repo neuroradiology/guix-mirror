@@ -43,7 +43,9 @@
 ;; you want to upgrade ROCm, bump this version number and the version number in
 ;; - rocm.scm
 ;; - rocm-libs.scm
+;; - rocm-tools.scm
 ;; - gdb.scm
+;; - llvm.scm
 ;; and update the hashes of the affected packages.
 
 (define %rocm-version "7.1.1")
