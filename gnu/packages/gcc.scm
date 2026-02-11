@@ -286,11 +286,38 @@ exec \"$@\" \
                         (format #f "#define ~a_DYNAMIC_LINKER~a \"~a\"~%"
                                 gnu-user suffix
                                 (string-append libc #$(glibc-dynamic-linker)))))
-
-                     ;; Tell where to find libstdc++, libc, and `?crt*.o', except
-                     ;; `crt{begin,end}.o', which come with GCC.
+                     ;; Older GCC (eg: 4.7) version named the file `gcc.c'.
+                     (substitute* (find-files "gcc" "gcc.cc*")
+                       ;; Introduce a new spec section to split the hash of the
+                       ;; output of the GCC package. This is to avoid circular
+                       ;; references between the `out' and `lib' outputs of the
+                       ;; package.
+                       (("static struct spec_list static_specs\\[\\] =.*" line)
+                        (let ((second-half (substring #$output 15)))
+                          (format #f "static const char *second_half = \"~a\";
+~a"
+                                  second-half line)))
+                       (("INIT_STATIC_SPEC \\(\"asm\",.*" line)
+                        (format #f "INIT_STATIC_SPEC (\"second_half\", &second_half),
+  ~a"
+                                line)))
                      (substitute* (find-files "gcc/config"
                                               "^gnu-user.*\\.h$")
+                       ;; Uses of `FILE' in libstdc++, possibly via macros
+                       ;; such as `assert', would lead to the absolute file
+                       ;; name of libstdc++ headers in binaries. As a result,
+                       ;; C++ packages would often keep a reference to GCC
+                       ;; itself, as opposed to just its `lib' output. Inject
+                       ;; `-fmacro-prefix-path' to remove the references.
+                       (("#define GNU_USER_TARGET_CC1_SPEC (.*)\n$" _ spec)
+                        (let* ((first-half (substring #$output 0 15))
+                               (flag (string-append "-fmacro-prefix-map="
+                                                    first-half
+                                                    "%(second_half)=/cabba9e")))
+                          (format #f "#define GNU_USER_TARGET_CC1_SPEC ~a \" ~a\"\n"
+                                  spec flag)))
+                       ;; Tell where to find libstdc++, libc, and `?crt*.o', except
+                       ;; `crt{begin,end}.o', which come with GCC.
                        (("#define GNU_USER_TARGET_LIB_SPEC (.*)$" _ suffix)
                         ;; Help libgcc_s.so be found (see also below.)  Always use
                         ;; '-lgcc_s' so that libgcc_s.so is always found by those
