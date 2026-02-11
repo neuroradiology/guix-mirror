@@ -662,7 +662,7 @@ one."
         (let* ((files1 (scandir dir1 ordinary-file))
                (files2 (scandir dir2 ordinary-file)))
           (if (equal? files1 files2)
-              (map (lambda (file)
+              (and-map (lambda (file)
                      (equal-files?
                       (string-append dir1 "/" file)
                       (string-append dir2 "/" file)))
