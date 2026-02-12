@@ -9339,7 +9339,7 @@ This package contains the DUNE UG grid classes.")
 (define-public dune-grid
   (package
     (name "dune-grid")
-    (version "2.10.0")
+    (version "2.11.0")
     (source
      (origin
        (method url-fetch)
@@ -9347,7 +9347,7 @@ This package contains the DUNE UG grid classes.")
                            version "/dune-grid-" version ".tar.gz"))
        (sha256
         (base32
-         "0mh06g3sryx3s0d7zgzsz6j18vbzb0f46wq7aw6ahj2hswb7rsrg"))))
+         "1ahc9vnwfnmzzrzanxndb3k083yrqk28ri0ldx7fyf8fmkjsbf7c"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
