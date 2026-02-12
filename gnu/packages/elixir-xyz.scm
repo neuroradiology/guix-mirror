@@ -42,13 +42,13 @@
 (define-public elixir-nimble-parsec
   (package
     (name "elixir-nimble-parsec")
-    (version "1.4.0")
+    (version "1.4.2")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri name version))
        (sha256
-        (base32 "0a6gs7950gpkdax18x167g8v6dy4sbbx47cchglq7cqgh5i5hmlw"))))
+        (base32 "0wy917z0wklczd9ps54dcr9s00yd3jcxmqdv0fs5586x8a4kj8ab"))))
     (build-system mix-build-system)
     (arguments (list #:tests? #f)) ; no tests
     (synopsis "Text-based parser combinators")
@@ -61,13 +61,13 @@ for higher-level combinators through composition.")
 (define-public elixir-makeup
   (package
     (name "elixir-makeup")
-    (version "1.1.2")
+    (version "1.2.1")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri name version))
        (sha256
-        (base32 "1b3civqrznn3dxqa3iybwbpgj8dj6f7q1zlgr8gd5jzvh5mmdqfc"))))
+        (base32 "1khpilfafsxz494yiyx6arqf9hm4jw8i644davm0zbhbgf388r6k"))))
     (build-system mix-build-system)
     (propagated-inputs (list elixir-nimble-parsec))
     (arguments
@@ -125,13 +125,13 @@ performance is comparable to jiffy, which is implemented in C as a NIF.")
 (define-public elixir-file-system
   (package
     (name "elixir-file-system")
-    (version "1.0.0")
+    (version "1.1.1")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri name version))
        (sha256
-        (base32 "0vakv2hmqcj0ijxlbh8bvdwislxrvpcfxvracq7a3idfcqnhjlk7"))
+        (base32 "0pbsz3w7hsvlyzwa0qp203hhga9ss39sk9whn3psw9p5vybzy5bs"))
        (snippet #~(begin
                     (use-modules (guix build utils) (ice-9 ftw))
                     (mkdir "source")
@@ -211,13 +211,13 @@ that writes and updates tests for you.")
 (define-public elixir-beam-file
   (package
     (name "elixir-beam-file")
-    (version "0.6.2")
+    (version "0.6.3")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "beam_file" version))
        (sha256
-        (base32 "0mlwrh5sxvz36qqqwbyhqz9xyx93c3bv04vjmpf4wrxdba79xa89"))))
+        (base32 "1qcfgcpkswk3fmq6s2d36myhzhnxy5vwf7z11mqs6mqz11xx54jf"))))
     (build-system mix-build-system)
     (native-inputs
      (list elixir-excoveralls elixir-recode))
@@ -290,13 +290,13 @@ inline docs.")
 (define-public elixir-castore
   (package
     (name "elixir-castore")
-    (version "1.0.7")
+    (version "1.0.15")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri name version))
        (sha256
-        (base32 "1xaw8n8g7qfygf8z8sz7f7pwmdl4lxshi9lj2b6j386jn2j8axys"))))
+        (base32 "1ls6wi7q9wcfzzjnkfm364wjb5j05wz79vr02iva1mymsxllrkln"))))
     (build-system mix-build-system)
     (arguments (list #:tests? #f)) ; no tests
     (synopsis "Up-to-date CA certificate store")
@@ -325,13 +325,13 @@ an up-to-date CA certificate store file for Elixir applications.")
 (define-public elixir-excoveralls
   (package
     (name "elixir-excoveralls")
-    (version "0.18.1")
+    (version "0.18.5")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri name version))
        (sha256
-        (base32 "138bls6hfk87mid2zfwsidk7j06yfich2iihyach7ckb2kdpjpyn"))))
+        (base32 "0qhmw3mcbb2zfsp2b1cwaxl8xmyvinz2marahmj6vy03ashyhgsj"))))
     (build-system mix-build-system)
     (propagated-inputs (list elixir-castore elixir-jason))
     (arguments (list #:tests? #f)) ; no tests
@@ -364,13 +364,13 @@ JSON API.")
 (define-public elixir-credo
   (package
     (name "elixir-credo")
-    (version "1.7.7")
+    (version "1.7.12")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri name version))
        (sha256
-        (base32 "0bigri1xh29ims5gwh94pns6jys6h82pn6zhj0zxrb5ar6b79j4b"))))
+        (base32 "1rci293n3df1wn1sdq7k44s17gcqsjcmn8r9qzcjfm3ccmfd94w4"))))
     (build-system mix-build-system)
     (arguments (list #:tests? #f)) ; no tests
     (propagated-inputs (list elixir-bunt elixir-file-system elixir-jason))
@@ -518,13 +518,13 @@ writer and parser).")
 (define-public elixir-dialyxir
   (package
     (name "elixir-dialyxir")
-    (version "1.4.3")
+    (version "1.4.6")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri name version))
        (sha256
-        (base32 "11m9hxs5byidqyxpzv34m1hwd69jcqqv2h81qfz0cl2wrmsznb5z"))))
+        (base32 "0kgnis0cn0g49anmg84akys0b14whd1fdahza1ndmhnlbif63xcc"))))
     (build-system mix-build-system)
     (arguments (list #:tests? #f)) ; no tests
     (propagated-inputs (list elixir-erlex))
@@ -653,13 +653,13 @@ function arguments and return values against their typespecs.")
 (define-public elixir-igniter
   (package
     (name "elixir-igniter")
-    (version "0.6.28")
+    (version "0.6.30")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "igniter" version))
        (sha256
-        (base32 "1m17dg9yydr5mv65nphcc6c2bcrgcyi62xpikq3j3jmf4vb6k4xd"))))
+        (base32 "1q5sm18cy8zf9l8a2ajawd92wjnm94v8q223a8xv02w5gxdlv8bn"))))
     (build-system mix-build-system)
     (arguments
      ;; FIXME: Tests depend on elixir-eflame, which is not yet packaged.
@@ -716,13 +716,13 @@ for Elixir.")
 (define-public elixir-mimic
   (package
     (name "elixir-mimic")
-    (version "2.1.0")
+    (version "2.1.1")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "mimic" version))
        (sha256
-        (base32 "0mh9dx5v5zxghjlgxlgxkn74x0jw08iszb88c9809v9k16kw4qcx"))))
+        (base32 "19qd58rag58wrbahscp555j96fq74g05ldxj8fmjksqghk431hx3"))))
     (build-system mix-build-system)
     (propagated-inputs (list elixir-ham))
     (synopsis "Mocks for Elixir functions")
@@ -925,13 +925,13 @@ any case.")
 (define-public elixir-recode
   (package
     (name "elixir-recode")
-    (version "0.7.3")
+    (version "0.7.5")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "recode" version))
        (sha256
-        (base32 "1n3gqgcl1qx5h1z9yqx28nbavgydvivm3cr3qifnbdwry07zb365"))))
+        (base32 "1rnvphgp3qaw02vh615hf5kfnm215bw4nc4wh8p8i01yn5p3khxd"))))
     (build-system mix-build-system)
     (native-inputs
      (list elixir-excoveralls elixir-mox))

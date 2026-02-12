@@ -58,6 +58,7 @@
 (define-module (gnu packages python-science)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (gnu packages)
+  #:use-module (gnu packages algebra)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bioinformatics)
   #:use-module (gnu packages boost)
@@ -71,15 +72,20 @@
   #:use-module (gnu packages databases)
   #:use-module (gnu packages digest)
   #:use-module (gnu packages duckdb)
+  #:use-module (gnu packages elf)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages geo)
+  #:use-module (gnu packages gl)
   #:use-module (gnu packages graphviz)
   #:use-module (gnu packages image)
   #:use-module (gnu packages image-processing)
+  #:use-module (gnu packages jemalloc)
   #:use-module (gnu packages jupyter)
   #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages mpi)
+  #:use-module (gnu packages networking)
+  #:use-module (gnu packages ninja)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -93,11 +99,14 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages rust-apps)
+  #:use-module (gnu packages serialization)
   #:use-module (gnu packages simulation)
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages statistics)
+  #:use-module (gnu packages tbb)
   #:use-module (gnu packages time)
+  #:use-module (gnu packages tls)
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xml)
@@ -110,6 +119,7 @@
   #:use-module (guix utils)
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
+  #:use-module (guix build-system meson)
   #:use-module (guix build-system python)
   #:use-module (guix build-system pyproject))
 
@@ -6487,6 +6497,375 @@ Python style, together with a fast and comfortable execution environment.")
            python-requests-mock
            python-setuptools
            python-wheel))))
+
+(define-public python-brille
+  (package
+    (name "python-brille")
+    (version "0.8.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/brille/brille")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1vyxa7k6yrpxizbmljrv7bnsf7dzxsfbs4id36x09jjxwh7dysjj"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+              ;; Boost.System is header-only since 1.69, but FindBoost looks for
+              ;; libboost_system.so which doesn't exist.
+              "-DHIGHFIVE_USE_BOOST=OFF"
+              ;; Pretend we're doing a scikit-build build to skip Conan.
+              "-DSKBUILD=ON"
+              (string-append "-DSKBUILD_PROJECT_NAME=brille")
+              (string-append "-DSKBUILD_PROJECT_VERSION=" #$version))
+      #:imported-modules `(,@%cmake-build-system-modules
+                           ,@%pyproject-build-system-modules)
+      #:modules '((guix build cmake-build-system)
+                  ((guix build python-build-system) #:select (site-packages))
+                  (guix build utils))
+      #:phases
+      (with-extensions (list (pyproject-guile-json))
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'create-pkg-info
+              (lambda _
+                ;; Create PKG-INFO so DynamicVersion.cmake finds version without git.
+                (call-with-output-file "PKG-INFO"
+                  (lambda (port)
+                    (format port "Metadata-Version: 2.1
+Name: brille
+Version: ~a
+" #$version)))))
+            (add-before 'configure 'set-version
+              (lambda _
+                (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
+            (add-after 'install 'install-python
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let ((site-packages (site-packages inputs outputs)))
+                  (mkdir-p (string-append site-packages "/brille"))
+                  ;; Install Python source files and compiled extension module.
+                  (for-each (lambda (file)
+                              (install-file file
+                                            (string-append site-packages "/brille")))
+                            (append
+                             (find-files "../source/brille" "\\.py$")
+                             (find-files "." "^_brille\\..*\\.so$"))))))))))
+    (native-inputs
+     (list catch2-3
+           cmake-minimal
+           highfive
+           pybind11
+           python-wrapper
+           python-setuptools
+           python-setuptools-scm))
+    (inputs
+     (list hdf5))
+    (propagated-inputs
+     (list python-numpy))
+    (home-page "https://github.com/brille/brille")
+    (synopsis "Symmetry operations and interpolation in Brillouin zones")
+    (description
+     "Brille is a C++ library for symmetry operations and linear interpolation
+within an irreducible part of the first Brillouin zone.  It provides Python
+bindings via pybind11 for use in phonon calculations and inelastic neutron
+scattering simulations.")
+    (license license:agpl3+)))
+
+(define-public python-spglib
+  (package
+    (name "python-spglib")
+    (version "2.6.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "spglib" version))
+       (sha256
+        (base32 "1sq8niay87n7hmby6hs628zzpc4apx6kp77cjvyi87hal0mxlvnn"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs
+     (list python-numpy
+           python-typing-extensions))
+    (native-inputs
+     (list cmake-minimal
+           python-pytest
+           python-pyyaml
+           python-scikit-build-core
+           python-setuptools-scm))
+    (home-page "https://spglib.readthedocs.io/")
+    (synopsis "Python bindings for spglib crystal symmetry library")
+    (description
+     "Spglib is a library for finding and handling crystal symmetries written
+in C.  This package provides Python bindings for spglib, allowing Python
+programs to find symmetry operations, identify space groups, and perform
+other symmetry-related operations on crystal structures.")
+    (license license:bsd-3)))
+
+(define-public python-seekpath
+  (package
+    (name "python-seekpath")
+    (version "2.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "seekpath" version))
+       (sha256
+        (base32 "1i2jhjc4ikd31v8wkxzfrvhwlv0dlzpkysf3lkafcql2c9wwbkii"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "pytest" "-vv" "tests")))))))
+    (propagated-inputs
+     (list python-numpy
+           python-scipy
+           python-spglib))
+    (native-inputs
+     (list python-pytest
+           python-setuptools))
+    (home-page "https://github.com/giovannipizzi/seekpath")
+    (synopsis "K-path finder for band structure calculations")
+    (description
+     "SeeK-path is a Python module to obtain band paths in the Brillouin zone
+of crystal structures.  It automatically detects Bravais lattice types and
+generates k-point labels and band paths following crystallographic
+conventions.")
+    (license license:expat)))
+
+(define-public python-pystog
+  (package
+    (name "python-pystog")
+    (version "0.6.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/neutrons/pystog")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dwljmyp083v5a189xzdxxsdkazh5bmbm2f2k79jp7lds0y8h9lg"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-version
+            (lambda _
+              ;; versioningit needs git tags; patch pyproject.toml to use
+              ;; static version and create _version.py directly.
+              (substitute* "pyproject.toml"
+                (("dynamic = \\[\"version\"\\]")
+                 (string-append "version = \"" #$version "\""))
+                (("source = \"versioningit\"") "")
+                (("\\[tool\\.hatch\\.build\\.hooks\\.versioningit-onbuild\\]")
+                 "[tool.hatch.build.hooks.versioningit-onbuild]
+enable-by-default = false"))
+              (mkdir-p "src/pystog")
+              (call-with-output-file "src/pystog/_version.py"
+                (lambda (port)
+                  (format port "__version__ = \"~a\"~%" #$version))))))))
+    (propagated-inputs
+     (list python-h5py
+           python-numpy))
+    (native-inputs
+     (list python-hatchling
+           python-pytest))
+    (home-page "https://github.com/neutrons/pystog")
+    (synopsis "Total scattering function manipulator")
+    (description
+     "PyStoG is a Python package for converting between different total
+scattering functions used in crystalline and amorphous materials research.
+It handles reciprocal-space structure factors and real-space pair distribution
+functions, performing Fourier transforms between them and applying filters to
+remove spurious artifacts in the data.")
+    (license license:gpl3+)))
+
+(define-public python-orsopy
+  (package
+    (name "python-orsopy")
+    (version "1.2.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "orsopy" version))
+       (sha256
+        (base32 "1fpp9h93p55sa4cfsix71ibj74fdrgh2kzmw2rg06ya8q0c4ndik"))))
+    (build-system python-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "pytest" "-vv"
+                        ;; These tests require network access.
+                        "--ignore=orsopy/slddb/tests/test_webapi.py"
+                        "--deselect=orsopy/fileio/tests/test_model_language.py::TestSubStack::test_resolve_layers"
+                        "--deselect=orsopy/fileio/tests/test_model_language.py::TestMaterial::test_density_lookup_elements"
+                        "--deselect=orsopy/fileio/tests/test_model_language.py::TestSampleModel::test_resolve_to_layers")))))))
+    (propagated-inputs
+     (list python-numpy python-pyyaml python-jsonschema python-h5py))
+    (native-inputs
+     (list python-pytest python-pint))
+    (home-page "https://github.com/reflectivity/orsopy")
+    (synopsis "Open Reflectometry Standards Organization Python tools")
+    (description
+     "This package provides Python tools for the Open Reflectometry Standards
+Organization (ORSO).  It includes utilities for working with reflectometry
+data files and the ORSO file format.")
+    (license license:expat)))
+
+(define-public python-pycifrw
+  (package
+    (name "python-pycifrw")
+    (version "4.4.6")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "PyCifRW" version))
+       (sha256
+        (base32 "05ggj4l9cir02m593azhl03wfjimx3rvwbznpx01bdqawxsmkgq2"))))
+    (build-system pyproject-build-system)
+    (arguments
+     ;; Tests are not included in the PyPI tarball.
+     (list #:tests? #f))
+    (propagated-inputs
+     (list python-numpy python-ply))
+    (native-inputs
+     (list python-setuptools))  ; build-backend = setuptools.build_meta
+    (home-page "https://github.com/jamesrhester/pycifrw")
+    (synopsis "CIF file reader and writer")
+    (description
+     "PyCifRW provides support for reading and writing CIF (Crystallographic
+Information File) format files.  CIF is the standard format for
+crystallographic data exchange endorsed by the International Union of
+Crystallography.")
+    (license license:psfl)))
+
+(define-public python-euphonic
+  (package
+    (name "python-euphonic")
+    (version "1.4.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pace-neutrons/Euphonic.git")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1n3w2acwi9x1v4wavigrd0qwd559rx6aaz0xknhd4gnbqwzn05qp"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'fix-numpy-include
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((numpy (assoc-ref inputs "python-numpy")))
+                ;; Patch meson.build to use the correct numpy include path
+                (substitute* "meson.build"
+                  (("np_inc = include_directories\\(py\\.get_path\\('platlib'\\) / 'numpy/core/include'\\)")
+                   (string-append "np_inc = include_directories('"
+                                  numpy "/lib/python3.11/site-packages/numpy/core/include')"))))))
+          (add-before 'build 'fix-lazy-fixture
+            (lambda _
+              ;; Migrate from pytest-lazy-fixture to pytest-lazy-fixtures.
+              ;; Add import and replace pytest.lazy_fixture with lf.
+              (for-each
+               (lambda (file)
+                 (substitute* file
+                   (("^import pytest" all)
+                    (string-append "from pytest_lazy_fixtures import lf\n" all))
+                   (("pytest\\.lazy_fixture")
+                    "lf")))
+               (find-files "tests_and_analysis" "\\.py$"))))
+          ;; Run tests after install so the C extension is available.
+          (delete 'check)
+          (add-after 'install 'check
+            (lambda* (#:key tests? inputs outputs #:allow-other-keys)
+              (when tests?
+                (add-installed-pythonpath inputs outputs)
+                ;; Remove source euphonic dir so tests use installed package.
+                (delete-file-recursively "euphonic")
+                (invoke "pytest" "-vv" "tests_and_analysis")))))))
+    (propagated-inputs
+     (list python-brille ; optional
+           python-h5py ; optional, for phonopy-reader
+           python-matplotlib ; optional
+           python-pyyaml ; optional, for phonopy-reader
+           python-numpy
+           python-scipy
+           python-pint
+           python-seekpath
+           python-spglib
+           python-threadpoolctl
+           python-toolz))
+    (native-inputs
+     ;; Note: build-backend is mesonpy.
+     (list meson-python ninja python-numpy python-packaging python-pytest
+           python-pytest-lazy-fixtures python-pytest-mock
+           pkg-config))
+    (home-page "https://github.com/pace-neutrons/Euphonic")
+    (synopsis "Phonon calculations for inelastic neutron scattering")
+    (description
+     "Euphonic is a Python package for calculating phonon bandstructures and
+simulating inelastic neutron scattering (INS) from force constants.  It can
+read output from CASTEP and Phonopy and calculate phonon frequencies,
+eigenvectors, and structure factors.")
+    (license license:gpl3+)))
+
+(define-public python-quasielasticbayes
+  (package
+    (name "python-quasielasticbayes")
+    (version "0.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mantidproject/quasielasticbayes")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "05va9qygw4a9app61spw6hqmbn9cq09w0dik9g6xvzpwcmfb7yx4"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:imported-modules `((guix build python-build-system)
+                           ,@%meson-build-system-modules)
+      #:modules '((guix build meson-build-system)
+                  ((guix build python-build-system) #:prefix py:)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'check
+            (lambda* (#:key tests? inputs outputs #:allow-other-keys)
+              (when tests?
+                (py:add-installed-pythonpath inputs outputs)
+                (invoke "pytest" "../source/src/quasielasticbayes/test")))))))
+    (native-inputs
+     (list gfortran
+           python
+           python-numpy
+           python-pytest))
+    (propagated-inputs
+     (list python-numpy))
+    (home-page "https://github.com/mantidproject/quasielasticbayes")
+    (synopsis "Bayesian analysis for quasi-elastic neutron scattering")
+    (description
+     "This package provides Python wrappers for Fortran routines used to
+perform Bayesian analysis on quasi-elastic neutron-scattering data.  The
+original Fortran code was written by Dr. Devinder Sivia in the 1980s.")
+    (license license:bsd-3)))
 
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances

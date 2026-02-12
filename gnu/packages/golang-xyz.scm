@@ -400,6 +400,35 @@ use the C library from the project called FUSE.")
 a human-readable byte format.")
     (license license:asl2.0)))
 
+(define-public go-code-cloudfoundry-org-clock
+  (package
+    (name "go-code-cloudfoundry-org-clock")
+    (version "1.54.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/cloudfoundry/clock")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "11a1107nhv6mq6pqy7idrph07lbgjyj6qbwqgrzg49cxclb40zda"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "code.cloudfoundry.org/clock"))
+    (native-inputs
+     (list go-github-com-onsi-ginkgo-v2
+           go-github-com-onsi-gomega))
+    (propagated-inputs
+     (list go-github-com-tedsuo-ifrit))
+    (home-page "https://code.cloudfoundry.org/clock")
+    (synopsis "Time provider and rich fake for Golang")
+    (description
+     "This package provides a @code{Clock} interface, useful for injecting
+time dependencies in tests.")
+    (license license:asl2.0)))
+
 (define-public go-codeberg-org-anaseto-gruid
   (package
     (name "go-codeberg-org-anaseto-gruid")
@@ -4867,6 +4896,37 @@ This in-memory cache uses @url{https://go.dev/blog/generics-proposal, Go
 Generics} which is introduced in 1.18.")
     (license license:expat)))
 
+(define-public go-github-com-container-storage-interface-spec
+  (package
+    (name "go-github-com-container-storage-interface-spec")
+    (version "1.12.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/container-storage-interface/spec")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1chim23b89xv1nz6kb1nr95dq994igy94izrkd9m440qf7rh2ig6"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/container-storage-interface/spec"))
+    (propagated-inputs
+     (list go-google-golang-org-grpc
+           go-google-golang-org-protobuf))
+    (home-page "https://github.com/container-storage-interface/spec")
+    (synopsis "Container Storage Interface specification")
+    (description
+     "This project contains the CSI
+@url{https://github.com/container-storage-interface/spec/blob/v1.12.0/spec.md,
+specification} and
+@url{https://github.com/container-storage-interface/spec/blob/v1.12.0/csi.proto,
+protobuf} files.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-containerd-btrfs-v2
   (package
     (name "go-github-com-containerd-btrfs-v2")
@@ -6221,6 +6281,50 @@ provide a @code{PoC} implementation to make the @code{SecureJoin} proposal
 (@url{https://github.com/golang/go/issues/20126,https://github.com/golang/go/issues/20126})
 more tangible.")
     (license license:bsd-3)))
+
+;; For umoci@1.6.0, remove when a fresh version is released.
+(define-public go-github-com-cyphar-go-mtree
+  (let ((commit "54003baae6e5e009853fa0b67da7ad43cdc9059a")
+        (revision "0"))
+    (hidden-package
+     (package
+       (name "go-github-com-cyphar-go-mtree")
+       (version (git-version "0.0.0" revision commit))
+       (source
+        (origin
+          (method git-fetch)
+          (uri (git-reference
+                 (url "https://github.com/cyphar/go-mtree")
+                 (commit commit)))
+          (file-name (git-file-name name version))
+          (sha256
+           (base32 "1z063grsqawnpmwv2m3gm4pfssm5ynzssvn9igw5x4l237zbpl52"))
+          (modules '((guix build utils)))
+          (snippet
+           #~(begin
+               ;; Module name has been changed upstream.
+               (substitute* (find-files "." "\\.go$")
+                 (("github.com/vbatts/go-mtree")
+                  "github.com/vbatts/go-mtree"))))))
+       (build-system go-build-system)
+       (arguments
+        (list
+         #:import-path "github.com/vbatts/go-mtree"))
+       (native-inputs
+        (list go-github-com-davecgh-go-spew))
+       (propagated-inputs
+        (list go-github-com-fatih-color
+              go-github-com-sirupsen-logrus
+              go-github-com-urfave-cli-v2
+              go-golang-org-x-crypto
+              go-golang-org-x-sys))
+       (home-page "https://github.com/cyphar/go-mtree")
+       (synopsis "File systems verification utility and library")
+       (description
+        "This package is alternative fork of
+@url{https://github.com/vbatts/go-mtree} required for @code{umoci} version
+1.6.0.")
+       (license license:bsd-3)))))
 
 (define-public go-github-com-d4l3k-messagediff
   (package
@@ -12941,6 +13045,33 @@ functionality is similar to the go builtin @code{flag} package, but
 way of specifying command line options.")
     (license license:bsd-3)))
 
+(define-public go-github-com-jhump-gopoet
+  (package
+    (name "go-github-com-jhump-gopoet")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jhump/gopoet")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0wb1ldpc9l8p29xhl9nkkq4vcp4rfrz72a4xlfn1qsjdg66b1rhq"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jhump/gopoet"))
+    (home-page "https://github.com/jhump/gopoet")
+    (synopsis "Golang API for generating .go source files")
+    (description
+     "Package gopoet is a library to assist with generating Go code.  It
+includes a model of the Go language that is simpler, and thus easier to work
+with, than those provided by the @code{go/ast} and @code{go/types} packages.
+It also provides adapter methods to allow simple interoperability with
+elements from the @code{go/types} and @code{reflect} packages.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-jiangxin-multi-log
   (package
     (name "go-github-com-jiangxin-multi-log")
@@ -12991,6 +13122,54 @@ destinations: the console and a log file.")
     (description
      "This package provides a library, which supports copying value from one
 struct to another.")
+    (license license:expat)))
+
+(define-public go-github-com-jinzhu-inflection
+  (package
+    (name "go-github-com-jinzhu-inflection")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jinzhu/inflection")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "165i20d11s03771gi43skl66salxj36212r25fbs0cgr4qgfj7fy"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jinzhu/inflection"))
+    (home-page "https://github.com/jinzhu/inflection")
+    (synopsis "Inflection rules for English words in Golang")
+    (description
+     "This package provides a map between English nouns and their plurals
+and vice-versa (e.g. people is mapped to person).")
+    (license license:expat)))
+
+(define-public go-github-com-jinzhu-now
+  (package
+    (name "go-github-com-jinzhu-now")
+    (version "1.1.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jinzhu/now")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "10ywpaxs6d3y8gqlzx6rh3yw4ya83bnx0hrs0k0wq5bxbjhfmlil"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jinzhu/now"))
+    (home-page "https://github.com/jinzhu/now")
+    (synopsis "Human-friendly time formatting for Golang")
+    (description
+     "This package provides a Go library to print timestamps in different
+formats.")
     (license license:expat)))
 
 (define-public go-github-com-jkeiser-iter
@@ -14743,6 +14922,30 @@ to handle datasets larger than available RAM.")
 specified by @uref{https://tools.ietf.org/html/rfc2141, IETF RFC 2141}.")
     (license license:expat)))
 
+(define-public go-github-com-liggitt-tabwriter
+  (package
+    (name "go-github-com-liggitt-tabwriter")
+    (version "0.0.0-20181228230101-89fcab3d43de")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/liggitt/tabwriter")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "04q8d0jk1ymvy7pv1dgfbqzk8gcjfa77psg1lk30ghlisf54pakg"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/liggitt/tabwriter"))
+    (home-page "https://github.com/liggitt/tabwriter")
+    (synopsis "Tab-separated text writer for Go")
+    (description
+     "This package provides a tabwriter implementation with additional
+features for padding and filtering escape sequences.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-leonelquinteros-gotext
   (package
     (name "go-github-com-leonelquinteros-gotext")
@@ -14999,6 +15202,66 @@ according to a format string.  It is optimized for scenarios where the same
 pattern is called repeatedly.")
     (license license:expat)))
 
+(define-public go-github-com-letsencrypt-borp
+  (package
+    (name "go-github-com-letsencrypt-borp")
+    (version "0.0.0-20251118150929-89c6927051ae")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/letsencrypt/borp")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0kfwddc9ikxf82ysxsz9vv4972zw465w8rdhjwd1qzwgli489qw8"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/letsencrypt/borp"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-go-sql-driver-mysql
+           go-github-com-mattn-go-sqlite3
+           go-github-com-poy-onpar))
+    (home-page "https://github.com/letsencrypt/borp")
+    (synopsis "Boulder's Object Relational Persistence")
+    (description
+     "Package @code{borp} provides a simple way to marshal Go structs to and
+from SQL databases.  It uses the @code{database/sql} package, and should work
+with any compliant @code{database/sql} driver.")
+    (license license:expat)))
+
+(define-public go-github-com-letsencrypt-validator-v10
+  (package
+    (name "go-github-com-letsencrypt-validator-v10")
+    (version "10.0.0-20230304002924-2ed8f7d619ac")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/letsencrypt/validator")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0sjwh635g8mf7s21f56nx99v1hica568j56b2r4bmfnnkm2ncxs2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/letsencrypt/validator/v10"))
+    (propagated-inputs
+     (list go-github-com-go-playground-assert-v2
+           go-github-com-go-playground-locales
+           go-github-com-go-playground-universal-translator))
+    (home-page "https://github.com/letsencrypt/validator")
+    (synopsis "Go Struct and Field validation")
+    (description
+     "Package validator implements value validations for structs and
+individual fields based on tags.  It's an alternative fork of
+@url{https://github.com/go-playground/validator}.")
+    (license license:expat)))
+
 (define-public go-github-com-lib-pq
   (package
     (name "go-github-com-lib-pq")
@@ -15204,6 +15467,52 @@ to provide functions similar to C++ STL.")
 that writes tinted (colorized) logs.  The output format is inspired by the
 @code{zerolog.ConsoleWriter} and @code{slog.TextHandler}.")
     (license license:expat)))
+
+(define-public go-github-com-loft-sh-log
+  (package
+    (name "go-github-com-loft-sh-log")
+    (version "0.0.0-20250610153027-c2f046135b12")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/loft-sh/log")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "062i269ikh9y45lnl1v3qfcncp00nw4f9rzjpx98xs078nl5j3ah"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (use-modules (guix build utils))
+            (delete-file-recursively "vendor")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/loft-sh/log"
+      #:test-flags #~(list "-vet=off")))
+    (propagated-inputs
+     (list go-github-com-acarl005-stripansi
+           go-github-com-alecaivazis-survey-v2
+           go-github-com-go-logr-logr
+           go-github-com-k0kubun-go-ansi
+           go-github-com-mgutz-ansi
+           go-github-com-moby-term
+           go-github-com-olekukonko-tablewriter-0.0.5
+           go-github-com-pkg-errors
+           go-github-com-sirupsen-logrus
+           go-github-com-sytten-logrus-zap-hook
+           go-go-uber-org-zap
+           go-gopkg-in-natefinch-lumberjack-v2
+           go-k8s-io-klog-v2))
+    (home-page "https://github.com/loft-sh/log")
+    (synopsis "Structured logging library for Loft tools")
+    (description
+     "This package provides a structured logging library used by Loft tools
+including DevPod.  It wraps @code{logrus} and @code{zap} with additional
+features.")
+    (license license:asl2.0)))
 
 (define-public go-github-com-logrusorgru-aurora
   (package
@@ -18249,6 +18558,34 @@ queue.")
 NSQ protocol @url{https://nsq.io/}.")
     (license license:expat)))
 
+(define-public go-github-com-nu7hatch-gouuid
+  (package
+    (name "go-github-com-nu7hatch-gouuid")
+    (version "0.0.0-20131221200532-179d4d0c4d8d")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/nu7hatch/gouuid")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1isyfix5w1wm26y3a15ha3nnpsxqaxz5ngq06hnh6c6y0inl2fwj"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/nu7hatch/gouuid"
+      #:test-flags
+      #~(list "-vet=off")))    ;Go@1.24 forces vet, but tests are not ready yet.
+    (home-page "https://github.com/nu7hatch/gouuid")
+    (synopsis "UUID implementation for Golang")
+    (description
+     "This package provides immutable UUID structs and the functions
+@code{NewV3}, @code{NewV4}, @code{NewV5} and @code{Parse()} for generating
+versions 3, 4 and 5 UUIDs as specified in
+@url{https://rfc-editor.org/rfc/rfc4122.html, RFC 4122}.")
+    (license license:expat)))
+
 (define-public go-github-com-nvveen-gotty
   (package
     (name "go-github-com-nvveen-gotty")
@@ -18763,30 +19100,6 @@ digests with little effort.")
      "The OCI Image Format project creates and maintains the software shipping
 container image format spec (OCI Image Format).")
     (license license:asl2.0)))
-
-;; For umoci@1.5.0, remove when a fresh version is released.
-(define-public go-github-com-opencontainers-image-spec-1.0.2
-  (hidden-package
-   (package
-     (inherit go-github-com-opencontainers-image-spec)
-     (name "go-github-com-opencontainers-image-spec")
-     (version "1.0.2")
-     (source
-      (origin
-        (method git-fetch)
-        (uri
-         (git-reference
-           (url "https://github.com/opencontainers/image-spec")
-           (commit (string-append "v" version))))
-        (file-name (git-file-name name version))
-        (sha256
-         (base32 "1wcw1z39wjx338406ga86a41f5ird0yc4ab3c70nfhkpkvjjzhkm"))))
-     (arguments
-      (list #:skip-build? #t
-            #:tests? #f
-            #:import-path "github.com/opencontainers/image-spec"))
-     (propagated-inputs
-      (list go-github-com-pkg-errors)))))
 
 (define-public go-github-com-opencontainers-runc
   (package
@@ -22646,6 +22959,36 @@ Singularity/Apptainer for packaging applications.")
 storage system.")
     (license license:bsd-2)))
 
+(define-public go-github-com-sytten-logrus-zap-hook
+  (package
+    (name "go-github-com-sytten-logrus-zap-hook")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Sytten/logrus-zap-hook")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "05368jnjacar7i5v8i6nb1anzh7i1fbx3fkk202sw77n2bk9fcni"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/Sytten/logrus-zap-hook"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-sirupsen-logrus
+           go-go-uber-org-zap))
+    (home-page "https://github.com/Sytten/logrus-zap-hook")
+    (synopsis "Lorus hook for the zap logger")
+    (description
+     "This package implements functionality to send logs from
+@url{https://github.com/sirupsen/logrus, logrus} to
+@url{https://github.com/uber-go/zap, zap}.  All levels are sent by default.")
+    (license license:expat)))
+
 (define-public go-github-com-tannerryan-ring
   (package
     (name "go-github-com-tannerryan-ring")
@@ -22776,6 +23119,59 @@ storage system.")
      "This package provides a functionality to work with recurrence rules for
 calendar dates.  It offers a complete implementation of the
 @url{https://www.ietf.org/rfc/rfc2445.txt,RFC 2445} specification.")
+    (license license:expat)))
+
+(define-public go-github-com-tedsuo-ifrit
+  (package
+    (name "go-github-com-tedsuo-ifrit")
+    (version "0.0.0-20230516164442-7862c310ad26")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/tedsuo/ifrit")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0d16zj6vvz0p8i2b0m2f7vlqp8jj7mi0irmn9dgr3s5jasa5amqv"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/tedsuo/ifrit"
+      #:test-flags
+      #~(list "-vet=off" ;Go@1.24 forces vet, but tests are not ready yet.
+              ;; [Fail] HttpServer Invoke when the server is started with
+              ;; a different net Protocol. [It] serves requests with the
+              ;; given handler
+              ;; [Fail] HttpServer Invoke when the TLS server is started
+              ;; with a different net Protocol. [It] serves tls-secured
+              ;; http requests with the given handler
+              "-skip" "TestHttpServer")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; This test depends on go-github-com-grpc-grpc-go-examples,
+          ;; which is not packaged and has a big dependency tree
+          (add-after 'unpack 'remove-test
+            (lambda* (#:key tests? import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (delete-file "grpc_server/server_test.go")))))))
+    (native-inputs
+     (list ;; go-github-com-grpc-grpc-go-examples
+           go-github-com-onsi-ginkgo
+           go-github-com-onsi-ginkgo-v2
+           go-github-com-onsi-gomega))
+    (propagated-inputs
+     (list go-github-com-nu7hatch-gouuid
+           go-golang-org-x-net
+           go-google-golang-org-grpc))
+    (home-page "https://github.com/tedsuo/ifrit")
+    (synopsis "Process model for Golang")
+    (description
+     "This package is a small set of interfaces for composing single-purpose
+units of work into larger programs, forming a process model for Golang.  Each
+unit of work implements the @code{Runner} interface and each @code{Runner} can
+be invoked to create a @code{Process} which can be monitored and signaled to
+stop.")
     (license license:expat)))
 
 ;; XXX: Maybe split it into dedicated packages per module to easy importer.
@@ -23613,6 +24009,32 @@ recommended.")
      "Package vt100 implements a quick-and-dirty programmable ANSI terminal
 emulator.")
     (license license:expat)))
+
+(define-public go-github-com-transparency-dev-merkle
+  (package
+    (name "go-github-com-transparency-dev-merkle")
+    (version "0.0.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/transparency-dev/merkle")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "03yzjzc8rmvxy8vy6jwgjyir8lplw19xikl0bvbiy5g3gy2wi7qy"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/transparency-dev/merkle"))
+    (native-inputs
+     (list go-github-com-google-go-cmp))
+    (home-page "https://github.com/transparency-dev/merkle")
+    (synopsis "Merkle trees in Golang")
+    (description
+     "Thi package provides a @url{https://en.wikipedia.org/wiki/Merkle_tree,
+Merkle tree} implementation in Golang.")
+    (license license:asl2.0)))
 
 (define-public go-github-com-twpayne-go-shell
   (package
@@ -27472,6 +27894,40 @@ values.")
 The yaml package supports most of YAML 1.2, but preserves some behavior from
 1.1 for backwards compatibility.")
     (license license:asl2.0)))
+
+(define-public go-gorm-io-gorm
+  (package
+    (name "go-gorm-io-gorm")
+    (version "1.31.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/go-gorm/gorm")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0b9g159qpwwickbwrjgpxc17wygbfmn5pg82xfm62spxh76gywfm"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Submodules with their own go.mod files and packaged separately:
+            ;;
+            ;; - gorm.io/gorm/tests
+            (delete-file-recursively "tests")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "gorm.io/gorm"))
+    (propagated-inputs
+     (list go-github-com-jinzhu-inflection
+           go-github-com-jinzhu-now
+           go-golang-org-x-text))
+    (home-page "https://gorm.io/gorm")
+    (synopsis "ORM library for Golang")
+    (description
+     "This package provides an ORM library for Golang.")
+    (license license:expat)))
 
 ;; XXX: It's a source only variant to include in other packages as input (e.g
 ;; to build NNCP and remove vendor) dependency for Golang.  Full build depends

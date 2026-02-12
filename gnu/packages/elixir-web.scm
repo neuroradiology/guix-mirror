@@ -442,13 +442,13 @@ Ecto, implementing all relevant protocols.")
 (define-public elixir-phoenix-html
   (package
     (name "elixir-phoenix-html")
-    (version "4.2.1")
+    (version "4.3.0")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "phoenix_html" version))
        (sha256
-        (base32 "0lz04g7h49x9rg4k3l6zz29va84fxy62m3xfb7cmswg21880iwfg"))))
+        (base32 "1bcp0kri8fh6ygs6js3ppja9sxmy3fc6m94iyxsz1c5sg052kaiy"))))
     (build-system mix-build-system)
     (synopsis "Phoenix view functions for working with HTML templates")
     (description "This package provides @code{elixir-phoenix-html}, a library
@@ -460,13 +460,13 @@ framework.")
 (define-public elixir-phoenix-live-favicon
   (package
     (name "elixir-phoenix-live-favicon")
-    (version "0.2.0")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "phoenix_live_favicon" version))
        (sha256
-        (base32 "17m7gpx6qw0cr0d2acwajjhz2qzfi2zywzyk2i139y9higb22q8k"))))
+        (base32 "1wakzjn4z0skmmymywng2n5jqcfbfccawzcd03a5gcyy3m215h7w"))))
     (build-system mix-build-system)
     (arguments
      ;; Tests depend on makeup_diff from hex.pm but it is not packaged yet.
@@ -481,13 +481,13 @@ Phoenix Live View applications.")
 (define-public elixir-phoenix-live-head
   (package
     (name "elixir-phoenix-live-head")
-    (version "0.3.0")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "phoenix_live_head" version))
        (sha256
-        (base32 "060bbni63v4jqyiqrykcl2sdra3brhvr15d1q7wg1c48cki01ah3"))))
+        (base32 "12z1rjizkj4337cc0p1mvjq7n0jgd0v9gd8p8bw10vsi5ykbdlai"))))
     (build-system mix-build-system)
     (native-inputs
      (list elixir-excoveralls))

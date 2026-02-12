@@ -64,6 +64,7 @@
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages password-utils)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages prometheus)
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages specifications)
   #:use-module (gnu packages tls))
@@ -598,6 +599,59 @@ of this library is to be used as a tool for experimental deployment of
 cryptographic algorithms targeting Post-Quantum (PQ) and Elliptic Curve
 Cryptography (ECC).")
     (license license:bsd-3)))
+
+(define-public go-github-com-cloudflare-redoctober
+  (package
+    (name "go-github-com-cloudflare-redoctober")
+    (version "0.0.0-20241112165158-ce2ad370627b")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/cloudflare/redoctober")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0mlmm68x0y4m6dzris6ggkhzfxpd99df4syj3zc6350q3fxi0kv9"))
+       (snippet
+        #~(begin (use-modules (guix build utils))
+                 (delete-file-recursively "vendor")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/cloudflare/redoctober"
+      #:test-flags #~(list "-vet=off")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-imports
+            (lambda* (#:key tests? import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (substitute* "server/server.go"
+                  (("github.com/coreos/go-systemd/activation")
+                   "github.com/coreos/go-systemd/v22/activation")))))
+          (add-before 'check 'fix-bin-path-for-tests
+            (lambda* (#:key tests? import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (substitute* "redoctober_test.go"
+                  (("\\./redoctober")
+                   (string-append #$output "/bin/redoctober")))))))))
+    (propagated-inputs
+     (list go-github-com-coreos-go-systemd-v22
+           ;; Reporting to Sentry is not enabled by default in
+           ;; <report/report.go>.
+           go-github-com-getsentry-sentry-go
+           go-github-com-prometheus-client-golang
+           go-golang-org-x-crypto))
+    (home-page "https://github.com/cloudflare/redoctober")
+    (synopsis "Cloudflare Red October key management support for Golang")
+    (description
+     "This package provides an implementation of the Red October keyserver
+protocol for Golang.  It uses the
+@url{https://en.wikipedia.org/wiki/Two-person_rule, Two-Person Rule} to
+protect sensitive data, which means it supports generating, distributing, and
+recovering keys among multiple parties with configurable quorum requirements.
+The package include Go source library and @code{redoctober} command.")
+    (license license:bsd-2)))
 
 (define-public go-github-com-cloudwego-base64x
   (package
@@ -1163,6 +1217,31 @@ derived keys.")
 messages.")
     (license license:expat)))
 
+(define-public go-github-com-fernet-fernet-go
+  (package
+    (name "go-github-com-fernet-fernet-go")
+    (version "0.0.0-20240119011108-303da6aec611")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/fernet/fernet-go")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1pvc4v4r1sh7zgfps39wvdzh2j9a9fgfwrmhhad5l2sgq15kh70z"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/fernet/fernet-go"))
+    (home-page "https://github.com/fernet/fernet-go")
+    (synopsis "Fernet symmetric encryption for Golang")
+    (description
+     "This package provides a Golang implementation of the Fernet symmetric
+encryption specification.  It handles key management, token creation,
+encryption/decryption, and integrity verification.")
+    (license license:expat)))
+
 (define-public go-github-com-flynn-noise
   (package
     (name "go-github-com-flynn-noise")
@@ -1605,6 +1684,32 @@ cryptographic hash as specified in
 hash.")
     (license license:expat)))
 
+(define-public go-github-com-letsencrypt-pkcs11key-v4
+  (package
+    (name "go-github-com-letsencrypt-pkcs11key-v4")
+    (version "4.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/letsencrypt/pkcs11key")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ynmw2zhsr1m880clc2hgmc53cx6b69wdcjddw9pz0sysddnpb81"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f ;they require local cert setup, see test.sh.
+      #:import-path "github.com/letsencrypt/pkcs11key/v4"))
+    (propagated-inputs
+     (list go-github-com-miekg-pkcs11))
+    (home-page "https://github.com/letsencrypt/pkcs11key")
+    (synopsis "Interface to PKCS#11 devices for Golang")
+    (description
+     "This package implements @code{crypto.Signer} for PKCS #11 private keys.")
+    (license license:bsd-2)))
+
 (define-public go-github-com-libp2p-go-libp2p-crypto
   (let ((commit "7240b40a3ddc47c4d17c15baabcbe45e5219171b")
         (revision "0"))
@@ -1661,6 +1766,41 @@ hash.")
       (synopsis "PKI based identities for use in go-libp2p")
       (description "PKI based identities for use in @command{go-libp2p}.")
       (license license:expat))))
+
+(define-public go-github-com-loft-sh-ssh
+  (package
+    (name "go-github-com-loft-sh-ssh")
+    (version "0.0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/loft-sh/ssh")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bbc536knxipjkd6b9cfld94qy5n9pw3pc8bdjvmsiapa5356417"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/loft-sh/ssh"
+      #:test-flags
+      #~(list "-skip" (string-join
+                       (list "TestLocalUnixForwardingRespectsCallback"
+                             "TestLocalUnixForwardingWorks"
+                             "TestReverseUnixForwardingWorks")
+                       "|"))))
+    (propagated-inputs
+     (list go-github-com-anmitsu-go-shlex
+           go-golang-org-x-crypto))
+    (home-page "https://github.com/loft-sh/ssh")
+    (synopsis "SSH servers in Golang")
+    (description
+     "Package ssh wraps the @code{crypto/ssh} package with a higher-level API
+for building SSH servers.  The goal of the API was to make it as simple as
+using net/http, so the API is very similar.  It's alternaive fork of
+@url{https://github.com/gliderlabs/ssh}.")
+    (license license:bsd-3)))
 
 (define-public go-github-com-marten-seemann-chacha20
   (package
@@ -3318,6 +3458,29 @@ Congruential Generator} (PCG) algorithm.")
      "This package provides a port of the XXH3 hash algorithm to Golang.  XXH3
 is an extremely fast non-cryptographic hash algorithm.")
     (license license:bsd-2)))
+
+(define-public go-github-com-zmap-rc2
+  (package
+    (name "go-github-com-zmap-rc2")
+    (version "0.0.0-20190804163417-abaa70531248")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/zmap/rc2")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0ghg9k628a32iivpb5bd8xx5cjbxsbbm3rnmi3qjjbywb1y9kk68"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/zmap/rc2"))
+    (home-page "https://github.com/zmap/rc2")
+    (synopsis "RC2 in Go")
+    (description "This package implements
+@url{https://en.wikipedia.org/wiki/RC2, RC2} Cipher in Golang.")
+    (license license:asl2.0)))
 
 (define-public go-gitlab-com-nyarla-go-crypt
   (package

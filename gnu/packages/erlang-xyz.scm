@@ -76,13 +76,13 @@ module to convert and send cover data to Coveralls.")
 (define-public erlang-cowboy
   (package
     (name "erlang-cowboy")
-    (version "2.13.0")
+    (version "2.14.1")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "cowboy" version))
        (sha256
-        (base32 "052nvhnskkgikgzqcz84bhh9bsmz3nqwg4hr9ijms0lm16kx6977"))))
+        (base32 "0vrm9ss30p3jhv2hb580212jn21h0aycskzd3w5sk2s7zmd0scg5"))))
     (build-system rebar-build-system)
     (propagated-inputs (list erlang-cowlib erlang-ranch))
     (synopsis "Small, fast, modern HTTP server")
@@ -117,13 +117,13 @@ library implementing Telemetry instrumentation for Cowboy.")
 (define-public erlang-cowlib
   (package
     (name "erlang-cowlib")
-    (version "2.15.0")
+    (version "2.16.0")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "cowlib" version))
        (sha256
-        (base32 "0ckmhmz62nijmp1h62w252wzv7syja0l4amlzk4ffksblrwwh02g"))))
+        (base32 "0lfv0nzjb3pp69345ahiig0gqp34hz0hhxzay1276x3bss08sivz"))))
     (build-system rebar-build-system)
     (arguments
      ;; FIXME: tests fail with
@@ -180,13 +180,13 @@ for code instrumentation and metrics collection.")
 (define-public erlang-luerl
   (package
     (name "erlang-luerl")
-    (version "1.2.3")
+    (version "1.5.0")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "luerl" version))
        (sha256
-        (base32 "1v9svw2ki9dsaqazkgv23dj158pmx5g6lykqsb8q1lnpll69sjqv"))))
+        (base32 "1124chny6jzzr0srpsyw2875j1x0fz9a941y90pn4gx9jj5jsqbn"))))
     (build-system rebar-build-system)
     (synopsis "Implementation of Lua on Erlang")
     (description "This package provides implementation of Lua on Erlang.")
@@ -368,7 +368,7 @@ Erlang.")
 (define-public erlang-mochiweb
   (package
     (name "erlang-mochiweb")
-    (version "3.2.2")
+    (version "3.3.0")
     (source
      (origin
        (method git-fetch)
@@ -377,7 +377,7 @@ Erlang.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0npsgdz2jfg633zv5q5q7y3qzz58wva0y6k9calswybq0mx6243v"))
+        (base32 "0mbq3k7j2vq0846kql3h4iqpf4mzpzbcylcryb23lzw88sv55crn"))
        (patches
         (search-patches
          "erlang-mochiweb-disable-known-to-fail-tests.patch"))))
@@ -1008,13 +1008,13 @@ on performance and robustness.")
 (define-public erlang-unicode-util-compat
   (package
     (name "erlang-unicode-util-compat")
-    (version "0.7.0")
+    (version "0.7.1")
     (source
      (origin
        (method url-fetch)
        (uri (hexpm-uri "unicode_util_compat" version))
        (sha256
-        (base32 "08952lw8cjdw8w171lv8wqbrxc4rcmb3jhkrdb7n06gngpbfdvi5"))))
+        (base32 "0hinn81kwkr3fvxb4vvp6qqnf19f23hd2jkl34v27bp39j2igadk"))))
     (build-system rebar-build-system)
     (synopsis "Compatibility library for Erlang < 20")
     (description "This package provides @code{unicode_util} compatibility
