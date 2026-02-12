@@ -9606,7 +9606,7 @@ provides the full grid interface including adaptive mesh refinement.")
 (define-public dune-typetree
   (package
     (name "dune-typetree")
-    (version "2.10.0")
+    (version "2.11.0")
     (source
      (origin
        (method url-fetch)
@@ -9614,7 +9614,7 @@ provides the full grid interface including adaptive mesh refinement.")
                            version "/dune-typetree-" version ".tar.gz"))
        (sha256
         (base32
-         "0k756c543r79jz51jfnvi6knnxv7y19xg69yb15b0hrv4gq015pf"))))
+         "199n448c2knj411jh98dxyqwc3g7ahbxkzy3hj49nxgq8c6csfpl"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
