@@ -9646,7 +9646,7 @@ operating on statically typed trees of objects.")
 (define-public dune-functions
   (package
     (name "dune-functions")
-    (version "2.10.0")
+    (version "2.11.0")
     (source
      (origin
        (method url-fetch)
@@ -9654,7 +9654,7 @@ operating on statically typed trees of objects.")
                            version "/dune-functions-" version ".tar.gz"))
        (sha256
         (base32
-         "1v2yyiqacspa7fkz5pbhd9hcz8rk5bhyhlhwvr3jjgmniiy0x2hp"))))
+         "0r53zrp25mmbwg9n4mx906v8z50djv8bfsh2sdimhzfyk3iippxy"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
@@ -9663,8 +9663,13 @@ operating on statically typed trees of objects.")
            (lambda _
              (setenv "ARGS"
                      ;; unable to load GMSH file in this test
-                     "--exclude-regex gridviewfunctionspacebasistest")
-            #t))
+                     "--exclude-regex gridviewfunctionspacebasistest")))
+         (add-after 'unpack 'fix-install
+           (lambda _
+             ;; foreachboundarydof.hh does not exist, see
+             ;; commit e17f0c8a6511ec1645551b4d7294cf5f9080377f.
+             (substitute* "dune/python/functions/CMakeLists.txt"
+               (("foreachboundarydof.hh") ""))))
          (add-after 'build 'build-tests
            (lambda* (#:key make-flags parallel-build? #:allow-other-keys)
              (apply invoke "make" "build_tests"
