@@ -115,7 +115,7 @@ performance).
 (define-public picom
   (package
     (name "picom")
-    (version "12.5")
+    (version "13")
     (source
      (origin
        (method git-fetch)
@@ -124,7 +124,7 @@ performance).
              (commit (string-append "v" version))))
        (sha256
         (base32
-         "1skkchrlir9si9ljawg0xcgpfnd2macw7ny5vhx5f5zk7b7iphhz"))
+         "0x81m06fhkgrl6vzm4a3cqxcldkq223q0jzlkkhd8kpjmrqaprw3"))
        (file-name (string-append "picom-" version))))
     (build-system meson-build-system)
     (inputs
