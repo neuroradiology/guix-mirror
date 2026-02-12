@@ -9300,7 +9300,7 @@ This package contains the basic DUNE geometry classes.")
 (define-public dune-uggrid
   (package
     (name "dune-uggrid")
-    (version "2.10.0")
+    (version "2.11.0")
     (source
      (origin
        (method url-fetch)
@@ -9308,7 +9308,7 @@ This package contains the basic DUNE geometry classes.")
                            version "/dune-uggrid-" version ".tar.gz"))
        (sha256
         (base32
-         "1wm1jy8ssfzpskhk7z34ahmw0q0iyna0dgph8kskv6j2i8v7skip"))))
+         "1ygdkdyrs0bwryvzjdyiyn766gbbnwm7hvjw12l4hzh4ly0p6wrj"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
@@ -9321,7 +9321,8 @@ This package contains the basic DUNE geometry classes.")
                             '())
                       ,@make-flags)))))))
     (inputs
-     (list dune-common))
+     (list dune-common
+           openblas))
     (native-inputs
      (list gfortran pkg-config))
     (home-page "https://dune-project.org/")
