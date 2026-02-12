@@ -9700,12 +9700,12 @@ implemented as callable objects, and bases of finite element spaces.")
     (license (list license:lgpl3+ license:gpl2))))
 
 (define-public dune-pdelab
-  ;; This was the last commit on the releases/2.8 branch as of 2023-04-12,
-  ;; unfortunately there was no tag for any 2.8 release.
-  (let ((commit "d5dddb6b1c21b95e867ff53cca159ad676689f5c"))
+  ;; This was the last commit on the releases/2.10 branch as of 2026-02-12,
+  ;; unfortunately there was no tag for any 2.10 release.
+  (let ((commit "17a2c0509b5e0912e1bec6783eeb15d8a342bb5b"))
     (package
       (name "dune-pdelab")
-      (version (git-version "2.8.0" "0" commit))
+      (version (git-version "2.10.0" "0" commit))
       (source
        (origin
          (method git-fetch)
@@ -9715,7 +9715,7 @@ implemented as callable objects, and bases of finite element spaces.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "0l2idjp59a6x46vdd30xhhsnv7chql0z7msdsyra2h6pqm6xiqxk"))))
+           "0h9lkzm9skb9m6ck5knyig2v9ra49bbqm6m1xri8yfpw2z657lk3"))))
       (build-system cmake-build-system)
       (arguments '(#:tests? #f)) ; XXX: the tests cannot be compiled
       (inputs
