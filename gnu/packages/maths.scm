@@ -9558,12 +9558,12 @@ cubes.")
 
 (define-public dune-subgrid
   ; dune-subgrid does not tag its releases.
-  ; The following commit is the last commit on the releases/2.10 branch
-  ; as of 2024-11-14.
-  (let ((commit "e71cc9c2514356c7cd989f0c13661f10c37c58df"))
+  ; The following commit is the last commit on the master branch
+  ; as of 2026-02-12.
+  (let ((commit "3fed14720629eed69d23cc9cae55a2ce939ffa71"))
     (package
       (name "dune-subgrid")
-      (version (git-version "2.10.0" "1" commit))
+      (version (git-version "2.11.0" "0" commit))
       (source
        (origin
          (method git-fetch)
@@ -9573,7 +9573,7 @@ cubes.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-            "1vahmj2r9r684n8rgnqqb8zhi3wibkxjsv1kql804azx71dslx0d"))))
+            "13bkmxhhlkcfrbhsg0xjkma3kv7hnapvm15cs4x90hisign2k7p3"))))
       (build-system cmake-build-system)
       (arguments
        `(#:phases
