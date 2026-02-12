@@ -9446,7 +9446,7 @@ aggregation-based algebraic multigrid.")
 (define-public dune-localfunctions
   (package
     (name "dune-localfunctions")
-    (version "2.10.0")
+    (version "2.11.0")
     (source
      (origin
        (method url-fetch)
@@ -9454,7 +9454,7 @@ aggregation-based algebraic multigrid.")
                            version "/dune-localfunctions-" version ".tar.gz"))
        (sha256
         (base32
-         "0a5hyd7fps18178dq41nxa21h0i9ah6sw7di8qkc4i1rh052rzc1"))))
+         "1lw6rrr1q1krhdqmskscgz68pzxg09zs8q99p1x011bqfdm8sy8p"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
@@ -9483,6 +9483,8 @@ aggregation-based algebraic multigrid.")
            dune-geometry
            ;; Optional
            metis
+           openblas
+           python
            superlu
            gmp))
     (native-inputs
