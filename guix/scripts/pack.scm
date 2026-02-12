@@ -1224,11 +1224,11 @@ libfakechroot.so and related ld.so machinery as a fallback."
                             '((guix build utils)
                               (guix build union)
                               (guix build gremlin)
-                              (guix elf)))
+                              (system vm elf)))
       #~(begin
           (use-modules (guix build utils)
                        ((guix build union) #:select (symlink-relative))
-                       (guix elf)
+                       (system vm elf)
                        (guix build gremlin)
                        (ice-9 binary-ports)
                        (ice-9 ftw)

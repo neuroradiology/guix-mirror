@@ -21,7 +21,6 @@
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (gnu build linux-modules)
-  #:use-module (guix elf)
   #:use-module (guix glob)
   #:use-module (guix build syscalls)
   #:use-module ((guix build utils) #:select (find-files invoke))
@@ -34,6 +33,7 @@
   #:use-module (srfi srfi-9 gnu)
   #:use-module (srfi srfi-11)
   #:use-module (srfi srfi-26)
+  #:use-module (system vm elf)
   #:use-module (ice-9 ftw)
   #:use-module (ice-9 vlist)
   #:use-module (ice-9 match)

@@ -17,7 +17,6 @@
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (test-debug-link)
-  #:use-module (guix elf)
   #:use-module (guix build utils)
   #:use-module (guix build debug-link)
   #:use-module (guix gexp)
@@ -29,6 +28,7 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-64)
+  #:use-module (system vm elf)
   #:use-module (rnrs io ports)
   #:use-module (ice-9 match))
 
@@ -64,11 +64,11 @@
   (let* ((code (plain-file "test.c" "int main () { return 42; }"))
          (exp  (with-imported-modules '((guix build utils)
                                         (guix build debug-link)
-                                        (guix elf))
+                                        (system vm elf))
                  #~(begin
                      (use-modules (guix build utils)
                                   (guix build debug-link)
-                                  (guix elf)
+                                  (system vm elf)
                                   (rnrs io ports))
 
                      (define read-elf
@@ -109,11 +109,11 @@
          (debug (plain-file "exe.debug" "a"))
          (exp   (with-imported-modules '((guix build utils)
                                          (guix build debug-link)
-                                         (guix elf))
+                                         (system vm elf))
                   #~(begin
                       (use-modules (guix build utils)
                                    (guix build debug-link)
-                                   (guix elf)
+                                   (system vm elf)
                                    (rnrs io ports))
 
                       (define read-elf

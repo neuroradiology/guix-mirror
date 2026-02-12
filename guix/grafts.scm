@@ -119,7 +119,7 @@ are not recursively applied to dependencies of DRV."
     (with-imported-modules '((guix build graft)
                              (guix build utils)
                              (guix build debug-link)
-                             (guix elf))
+                             (system vm elf))
       #~(begin
           (use-modules (guix build graft)
                        (guix build utils)
