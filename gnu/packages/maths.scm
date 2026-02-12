@@ -9385,7 +9385,7 @@ This package contains the basic DUNE grid classes.")
 (define-public dune-istl
   (package
     (name "dune-istl")
-    (version "2.10.0")
+    (version "2.11.0")
     (source
      (origin
        (method url-fetch)
@@ -9393,7 +9393,7 @@ This package contains the basic DUNE grid classes.")
                            version "/dune-istl-" version ".tar.gz"))
        (sha256
         (base32
-         "0rk95rkj87gpb3gn40jl532rybs2lxkhn7g6b30m9kbzz7yfjfbc"))))
+         "08w8nsv4dvcydpqlmlbmaq0yb44bahwqh3qvkd6fk0s1fca0njnk"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
