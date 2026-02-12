@@ -9506,7 +9506,7 @@ assemble global function spaces on finite-element grids.")
 (define-public dune-alugrid
   (package
     (name "dune-alugrid")
-    (version "2.10.0")
+    (version "2.11.0")
     (source
      (origin
        (method git-fetch)
@@ -9516,7 +9516,7 @@ assemble global function spaces on finite-element grids.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0289vqf9azhgqda04qa5prn201xnsd9i0r8gy6jn0g6wfy9bcpav"))))
+         "10vhdfk6azwy8d90ygj0gg8ifp9dx9r3qrqjni65k2lm2vyiqjap"))))
     (build-system cmake-build-system)
     (arguments
      `(#:phases
