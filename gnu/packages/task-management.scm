@@ -334,13 +334,9 @@ execution, and libreadline support.")
               (apply (assoc-ref gnu:%standard-phases 'check)
                      #:test-target "test" args)))
           (add-after 'install 'install-completions
-            (lambda _
-              (let ((bash-completion-install-dir
-                     (string-append #$output "/etc/bash_completion.d")))
-                (mkdir-p bash-completion-install-dir)
-                (copy-file
-                 "../timew-1.4.3/completion/timew-completion.bash"
-                 (string-append bash-completion-install-dir "/timew"))))))))
+            (install-shell-completions-copy "timew"
+              #:shells '(("bash" "../timew-1.4.3/completion/timew-completion.bash"
+                                 "etc/bash_completion.d/timew")))))))
     (native-inputs
      (list ruby-asciidoctor/minimal))
     (inputs

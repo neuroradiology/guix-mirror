@@ -46,6 +46,7 @@
 ;;; Copyright © 2025 Julian Flake <julian@flake.de>
 ;;; Copyright © 2025 Ahmad Jarara <ajarara@fastmail.com>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Ingar <ingar@onionmail.info>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -281,26 +282,11 @@ alternative zones.")
             (lambda _
               (setenv "BAT_ASSETS_GEN_DIR" "target")))
           (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (share (string-append out "/share"))
-                     (bash-completions-dir
-                      (string-append share "/bash-completion/completions"))
-                     (zsh-completions-dir
-                      (string-append share "/zsh/site-functions"))
-                     (fish-completions-dir
-                      (string-append share "/fish/vendor_completions.d"))
-                     (man1 (string-append share "/man/man1")))
-                (mkdir-p bash-completions-dir)
-                (mkdir-p zsh-completions-dir)
-                (mkdir-p fish-completions-dir)
-                (copy-file "target/assets/completions/bat.bash"
-                           (string-append bash-completions-dir "/bat"))
-                (copy-file "target/assets/completions/bat.zsh"
-                           (string-append zsh-completions-dir "/_bat"))
-                (install-file "target/assets/completions/bat.fish"
-                              fish-completions-dir)
-                (install-file "target/assets/manual/bat.1" man1)))))))
+            (install-shell-completions-copy "bat"
+              #:shells '(("bash" "target/assets/completions/bat.bash")
+                         ("zsh"  "target/assets/completions/bat.zsh")
+                         ("fish" "target/assets/completions/bat.fish")
+                         ("man1" "target/assets/manual/bat.1")))))))
     (native-inputs (list pkg-config))
     (inputs (cons* libgit2-1.7 oniguruma zlib (cargo-inputs 'bat)))
     (home-page "https://github.com/sharkdp/bat")
@@ -342,34 +328,14 @@ paging.")
            (lambda _
              (setenv "BTM_GENERATE" "true")))
          (add-after 'install 'install-extras
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (man1 (string-append share "/man/man1"))
-                    (bash-completions-dir
-                     (string-append out "/etc/bash_completion.d/"))
-                    (zsh-completions-dir
-                     (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                     (string-append share "/fish/vendor_completions.d"))
-                    (elvish-completions-dir
-                     (string-append share "/elvish/lib"))
-                    (nu-completions-dir
-                     (string-append share "/nushell/vendor/autoload")))
-               (install-file "target/tmp/bottom/manpage/btm.1" man1)
-               (install-file "target/tmp/bottom/completion/_btm"
-                             zsh-completions-dir)
-               (install-file "target/tmp/bottom/completion/btm.fish"
-                             fish-completions-dir)
-               (mkdir-p bash-completions-dir)
-               (copy-file "target/tmp/bottom/completion/btm.bash"
-                          (string-append bash-completions-dir "/btm"))
-               (mkdir-p elvish-completions-dir)
-               (copy-file "target/tmp/bottom/completion/btm.elv"
-                          (string-append elvish-completions-dir "/btm"))
-               (mkdir-p nu-completions-dir)
-               (copy-file "target/tmp/bottom/completion/btm.nu"
-                          (string-append nu-completions-dir "/btm"))))))))
+           (install-shell-completions-copy "btm"
+             #:shells '(("bash"    "target/tmp/bottom/completion/btm.bash"
+                                   "etc/bash_completion.d/btm")
+                        ("elvish"  "target/tmp/bottom/completion/btm.elv")
+                        ("zsh"     "target/tmp/bottom/completion/_btm")
+                        ("fish"    "target/tmp/bottom/completion/btm.fish")
+                        ("nushell" "target/tmp/bottom/completion/btm.nu")
+                        ("man1"    "target/tmp/bottom/manpage/btm.1")))))))
     (inputs (cargo-inputs 'bottom))
     (home-page "https://github.com/ClementTsang/bottom")
     (synopsis "Customizable graphical process/system monitor for the terminal")
@@ -677,37 +643,9 @@ through tools like `gdb`.")
        #:phases
        #~(modify-phases %standard-phases
            (add-after 'install 'install-extras
-             (lambda* (#:key native-inputs outputs #:allow-other-keys)
-               (let* ((out (assoc-ref outputs "out"))
-                      (share (string-append out "/share"))
-                      (bash-completions-dir
-                       (string-append out "/etc/bash_completion.d/"))
-                      (zsh-completions-dir
-                       (string-append share "/zsh/site-functions"))
-                      (fish-completions-dir
-                       (string-append share "/fish/vendor_completions.d"))
-                      (elvish-completions-dir
-                       (string-append share "/elvish/lib"))
-                      (berg (if #$(%current-target-system)
-                                (search-input-file native-inputs "/bin/berg")
-                                (string-append out "/bin/berg"))))
-                 (for-each mkdir-p
-                           (list bash-completions-dir
-                                 zsh-completions-dir
-                                 fish-completions-dir
-                                 elvish-completions-dir))
-                 (with-output-to-file
-                   (string-append bash-completions-dir "/berg")
-                   (lambda _ (invoke berg "completion" "bash")))
-                 (with-output-to-file
-                   (string-append zsh-completions-dir "/_berg")
-                   (lambda _ (invoke berg "completion" "zsh")))
-                 (with-output-to-file
-                   (string-append fish-completions-dir "/berg.fish")
-                   (lambda _ (invoke berg "completion" "fish")))
-                 (with-output-to-file
-                   (string-append elvish-completions-dir "/berg")
-                   (lambda _ (invoke berg "completion" "elvish")))))))))
+             (install-shell-completions-gen "berg"
+               #:shells '(("bash" #f "etc/bash_completion.d/berg")
+                          "elvish" "fish" "zsh"))))))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -782,16 +720,11 @@ from a single, concise, @code{EBNF}-like grammar.")
        #:phases
        (modify-phases %standard-phases
          (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((out (assoc-ref outputs "out")))
-                (install-file "doc/cyme.1" (string-append out "/share/man/man1"))
-                (mkdir-p (string-append out "/etc/bash_completion.d"))
-                (copy-file "doc/cyme.bash"
-                           (string-append out "/etc/bash_completion.d/cyme"))
-                (install-file "doc/cyme.fish"
-                              (string-append out "/share/fish/vendor_completions.d"))
-                (install-file "doc/_cyme"
-                              (string-append out "/share/zsh/site-functions"))))))))
+            (install-shell-completions-copy "cyme"
+              #:shells '(("man1" "doc/cyme.1")
+                         ("bash" "doc/cyme.bash" "etc/bash_completion.d/cyme")
+                         ("fish" "doc/cyme.fish")
+                         ("zsh"  "doc/_cyme")))))))
     (inputs (cons libusb (cargo-inputs 'cyme)))
     (native-inputs (list pkg-config))
     (home-page "https://github.com/tuna-f1sh/cyme")
@@ -1046,29 +979,16 @@ console.")
                            "eza_colors.5"
                            "eza_colors-explanation.5")))))
           (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (share (string-append out "/share"))
-                     (bash-completions-dir
-                       (string-append share "/bash-completion/completions"))
-                     (zsh-completions-dir
-                       (string-append share "/zsh/site-functions"))
-                     (fish-completions-dir
-                       (string-append share "/fish/vendor_completions.d"))
-                     (nu-completions-dir
-                       (string-append share "/nushell/vendor/autoload"))
-                     (man1 (string-append share "/man/man1"))
-                     (man5 (string-append share "/man/man5")))
-                (when (file-exists? "eza.1")
-                  (install-file "eza.1" man1))
-                (when (file-exists? "eza_colors.5")
-                  (install-file "eza_colors.5" man5))
-                (when (file-exists? "eza_colors-explanation.5")
-                  (install-file "eza_colors-explanation.5" man5))
-                (install-file "completions/bash/eza" bash-completions-dir)
-                (install-file "completions/zsh/_eza" zsh-completions-dir)
-                (install-file "completions/fish/eza.fish" fish-completions-dir)
-                (install-file "completions/nush/eza.nu" nu-completions-dir)))))))
+            (install-shell-completions-copy "eza"
+              #:shells '(("bash"    "completions/bash/eza")
+                         ("fish"    "completions/fish/eza.fish")
+                         ("nushell" "completions/nush/eza.nu")
+                         ("zsh"     "completions/zsh/_eza")
+                         ("man1"    "eza.1")
+                         ("man5"    "eza_colors.5"
+                                    "share/man/man5/eza_colors.5")
+                         ("man5"    "eza_colors-explanation.5"
+                                    "share/man/man5/eza_colors-explanation.5")))))))
     (native-inputs
      (append (list pkg-config)
              (if (supported-package? pandoc)
@@ -1109,22 +1029,9 @@ This package is the community maintained fork of @code{exa}.")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-completions
-            (lambda* (#:key native-inputs #:allow-other-keys)
-              (for-each
-               (match-lambda
-                 ((shell . path)
-                  (mkdir-p (in-vicinity #$output (dirname path)))
-                  (let ((binary
-                         (if #$(%current-target-system)
-                             (search-input-file native-inputs "bin/fclones")
-                             (in-vicinity #$output "bin/fclones"))))
-                    (with-output-to-file (in-vicinity #$output path)
-                      (lambda _
-                        (invoke binary "complete" shell))))))
-               '(("bash"   . "share/bash-completion/completions/fclones")
-                 ("elvish" . "share/elvish/lib/fclones")
-                 ("fish"   . "share/fish/vendor_completions.d/fclones.fish")
-                 ("zsh"    . "share/zsh/site-functions/_fclones"))))))))
+            (install-shell-completions-gen "fclones"
+              #:args '("complete")
+              #:shells '("bash" "elvish" "fish" "zsh"))))))
     (native-inputs
      (if (%current-target-system)
          (list this-package)
@@ -1171,22 +1078,18 @@ JSON, so you have a lot of control over the search and cleanup process.")
                 (setenv "CARGO_FEATURE_UNPREFIXED_MALLOC_ON_SUPPORTED_PLATFORMS" "1")
                 (setenv "JEMALLOC_OVERRIDE"
                         (string-append jemalloc "/lib/libjemalloc.so")))))
-          (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((out (assoc-ref outputs "out")))
-                ;; Manpages
-                (install-file "doc/fd.1" (string-append out "/share/man/man1"))
-                ;; Completions require running the built binary.
-                (unless #$(%current-target-system)
-                  (invoke "make" "completions")
-                  (install-file "autocomplete/fd.bash"
-                                (string-append out "/share/bash-completion/completions"))
-                  (install-file "autocomplete/fd.fish"
-                                (string-append out "/share/fish/vendor_completions.d"))
-                  (install-file "autocomplete/_fd"
-                                (string-append out "/share/zsh/site-functions"))
-                  (rename-file (string-append out "/share/bash-completion/completions/fd.bash")
-                               (string-append out "/share/bash-completion/completions/fd")))))))))
+          (add-after 'install 'generate-extras
+            (lambda _
+              ;; Completions require running the built binary.
+              (unless #$(%current-target-system)
+                (invoke "make" "completions"))))
+          (add-after 'generate-extras 'install-extras
+            ; TODO: silently ignores non-existing files, which is good here
+            (install-shell-completions-copy "fd"
+              #:shells '(("man1" "doc/fd.1")
+                         ("bash" "autocomplete/fd.bash")
+                         ("fish" "autocomplete/fd.fish")
+                         ("zsh"  "autocomplete/_fd")))))))
      (inputs (cons jemalloc (cargo-inputs 'fd)))
      (home-page "https://github.com/sharkdp/fd")
      (synopsis "Simple, fast and user-friendly alternative to find")
@@ -1243,53 +1146,17 @@ defaults for 80% of the use cases.")
        #:phases
        (modify-phases %standard-phases
          (add-after 'install 'install-extras
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (man1 (string-append share "/man/man1"))
-                    (bash-completions-dir
-                     (string-append out "/etc/bash_completion.d/"))
-                    (zsh-completions-dir
-                     (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                     (string-append share "/fish/vendor_completions.d"))
-                    (elvish-completions-dir
-                     (string-append share "/elvish/lib"))
-                    (gix (if ,(%current-target-system)
-                             (search-input-file native-inputs "/bin/gix")
-                             (string-append out "/bin/gix")))
-                    (ein (if ,(%current-target-system)
-                             (search-input-file native-inputs "/bin/ein")
-                             (string-append out "/bin/ein"))))
-               (for-each mkdir-p
-                         (list bash-completions-dir
-                               zsh-completions-dir
-                               fish-completions-dir
-                               elvish-completions-dir))
-               (with-output-to-file
-                 (string-append bash-completions-dir "/gix")
-                 (lambda _ (invoke gix "completions" "--shell" "bash")))
-               (with-output-to-file
-                 (string-append bash-completions-dir "/ein")
-                 (lambda _ (invoke ein "completions" "--shell" "bash")))
-               (with-output-to-file
-                 (string-append zsh-completions-dir "/_gix")
-                 (lambda _ (invoke gix "completions" "--shell" "zsh")))
-               (with-output-to-file
-                 (string-append zsh-completions-dir "/_ein")
-                 (lambda _ (invoke ein "completions" "--shell" "zsh")))
-               (with-output-to-file
-                 (string-append fish-completions-dir "/gix.fish")
-                 (lambda _ (invoke gix "completions" "--shell" "fish")))
-               (with-output-to-file
-                 (string-append fish-completions-dir "/ein.fish")
-                 (lambda _ (invoke ein "completions" "--shell" "fish")))
-               (with-output-to-file
-                 (string-append elvish-completions-dir "/gix")
-                 (lambda _ (invoke gix "completions" "--shell" "elvish")))
-               (with-output-to-file
-                 (string-append elvish-completions-dir "/ein")
-                 (lambda _ (invoke ein "completions" "--shell" "elvish")))))))))
+           (lambda* (#:rest args)
+             (apply (install-shell-completions-gen "gix"
+                      #:args '("completions" "--shell")
+                      #:shells '(("bash" #f "etc/bash_completion.d/gix")
+                                 "elvish" "fish" "zsh"))
+                    args)
+             (apply (install-shell-completions-gen "ein"
+                      #:args '("completions" "--shell")
+                      #:shells '(("bash" #f "etc/bash_completion.d/ein")
+                                 "elvish" "fish" "zsh"))
+                    args))))))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -1457,22 +1324,14 @@ characters, ASCII whitespace characters, other ASCII characters and non-ASCII.")
        #:phases
        (modify-phases %standard-phases
         (add-after 'install 'install-more
-          (lambda* (#:key outputs #:allow-other-keys)
-            (let* ((out   (assoc-ref outputs "out"))
-                   (share (string-append out "/share/"))
-                   (man   (string-append share "man/man1"))
-                   (bash  (string-append out "/etc/bash_completion.d/"))
-                   (fish  (string-append share "fish/vendor_completions.d"))
-                   (zsh   (string-append share "zsh/site-functions")))
-              (install-file "doc/hyperfine.1" man)
-              (for-each (cut install-file <> bash)
-                        (find-files "target" "^hyperfine.bash$"))
-              (rename-file (string-append bash "/hyperfine.bash")
-                           (string-append bash "/hyperfine"))
-              (for-each (cut install-file <> fish)
-                        (find-files "target" "^hyperfine.fish$"))
-              (for-each (cut install-file <> zsh)
-                        (find-files "target" "^_hyperfine$"))))))))
+          (install-shell-completions-copy "hyperfine"
+            ; target/debug/build/hyperfine-6dc36c4204fe7490/out/
+            ; TODO: changed semantics by only copying first file
+            #:shells `(("man1" "doc/hyperfine.1")
+                       ("bash" ,(car (find-files "target" "^hyperfine.bash$"))
+                               "etc/bash_completion.d/hyperfine")
+                       ("fish" ,(car (find-files "target" "^hyperfine.fish$")))
+                       ("zsh"  ,(car (find-files "target" "^_hyperfine$")))))))))
     (inputs (cargo-inputs 'hyperfine))
     (home-page "https://github.com/sharkdp/hyperfine")
     (synopsis "Command-line benchmarking tool")
@@ -1653,42 +1512,11 @@ with other physical backends.")
                (("/bin/echo")
                 (search-input-file inputs "/bin/echo")))))
          (add-after 'install 'install-extras
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (man1 (string-append share "/man/man1"))
-                    (bash-completions-dir
-                     (string-append out "/etc/bash_completion.d/"))
-                    (zsh-completions-dir
-                     (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                     (string-append share "/fish/vendor_completions.d"))
-                    (elvish-completions-dir
-                     (string-append share "/elvish/lib"))
-                    (just (if ,(%current-target-system)
-                          (search-input-file native-inputs "/bin/just")
-                          (string-append out "/bin/just"))))
-               (mkdir "man")
-               (with-output-to-file "man/just.1"
-                 (lambda _ (invoke just "--man")))
-               (install-file "man/just.1" man1)
-
-               (mkdir-p bash-completions-dir)
-               (with-output-to-file
-                 (string-append bash-completions-dir "/just")
-                 (lambda _ (invoke just "--completions" "bash")))
-               (mkdir-p zsh-completions-dir)
-               (with-output-to-file
-                 (string-append zsh-completions-dir "/_just")
-                 (lambda _ (invoke just "--completions" "zsh")))
-               (mkdir-p fish-completions-dir)
-               (with-output-to-file
-                 (string-append fish-completions-dir "/just.fish")
-                 (lambda _ (invoke just "--completions" "fish")))
-               (mkdir-p elvish-completions-dir)
-               (with-output-to-file
-                 (string-append elvish-completions-dir "/just")
-                 (lambda _ (invoke just "--completions" "elvish")))))))))
+           (install-shell-completions-gen "just"
+             #:args   '("--completions")
+             #:shells '(("bash" #f "etc/bash_completion.d/just")
+                        "fish" "zsh" "elvish"
+                        ("man1" ("--man"))))))))
     (native-inputs (if (%current-target-system)
                        (list this-package)
                        '()))
@@ -1783,21 +1611,12 @@ more.")
            (lambda _
              (setenv "SHELL_COMPLETIONS_DIR" "target/assets")))
          (add-after 'install 'install-more
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (bash-completions-dir
-                      (string-append out "/etc/bash_completion.d"))
-                    (zsh-completions-dir
-                      (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                      (string-append share "/fish/vendor_completions.d")))
-               ;; The completions are generated in build.rs.
-               (install-file "target/assets/_lsd" zsh-completions-dir)
-               (install-file "target/assets/lsd.fish" fish-completions-dir)
-               (mkdir-p bash-completions-dir)
-               (copy-file "target/assets/lsd.bash"
-                          (string-append bash-completions-dir "/lsd"))))))))
+           ;; The completions are generated in build.rs.
+           (install-shell-completions-copy "lsd"
+             #:shells '(("bash" "target/assets/lsd.bash"
+                                "etc/bash_completion.d/lsd")
+                        ("fish" "target/assets/lsd.fish")
+                        ("zsh"  "target/assets/_lsd")))))))
     (native-inputs (list libgit2-1.7
                          pkg-config
                          zlib
@@ -1927,30 +1746,11 @@ specified image or color, easing the process of theme creation.")
                           (find-files (string-append #$output "/lib/" pyversion)
                                       "^maturin$")))))
           (add-after 'install 'install-completions
-            (lambda _
-              (let ((share (string-append #$output "/share"))
-                    (maturin (string-append #$output "/bin/maturin")))
-                ;; TODO? fig, powershell
-                (mkdir-p (string-append #$output "/etc/bash_completion.d"))
-                (with-output-to-file
-                    (string-append #$output "/etc/bash_completion.d/maturin")
-                  (lambda _ (invoke maturin "completions" "bash")))
-                (mkdir-p (string-append share "/fish/vendor_completions.d"))
-                (with-output-to-file
-                    (string-append share "/fish/vendor_completions.d/maturin.fish")
-                  (lambda _ (invoke maturin "completions" "fish")))
-                (mkdir-p (string-append share "/zsh/site-functions"))
-                (with-output-to-file
-                    (string-append share "/zsh/site-functions/_maturin")
-                  (lambda _ (invoke maturin "completions" "zsh")))
-                (mkdir-p (string-append share "/elvish/lib"))
-                (with-output-to-file
-                    (string-append share "/elvish/lib/maturin")
-                  (lambda _ (invoke maturin "completions" "elvish")))
-                (mkdir-p (string-append share "/nushell/vendor/autoload"))
-                (with-output-to-file
-                    (string-append share "/nushell/vendor/autoload/maturin")
-                  (lambda _ (invoke maturin "completions" "nushell"))))))))))
+            (install-shell-completions-gen "maturin"
+              #:args '("completions")
+              ;; TODO? fig, powershell
+              #:shells '(("bash" #f "etc/bash_completion.d/maturin")
+                         "elvish" "fish" "nushell" "zsh")))))))
     (propagated-inputs
      (list python-tomli))
     (inputs (cons bzip2 (cargo-inputs 'maturin)))
@@ -2059,31 +1859,14 @@ container management applications.")
             ;; Uses nonfree library.
             (invoke "cargo" "remove" "unrar")))
         (add-after 'install 'install-extras
-          (lambda* (#:key outputs #:allow-other-keys)
-            (let* ((out (assoc-ref outputs "out"))
-                   (share (string-append out "/share"))
-                   (bash-completions-dir
-                    (string-append out "/share/bash-completion/completions"))
-                   (zsh-completions-dir
-                    (string-append share "/zsh/site-functions"))
-                   (fish-completions-dir
-                    (string-append share "/fish/vendor_completions.d"))
-                   (elvish-completions-dir
-                    (string-append share "/elvish/lib"))
-                   (man1 (string-append share "/man/man1")))
-              (mkdir-p bash-completions-dir)
-              (mkdir-p elvish-completions-dir)
-              (copy-file "target/ouch.bash"
-                         (string-append bash-completions-dir "/ouch"))
-              (install-file "target/_ouch"
-                            (string-append zsh-completions-dir "/_ouch"))
-              (install-file "target/ouch.fish"
-                            fish-completions-dir)
-              (copy-file "target/ouch.elv"
-                         (string-append elvish-completions-dir "/ouch"))
-              (for-each (lambda (manpage)
-                          (install-file manpage man1))
-                        (find-files "target" "\\.1$"))))))))
+          (install-shell-completions-copy "ouch"
+            #:shells `(("bash"   "target/ouch.bash")
+                       ("elvish" "target/ouch.elv")
+                       ("fish"   "target/ouch.fish")
+                       ("zsh"    "target/_ouch")
+                       ,@(map (lambda (manpage)
+                                (list "man1" manpage "share/man/man1/"))
+                              (find-files "target" "\\.1$"))))))))
     (native-inputs (list git-minimal/pinned pkg-config))
     (inputs (cons* clang `(,zstd "lib") zlib (cargo-inputs 'ouch)))
     (home-page "https://github.com/ouch-org/ouch")
@@ -2111,37 +1894,9 @@ decompressing files and directories.")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-shell-completions
-            (lambda* (#:key native-inputs outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (share (string-append out "/share"))
-                     (bash-completions-dir
-                      (string-append out "/share/bash-completion/completions"))
-                     (zsh-completions-dir
-                      (string-append share "/zsh/site-functions"))
-                     (fish-completions-dir
-                      (string-append share "/fish/vendor_completions.d"))
-                     (elvish-completions-dir
-                      (string-append share "/elvish/lib"))
-                     (py-spy (if #$(%current-target-system)
-                                (search-input-file native-inputs "/bin/py-spy")
-                                (string-append out "/bin/py-spy"))))
-                (for-each mkdir-p
-                          (list bash-completions-dir
-                                zsh-completions-dir
-                                fish-completions-dir
-                                elvish-completions-dir))
-                (with-output-to-file
-                  (string-append bash-completions-dir "/py-spy")
-                  (lambda _ (invoke py-spy "completions" "bash")))
-                (with-output-to-file
-                  (string-append zsh-completions-dir "/_py-spy")
-                  (lambda _ (invoke py-spy "completions" "zsh")))
-                (with-output-to-file
-                  (string-append fish-completions-dir "/py-spy.fish")
-                  (lambda _ (invoke py-spy "completions" "fish")))
-                (with-output-to-file
-                  (string-append elvish-completions-dir "/py-spy")
-                  (lambda _ (invoke py-spy "completions" "elvish")))))))))
+            (install-shell-completions-gen "py-spy"
+              #:args '("completions")
+              #:shells '("bash" "elvish" "fish" "zsh"))))))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -2173,38 +1928,12 @@ decompressing files and directories.")
       ;; Note: the built target 'rg' binary is required for 'install-extras
       #:phases #~(modify-phases %standard-phases
                    (add-after 'install 'install-extras
-                     (lambda* (#:key native-inputs outputs #:allow-other-keys)
-                       (let* ((out (assoc-ref outputs "out"))
-                              (share (string-append out "/share"))
-                              (bash-completions-dir
-                                (string-append out "/share/bash-completion/completions"))
-                              (zsh-completions-dir
-                                (string-append share "/zsh/site-functions"))
-                              (fish-completions-dir
-                                (string-append share "/fish/vendor_completions.d"))
-                              (man1 (string-append share "/man/man1"))
-                              (rg (if #$(%current-target-system)
-                                    (search-input-file native-inputs "/bin/rg")
-                                    (string-append out "/bin/rg"))))
-                           (mkdir-p man1)
-                           (with-output-to-file (string-append man1 "/rg.1")
-                             (lambda _
-                               (invoke rg "--generate" "man")))
-                           (mkdir-p bash-completions-dir)
-                           (with-output-to-file (string-append
-                                                  bash-completions-dir "/rg")
-                             (lambda _
-                               (invoke rg "--generate" "complete-bash")))
-                           (mkdir-p zsh-completions-dir)
-                           (with-output-to-file (string-append
-                                                  zsh-completions-dir "/_rg")
-                             (lambda _
-                               (invoke rg "--generate" "complete-zsh")))
-                           (mkdir-p fish-completions-dir)
-                           (with-output-to-file
-                             (string-append fish-completions-dir "/rg.fish")
-                             (lambda _
-                               (invoke rg "--generate" "complete-fish")))))))
+                     (install-shell-completions-gen "rg"
+                       #:args '("--generate")
+                       #:shells '(("bash" "complete-bash")
+                                  ("fish" "complete-fish")
+                                  ("zsh"  "complete-zsh")
+                                  ("man1" "man")))))
       #:features '(list "pcre2")))
     (inputs (cons pcre2 (cargo-inputs 'ripgrep)))
     (native-inputs (cons* pkg-config (if (%current-target-system)
@@ -2535,37 +2264,10 @@ typesetting system.")
                                  "man/procs.1.adoc"
                                  (string-append "--destination-dir=" man)))))
                    (add-after 'install 'install-shell-completions
-                     (lambda* (#:key native-inputs outputs #:allow-other-keys)
-                       (let* ((out (assoc-ref outputs "out"))
-                              (share (string-append out "/share"))
-                              (bash-completions-dir
-                               (string-append out "/etc/bash_completion.d/"))
-                              (zsh-completions-dir
-                               (string-append share "/zsh/site-functions"))
-                              (fish-completions-dir
-                               (string-append share "/fish/vendor_completions.d"))
-                              (elvish-completions-dir
-                               (string-append share "/elvish/lib"))
-                              (procs (if #$(%current-target-system)
-                                         (search-input-file native-inputs "/bin/procs")
-                                         (string-append out "/bin/procs"))))
-                         (for-each mkdir-p
-                                   (list bash-completions-dir
-                                         zsh-completions-dir
-                                         fish-completions-dir
-                                         elvish-completions-dir))
-                         (with-output-to-file
-                           (string-append bash-completions-dir "/procs")
-                           (lambda _ (invoke procs "--gen-completion-out" "bash")))
-                         (with-output-to-file
-                           (string-append zsh-completions-dir "/_procs")
-                           (lambda _ (invoke procs "--gen-completion-out" "zsh")))
-                         (with-output-to-file
-                           (string-append fish-completions-dir "/procs.fish")
-                           (lambda _ (invoke procs "--gen-completion-out" "fish")))
-                         (with-output-to-file
-                           (string-append elvish-completions-dir "/procs")
-                           (lambda _ (invoke procs "--gen-completion-out" "elvish")))))))))
+                     (install-shell-completions-gen "procs"
+                       #:args '("--gen-completion-out")
+                       #:shells '(("bash" #f "etc/bash_completion.d/procs")
+                                  "elvish" "fish" "zsh"))))))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -2670,27 +2372,10 @@ support, watch support (like @command{top}) and a tree view.")
                (wrap-program bindgen
                  `("LIBCLANG_PATH" = (,llvm-dir))))))
          (add-after 'install 'install-completions
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (bindgen (string-append out "/bin/bindgen")))
-               (mkdir-p (string-append out "/etc/bash_completion.d/"))
-               (with-output-to-file
-                 (string-append out "/etc/bash_completion.d/bindgen")
-                 (lambda _ (invoke bindgen "--generate-shell-completions" "bash")))
-               (mkdir-p (string-append share "/fish/vendor_completions.d"))
-               (with-output-to-file
-                 (string-append share "/fish/vendor_completions.d/bindgen.fish")
-                 (lambda _ (invoke bindgen "--generate-shell-completions" "fish")))
-               (mkdir-p (string-append share "/zsh/site-functions"))
-               (with-output-to-file
-                 (string-append share "/zsh/site-functions/_bindgen")
-                 (lambda _ (invoke bindgen "--generate-shell-completions" "zsh")))
-               (mkdir-p (string-append share "/elvish/lib"))
-               (with-output-to-file
-                 (string-append share "/elvish/lib/bindgen")
-                 (lambda _
-                   (invoke bindgen "--generate-shell-completions" "elvish")))))))))
+           (install-shell-completions-gen "bindgen"
+             #:args '("--generate-shell-completions")
+             #:shells '(("bash" #f "etc/bash_completion.d/bindgen")
+                        "elvish" "fish" "zsh"))))))
     (inputs (cons* bash-minimal clang (cargo-inputs 'rust-bindgen-cli)))
     (home-page "https://rust-lang.github.io/rust-bindgen/")
     (synopsis "Generate Rust FFI bindings to C and C++ libraries")
@@ -3038,23 +2723,10 @@ compilation, and intuitive error messages.")
         (ice-9 match))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'install 'install-completions
-            (lambda* (#:key native-inputs #:allow-other-keys)
-              (for-each
-               (match-lambda
-                 ((shell . path)
-                  (mkdir-p (in-vicinity #$output (dirname path)))
-                  (let ((binary
-                         (if #$(%current-target-system)
-                             (search-input-file native-inputs "bin/typstyle")
-                             (in-vicinity #$output "bin/typstyle"))))
-                    (with-output-to-file (in-vicinity #$output path)
-                      (lambda _
-                        (invoke binary "completions" shell))))))
-               '(("bash"   . "share/bash-completion/completions/typstyle")
-                 ("elvish" . "share/elvish/lib/typstyle")
-                 ("fish"   . "share/fish/vendor_completions.d/typstyle.fish")
-                 ("zsh"    . "share/zsh/site-functions/_typstyle"))))))))
+          (add-after 'install 'install-shell-completions
+            (install-shell-completions-gen "typstyle"
+              #:args '("completions")
+              #:shells '("bash" "elvish" "fish" "zsh"))))))
     (native-inputs
      (if (%current-target-system)
          (list this-package)
@@ -3188,28 +2860,10 @@ runs a command whenever it detects modifications.")
        #:phases
        (modify-phases %standard-phases
          (add-after 'install 'install-completions
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (rbw (if ,(%current-target-system)
-                          (search-input-file native-inputs "/bin/rbw")
-                          (string-append out "/bin/rbw"))))
-               (mkdir-p (string-append out "/etc/bash_completion.d"))
-               (with-output-to-file
-                 (string-append out "/etc/bash_completion.d/rbw")
-                 (lambda _ (invoke rbw "gen-completions" "bash")))
-               (mkdir-p (string-append share "/fish/vendor_completions.d"))
-               (with-output-to-file
-                 (string-append share "/fish/vendor_completions.d/rbw.fish")
-                 (lambda _ (invoke rbw "gen-completions" "fish")))
-               (mkdir-p (string-append share "/zsh/site-functions"))
-               (with-output-to-file
-                 (string-append share "/zsh/site-functions/_rbw")
-                 (lambda _ (invoke rbw "gen-completions" "zsh")))
-               (mkdir-p (string-append share "/elvish/lib"))
-               (with-output-to-file
-                 (string-append share "/elvish/lib/rbw")
-                 (lambda _ (invoke rbw "gen-completions" "elvish"))))))
+           (install-shell-completions-gen "rbw"
+             #:args '("gen-completions")
+             #:shells '(("bash" #f "etc/bash_completion.d/rbw")
+                        "elvish" "fish" "zsh")))
          (add-after 'install 'install-scripts
            (lambda* (#:key inputs outputs #:allow-other-keys)
              (let ((out (assoc-ref outputs "out"))
@@ -3317,19 +2971,13 @@ consecutive lines and since program start.")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-extras
-            (lambda _
-              (let ((share (string-append #$output "/share/"))
-                    (bash-dir (string-append #$output "/etc/bash_completion.d/"))
-                    (elvish-dir (string-append #$output "/share/elvish/lib/")))
-                (install-file "gen/sd.1" (string-append share "/man/man1"))
-                (with-directory-excursion "gen/completions"
-                  (install-file "_sd" (string-append share "zsh/site-functions"))
-                  (install-file "sd.fish"
-                                (string-append share "fish/vendor_completions.d"))
-                  (mkdir-p bash-dir)
-                  (mkdir-p elvish-dir)
-                  (copy-file "sd.bash" (string-append bash-dir "sd"))
-                  (copy-file "sd.elv" (string-append elvish-dir "sd")))))))))
+            (install-shell-completions-copy "sd"
+              #:shells '(("bash"   "gen/completions/sd.bash"
+                                   "etc/bash_completion.d/sd")
+                         ("elvish" "gen/completions/sd.elv")
+                         ("fish"   "gen/completions/sd.fish")
+                         ("zsh"    "gen/completions/_sd")
+                         ("man1"   "gen/sd.1")))))))
     (inputs (cargo-inputs 'sd))
     (home-page "https://github.com/chmln/sd")
     (synopsis "Intuitive find & replace CLI")
@@ -3483,18 +3131,11 @@ files.")
        #:phases
        (modify-phases %standard-phases
          (add-after 'install 'install-completions
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out  (assoc-ref outputs "out"))
-                    (bash (string-append out "/etc/bash_completion.d/"))
-                    (fish (string-append out "/share/fish/vendor_completions.d/"))
-                    (zsh  (string-append out "/share/zsh/site-functions/")))
-               (mkdir-p bash)
-               (mkdir-p zsh)
-               (copy-file "completions/swayhide.bash"
-                          (string-append bash "swayhide"))
-               (copy-file "completions/swayhide.zsh"
-                          (string-append zsh "_swayhide"))
-               (install-file "completions/swayhide.fish" fish)))))))
+           (install-shell-completions-copy "swayhide"
+             #:shells '(("bash" "completions/swayhide.bash"
+                                "etc/bash_completion.d/swayhide")
+                        ("fish" "completions/swayhide.fish")
+                        ("zsh"  "completions/swayhide.zsh")))))))
     (inputs (cargo-inputs 'swayhide))
     (home-page "https://github.com/NomisIV/swayhide/")
     (synopsis "Swallow windows on swaywm")
@@ -3605,20 +3246,11 @@ window manager.")
      `(#:phases
        (modify-phases %standard-phases
          (add-after 'install 'install-completions
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out  (assoc-ref outputs "out"))
-                    (bash (string-append out "/etc/bash_completion.d/"))
-                    (fish (string-append out "/share/fish/vendor_completions.d/"))
-                    (zsh  (string-append out "/share/zsh/site-functions/")))
-               (mkdir-p bash)
-               (mkdir-p fish)
-               (mkdir-p zsh)
-               (copy-file "completion/bash_tealdeer"
-                          (string-append bash "tealdeer"))
-               (copy-file "completion/fish_tealdeer"
-                          (string-append fish "tealdeer.fish"))
-               (copy-file "completion/zsh_tealdeer"
-                          (string-append zsh "_tealdeer"))))))
+           (install-shell-completions-copy "tealdeer"
+             #:shells '(("bash" "completion/bash_tealdeer"
+                                "etc/bash_completion.d/tealdeer")
+                        ("fish" "completion/fish_tealdeer")
+                        ("zsh"  "completion/zsh_tealdeer")))))
        #:install-source? #f
        #:cargo-test-flags
        '("--"
@@ -3721,33 +3353,17 @@ Full featured offline client with caching support.")
               ;; NOTE: ‘#:tests?’ is honored here.
               (apply (assoc-ref cargo:%standard-phases 'check) args)))
           (add-after 'install 'install-extras
-            (lambda* (#:key native-inputs #:allow-other-keys)
-              (let ((uv (if #$(%current-target-system)
-                            (search-input-file native-inputs "/bin/uv")
-                            (string-append #$output "/bin/uv")))
-                    (uvx (if #$(%current-target-system)
-                             (search-input-file native-inputs "/bin/uvx")
-                             (string-append #$output "/bin/uvx"))))
-                (for-each
-                 (match-lambda
-                   ((shell uv-name uvx-name completions-dir)
-                    (mkdir-p completions-dir)
-                    (with-output-to-file (in-vicinity completions-dir uv-name)
-                      (lambda _
-                        (invoke uv "generate-shell-completion" shell)))
-                    (with-output-to-file (in-vicinity completions-dir uvx-name)
-                      (lambda _
-                        (invoke uvx "--generate-shell-completion" shell)))))
-                 `(("bash" "uv" "uvx"
-                    ,(string-append #$output "/etc/bash_completion.d"))
-                   ("zsh" "_uv" "_uvx"
-                    ,(string-append #$output "/share/zsh/site-functions"))
-                   ("fish" "uv.fish" "uvx.fish"
-                    ,(string-append #$output "/share/fish/vendor_completions.d"))
-                   ("elvish" "uv" "uvx"
-                    ,(string-append #$output "/share/elvish/lib"))
-                   ("nushell" "uv" "uvx"
-                    ,(string-append #$output "/share/nushell/vendor/autoload"))))))))))
+            (lambda* (#:rest args)
+              (apply (install-shell-completions-gen "uv"
+                       #:args '("generate-shell-completion")
+                       #:shells '(("bash" #f "etc/bash_completion.d/gix")
+                                  "elvish" "fish" "nushell" "zsh"))
+                     args)
+              (apply (install-shell-completions-gen "uvx"
+                       #:args '("--generate-shell-completion")
+                       #:shells '(("bash" #f "etc/bash_completion.d/ein")
+                                  "elvish" "fish" "nushell" "zsh"))
+                     args))))))
     (native-inputs
      (append
       (list maturin pkg-config rust `(,rust "cargo"))
@@ -3795,29 +3411,10 @@ tools.")
                          "git-absorb.adoc"))
                (install-file "Documentation/git-absorb.1" man))))
          (add-after 'install 'install-completions
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (git-absorb
-                      (if ,(%current-target-system)
-                          (search-input-file native-inputs "/bin/git-absorb")
-                          (string-append out "/bin/git-absorb"))))
-               (mkdir-p (string-append out "/etc/bash_completion.d"))
-               (with-output-to-file
-                 (string-append out "/etc/bash_completion.d/git-absorb")
-                 (lambda _ (invoke git-absorb "--gen-completions" "bash")))
-               (mkdir-p (string-append share "/fish/vendor_completions.d"))
-               (with-output-to-file
-                 (string-append share "/fish/vendor_completions.d/git-absorb.fish")
-                 (lambda _ (invoke git-absorb "--gen-completions" "fish")))
-               (mkdir-p (string-append share "/zsh/site-functions"))
-               (with-output-to-file
-                 (string-append share "/zsh/site-functions/_git-absorb")
-                 (lambda _ (invoke git-absorb "--gen-completions" "zsh")))
-               (mkdir-p (string-append share "/elvish/lib"))
-               (with-output-to-file
-                 (string-append share "/elvish/lib/git-absorb")
-                 (lambda _ (invoke git-absorb "--gen-completions" "elvish")))))))))
+           (install-shell-completions-gen "git-absorb"
+             #:args '("--gen-completions")
+             #:shells '(("bash" #f "etc/bash_completion.d/git-absorb")
+                        "elvish" "fish" "zsh"))))))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -3866,24 +3463,10 @@ It will then write @code{fixup!} commits for each of those changes.")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (share (string-append out "/share"))
-                     (bash-completions-dir
-                      (string-append out "/share/bash-completion/completions"))
-                     (zsh-completions-dir
-                      (string-append share "/zsh/site-functions"))
-                     (fish-completions-dir
-                      (string-append share "/fish/vendor_completions.d")))
-                (mkdir-p bash-completions-dir)
-                (mkdir-p zsh-completions-dir)
-                (mkdir-p fish-completions-dir)
-                (copy-file "etc/completion/completion.bash"
-                           (string-append bash-completions-dir "/delta"))
-                (copy-file "etc/completion/completion.zsh"
-                           (string-append zsh-completions-dir "/_delta"))
-                (copy-file "etc/completion/completion.fish"
-                           (string-append fish-completions-dir "/delta.fish"))))))))
+            (install-shell-completions-copy "delta"
+              #:shells '(("bash" "etc/completion/completion.bash")
+                         ("fish" "etc/completion/completion.fish")
+                         ("zsh"  "etc/completion/completion.zsh")))))))
     (native-inputs (list git-minimal pkg-config))
     (inputs
      (cons* libgit2-1.7
@@ -3919,29 +3502,18 @@ advanced keybindings, word-level diff highlighting, syntax highlighting for
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((share (string-append #$output "/share"))
-                     (install-man (lambda (filename)
-                                    (install-file filename
-                                                  (string-append share
-                                                                 "/man/man"
-                                                                 (string-take-right
-                                                                  filename 1))))))
-                (mkdir-p (string-append #$output "/etc/bash_completion.d"))
-                (mkdir-p (string-append share "/elvish/lib"))
-                (copy-file "completions/wallust.bash"
-                           (string-append #$output
-                                          "/etc/bash_completion.d/wallust"))
-                (copy-file "completions/wallust.elv"
-                           (string-append share "/elvish/lib/wallust"))
-                (install-file "completions/wallust.fish"
-                              (string-append share
-                                             "/fish/vendor_completions.d/"))
-                (install-file "completions/_wallust"
-                              (string-append share "/zsh/site-functions/"))
-                (with-directory-excursion "man"
-                  (for-each install-man
-                            (find-files ".")))))))))
+            (install-shell-completions-copy "wallust"
+              #:shells `(("bash"   "completions/wallust.bash"
+                                   "etc/bash_completion.d/wallust")
+                         ("elvish" "completions/wallust.elv")
+                         ("fish"   "completions/wallust.fish")
+                         ("zsh"    "completions/_wallust")
+                         ,@(map (lambda (manpage)
+                                  (let* ((man-num (string-take-right manpage 1))
+                                         (manX (string-append "share/man/man"
+                                                              man-num "/")))
+                                    (list "man" manpage manX)))
+                                (find-files "man"))))))))
     (native-inputs (list pkg-config))
     (inputs (cons* libgit2-1.9 zlib (cargo-inputs 'wallust)))
     (home-page "https://explosion-mental.codeberg.page/wallust")
@@ -4083,26 +3655,10 @@ and users are in full control of their data and workflow.")
        #:phases
        (modify-phases %standard-phases
          (add-after 'install 'install-completions
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (xremap (string-append out "/bin/xremap")))
-               (mkdir-p (string-append out "/etc/bash_completion.d"))
-               (with-output-to-file
-                 (string-append out "/etc/bash_completion.d/xremap")
-                 (lambda _ (invoke xremap "--completions" "bash")))
-               (mkdir-p (string-append share "/fish/vendor_completions.d"))
-               (with-output-to-file
-                 (string-append share "/fish/vendor_completions.d/xremap.fish")
-                 (lambda _ (invoke xremap "--completions" "fish")))
-               (mkdir-p (string-append share "/zsh/site-functions"))
-               (with-output-to-file
-                 (string-append share "/zsh/site-functions/_xremap")
-                 (lambda _ (invoke xremap "--completions" "zsh")))
-               (mkdir-p (string-append share "/elvish/lib"))
-               (with-output-to-file
-                 (string-append share "/elvish/lib/xremap")
-                 (lambda _ (invoke xremap "--completions" "elvish")))))))))
+           (install-shell-completions-gen "xremap"
+             #:args '("--completions")
+             #:shells '(("bash" #f "etc/bash_completion.d/xremap")
+                        "elvish" "fish" "zsh"))))))
     (inputs (cargo-inputs 'rust-xremap))
     (home-page "https://github.com/k0kubun/xremap")
     (synopsis "Dynamic key remapper for X and Wayland")
@@ -4201,22 +3757,8 @@ and users are in full control of their data and workflow.")
              (let ((bin (string-append #$output "/bin")))
                (install-file "target/release/zola" bin))))
           (add-after 'install 'install-completions
-            (lambda* (#:key native-inputs #:allow-other-keys)
-              (for-each
-               (match-lambda
-                 ((shell . path)
-                  (mkdir-p (in-vicinity #$output (dirname path)))
-                  (let ((binary
-                         (if #$(%current-target-system)
-                             (search-input-file native-inputs "bin/zola")
-                             (in-vicinity #$output "bin/zola"))))
-                    (with-output-to-file (in-vicinity #$output path)
-                      (lambda _
-                        (invoke binary "completion" shell))))))
-               '(("bash"   . "share/bash-completion/completions/zola")
-                 ("elvish" . "share/elvish/lib/zola")
-                 ("fish"   . "share/fish/vendor_completions.d/zola.fish")
-                 ("zsh"    . "share/zsh/site-functions/_zola"))))))))
+            (install-shell-completions-gen "zola"
+              #:shells '("bash" "elvish" "fish" "zsh"))))))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -4256,40 +3798,17 @@ It supports taxonomies, shortcodes, and live reloading.")
                      (("(zoxide = \")(zoxide)" _ prefix suffix)
                       (string-append prefix #$output "/bin/" suffix)))))
                (add-after 'install 'install-more
-                 (lambda _
-                   (let* ((out #$output)
-                          (share (string-append out "/share"))
-                          (man1 (string-append share "/man/man1"))
-                          (bash-completions-dir
-                           (string-append
-                            out "/share/bash-completion/completions"))
-                          (zsh-completions-dir
-                            (string-append share "/zsh/site-functions"))
-                          (fish-completions-dir
-                            (string-append share "/fish/vendor_completions.d"))
-                          (elvish-completions-dir
-                           (string-append share "/elvish/lib"))
-                          (nushell-completions-dir
-                           (string-append share "/nushell/vendor/autoload")))
-                     ;; The completions are generated in build.rs.
-                     (mkdir-p man1)
-                     (mkdir-p bash-completions-dir)
-                     (mkdir-p elvish-completions-dir)
-                     (mkdir-p nushell-completions-dir)
-                     (for-each (lambda (file)
-                                 (install-file file man1))
-                               (find-files "man/man1"))
-                     (copy-file "contrib/completions/zoxide.bash"
-                                (string-append bash-completions-dir "/zoxide"))
-                     (install-file "contrib/completions/zoxide.fish"
-                                   fish-completions-dir)
-                     (install-file "contrib/completions/_zoxide"
-                                   zsh-completions-dir)
-                     (copy-file "contrib/completions/zoxide.elv"
-                                (string-append elvish-completions-dir
-                                               "/zoxide"))
-                     (install-file "contrib/completions/zoxide.nu"
-                                   nushell-completions-dir)))))))
+                 (install-shell-completions-copy "zoxide"
+                   ;; The completions are generated in build.rs.
+                   #:shells `(("bash"    "contrib/completions/zoxide.bash")
+                              ("fish"    "contrib/completions/zoxide.fish")
+                              ("elvish"  "contrib/completions/zoxide.elv")
+                              ("nushell" "contrib/completions/zoxide.nu"
+                                         "share/nushell/vendor/autoload/zoxide.nu")
+                              ("zsh"     "contrib/completions/_zoxide")
+                              ,@(map (lambda (manpage)
+                                       (list "man" manpage "share/man/man1/"))
+                                     (find-files "man/man1"))))))))
     (inputs (cargo-inputs 'zoxide))
     (home-page "https://github.com/ajeetdsouza/zoxide/")
     (synopsis "Fast way to navigate your file system")

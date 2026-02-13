@@ -265,26 +265,15 @@ This Guix package is built to use the nettle cryptographic library.")
        #:phases
        #~(modify-phases %standard-phases
            (add-after 'install 'install-more
-             (lambda* (#:key outputs #:allow-other-keys)
-               (let* ((out   (assoc-ref outputs "out"))
-                      (share (string-append out "/share"))
-                      (man1  (string-append share "/man/man1")))
-                 (for-each (lambda (file)
-                             (install-file file man1))
-                           (find-files "target/release" "\\.1$"))
-                 (mkdir-p (string-append out "/etc/bash_completion.d"))
-                 (mkdir-p (string-append share "/fish/vendor_completions.d"))
-                 (mkdir-p (string-append share "/elvish/lib"))
-                 (copy-file (car (find-files "target/release" "sq-wot.bash"))
-                            (string-append out "/etc/bash_completion.d/sq-wot"))
-                 (copy-file (car (find-files "target/release" "sq-wot.fish"))
-                            (string-append
-                              share "/fish/vendor_completions.d/sq-wot.fish"))
-                 (copy-file (car (find-files "target/release" "sq-wot.elv"))
-                            (string-append share "/elvish/lib/sq-wot"))
-                 (install-file (car (find-files "target/release" "_sq-wot"))
-                               (string-append
-                                 share "/zsh/site-functions"))))))))
+             (install-shell-completions-copy "sq-wot"
+               #:shells `(("bash"   ,(car (find-files "target/release" "sq-wot.bash"))
+                                    "etc/bash_completion.d/sq-wot")
+                          ("elvish" ,(car (find-files "target/release" "sq-wot.elv")))
+                          ("fish"   ,(car (find-files "target/release" "sq-wot.fish")))
+                          ("zsh"    ,(car (find-files "target/release" "_sq-wot")))
+                          ,@(map (lambda (manpage)
+                                   (list "man1" manpage "share/man/man1/"))
+                                 (find-files "target/release" "\\.1$"))))))))
     (inputs
      (cons* nettle openssl sqlite (cargo-inputs 'sequoia-wot-tools)))
     (native-inputs
