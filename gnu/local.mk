@@ -1131,6 +1131,8 @@ dist_patch_DATA =						\
   %D%/packages/patches/combinatorial-blas-io-fix.patch		\
   %D%/packages/patches/composable-kernel-conditional-kernels.patch \
   %D%/packages/patches/compsize-fix-btrfs-progs-compatibility.patch	\
+  %D%/packages/patches/conda-fix-cross-platform-export-tests.patch	\
+  %D%/packages/patches/conda-fix-plugin-settings-test.patch	\
   %D%/packages/patches/containerd-create-pid-file.patch	\
   %D%/packages/patches/containerd-fix-includes.patch            \
   %D%/packages/patches/cool-retro-term-wctype.patch		\
@@ -1712,6 +1714,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/librewolf-compare-paths.patch		\
   %D%/packages/patches/librewolf-neuter-locale-download.patch	\
   %D%/packages/patches/librewolf-use-system-wide-dir.patch	\
+  %D%/packages/patches/libsolv-conda-variant-priorization.patch	\
   %D%/packages/patches/libvirt-add-install-prefix.patch	\
   %D%/packages/patches/libvirt-respect-modules-path.patch	\
   %D%/packages/patches/libzmf-doxygen-1.14.patch		\

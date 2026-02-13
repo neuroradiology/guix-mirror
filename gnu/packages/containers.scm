@@ -171,7 +171,7 @@ runtime (like runc or crun) for a single container.")
 (define-public distrobox
   (package
     (name "distrobox")
-    (version "1.8.2.1")
+    (version "1.8.2.4")
     (source
      (origin
        (method git-fetch)
@@ -179,7 +179,7 @@ runtime (like runc or crun) for a single container.")
              (url "https://github.com/89luca89/distrobox")
              (commit version)))
        (sha256
-        (base32 "1la9qkhmj9277r6b2vfadb3fnvrwa435x6la5bwvm8ch0js2dfx0"))
+        (base32 "07kqgr5diwvkks3fn1r0nnpfqq6gngqyx4x7lxs06ri6g0a4knvf"))
        (file-name (git-file-name name version))))
     (build-system copy-build-system)
     (arguments
@@ -572,7 +572,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
 (define-public podman
   (package
     (name "podman")
-    (version "5.7.1")
+    (version "5.8.0")
     (outputs '("out" "docker"))
     (properties
      `((output-synopsis "docker" "docker alias for podman")
@@ -585,7 +585,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
              (url "https://github.com/containers/podman")
              (commit (string-append "v" version))))
        (sha256
-        (base32 "16lb58r8vkngics6fn1b3six8bl3nrl9awrnq6ivdv1grfgy9z61"))
+        (base32 "0vyl6d198iqrxx3c5vgbdx95fxkmn9fcb0napq44h8bzvjcl9fnj"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -660,8 +660,9 @@ Its main purpose is to support the key usage by @code{docker-init}:
                    (("[$][{]ETCDIR[}]") "/etc")))
                 (invoke "make" "install.docker"
                         (string-append "PREFIX=" (assoc-ref outputs "docker"))
-                        (string-append "ETCDIR=" (string-append (assoc-ref outputs "docker")
-                                                                "/etc"))))))
+                        (string-append "ETCDIR="
+                                       (string-append (assoc-ref outputs "docker")
+                                                      "/etc"))))))
           (add-after 'install 'install-completions
             (lambda _
               (invoke "make" "install.completions"
