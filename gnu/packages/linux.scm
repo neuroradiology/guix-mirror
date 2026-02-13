@@ -7838,13 +7838,9 @@ performance mode, and custom scripts.")
                      (lambda _
                        (invoke "make" "static")))
                    (add-after 'install 'install-bash-completion
-                     (lambda* (#:key outputs #:allow-other-keys)
-                       (let* ((out (assoc-ref outputs "out"))
-                              (bashcomp (string-append out
-                                                       "/etc/bash_completion.d")))
-                         (mkdir-p bashcomp)
-                         (copy-file "btrfs-completion"
-                                    (string-append bashcomp "/btrfs")))))
+                     (install-shell-completions-copy "btrfs"
+                       #:shells '("bash" "btrfs-completion"
+                                         "etc/bash_completion.d/btrfs")))
                    (add-after 'install 'install-static
                      (let ((staticbin (string-append (assoc-ref %outputs
                                                                 "static")

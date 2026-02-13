@@ -4271,14 +4271,9 @@ websites such as Libre.fm.")
                 `("GI_TYPELIB_PATH" ":" prefix
                   (,(getenv "GI_TYPELIB_PATH"))))))
           (add-after 'wrap 'install-completion
-            (lambda _
-              (let ((completion-path
-                     (string-append
-                      #$output "/share/bash-completion/completions/beet")))
-                (mkdir-p (dirname completion-path))
-                (with-output-to-file completion-path
-                  (lambda _ (invoke (string-append #$output "/bin/beet")
-                                    "completion")))))))))
+            (install-shell-completion-gen "beet"
+              #:args '()
+              #:shells '(("bash" "completion")))))))
     (native-inputs
      (list gobject-introspection
            python-flask

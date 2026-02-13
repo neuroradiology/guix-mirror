@@ -165,24 +165,19 @@
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'build 'contrib
-            (lambda* (#:key import-path #:allow-other-keys)
-              (let* ((zsh-site-dir
-                      (string-append #$output "/share/zsh/site-functions"))
-                     (bash-completion-dir
-                      (string-append #$output "/share/bash-completion/completions"))
-                     (fish-completion-dir
-                      (string-append #$output "/share/fish/completions")))
-                (for-each mkdir-p (list bash-completion-dir
-                                        fish-completion-dir
-                                        zsh-site-dir))
-                (with-directory-excursion
-                    (string-append "src/" import-path "/contrib/completions")
-                  (copy-file "zsh/aws-vault.zsh"
-                             (string-append zsh-site-dir "/_aws-vault"))
-                  (copy-file "bash/aws-vault.bash"
-                             (string-append bash-completion-dir "/aws-vault"))
-                  (copy-file "fish/aws-vault.fish"
-                             (string-append fish-completion-dir "/aws-vault.fish"))))))
+            (lambda* (#:key import-path #:allow-other-keys
+                      #:rest args)
+              (apply (install-shell-completions-copy "aws-vault"
+                       #:shells (map (lambda (shell file)
+                                       (list shell
+                                             (string-append "src/" import-path
+                                                            "/contrib/completions/"
+                                                            file)))
+                                     '("bash" "fish" "zsh")
+                                     '("bash/aws-vault.bash"
+                                       "fish/aws-vault.fish"
+                                       "zsh/aws-vault.zsh")))
+                     args)))
           ;; aws-vault: error: add: mkdir /homeless-shelter: permission
           ;; denied.
           (add-before 'check 'set-home
