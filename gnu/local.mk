@@ -2058,6 +2058,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/plasp-fix-normalization.patch \
   %D%/packages/patches/plasp-include-iostream.patch \
   %D%/packages/patches/plymouth-24.004.60-no-device-name-clobber-on-failure.patch \
+  %D%/packages/patches/plymouth-24.004.60-show-hint-on-console-output.patch \
   %D%/packages/patches/pocketfft-cpp-prefer-preprocessor-if.patch			\
   %D%/packages/patches/podofo-gcc-14.patch			\
   %D%/packages/patches/pokerth-boost.patch			\

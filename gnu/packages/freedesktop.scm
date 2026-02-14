@@ -2929,7 +2929,8 @@ Its features include:
         (base32
          "0d0wbfsy70xhgxv4mldv72gzv0k8bvfxpvm90rxmx3y9b09q9xzk"))
        (patches (search-patches
-                 "plymouth-24.004.60-no-device-name-clobber-on-failure.patch"))))
+                 "plymouth-24.004.60-no-device-name-clobber-on-failure.patch"
+                 "plymouth-24.004.60-show-hint-on-console-output.patch"))))
     (build-system meson-build-system)
     (arguments
      (list
