@@ -2074,7 +2074,35 @@ and is best suited to building Java projects.  Ant uses XML to describe the
 build process and its dependencies, whereas Make uses Makefile format.")
     (license license:asl2.0)))
 
-(define-public ant/java8 ant-base)
+(define-public ant/java8
+  ;; Needed for ‘java-picard-1.113’ and ‘ant-groovy’.
+  (hidden-package ant-base))
+
+(define-public ant-openjdk
+  ;; Package meant to be installed in a user profile.
+  (package
+    (inherit ant-base)
+    (build-system gnu-build-system)
+    (arguments
+     (substitute-keyword-arguments (package-arguments ant-base)
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (add-after 'build 'fix-executables-paths
+              (lambda* (#:key inputs #:allow-other-keys)
+                (wrap-script (string-append #$output "/bin/ant")
+                  `("PATH" suffix
+                    (,(dirname (search-input-file inputs "/bin/sed"))
+                     ,(dirname (search-input-file inputs "/bin/uname"))
+                     ,(dirname (search-input-file inputs "/bin/which")))))
+                (patch-shebang
+                 (string-append #$output "/bin/complete-ant-cmd.pl")
+                 (list (dirname (search-input-file inputs "/bin/perl"))))))))))
+    (inputs
+     (list coreutils-minimal
+           guile-3.0/pinned
+           perl
+           sed
+           which))))
 
 ;; The 1.9.x series is the last that can be built with GCJ.  The 1.10.x series
 ;; requires Java 8.
