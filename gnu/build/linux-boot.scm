@@ -93,6 +93,10 @@
     (mkdir (scope "dev")))
   (mount "none" (scope "dev") "devtmpfs")
 
+  (mkdir (scope "dev/pts"))
+  ;; For plymouth --attach-to-session .
+  (mount "none" (scope "dev/pts") "devpts")
+
   (unless (file-exists? (scope "sys"))
     (mkdir (scope "sys")))
   (mount "none" (scope "sys") "sysfs")
@@ -614,8 +618,9 @@ upon error."
         (load-linux-modules-from-directory linux-modules
                                            linux-module-directory)
 
-        ;; NEED tmpfs
-        (invoke "plymouthd" "--graphical-boot" "--mode=boot" "--debug" "--debug-file=/dev/kmsg") ; --pid-file=x --attach-to-session --tty
+        ;; NEED tmpfs.
+        ;; Note: --attach-to-session redirects /dev/console (and needs /dev/pts).
+        (invoke "plymouthd" "--graphical-boot" "--mode=boot" "--debug" "--debug-file=/dev/kmsg" "--attach-to-session") ; --pid-file=x --attach-to-session --tty
         (system* "plymouth" "show-splash")
 
         (when keymap-file
