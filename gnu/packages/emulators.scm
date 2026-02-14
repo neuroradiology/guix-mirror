@@ -4087,7 +4087,7 @@ your PC, with many additional features and benefits.")
             libusb-next
             llvm-18
             mesa
-            miniupnpc-next
+            miniupnpc
             openal
             opencv
             pugixml-next
