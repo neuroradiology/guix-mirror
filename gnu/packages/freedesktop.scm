@@ -2936,7 +2936,7 @@ Its features include:
       #:configure-flags
       '(list "-Dlogo=/var/run/plymouth/logo.png"
              "-Dlocalstatedir=/var"
-             "-Dboot-tty=/dev/console"
+             "-Dboot-tty=/dev/tty1"
              "-Ddrm=true"
              "-Dsystemd-integration=false"
              ;; Disable GTK to dramatically reduce the closure
