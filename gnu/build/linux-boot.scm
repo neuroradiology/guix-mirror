@@ -707,7 +707,16 @@ the root file system...\n" root-delay)
               (display "no boot file passed via 'gnu.load'\n")
               (display "entering a warm and cozy REPL\n")
               (start-repl)))))
-    #:on-error on-error))
+    #:on-error (if (eq? on-error 'debug)
+                    (lambda (key . args)
+                      (false-if-exception (system* "plymouth" "quit"))
+                      (format #t "error: ~a: ~a~%"
+                              key args)
+                      (format #t "Entering a new prompt.  ")
+                      (format #t "Type `,bt' for a backtrace ")
+                      (format #t "or `,q' to continue.\n")
+                      (start-repl))
+                    on-error)))
 
 (define-record-type <linux-console>
   (make-linux-console device can-read? can-write? can-unblank?
