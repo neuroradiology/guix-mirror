@@ -1,0 +1,51 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-02-14
+Subject: plugins: Restore device name after failed attempt
+
+When DRM shared library opens fine but /dev/dri/card0 device file doesn't
+exist, the (non-existant) device name would stay anyway, ruining the chance
+of any fall back path (further drivers) to work.
+
+This restores the device name in such a case.
+
+diff -ru orig/plymouth-24.004.60/src/libply-splash-core/ply-renderer.c plymouth-24.004.60/src/libply-splash-core/ply-renderer.c
+--- orig/plymouth-24.004.60/src/libply-splash-core/ply-renderer.c	2024-01-04 21:08:14.000000000 +0000
++++ plymouth-24.004.60/src/libply-splash-core/ply-renderer.c	2026-02-14 13:26:10.864121786 +0000
+@@ -232,15 +232,23 @@
+ ply_renderer_open_plugin (ply_renderer_t *renderer,
+                           const char     *plugin_path)
+ {
++        char *saved_device_name;
++
+         ply_trace ("trying to open renderer plugin %s", plugin_path);
+ 
+-        if (!ply_renderer_load_plugin (renderer, plugin_path))
++        saved_device_name = renderer->device_name != NULL ? strdup (renderer->device_name) : NULL;
++
++        if (!ply_renderer_load_plugin (renderer, plugin_path)) {
++                free (saved_device_name);
+                 return false;
++        }
+ 
+         if (!ply_renderer_open_device (renderer)) {
+                 ply_trace ("could not open rendering device for plugin %s",
+                            plugin_path);
+                 ply_renderer_unload_plugin (renderer);
++                free (renderer->device_name);
++                renderer->device_name = saved_device_name;
+                 return false;
+         }
+ 
+@@ -249,9 +257,12 @@
+                            plugin_path);
+                 ply_renderer_close_device (renderer);
+                 ply_renderer_unload_plugin (renderer);
++                free (renderer->device_name);
++                renderer->device_name = saved_device_name;
+                 return false;
+         }
+ 
++        free (saved_device_name);
+         ply_trace ("opened renderer plugin %s", plugin_path);
+         return true;
+ }

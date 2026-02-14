@@ -2927,7 +2927,9 @@ Its features include:
                            "plymouth/releases/" name "-" version ".tar.xz"))
        (sha256
         (base32
-         "0d0wbfsy70xhgxv4mldv72gzv0k8bvfxpvm90rxmx3y9b09q9xzk"))))
+         "0d0wbfsy70xhgxv4mldv72gzv0k8bvfxpvm90rxmx3y9b09q9xzk"))
+       (patches (search-patches
+                 "plymouth-24.004.60-no-device-name-clobber-on-failure.patch"))))
     (build-system meson-build-system)
     (arguments
      (list
