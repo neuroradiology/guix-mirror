@@ -616,6 +616,7 @@ upon error."
 
         ;; NEED tmpfs
         (invoke "plymouthd" "--graphical-boot" "--mode=boot" "--debug" "--debug-file=/dev/kmsg") ; --pid-file=x --attach-to-session --tty
+        (system* "plymouth" "show-splash")
 
         (when keymap-file
           (let ((status (system* "loadkeys" keymap-file)))
