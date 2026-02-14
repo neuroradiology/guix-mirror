@@ -1984,8 +1984,7 @@ OpenJDK.")
     (home-page "https://www.jetbrains.com/")
     (license license:gpl2+)))
 
-
-(define-public ant/java8
+(define ant-base
   (package
     (name "ant")
     (version "1.10.15")
@@ -2075,10 +2074,12 @@ and is best suited to building Java projects.  Ant uses XML to describe the
 build process and its dependencies, whereas Make uses Makefile format.")
     (license license:asl2.0)))
 
+(define-public ant/java8 ant-base)
+
 ;; The 1.9.x series is the last that can be built with GCJ.  The 1.10.x series
 ;; requires Java 8.
 (define-public ant
-  (package (inherit ant/java8)
+  (package (inherit ant-base)
     (version "1.9.15")
     (source (origin
               (method url-fetch)
@@ -2196,10 +2197,10 @@ build process and its dependencies, whereas Make uses Makefile format.")
 
 (define-public ant-apache-bcel
   (package
-    (inherit ant/java8)
+    (inherit ant-base)
     (name "ant-apache-bcel")
     (arguments
-     (substitute-keyword-arguments (package-arguments ant/java8)
+     (substitute-keyword-arguments (package-arguments ant-base)
        ((#:phases phases)
         #~(modify-phases #$phases
             (add-after 'unpack 'link-bcel
@@ -2220,15 +2221,15 @@ build process and its dependencies, whereas Make uses Makefile format.")
                   (delete-file-recursively bin)
                   (delete-file-recursively lib))))))))
     (inputs
-     (modify-inputs (package-inputs ant/java8)
+     (modify-inputs (package-inputs ant-base)
        (prepend java-commons-bcel)))))
 
 (define-public ant-junit
   (package
-    (inherit ant/java8)
+    (inherit ant-base)
     (name "ant-junit")
     (arguments
-     (substitute-keyword-arguments (package-arguments ant/java8)
+     (substitute-keyword-arguments (package-arguments ant-base)
        ((#:phases phases)
         #~(modify-phases #$phases
             (add-after 'unpack 'link-junit
@@ -2249,7 +2250,7 @@ build process and its dependencies, whereas Make uses Makefile format.")
                   (delete-file-recursively bin)
                   (delete-file-recursively lib))))))))
     (inputs
-     (modify-inputs (package-inputs ant/java8)
+     (modify-inputs (package-inputs ant-base)
        (prepend java-junit)))))
 
 (define-public libantlr3c
