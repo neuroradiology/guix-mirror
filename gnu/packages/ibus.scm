@@ -88,7 +88,7 @@
 (define-public ibus-minimal
   (package
     (name "ibus")
-    (version "1.5.29")
+    (version "1.5.32")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://github.com/ibus/ibus/"
@@ -96,12 +96,13 @@
                                   version "/ibus-" version ".tar.gz"))
               (sha256
                (base32
-                "0vjybn3xq5sz616fdy21f5c4b4ajrj4wmfnbjqz6584xw887yiaa"))))
+                "0rsxs44lnjfhi2lcx2cyg2q6jjrmq99qy6lzq1ab4dmj72p42kxj"))))
     (build-system glib-or-gtk-build-system)
     (outputs '("out" "doc"))
     (arguments
      (list
       #:configure-flags #~(list "--disable-gtk2"
+                                "--disable-gtk4"
                                 "--enable-gtk-doc"
                                 "--enable-memconf"
                                 (string-append
@@ -144,9 +145,9 @@
                                          "/site-packages")))
                 (substitute* "configure"
                   (("(py2?overridesdir)=.*" _ var)
-                   (string-append var "=" root "/gi/overrides/"))
+                   (string-append var "=" root "/gi/overrides/\n"))
                   (("(pkgpython2dir=).*" _ var)
-                   (string-append var root "/ibus"))))))
+                   (string-append var root "/ibus\n"))))))
           (add-before 'configure 'disable-dconf-update
             (lambda _
               (substitute* "data/dconf/Makefile.in"
@@ -247,7 +248,7 @@ may also simplify input method development.")
        ((#:configure-flags flags)
         #~(cons* "--enable-gtk4"
                  "--enable-python-library"
-                 #$flags))
+                 (delete "--disable-gtk4" #$flags)))
        ((#:phases phases '%standard-phases)
         #~(modify-phases #$phases
             (add-after 'unpack 'disable-registry-cache
