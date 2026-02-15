@@ -6167,18 +6167,59 @@ parts of it.")
 from the GotoBLAS2-1.13 BSD version.")
     (license license:bsd-3)))
 
+;; The ILP64 variant uses gnu-build-system (not cmake) because the cmake
+;; build cannot correctly rename dynamic symbols with SYMBOLSUFFIX.
+;; The cmake build applies objcopy --redefine-syms to the linked .so, which
+;; only renames .symtab entries, not .dynsym.  The Makefile build applies
+;; objcopy to the static archive first, then re-links the .so from it, so
+;; dynamic symbols get the suffix.
+;; See <https://github.com/OpenMathLib/OpenBLAS/issues/3998>
+;; and <https://github.com/OpenMathLib/OpenBLAS/pull/3999>.
 (define-public openblas-ilp64
   (package/inherit openblas
     (name "openblas-ilp64")
     (supported-systems %64bit-supported-systems)
+    (build-system gnu-build-system)
     (arguments
-     (substitute-keyword-arguments (package-arguments openblas)
-       ((#:make-flags flags #~'())
-        ;; These should be '64' but julia hardcodes '64_'.
-        #~(append (list "INTERFACE64=1"
-                        "SYMBOLSUFFIX=64_"
-                        "LIBPREFIX=libopenblas64_")
-                 #$flags))))
+     (list
+      #:test-target "test"
+      #:substitutable? (not (target-ppc32?))
+      #:make-flags
+      #~(list (string-append "PREFIX=" #$output)
+              "SHELL=bash"
+              "DEBUG=1"
+              "MAKE_NB_JOBS=0"
+              "NO_STATIC=1"
+              "NUM_THREADS=128"
+              "INTERFACE64=1"
+              "SYMBOLSUFFIX=64_"
+              "LIBPREFIX=libopenblas64_"
+              #$@(cond
+                    ((or (target-x86-64?)
+                         (target-x86-32?)
+                         (target-ppc64le?)
+                         (target-aarch64?))
+                     '("DYNAMIC_ARCH=1" "DYNAMIC_OLDER=1" "TARGET=GENERIC"))
+                    ((target-mips64el?)
+                     '("TARGET=SICORTEX"))
+                    ((target-arm32?)
+                     '("TARGET=ARMV7"))
+                    ((target-riscv64?)
+                     '("TARGET=RISCV64_GENERIC"))
+                    (else '())))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-before 'build 'set-extralib
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "FEXTRALIB"
+                      (string-append
+                       "-L"
+                       (dirname
+                        (search-input-file inputs
+                                           "/lib/libgfortran.so")))))))))
+    (native-inputs
+     (list cunit gfortran perl))
     (synopsis "Optimized BLAS library based on GotoBLAS (ILP64 version)")
     (license license:bsd-3)))
 
