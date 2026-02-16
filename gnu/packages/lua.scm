@@ -99,20 +99,20 @@
           (separator ";")
           (files (list (string-append "lib/lua/" version))))))
 
-(define-public lua-5.4
+(define-public lua-5.5
   (package
     (name "lua")
-    (version "5.4.8")
+    (version "5.5.0")
     (source (origin
-             (method url-fetch)
-             (uri (string-append "https://www.lua.org/ftp/lua-"
-                                 version ".tar.gz"))
-             (sha256
-              (base32 "1bi90r9nzmqhjwhr8ysffhmhq30wxxcpqwmbxr33wyaf2npds62g"))
-             (patches (search-patches "lua-5.4-pkgconfig.patch"
-                                      "lua-5.4-liblua-so.patch"
-                                      "lua-5.x-search-path-helpers.patch"
-                                      "lua-5.4-search-paths.patch"))))
+              (method url-fetch)
+              (uri (string-append "https://www.lua.org/ftp/lua-"
+                                  version ".tar.gz"))
+              (sha256
+               (base32 "0gcbsr00difm2s82pflxg28zcnjka9048lncbfvwl1fhpcmw7k2p"))
+              (patches (search-patches "lua-5.4-pkgconfig.patch"
+                                       "lua-5.4-liblua-so.patch"
+                                       "lua-5.x-search-path-helpers.patch"
+                                       "lua-5.5-search-paths.patch"))))
     (build-system gnu-build-system)
     (inputs (list readline))
     (arguments
@@ -124,8 +124,7 @@
        (list "MYCFLAGS=-fPIC -DLUA_DL_DLOPEN"
              (string-append "CC=" ,(cc-for-target))
              (string-append "SYSLIBS=-L" (assoc-ref %build-inputs "readline")
-                            "/lib")
-             "linux-readline")
+                            "/lib"))
        #:phases
        (modify-phases %standard-phases
          (delete 'configure)
@@ -136,7 +135,7 @@
                        (string-append "INSTALL_TOP=" out)
                        (string-append "INSTALL_MAN=" out
                                       "/share/man/man1"))))))))
-    (native-search-paths (lua-search-paths "5.4"))
+    (native-search-paths (lua-search-paths "5.5"))
     (home-page "https://www.lua.org/")
     (synopsis "Embeddable scripting language")
     (description
@@ -147,6 +146,25 @@ runs by interpreting bytecode for a register-based virtual machine, and has
 automatic memory management with incremental garbage collection, making it ideal
 for configuration, scripting, and rapid prototyping.")
     (license license:x11)))
+
+(define-public lua-5.4
+  (package (inherit lua-5.5)
+           (version "5.4.8")
+           (source (origin
+                     (method url-fetch)
+                     (uri (string-append "https://www.lua.org/ftp/lua-"
+                                         version ".tar.gz"))
+                     (sha256
+                      (base32 "1bi90r9nzmqhjwhr8ysffhmhq30wxxcpqwmbxr33wyaf2npds62g"))
+                     (patches (search-patches "lua-5.4-pkgconfig.patch"
+                                              "lua-5.4-liblua-so.patch"
+                                              "lua-5.x-search-path-helpers.patch"
+                                              "lua-5.4-search-paths.patch"))))
+           (arguments
+            (substitute-keyword-arguments (package-arguments lua)
+              ((#:make-flags flags)
+               (append flags '("linux-readline")))))
+           (native-search-paths (lua-search-paths "5.4"))))
 
 (define-public lua-5.3
   (package (inherit lua-5.4)
