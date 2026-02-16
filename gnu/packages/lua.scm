@@ -99,20 +99,20 @@
           (separator ";")
           (files (list (string-append "lib/lua/" version))))))
 
-(define-public lua
+(define-public lua-5.4
   (package
     (name "lua")
-    (version "5.3.5")
+    (version "5.4.8")
     (source (origin
              (method url-fetch)
              (uri (string-append "https://www.lua.org/ftp/lua-"
                                  version ".tar.gz"))
              (sha256
-              (base32 "1b2qn2rv96nmbm6zab4l877bd4zq7wpwm8drwjiy2ih4jqzysbhc"))
-             (patches (search-patches "lua-pkgconfig.patch"
-                                      "lua-liblua-so.patch"
+              (base32 "1bi90r9nzmqhjwhr8ysffhmhq30wxxcpqwmbxr33wyaf2npds62g"))
+             (patches (search-patches "lua-5.4-pkgconfig.patch"
+                                      "lua-5.4-liblua-so.patch"
                                       "lua-5.x-search-path-helpers.patch"
-                                      "lua-5.3-search-paths.patch"))))
+                                      "lua-5.4-search-paths.patch"))))
     (build-system gnu-build-system)
     (inputs (list readline))
     (arguments
@@ -125,7 +125,7 @@
              (string-append "CC=" ,(cc-for-target))
              (string-append "SYSLIBS=-L" (assoc-ref %build-inputs "readline")
                             "/lib")
-             "linux")
+             "linux-readline")
        #:phases
        (modify-phases %standard-phases
          (delete 'configure)
@@ -136,7 +136,7 @@
                        (string-append "INSTALL_TOP=" out)
                        (string-append "INSTALL_MAN=" out
                                       "/share/man/man1"))))))))
-    (native-search-paths (lua-search-paths "5.3"))
+    (native-search-paths (lua-search-paths "5.4"))
     (home-page "https://www.lua.org/")
     (synopsis "Embeddable scripting language")
     (description
@@ -148,28 +148,28 @@ automatic memory management with incremental garbage collection, making it ideal
 for configuration, scripting, and rapid prototyping.")
     (license license:x11)))
 
-(define-public lua-5.4
-  (package (inherit lua)
-           (version "5.4.8")
-           (arguments
-            (substitute-keyword-arguments (package-arguments lua)
-              ((#:make-flags flags)
-               (append (delete "linux" flags)
-                       '("linux-readline")))))
+(define-public lua-5.3
+  (package (inherit lua-5.4)
+           (version "5.3.5")
            (source (origin
                      (method url-fetch)
                      (uri (string-append "https://www.lua.org/ftp/lua-"
                                          version ".tar.gz"))
                      (sha256
-                      (base32 "1bi90r9nzmqhjwhr8ysffhmhq30wxxcpqwmbxr33wyaf2npds62g"))
-                     (patches (search-patches "lua-5.4-pkgconfig.patch"
-                                              "lua-5.4-liblua-so.patch"
+                      (base32 "1b2qn2rv96nmbm6zab4l877bd4zq7wpwm8drwjiy2ih4jqzysbhc"))
+                     (patches (search-patches "lua-pkgconfig.patch"
+                                              "lua-liblua-so.patch"
                                               "lua-5.x-search-path-helpers.patch"
-                                              "lua-5.4-search-paths.patch"))))
-           (native-search-paths (lua-search-paths "5.4"))))
+                                              "lua-5.3-search-paths.patch"))))
+           (arguments
+            (substitute-keyword-arguments (package-arguments lua)
+              ((#:make-flags flags)
+               (append (delete "linux-readline" flags)
+                       '("linux")))))
+           (native-search-paths (lua-search-paths "5.3"))))
 
 (define-public lua-5.2
-  (package (inherit lua)
+  (package (inherit lua-5.3)
            (version "5.2.4")
            (source
             (origin
@@ -185,7 +185,7 @@ for configuration, scripting, and rapid prototyping.")
            (native-search-paths (lua-search-paths "5.2"))))
 
 (define-public lua-5.1
-  (package (inherit lua)
+  (package (inherit lua-5.3)
     (version "5.1.5")
     (source (origin
              (method url-fetch)
@@ -199,6 +199,8 @@ for configuration, scripting, and rapid prototyping.")
                                       "lua-5.x-search-path-helpers.patch"
                                       "lua-5.1-search-paths.patch"))))
     (native-search-paths (lua-search-paths "5.1"))))
+
+(define-public lua lua-5.3)
 
 (define-public luajit
   (let ((branch "v2.1")

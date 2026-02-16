@@ -22,7 +22,7 @@
              (guix scripts build))
 
 (define packages
-  (list lua-5.4 lua lua-5.2 lua-5.1 luajit))
+  (list lua-5.4 lua-5.3 lua-5.2 lua-5.1 luajit))
 
 (packages->manifest
  (with-store store
