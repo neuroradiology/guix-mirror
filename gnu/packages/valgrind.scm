@@ -39,10 +39,12 @@
   #:use-module (gnu packages perl)
   #:use-module (gnu packages python))
 
+;; Valgrind has over 1000 dependents; those should use valgrind/pinned as
+;; dependency.  This allows the user-facing valgrind to be freely updated.
 (define-public valgrind/pinned
   (package
     (name "valgrind")
-    (version "3.25.1")
+    (version "3.26.0")
     (source (origin
               (method url-fetch)
               (uri (list (string-append "https://sourceware.org/pub/valgrind"
@@ -51,7 +53,7 @@
                                         "/valgrind-" version ".tar.bz2")))
               (sha256
                (base32
-                "1bvilavwimza3n6v5r2ypxydk737krn3n6ywxxlc4ibvfb8bipk1"))))
+                "1mvbc6x0w6blkv8wn5fh7pcm6bk9p4m81bxd99jg21li08bwfm4d"))))
     (build-system gnu-build-system)
     (outputs '("doc"                              ;16 MB
                "out"))
@@ -79,6 +81,8 @@
                       (rename-file orig dest))))))))
     (native-inputs
      (list perl))
+    (inputs
+     (list python))                     ;necessary for shebangs
     (home-page "https://www.valgrind.org/")
     (synopsis "Debugging and profiling tool suite")
     (description
@@ -106,9 +110,7 @@ also use Valgrind to build new tools.")
                                         "/valgrind-" version ".tar.bz2")))
               (sha256
                (base32
-                "1mvbc6x0w6blkv8wn5fh7pcm6bk9p4m81bxd99jg21li08bwfm4d"))))
-    (inputs
-     (list python))))                   ;necessary for shebangs
+                "1mvbc6x0w6blkv8wn5fh7pcm6bk9p4m81bxd99jg21li08bwfm4d"))))))
 
 (define-public valgrind/interactive
   (package/inherit valgrind
