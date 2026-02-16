@@ -10,6 +10,7 @@
 ;;; Copyright © 2025 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2025 Arjan Adriaanse <arjan@adriaan.se>
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2026 Zheng Junjie <z572@z572.online>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -207,6 +208,38 @@ on @url{https://github.com/tulir/whatsmeow, whatsmeow}.")
      "This package allows Synapse to use LDAP as a password provider.
 This lets users log in to Synapse with their username and password from
 an LDAP server.")
+    (license license:asl2.0)))
+
+(define-public python-synapse-s3-storage-provider
+  (package
+    (name "python-synapse-s3-storage-provider")
+    (version "1.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/matrix-org/synapse-s3-storage-provider")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "03y72439z718wjapdgqcw1qajpc917djsf4jhp2qrgv9l71rrrk9"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-backend #~'custom
+      #:test-flags #~(list "-m" "twisted.trial" "test_s3")))
+    (propagated-inputs (list python-boto3
+                             python-botocore
+                             python-humanize
+                             python-psycopg2
+                             python-pyyaml
+                             python-tqdm
+                             python-twisted))
+    (native-inputs (list python-setuptools python-mock synapse))
+    (home-page "https://github.com/matrix-org/synapse-s3-storage-provider")
+    (synopsis "A S3 storage provider for Synopsis")
+    (description
+     "This package allows Synapse use S3 as a storage provider.")
     (license license:asl2.0)))
 
 (define-public synapse
