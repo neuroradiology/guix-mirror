@@ -268,234 +268,241 @@ in the style of communicating sequential processes (@dfn{CSP}).")
     (outputs '("out" "tests")) ; 'tests' contains distribution tests.
     (build-system gnu-build-system)
     (arguments
-     `(#:modules ((ice-9 match)
+     (list
+      #:modules `((ice-9 match)
                   (guix build gnu-build-system)
                   (guix build utils))
-       ;; TODO: Disable the test(s) in misc/cgo/test/cgo_test.go
-       ;; that cause segfaults in the test suite.
-       #:tests? ,(not (or (target-arm32?) (target-riscv64?)))
-       #:phases
-       (modify-phases %standard-phases
-         (replace 'configure
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((output (assoc-ref outputs "out"))
-                   (loader (string-append (assoc-ref inputs "libc")
-                                          ,(glibc-dynamic-linker))))
-               (setenv "GOOS" "linux")
-               (setenv "GO_LDSO" loader)
-               (setenv "GOROOT" (getcwd))
-               (setenv "GOROOT_FINAL" (string-append output "/lib/go"))
-               (setenv "GOGC" "400")
-               (setenv "GOCACHE" "/tmp/go-cache"))))
+      ;; TODO: Disable the test(s) in misc/cgo/test/cgo_test.go
+      ;; that cause segfaults in the test suite.
+      #:tests? (not (or (target-arm32?) (target-riscv64?)))
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'configure
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((libc.so (search-input-file inputs "/lib/libc.so"))
+                     (loader (string-append (dirname libc.so)
+                                            #$(glibc-dynamic-linker))))
+                (setenv "GOOS" "linux")
+                (setenv "GO_LDSO" loader)
+                (setenv "GOROOT" (getcwd))
+                (setenv "GOROOT_FINAL" (string-append #$output "/lib/go"))
+                (setenv "GOGC" "400")
+                (setenv "GOCACHE" "/tmp/go-cache"))))
 
-         ;; Time bomb in TLS tests: "Most of the test certificates
-         ;; (e.g. testRSACertificate, testRSACertificateIssuer,
-         ;; testRSA2048CertificateIssuer) have a not after of Jan 1
-         ;; 00:00:00 2025 GMT."
-         ;; https://github.com/golang/go/issues/71077
-         ;; https://github.com/golang/go/issues/71103
-         ;; https://github.com/golang/go/issues/71104
-         (add-after 'unpack 'skip-crypto-tls-tests
-           (lambda _
-             (substitute* (list "src/crypto/tls/handshake_client_test.go"
-                                "src/crypto/tls/handshake_server_test.go")
-               (("TestVerifyConnection.*" all)
-                (string-append all "\n        t.Skip(\"golang.org/issue/71077\")\n"))
-               (("TestResumptionKeepsOCSPAndSCT.*" all)
-                (string-append all "\n        t.Skip(\"golang.org/issue/71077\")\n"))
-               (("TestCrossVersionResume.*" all)
-                (string-append all "\n        t.Skip(\"golang.org/issue/71077\")\n")))))
+          ;; Time bomb in TLS tests: "Most of the test certificates
+          ;; (e.g. testRSACertificate, testRSACertificateIssuer,
+          ;; testRSA2048CertificateIssuer) have a not after of Jan 1
+          ;; 00:00:00 2025 GMT."
+          ;; https://github.com/golang/go/issues/71077
+          ;; https://github.com/golang/go/issues/71103
+          ;; https://github.com/golang/go/issues/71104
+          (add-after 'unpack 'skip-crypto-tls-tests
+            (lambda _
+              (substitute* (list "src/crypto/tls/handshake_client_test.go"
+                                 "src/crypto/tls/handshake_server_test.go")
+                (("TestVerifyConnection.*" all)
+                 (string-append all "\n        t.Skip(\"golang.org/issue/71077\")\n"))
+                (("TestResumptionKeepsOCSPAndSCT.*" all)
+                 (string-append all "\n        t.Skip(\"golang.org/issue/71077\")\n"))
+                (("TestCrossVersionResume.*" all)
+                 (string-append all "\n        t.Skip(\"golang.org/issue/71077\")\n")))))
 
-         (add-after 'unpack 'patch-source
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((net-base (assoc-ref inputs "net-base"))
-                    (tzdata-path (string-append (assoc-ref inputs "tzdata")
-                                                "/share/zoneinfo")))
-               ;; XXX: Remove when #49729 is merged?
-               (for-each make-file-writable (find-files "src"))
+          (add-after 'unpack 'patch-source
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((protocols (search-input-file inputs "/etc/protocols"))
+                     (net-base-etc (dirname protocols)))
+                ;; XXX: Remove when #49729 is merged?
+                (for-each make-file-writable (find-files "src"))
 
-               ;; Having the patch in the 'patches' field of <origin> breaks
-               ;; the 'TestServeContent' test due to the fact that
-               ;; timestamps are reset.  Thus, apply it from here.
-               (invoke "patch" "-p1" "--force" "-i"
-                       (assoc-ref inputs "go-skip-gc-test.patch"))
-               (invoke "patch" "-p1" "--force" "-i"
-                       (assoc-ref inputs "go-fix-script-tests.patch"))
+                ;; Having the patch in the 'patches' field of <origin> breaks
+                ;; the 'TestServeContent' test due to the fact that
+                ;; timestamps are reset.  Thus, apply it from here.
+                (invoke "patch" "-p1" "--force" "-i"
+                        #$(local-file
+                           (search-patch "go-skip-gc-test.patch")))
+                (invoke "patch" "-p1" "--force" "-i"
+                        #$(local-file
+                           (search-patch "go-fix-script-tests.patch")))
 
-               (substitute* "src/os/os_test.go"
-                 (("/usr/bin") (getcwd))
-                 (("/bin/sh") (which "sh")))
+                (substitute* "src/os/os_test.go"
+                  (("/usr/bin")
+                   (getcwd))
+                  (("/bin/sh")
+                   (which "sh")))
 
-               (substitute* "src/cmd/go/testdata/script/cgo_path_space.txt"
-                 (("/bin/sh") (which "sh")))
+                (substitute* "src/cmd/go/testdata/script/cgo_path_space.txt"
+                  (("/bin/sh")
+                   (which "sh")))
 
-               ;; fix shebang for testar script
-               ;; note the target script is generated at build time.
-               (substitute* "misc/cgo/testcarchive/carchive_test.go"
-                 (("/usr/bin/env bash") (which "bash")))
+                ;; fix shebang for testar script
+                ;; note the target script is generated at build time.
+                (substitute* "misc/cgo/testcarchive/carchive_test.go"
+                  (("/usr/bin/env bash")
+                   (which "bash")))
 
-               (substitute* "src/net/lookup_unix.go"
-                 (("/etc/protocols")
-                  (string-append net-base "/etc/protocols")))
-               (substitute* "src/net/port_unix.go"
-                 (("/etc/services")
-                  (string-append net-base "/etc/services")))
-               (substitute* "src/time/zoneinfo_unix.go"
-                 (("/usr/share/zoneinfo/") tzdata-path)))))
-         (add-after 'unpack 'patch-gcc:lib
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let* ((gcclib (string-append (assoc-ref inputs "gcc:lib") "/lib")))
-               ;; Add libgcc to runpath
-               (substitute* "src/cmd/link/internal/ld/lib.go"
-                 (("!rpath.set") "true"))
-               (substitute* "src/cmd/go/internal/work/gccgo.go"
-                 (("cgoldflags := \\[\\]string\\{\\}")
-                  (string-append "cgoldflags := []string{"
-                                 "\"-Wl,-rpath=" gcclib "\""
-                                 "}"))
-                 (("\"-lgcc_s\", ")
-                  (string-append
-                   "\"-Wl,-rpath=" gcclib "\", \"-lgcc_s\", ")))
-               (substitute* "src/cmd/go/internal/work/gc.go"
-                 (("ldflags = setextld\\(ldflags, compiler\\)")
-                  (string-append
-                   "ldflags = setextld(ldflags, compiler)\n"
-                   "ldflags = append(ldflags, \"-r\")\n"
-                   "ldflags = append(ldflags, \"" gcclib "\")\n"))))))
-         ;; Backported from later versions of go to workaround 64k page sizes.
-         ,@(if (target-ppc64le?)
-             '((add-after 'unpack 'adjust-test-suite
-                 (lambda _
-                   (substitute* "misc/cgo/testshared/shared_test.go"
-                     (("100000") "256000")))))
-             '())
-         (add-after 'patch-source 'disable-failing-tests
-           (lambda _
-             ;; Disable failing tests: these tests attempt to access
-             ;; commands or network resources which are neither available
-             ;; nor necessary for the build to succeed.
-             (for-each
-              (match-lambda
-                ((file test)
-                 (let ((regex (string-append "^(func\\s+)(" test "\\()")))
-                   (substitute* file
-                     ((regex all before test_name)
-                      (string-append before "Disabled" test_name))))))
-              '(("src/net/cgo_unix_test.go" "TestCgoLookupPort")
-                ("src/net/cgo_unix_test.go" "TestCgoLookupPortWithCancel")
-                ;; 127.0.0.1 doesn't exist
-                ("src/net/cgo_unix_test.go" "TestCgoLookupPTR")
-                ("src/net/cgo_unix_test.go" "TestCgoLookupPTRWithCancel")
-                ;; /etc/services doesn't exist
-                ("src/net/parse_test.go" "TestReadLine")
-                ;; The user's directory doesn't exist
-                ("src/os/os_test.go" "TestUserHomeDir")))
+                (substitute* "src/net/lookup_unix.go"
+                  (("/etc/protocols")
+                   protocols))
+                (substitute* "src/net/port_unix.go"
+                  (("/etc/services")
+                   (string-append net-base-etc "/services")))
+                (substitute* "src/time/zoneinfo_unix.go"
+                  (("/usr/share/zoneinfo/")
+                   (search-input-directory inputs "/share/zoneinfo"))))))
+          (add-after 'unpack 'patch-gcc:lib
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((libgcc_s.so (search-input-file inputs "/lib/libgcc_s.so"))
+                     (gcclib (dirname libgcc_s.so)))
+                ;; Add libgcc to runpath
+                (substitute* "src/cmd/link/internal/ld/lib.go"
+                  (("!rpath.set")
+                   "true"))
+                (substitute* "src/cmd/go/internal/work/gccgo.go"
+                  (("cgoldflags := \\[\\]string\\{\\}")
+                   (string-append "cgoldflags := []string{"
+                                  "\"-Wl,-rpath=" gcclib "\""
+                                  "}"))
+                  (("\"-lgcc_s\", ")
+                   (string-append
+                    "\"-Wl,-rpath=" gcclib "\", \"-lgcc_s\", ")))
+                (substitute* "src/cmd/go/internal/work/gc.go"
+                  (("ldflags = setextld\\(ldflags, compiler\\)")
+                   (string-append
+                    "ldflags = setextld(ldflags, compiler)\n"
+                    "ldflags = append(ldflags, \"-r\")\n"
+                    "ldflags = append(ldflags, \"" gcclib "\")\n"))))))
+          ;; Backported from later versions of go to workaround 64k page sizes.
+          #$@(if (target-ppc64le?)
+                 #~((add-after 'unpack 'adjust-test-suite
+                      (lambda _
+                        (substitute* "misc/cgo/testshared/shared_test.go"
+                          (("100000") "256000")))))
+                 #~())
+          (add-after 'patch-source 'disable-failing-tests
+            (lambda _
+              ;; Disable failing tests: these tests attempt to access
+              ;; commands or network resources which are neither available
+              ;; nor necessary for the build to succeed.
+              (for-each
+               (match-lambda
+                 ((file test)
+                  (let ((regex (string-append "^(func\\s+)(" test "\\()")))
+                    (substitute* file
+                      ((regex all before test_name)
+                       (string-append before "Disabled" test_name))))))
+               '(("src/net/cgo_unix_test.go" "TestCgoLookupPort")
+                 ("src/net/cgo_unix_test.go" "TestCgoLookupPortWithCancel")
+                 ;; 127.0.0.1 doesn't exist
+                 ("src/net/cgo_unix_test.go" "TestCgoLookupPTR")
+                 ("src/net/cgo_unix_test.go" "TestCgoLookupPTRWithCancel")
+                 ;; /etc/services doesn't exist
+                 ("src/net/parse_test.go" "TestReadLine")
+                 ;; The user's directory doesn't exist
+                 ("src/os/os_test.go" "TestUserHomeDir")))
 
-             ;; These tests fail on aarch64-linux
-             (substitute* "src/cmd/dist/test.go"
-               (("t.registerHostTest\\(\"testsanitizers/msan.*") ""))))
-         (add-after 'patch-source 'enable-external-linking
-           (lambda _
-             ;; Invoke GCC to link any archives created with GCC (that is, any
-             ;; packages built using 'cgo'), because Go doesn't know how to
-             ;; handle the runpaths but GCC does.  Use substitute* rather than
-             ;; a patch since these files are liable to change often.
-             ;;
-             ;; XXX: Replace with GO_EXTLINK_ENABLED=1 or similar when
-             ;; <https://github.com/golang/go/issues/31544> and/or
-             ;; <https://github.com/golang/go/issues/43525> are resolved.
-             (substitute* "src/cmd/link/internal/ld/config.go"
-               (("iscgo && externalobj") "iscgo"))
-             (substitute* '("src/cmd/nm/nm_cgo_test.go"
-                            "src/cmd/dist/test.go")
-               (("^func.*?nternalLink\\(\\).*" all)
-                (string-append all "\n\treturn false\n")))))
-         (replace 'build
-           (lambda* (#:key (parallel-build? #t) #:allow-other-keys)
-             (let* ((njobs (if parallel-build? (parallel-job-count) 1)))
-               (with-directory-excursion "src"
-                 (setenv "GOMAXPROCS" (number->string njobs))
-                 (invoke "sh" "make.bash" "--no-banner")))))
-         (replace 'check
-           (lambda* (#:key target (tests? (not target)) (parallel-tests? #t)
-                     #:allow-other-keys)
-             (let* ((njobs (if parallel-tests? (parallel-job-count) 1)))
-               (when tests?
-                 (with-directory-excursion "src"
-                   (setenv "GOMAXPROCS" (number->string njobs))
-                   (invoke "sh" "run.bash" "--no-rebuild"))))))
-         (add-before 'install 'unpatch-perl-shebangs
-           (lambda _
-             ;; Avoid inclusion of perl in closure by rewriting references
-             ;; to perl input in sourcecode generators and test scripts
-             (substitute* (cons "src/net/http/cgi/testdata/test.cgi"
-                                (find-files "src" "\\.pl$"))
-               (("^#!.*") "#!/usr/bin/env perl\n"))))
-         (replace 'install
-           (lambda* (#:key outputs #:allow-other-keys)
-             ;; Notably, we do not install archives (180M), which Go will
-             ;; happily recompile quickly (and cache) if needed, almost
-             ;; surely faster than they could be substituted.
-             ;;
-             ;; The main motivation for pre-compiled archives is to use
-             ;; libc-linked `net' or `os' packages without a C compiler,
-             ;; but on Guix a C compiler is necessary to properly link the
-             ;; final binaries anyway.  Many build flags also invalidate
-             ;; these pre-compiled archives, so in practice Go often
-             ;; recompiles them anyway.
-             ;;
-             ;; Upstream is also planning to no longer install these
-             ;; archives: <https://github.com/golang/go/issues/47257>
-             ;;
-             ;; When necessary, a custom pre-compiled library package can
-             ;; be created with `#:import-path "std"' and used with
-             ;; `-pkgdir'.
-             (let* ((out (assoc-ref outputs "out"))
-                    (tests (assoc-ref outputs "tests")))
-               (for-each
-                (lambda (file)
-                  (copy-recursively file (string-append out "/lib/go/" file)))
-                '("lib" "VERSION" "pkg/include" "pkg/tool"))
+              ;; These tests fail on aarch64-linux
+              (substitute* "src/cmd/dist/test.go"
+                (("t.registerHostTest\\(\"testsanitizers/msan.*") ""))))
+          (add-after 'patch-source 'enable-external-linking
+            (lambda _
+              ;; Invoke GCC to link any archives created with GCC (that is, any
+              ;; packages built using 'cgo'), because Go doesn't know how to
+              ;; handle the runpaths but GCC does.  Use substitute* rather than
+              ;; a patch since these files are liable to change often.
+              ;;
+              ;; XXX: Replace with GO_EXTLINK_ENABLED=1 or similar when
+              ;; <https://github.com/golang/go/issues/31544> and/or
+              ;; <https://github.com/golang/go/issues/43525> are resolved.
+              (substitute* "src/cmd/link/internal/ld/config.go"
+                (("iscgo && externalobj") "iscgo"))
+              (substitute* '("src/cmd/nm/nm_cgo_test.go"
+                             "src/cmd/dist/test.go")
+                (("^func.*?nternalLink\\(\\).*" all)
+                 (string-append all "\n\treturn false\n")))))
+          (replace 'build
+            (lambda* (#:key (parallel-build? #t) #:allow-other-keys)
+              (let* ((njobs (if parallel-build? (parallel-job-count) 1)))
+                (with-directory-excursion "src"
+                  (setenv "GOMAXPROCS" (number->string njobs))
+                  (invoke "sh" "make.bash" "--no-banner")))))
+          (replace 'check
+            (lambda* (#:key target (tests? (not target)) (parallel-tests? #t)
+                      #:allow-other-keys)
+              (let* ((njobs (if parallel-tests? (parallel-job-count) 1)))
+                (when tests?
+                  (with-directory-excursion "src"
+                    (setenv "GOMAXPROCS" (number->string njobs))
+                    (invoke "sh" "run.bash" "--no-rebuild"))))))
+          (add-before 'install 'unpatch-perl-shebangs
+            (lambda _
+              ;; Avoid inclusion of perl in closure by rewriting references
+              ;; to perl input in sourcecode generators and test scripts
+              (substitute* (cons "src/net/http/cgi/testdata/test.cgi"
+                                 (find-files "src" "\\.pl$"))
+                (("^#!.*")
+                 "#!/usr/bin/env perl\n"))))
+          (replace 'install
+            (lambda* (#:key outputs #:allow-other-keys)
+              ;; Notably, we do not install archives (180M), which Go will
+              ;; happily recompile quickly (and cache) if needed, almost
+              ;; surely faster than they could be substituted.
+              ;;
+              ;; The main motivation for pre-compiled archives is to use
+              ;; libc-linked `net' or `os' packages without a C compiler,
+              ;; but on Guix a C compiler is necessary to properly link the
+              ;; final binaries anyway.  Many build flags also invalidate
+              ;; these pre-compiled archives, so in practice Go often
+              ;; recompiles them anyway.
+              ;;
+              ;; Upstream is also planning to no longer install these
+              ;; archives: <https://github.com/golang/go/issues/47257>
+              ;;
+              ;; When necessary, a custom pre-compiled library package can
+              ;; be created with `#:import-path "std"' and used with
+              ;; `-pkgdir'.
+              (let ((lib-go (string-append #$output "/lib/go/")))
+                (for-each
+                 (lambda (file)
+                   (copy-recursively file (string-append lib-go file)))
+                 '("lib" "VERSION" "pkg/include" "pkg/tool"))
 
-               (for-each
-                (match-lambda
-                  ((file dest output)
-                   ;; Copy to output/dest and symlink from output/lib/go/file.
-                   (let ((file* (string-append output "/lib/go/" file))
-                         (dest* (string-append output "/" dest)))
-                     (copy-recursively file dest*)
-                     (mkdir-p (dirname file*))
-                     (symlink (string-append "../../" dest) file*))))
-                `(("bin"          "bin"                 ,out)
-                  ("src"          "share/go/src"        ,out)
-                  ("misc"         "share/go/misc"       ,out)
-                  ("doc"          "share/doc/go/doc"    ,out)
-                  ("api"          "share/go/api"        ,tests)
-                  ("test"         "share/go/test"       ,tests))))))
-         (add-after 'install 'install-doc-files
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               (for-each
-                (lambda (file)
-                  (install-file file (string-append out "/share/doc/go")))
-                '("AUTHORS" "CONTRIBUTORS" "CONTRIBUTING.md" "PATENTS"
-                  "README.md" "SECURITY.md"))))))))
+                (for-each
+                 (match-lambda
+                   ((file dest output)
+                    ;; Copy to output/dest and symlink from output/lib/go/file.
+                    (let ((file* (string-append lib-go file))
+                          (dest* (string-append output "/" dest)))
+                      (copy-recursively file dest*)
+                      (mkdir-p (dirname file*))
+                      (symlink (string-append "../../" dest) file*))))
+                 `(("bin"          "bin"                 ,#$output)
+                   ("src"          "share/go/src"        ,#$output)
+                   ("misc"         "share/go/misc"       ,#$output)
+                   ("doc"          "share/doc/go/doc"    ,#$output)
+                   ("api"          "share/go/api"        ,#$output:tests)
+                   ("test"         "share/go/test"       ,#$output:tests))))))
+          (add-after 'install 'install-doc-files
+            (lambda _
+              (let ((doc (string-append #$output "/share/doc/go")))
+                (for-each
+                 (lambda (file)
+                   (install-file file doc))
+                 '("AUTHORS" "CONTRIBUTORS" "CONTRIBUTING.md" "PATENTS"
+                   "README.md" "SECURITY.md"))))))))
     (inputs
-     `(("tzdata" ,tzdata)
-       ("pcre" ,pcre)
-       ("gcc:lib" ,gcc "lib")))
+     (list tzdata pcre (list gcc "lib")))
     (native-inputs
-     `(,@(if (member (%current-system) (package-supported-systems go-1.4))
-           `(("go" ,go-1.4))
-           `(("go" ,gccgo-12)))
-       ("go-skip-gc-test.patch" ,(search-patch "go-skip-gc-test.patch"))
-       ("go-fix-script-tests.patch" ,(search-patch "go-fix-script-tests.patch"))
-       ,@(package-native-inputs go-1.4)
-       ;; For plugin.test which requires "-fuse-ld=gold"
-       ,@(match (%current-system)
-           ((or "armhf-linux" "aarch64-linux")
-            `(("gold" ,binutils-gold)))
-           (_ `()))))
+     (append
+      (if (member (%current-system) (package-supported-systems go-1.4))
+          (list go-1.4)
+          (list gccgo-12))
+      (append-map cdr (package-native-inputs go-1.4))
+      ;; For plugin.test which requires "-fuse-ld=gold"
+      (match (%current-system)
+        ((or "armhf-linux" "aarch64-linux")
+         (list binutils-gold))
+        (_
+         (list)))))
     (home-page "https://go.dev/")
     (synopsis "Compiler and libraries for Go, a statically-typed language")
     (description "Go, also commonly referred to as golang, is an imperative
