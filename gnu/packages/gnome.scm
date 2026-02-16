@@ -5720,9 +5720,9 @@ faster results and to avoid unnecessary server load.")
                 ;; 'Type'), UP_DEVICE_KIND_BLUETOOTH_GENERIC)
                 ;; AssertionError: 8 != 28
                 (("test_bluetooth_le_device")
-                 "__off_test_bluetooth_le_device"))
+                 "__off_test_bluetooth_le_device")
                 (("test_battery_.*_polkit_not.*" all)
-                 (string-append "disabled_" all))
+                 (string-append "disabled_" all)))
               #$@(if (target-x86-32?)
                      ;; Address test failure caused by excess precision
                      ;; on i686:
