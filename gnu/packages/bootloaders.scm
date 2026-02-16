@@ -413,7 +413,8 @@ menu to select one of the installed operating systems.")
                                "test_sha512sum"
                                "grub_cmd_tr"
                                "test_unset"
-                               "file_filter_test")
+                               "file_filter_test"
+                               "asn1_test")
                          " "))))))))
     (supported-systems '("i686-linux" "x86_64-linux")))))
 
