@@ -550,7 +550,8 @@ in the style of communicating sequential processes (@dfn{CSP}).")
             (delete 'adjust-test-suite)
             (replace 'patch-gcc:lib
               (lambda* (#:key inputs #:allow-other-keys)
-                (let* ((gcclib (string-append (assoc-ref inputs "gcc:lib") "/lib")))
+                (let* ((libgcc_s.so (search-input-file inputs "/lib/libgcc_s.so"))
+                       (gcclib (dirname libgcc_s.so)))
                   ;; Add libgcc to runpath
                   (substitute* "src/cmd/link/internal/ld/lib.go"
                     (("!rpath.set") "true"))
@@ -640,8 +641,10 @@ in the style of communicating sequential processes (@dfn{CSP}).")
      ;; We continue to use gccgo-12 since it provides go-1.18.
      ;; We remove gold since it causes test failures on aarch64-linux.
      (if (member (%current-system) (package-supported-systems go-1.4))
-         (alist-replace "go" (list go-1.17) (package-native-inputs go-1.17))
-         (alist-delete "gold" (package-native-inputs go-1.17))))
+         (modify-inputs (package-native-inputs go-1.17)
+           (replace "go" go-1.17))
+         (modify-inputs (package-native-inputs go-1.17)
+           (delete "binutils-gold"))))
     (properties
      `((compiler-cpu-architectures
          ("armhf" ,@%go-1.17-arm-micro-architectures)
