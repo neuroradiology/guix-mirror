@@ -114,126 +114,123 @@
                "doc"
                "tests"))
     (arguments
-     `(#:modules ((ice-9 match)
+     (list
+      #:modules `((ice-9 match)
                   (guix build gnu-build-system)
                   (guix build utils)
                   (srfi srfi-1))
-       #:tests? #f ; Tests are run by the all.bash script.
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         (add-after 'patch-generated-file-shebangs 'chdir
-           (lambda _
-             (chdir "src")
-             #t))
-         (add-before 'build 'prebuild
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((gcclib (string-append (assoc-ref inputs "gcc:lib") "/lib"))
-                    (ld (string-append (assoc-ref inputs "libc") "/lib"))
-                    (loader (car (find-files ld "^ld-linux.+")))
-                    (net-base (assoc-ref inputs "net-base"))
-                    (tzdata-path
-                     (string-append (assoc-ref inputs "tzdata") "/share/zoneinfo"))
-                    (output (assoc-ref outputs "out")))
+      #:tests? #f ; Tests are run by the all.bash script.
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-after 'patch-generated-file-shebangs 'chdir
+            (lambda _
+              (chdir "src")))
+          (add-before 'build 'prebuild
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((libgcc_s.so (search-input-file inputs "/lib/libgcc_s.so"))
+                     (gcclib (dirname libgcc_s.so))
+                     (libc.so (search-input-file inputs "/lib/libc.so"))
+                     (loader (string-append (dirname libc.so)
+                                            #$(glibc-dynamic-linker))))
 
-               ;; Removing net/ tests, which fail when attempting to access
-               ;; network resources not present in the build container.
-               (for-each delete-file
-                         '("net/multicast_test.go" "net/parse_test.go"
-                           "net/port_test.go"))
+                ;; Removing net/ tests, which fail when attempting to access
+                ;; network resources not present in the build container.
+                (for-each delete-file
+                          '("net/multicast_test.go" "net/parse_test.go"
+                            "net/port_test.go"))
 
-               ;; Add libgcc to the RUNPATH.
-               (substitute* "cmd/go/build.go"
-                 (("cgoldflags := \\[\\]string\\{\\}")
-                  (string-append "cgoldflags := []string{"
-                                 "\"-rpath=" gcclib "\"}"))
-                 (("ldflags := buildLdflags")
-                  (string-append
-                   "ldflags := buildLdflags\n"
-                   "ldflags = append(ldflags, \"-r\")\n"
-                   "ldflags = append(ldflags, \"" gcclib "\")\n")))
+                ;; Add libgcc to the RUNPATH.
+                (substitute* "cmd/go/build.go"
+                  (("cgoldflags := \\[\\]string\\{\\}")
+                   (string-append "cgoldflags := []string{"
+                                  "\"-rpath=" gcclib "\"}"))
+                  (("ldflags := buildLdflags")
+                   (string-append
+                    "ldflags := buildLdflags\n"
+                    "ldflags = append(ldflags, \"-r\")\n"
+                    "ldflags = append(ldflags, \"" gcclib "\")\n")))
 
-               (substitute* "os/os_test.go"
-                 (("/usr/bin") (getcwd))
-                 (("/bin/pwd") (which "pwd")))
+                (substitute* "os/os_test.go"
+                  (("/usr/bin")
+                   (getcwd))
+                  (("/bin/pwd")
+                   (which "pwd")))
 
-               ;; Disable failing tests: these tests attempt to access
-               ;; commands or network resources which are neither available or
-               ;; necessary for the build to succeed.
-               (for-each
-                (match-lambda
-                  ((file regex)
-                   (substitute* file
-                     ((regex all before test_name)
-                      (string-append before "Disabled" test_name)))))
-                '(("net/net_test.go" "(.+)(TestShutdownUnix.+)")
-                  ("net/dial_test.go" "(.+)(TestDialTimeout.+)")
-                  ("os/os_test.go" "(.+)(TestHostname.+)")
-                  ("time/format_test.go" "(.+)(TestParseInSydney.+)")
+                ;; Disable failing tests: these tests attempt to access
+                ;; commands or network resources which are neither available or
+                ;; necessary for the build to succeed.
+                (for-each
+                 (match-lambda
+                   ((file regex)
+                    (substitute* file
+                      ((regex all before test_name)
+                       (string-append before "Disabled" test_name)))))
+                 '(("net/net_test.go" "(.+)(TestShutdownUnix.+)")
+                   ("net/dial_test.go" "(.+)(TestDialTimeout.+)")
+                   ("os/os_test.go" "(.+)(TestHostname.+)")
+                   ("time/format_test.go" "(.+)(TestParseInSydney.+)")
 
-                  ;; XXX: This test fails with tzdata 2020b and newer.  Later
-                  ;; Go releases work fine, so just disable this for the
-                  ;; bootstrap Go.
-                  ("time/example_test.go" "(.+)(ExampleParseInLocation.+)")
+                   ;; XXX: This test fails with tzdata 2020b and newer.  Later
+                   ;; Go releases work fine, so just disable this for the
+                   ;; bootstrap Go.
+                   ("time/example_test.go" "(.+)(ExampleParseInLocation.+)")
 
-                  ("os/exec/exec_test.go" "(.+)(TestEcho.+)")
-                  ("os/exec/exec_test.go" "(.+)(TestCommandRelativeName.+)")
-                  ("os/exec/exec_test.go" "(.+)(TestCatStdin.+)")
-                  ("os/exec/exec_test.go" "(.+)(TestCatGoodAndBadFile.+)")
-                  ("os/exec/exec_test.go" "(.+)(TestExitStatus.+)")
-                  ("os/exec/exec_test.go" "(.+)(TestPipes.+)")
-                  ("os/exec/exec_test.go" "(.+)(TestStdinClose.+)")
-                  ("syscall/syscall_unix_test.go" "(.+)(TestPassFD\\(.+)")
-                  ("os/exec/exec_test.go" "(.+)(TestExtraFiles.+)")))
+                   ("os/exec/exec_test.go" "(.+)(TestEcho.+)")
+                   ("os/exec/exec_test.go" "(.+)(TestCommandRelativeName.+)")
+                   ("os/exec/exec_test.go" "(.+)(TestCatStdin.+)")
+                   ("os/exec/exec_test.go" "(.+)(TestCatGoodAndBadFile.+)")
+                   ("os/exec/exec_test.go" "(.+)(TestExitStatus.+)")
+                   ("os/exec/exec_test.go" "(.+)(TestPipes.+)")
+                   ("os/exec/exec_test.go" "(.+)(TestStdinClose.+)")
+                   ("syscall/syscall_unix_test.go" "(.+)(TestPassFD\\(.+)")
+                   ("os/exec/exec_test.go" "(.+)(TestExtraFiles.+)")))
 
-               (substitute* "net/lookup_unix.go"
-                 (("/etc/protocols") (string-append net-base "/etc/protocols")))
-               (substitute* "time/zoneinfo_unix.go"
-                 (("/usr/share/zoneinfo/") tzdata-path))
-               (substitute* (find-files "cmd" "asm.c")
-                 (("/lib/ld-linux.*\\.so\\.[0-9]") loader))
-               #t)))
+                (substitute* "net/lookup_unix.go"
+                  (("/etc/protocols")
+                   (search-input-file inputs "/etc/protocols")))
+                (substitute* "time/zoneinfo_unix.go"
+                  (("/usr/share/zoneinfo/")
+                   (search-input-directory inputs "/share/zoneinfo")))
+                (substitute* (find-files "cmd" "asm.c")
+                  (("/lib/ld-linux.*\\.so\\.[0-9]")
+                   loader)))))
 
-         (replace 'build
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             ;; FIXME: Some of the .a files are not bit-reproducible.
-             (let* ((output (assoc-ref outputs "out")))
-               (setenv "CC" (which "gcc"))
-               (setenv "GOOS" "linux")
-               (setenv "GOROOT" (dirname (getcwd)))
-               (setenv "GOROOT_FINAL" output)
-               (setenv "GO14TESTS" "1")
-               (invoke "sh" "all.bash"))))
+          (replace 'build
+            (lambda _
+              ;; FIXME: Some of the .a files are not bit-reproducible.
+              (setenv "CC" (which "gcc"))
+              (setenv "GOOS" "linux")
+              (setenv "GOROOT" (dirname (getcwd)))
+              (setenv "GOROOT_FINAL" #$output)
+              (setenv "GO14TESTS" "1")
+              (invoke "sh" "all.bash")))
 
-         (replace 'install
-           (lambda* (#:key outputs inputs #:allow-other-keys)
-             (let* ((output (assoc-ref outputs "out"))
-                    (doc_out (assoc-ref outputs "doc"))
-                    (bash (string-append (assoc-ref inputs "bash") "bin/bash"))
-                    (docs (string-append doc_out "/share/doc/" ,name "-" ,version))
-                    (tests (string-append
-                            (assoc-ref outputs "tests") "/share/" ,name "-" ,version)))
-               (mkdir-p tests)
-               (copy-recursively "../test" (string-append tests "/test"))
-               (delete-file-recursively "../test")
-               (mkdir-p docs)
-               (copy-recursively "../api" (string-append docs "/api"))
-               (delete-file-recursively "../api")
-               (copy-recursively "../doc" (string-append docs "/doc"))
-               (delete-file-recursively "../doc")
+          (replace 'install
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((bash (search-input-file inputs "/bin/bash"))
+                     (docs (string-append #$output:doc "/share/doc/"
+                                          #$name "-" #$version))
+                     (tests (string-append #$output:tests "/share/"
+                                           #$name "-" #$version)))
+                (mkdir-p tests)
+                (copy-recursively "../test" (string-append tests "/test"))
+                (delete-file-recursively "../test")
+                (mkdir-p docs)
+                (copy-recursively "../api" (string-append docs "/api"))
+                (delete-file-recursively "../api")
+                (copy-recursively "../doc" (string-append docs "/doc"))
+                (delete-file-recursively "../doc")
 
-               (for-each (lambda (file)
-                           (let ((file (string-append "../" file)))
-                             (install-file file docs)
-                             (delete-file file)))
-                         '("README" "CONTRIBUTORS" "AUTHORS" "PATENTS"
-                           "LICENSE" "VERSION" "robots.txt"))
-               (copy-recursively "../" output)
-               #t))))))
+                (for-each (lambda (file)
+                            (let ((file (string-append "../" file)))
+                              (install-file file docs)
+                              (delete-file file)))
+                          '("README" "CONTRIBUTORS" "AUTHORS" "PATENTS"
+                            "LICENSE" "VERSION" "robots.txt"))
+                (copy-recursively "../" #$output)))))))
     (inputs
-     `(("tzdata" ,tzdata)
-       ("pcre" ,pcre)
-       ("gcc:lib" ,gcc "lib")))
+     (list tzdata pcre (list gcc "lib")))
     (native-inputs
      (list pkg-config which net-base perl))
 
