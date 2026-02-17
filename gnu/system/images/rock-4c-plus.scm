@@ -1,6 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2021 Marius Bakke <marius@gnu.org>
-;;; Copyright © 2025 Denis 'GNUtoo' Carikli <GNUtoo@cyberdimension.org>
+;;; Copyright © 2026 Denis 'GNUtoo' Carikli <GNUtoo@cyberdimension.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -29,6 +29,7 @@
   #:use-module (gnu system)
   #:use-module (gnu system file-systems)
   #:use-module (gnu system image)
+  #:use-module (gnu system linux-initrd)
   #:use-module (srfi srfi-26)
   #:export (rock-4c-plus-barebones-os
             rock-4c-plus-image-type
@@ -42,8 +43,66 @@
     (bootloader (bootloader-configuration
                  (bootloader u-boot-rock-4c-plus-rk3399-bootloader)
                  (targets '("/dev/sda"))))
-    (initrd-modules '())
-    (kernel linux-libre-arm64-generic)
+    (kernel linux-libre)
+    (kernel-arguments
+     (append
+      (list
+       ;; After loading the modules it takes a bit of time for the USB key to
+       ;; appear. If we don't add rootwait or rootdelay=, we are stuck in the
+       ;; initrfamfs because the rootfs was not found. While rootdelay=N will
+       ;; wait N seconds, even if the rootfs is already there, using rootwait
+       ;; can block indefinitely if some modules are missing.
+       "rootdelay=5")))
+    ;; Limitations:
+    ;; - The M2 connector doesn't work yet with the upstream kernel.
+    ;; - USB 1.x doesn't seem to work in u-boot (tested with an USB
+    ;;   1.1 HUB).
+    ;; So we didn't add support for these.
+    (initrd-modules
+     (append
+      ;;;;;;;;;;;;;;;;;;;;
+      ;; Boot from eMMC ;;
+      ;;;;;;;;;;;;;;;;;;;;
+      (list
+       "mmc_block"              ;; CONFIG_MMC_BLOCK
+       "phy_rockchip_emmc"      ;; CONFIG_PHY_ROCKCHIP_EMMC
+       "sdhci_of_arasan")       ;; CONFIG_MMC_SDHCI_OF_ARASAN
+      ;;;;;;;;;;;;;;;;;;;;;;;;
+      ;; Boot from microSD  ;;
+      ;;;;;;;;;;;;;;;;;;;;;;;;
+      (list
+       "dw_mmc-rockchip"        ;; CONFIG_MMC_DW_ROCKCHIP
+       "fixed"                  ;; CONFIG_REGULATOR_FIXED_VOLTAGE
+       "i2c_rk3x"               ;; CONFIG_I2C_RK3X
+       "rk808_regulator"        ;; CONFIG_REGULATOR_RK808
+       "rk8xx-i2c")             ;; CONFIG_MFD_RK8XX_I2C
+      ;;;;;;;;;;;;;;;;;;;;;;;
+      ;; Boot from USB 2.0 ;;
+      ;;;;;;;;;;;;;;;;;;;;;;;
+      (list
+       "ehci_platform"          ;; CONFIG_USB_EHCI_HCD_PLATFORM
+       "fixed"                  ;; CONFIG_REGULATOR_FIXED_VOLTAGE
+       "i2c_rk3x"               ;; CONFIG_I2C_RK3X
+       "phy_rockchip_inno_usb2" ;; CONFIG_PHY_ROCKCHIP_INNO_USB2
+       "rk808_regulator"        ;; CONFIG_REGULATOR_RK808
+       "rk8xx_i2c"              ;; CONFIG_MFD_RK8XX_I2C
+       "sd_mod")                ;; CONFIG_BLK_DEV_SD
+      ;;;;;;;;;;;;;;;;;;;;;;;
+      ;; Boot from USB 3.0 ;;
+      ;;;;;;;;;;;;;;;;;;;;;;;
+      (list
+       "dwc3"                   ;; CONFIG_USB_DWC3
+       "dwc3_of_simple"         ;; CONFIG_USB_DWC3_OF_SIMPLE
+       "fixed"                  ;; CONFIG_REGULATOR_FIXED_VOLTAGE
+       "i2c_rk3x"               ;; CONFIG_I2C_RK3X
+       "phy_rockchip_inno_usb2" ;; CONFIG_PHY_ROCKCHIP_INNO_USB2
+       "phy_rockchip_typec"     ;; CONFIG_PHY_ROCKCHIP_TYPEC
+       "rk808_regulator"        ;; CONFIG_REGULATOR_RK808
+       "rk8xx_i2c"              ;; CONFIG_MFD_RK8XX_I2C
+       "sd_mod"                 ;; CONFIG_BLK_DEV_SD
+       "xhci_hcd"               ;; CONFIG_USB_XHCI_HCD
+       "xhci_plat_hcd")         ;; CONFIG_USB_XHCI_PLATFORM
+      %base-initrd-modules))
     (file-systems (cons (file-system
                           (device (file-system-label "my-root"))
                           (mount-point "/")
