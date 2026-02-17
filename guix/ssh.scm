@@ -44,6 +44,8 @@
   #:export (open-ssh-session
             authenticate-server*
 
+            inferior-remote-eval
+            remote-run
             remote-inferior
             remote-daemon-channel
             connect-to-remote-daemon
