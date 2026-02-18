@@ -90,6 +90,7 @@
 ;;; Copyright © 2026 Andy Tai <atai@atai.org>
 ;;; Copyright © 2026 Spencer King <spencer.king@wustl.edu>
 ;;; Copyright © 2026 Igorj Gorjaĉev <igor@goryachev.org>
+;;; Copyright © 2026 VnPower <vnpower@loang.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -3247,6 +3248,30 @@ core/thread.")
 management modes of outputs that are currently part of the compositor space.
 This allows wlopm to power down outputs when the system is idle.")
       (license license:gpl3))))
+
+(define-public gtklock
+  (package
+    (name "gtklock")
+    (version "4.0.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/jovanlanik/gtklock")
+                    (commit (string-append "v" version))))
+              (sha256
+               (base32 "1i6gjzk5ybvl006dvn30kzczbxr37fv4jqdyhk88pj00shk53wkv"))
+              (file-name (git-file-name name version))))
+    (build-system meson-build-system)
+    (inputs
+     (list gtk+ gtk-session-lock linux-pam))
+    (native-inputs
+     (list pkg-config scdoc
+	   `(,glib "bin")))
+    (home-page "https://github.com/jovanlanik/gtklock")
+    (synopsis "GTK-based lockscreen for Wayland")
+    (description "gtklock is a lockscreen based on gtkgreet.  It uses the
+ ext-session-lock Wayland protocol.  Works on sway and other wlroots-based compositors.")
+    (license license:gpl3)))
 
 (define-public mako
   (package
