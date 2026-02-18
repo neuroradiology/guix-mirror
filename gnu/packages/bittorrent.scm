@@ -99,7 +99,7 @@
 (define-public transmission
   (package
     (name "transmission")
-    (version "4.1.0")
+    (version "4.1.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -109,7 +109,7 @@
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1bhvl0axkd5cqbm7dfwhzvxyiz5f32gp74bdyj5jr35y9rmv0nc2"))))
+                "1nry0gk6pwmlh8i65kn05i1228c120qjxwq1ib4l0n1svvflfd5a"))))
     (build-system cmake-build-system)
     (outputs '("out"                      ; library and command-line interface
                "gui"))                    ; graphical user interface
