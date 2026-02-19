@@ -528,12 +528,17 @@ trace data.")
                                #$(this-package-input "libxml2"))
                 (string-append "--with-unwind="
                                #$(this-package-input "libunwind"))
-                "--enable-openmp" "--without-dyninst")
+                "--enable-pthread" "--enable-openmp"
+                "--enable-parallel-merge" "--enable-merge-in-trace"
+                ;"--enable-sampling"
+                "--without-dyninst")
         ;; Skip tests (known failures on: "io.sh" "mpi_*" "check_Extrae_PAPI_*"
         ;; "check_Extrae_xml*")
         #:tests? #f))
     (inputs
-      (list gfortran
+      (list module-init-tools ; for lsmod
+            procps ; for ps
+            gfortran
             gawk
             libpfm4
             libunwind
