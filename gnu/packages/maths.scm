@@ -3754,7 +3754,7 @@ supports the propositional fragment of PDDL2.2.")
 (define-public gmsh
   (package
     (name "gmsh")
-    (version "4.14.1")
+    (version "4.15.1")
     (source
      (origin
        (method git-fetch)
@@ -3765,7 +3765,7 @@ supports the propositional fragment of PDDL2.2.")
                              (string-replace-substring version "." "_")))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1s53b7llkq30imyahf0f1rwmhfq9149czbrqhfvidkdxzhwpk27d"))
+        (base32 "0d48yi9id6jfflkg4arc5gj4idiqwykmkvr0d510hjg3jkv0qm3s"))
        (modules '((guix build utils)))
        (snippet
         '(delete-file-recursively "contrib/metis"))))
