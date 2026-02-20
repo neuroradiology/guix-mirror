@@ -167,17 +167,6 @@ command-line arguments, multiple languages, and so on.")
                                   "tests/file")
                               (("^#!.*" all)
                                (string-append all "exit 77;\n"))))))
-                     #~())
-              #$@(if (system-hurd64?)
-                     #~((add-before 'check 'skip-test
-                          (lambda _
-                             ;; these tests hang
-                            (substitute* "tests/stack-overflow"
-                              (("^#!.*" all)
-                               (string-append all "exit 77;\n")))
-                            (substitute* "gnulib-tests/test-c-stack2.sh"
-                              (("^#!.*" all)
-                               (string-append all "exit 77;\n"))))))
                      #~()))))
    (synopsis "Print lines matching a pattern")
    (description
