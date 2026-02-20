@@ -64,14 +64,6 @@
                       (("(^| )main *\\(.*" all)
                        (string-append all "{\n  exit (77);//"))))))
               '())
-        ,@(if (target-hurd64?)
-              '((add-after 'unpack 'skip-test
-                  (lambda _
-                    (substitute* '("tests/test-c-stack2.sh")
-                      ;; These tests hang.
-                      (("^#!.*" all)
-                       (string-append all "exit 77;\n"))))))
-              '())
         (add-after 'unpack 'configure-shell
           (lambda* (#:key native-inputs inputs #:allow-other-keys)
             (let ((/bin/sh (search-input-file (or native-inputs inputs)
