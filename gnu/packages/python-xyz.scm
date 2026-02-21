@@ -1454,6 +1454,29 @@ data is updated.
 activity monitor) library for Python.")
     (license license:gpl2)))
 
+(define-public python-intersphinx-registry
+  (package
+    (name "python-intersphinx-registry")
+    (version "0.2602.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri
+        (git-reference
+          (url "https://github.com/Quansight-Labs/intersphinx_registry")
+          (commit version)))
+       (sha256
+        (base32 "153rjh3dyk2azwsdsrll2ia4abrv0mzdppkyx4n2pzd705nk767a"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-flit-core))
+    (home-page "https://github.com/Quansight-Labs/intersphinx_registry")
+    (synopsis
+     "Provides convenient utilities and data to write a sphinx config file")
+    (description
+     "A simple utility package that provides a default intersphinx mapping for
+a large chunk of the Python ecosystem.")
+    (license license:expat)))
+
 (define-public python-intervaltree
   (package
     (name "python-intervaltree")
