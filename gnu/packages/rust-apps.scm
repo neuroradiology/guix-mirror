@@ -1775,7 +1775,7 @@ with other physical backends.")
 (define-public kanata
   (package
     (name "kanata")
-    (version "1.8.1")
+    (version "1.11.0")
     (source
      (origin
        (method url-fetch)
@@ -1783,7 +1783,7 @@ with other physical backends.")
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
         (base32
-         "1632iaclw9qy6sswm2wqapa28px7rdxqchk8b1wwp6k2scysr2bs"))))
+         "13xv85bvrwkbnq596mdjynkv9kbhvm7k81k25sc6i1xw0wgb6vi5"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f))
