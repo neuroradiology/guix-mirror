@@ -80,6 +80,7 @@
 ;;; Copyright © 2025 Luca Kredel <luca.kredel@web.de>
 ;;; Copyright © 2025 ROCKTAKEY <rocktakey@gmail.com>
 ;;; Copyright © 2026 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -4727,7 +4728,7 @@ information tool.")
 (define-public fastfetch-minimal
   (package
     (name "fastfetch-minimal")
-    (version "2.57.0")
+    (version "2.59.0")
     (source
      (origin
        (method git-fetch)
@@ -4736,7 +4737,7 @@ information tool.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1cipr083bf8frqijvxnff7bgzvzczxksicaqj0m22avyhzxc7p3d"))
+        (base32 "1rjs0hwcaa8pc9by8m50117wqaaq4pbmrv60k15n45axzxam4xay"))
        (modules '((guix build utils)))
        (snippet '(begin
                    (delete-file-recursively "src/3rdparty")
@@ -4792,14 +4793,14 @@ system distribution, akin to many similar tools.")
 (define-public nnn
   (package
     (name "nnn")
-    (version "5.1")
+    (version "5.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://github.com/jarun/nnn/releases/download/v"
                            version "/nnn-v" version ".tar.gz"))
        (sha256
-        (base32 "0igc119c1cicravlsh0p715rn7fc0cqjxnhplqw0cbm2xv3g32n8"))))
+        (base32 "035xn433mqx6wzzwdavv40dk09m4k4m41gzwwd25glbl1widscfb"))))
     (build-system gnu-build-system)
     (inputs
      (list ncurses readline))
@@ -7113,3 +7114,37 @@ working directory, user, pid, command, and so on.")
     (description "This package contains a debugging tool for Allwinner devices
 (connects via USB OTG).")
     (license license:expat)))
+
+(define-public zzz
+  (package
+    (name "zzz")
+    (version "20250212")
+    (source
+     (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url "https://github.com/void-linux/void-runit")
+            (commit version)))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32
+        "00nbnjmxwvqj5hf0g00ma26hb29i9mr05g8ls24icp1409c2ykkc"))))
+    (build-system copy-build-system)
+    (arguments
+     (list #:install-plan
+           #~'(("zzz" "sbin/")
+               ("zzz.8" "share/man/man8/"))
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'patch-zzz
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (substitute* "zzz"
+                     (("flock") (search-input-file inputs "bin/flock"))
+                     (("grep") (search-input-file inputs "bin/grep"))))))))
+    (inputs
+     (list grep util-linux))
+    (home-page "https://github.com/void-linux/void-runit")
+    (synopsis "Simple script to suspend or hibernate your computer")
+    (description "Simple script to suspend or hibernate your computer.  It
+suports hooks before and after suspending.")
+    (license license:cc0)))

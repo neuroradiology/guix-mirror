@@ -4508,7 +4508,7 @@ TensorFlow.js, PyTorch, and MediaPipe.")
 (define-public fbgemm
   (package
     (name "fbgemm")
-    (version "1.2.0")
+    (version "1.5.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4517,7 +4517,7 @@ TensorFlow.js, PyTorch, and MediaPipe.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0fjs7179iq5hy6nl4nyswnmk90fz87zsg14p7i5bk2vbd2vrq8a3"))
+                "1n96qjir24pmn2wml42d9l1z265bvdrkrvvh14ymm0bylh10fgaj"))
               (patches (search-patches "fbgemm-use-system-libraries.patch"))))
     (build-system cmake-build-system)
     (arguments
@@ -4788,7 +4788,7 @@ contains facebook extensions and is used by PyTorch.")
 (define-public ideep-pytorch
   (package
     (name "ideep-pytorch")
-    (version "3.3.2")
+    (version "3.7.1")
     (source
      (origin
        (method git-fetch)
@@ -4798,7 +4798,7 @@ contains facebook extensions and is used by PyTorch.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0y6r938qryi3bnf15rp0fbilsfimdcgmvsa0ygwrn3zifw6386rb"))))
+         "06h3q86k9jlb1ia6rc8adzqypab7x9dmy2gc49v80ylqxab6azar"))))
     (build-system copy-build-system)
     (arguments
      (list
@@ -4810,7 +4810,7 @@ contains facebook extensions and is used by PyTorch.")
 PyTorch.")
     (license license:expat)))
 
-(define %python-pytorch-version "2.9.0")
+(define %python-pytorch-version "2.10.0")
 
 (define %python-pytorch-src
   (origin
@@ -4821,7 +4821,7 @@ PyTorch.")
     (file-name (git-file-name "python-pytorch" %python-pytorch-version))
     (sha256
      (base32
-      "005gj27qikkgbibbk00z8xs9a8xms2fxapm53inp31zxm4853myh"))
+      "05pw5i1fm1i3grj8ksyrprq3an4a5pzn4ii1jkym00d0nabgbkyx"))
     (patches (search-patches "python-pytorch-system-libraries.patch"
                              "python-pytorch-runpath.patch"
                              "python-pytorch-without-kineto.patch"
@@ -5007,12 +5007,20 @@ PyTorch.")
                  "caffe2/serialize/inline_container.cc"
                  "torch/csrc/inductor/aoti_package/model_package_loader.cpp"))
 
+              ;; Fix missing include for getCvarString/getCvarInt.
+              (substitute* "torch/csrc/distributed/c10d/GlooDeviceFactory.cpp"
+                (("#include <c10/util/Exception.h>" all)
+                 (string-append
+                  "#include <torch/csrc/distributed/c10d/Utils.hpp>\n\n"
+                  all)))
+
               ;; Fix moodycamel/concurrentqueue includes for system package
               (substitute* '("c10/util/Semaphore.h"
                              "c10/test/util/Semaphore_test.cpp"
                              "torch/nativert/executor/ParallelGraphExecutor.cpp")
                 (("<moodycamel/concurrentqueue\\.h>") "<concurrentqueue.h>")
-                (("<moodycamel/lightweightsemaphore\\.h>") "<lightweightsemaphore.h>"))
+                (("<moodycamel/lightweightsemaphore\\.h>")
+                 "<lightweightsemaphore.h>"))
 
               (substitute* "aten/src/ATen/native/vulkan/api/Allocator.h"
                 (("<include/vk_mem_alloc.h>")
@@ -5054,10 +5062,10 @@ PyTorch.")
               (substitute* '("requirements.txt" "setup.py")
                 (("sympy>=1\\.13\\.3")
                  "sympy>=1.13.1"))
-              ;; Avoid ModuleNotFoundError.
+              ;; Avoid ModuleNotFoundError while preserving setup.py flow.
               (substitute* "setup.py"
-                (("from build_bundled import create_bundled" all)
-                 (string-append "return # " all)))))
+                (("from build_bundled import create_bundled")
+                 "create_bundled = lambda *args, **kwargs: None"))))
           (add-after 'use-system-libraries 'skip-nccl-call
             (lambda _
               ;; Comment-out `checkout_nccl()` invokation in build_pytorch().
@@ -5269,7 +5277,7 @@ Note: currently this package does not provide GPU support.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0g55nsjs3n66i462cc0fba14qs6w9nk519hrac6rsf5anp8dx551"))))
+        (base32 "1j2h722cvvwa4g4vq8gw9x214ara6qimjmyvdm1x2x2pa4fj6nvg"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -5283,6 +5291,8 @@ test/torchaudio_unittest/prototype/hifi_gan/hifi_gan_gpu_test.py"
          "--ignore=test/torchaudio_unittest/kaldi_io_test.py"
          "--ignore=test/torchaudio_unittest/test_load_save_torchcodec.py"
          "--ignore-glob=test/torchaudio_unittest/backend/dispatcher/ffmpeg"
+         ;; Dataset tests require torchcodec (used by 'torchaudio.load').
+         "--ignore-glob=test/torchaudio_unittest/datasets"
          ;; XXX: We don't really want to run those tests.
          "--ignore-glob=test/torchaudio_unittest/example"
          ;; XXX: Integration tests require additional data / models.
@@ -5415,6 +5425,12 @@ in the audio domain.")
                 ;; For Vulkan
                 (substitute* "CMakeLists.txt"
                   (("append_cxx_flag.*-Werror=(return-type|range-loop-construct).*") ""))
+                ;; In this variant functorch is installed directly under
+                ;; site-packages/functorch, so use a direct rpath to
+                ;; site-packages/torch/lib.
+                (substitute* "functorch/CMakeLists.txt"
+                  (("set_target_properties\\(\\$\\{PROJECT_NAME\\} PROPERTIES INSTALL_RPATH \"\\$\\{_rpath_portable_origin\\}/\\.\\./torch/lib\"\\)")
+                   "set_target_properties(${PROJECT_NAME} PROPERTIES INSTALL_RPATH \"$ORIGIN/../torch/lib\")"))
                 (substitute*
                     (cons*
                      "torch/csrc/Module.cpp"
@@ -5444,7 +5460,11 @@ in the audio domain.")
                     (setenv "USE_QNNPACK" "0"))
                 (substitute* '("requirements.txt" "setup.py")
                   (("sympy>=1\\.13\\.3")
-                   "sympy>=1.13.1"))))
+                   "sympy>=1.13.1"))
+                ;; Avoid ModuleNotFoundError while preserving setup.py flow.
+                (substitute* "setup.py"
+                  (("from build_bundled import create_bundled")
+                   "create_bundled = lambda *args, **kwargs: None"))))
             (replace 'skip-nccl-call
               (lambda _
                 ;; Comment-out `checkout_nccl()` invokation in build_pytorch().
@@ -5469,8 +5489,10 @@ in the audio domain.")
       (arguments
        (list
         #:test-flags
-        ;; Hangs with AttributeError: 'NoneType' object has no attribute 'rpc_async'
-        '(list "--ignore=test/distributed/test_rpc.py"
+        '(list ;; PyTorch 2.10 raises deprecation warnings during import.
+               "-W" "ignore::DeprecationWarning"
+               ;; Hangs with AttributeError: 'NoneType' object has no attribute 'rpc_async'
+               "--ignore=test/distributed/test_rpc.py"
                ;; A message passing jinja template is missing
                "--ignore=test/nn/conv/test_message_passing.py"
                "--ignore=test/nn/test_sequential.py"
@@ -5707,7 +5729,7 @@ feedback.")
 (define-public python-pytorch-lightning
     (package
       (name "python-pytorch-lightning")
-      (version "2.5.5")
+      (version "2.6.0")
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
@@ -5716,7 +5738,7 @@ feedback.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "1xjib19kk8nfncr7cmd0j1czazvjzrprayarw275b75i0szda87h"))))
+                  "0fqzjs3k55n2sp1kz8wxf82687d1vq0yydv45qx2vl3kzgvl0qff"))))
       (build-system pyproject-build-system)
       (arguments
        (list
@@ -5734,14 +5756,21 @@ feedback.")
                 ;; These need tensorboard
                 " and not test_property_logger"
                 " and not test_property_loggers"))
-        #:phases
-        '(modify-phases %standard-phases
+       #:phases
+       '(modify-phases %standard-phases
            (add-after 'unpack 'patch-version-detection
              (lambda _
                ;; We do have pytorch 2.4.0, but the version comparison fails.
                (substitute* "src/lightning/fabric/utilities/imports.py"
                  (("_TORCH_GREATER_EQUAL_2_4 =.*")
                   "_TORCH_GREATER_EQUAL_2_4 = True\n"))))
+           (add-after 'patch-version-detection 'fix-leafspec-deprecation
+             (lambda _
+               ;; `LeafSpec' is deprecated starting with PyTorch 2.10.
+               (substitute* "src/lightning/pytorch/utilities/_pytree.py"
+                 (("SUPPORTED_NODES, LeafSpec, PyTree, TreeSpec, _get_node_type, tree_unflatten")
+                  "SUPPORTED_NODES, PyTree, TreeSpec, _get_node_type, tree_unflatten, treespec_leaf")
+                 (("LeafSpec\\(\\)") "treespec_leaf()"))))
            (add-before 'build 'pre-build
              (lambda _ (setenv "PACKAGE_NAME" "lightning")))
            (add-after 'install 'pre-build-pytorch
@@ -5854,7 +5883,7 @@ implementations and an easy-to-use API to create custom metrics.  It offers:
 (define-public python-torchvision
   (package
     (name "python-torchvision")
-    (version "0.24.0")
+    (version "0.25.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5864,7 +5893,7 @@ implementations and an easy-to-use API to create custom metrics.  It offers:
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1s5ga00shsw1kn23mmvvpllmmniay383csn0mjdasx60cxvky80k"))
+                "0bikvjiqgl659vjk1pw7hka95g55h5sgh3lmybwqfkzsqhfljjx2"))
               (modules '((guix build utils)))
               (snippet
                '(begin
@@ -6610,7 +6639,22 @@ linear algebra routines needed for structured matrices (or operators).")
                                  " and not test_emsemble_map_saas"
                                  " and not test_negative_fixed_features")
                                 ;; Requires optional 'pfns' dependency.
-                                "--ignore=test_community/")))
+                                "--ignore=test_community/")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-hypervolume-initial-hvs
+                 (lambda _
+                   ;; PyTorch 2.10 rejects passing a torch.Size plus extra args to `view'.
+                   (substitute* "botorch/utils/multi_objective/hypervolume.py"
+                     (("self\\._batch_sample_shape, *\\*obj\\.shape\\[-2:\\]")
+                      "self._batch_sample_shape"))))
+               (add-before 'build 'pretend-version
+                 ;; The version string is usually derived via setuptools-scm,
+                 ;; but without the git metadata available, the version string
+                 ;; is set to '0.0.0'.
+                 (lambda _
+                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
+                           #$(package-version this-package)))))))
     (propagated-inputs (list python-gpytorch
                              python-linear-operator
                              python-multipledispatch
