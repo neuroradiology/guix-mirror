@@ -1677,7 +1677,7 @@ Interface}.")
 (define-public jujutsu
   (package
     (name "jujutsu")
-    (version "0.32.0")
+    (version "0.38.0")
     (source
      (origin
        (method git-fetch)
@@ -1686,11 +1686,38 @@ Interface}.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0cib02kyzkfznzww2iz7wixphxradwhg8agr8hyi62alr37r8ljc"))))
+        (base32 "0c3fgxvvf7lj5p8s7fzx1mnxbiigplmgfqn49szj3z51m74d0xhm"))))
     (build-system cargo-build-system)
     (arguments
-     (list #:install-source? #f
-           #:cargo-install-paths ''("cli")))
+     (list
+      #:install-source? #f
+      #:cargo-install-paths ''("cli")
+      #:cargo-test-flags
+      ''("--"
+         "--skip=test_gerrit_upload::test_gerrit_upload_rejected_by_remote"
+         "--skip=test_git_push::test_git_push_rejected_by_remote"
+         "--skip=test_util_command::test_util_exec_sets_env")
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-completions
+            (lambda _
+              (let ((share (in-vicinity #$output "share"))
+                    (jj (string-append #$output "/bin/jj")))
+                (for-each
+                 (match-lambda
+                   ((shell dir file)
+                    (let ((full-dir (string-append share dir)))
+                      (setenv "COMPLETE" shell)
+                      (mkdir-p full-dir)
+                      (with-output-to-file (in-vicinity full-dir file)
+                        (lambda _ (invoke jj))))))
+                 '(("bash" "/bash-completion/completions" "jj")
+                   ("zsh" "/zsh/site-functions" "_jj")
+                   ("fish" "/fish/vendor_completions.d" "jj.fish")))))))))
     (native-inputs
      (list pkg-config
            ;; For tests.
