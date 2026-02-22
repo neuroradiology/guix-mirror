@@ -5791,6 +5791,28 @@ data.")
 can read and write both the metadata and the cell data in a Sheet.")
     (license license:expat)))
 
+(define-public r-nipals
+  (package
+    (name "r-nipals")
+    (version "1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (cran-uri "nipals" version))
+       (sha256
+        (base32 "1aasm7ifnlxwaywq0g7v5m2w6jl7kld08k9gn3vbsm43wnpp0ahw"))))
+    (properties `((upstream-name . "nipals")))
+    (build-system r-build-system)
+    (native-inputs (list r-knitr r-testthat))
+    (home-page "https://kwstat.github.io/nipals/")
+    (synopsis "Principal Components Analysis using NIPALS or Weighted EMPCA")
+    (description
+     "Principal Components Analysis of a matrix using Non-linear Iterative Partial
+Least Squares or weighted Expectation Maximization PCA with Gram-Schmidt
+orthogonalization of the scores and loadings.  Optimized for speed.  See
+Andrecut (2009) <doi:10.1089/cmb.2008.0221>.")
+    (license license:expat)))
+
 (define-public r-pbapply
   (package
     (name "r-pbapply")
