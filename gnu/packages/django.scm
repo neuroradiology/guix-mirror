@@ -197,16 +197,16 @@ your project into different processes.")
 @code{python-django-crispy-forms}.")
     (license license:expat)))
 
-(define-public python-django
+(define-public python-django-6
   (package
-    (name "python-django")
-    (version "5.2.13")
+    (name "python-django-6")
+    (version "6.0.4")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "django" version))
        (sha256
-        (base32 "1i1vlffzhwbzp6r6y8ycvwklc45diy4c6i897z379l48a7dqj5d3"))))
+        (base32 "1b0kq58hgmn5dsc1gs34vcga0xqqh72g6g4qhhp8nxpjndr2bylc"))))
     (build-system pyproject-build-system)
     (arguments
      '(#:test-flags
@@ -296,6 +296,18 @@ to the @dfn{don't repeat yourself} (DRY) principle.")
                    . ("CVE-2025-32873"
                       ;; This CVE is fixed in 4.1.9.
                       "CVE-2023-31047"))))))
+
+(define-public python-django
+  (package
+    (inherit python-django-6)
+    (name "python-django")
+    (version "5.2.13")
+    (source
+      (origin
+        (method url-fetch)
+        (uri (pypi-uri "django" version))
+        (sha256
+         (base32 "1i1vlffzhwbzp6r6y8ycvwklc45diy4c6i897z379l48a7dqj5d3"))))))
 
 (define-public python-django-4
   (package
