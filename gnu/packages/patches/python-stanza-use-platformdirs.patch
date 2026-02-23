@@ -1,0 +1,70 @@
+commit 109f771aeeca9eef9019464b2dad2eb8557b0088
+Author: Nguyễn Gia Phong <cnx@loang.net>
+Date:   2026-02-23 17:31:37 +0900
+
+    Use platformdirs to avoid polluting HOME
+
+diff --git a/setup.py b/setup.py
+index 74a356d7a8..9bebad3cf7 100644
+--- a/setup.py
++++ b/setup.py
+@@ -81,6 +81,7 @@
+     install_requires=[
+         'emoji', 
+         'numpy', 
++        'platformdirs',
+         'protobuf>=3.15.0',
+         'requests', 
+         'networkx',
+diff --git a/stanza/resources/common.py b/stanza/resources/common.py
+index 0a0c1263fa..8f00e02aaa 100644
+--- a/stanza/resources/common.py
++++ b/stanza/resources/common.py
+@@ -14,6 +14,7 @@
+ import tempfile
+ import zipfile
+ 
++from platformdirs import user_cache_dir
+ from tqdm.auto import tqdm
+ 
+ from stanza.utils.helper_func import make_table
+@@ -25,7 +26,7 @@
+ logger = logging.getLogger('stanza')
+ 
+ # set home dir for default
+-HOME_DIR = str(Path.home())
++USER_CACHE_DIR = user_cache_dir('stanza', 'StanfordNLP', __resources_version__)
+ STANFORDNLP_RESOURCES_URL = 'https://nlp.stanford.edu/software/stanza/stanza-resources/'
+ STANZA_RESOURCES_GITHUB = 'https://raw.githubusercontent.com/stanfordnlp/stanza-resources/'
+ DEFAULT_RESOURCES_URL = os.getenv('STANZA_RESOURCES_URL', STANZA_RESOURCES_GITHUB + 'main')
+@@ -36,7 +37,7 @@
+ DEFAULT_MODEL_URL = os.getenv('STANZA_MODEL_URL', 'default')
+ DEFAULT_MODEL_DIR = os.getenv(
+     'STANZA_RESOURCES_DIR',
+-    os.path.join(HOME_DIR, 'stanza_resources')
++    os.path.join(USER_CACHE_DIR, 'resources')
+ )
+ 
+ PRETRAIN_NAMES = ("pretrain", "forward_charlm", "backward_charlm")
+diff --git a/stanza/resources/installation.py b/stanza/resources/installation.py
+index b9339fb690..6f6fe1eecf 100644
+--- a/stanza/resources/installation.py
++++ b/stanza/resources/installation.py
+@@ -7,7 +7,7 @@
+ import zipfile
+ import shutil
+ 
+-from stanza.resources.common import HOME_DIR, request_file, unzip, \
++from stanza.resources.common import USER_CACHE_DIR, request_file, unzip, \
+     get_root_from_zipfile, set_logging_level
+ 
+ logger = logging.getLogger('stanza')
+@@ -25,7 +25,7 @@
+ 
+ DEFAULT_CORENLP_DIR = os.getenv(
+     'CORENLP_HOME',
+-    os.path.join(HOME_DIR, 'stanza_corenlp')
++    os.path.join(USER_CACHE_DIR, 'corenlp')
+ )
+ 
+ AVAILABLE_MODELS = set(['arabic', 'chinese', 'english-extra', 'english-kbp', 'french', 'german', 'hungarian', 'italian', 'spanish'])

@@ -1929,7 +1929,10 @@ model packaging, deployment and workflow management.")
              (url "https://github.com/stanfordnlp/stanza")
              (commit (string-append "v" version))))
        (sha256
-        (base32 "0zcpzmbv0aafircl12m3x5999hxpg2hzm1xxv97pz09y4v589snj"))))
+        (base32 "0zcpzmbv0aafircl12m3x5999hxpg2hzm1xxv97pz09y4v589snj"))
+       ;; Remove when upgrade to stanza > 1.11.0:
+       ;; https://github.com/stanfordnlp/stanza/pull/1541
+       (patches (search-patches "python-stanza-use-platformdirs.patch"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1971,6 +1974,7 @@ model packaging, deployment and workflow management.")
     (propagated-inputs (list python-emoji
                              python-networkx
                              python-numpy
+                             python-platformdirs
                              python-protobuf
                              python-pytorch
                              python-requests
