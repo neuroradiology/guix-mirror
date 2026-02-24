@@ -101,6 +101,8 @@
   #:use-module (gnu packages ragel)
   #:use-module (gnu packages rsync)
   #:use-module (gnu packages sqlite)
+  #:use-module (gnu packages terminals)
+  #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages valgrind)
   #:use-module (gnu packages version-control)
@@ -8986,6 +8988,56 @@ creole to @code{HTML}.")
     (description "Middleware is a generalized implementation of a middleware
 abstraction for Ruby.")
     (home-page "https://github.com/mitchellh/middleware")
+    (license license:expat)))
+
+(define-public ruby-benchmark-driver
+  (package
+    (name "ruby-benchmark-driver")
+    (version "0.17.0")
+    (source
+     (origin
+       (method git-fetch) ;no tests in distributed gem
+       (uri (git-reference
+             (url "https://github.com/benchmark-driver/benchmark-driver")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0csmj68flpw0n52p9g2lyvkan5m3xw6rgkyir4v2mw95955y7fzx"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:test-target "spec"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'remove-unnecessary-dependencies
+            (lambda _
+              (substitute* "Gemfile"
+                ((".*pry.*") "\n"))))
+          (add-after 'unpack 'remove-bundled-gem
+            (lambda _
+              (delete-file-recursively "benchmark-driver")))
+          (replace 'replace-git-ls-files
+            (lambda _
+              (substitute* (find-files "." "\\.gemspec$")
+                (("git ls-files -z")
+                 "find exe lib *.txt *.md -type f -print0 | sort -z"))))
+          (add-before 'build 'patch-host-commands
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Convert to use guix package
+              (let ((time_path (assoc-ref inputs "time")))
+                (substitute* "lib/benchmark_driver/runner/memory.rb"
+                  (("\\@time\\_command = \\['/usr/bin/time'\\]")
+                   (string-append "@time_command = ['" time_path "/bin/time']"))))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (setenv "VERBOSE" "1")
+                (invoke "bundle" "exec" "rake")))))))
+    (native-inputs (list ruby-haml ruby-rspec ruby-rspec-retry))
+    (inputs (list time which))
+    (synopsis "Fully-featured benchmark driver for Ruby")
+    (description "Fully-featured accurate benchmark driver for Ruby.")
+    (home-page "https://github.com/benchmark-driver/benchmark-driver")
     (license license:expat)))
 
 (define-public ruby-benchmark-ips
