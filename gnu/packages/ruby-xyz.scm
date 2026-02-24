@@ -7841,7 +7841,7 @@ implementation on platforms where this is unsupported.")
 (define-public ruby-listen
   (package
     (name "ruby-listen")
-    (version "3.8.0")
+    (version "3.10.0")
     (source
      (origin
        ;; The gem does not include a Rakefile, so fetch from the Git
@@ -7853,7 +7853,7 @@ implementation on platforms where this is unsupported.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1skkglml094dw1xr4742in1rwwa84ld0mz4nkw6qa8pwhx48x2n5"))))
+         "12mj01gnpw3g8mw3l60llz4gy4nhv01smh39c30r4dxyxxf02xjm"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -7878,7 +7878,7 @@ implementation on platforms where this is unsupported.")
            ;; in the wrapper, and therefore just needs to be an input.
            ruby-thor))
     (propagated-inputs
-     (list ruby-rb-fsevent ruby-rb-inotify))
+     (list ruby-logger ruby-rb-fsevent ruby-rb-inotify))
     (synopsis "Listen to file modifications")
     (description "The Listen gem listens to file modifications and notifies
 you about the changes.")
