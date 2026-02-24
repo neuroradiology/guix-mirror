@@ -457,23 +457,33 @@ standard diff-like tool.")
 (define-public ruby-docile
   (package
     (name "ruby-docile")
-    (version "1.1.5")
+    (version "1.4.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (rubygems-uri "docile" version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ms-ati/docile")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
         (base32
-         "0m8j31whq7bm5ljgmsrlfkiqvacrw6iz9wq10r3gwrv5785y8gjx"))))
+         "0cmm79n2brd8fvpxqbcj5ms6w5vlwrja5h9wg47v3nfzanpv29hb"))))
     (build-system ruby-build-system)
-    (arguments
-     '(#:tests? #f)) ; needs github-markup, among others
+    (arguments (list #:test-target "spec"))
+    (native-inputs (list ruby-rspec ruby-simplecov))
     (synopsis "Ruby EDSL helper library")
     (description "Docile is a Ruby library that provides an interface for
 creating embedded domain specific languages (EDSLs) that manipulate existing
 Ruby classes.")
     (home-page "https://ms-ati.github.io/docile/")
     (license license:expat)))
+
+(define-public ruby-docile/minimal
+  (hidden-package
+    (package
+      (inherit ruby-docile)
+      (arguments (list #:tests? #f)) ; Break dependency cycle
+      (native-inputs (list )))))     ; Break dependency cycle
 
 (define-public ruby-fivemat
   (package
@@ -1159,7 +1169,7 @@ Ruby code coverage tool.")
     (arguments `(#:tests? #f))
     (propagated-inputs
      (list ruby-json
-           ruby-docile
+           ruby-docile/minimal
            ruby-simplecov-html
            ruby-simplecov-json-formatter))
     (synopsis "Code coverage framework for Ruby")
