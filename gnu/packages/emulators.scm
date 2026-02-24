@@ -428,30 +428,28 @@ It aims to support Nintendo DSi and 3DS as well.")
     (method git-fetch)
     (uri (git-reference
            (url "https://github.com/RetroAchievements/rcheevos")
-           (commit "b443902b1cdfee5a66b09fec20a94d2d2afaf2ec")))
+           (commit "926e4608f8dca7989267c787bbefb3ab1c835ac5")))
     (file-name "dolphin-rcheevos-submodule-checkout")
     (sha256
      (base32
-      "1118l6ln73rjj7hw45712lm2i24m96nygiiw57hlcyaxijppl1vj"))))
+      "0vj6har1l5izmirvzv2qs28qmjfshx6awn3zilq99pk66nx9xsdy"))))
 
 (define-public dolphin-emu
   ;; Note: make sure to update the above rcheevos commit to match that of the
   ;; corresponding git submodule in dolphin (see:
   ;; <https://github.com/dolphin-emu/dolphin/tree/master/Externals/>).
-  (let ((commit "64d4c4020cf444d5afea708b38d1b363e532c7ba")
-        (revision "0"))
     (package
       (name "dolphin-emu")
-      (version (git-version "2506" revision commit))
+      (version "2512")
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
                 (url "https://github.com/dolphin-emu/dolphin")
-                (commit commit)))
+                (commit version)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "095326n1dznaplll5crlfdg2d39qxxlhgch5fn7vz8majz0qb5pg"))
+          (base32 "160iygpl478gw75ypl7gwlgbanqnbl7fzlddbyg1qfjj6qpmr2l3"))
          (modules '((guix build utils)
                     (ice-9 ftw)
                     (ice-9 regex)
@@ -625,7 +623,7 @@ GameCube and the Wii.  It provides compatibility with all PC controllers,
 turbo speed, networked multiplayer, and graphical enhancements.")
       (supported-systems '("x86_64-linux" "aarch64-linux"))
       ;; dolphin/Data/Sys/GC/font_*.bin: Licensed under ASL2.0.
-      (license (list license:gpl2+ license:asl2.0 license:fdl1.2+)))))
+      (license (list license:gpl2+ license:asl2.0 license:fdl1.2+))))
 
 ;;; XXX: The libretro port is currently based on an old version of dolphin, so
 ;;; its packaging/inputs are lagging behind.
