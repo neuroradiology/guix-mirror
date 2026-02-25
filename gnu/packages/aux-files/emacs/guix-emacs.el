@@ -42,9 +42,10 @@ but they function much in the same manner.")
   "Return a list of files containing autoload definitions in DIRECTORY.
 The files in the list do not have extensions (.el, .elc)."
   ;; `directory-files' doesn't honor group in regexp.
-  (delete-dups (mapcar #'file-name-sans-extension
-                       (directory-files directory 'full-name
-                                        guix-emacs-autoloads-regexp))))
+  (when (file-exists-p directory)
+    (delete-dups (mapcar #'file-name-sans-extension
+                         (directory-files directory 'full-name
+                                          guix-emacs-autoloads-regexp)))))
 
 (defcustom guix-emacs-verbose nil
   "Set to true to provide verbose messages, such as when loading packages."
