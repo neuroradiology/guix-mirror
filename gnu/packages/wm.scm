@@ -1241,6 +1241,20 @@ to events.")
 your own layouts, widgets, and built-in commands.")
     (license license:expat)))
 
+;; TODO: This package may be removed when Python is >=3.12.
+;; NOTE: This is the last version that supports Python 3.11.
+(define-public qtile-0.33.0
+  (hidden-package
+   (package
+     (inherit qtile)
+     (name "qtile-0.33.0")
+     (version "0.33.0")
+     (source
+      (origin
+        (method url-fetch)
+        (uri (pypi-uri "qtile" version))
+        (sha256 (base32 "1kqpf6kc98c7ck5w8xvzlzawnmsckpnwdd3xkv08k81zmai71d44")))))))
+
 (define-public quickshell
   (package
     (name "quickshell")
