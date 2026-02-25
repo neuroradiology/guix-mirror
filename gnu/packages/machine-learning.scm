@@ -1921,7 +1921,7 @@ model packaging, deployment and workflow management.")
 (define-public python-stanza
   (package
     (name "python-stanza")
-    (version "1.10.1")
+    (version "1.11.1")
     (source
      (origin
        (method git-fetch)
@@ -1929,7 +1929,7 @@ model packaging, deployment and workflow management.")
              (url "https://github.com/stanfordnlp/stanza")
              (commit (string-append "v" version))))
        (sha256
-        (base32 "0zcpzmbv0aafircl12m3x5999hxpg2hzm1xxv97pz09y4v589snj"))))
+        (base32 "1n90sfv88fl06cyk3kmv41kdmanvmp0ld33pyhfa7qsaxc7bdbs6"))))
     (build-system pyproject-build-system)
     (arguments
      (list
