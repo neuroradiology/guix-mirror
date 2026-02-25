@@ -1896,36 +1896,39 @@ rendering of the file through the Pango Cairo back end.")
     (license license:lgpl2.0+)))
 
 (define-public stapler
-  (package
-    (name "stapler")
-    (version "1.0.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "stapler" version))
-       (sha256
-        (base32
-         "0b2lbm3f79cdxcsagwhzihbzwahjabxqmbws0c8ki25gpdnygdd7"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags #~(list "staplelib/tests.py") ; from tox.ini
-      #:build-backend "poetry.core.masonry.api"
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-more-itertools-version-requirement
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; Tests require an version of the more-itertools module older
-                ;; than the one we have packaged.
-                (("more-itertools = \">=2.2,<6.0.0\"")
-                 "more-itertools = \">=2.2\"")))))))
-    (native-inputs (list python-poetry-core python-pytest python-setuptools))
-    (propagated-inputs
-     (list python-more-itertools python-pypdf2))
-    (home-page "https://github.com/hellerbarde/stapler")
-    (synopsis "PDF manipulation tool")
-    (description "Stapler is a pure Python alternative to PDFtk, a tool for
+  (let ((commit "23eb07270dd3362a78064e721474b17951daeb88")
+        (revision "0"))
+    (package
+      (name "stapler")
+      (version (git-version "1.1.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/cvnb/stapler")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "1ph385gax9jzfia69y5vac4lk371bhvc4mf5l2ka2026ihdq6wbj"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:test-flags #~(list "staplelib/tests.py") ; from tox.ini
+        #:build-backend "poetry.core.masonry.api"
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-pypdf-version-requirement
+              (lambda _
+                (substitute* "pyproject.toml"
+                  (("pypdf = \"^4.2.0\"")
+                   "pypdf = \"^6.0.0\"")))))))
+      (native-inputs (list python-poetry-core python-pytest))
+      (propagated-inputs (list python-pypdf))
+      (home-page "https://github.com/cvnb/stapler")
+      (synopsis "PDF manipulation tool")
+      (description
+       "Stapler is a pure Python alternative to PDFtk, a tool for
 manipulating PDF documents from the command line.  It supports
 
 @itemize
@@ -1935,7 +1938,7 @@ manipulating PDF documents from the command line.  It supports
 @item displaying metadata in a PDF document
 @item displaying the mapping between logical and physical page numbers
 @end itemize")
-    (license license:bsd-3)))
+      (license license:bsd-3))))
 
 (define-public weasyprint
   (package
