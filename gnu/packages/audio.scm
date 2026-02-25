@@ -61,6 +61,7 @@
 ;;; Copyright © 2025 Evgenii Klimov <eugene.dev@lipklim.org>
 ;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;; Copyright © 2026 Noé Lopez <noelopez@free.fr>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -109,7 +110,7 @@
   #:use-module (gnu packages gl)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gnome)
-  #:use-module (gnu packages gnunet) ; libmicrohttpd
+  #:use-module (gnu packages gnunet)    ; libmicrohttpd
   #:use-module (gnu packages gperf)
   #:use-module (gnu packages graphviz)
   #:use-module (gnu packages groff)
@@ -128,7 +129,7 @@
   #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages man)
   #:use-module (gnu packages maths)
-  #:use-module (gnu packages mp3) ;taglib
+  #:use-module (gnu packages mp3)       ;taglib
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages music)
   #:use-module (gnu packages ncurses)
@@ -138,7 +139,7 @@
   #:use-module (gnu packages oneapi)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
-  #:use-module (gnu packages pulseaudio)  ;libsndfile, libsamplerate
+  #:use-module (gnu packages pulseaudio) ;libsndfile, libsamplerate
   #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
@@ -162,7 +163,7 @@
   #:use-module (gnu packages valgrind)
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages video)
-  #:use-module (gnu packages vim) ;xxd
+  #:use-module (gnu packages vim)       ;xxd
   #:use-module (gnu packages web)
   #:use-module (gnu packages webkit)
   #:use-module (gnu packages wine)
@@ -7639,6 +7640,20 @@ digital radio.")
     (home-page "https://www.rowetel.com/?page_id=452")
     (license license:lgpl2.1)))
 
+(define-public codec2-1
+  (package
+    (inherit codec2)
+    (version "1.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/drowe67/codec2")
+             (commit version)))
+       (file-name (git-file-name "codec2" version))
+       (sha256
+        (base32 "00rx0p8b01ycb6lgp859cp1x165zf65qpnm72ry5z0fcipi2klzb"))))))
+
 (define-public mbelib
   ;; No release since 2016, use commit directly.
   (let ((commit "9a04ed5c78176a9965f3d43f7aa1b1f5330e771f")
@@ -7650,8 +7665,8 @@ digital radio.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/szechyjs/mbelib")
-               (commit commit)))
+                (url "https://github.com/szechyjs/mbelib")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
           (base32 "0a7xmf87xnjzm5b437j2vnwv39x0ascja1j04c5wj6xs1529gw8h"))))
