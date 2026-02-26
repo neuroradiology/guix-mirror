@@ -2050,6 +2050,23 @@ floorplanning, placement, clock tree synthesis, routing, parasitic extraction,
 and timing analysis.")
     (license license:bsd-3)))
 
+(define-public openroad-gui
+  (package
+    (inherit openroad)
+    (name "openroad-gui")
+    (arguments
+     (substitute-keyword-arguments (package-arguments openroad)
+       ((#:configure-flags flags)
+        #~(append #$flags
+                  (list "-DBUILD_GUI=ON")))))
+    (inputs (modify-inputs (package-inputs openroad)
+              (append qtbase-5 qtcharts-5)))
+    (synopsis "OpenROAD RTL-to-GDSII platform (with GUI)")
+    (description
+     "This variant of OpenROAD is built with GUI support enabled,
+providing graphical visualization of placement, routing, and other layout tasks.
+Requires Qt5.  For headless/server use, see the @code{openroad} package.")))
+
 (define-public pulseview
   (package
     (name "pulseview")
