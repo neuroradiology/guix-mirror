@@ -1,0 +1,39 @@
+Odin by default uses `which` to seek out certain binaries. Since we control
+the environment and are sure these are present, we remove this conditional
+code (and thus Odin's dependency on `which`).
+
+As this is a Guix-specific patch, it will not be upstreamed.
+
+--- a/build_odin.sh
++++ b/build_odin.sh
+@@ -59,13 +59,7 @@ if [ -z "$LLVM_CONFIG" ]; then
+ 	fi
+ fi
+ 
+-if [ -x "$(which clang++)" ]; then
+-	: ${CXX="clang++"}
+-elif [ -x "$($LLVM_CONFIG --bindir)/clang++" ]; then
+-	: ${CXX=$($LLVM_CONFIG --bindir)/clang++}
+-else
+-	error "No clang++ command found. Set CXX to proceed."
+-fi
++CXX="clang++"
+ 
+ LLVM_VERSION="$($LLVM_CONFIG --version)"
+ LLVM_VERSION_MAJOR="$(echo $LLVM_VERSION | awk -F. '{print $1}')"
+@@ -78,14 +72,7 @@ fi
+ 
+ case "$OS_NAME" in
+ Darwin)
+-	darwin_sysroot=
+-	if [ $(which xcrun) ]; then
+-		darwin_sysroot="--sysroot $(xcrun --sdk macosx --show-sdk-path)"
+-	elif [[ -e "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk" ]]; then
+-		darwin_sysroot="--sysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+-	else
+-		echo "Warning: MacOSX.sdk not found."
+-	fi
++        darwin_sysroot="--sysroot $(xcrun --sdk macosx --show-sdk-path)"
+ 
+ 	CXXFLAGS="$CXXFLAGS $($LLVM_CONFIG --cxxflags --ldflags) ${darwin_sysroot}"
+ 	LDFLAGS="$LDFLAGS -liconv -ldl -framework System -lLLVM"
