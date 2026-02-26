@@ -4220,6 +4220,24 @@ interface for reading articles in any format.")
     (home-page "https://dthompson.us/projects/haunt.html")
     (license license:gpl3+)))
 
+(define-public haunt-next
+  (let ((commit "80022b59ef18715dd9899d7c0ca0f4931c4a95f0")
+        (revision "0"))
+    (package
+      (inherit haunt)
+      (name "haunt-next")
+      (version (git-version "0.4.0" revision commit))
+      (native-inputs (list autoconf automake pkg-config texinfo))
+      (inputs (list bash-minimal guile-3.0-latest))
+      (source
+       (origin (method git-fetch)
+               (uri (git-reference
+                      (url "https://git.dthompson.us/haunt.git")
+                      (commit commit)))
+               (file-name (git-file-name name version))
+               (sha256
+                (base32 "0qjxri1szy29zyaamb55cngh20wqiqdp97qqmxyizdw9nq22wwvm")))))))
+
 (define-public guile2.2-haunt
   (package
     (inherit haunt)
