@@ -65,6 +65,7 @@
   #:use-module (guix utils)
   #:use-module (gnu packages)
   #:use-module (gnu packages)
+  #:use-module (gnu packages backup)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
@@ -2862,6 +2863,42 @@ implementation that preserves the order of items and features some array-like
 extensions.")
     (home-page "http://codeforpeople.com/lib/ruby/orderedhash/")
     (license license:public-domain)))
+
+(define-public ruby-ffi-libarchive
+  (package
+    (name "ruby-ffi-libarchive")
+    (version "1.2.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/chef/ffi-libarchive")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s5q1ff1hb49mlwwcsymzajd7mfkj8qvlhrp1sr7vi3hsxvhsfv7"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'remove-bundled-libraries
+            (lambda _
+              (delete-file-recursively "distro")))
+          (add-after 'unpack 'patch-libarchive-search-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((lib (assoc-ref inputs "libarchive")))
+                (substitute* "lib/ffi-libarchive/archive.rb"
+                  (("libarchive.so.13" match)
+                    (string-append lib "/lib/" match)))))))))
+    (propagated-inputs (list ruby-ffi))
+    (inputs (list libarchive-next))
+    (synopsis "Ruby FFI binding to libarchive")
+    (description
+     "This library provides Ruby FFI bindings to the
+@url{https://github.com/libarchive/libarchive, libarchive library}.")
+    (home-page "https://github.com/chef/ffi-libarchive")
+    (license license:asl2.0)))
 
 (define-public ruby-libxml
   (package
