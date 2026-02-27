@@ -4583,20 +4583,21 @@ including @code{Array}, @code{Enumerable}, @code{Hash}, @code{Numeric}, and
 (define-public ruby-locale
   (package
     (name "ruby-locale")
-    (version "2.1.2")
+    (version "2.1.5")
     (source (origin
-              (method url-fetch)
-              (uri (rubygems-uri "locale" version))
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/ruby-gettext/locale")
+                    (commit version)))
+              (file-name (git-file-name name version))
               (sha256
                (base32
-                "1sls9bq4krx0fmnzmlbn64dw23c4d6pz46ynjzrn9k8zyassdd0x"))))
+                "0if83zab5zvfy6rpzvf4a248ja4b3a0h4anw983bw593zz2rsnsx"))))
     (build-system ruby-build-system)
-    ;; ruby-test-unit is required to run tests, but that needs ruby-packnga,
-    ;; which needs ruby-gettext, which needs ruby-locale.  To break the
-    ;; dependency cycle we disable tests.
-    (arguments `(#:tests? #f))
     (native-inputs
-     (list bundler ruby-yard/minimal))
+     (list bundler ruby-kramdown ruby-test-unit ruby-test-unit-rr
+           ruby-yard/minimal))
+    (propagated-inputs (list ruby-fiddle))
     (synopsis "Ruby library providing basic localization APIs")
     (description
      "Ruby-Locale is the pure ruby library which provides basic APIs for
