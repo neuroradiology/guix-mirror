@@ -7415,6 +7415,32 @@ easily generate fake data: names, addresses, phone numbers, etc.")
     (home-page "https://github.com/faker-ruby/faker")
     (license license:expat)))
 
+(define-public ruby-fiddle
+  (package
+    (name "ruby-fiddle")
+    (version "1.1.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ruby/fiddle")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0wwc0azfr0iqfg0zyyf1y3znd18xgw8jw66mngm6g3yigjm99z2m"))))
+    (build-system ruby-build-system)
+    (native-inputs (list ruby-rake ruby-rake-compiler
+                         ruby-test-unit ruby-test-unit-ruby-core))
+    (inputs (list libffi))
+    (synopsis "libffi wrapper for Ruby")
+    (description "Fiddle is an extension to translate a foreign function
+interface (FFI) with ruby.
+It wraps @url{http://sourceware.org/libffi/, libffi}, a popular C library which
+provides a portable interface that allows code written in one language to call
+code written in another language.")
+    (home-page "https://github.com/ruby/fiddle")
+    (license (list license:bsd-2 license:ruby))))
+
 (define-public ruby-terraform
   (package
   (name "ruby-terraform")
