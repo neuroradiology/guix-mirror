@@ -5250,6 +5250,41 @@ It allows writing tests, checking results and automated testing in Ruby.")
 (define-deprecated/public-alias ruby-test-unit/minimal
   ruby-test-unit)
 
+(define-public ruby-test-unit-rr
+  (package
+    (name "ruby-test-unit-rr")
+    (version "1.0.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (rubygems-uri "test-unit-rr" version))
+       (sha256
+        (base32 "0l42wxvqqd4g1968syy1wmr4j9z3cad8v5vv22lr7my4wjgz0sil"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'extract-gemspec 'remove-unneeded-dev-dependencies
+            (lambda _
+              (substitute* "Rakefile"
+                ((".*packnga.*") "\n")
+                ;; Comment out packnga
+                (("helper.gemspec.*" m) (string-append m "\n" "=begin"))
+                (("desc \"Run tests\"" m) (string-append "=end\n" m)))
+              (substitute* "test-unit-rr.gemspec"
+                ((".*packnga.*") "\n")
+                ((".*kramdown.*") "\n")))))))
+    (native-inputs (list bundler ruby-rake))
+    (propagated-inputs (list ruby-rr ruby-test-unit))
+    (synopsis "RR adapter for test-unit")
+    (description "test-unit-rr is a RR adapter for test-unit.
+
+You don't need RR setup codes with test-unit-rr.
+You just @code{require \"test/unit/rr\"}.")
+    (home-page "https://test-unit.github.io/#test-unit-rr")
+    (license license:lgpl2.0+)))
+
 (define-public ruby-test-unit-ruby-core
   (package
     (name "ruby-test-unit-ruby-core")
