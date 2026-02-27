@@ -5253,6 +5253,29 @@ support forum.  It runs with the @code{/exec} command in most IRC clients.")
     (description "This package provides @code{udev} bindings for Python.")
     (license license:lgpl2.1)))
 
+(define-public undervolt
+  (package
+    (name "undervolt")
+    (version "0.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/georgewhewell/undervolt")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "136j8rqqra84yg57vn3nqwk1b36y9y7sjkynr0fl8pnrb7z8mq0v"))))
+    (build-system pyproject-build-system)
+    (arguments(list #:tests? #false))
+    (native-inputs (list python-setuptools))
+    (home-page "https://github.com/georgewhewell/undervolt")
+    (synopsis "Undervolt Intel CPUs under Linux")
+    (description "Undervolt is a program for undervolting Intel CPUs under Linux.
+                 You can apply a fixed voltage offset to one of 5 voltage planes, and override
+                 your systems temperature target (CPU will throttle when this temperature is reached).")
+    (license license:gpl3)))
+
 (define-public vmtouch
   (package
     (name "vmtouch")
