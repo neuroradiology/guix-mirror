@@ -226,10 +226,14 @@ representations and sentence classification.")
       #:configure-flags
       #~(list #$(string-append "-DGGML_BUILD_NUMBER=" version)
               "-DBUILD_SHARED_LIBS_DEFAULT=ON"
+              ;"-DGGML_CPU=ON"
+              "-DGGML_CPU_ALL_VARIANTS=ON"
               "-DGGML_BACKEND_DL=ON"
               (string-append "-DGGML_BACKEND_DIR="
                                #$output "/lib/backends")
               "-DGGML_VULKAN=ON"
+              "-DGGML_VULKAN_CHECK_RESULTS=ON"
+              "-DGGML_VULKAN_VALIDATE=ON"
               "-DGGML_BUILD_TESTS=ON"
               "-DGGML_OPENCL=ON"
               "-DGGML_NATIVE_DEFAULT=OFF" ;no '-march=native'
@@ -7037,6 +7041,48 @@ Brian 2 simulator.")
      "MNN is a deep learning framework.  It supports inference and
 training of deep learning models for inference and training on-device.")
     (license license:asl2.0)))
+
+
+(define-public stable-diffusion-cpp
+  (package
+    (name "stable-diffusion-cpp")
+    (version "507-b314d80")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/leejet/stable-diffusion.cpp")
+             (commit (string-append "master-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0wci8zrkrm57an2qqgvixkds461kqc6rxxw967j79s7kf5kcmlr4"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DSD_BUILD_SHARED_LIBS=ON" "-DSD_VULKAN=ON"
+              "-DSD_USE_SYSTEM_GGML=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'set-CXXFLAGS
+            (lambda _
+              (setenv "CXXFLAGS" "-DGGML_MAX_NAME=128"))))))
+    (inputs (list curl
+                  ggml
+                  glslang
+                  openblas
+                  spirv-headers
+                  spirv-tools
+                  vulkan-headers
+                  vulkan-loader))
+    (native-inputs (list bash-minimal pkg-config shaderc))
+    (home-page "https://github.com/leejet/stable-diffusion.cpp")
+    (synopsis "Diffusion model inference in pure C/C++")
+    (description
+     "This package provides a Plain C/C++ implementation based
+on ggml, working in the same way as llama.cpp  It supports diffusion models
+such as SD, Flux, Wan, Qwen and Image,Z-Image.")
+    (license license:expat)))
 
 (define-public python-gguf
   (package
