@@ -6754,7 +6754,7 @@ Python style, together with a fast and comfortable execution environment.")
            python-wrapt
            python-yte))
     (native-inputs
-     (list git-minimal
+     (list git-minimal/pinned
            python-wrapper
            python-pytest
            python-pandas
