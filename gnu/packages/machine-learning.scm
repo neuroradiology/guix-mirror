@@ -145,6 +145,7 @@
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system r)
   #:use-module (guix build-system trivial)
+  #:use-module (guix amd-gpu)
   #:use-module (guix download)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
@@ -229,6 +230,7 @@ representations and sentence classification.")
               "-DGGML_BACKEND_DL=ON"
               (string-append "-DGGML_BACKEND_DIR="
                                #$output "/lib/backends")
+              "-DGGML_HIP=ON"
               "-DGGML_VULKAN=ON"
               "-DGGML_BUILD_TESTS=ON"
               "-DGGML_OPENCL=ON"
@@ -237,6 +239,7 @@ representations and sentence classification.")
               "-DGGML_BLAS_VENDOR_DEFAULT=OpenBLAS")))
     (inputs
      (list glslang
+           hipblas
            openblas
            openblas-ilp64
            opencl-icd-loader
@@ -246,7 +249,7 @@ representations and sentence classification.")
            vulkan-headers
            vulkan-loader))
     (native-inputs
-     (list opencl-headers pkg-config python-minimal-wrapper))
+     (list opencl-headers pkg-config python-minimal-wrapper rocm-toolchain))
     (properties '((tunable? . #true)))
     (home-page "https://github.com/ggml-org/ggml")
     (synopsis "Tensor library for machine learning")
