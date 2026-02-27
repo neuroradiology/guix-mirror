@@ -6654,7 +6654,7 @@ Python style, together with a fast and comfortable execution environment.")
            python-toposort
            python-wrapt))
     (native-inputs
-     (list git-minimal
+     (list git-minimal/pinned
            python-wrapper
            python-pytest
            python-pandas
