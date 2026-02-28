@@ -1539,6 +1539,78 @@
                 "0j85hjk6jh1cfgqnj9fw61zmm3hiqara5dqx264149lh80hzx4mh"
                 #:snippet '(delete-file-recursively "builder/prebuilt-nasm")))
 
+(define rust-aws-runtime-1.5.6
+  (crate-source "aws-runtime" "1.5.6"
+                "1bf614fld7j5pj847zssm7fy4l8f69dxd79vxa9yb5jiwgzlbzqa"))
+
+(define rust-aws-sdk-s3-1.79.0
+  (crate-source "aws-sdk-s3" "1.79.0"
+                "070yaah41zxqxfhgiifl73gfsw2lyrp8cbfnqxhj18zwynl3pxm8"))
+
+(define rust-aws-sdk-sso-1.62.0
+  (crate-source "aws-sdk-sso" "1.62.0"
+                "0dp9kn7nx8yi04w76h8xqh2v2wma3ihkidr6kygg87wa9snk0lqx"))
+
+(define rust-aws-sdk-ssooidc-1.63.0
+  (crate-source "aws-sdk-ssooidc" "1.63.0"
+                "0y3a089m9ycr9cllfgf04cz1y6fz68palzfilx3j6229bnlb2mkr"))
+
+(define rust-aws-sdk-sts-1.63.0
+  (crate-source "aws-sdk-sts" "1.63.0"
+                "0m984cxvxlhm8s9bbajv51wiyz0b6nq05krzycm9d13gpqzm6p06"))
+
+(define rust-aws-sigv4-1.3.0
+  (crate-source "aws-sigv4" "1.3.0"
+                "1nw66ci5ycq1l41m55xf77399x7n4v3kizk0z17xb07z0ly3rl39"))
+
+(define rust-aws-smithy-async-1.2.5
+  (crate-source "aws-smithy-async" "1.2.5"
+                "0z46xzmk9nfr0q2rppz66d97d3sgw5jnrmsxy4mw9y2nx94hf68y"))
+
+(define rust-aws-smithy-checksums-0.63.1
+  (crate-source "aws-smithy-checksums" "0.63.1"
+                "1h27sypxyv0h85bh3kqsjs3avx8rd8sh9ya4434xwb3gpbhj2pdn"))
+
+(define rust-aws-smithy-eventstream-0.60.8
+  (crate-source "aws-smithy-eventstream" "0.60.8"
+                "0ymcbrlg935p2z6cj4xqny0wyw48m0jy5v2ksmcmqv61vbfx6ibw"))
+
+(define rust-aws-smithy-http-0.62.0
+  (crate-source "aws-smithy-http" "0.62.0"
+                "0riip2zpif74ng6j7lrypk0s58mh3akgpla226i8qlqys4j93565"))
+
+(define rust-aws-smithy-http-client-1.0.0
+  (crate-source "aws-smithy-http-client" "1.0.0"
+                "094kybq0m2qq3cfxj019qpjymvqzpma1d72ylgb7qnq6adfyz5q4"))
+
+(define rust-aws-smithy-json-0.61.3
+  (crate-source "aws-smithy-json" "0.61.3"
+                "01xx02lpchv514k11lij8iaaln4a0ddaqgpj5b37vblwh52lw54j"))
+
+(define rust-aws-smithy-query-0.60.7
+  (crate-source "aws-smithy-query" "0.60.7"
+                "1fv43jv9p3z9c4x1154zrlrmhcy5rs4jdr2jfg5s3s1zxcfddyzj"))
+
+(define rust-aws-smithy-runtime-1.8.0
+  (crate-source "aws-smithy-runtime" "1.8.0"
+                "1y7byalhv4a3wzjkpz651sld6iyhxw2npbaf15qdjvvcwdjqhcpn"))
+
+(define rust-aws-smithy-runtime-api-1.7.4
+  (crate-source "aws-smithy-runtime-api" "1.7.4"
+                "03sifqf2msw4l8s3kdvlykqr25p3fvn1hra5acbwn4bhspspr8rx"))
+
+(define rust-aws-smithy-types-1.3.0
+  (crate-source "aws-smithy-types" "1.3.0"
+                "13zfihpqh1qwpm83a70l2sq2mpl58wr48ydhz47nqqdsmz55aqc3"))
+
+(define rust-aws-smithy-xml-0.60.9
+  (crate-source "aws-smithy-xml" "0.60.9"
+                "1z280vwfd49scifxqhnhp383a759ngw757sivk9h19vsh9k022xb"))
+
+(define rust-aws-types-1.3.6
+  (crate-source "aws-types" "1.3.6"
+                "09a1xj6scmqf0lfschj7nsx96cgpkzf30xj80j6ww9w9xpgghwrq"))
+
 (define rust-axoasset-1.2.0
   (crate-source "axoasset" "1.2.0"
                 "0hql04vlw1z5dnrdij1mkfi82gnvpq3ywrmps9rhjzx1za60k8av"
