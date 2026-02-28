@@ -23516,6 +23516,10 @@
   (crate-source "target-triple" "1.0.0"
                 "0yvp9fn2854wzj8rnyi3xr5r8wc7rfag8b733rvs935pvy7g67jr"))
 
+(define rust-taskchampion-2.0.2
+  (crate-source "taskchampion" "2.0.2"
+                "0p2avj4gn805xfag70y608bhmvi43qnw1mv303pbv29dpdib02w3"))
+
 (define rust-tauri-winrt-notification-0.7.2
   (crate-source "tauri-winrt-notification" "0.7.2"
                 "1fd9gcllx1rkp9h1ppq976bhqppnil5xsy36li1zx2g4gph6c7hb"))
