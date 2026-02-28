@@ -28012,6 +28012,10 @@
   (crate-source "windows-result" "0.2.0"
                 "03mf2z1xcy2slhhsm15z24p76qxgm2m74xdjp8bihyag47c4640x"))
 
+(define rust-windows-result-0.3.1
+  (crate-source "windows-result" "0.3.1"
+                "12dihsnl408sjjlyairc8vwjig68dvlfc00mi17pxawghpz4wdq6"))
+
 (define rust-windows-result-0.3.2
   (crate-source "windows-result" "0.3.2"
                 "0li2f76anf0rg7i966d9qs5iprsg555g9rgyzj7gcpfr9wdd2ky6"))
