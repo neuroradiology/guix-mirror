@@ -20556,6 +20556,10 @@
   (crate-source "rustls-ffi" "0.15.0"
                 "14h34qclmcnpw5y76xnjmbk56p13i84srka0lg5m0827nr652a21"))
 
+(define rust-rustls-native-certs-0.6.3
+  (crate-source "rustls-native-certs" "0.6.3"
+                "007zind70rd5rfsrkdcfm8vn09j8sg02phg9334kark6rdscxam9"))
+
 (define rust-rustls-native-certs-0.7.3
   (crate-source "rustls-native-certs" "0.7.3"
                 "1r9ib5gwkfci2wbqnbh44nigvrfgxs4n1x89js82w97dxsab7gz5"))
