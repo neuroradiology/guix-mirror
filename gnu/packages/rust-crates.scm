@@ -17850,6 +17850,10 @@
   (crate-source "prettyplease" "0.2.20"
                 "0pk4vm9fir1p0bl11p9fkgl9r1x9vi4avv8l7flb1wx2i1a364jz"))
 
+(define rust-prettyplease-0.2.30
+  (crate-source "prettyplease" "0.2.30"
+                "12n09i4s7fvhdan7pxbwdf1gnz9bk62rmxncskkr9hkglm6z7k7i"))
+
 (define rust-prettyplease-0.2.32
   (crate-source "prettyplease" "0.2.32"
                 "1xmdmwhsvqc8l5ns029vzjida4k3lp5ynin0xra43qsiki0wakk6"))
