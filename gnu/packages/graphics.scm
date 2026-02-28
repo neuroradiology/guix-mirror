@@ -634,6 +634,41 @@ It was developed by DreamWorks Animation for use in volumetric applications
 typically encountered in feature film production.")
     (license license:mpl2.0)))
 
+(define-public materialx
+  (package
+    (name "materialx")
+    (version "1.38.9")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/AcademySoftwareFoundation/MaterialX")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "190xkg1q1sr9d95rq8rim6cxzlg2safki9i9zjsjw9wwv2bl95wr"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list #:configure-flags #~(list "-DBUILD_SHARED_LIBS=ON")
+           #:phases
+           #~(modify-phases %standard-phases
+               (replace 'check
+                 (lambda* (#:key tests? #:allow-other-keys)
+                   (when tests?
+                     (invoke
+                      "ctest" "-E"
+                      "MaterialXTest_Render_GLSL_TestSuite")))))))
+    (inputs
+     (list libglvnd libx11 libxt))
+    (home-page "https://materialx.org/")
+    (synopsis
+     "Standard for the exchange of rich material and look-development content")
+    (description "MaterialX is an open standard for representing rich material
+and look-development content in computer graphics, enabling its
+platform-independent description and exchange across applications and
+renderers.")
+    (license license:asl2.0)))
+
 (define-public blender
   (package
     (name "blender")
