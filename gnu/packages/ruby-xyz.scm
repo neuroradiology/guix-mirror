@@ -7213,14 +7213,14 @@ IANA Time Zone database packaged as Ruby modules for use with @code{TZInfo}.")
 (define-public ruby-rb-inotify
   (package
     (name "ruby-rb-inotify")
-    (version "0.10.1")
+    (version "0.11.1")
     (source
      (origin
        (method url-fetch)
        (uri (rubygems-uri "rb-inotify" version))
        (sha256
         (base32
-         "1jm76h8f8hji38z3ggf4bzi8vps6p7sagxn3ab57qc0xyga64005"))))
+         "0vmy8xgahixcz6hzwy4zdcyn2y6d6ri8dqv5xccgzc1r292019x0"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -7241,7 +7241,7 @@ IANA Time Zone database packaged as Ruby modules for use with @code{TZInfo}.")
     (synopsis "Ruby wrapper for Linux's inotify")
     (description "rb-inotify is a simple wrapper over the @code{inotify} Linux
 kernel subsystem for monitoring changes to files and directories.")
-    (home-page "https://github.com/nex3/rb-inotify")
+    (home-page "https://github.com/guard/rb-inotify")
     (license license:expat)))
 
 (define-public ruby-pry-editline
