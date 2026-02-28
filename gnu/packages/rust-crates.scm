@@ -5051,6 +5051,10 @@
   (crate-source "cxx-build" "1.0.130"
                 "19nf1g54g2siv3bh638cqgrsib5j9x7nq7wvi98mgb7xs241rp25"))
 
+(define rust-cxx-build-1.0.144
+  (crate-source "cxx-build" "1.0.144"
+                "0fdkk1llvqri01p82pygm3zp6wqlf49pa8vpf4j9vbf3dnsayyql"))
+
 (define rust-cxx-build-1.0.156
   (crate-source "cxx-build" "1.0.156"
                 "1q43i005bfm16r98p1np0airbfbsff7ava3n7xw2aqsgyd3dyjv4"))
