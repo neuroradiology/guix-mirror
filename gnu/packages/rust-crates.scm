@@ -5059,6 +5059,10 @@
   (crate-source "cxx-build" "1.0.186"
                 "1p96ic1nh4a2hb46kzsz0dzqlq624zy7d1i0vlyn703xsc4jkkxm"))
 
+(define rust-cxxbridge-cmd-1.0.144
+  (crate-source "cxxbridge-cmd" "1.0.144"
+                "132jxxgkrb10k6qzdnfcg0am9zj9glmywwrwvvl45bwm60g67m07"))
+
 (define rust-cxxbridge-cmd-1.0.156
   (crate-source "cxxbridge-cmd" "1.0.156"
                 "0fbf9ahj3s2xyg304kdr1d58in19djg16xlbl2sd0kmppjzfz34f"))
