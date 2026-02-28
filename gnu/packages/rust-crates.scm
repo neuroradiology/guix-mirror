@@ -20500,6 +20500,10 @@
                 "0i5h0sw8j6bly8rilidb0snd5czpkyjhzqfcd890mz1f7628r3y5"
                 #:snippet '(delete-file-recursively "src/testdata")))
 
+(define rust-rustls-0.23.23
+  (crate-source "rustls" "0.23.23"
+                "15gk2bmry78cps3ya38a7cn4jxc36xv1r7gndr0fbz40qjc6qya7"))
+
 (define rust-rustls-0.23.25
   (crate-source "rustls" "0.23.25"
                 "0g5idwxm04i71k3n66ml30zyfbgv6p85a7jky2i09v64i8cfjbl2"))
