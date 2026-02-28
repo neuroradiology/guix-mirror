@@ -1688,6 +1688,10 @@
   (crate-source "base64ct" "1.6.0"
                 "0nvdba4jb8aikv60az40x2w1y96sjdq8z3yp09rwzmkhiwv1lg4c"))
 
+(define rust-base64ct-1.7.1
+  (crate-source "base64ct" "1.7.1"
+                "0bgw60csfnxvbi5y3lpg68672k1akpn1y05qxy2x4rzfc1hdb5xv"))
+
 (define rust-base64ct-1.7.3
   (crate-source "base64ct" "1.7.3"
                 "18scrpjl145msdb64q4nbb0plm4wbmp5lml134nz0c5rvxm5pql9"))
