@@ -22166,6 +22166,10 @@
   (crate-source "similar-asserts" "1.7.0"
                 "16pb45hmcl5hx3xc4bb48gzhr8q35zc2p8j7i1836zl15jb43d5m"))
 
+(define rust-simple-asn1-0.6.3
+  (crate-source "simple_asn1" "0.6.3"
+                "1fz8842yya5qrbdsgcij1ysw0zlrcdwqcrs6p2cqr73ja0gn6zr9"))
+
 (define rust-simple-dns-0.9.3
   (crate-source "simple-dns" "0.9.3"
                 "0sm8r6x1azi4m7ga7zc19wihm0jy07l4667az8hkgbz7wp853s6y"
