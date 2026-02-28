@@ -10191,6 +10191,22 @@
   (crate-source "goblin" "0.9.3"
                 "0ifpcsp0hpp7lx10yqln9ybmfkky7gig9idlhc2j7sx7456sd86s"))
 
+(define rust-google-cloud-auth-0.17.2
+  (crate-source "google-cloud-auth" "0.17.2"
+                "01mbnwhw2jiikpl9j3a3mnkbg9km64vx1n1sxlfw9sf5mkxi6yp5"))
+
+(define rust-google-cloud-metadata-0.5.1
+  (crate-source "google-cloud-metadata" "0.5.1"
+                "0slssgck5h9rf97xcvbk5ngz6v2g042y0knzchfyb07xafsaw0fr"))
+
+(define rust-google-cloud-storage-0.23.0
+  (crate-source "google-cloud-storage" "0.23.0"
+                "0gwabckl652l71zn6fqgr7xgnjrq9ymfqyb1i5f710zsvdagy7g8"))
+
+(define rust-google-cloud-token-0.1.2
+  (crate-source "google-cloud-token" "0.1.2"
+                "0pvjdnfnz6qrz7mq1xhm8k7gnxv94iamjn785j5147djm0mw2jcg"))
+
 (define rust-governor-0.5.1
   (crate-source "governor" "0.5.1"
                 "1mdl2h4j2i7a16apkd05rmdl3qrwlf08disps26qfmyilm0ak463"))
