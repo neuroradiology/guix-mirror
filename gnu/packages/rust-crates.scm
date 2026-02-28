@@ -1484,6 +1484,10 @@
   (crate-source "aws-lc-fips-sys" "0.13.5"
                 "15fpxrq5ckix6vkabh5rx160rrrrhsb8l1cbqz5yhmqz5aajx71d"))
 
+(define rust-aws-lc-rs-1.12.6
+  (crate-source "aws-lc-rs" "1.12.6"
+                "009bgpk20zlzfq2bh2m9awsj8y69alyrmmfzzm38p83s7bmnifys"))
+
 (define rust-aws-lc-rs-1.13.0
   (crate-source "aws-lc-rs" "1.13.0"
                 "0y08lzplcfcyqhlb1xvzmsf8whp2wq2xbp561a8dry5jkj9mddqr"))
