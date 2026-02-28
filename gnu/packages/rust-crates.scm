@@ -19694,6 +19694,10 @@
   (crate-source "reqwest" "0.12.12"
                 "1nnigi6jcrqdd5k5myc53qdkdnrx8zjgan029q1w5hspf5039rs3"))
 
+(define rust-reqwest-0.12.14
+  (crate-source "reqwest" "0.12.14"
+                "0m524yba18c9fd31prlss9i4klv37silir8x4c79hqq2a5z357lq"))
+
 (define rust-reqwest-0.12.15
   (crate-source "reqwest" "0.12.15"
                 "1fvvrl3jmsnlm99ldl0ariklrlsmrky06qabp7dc92ylznk4d76i"
