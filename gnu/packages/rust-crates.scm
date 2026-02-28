@@ -5071,6 +5071,10 @@
   (crate-source "cxxbridge-flags" "1.0.130"
                 "0bxmbgsdsv7hb7myc2702g4n6fl0i76jrg2mrj92b7i81g9xfzma"))
 
+(define rust-cxxbridge-flags-1.0.144
+  (crate-source "cxxbridge-flags" "1.0.144"
+                "1aqn6knq8bg5idki3i77z159038db1ygsv51a87va6vqvw24lp7h"))
+
 (define rust-cxxbridge-flags-1.0.156
   (crate-source "cxxbridge-flags" "1.0.156"
                 "0vjr4g0r5hmbbmahdszqr71k10q6394j3xhqss4p5wp2cbzkwkk0"))
