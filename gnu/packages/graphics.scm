@@ -77,6 +77,7 @@
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages datastructures)
   #:use-module (gnu packages documentation)
+  #:use-module (gnu packages engineering)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages fonts)
   #:use-module (gnu packages fontutils)
@@ -672,14 +673,14 @@ renderers.")
 (define-public blender
   (package
     (name "blender")
-    (version "3.6.23")                   ;4.2.x+ requires Python >= 3.12
+    (version "5.0.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://download.blender.org/source/"
                                   "blender-" version ".tar.xz"))
               (sha256
                (base32
-                "16ah70kqznxz60n39d4hnlnwh1vi7xn9kx37di708n03l5bn6mmw"))))
+                "1gqz9z5qjzz60mrrhinda5lvzxj3dkmqlbfz9wak6d44b4gs8xq0"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -707,18 +708,18 @@ renderers.")
                 "-DWITH_SYSTEM_LZO=ON"
                 (string-append "-DPYTHON_LIBRARY=python" #$python-version)
                 (string-append "-DPYTHON_LIBPATH="
-                               (assoc-ref %build-inputs "python")
+                               #$python
                                "/lib")
                 (string-append "-DPYTHON_INCLUDE_DIR="
-                               (assoc-ref %build-inputs "python")
+                               #$python
                                "/include/python" #$python-version)
                 (string-append "-DPYTHON_VERSION=" #$python-version)
                 (string-append "-DPYTHON_NUMPY_INCLUDE_DIRS="
-                               (assoc-ref %build-inputs "python-numpy")
+                               #$python-numpy
                                "/lib/python" #$python-version
-                               "/site-packages/numpy/core/include/")
+                               "/site-packages/numpy/_core/include/")
                 (string-append "-DPYTHON_NUMPY_PATH="
-                               (assoc-ref %build-inputs "python-numpy")
+                               #$python-numpy
                                "/lib/python" #$python-version
                                "/site-packages/")))
       #:phases
@@ -730,13 +731,15 @@ renderers.")
                 (wrap-program (string-append out "/bin/blender")
                   `("GUIX_PYTHONPATH" ":" prefix (,python-path)))))))))
     (inputs
-     (list bash-minimal
+     (list alembic
+           bash-minimal
            boost
            bullet
            eigen
            embree
            ffmpeg-6
            fftw
+           fftwf
            freetype-with-brotli
            glew
            glog
@@ -745,27 +748,42 @@ renderers.")
            jack-1
            jemalloc
            libepoxy
+           libharu
            libjpeg-turbo
            libpng
            libsndfile
+           libspnav
            libtiff
+           libwebp
            libx11
            libxi
            libxrender
+           llvm
            lzo
+           materialx
            onetbb
            openal
            opencolorio
            openexr
            openimageio
            openjpeg
+           openshadinglanguage
            opensubdiv
            openvdb
+           openxr
+           potrace
            pugixml
+           pulseaudio
            python
-           python-numpy-1
+           python-numpy
+           sdl2
+           shaderc
+           vulkan-headers
+           vulkan-loader
            zlib
            `(,zstd "lib")))
+    (native-inputs
+     (list pkg-config))
     (home-page "https://www.blender.org/")
     (synopsis "3D graphics creation suite")
     (description
