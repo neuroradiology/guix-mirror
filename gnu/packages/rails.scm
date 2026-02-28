@@ -253,7 +253,7 @@ API.")
 (define-public ruby-autoprefixer-rails
   (package
     (name "ruby-autoprefixer-rails")
-    (version "10.4.13.0")
+    (version "10.4.21.0")
     (source (origin
               (method git-fetch)        ;for tests
               (uri (git-reference
@@ -262,7 +262,7 @@ API.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1i34apjlav1qz8mdg2fyf0hvs5z32inv1snycdkhmqpkfj2ri2hh"))))
+                "0hmf38ly7w2agspx5nqgf6j3d77lrvb827jkmgjskhpmyng4rqjj"))))
     (build-system ruby-build-system)
     (arguments
      '(#:test-target "spec"
