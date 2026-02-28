@@ -125,3 +125,73 @@
     (description "Odin is a general-purpose programming language with distinct typing
 built for high performance, modern systems and data-oriented programming.")))
 
+(define-public ols
+  (let ((version "dev-2026-02")
+        (short-commit "92b8c76"))
+    (package
+      (name "ols")
+      (version version)
+      (source
+       (origin
+         (method git-fetch)
+         (uri
+          (git-reference
+            (url "https://github.com/DanielGavin/ols")
+            (commit version)))
+         (file-name (git-file-name name version))
+         (modules '((guix build utils)))
+         (snippet
+          ;; We override version here to not rely on `git`.
+          #~(substitute* "./build.sh"
+              (("VERSION=.*")
+               (format #f "VERSION=~a-~a" #$version #$short-commit))))
+         (sha256
+          (base32 "089mzls13lp0avz3wkx64badk1g3z9lfwf93gppmx8ll1cqiajnx"))))
+      (inputs (list odin bash-minimal))
+      (build-system gnu-build-system)
+      (arguments
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            (delete 'configure)
+            (add-before 'build 'override-search-path
+              (lambda _
+                ;; OLS expects the "builtin" folder to be in the same directory
+                ;; as itself. This tells it to look in `/share/ols` instead.
+                (substitute* "./src/server/build.odin"
+                  (("builtin_path := .*")
+                   (format #f "builtin_path := \"~a\""
+                           (in-vicinity #$output "share/ols"))))))
+            (replace 'build
+              (lambda _
+                (invoke "./build.sh")
+                (invoke "./odinfmt.sh")))
+            ;; Checking is done after install so that the search path override
+            ;; works.
+            (delete 'check)
+            (add-after 'install 'check
+              (lambda* (#:key tests? #:allow-other-keys)
+                (if tests?
+                    (invoke "./build.sh" "test"))))
+            (replace 'install
+              (lambda _
+                (let ((bin (in-vicinity #$output "bin"))
+                      (share (in-vicinity #$output "share/ols")))
+                  (install-file "./odinfmt" bin)
+                  (mkdir-p share)
+                  (copy-recursively "./builtin" share)
+                  (install-file "./ols" bin)))))))
+      (home-page "https://github.com/DanielGavin/ols")
+      (license license:expat)
+      (synopsis "Language server (LSP) for Odin")
+      (description "OLS supports the following language server features:
+@itemize
+@item Completion,
+@item Go to definition,
+@item Semantic tokens,
+@item Document symbols,
+@item Rename,
+@item References,
+@item Signature help,
+@item Hover.
+@end itemize"))))
