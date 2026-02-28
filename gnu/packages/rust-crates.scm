@@ -5083,6 +5083,10 @@
   (crate-source "cxxbridge-macro" "1.0.130"
                 "13fpx8c1bj4w1lpfscin4rdh09lsfkyaac26q18vhiny49fld30b"))
 
+(define rust-cxxbridge-macro-1.0.144
+  (crate-source "cxxbridge-macro" "1.0.144"
+                "18gsikn6d8i8ryhzffvvgi3qfy9p0mpg1dbanln9qw9b9x44mglk"))
+
 (define rust-cxxbridge-macro-1.0.156
   (crate-source "cxxbridge-macro" "1.0.156"
                 "18c9nk2q6b9yyk0zmpz34a2fgy30mzwjz3zhvgg1b70xa02kl30k"))
