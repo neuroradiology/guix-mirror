@@ -4618,6 +4618,10 @@
   (crate-source "crc32fast" "1.5.0"
                 "04d51liy8rbssra92p0qnwjw8i9rm9c4m3bwy19wjamz1k4w30cl"))
 
+(define rust-crc64fast-nvme-1.2.0
+  (crate-source "crc64fast-nvme" "1.2.0"
+                "1cxjv97959wfg4rsdvm5cmdq280a08ja11bzji68j2d8027n6ma9"))
+
 (define rust-criterion-0.3.6
   (crate-source "criterion" "0.3.6"
                 "13yd64ah93gkbdv7qq4cr6rhgl9979jjcjk3gkhnav1b7glns7dh"))
