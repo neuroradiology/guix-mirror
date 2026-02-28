@@ -5037,6 +5037,10 @@
   (crate-source "cxx" "1.0.130"
                 "0hmrs458jq5fr5i3ydv27pvyyg553r6q6cln55azzajqpah45h13"))
 
+(define rust-cxx-1.0.144
+  (crate-source "cxx" "1.0.144"
+                "1kli13jikj3ffw2ich1xnpjv4b8msbjq5ncjnwjcdqkqd94v25a6"))
+
 (define rust-cxx-1.0.156
   (crate-source "cxx" "1.0.156"
                 "0krizdz7f45s8d3rrvj3aq7w1v1bzc27py52wln6vpgkqhpj0fma"
