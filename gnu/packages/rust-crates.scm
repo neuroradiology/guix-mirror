@@ -3452,6 +3452,10 @@
   (crate-source "clap_builder" "4.5.31"
                 "0qyqd6kfcs41x29a95n15744jyv2v07srvwi6z9g7q3jl35y12am"))
 
+(define rust-clap-builder-4.5.32
+  (crate-source "clap_builder" "4.5.32"
+                "1j5cdwdry9anb8ljzqymb15byghz8jcpzafshbxysmb1cxzyz9r2"))
+
 (define rust-clap-builder-4.5.35
   (crate-source "clap_builder" "4.5.35"
                 "1nczcw6cc49ap99nn3v3n0vrv7j74zin34palq6ji586vnrdn514"))
