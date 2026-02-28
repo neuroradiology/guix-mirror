@@ -1479,6 +1479,14 @@
                        (rename-file (string-append "aw-models/" file) file)))
                    (scandir "aw-models"))))))
 
+(define rust-aws-config-1.6.0
+  (crate-source "aws-config" "1.6.0"
+                "0j57phkz4z8jhp55r41av0kpbmgiaar1s062zfhgnrcrbqngx13a"))
+
+(define rust-aws-credential-types-1.2.2
+  (crate-source "aws-credential-types" "1.2.2"
+                "055c0rclvjgrfil9s413af04mwpxsf9j8jdnl73x41iaqbsbwwa4"))
+
 (define rust-aws-lc-fips-sys-0.13.5
   ;; TODO: Unbundle aws-lc.
   (crate-source "aws-lc-fips-sys" "0.13.5"
