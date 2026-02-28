@@ -375,7 +375,7 @@ an almost zero-configuration persistence layer for applications.")
 (define-public ruby-rspec-rails
   (package
     (name "ruby-rspec-rails")
-    (version "7.0.2")
+    (version "8.0.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -383,7 +383,7 @@ an almost zero-configuration persistence layer for applications.")
                     (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
-               (base32 "1ixm9h2sdd8varnkyxccxhp9dyr8fxk6q5ibrkrk2c83v2xa7bjc"))))
+               (base32 "0pnin338gmrch4j3lgmnhhpwaxc6556lcpfpmn2k3xm07jkf7j53"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -400,10 +400,9 @@ an almost zero-configuration persistence layer for applications.")
                 ((".*yard.*") "")
                 ((".*github-markup.*") "")
                 ((".*redcarpet.*") "")
-                ((".*relish.*") "")
                 ((".*rubocop.*") ""))
               (substitute* "Gemfile-rspec-dependencies"
-                ((", :git => \"https://github.com/rspec.*")
+                ((", git: \"https://github.com/rspec.*")
                  "\n"))
               (setenv "RAILS_VERSION" #$%ruby-rails-version)
               (substitute* '("Gemfile-rails-dependencies"
@@ -414,10 +413,10 @@ an almost zero-configuration persistence layer for applications.")
                   #$(package-version
                      (this-package-native-input "ruby-sqlite3")) "'")))
               (substitute* "rspec-rails.gemspec"
-                (("'aruba',    '~> 0.14.12'")
-                 "'aruba',    '>= 0.14.12'")
-                (("'cucumber', '~> 7.0'")
-                 "'cucumber', '>= 7.0'"))))
+                (("('aruba',    )'~>" _ m)
+                 (string-append m "'>="))
+                (("(.*'cucumber'.*),.*" _ m)
+                 (string-append m "\n")))))
           (replace 'replace-git-ls-files
             (lambda _
               (substitute* "rspec-rails.gemspec"
