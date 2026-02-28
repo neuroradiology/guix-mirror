@@ -1509,6 +1509,11 @@
   (crate-source "aws-lc-sys" "0.20.1"
                 "00q73wwzbcp9v1sn155d5gajj5ki9mqlpj9d1hj2vbf6529283hg"))
 
+(define rust-aws-lc-sys-0.27.0
+  ;; TODO REVIEW: Check bundled sources.
+  (crate-source "aws-lc-sys" "0.27.0"
+                "1li5x2vc7d5w3l2rijn2gqb32vhn71zmqn6q9md64fsjpwdj5gkb"))
+
 (define rust-aws-lc-sys-0.28.0
   ;; TODO: Unbundle aws-lc.
   (crate-source "aws-lc-sys" "0.28.0"
