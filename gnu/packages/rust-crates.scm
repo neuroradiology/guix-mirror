@@ -3356,6 +3356,10 @@
   (crate-source "clap" "4.5.31"
                 "0ryp6xjbdc9cbjjkafjl35j91pvv0ykislwqhr537bi9hkcv0yq2"))
 
+(define rust-clap-4.5.32
+  (crate-source "clap" "4.5.32"
+                "10vg2fbcsy0dwxdqpdqihxl8b935310lax6dc29d221nijpg7230"))
+
 (define rust-clap-4.5.35
   (crate-source "clap" "4.5.35"
                 "0i1rnz7mwbhs5qf10r6vmrkplkzm3477khkwz189rha49f9qdanq"))
