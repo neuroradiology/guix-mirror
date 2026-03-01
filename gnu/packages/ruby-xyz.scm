@@ -2841,7 +2841,7 @@ support.")
 (define-public ruby-ethon
   (package
     (name "ruby-ethon")
-    (version "0.17.0")
+    (version "0.18.0")
     (source
      (origin
        (method git-fetch)
@@ -2851,7 +2851,7 @@ support.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "06rjq0r3bbybycqp6n2xqpcqmz5x8lymnk6fj5wsq59s8gf843r9"))))
+         "0a6pdwbfd01bhxs7a3xsvicyr2dnqxmglgji7sp0vd7n98fnyd05"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -2879,12 +2879,13 @@ support.")
                 (for-each (lambda (file)
                             (invoke "ruby" "-Ispec" file))
                           (find-files "spec" "_spec\\.rb$"))))))))
-    (native-inputs (list ruby-rspec ruby-sinatra ruby-mustermann
+    (native-inputs (list ruby-json ruby-mime-types ruby-mustermann ruby-rspec
+                         ruby-sinatra ruby-rackup-1 ruby-mustermann
                          ruby-mime-types ruby-webrick))
     (inputs
      (list curl))
     (propagated-inputs
-     (list ruby-ffi))
+     (list ruby-ffi ruby-logger))
     (synopsis "Very lightweight @code{libcurl} wrapper")
     (description
      "Ethon is a very basic @code{libcurl} wrapper using ffi.")
