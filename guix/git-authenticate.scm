@@ -72,6 +72,7 @@
             fingerprint?
             fingerprint-key-type
             fingerprint-data
+            fingerprint->string
 
             read-authorizations
             commit-signing-key
@@ -122,6 +123,18 @@
 (define (fingerprint=? a b)
   (and (eq? (fingerprint-key-type a) (fingerprint-key-type b))
        (equal? (fingerprint-data a) (fingerprint-data b))))
+
+(define fingerprint->string
+  (match-lambda
+    ((? bytevector? bytevector)
+     (openpgp-format-fingerprint bytevector))
+    ((? fingerprint? fingerprint)
+     (match (fingerprint-key-type fingerprint)
+       ('openpgp
+         (openpgp-format-fingerprint
+          (fingerprint-data fingerprint)))
+       ('sshsig
+         (fingerprint-data fingerprint))))))
 
 (define-condition-type &git-authentication-error &error
   git-authentication-error?
@@ -535,16 +548,36 @@ introductory commit ID."
 (define (verify-introductory-commit repository keyring commit expected-signer)
   "Look up COMMIT in REPOSITORY, and raise an exception if it is not signed by
 EXPECTED-SIGNER."
-  (define actual-signer
-    (openpgp-public-key-fingerprint
-     (commit-signing-key repository (commit-id commit) keyring)))
-
-  (unless (bytevector=? expected-signer actual-signer)
-    (raise (formatted-message (G_ "initial commit ~a is signed by '~a' \
+  (define (format-verify-error commit
+                               actual-signer-string
+                               expected-signer-string)
+    (formatted-message (G_ "initial commit ~a is signed by '~a' \
 instead of '~a'")
-                              (oid->string (commit-id commit))
-                              (openpgp-format-fingerprint actual-signer)
-                              (openpgp-format-fingerprint expected-signer)))))
+                       (oid->string (commit-id commit))
+                       actual-signer-string
+                       expected-signer-string))
+
+  (match (commit-signing-key repository (commit-id commit) keyring)
+    ((? openpgp-public-key? signing-key)
+     (let ((actual-signer (openpgp-public-key-fingerprint signing-key))
+           (expected-signer (match expected-signer
+                              ((? bytevector?)
+                               expected-signer)
+                              ((? fingerprint?)
+                               (fingerprint-data expected-signer)))))
+       (unless (bytevector=? expected-signer actual-signer)
+         (raise
+          (format-verify-error
+           commit
+           (openpgp-format-fingerprint actual-signer)
+           (openpgp-format-fingerprint expected-signer))))))
+    ((? key? signing-key)
+     (let ((actual-signer-string (public-key->string signing-key))
+           (expected-signer-string (public-key->string expected-signer)))
+       (unless (string=? actual-signer-string expected-signer-string)
+         (raise (format-verify-error commit
+                                     actual-signer-string
+                                     expected-signer-string)))))))
 
 (define* (authenticate-repository repository start signer
                                   #:key

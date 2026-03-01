@@ -37,7 +37,9 @@
                            commit-short-id
                            tag->commit
                            with-repository)
-  #:autoload   (guix git-authenticate) (authenticate-repository)
+  #:autoload   (guix git-authenticate) (authenticate-repository
+                                        make-fingerprint
+                                        fingerprint?)
   #:autoload   (guix openpgp) (openpgp-fingerprint->bytevector
                                openpgp-format-fingerprint)
   #:autoload   (guix utils) (cache-directory)
@@ -64,6 +66,7 @@
   #:autoload   (guix self) (whole-package make-config.scm)
   #:autoload   (guix inferior) (gexp->derivation-in-inferior) ;FIXME: circular dep
   #:autoload   (guix quirks) (%quirks %patches applicable-patch? apply-patch)
+  #:use-module (rnrs bytevectors)
   #:use-module (ice-9 format)
   #:use-module (ice-9 match)
   #:use-module (ice-9 vlist)
@@ -144,19 +147,25 @@
 
 ;; Channel introductions.  A "channel introduction" provides a commit/signer
 ;; pair that specifies the first commit of the authentication process as well
-;; as its signer's fingerprint.  Introductions are used to bootstrap trust in
-;; a channel.
+;; as its signer's fingerprint (as defined in (guix git-authenticate)).
+;; Introductions are used to bootstrap trust in a channel.
 (define-record-type <channel-introduction>
   (%make-channel-introduction first-signed-commit first-commit-signer)
   channel-introduction?
   (first-signed-commit  channel-introduction-first-signed-commit)  ;hex string
-  (first-commit-signer  channel-introduction-first-commit-signer)) ;bytevector
+  (first-commit-signer  channel-introduction-first-commit-signer)) ;<fingerprint>
 
 (define (make-channel-introduction commit signer)
   "Return a new channel introduction: COMMIT is the introductory where
 authentication starts, and SIGNER is the OpenPGP fingerprint (a bytevector) of
 the signer of that commit."
-  (%make-channel-introduction commit signer))
+  (match signer
+    ;; XXX: This should be deprecated at some point.
+    ((? bytevector?)
+     (%make-channel-introduction commit
+                                 (make-fingerprint 'openpgp signer)))
+    ((? fingerprint?)
+     (%make-channel-introduction commit signer))))
 
 (define-syntax openpgp-fingerprint
   (lambda (s)

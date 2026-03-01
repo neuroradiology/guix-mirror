@@ -38,6 +38,7 @@
   #:use-module (srfi srfi-71)
   #:use-module (ice-9 format)
   #:use-module (ice-9 match)
+  #:use-module (rnrs bytevectors)
   #:export (guix-git-authenticate))
 
 ;;; Commentary:
@@ -306,10 +307,6 @@ Authenticate the given Git checkout using COMMIT/SIGNER as its introduction.\n")
     (compose (cut string-take <> 7) oid->string commit-id))
 
   (define (openpgp-fingerprint* str)
-    (unless (string-every (char-set-union char-set:hex-digit
-                                          char-set:whitespace)
-                          str)
-      (leave (G_ "~a: invalid OpenPGP fingerprint~%") str))
     (let ((fingerprint (openpgp-fingerprint->bytevector str)))
       (unless (= 20 (bytevector-length fingerprint))
         (leave (G_ "~a: wrong length for OpenPGP fingerprint~%") str))
@@ -365,20 +362,33 @@ expected COMMIT and SIGNER~%")))
            (info (G_ "current branch '~a' is the keyring branch; \
 doing nothing~%")
                  branch)
-           (let ((stats
-                  (authenticate-repository repository (string->oid commit)
-                                           (openpgp-fingerprint* signer)
-                                           #:end end
-                                           #:keyring-reference keyring
-                                           #:historical-authorizations history
-                                           #:cache-key cache-key
-                                           #:make-reporter make-reporter)))
+           (let* ((signer (match signer
+                            ;; XXX: This should be deprecated at some point.
+                            ((? (cute string-every
+                                      (char-set-union char-set:hex-digit
+                                                      char-set:whitespace)
+                                      <>))
+                             (make-fingerprint 'openpgp
+                                               (openpgp-fingerprint* signer)))
+                            ((? (cut string-prefix? "SHA256:" <>))
+                             (make-fingerprint 'sshsig signer))
+                            (_
+                             (leave (G_ "~a: invalid fingerprint~%") signer))))
+                  (stats
+                   (authenticate-repository repository (string->oid commit)
+                                            signer
+                                            #:end end
+                                            #:keyring-reference keyring
+                                            #:historical-authorizations history
+                                            #:cache-key cache-key
+                                            #:make-reporter make-reporter)))
 
              (if (configured? repository)
                  (maybe-upgrade-hooks repository)
                  (begin
                    (record-configuration repository
-                                         #:commit commit #:signer signer
+                                         #:commit commit
+                                         #:signer (fingerprint->string signer)
                                          #:keyring-reference keyring)
                    (install-hooks repository)))
 
