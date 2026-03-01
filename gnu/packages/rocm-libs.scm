@@ -328,16 +328,17 @@ applications running on AMD GPUs.")
 (define hipblaslt-supported-targets
   (list "gfx1100"
         "gfx1101"
-        "gfx1102"
         "gfx1103"
         "gfx1150"
         "gfx1151"
         "gfx1200"
         "gfx1201"
         "gfx908"
+        "gfx908:xnack+"
+        "gfx908:xnack-"
         "gfx90a"
-        "gfx940"
-        "gfx941"
+        "gfx90a:xnack+"
+        "gfx90a:xnack-"
         "gfx942"
         "gfx950"))
 
@@ -353,7 +354,10 @@ applications running on AMD GPUs.")
     (source
      (rocm-library-source
       "hipblaslt"
-      #:patches (search-patches "hipblaslt-python-nanobind.patch")))
+      #:patches (search-patches "hipblaslt-messagepack-compression-support.patch"
+                                "hipblaslt-python-nanobind.patch"
+                                "hipblaslt-tensilelite-interning.patch"
+                                "hipblaslt-tensilelite-refactor.patch")))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -409,7 +413,8 @@ applications running on AMD GPUs.")
            rocm-hip-runtime
            rocm-smi-lib
            rocm-toolchain
-           roctracer))
+           roctracer
+           `(,zstd "lib")))
     (native-inputs
      (list gfortran
            mxdatagenerator
@@ -430,11 +435,10 @@ applications running on AMD GPUs.")
            rocm-toolchain
            rocroller))
     (properties
-     ;; Building for several GPUs requires too much space; building for gfx942
-     ;; alone (MI300X and MI300A) requires more than 50 GiB.  Thus default to
-     ;; a single GPU model such that the default package can be built with
-     ;; less than 50 GiB of disk space.
-     `((amd-gpu-targets . ("gfx90a"))             ;MI210, MI250, MI250X
+     ;; The kernel parameter files for gfx942 are larger than for the other
+     ;; architectures combined, so build only for the other architectures by
+     ;; default.
+     `((amd-gpu-targets . ,(delete "gfx942" %default-amd-gpu-targets))
        (max-silent-time . ,(* 6 3600))))
     (home-page %rocm-libraries-url)
     (synopsis "Flexible library for general matrix-matrix operations")

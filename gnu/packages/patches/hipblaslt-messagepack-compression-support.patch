@@ -1,0 +1,244 @@
+This patch adds support for reading .dat files compressed with zstd.
+Adapted from
+https://github.com/NixOS/nixpkgs/blob/2fc6539b481e1d2569f25f8799236694180c0993/pkgs/development/rocm-modules/hipblaslt/messagepack-compression-support.patch
+
+diff --git a/device-library/CMakeLists.txt b/device-library/CMakeLists.txt
+index f92984b..f32a31e 100644
+--- a/device-library/CMakeLists.txt
++++ b/device-library/CMakeLists.txt
+@@ -52,7 +52,7 @@ endif()
+ set(output_stamp "${CMAKE_CURRENT_BINARY_DIR}/Tensile.stamp")
+ set(TENSILE_CREATE_LIBRARY_COMMAND
+     ${HIPBLASLT_PYTHON_COMMAND} -m Tensile.TensileCreateLibrary
+-    ${TENSILELITE_BUILD_OPTS}
++    ${TENSILELITE_BUILD_OPTS} --compress-msgpack
+     ${HIPBLASLT_LIBLOGIC_PATH}
+     "${HIPBLASLT_TENSILE_LIBPATH}"
+     HIP
+diff --git a/device-library/extops/CMakeLists.txt b/device-library/extops/CMakeLists.txt
+index 212ebb1..bbd7557 100644
+--- a/device-library/extops/CMakeLists.txt
++++ b/device-library/extops/CMakeLists.txt
+@@ -78,7 +78,7 @@ foreach(arch IN LISTS archs)
+             "${output_code_object_file}"
+             ${HIPBLASLT_PYTHON_DEPS}
+             ${extop_cp_depends}
+-        COMMAND ${HIPBLASLT_PYTHON_COMMAND} "${ops_dir}/ExtOpCreateLibrary.py" --src=${CMAKE_CURRENT_BINARY_DIR} --co=${output_code_object_file} --output=${output_dir} --arch=${arch}
++        COMMAND ${HIPBLASLT_PYTHON_COMMAND} "${ops_dir}/ExtOpCreateLibrary.py" --src=${CMAKE_CURRENT_BINARY_DIR} --co=${output_code_object_file} --output=${output_dir} --arch=${arch} --compress-msgpack
+         COMMAND ${CMAKE_COMMAND} -E copy "${output_dir}/hipblasltExtOpLibrary.dat" "${HIPBLASLT_TENSILE_LIBPATH}/library"
+         COMMENT "Creating hipblasltExtOpLibrary.dat for ${arch}"
+     )
+diff --git a/tensilelite/CMakeLists.txt b/tensilelite/CMakeLists.txt
+index fb1dc05..3d6255a 100644
+--- a/tensilelite/CMakeLists.txt
++++ b/tensilelite/CMakeLists.txt
+@@ -32,7 +32,7 @@ if(TENSILELITE_ENABLE_HOST)
+     endif()
+ 
+     if(HIPBLASLT_ENABLE_MSGPACK)
+-        target_link_libraries(tensilelite-host PRIVATE ${hipblaslt_msgpack_target})
++        target_link_libraries(tensilelite-host PRIVATE ${hipblaslt_msgpack_target} zstd)
+         target_compile_definitions(tensilelite-host PUBLIC $<BUILD_INTERFACE:TENSILE_MSGPACK>) # make TENSILELITE_MSGPACK
+     endif()
+ 
+diff --git a/tensilelite/ExtOpCreateLibrary.py b/tensilelite/ExtOpCreateLibrary.py
+index 2fb0f80..943157a 100644
+--- a/tensilelite/ExtOpCreateLibrary.py
++++ b/tensilelite/ExtOpCreateLibrary.py
+@@ -36,6 +36,7 @@ if __name__ == '__main__':
+     ap.add_argument('--format', type=str, default='dat', choices=('yaml', 'json', 'dat'), help='Library format, default is dat')
+     ap.add_argument('--output', type=str, default='./', help='Output folder')
+     ap.add_argument('--arch', type=str, required=True, help='GPU Architecture, e.g. gfx90a')
++    ap.add_argument('--compress-msgpack', default=False, action='store_true', help='Compress msgpack files')
+     args = ap.parse_args()
+     src_folder: str = args.src
+     lib_format: str = args.format
+@@ -74,10 +75,35 @@ if __name__ == '__main__':
+ 
+     if os.path.exists(output_lib_path):
+         update_open_foramt = 'rb' if lib_format == 'dat' else 'r'
+-        with open(output_lib_path, update_open_foramt) as f:
+-            org_content = output_format_2_writer[lib_format].load(f)
++
++        if lib_format == 'dat':
++            with open(output_lib_path, 'rb') as f:
++                magic = f.read(4)
++
++            if magic == bytes.fromhex('28b52ffd'):
++                import tempfile
++                import subprocess
++                with tempfile.NamedTemporaryFile() as f2:
++                    subprocess.run(["zstd", "-d", output_lib_path,
++                                    "-f", "-o", f2.name], check=True)
++
++                    with open(f2.name, 'rb') as f3:
++                        org_content = output_format_2_writer[lib_format].load(f3)
++        else:
++            with open(output_lib_path, update_open_foramt) as f:
++                org_content = output_format_2_writer[lib_format].load(f)
+ 
+         lib_meta = {**org_content, **lib_meta}
+ 
+-    with open(output_lib_path, output_open_foramt) as f:
+-        output_format_2_writer[lib_format].dump(lib_meta, f)
++    if args.compress_msgpack:
++        import tempfile
++        import subprocess
++        with tempfile.NamedTemporaryFile() as f2:
++            with open(f2.name, output_open_foramt) as f3:
++                output_format_2_writer[lib_format].dump(lib_meta, f3)
++
++            subprocess.run(["zstd", "-19", "--long", "-f", f2.name,
++                            "-o", output_lib_path], check=True)
++    else:
++        with open(output_lib_path, output_open_foramt) as f:
++            output_format_2_writer[lib_format].dump(lib_meta, f)
+diff --git a/tensilelite/Tensile/LibraryIO.py b/tensilelite/Tensile/LibraryIO.py
+index ca97801..7c7ef49 100644
+--- a/tensilelite/Tensile/LibraryIO.py
++++ b/tensilelite/Tensile/LibraryIO.py
+@@ -74,14 +74,14 @@ except ImportError:
+ ###################
+ # Writing functions
+ ###################
+-def write(filename_noExt, data, format="yaml"):
++def write(filename_noExt, data, format="yaml", compressMsgPack=False):
+     """Writes data to file with specified format; extension is appended based on format."""
+     if format == "yaml":
+         writeYAML(filename_noExt + ".yaml", data)
+     elif format == "json":
+         writeJson(filename_noExt + ".json", data)
+     elif format == "msgpack":
+-        writeMsgPack(filename_noExt + ".dat", data)
++        writeMsgPack(filename_noExt + ".dat", data, compressMsgPack)
+     else:
+         printExit("Unrecognized write format {}".format(format))
+ 
+@@ -105,11 +105,16 @@ def writeJson(filename, data):
+         json_object = json.dumps(data, option=json.OPT_INDENT_2).decode("utf-8") if 'orjson' in sys.modules else json.dumps(data, indent=2)
+         f.write(json_object)
+ 
+-def writeMsgPack(filename, data):
++def writeMsgPack(filename, data, compress=False):
+     """Writes data to file in Message Pack format."""
+     with open(filename, "wb") as f:
+         msgpack.pack(data, f)
+ 
++    if compress:
++        subprocess.run(["zstd", "-19", "--long", "-f", filename,
++                        "-o", filename + ".zstd"], check=True)
++        os.rename(filename + ".zstd", filename)
++
+ def writeSolutions(filename, problemSizes, biasTypeArgs, activationArgs, solutions, cache=False):
+     """Writes solution YAML file."""
+ 
+diff --git a/tensilelite/Tensile/TensileCreateLibrary/ParseArguments.py b/tensilelite/Tensile/TensileCreateLibrary/ParseArguments.py
+index 7c8da4c..40cc50b 100644
+--- a/tensilelite/Tensile/TensileCreateLibrary/ParseArguments.py
++++ b/tensilelite/Tensile/TensileCreateLibrary/ParseArguments.py
+@@ -188,6 +188,13 @@ def parseArguments(input: Optional[List[str]] = None) -> Dict[str, Any]:
+         help="Cutomsized logic filter, default is *, i.e. all logics."
+         " Example: gfx942/Equality/* for building equality of gfx942 only",
+     )
++    argParser.add_argument(
++        "--compress-msgpack",
++        dest="CompressMsgpack",
++        action="store_true",
++        default=False,
++        help="Compress msgpack files",
++    )
+ 
+     args = argParser.parse_args()
+ 
+@@ -231,5 +238,6 @@ def parseArguments(input: Optional[List[str]] = None) -> Dict[str, Any]:
+     arguments["OutputPath"] = args.OutputPath
+     arguments["Experimental"] = args.Experimental
+     arguments["GenSolTable"] = args.GenSolTable
++    arguments["CompressMsgpack"] = args.CompressMsgpack
+ 
+     return arguments
+diff --git a/tensilelite/Tensile/TensileCreateLibrary/Run.py b/tensilelite/Tensile/TensileCreateLibrary/Run.py
+index 835ed9c..34061f8 100644
+--- a/tensilelite/Tensile/TensileCreateLibrary/Run.py
++++ b/tensilelite/Tensile/TensileCreateLibrary/Run.py
+@@ -754,10 +754,12 @@ def run():
+     def writeMsl(name, lib):
+         filename = os.path.join(newLibraryDir, name)
+         lib.applyNaming(splitGSU)
+-        LibraryIO.write(filename, state(lib), arguments["LibraryFormat"])
++        LibraryIO.write(filename, state(lib), arguments["LibraryFormat"],
++                        compressMsgPack=arguments["CompressMsgpack"])
+ 
+     filename = os.path.join(newLibraryDir, "TensileLiteLibrary_lazy_Mapping")
+-    LibraryIO.write(filename, libraryMapping, "msgpack")
++    LibraryIO.write(filename, libraryMapping, "msgpack",
++                    compressMsgPack=arguments["CompressMsgpack"])
+ 
+     start_msl = timer()
+     for archName, newMasterLibrary in masterLibraries.items():
+@@ -767,7 +769,8 @@ def run():
+             else:
+                 masterFile = os.path.join(newLibraryDir, "TensileLibrary_" + archName)
+             newMasterLibrary.applyNaming(splitGSU)
+-            LibraryIO.write(masterFile, state(newMasterLibrary), arguments["LibraryFormat"])
++            LibraryIO.write(masterFile, state(newMasterLibrary), arguments["LibraryFormat"],
++                            compressMsgPack=arguments["CompressMsgpack"])
+ 
+             for name, lib in newMasterLibrary.lazyLibraries.items():
+                 for k, s in lib.solutions.items():
+diff --git a/tensilelite/src/msgpack/MessagePack.cpp b/tensilelite/src/msgpack/MessagePack.cpp
+index 2246cdc..c83140f 100644
+--- a/tensilelite/src/msgpack/MessagePack.cpp
++++ b/tensilelite/src/msgpack/MessagePack.cpp
+@@ -28,6 +28,8 @@
+ 
+ #include <Tensile/msgpack/Loading.hpp>
+ 
++#include <zstd.h>
++
+ #include <fstream>
+ 
+ namespace TensileLite
+@@ -83,6 +85,34 @@ namespace TensileLite
+                 return false;
+             }
+ 
++            // Check if the file is zstd compressed
++            char magic[4];
++            in.read(magic, 4);
++            bool isCompressed = (in.gcount() == 4 && magic[0] == '\x28' && magic[1] == '\xB5' && magic[2] == '\x2F' && magic[3] == '\xFD');
++            // Reset file pointer to the beginning
++            in.seekg(0, std::ios::beg);
++
++            if (isCompressed) {
++                // Decompress zstd file
++                std::vector<char> compressedData((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
++
++                size_t decompressedSize = ZSTD_getFrameContentSize(compressedData.data(), compressedData.size());
++                if (decompressedSize == ZSTD_CONTENTSIZE_ERROR || decompressedSize == ZSTD_CONTENTSIZE_UNKNOWN) {
++                    if(Debug::Instance().printDataInit())
++                        std::cout << "Error: Unable to determine decompressed size for " << filename << std::endl;
++                    return false;
++                }
++
++                std::vector<char> decompressedData(decompressedSize);
++                size_t dSize = ZSTD_decompress(decompressedData.data(), decompressedSize, compressedData.data(), compressedData.size());
++                if (ZSTD_isError(dSize)) {
++                    if(Debug::Instance().printDataInit())
++                        std::cout << "Error: ZSTD decompression failed for " << filename << std::endl;
++                    return false;
++                }
++
++                msgpack::unpack(result, decompressedData.data(), dSize);
++            } else {
+             msgpack::unpacker unp;
+             bool              finished_parsing;
+             constexpr size_t  buffer_size = 1 << 19;
+@@ -106,6 +136,7 @@ namespace TensileLite
+ 
+                 return false;
+             }
++            }
+         }
+         catch(std::runtime_error const& exc)
+         {
