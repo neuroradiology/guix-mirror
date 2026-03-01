@@ -3979,6 +3979,43 @@ such as sway, similar to @command{rofi}.")
 applications for Sway and other wlroots-based Wayland compositors.")
     (license license:gpl3+)))
 
+(define-public nwg-displays
+  (package
+    (name "nwg-displays")
+    (version "0.3.28")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/nwg-piotr/nwg-displays")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1am0zs77i6sk7pg2ja1q6i67ras4snpb5lgck2b6vjipz9vkf89y"))))
+    (build-system python-build-system)
+    (arguments
+      (list
+       #:tests? #f ;no tests exist in source
+       #:phases
+       #~(modify-phases %standard-phases
+           (delete 'sanity-check)
+           (add-after 'install 'wrap-gi-typelib
+             (lambda* (#:key outputs #:allow-other-keys)
+               (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH")))
+                 (wrap-program (string-append #$output "/bin/nwg-displays")
+                   `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))
+                 #t))))))
+    (native-inputs (list gobject-introspection))
+    (inputs (list gtk+ python-pygobject python-i3ipc))
+    (propagated-inputs (list gtk-layer-shell))
+    (home-page "https://github.com/nwg-piotr/nwg-displays")
+    (synopsis "GUI display configuration tool for wlroots compositors")
+    (description
+     "nwg-displays provides a graphical interface for configuring displays
+in wlroots-based Wayland compositors like sway and Hyprland. It allows
+users to arrange monitors, set resolutions, and configure outputs.")
+    (license license:expat)))
+
 (define-public dex
   (package
     (name "dex")
