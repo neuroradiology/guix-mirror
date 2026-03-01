@@ -603,9 +603,11 @@
                (commit2 (find-commit repository "second"))
                (intro   (make-channel-introduction
                          (commit-id-string commit1)
-                         (openpgp-public-key-fingerprint
-                          (read-openpgp-packet
-                           %ed25519-2-public-key-file)))) ;different key
+                         (make-fingerprint
+                          'openpgp
+                          (openpgp-public-key-fingerprint
+                           (read-openpgp-packet
+                            %ed25519-2-public-key-file))))) ;different key
                (channel (channel (name 'example)
                                  (url (string-append "file://" directory))
                                  (introduction intro))))
@@ -663,9 +665,11 @@
                           (branch-lookup repository "alternate-branch"))))
                (intro   (make-channel-introduction
                          (commit-id-string commit0)
-                         (openpgp-public-key-fingerprint
-                          (read-openpgp-packet
-                           %ed25519-public-key-file))))
+                         (make-fingerprint
+                          'openpgp
+                          (openpgp-public-key-fingerprint
+                           (read-openpgp-packet
+                            %ed25519-public-key-file)))))
                (channel (channel (name 'example)
                                  (url (string-append "file://" directory))
                                  (introduction intro))))
@@ -723,9 +727,11 @@
                (commit3 (find-commit repository "third"))
                (intro   (make-channel-introduction
                          (commit-id-string commit1)
-                         (openpgp-public-key-fingerprint
-                          (read-openpgp-packet
-                           %ed25519-public-key-file))))
+                         (make-fingerprint
+                          'openpgp
+                          (openpgp-public-key-fingerprint
+                           (read-openpgp-packet
+                            %ed25519-public-key-file)))))
                (channel (channel (name 'example)
                                  (url (string-append "file://" directory))
                                  (introduction intro))))

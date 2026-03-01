@@ -186,8 +186,10 @@ to the corresponding bytevector, doing it at compile time when possible."
   ;; & co.
   (make-channel-introduction
    "9edb3f66fd807b096b48283debdcddccfea34bad"     ;2020-05-26
-   (openpgp-fingerprint                           ;mbakke
-    "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA")))
+   (make-fingerprint
+    'openpgp
+    (openpgp-fingerprint                           ;mbakke
+     "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"))))
 
 (define %default-channel-url
   ;; URL of the default 'guix' channel.
