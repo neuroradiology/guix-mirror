@@ -522,13 +522,13 @@ when defining specifications.")
 (define-public ruby-hoe
   (package
     (name "ruby-hoe")
-    (version "4.2.2")
+    (version "4.7.0")
     (source (origin
               (method url-fetch)
               (uri (rubygems-uri "hoe" version))
               (sha256
                (base32
-                "1rhj1zs02mpdw6f4fh3mpfmj0p5pfar7rfxm758pk7l931mm8pyn"))))
+                "1w9966vxxm6vj0d1xj6bglzxvqchcs9356m33wafxmfak6za471v"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -541,7 +541,7 @@ maintain, and release projects and includes a dynamic plug-in system allowing
 for easy extensibility.  Hoe ships with plug-ins for all the usual project
 tasks including rdoc generation, testing, packaging, deployment, and
 announcement.")
-    (home-page "https://www.zenspider.com/projects/hoe.html")
+    (home-page "https://zenspider.com/projects/hoe.html")
     (license license:expat)))
 
 (define-public ruby-hoe-3
