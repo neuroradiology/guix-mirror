@@ -1076,16 +1076,15 @@ Extensions} type detection using magic numbers, filenames, and extensions")
 (define-public ruby-propshaft
   (package
     (name "ruby-propshaft")
-    (version "0.7.0")
+    (version "1.3.2")
     (source (origin
               (method url-fetch)
               (uri (rubygems-uri "propshaft" version))
               (sha256
                (base32
-                "19s5qvfady49b9b6dcvz6nsna1lvckw509ddh3ihmdz0w4qrjy49"))))
+                "17iqn4sa59c9z5y3bpvxqka00srqnl379w6a57y1phljdbjs6mhx"))))
     (build-system ruby-build-system)
-    (propagated-inputs (list ruby-actionpack ruby-activesupport ruby-rack
-                             ruby-railties))
+    (propagated-inputs (list ruby-actionpack ruby-activesupport ruby-rack))
     (synopsis "Asset pipeline library for Rails")
     (description "Propshaft is an asset pipeline library for Rails.  It's
 built for an era where bundling assets to save on HTTP connections is no
