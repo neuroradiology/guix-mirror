@@ -164,6 +164,7 @@
   #:use-module (gnu packages rsync)
   #:use-module (gnu packages ruby-check)
   #:use-module (gnu packages sqlite)
+  #:use-module (gnu packages terminals)
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages text-editors)
   #:use-module (gnu packages admin)
@@ -1065,6 +1066,48 @@ a collection of branches expecting the trunk has a base branch.  It manages
 and navigates stacks of branches, conveniently modifies and rebases them also
 provides an integration with GitHub and GitLab.")
     (license license:gpl3)))
+
+(define-public git-toolbelt
+  (package
+    (name "git-toolbelt")
+    (version "1.10.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/nvie/git-toolbelt")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "033xca4znwg1pil645iy7vnw5ffnaz6pp1p5axnq84l33p060fns"))))
+    (build-system copy-build-system)
+    (inputs (list coreutils-minimal fzf git-minimal grep sed))
+    (arguments
+     (list
+      #:install-plan #~'(("." "bin" #:include-regexp ("git") #:exclude-regexp (".github" "img")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'wrap-scripts
+            (lambda _
+              (let* ((bin (string-append #$output "/bin"))
+                     (coreutils-bin (string-append #$coreutils-minimal "/bin"))
+                     (fzf-bin (string-append #$fzf "/bin"))
+                     (git-bin (string-append #$git-minimal "/bin"))
+                     (grep-bin (string-append #$grep "/bin"))
+                     (sed-bin (string-append #$sed "/bin"))
+                     (path (list coreutils-bin
+                                 fzf-bin
+                                 git-bin
+                                 grep-bin
+                                 sed-bin)))
+                (for-each (lambda (file)
+                            (wrap-program file
+                              `("PATH" ":" prefix ,path)))
+                          (find-files bin))))))))
+    (home-page "https://github.com/nvie/git-toolbelt")
+    (synopsis "Suite of Git commands that aid scripting and command line usage")
+    (description "@code{git-toolbelt} is a collection of Git extensions for
+scripting and everyday, featuring 50+ commands.")
+    (license license:bsd-3)))
 
 (define-public got
   (package
