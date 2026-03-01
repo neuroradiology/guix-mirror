@@ -991,8 +991,7 @@ already included in Rails.")
                       #$%ruby-rails-version))))
                (add-after 'extract-gemspec 'relax-requirements
                  (lambda _
-                   (delete-file "gemfiles/rails_7_1_propshaft.gemfile.lock")
-                   (substitute* "gemfiles/rails_7_1_propshaft.gemfile"
+                   (substitute* "gemfiles/rails_7.2_propshaft.gemfile"
                      ((".*gem \"byebug\".*") "")
                      ;; Remove appraisal, and add tzinfo-data, which needs to
                      ;; be in the Gemfile to become available.
@@ -1004,7 +1003,7 @@ already included in Rails.")
                (add-before 'check 'set-BUNDLE_GEMFILE
                  (lambda _
                    (setenv "BUNDLE_GEMFILE"
-                           "gemfiles/rails_7_1_propshaft.gemfile")))
+                           "gemfiles/rails_7.2_propshaft.gemfile")))
                (add-before 'check 'disable-problematic-tests
                  (lambda _
                    ;; All bin/importmap invocation fail.
@@ -1018,11 +1017,12 @@ already included in Rails.")
     (native-inputs
      (list git-minimal/pinned
            ruby-capybara
+           ruby-minitest-mock
            ruby-propshaft
            ruby-rails
            ruby-rexml
            ruby-selenium-webdriver
-           ruby-sqlite3-1.4
+           ruby-sqlite3-1
            ruby-stimulus-rails
            ruby-turbo-rails
            ruby-tzinfo
