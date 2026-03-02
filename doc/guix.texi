@@ -6048,6 +6048,7 @@ The specification above shows the name and URL of the channel.  The call
 to @code{make-channel-introduction} above specifies that authentication
 of this channel starts at commit @code{6f0d8cc@dots{}}, which is signed
 by the OpenPGP key with fingerprint @code{CABB A931@dots{}}.
+TODO
 
 For the main channel, called @code{guix}, you automatically get that
 information from your Guix installation.  For other channels, include
@@ -6320,11 +6321,11 @@ for Computer Scientists}} for a great overview.}  The
 ;; Example '.guix-authorizations' file.
 
 (authorizations
- (version 0)               ;current file format version
+ (version 1)               ;current file format version
 
  (("AD17 A21E F8AE D8F1 CC02  DBD9 F8AE D8F1 765C 61E3"
    (name "alice"))
-  ("2A39 3FFF 68F4 EF7A 3D29  12AF 68F4 EF7A 22FB B2D5"
+  ("SHA256:hq4n3UsKY5GRZ4iuI4KPEF+0zJ3fbOOpascOJbcg4ig"
    (name "bob"))
   ("CABB A931 C0FF EEC6 900D  0CFB 090B 1199 3D9A EBB5"
    (name "charlie"))))
@@ -6343,17 +6344,18 @@ Channel introductions answer these questions by describing the first
 commit of a channel that should be authenticated.  The first time a
 channel is fetched with @command{guix pull} or @command{guix
 time-machine}, the command looks up the introductory commit and verifies
-that it is signed by the specified OpenPGP key.  From then on, it
+that it is signed by the specified OpenPGP or SSH key.  From then on, it
 authenticates commits according to the rule above.  Authentication fails
 if the target commit is neither a descendant nor an ancestor of the
 introductory commit.
 
-Additionally, your channel must provide all the OpenPGP keys that were
-ever mentioned in @file{.guix-authorizations}, stored as @file{.key}
-files, which can be either binary or ``ASCII-armored''.  By default,
-those @file{.key} files are searched for in the branch named
-@code{keyring} but you can specify a different branch name in
-@code{.guix-channel} like so:
+Additionally, your channel must provide all the OpenPGP and SSH keys
+that were ever mentioned in @file{.guix-authorizations}, stored as
+@file{.key} files.  OpenPGP keys can be either binary or
+``ASCII-armored''.  SSH keys are simply public keys most often generated
+with @command{ssh-keygen}.  By default, those @file{.key} files are
+searched for in the branch named @code{keyring} but you can specify a
+different branch name in @code{.guix-channel} like so:
 
 @lisp
 (channel
@@ -6366,20 +6368,24 @@ to do to allow users to authenticate your code:
 
 @enumerate
 @item
-Export the OpenPGP keys of past and present committers with @command{gpg
---export} and store them in @file{.key} files, by default in a branch
-named @code{keyring} (we recommend making it an @dfn{orphan branch}).
+Record the keys of past and present committers.  For OpenPGP keys, use
+@command{gpg --export} and store them in @file{.key} files.  For SSH
+keys, simply copy your @file{.pub} to @file{.key} files. Store them in
+by default in a branch named @code{keyring} (we recommend making it an
+@dfn{orphan branch}).
 
 @item
 Introduce an initial @file{.guix-authorizations} in the channel's
 repository.  Do that in a signed commit (@pxref{Commit Access}, for
-information on how to sign Git commits).
+information on how to sign Git commits).  To get a fingerprint from an
+SSH key, use @command{ssh-keygen -l -f ~/.ssh/id_rsa.pub | cut -d' ' -f 2}
+if your SSH key is in @code{~/.ssh/id_rsa.pub}.
 
 @item
 Advertise the channel introduction, for instance on your channel's web
 page.  The channel introduction, as we saw above, is the commit/key
 pair---i.e., the commit that introduced @file{.guix-authorizations}, and
-the fingerprint of the OpenPGP used to sign it.
+the fingerprint of the key used to sign it.
 @end enumerate
 
 Before pushing to your public Git repository, you can run @command{guix
@@ -8071,9 +8077,11 @@ for Fortran development.  For other languages, please use
 The @command{guix git authenticate} command authenticates a Git checkout
 following the same rule as for channels (@pxref{channel-authentication,
 channel authentication}).  That is, starting from a given commit, it
-ensures that all subsequent commits are signed by an OpenPGP key whose
-fingerprint appears in the @file{.guix-authorizations} file of its
-parent commit(s).
+ensures that all subsequent commits are signed by a key in either
+@url{https://www.ietf.org/rfc/rfc2440.txt, OpenPGP} or
+@url{https://datatracker.ietf.org/doc/draft-josefsson-sshsig-format/,
+SSHSIG} format whose fingerprint appears in the
+@file{.guix-authorizations} file of its parent commit(s).
 
 You will find this command useful if you maintain a channel.  But in
 fact, this authentication mechanism is useful in a broader context, so
@@ -8090,12 +8098,12 @@ guix git authenticate @var{commit} @var{signer} [@var{options}@dots{}]
 By default, this command authenticates the Git checkout in the current
 directory; it outputs nothing and exits with exit code zero on success
 and non-zero on failure.  @var{commit} above denotes the first commit
-where authentication takes place, and @var{signer} is the OpenPGP
-fingerprint of public key used to sign @var{commit}.  Together, they
-form a @dfn{channel introduction} (@pxref{channel-authentication, channel
-introduction}).  On your first successful run, the introduction is
-recorded in the @file{.git/config} file of your checkout, allowing you
-to omit them from subsequent invocations:
+where authentication takes place, and @var{signer} is the OpenPGP or
+SSH fingerprint of public key used to sign @var{commit}.  Together, they
+form a @dfn{channel introduction} (@pxref{channel-authentication,
+channel introduction}).  On your first successful run, the introduction
+is recorded in the @file{.git/config} file of your checkout, allowing
+you to omit them from subsequent invocations:
 
 @example
 guix git authenticate [@var{options}@dots{}]
@@ -8129,10 +8137,10 @@ directory.
 
 @item --keyring=@var{reference}
 @itemx -k @var{reference}
-Load OpenPGP keyring from @var{reference}, the reference of a branch
-such as @code{origin/keyring} or @code{my-keyring}.  The branch must
-contain OpenPGP public keys in @file{.key} files, either in binary form
-or ``ASCII-armored''.  By default the keyring is loaded from the branch
+Load keyring from @var{reference}, the reference of a branch such as
+@code{origin/keyring} or @code{my-keyring}.  The branch must contain
+OpenPGP or SSH public keys in @file{.key} files, either in binary form or
+``ASCII-armored''.  By default the keyring is loaded from the branch
 named @code{keyring}.
 
 @item --end=@var{commit}
