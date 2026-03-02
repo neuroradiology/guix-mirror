@@ -9234,6 +9234,48 @@ some graphical niceities, and numerous bug-fixes and other improvements.")
     (home-page "https://quakespasm.sourceforge.net/")
     (license license:gpl2+)))
 
+(define-public ironwail
+  (package
+    (name "ironwail")
+    (version "0.8.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/andrei-drexler/ironwail")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1vgipy7psagqgnm8q8fsnlja4dfa5ig5zza6maqa3sbdcyggblw7"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list #:tests? #f                  ; no tests
+           #:phases #~(modify-phases %standard-phases
+                        (replace 'install
+                          (lambda _
+                            (install-file
+                             "ironwail" (string-append #$output "/bin")))))))
+    (inputs
+     (list curl
+           flac
+           libmad
+           libmodplug
+           libvorbis
+           libxmp
+           mesa
+           mpg123
+           opusfile
+           sdl2))
+    (native-inputs (list pkg-config))
+    (home-page "https://github.com/andrei-drexler/ironwail")
+    (synopsis "Advanced Quake source port")
+    (description "Ironwail is a fork of the popular GLQuake descendant
+QuakeSpasm, prioritizing performance and extra features over compatibility.
+New features include native support for Quake's 2021 re-release content, a mod
+management menu, an alternative Quake 64-based HUD, real-time palletization,
+and a ``flick stick'' control scheme for gyroscopic controllers.")
+    (license license:gpl2+)))
+
 (define-public vkquake
   (package
     (inherit quakespasm)
