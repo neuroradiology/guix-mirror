@@ -39,7 +39,8 @@
                            with-repository)
   #:autoload   (guix git-authenticate) (authenticate-repository
                                         make-fingerprint
-                                        fingerprint?)
+                                        fingerprint?
+                                        fingerprint->string)
   #:autoload   (guix openpgp) (openpgp-fingerprint->bytevector
                                openpgp-format-fingerprint)
   #:autoload   (guix utils) (cache-directory)
@@ -1019,9 +1020,8 @@ derivation."
                  ,(channel-introduction-first-signed-commit
                    intro))
                 (signer
-                 ,(openpgp-format-fingerprint
-                   (channel-introduction-first-commit-signer
-                    intro))))))
+                 ,(fingerprint->string
+                   (channel-introduction-first-commit-signer intro))))))
             '()))))
 
 (define* (channel-instances->manifest instances #:key system

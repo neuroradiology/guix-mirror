@@ -29,7 +29,7 @@
   #:use-module (guix describe)
   #:use-module (guix profiles)
   #:autoload   (guix colors) (supports-hyperlinks? hyperlink)
-  #:autoload   (guix openpgp) (openpgp-format-fingerprint)
+  #:autoload   (guix git-authenticate) (fingerprint->string)
   #:autoload   (json builder) (scm->json-string)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
@@ -126,7 +126,7 @@ Display information about the channels currently in use.\n"))
              `((introduction
                 . ((commit . ,(channel-introduction-first-signed-commit
                                intro))
-                   (signer . ,(openpgp-format-fingerprint
+                   (signer . ,(fingerprint->string
                                (channel-introduction-first-commit-signer
                                 intro))))))
              '())))))
@@ -143,7 +143,7 @@ Display information about the channels currently in use.\n"))
     (format port "introductioncommit: ~a~%"
             (channel-introduction-first-signed-commit intro))
     (format port "introductionsigner: ~a~%"
-            (openpgp-format-fingerprint
+            (fingerprint->string
              (channel-introduction-first-commit-signer intro)))))
 
 (define (display-checkout-info fmt)
