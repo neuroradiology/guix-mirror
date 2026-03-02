@@ -98,10 +98,8 @@
      (append (if (%current-target-system)
                  '()                  ;fewer dependencies when cross-compiling
                  (list libx11 cairo ncurses expat))
-             (if (target-arm32?) '() (list numactl))))
-    (propagated-inputs
-     ;; hwloc.pc lists it in 'Requires.private'.
-     (list libpciaccess))
+             (if (target-arm32?) '() (list numactl))
+             (list libpciaccess)))
     (native-inputs
      (list pkg-config))
     (arguments
