@@ -40,7 +40,7 @@
   #:use-module (guix sets)
   #:use-module (guix ui)
   #:use-module (guix diagnostics)
-  #:autoload   (guix openpgp) (openpgp-format-fingerprint)
+  #:autoload   (guix git-authenticate) (fingerprint->sexp)
   #:use-module (guix modules)
   #:use-module (guix packages)
   #:use-module (guix utils)
@@ -521,10 +521,8 @@ file."
                     `((introduction
                        (make-channel-introduction
                         ,(channel-introduction-first-signed-commit intro)
-                        (openpgp-fingerprint
-                         ,(openpgp-format-fingerprint
-                           (channel-introduction-first-commit-signer
-                            intro))))))
+                        ,(fingerprint->sexp
+                          (channel-introduction-first-commit-signer intro)))))
                     '()))))
 
 (define (channel->sexp channel)

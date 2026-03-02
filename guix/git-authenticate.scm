@@ -73,6 +73,7 @@
             fingerprint-key-type
             fingerprint-data
             fingerprint->string
+            fingerprint->sexp
 
             read-authorizations
             commit-signing-key
@@ -136,6 +137,22 @@
           (fingerprint-data fingerprint)))
        ('sshsig
          (fingerprint-data fingerprint))))))
+
+(define fingerprint->sexp
+  (match-lambda
+    ((? bytevector? bytevector)
+     `(make-fingerprint
+       'openpgp
+        (openpgp-fingerprint ,(openpgp-format-fingerprint bytevector))))
+    ((? fingerprint? fingerprint)
+     (match (fingerprint-key-type fingerprint)
+       ('openpgp
+         `(make-fingerprint
+           'openpgp
+            (openpgp-fingerprint
+             ,(openpgp-format-fingerprint (fingerprint-data fingerprint)))))
+       ('sshsig
+         `(make-fingerprint 'sshsig (fingerprint-data fingerprint)))))))
 
 (define-condition-type &git-authentication-error &error
   git-authentication-error?

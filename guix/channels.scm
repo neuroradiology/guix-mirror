@@ -40,9 +40,9 @@
   #:autoload   (guix git-authenticate) (authenticate-repository
                                         make-fingerprint
                                         fingerprint?
-                                        fingerprint->string)
-  #:autoload   (guix openpgp) (openpgp-fingerprint->bytevector
-                               openpgp-format-fingerprint)
+                                        fingerprint->string
+                                        fingerprint->sexp)
+  #:autoload   (guix openpgp) (openpgp-fingerprint->bytevector)
   #:autoload   (guix utils) (cache-directory)
   #:use-module (guix base16)
   #:use-module (guix records)
@@ -1211,10 +1211,9 @@ true, include its introduction, if any."
       ,@(if intro
             `((introduction (make-channel-introduction
                              ,(channel-introduction-first-signed-commit intro)
-                             (openpgp-fingerprint
-                              ,(openpgp-format-fingerprint
-                                (channel-introduction-first-commit-signer
-                                 intro))))))
+                             ,(fingerprint->sexp
+                               (channel-introduction-first-commit-signer
+                                intro)))))
             '()))))
 
 
