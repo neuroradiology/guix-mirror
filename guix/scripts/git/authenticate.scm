@@ -23,9 +23,7 @@
   #:use-module (guix ui)
   #:use-module (guix scripts)
   #:use-module (guix git-authenticate)
-  #:autoload   (guix openpgp) (openpgp-fingerprint->bytevector
-                               openpgp-format-fingerprint
-                               openpgp-public-key-fingerprint)
+  #:autoload   (guix openpgp) (openpgp-fingerprint->bytevector)
   #:use-module ((guix git) #:select (with-git-error-handling))
   #:use-module (guix progress)
   #:autoload   (guix base16) (base16-string->bytevector)
@@ -252,10 +250,7 @@ return OID."
   (format #t (G_ "Signing statistics:~%"))
   (for-each (match-lambda
               ((signer . count)
-               (format #t "  ~a ~10d~%"
-                       (openpgp-format-fingerprint
-                        (openpgp-public-key-fingerprint signer))
-                       count)))
+               (format #t "  ~a ~10d~%" (key->string signer) count)))
             (sort stats
                   (match-lambda*
                     (((_ . count1) (_ . count2))

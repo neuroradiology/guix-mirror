@@ -77,6 +77,7 @@
             read-authorizations
             commit-signing-key
             commit-authorized-keys
+            key->string
             authenticate-commit
             authenticate-commits
             load-keyring-from-reference
