@@ -22152,6 +22152,10 @@ route on the local host;
 @item nowhere
 means the destination does not exist.
 @end table
+
+@item @code{table} (default: @code{254})
+The routing table to modify as number:
+
 @end table
 @end deftp
 
