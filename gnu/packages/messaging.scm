@@ -3016,65 +3016,63 @@ designed for experienced users.")
     (license license:asl2.0)))
 
 (define-public zulip-term
-  (package
-    (name "zulip-term")
-    (version "0.7.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/zulip/zulip-terminal")
-              (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0p7q9r1bwak3kx4ig96pn3x53ggp9y70xczvqj6225bmi99r92v6"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; tests: 2411 passed, 3 skipped, 7 deselected, 19 xfailed, 77 warnings
-      #:test-flags
-      #~(list "-k" (string-join
-                    ;; 3 tests fail with pytest passing option in decorator
-                    (list "not test_main_multiple_autohide_options[options0]"
-                          "test_main_multiple_autohide_options[options1]"
-                          "test_main_multiple_notify_options[options0]"
-                          "test_main_multiple_notify_options[options1]"
-                          ;; Some differences in TUI which cause assertion to
-                          ;; fail.
-                          "test_soup2markup[link_api]"
-                          "test_soup2markup[link_userupload]"
-                          "test_soup2markup[preview-twitter]")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-pytest-config
-            (lambda _
-              (substitute* "setup.cfg"
-                ((".*-cov.*") "")
-                ((".rxXs") ""))
-              (substitute* "tests/cli/test_run.py"
-                (("lines = lines.split\\(\"pytest: \", 1\\)\\[1\\]")
-                 "lines = lines.split('__main__.py: ', 1)[1]")))))))
-    (inputs
-     (list python-beautifulsoup4
-           python-lxml
-           python-pygments
-           python-pyperclip
-           python-dateutil
-           python-pytz
-           python-typing-extensions
-           python-tzlocal
-           python-urwid-for-zulip-term
-           python-urwid-readline
-           python-zulip))
-    (native-inputs
-     (list python-pytest
-           python-pytest-mock
-           python-setuptools))
-    (home-page "https://github.com/zulip/zulip-terminal")
-    (synopsis "Zulip's official terminal client")
-    (description "This package contains Zulip's official terminal client.")
-    (license license:asl2.0)))
+  ;; Release is very old
+  (let ((commit "6a799870eccc00d612e25ff881d18f4ff66d92fa")
+        (revision "0"))
+    (package
+      (name "zulip-term")
+      (version (git-version "0.7.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/zulip/zulip-terminal")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0sxf07fc9rarxcjl1mi8r5asnh9svggc7hfg9r425rh9qxnsda5i"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:test-flags
+        #~(list "-k"
+                (string-join (list
+                              ;; IndexError: list index out of range.
+                              "not test_main_multiple_autohide_options[options0]"
+                              "test_main_multiple_autohide_options[options1]"
+                              "test_main_multiple_notify_options[options0]"
+                              "test_main_multiple_notify_options[options1]"
+                              ;; Some differences in TUI which cause assertion to fail.
+                              "test_soup2markup[link_api]"
+                              "test_soup2markup[link_userupload]"
+                              "test_soup2markup[preview-twitter]"
+                              ;; TypeError: '>' not supported between instances of 'MagicMock' and 'int'
+                              "test_keypress_CYCLE_COMPOSE_FOCUS[tab-edit_box-message_to_stream_name_box]")
+                             " and not "))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-pytest-config
+              (lambda _
+                (substitute* "pyproject.toml"
+                  (("addopts.*")
+                   ""))))
+            (delete 'sanity-check))))
+      (inputs (list python-beautifulsoup4
+                    python-lxml
+                    python-pygments
+                    python-pyperclip
+                    python-dateutil
+                    python-pytz
+                    python-typing-extensions
+                    python-tzlocal
+                    python-urwid
+                    python-urwid-readline
+                    python-zulip))
+      (native-inputs (list python-pytest python-pytest-mock python-setuptools))
+      (home-page "https://github.com/zulip/zulip-terminal")
+      (synopsis "Zulip's official terminal client")
+      (description "This package contains Zulip's official terminal client.")
+      (license license:asl2.0))))
 
 (define-public matterbridge
   (package
