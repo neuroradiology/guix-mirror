@@ -17229,25 +17229,12 @@ guix copy --to=@var{user}@@@var{host} \
           coreutils $(readlink -f ~/.guix-profile)
 @end example
 
-If some of the items to be copied are already present on @var{host},
-they are not actually sent.
-
 The command below retrieves @code{libreoffice} and @code{gimp} from
 @var{host}, assuming they are available there:
 
 @example
 guix copy --from=@var{host} libreoffice gimp
 @end example
-
-The SSH connection is established using the Guile-SSH client, which is
-compatible with OpenSSH: it honors @file{~/.ssh/known_hosts} and
-@file{~/.ssh/config}, and uses the SSH agent for authentication.
-
-The key used to sign items that are sent must be accepted by the remote
-machine.  Likewise, the key used by the remote machine to sign items you
-are retrieving must be in @file{/etc/guix/acl} so it is accepted by your
-own daemon.  @xref{Invoking guix archive}, for more information about
-store item authentication.
 
 The general syntax is:
 
@@ -17270,8 +17257,41 @@ store items, such as @file{/gnu/store/@dots{}-idutils-4.6}.
 
 When specifying the name of a package to send, it is first built if
 needed, unless @option{--dry-run} was specified.  Common build options
-are supported (@pxref{Common Build Options}).
+are supported (@pxref{Common Build Options}).  If some of the items to
+be copied are already present on the receiving machine, they are not
+actually sent.
 
+The SSH connection is established using the Guile-SSH client, which is
+compatible with OpenSSH: it honors @file{~/.ssh/known_hosts} and
+@file{~/.ssh/config}, and uses the SSH agent for authentication.
+
+@subsection Host Authentication
+The key used to sign items that are sent must be accepted by the remote
+machine.  Likewise, the key used by the remote machine to sign items you
+are retrieving must be in @file{/etc/guix/acl} so it is accepted by your
+own daemon.
+
+The machine that the packages are copied from, essentially acts as a substitute
+server and therefore needs to be authenticated as such.
+@xref{Substitute Server Authorization} for details.
+That is, when an error like
+
+@example
+guix copy: error: unauthorized public key: (public-key
+ (ecc
+  (curve Ed25519)
+  (q #361234567890ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789AF15#)
+  )
+ )
+@end example
+
+@noindent
+appears, then store the @code{(public-key ...)} call in a file, e.g.
+@code{key.pub}, and authenticate the host with
+
+@example
+sudo guix archive --authorize < key.pub
+@end example
 
 @node Invoking guix container
 @section Invoking @command{guix container}
