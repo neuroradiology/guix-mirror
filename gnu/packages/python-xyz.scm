@@ -26738,7 +26738,21 @@ binding is created using the standard @code{ctypes} library.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f))  ; Tests require building C++ test modules
+      #:tests? #f  ; Tests require building C++ test modules
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-cmake-files
+            ;; scikit-build-core installs cmake config files inside
+            ;; site-packages/pybind11/share/cmake/, but cmake's find_package()
+            ;; expects them under share/cmake/.
+            (lambda _
+              (let ((site (string-append #$output "/lib/python"
+                                         #$(version-major+minor
+                                            (package-version python))
+                                         "/site-packages")))
+                (with-directory-excursion (string-append site "/pybind11")
+                  (copy-recursively "include" (string-append #$output "/include"))
+                  (copy-recursively "share" (string-append #$output "/share")))))))))
     (native-inputs
      (list python-scikit-build-core-bootstrap
            python-wrapper))
