@@ -5802,7 +5802,10 @@ processing filters.")
               (setenv "GUILE_CV_UNINSTALLED" "1")
               ;; Only needed to satisfy the configure script.
               (setenv "LD_LIBRARY_PATH"
-                      (string-append (assoc-ref inputs "vigra-c") "/lib")))))))
+                      (string-append (assoc-ref inputs "vigra-c") "/lib"))))
+          (add-before 'configure 'fix-autoconf
+            (lambda _
+              (invoke "autoreconf" "-f"))))))
     (inputs
      (list vigra vigra-c guile-3.0))
     (native-inputs
