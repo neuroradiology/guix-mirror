@@ -3698,7 +3698,7 @@ consumption.")
 (define-public kio
   (package
     (name "kio")
-    (version "6.22.1")
+    (version "6.23.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3707,7 +3707,7 @@ consumption.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0w1kr5hszwgdhm8kascgmzcqkpv77l1isfpw47cwdjiv5gmziah4"))))
+                "15zb6inm08k429410l7bbrb0zcs3a2df7x6sqsgs3f07y3q5k7k2"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list acl
