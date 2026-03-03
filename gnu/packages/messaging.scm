@@ -2987,35 +2987,32 @@ designed for experienced users.")
 (define-public python-zulip
   (package
     (name "python-zulip")
-    (version "0.9.0")
+    (version "0.9.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "zulip" version))
        (sha256
-        (base32 "0hq8kl5cvbqsmb5zqq5wi61cnv0zzlcqg69yn59wqgwybng1853s"))))
+        (base32 "1s41q0yiwjzx2488gcrpw1gndk9nvwzi8cxn1dlpy415fqaa9sxb"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:test-backend
+      #~'unittest
+      #:test-flags
+      #~(list "discover" "--verbose" "tests/")
       #:phases
       #~(modify-phases %standard-phases
           ;; XXX: It tries to load from ~/zuliprc and fails:
           ;; zulip.ConfigNotFoundError: api_key or email not specified and
           ;; file /homeless-shelter/zuliprc does not exist.
           (delete 'sanity-check))))
-    (native-inputs
-     (list python-matrix-nio
-           python-pytest
-           python-setuptools))
-    (propagated-inputs
-     (list python-click
-           python-distro
-           python-requests
-           python-typing-extensions))
+    (native-inputs (list python-mock python-setuptools))
+    (propagated-inputs (list python-click python-distro python-requests
+                             python-typing-extensions))
     (home-page "https://github.com/zulip/python-zulip-api")
     (synopsis "Zulip's API Python bindings")
-    (description
-     "This package provides Python bindings to Zulip's API.")
+    (description "This package provides Python bindings to Zulip's API.")
     (license license:asl2.0)))
 
 (define-public zulip-term
