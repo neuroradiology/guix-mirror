@@ -104,7 +104,11 @@
 
             redis-configuration
             redis-configuration?
-            redis-service-type))
+            redis-service-type
+
+            dicedb-configuration
+            dicedb-configuration?
+            dicedb-service-type))
 
 ;;; Commentary:
 ;;;
@@ -920,8 +924,141 @@ database and related files.")
                 (default-value (redis-configuration))
                 (description "Run Redis, a caching key/value store.")))
 
+
+;;;
+;;; DiceDB
+;;;
+
+(define (dicedb-serialize-field field-name val)
+  (format #t "~a: ~a\n" (uglify-field-name field-name) val))
+
+(define dicedb-serialize-string
+  dicedb-serialize-field)
+
+(define dicedb-serialize-number
+  dicedb-serialize-field)
+
+(define (dicedb-serialize-boolean field-name value)
+  (dicedb-serialize-field
+   field-name (if value "true" "false")))
+
+(define-configuration dicedb-configuration
+  (dicedb (package dicedb)
+        "The DiceDB package to use."
+        empty-serializer)
+  (enable-wal? (boolean #f)
+        "Enable write-ahead logging.")
+  (enable-watch? (boolean #f)
+        "Enable support for .WATCH commands and real-time reactivity.")
+  (engine (string "ironhawk")
+        "The engine to use.")
+  (host (string "0.0.0.0")
+        "The host address to bind to.")
+  (log-level (string "info")
+        "The log level.")
+  (max-clients (number 20000)
+        "The maximum number of clients to accept.")
+  (num-shards (number -1)
+        "Number of shards to create.")
+  (password (string "")
+        "The password to use for authentication.")
+  (port (number 7379)
+        "The port to bind to.")
+  (username (string "dicedb")
+        "The username to use for authentication.")
+  (wal-buffer-size-mb (number 1)
+        "The size of the WAL write buffer in megabytes.")
+  (wal-buffer-sync-interval-ms (number 200)
+        "The interval (in milliseconds) at which the WAL write buffer is synced to disk.")
+  (wal-dir (string "/var/log/dicedb")
+        "The directory to store WAL segments.")
+  (wal-max-segment-count (number 10)
+        "The maximum number of segments to retain, if the retention mode is 'num-segments'.")
+  (wal-max-segment-retention-duration-sec (number 600)
+        "The maximum duration (in seconds) for WAL segments retention.")
+  (wal-max-segment-rotation-time-sec (number 60)
+        "The time interval (in seconds) after which WAL a segment is rotated.")
+  (wal-max-segment-size-mb (number 16)
+        "The maximum size of a WAL segment file in megabytes before rotation.")
+  (wal-mode (string "buffered")
+        "WAL mode to use.")
+  (wal-recovery-mode (string "strict")
+        "WAL recovery mode in case of a corruption.")
+  (wal-retention-mode (string "num-segments")
+        "The new horizon for WAL segment post cleanup.")
+  (wal-rotation-mode (string "segment-size")
+        "WAL rotation mode to use.")
+  (wal-write-mode (string "default")
+        "WAL file write mode to use.")
+  (prefix dicedb-))
+
+(define dicedb-shepherd-service
+  (match-lambda
+    (($ <dicedb-configuration> dicedb enable-wal? enable-watch? engine host log-level max-clients
+                               num-shards password port username wal-buffer-size-mb wal-buffer-sync-interval-ms
+                               wal-dir wal-max-segment-count wal-max-segment-retention-duration-sec
+                               wal-max-segment-rotation-time-sec wal-max-segment-size-mb wal-mode
+                               wal-recovery-mode wal-retention-mode wal-rotation-mode wal-write-mode)
+     (list (shepherd-service
+            (provision '(dicedb))
+            (documentation "Run the DiceDB daemon.")
+            (requirement '(user-processes syslogd))
+            (start #~(make-forkexec-constructor
+                      (list (string-append #$dicedb "/bin/dice"))))
+            (stop #~(make-kill-destructor)))))))
+
+(define dicedb-activation
+  (match-lambda
+   (($ <dicedb-configuration> dicedb enable-wal? enable-watch? engine host log-level max-clients
+                              num-shards password port username wal-buffer-size-mb wal-buffer-sync-interval-ms
+                              wal-dir wal-max-segment-count wal-max-segment-retention-duration-sec
+                              wal-max-segment-rotation-time-sec wal-max-segment-size-mb wal-mode
+                              wal-recovery-mode wal-retention-mode wal-rotation-mode wal-write-mode)
+    #~(begin
+       (use-modules (guix build utils))
+       (mkdir-p #$wal-dir)
+       (chown #$wal-dir (passwd:uid username) (passwd:gid username))))))
+
+(define (dicedb-config-file file-name config)
+  "Return a DiceDB configuration file."
+  (plain-file file-name
+              (with-output-to-string
+                  (lambda ()
+                   (serialize-configuration config dicedb-configuration-fields)))))
+
+(define (dicedb-etc-service config)
+    (let* ((dir-name "dicedb")
+          (file-name (string-append dir-name ".yaml")))
+        (list `(,(string-append dir-name "/" file-name) ,(dicedb-config-file file-name config)))))
+
+(define %dicedb-accounts
+  (list (user-group (name "dicedb") (system? #t))
+        (user-account
+         (name "dicedb")
+         (group "dicedb")
+         (system? #t)
+         (comment "DiceDB server user")
+         (home-directory "/var/empty")
+         (shell (file-append shadow "/sbin/nologin")))))
+
+(define dicedb-service-type
+  (service-type (name 'dicedb)
+                (extensions
+                 (list (service-extension shepherd-root-service-type
+                                          dicedb-shepherd-service)
+                       (service-extension activation-service-type
+                                          dicedb-activation)
+                       (service-extension etc-service-type
+                                          dicedb-etc-service)
+                       (service-extension account-service-type
+                                          (const %dicedb-accounts))))
+                (default-value (dicedb-configuration))
+                (description "Run DiceDB, an open-source, fast,
+reactive, in-memory database optimized for modern hardware.")))
+
 ;;;
 ;;; Generate documentation.
 ;;;
-(define (redis-generate-doc)
-  (configuration->documentation 'redis-configuration))
+(define (generate-doc)
+  (configuration->documentation 'redis-configuration)
+  (configuration->documentation 'dicedb-configuration))

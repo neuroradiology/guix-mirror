@@ -28587,6 +28587,104 @@ Default location for config file.
 
 @c %end of fragment
 
+@subsubheading DiceDB
+
+@uref{https://dicedb.io/, DiceDB} is an open-source, fast,
+reactive, in-memory database optimized for modern hardware.
+Commonly used as a cache, it offers a familiar interface
+while enabling real-time data updates through query
+subscriptions. It delivers higher throughput and lower
+median latencies, making it ideal for modern workloads.
+
+@defvar redis-service-type
+Type of the service that runs @command{redis}, an in-memory data store.
+The value for this service is a @code{<redis-configuration>} object.
+@end defvar
+
+@c %start of fragment
+
+@deftp {Data Type} dicedb-configuration
+Available @code{dicedb-configuration} fields are:
+
+@table @asis
+@item @code{dicedb} (default: @code{dicedb}) (type: package)
+The DiceDB package to use.
+
+@item @code{enable-wal?} (default: @code{#f}) (type: boolean)
+Enable write-ahead logging.
+
+@item @code{enable-watch?} (default: @code{#f}) (type: boolean)
+Enable support for .WATCH commands and real-time reactivity.
+
+@item @code{engine} (default: @code{"ironhawk"}) (type: string)
+The engine to use.
+
+@item @code{host} (default: @code{"0.0.0.0"}) (type: string)
+The host address to bind to.
+
+@item @code{log-level} (default: @code{"info"}) (type: string)
+The log level.
+
+@item @code{max-clients} (default: @code{20000}) (type: number)
+The maximum number of clients to accept.
+
+@item @code{num-shards} (default: @code{-1}) (type: number)
+Number of shards to create.
+
+@item @code{password} (default: @code{""}) (type: string)
+The password to use for authentication.
+
+@item @code{port} (default: @code{7379}) (type: number)
+The port to bind to.
+
+@item @code{username} (default: @code{"dicedb"}) (type: string)
+The username to use for authentication.
+
+@item @code{wal-buffer-size-mb} (default: @code{1}) (type: number)
+The size of the WAL write buffer in megabytes.
+
+@item @code{wal-buffer-sync-interval-ms} (default: @code{200}) (type: number)
+The interval (in milliseconds) at which the WAL write buffer is synced
+to disk.
+
+@item @code{wal-dir} (default: @code{"/var/log/dicedb"}) (type: string)
+The directory to store WAL segments.
+
+@item @code{wal-max-segment-count} (default: @code{10}) (type: number)
+The maximum number of segments to retain, if the retention mode is
+'num-segments'.
+
+@item @code{wal-max-segment-retention-duration-sec} (default: @code{600}) (type: number)
+The maximum duration (in seconds) for WAL segments retention.
+
+@item @code{wal-max-segment-rotation-time-sec} (default: @code{60}) (type: number)
+The time interval (in seconds) after which WAL a segment is rotated.
+
+@item @code{wal-max-segment-size-mb} (default: @code{16}) (type: number)
+The maximum size of a WAL segment file in megabytes before rotation.
+
+@item @code{wal-mode} (default: @code{"buffered"}) (type: string)
+WAL mode to use.
+
+@item @code{wal-recovery-mode} (default: @code{"strict"}) (type: string)
+WAL recovery mode in case of a corruption.
+
+@item @code{wal-retention-mode} (default: @code{"num-segments"}) (type: string)
+The new horizon for WAL segment post cleanup.
+
+@item @code{wal-rotation-mode} (default: @code{"segment-size"}) (type: string)
+WAL rotation mode to use.
+
+@item @code{wal-write-mode} (default: @code{"default"}) (type: string)
+WAL file write mode to use.
+
+@end table
+
+@end deftp
+
+
+@c %end of fragment
+
 @node Mail Services
 @subsection Mail Services
 
