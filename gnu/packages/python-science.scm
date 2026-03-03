@@ -2954,6 +2954,19 @@ needs of scientific users, but can build any sort of package that uses
 CMake.")
     (license license:asl2.0)))
 
+(define-public python-scikit-build-core-bootstrap
+  (package/inherit python-scikit-build-core
+    (name "python-scikit-build-core-bootstrap")
+    (propagated-inputs
+     (modify-inputs (package-propagated-inputs python-scikit-build-core)
+       (append cmake-minimal)))
+    (native-inputs
+     (list python-hatch-fancy-pypi-readme
+           python-hatch-vcs
+           python-hatchling
+           python-setuptools
+           python-setuptools-scm))))
+
 (define-public python-scikit-fem
   (package
     (name "python-scikit-fem")
