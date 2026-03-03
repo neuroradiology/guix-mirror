@@ -38,6 +38,7 @@
   #:use-module (gnu packages bison)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages documentation)
+  #:use-module (gnu packages elf)
   #:use-module (gnu packages engineering)
   #:use-module (gnu packages fabric-management)
   #:use-module (gnu packages flex)
@@ -518,8 +519,14 @@ trace data.")
                                #$(this-package-input "openmpi"))
                 (string-append "--with-papi="
                                #$(this-package-input "papi"))
-                (string-append "--with-bfd="
-                               #$(this-package-input "libbfd"))
+                (string-append "--with-elfutils="
+                               #$(this-package-input "elfutils"))
+;                (string-append "--with-elfutils-binaries="
+;                               #$(this-package-input "elfutils"))
+;                (string-append "--with-elfutils-headers="
+;                               #$(this-package-input "elfutils") "/include")
+;                (string-append "--with-elfutils-libs="
+;                               #$(this-package-input "elfutils") "/lib")
                 (string-append "--with-liberty="
                                #$(this-package-input "libiberty"))
                 (string-append "--with-libz="
@@ -538,13 +545,14 @@ trace data.")
     (inputs
       (list module-init-tools ; for lsmod
             procps ; for ps
+            elfutils
+            `(,elfutils "bin")
             gfortran
             gawk
             libpfm4
             libunwind
             papi
             libiberty
-            libbfd
             libxml2
             zlib
             openmpi))
