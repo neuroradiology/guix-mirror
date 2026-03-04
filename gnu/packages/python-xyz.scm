@@ -38108,6 +38108,14 @@ NamedConstant, Names, ValueConstant, Values"
                          out)))))))
     (properties '((hidden? . #t)))))
 
+(define python-incremental-for-libervia
+  (hidden-package
+   (package
+     (inherit python-incremental)
+     (propagated-inputs
+      (modify-inputs (package-propagated-inputs python-incremental)
+        (replace "python-twisted" python-twisted-for-libervia))))))
+
 (define-public python-txredisapi
   (let ((commit "d2259a379695284f4a84d7821ed47e1db409501d")
         ;; The latest version is 1.4.11, but it contains a bug:
