@@ -2083,6 +2083,27 @@ cache directory, to avoid modifying the host's environment, and further
 activated using a set of environment variables.")
     (license (list license:expat license:asl2.0))))
 
+(define-public python-pyasynchat
+  (package
+    (name "python-pyasynchat")
+    (version "1.0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/simonrob/pyasynchat")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1fsxr7rv662wwlpq8fklj8z6g0x9f693l0mk1qhib5v5xni99698"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-pyasyncore))
+    (native-inputs (list python-pytest python-setuptools))
+    (home-page "https://github.com/simonrob/pyasynchat")
+    (synopsis "Make asynchat available for Python 3.12 onwards")
+    (description "Make asynchat available for Python 3.12 onwards.")
+    (license license:psfl)))
+
 (define-public python-pyasyncore
   (package
     (name "python-pyasyncore")
