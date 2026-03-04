@@ -26,7 +26,8 @@
   #:use-module (gnu system)
   #:use-module (gnu system file-systems)
   #:use-module (gnu system uuid)
-  #:use-module ((gnu services) #:select (sexp->system-provenance))
+  #:use-module ((gnu services) #:select (sexp->system-provenance simple-service))
+  #:use-module (gnu services base)
   #:use-module (guix diagnostics)
   #:use-module (guix memoization)
   #:use-module (guix gexp)
@@ -496,10 +497,12 @@ environment type of 'managed-host."
   (define config (machine-configuration machine))
   (define host   (machine-ssh-configuration-host-name config))
   (define system (machine-ssh-configuration-system config))
+  (define authorize-host-key?
+    (machine-ssh-configuration-authorize?
+     (machine-configuration machine)))
 
   (maybe-raise-unsupported-configuration-error machine)
-  (when (machine-ssh-configuration-authorize?
-         (machine-configuration machine))
+  (when authorize-host-key?
     (unless (file-exists? %public-key-file)
       (raise (formatted-message (G_ "no signing key '~a'. \
 Have you run 'guix archive --generate-key'?")
@@ -517,7 +520,16 @@ Have you run 'guix archive --generate-key'?")
     ;; %BASE-INITRD-MODULES, gets to see the right value.
     (parameterize ((%current-system system)
                    (%current-target-system #f))
-      (let* ((os (machine-operating-system machine))
+      (let* ((bare-os (machine-operating-system machine))
+             (os (if authorize-host-key?
+                     (operating-system
+                       (inherit bare-os)
+                       (services
+                        (cons* (simple-service 'authorize-deploy-host guix-service-type
+                                               (guix-extension
+                                                 (authorized-keys (list (local-file %public-key-file)))))
+                               (operating-system-user-services bare-os))))
+                     bare-os))
              (eval (cut machine-remote-eval machine <>))
              (menu-entries (map boot-parameters->menu-entry boot-parameters))
              (bootloader-configuration (operating-system-bootloader os))
