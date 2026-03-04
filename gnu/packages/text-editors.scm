@@ -179,6 +179,43 @@ syntax highlighting, customizable color scheme (including support for 24-bit tru
 colours), kitty keyboard protocol, editorconfig support, amongst other features.")
     (license license:gpl2)))
 
+(define-public e3
+  (package
+    (name "e3")
+    (version "2.82.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://codeberg.org/museoa/e3editor")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1l57rxin3kv6iiw91rhjzl3bpk0gkfp3nrx7wmqikk1nycmkfbhm"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:make-flags
+      #~(list (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure))))
+    (native-inputs
+     (list nasm))
+    (supported-systems '("x86_64-linux" "i686-linux"))
+    (home-page "https://codeberg.org/museoa/e3editor")
+    (synopsis "Tiny text editor written in assembly")
+    (description
+     "e3 is a micro text editor with an executable code size between 3800 and
+35000 bytes.  Except for ``syntax highlighting'', the e3 binary supports all
+of the basic functions one expects plus built in arithmetic calculations.
+UTF-8 coding of unicode characters is supported as well.  e3 can use
+Wordstar-, EMACS-, Pico, Nedit or vi-like key bindings.  e3 can be used on
+16, 32, and 64-bit CPUs.")
+    (license license:gpl2+)))
+
 (define-public ed
   (package
     (name "ed")
@@ -549,43 +586,6 @@ compiled, requires few libraries, and starts up quickly.")
   compiled, requires few libraries, and starts up quickly.  L3afpad is a
   fork of Leafpad that uses GTK+ 3 instead of GTK+ 2.")
       (license license:gpl2+))))
-
-(define-public e3
-  (package
-    (name "e3")
-    (version "2.82.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://codeberg.org/museoa/e3editor")
-              (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "1l57rxin3kv6iiw91rhjzl3bpk0gkfp3nrx7wmqikk1nycmkfbhm"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:tests? #f
-      #:make-flags
-      #~(list (string-append "PREFIX=" #$output))
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure))))
-    (native-inputs
-     (list nasm))
-    (supported-systems '("x86_64-linux" "i686-linux"))
-    (home-page "https://codeberg.org/museoa/e3editor")
-    (synopsis "Tiny text editor written in assembly")
-    (description
-     "e3 is a micro text editor with an executable code size between 3800 and
-35000 bytes.  Except for ``syntax highlighting'', the e3 binary supports all
-of the basic functions one expects plus built in arithmetic calculations.
-UTF-8 coding of unicode characters is supported as well.  e3 can use
-Wordstar-, EMACS-, Pico, Nedit or vi-like key bindings.  e3 can be used on
-16, 32, and 64-bit CPUs.")
-    (license license:gpl2+)))
 
 (define-public lem
   (package
