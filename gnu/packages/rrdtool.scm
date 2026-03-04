@@ -68,6 +68,7 @@
            groff
            libtool
            pkg-config
+           python-setuptools
            ;; For tests.
            bc
            perl                         ; will also build Perl bindings
