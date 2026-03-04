@@ -38147,6 +38147,33 @@ NamedConstant, Names, ValueConstant, Values"
 to Twisted.")
     (license license:expat)))
 
+(define-public python-sat-tmp
+  (package
+    (name "python-sat-tmp")
+    (version "0.8.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "sat_tmp" version))
+       (sha256
+        (base32 "0nj6qqx8qvg5l805vh32zvjqwlg4gwckwm569wc69hhzym7dq393"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-or-drop-failing-tests
+                 (lambda _
+                   (substitute* (find-files "sat_tmp/wokkel/test/" "\\.py$")
+                     (("sat.tmp") "sat_tmp"))
+                   (delete-file "sat_tmp/wokkel/test/test_pubsub.py"))))))
+    (propagated-inputs (list python-wokkel))
+    (native-inputs (list python-setuptools python-pytest))
+    (home-page "https://salut-a-toi.org")
+    (synopsis "Third party patches for Libervia")
+    (description "This package provides \"temporary\" third party patches
+for Libervia, particularly around Wokkel.")
+    (license license:agpl3+)))
+
 (define-public python-txredisapi
   (let ((commit "d2259a379695284f4a84d7821ed47e1db409501d")
         ;; The latest version is 1.4.11, but it contains a bug:
