@@ -296,6 +296,26 @@ communication, encryption, decryption, signatures, etc.")
     (license license:isc)
     (home-page "https://libsodium.org")))
 
+(define-public libxeddsa
+  (package
+    (name "libxeddsa")
+    (version "2.0.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/Syndace/libxeddsa")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "0b2kmgqhnv5kqcifiz814kwblq4ra18vmpzvrxgnwckn97fmj473"))))
+    (build-system cmake-build-system)
+    (inputs (list libsodium))
+    (home-page "https://libxeddsa.readthedocs.io/")
+    (synopsis "Toolkit for Curve25519 and Ed25519")
+    (description "This package provides a toolkit for dealing with Curve25519
+and Ed25519 key pairs, with a focus on converting between the two of them.")
+    (license license:expat)))
+
 (define-public libmd
   (package
     (name "libmd")
