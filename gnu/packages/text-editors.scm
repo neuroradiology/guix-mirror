@@ -1209,6 +1209,60 @@ intuitive, while also taking advantage of the capabilities of modern terminals."
       ;; file which are already included in Guix's package definition.
       (license license:expat))))
 
+(define-public mle
+  (package
+    (name "mle")
+    (version "1.8.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/adsr/mle")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "08zp9yk13a7y5lwwl4lhx69210knvxjx722rj1k82kxahncaa9y7"))
+              ;; Remove patch on next release
+              ;; or when pcre2 is >= 10.44
+              (patches
+               (search-patches "mle-1.8.1-no-var-lookbehind.patch"))))
+    (build-system gnu-build-system)
+    (inputs (list lua pcre2 uthash))
+    (arguments
+     `(#:test-target "test"
+       #:phases (modify-phases %standard-phases
+                  (add-after 'unpack 'fix-lua
+                    (lambda* (#:key inputs #:allow-other-keys)
+                      (substitute* "mle.h"
+                        (("<lua5.4/") "<"))
+                      (substitute* "Makefile"
+                        (("-llua5.4") "-llua")
+                        (("/bin/sh") (which "sh")))))
+                  (add-after 'unpack 'patch-test-shebangs
+                    (lambda _
+                      (substitute* (find-files "tests/func" "\\.sh$")
+                        (("/usr/bin/env bash") (which "bash")))))
+                  (delete 'configure) ;no configure script
+                  (add-after 'install 'install-man-pages
+                    (lambda* (#:key outputs #:allow-other-keys)
+                      (let* ((out (assoc-ref outputs "out"))
+                             (man (string-append out
+                                                 "/share/man/man1")))
+                        (install-file "mle.1"
+                                      (string-append man))))))
+       #:make-flags (list (string-append "CC="
+                                         ,(cc-for-target))
+                          (string-append "prefix=" %output))))
+    (home-page "https://github.com/adsr/mle")
+    (synopsis "Small, flexible, terminal-based text editor")
+    (description
+     "mle is a small, flexible, terminal-based text editor written in C.
+Notable features include: full Unicode support, syntax highlighting,
+scriptable rc file, macros, search and replace (PCRE), window
+splitting, multiple cursors, and integration with various shell
+commands.")
+    (license license:asl2.0)))
+
 (define-public moe
   (package
     (name "moe")
@@ -1864,60 +1918,6 @@ document views presented in a clean, friendly Qt graphical interface.")
     (description "The @code{edlin} program is a small line editor, written for
 FreeDOS as a functional clone of the old MS-DOS program edlin.")
     (license license:gpl2+)))
-
-(define-public mle
-  (package
-    (name "mle")
-    (version "1.8.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/adsr/mle")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "08zp9yk13a7y5lwwl4lhx69210knvxjx722rj1k82kxahncaa9y7"))
-              ;; Remove patch on next release
-              ;; or when pcre2 is >= 10.44
-              (patches
-               (search-patches "mle-1.8.1-no-var-lookbehind.patch"))))
-    (build-system gnu-build-system)
-    (inputs (list lua pcre2 uthash))
-    (arguments
-     `(#:test-target "test"
-       #:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'fix-lua
-                    (lambda* (#:key inputs #:allow-other-keys)
-                      (substitute* "mle.h"
-                        (("<lua5.4/") "<"))
-                      (substitute* "Makefile"
-                        (("-llua5.4") "-llua")
-                        (("/bin/sh") (which "sh")))))
-                  (add-after 'unpack 'patch-test-shebangs
-                    (lambda _
-                      (substitute* (find-files "tests/func" "\\.sh$")
-                        (("/usr/bin/env bash") (which "bash")))))
-                  (delete 'configure) ;no configure script
-                  (add-after 'install 'install-man-pages
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (let* ((out (assoc-ref outputs "out"))
-                             (man (string-append out
-                                                 "/share/man/man1")))
-                        (install-file "mle.1"
-                                      (string-append man))))))
-       #:make-flags (list (string-append "CC="
-                                         ,(cc-for-target))
-                          (string-append "prefix=" %output))))
-    (home-page "https://github.com/adsr/mle")
-    (synopsis "Small, flexible, terminal-based text editor")
-    (description
-     "mle is a small, flexible, terminal-based text editor written in C.
-Notable features include: full Unicode support, syntax highlighting,
-scriptable rc file, macros, search and replace (PCRE), window
-splitting, multiple cursors, and integration with various shell
-commands.")
-    (license license:asl2.0)))
 
 (define-public lite-xl
   (package
