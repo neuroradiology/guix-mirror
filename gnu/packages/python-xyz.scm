@@ -38211,6 +38211,27 @@ to Twisted.")
 for Libervia, particularly around Wokkel.")
     (license license:agpl3+)))
 
+(define-public python-txdbus
+  (package
+    (name "python-txdbus")
+    (version "1.1.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "txdbus" version))
+       (sha256
+        (base32 "15xwla78vy3mv5p7adwkjhr25yr1r00gh6prvvq58851d3xsaxc3"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; no tests
+    (propagated-inputs (list python-six python-twisted))
+    (native-inputs (list python-setuptools))
+    (home-page "https://github.com/cocagne/txdbus")
+    (synopsis "Python DBus implementation for Twisted")
+    (description
+     "This package provides a native Python implementation of the DBus protocol for
+Twisted applications.")
+    (license license:expat)))
+
 (define-public python-txredisapi
   (let ((commit "d2259a379695284f4a84d7821ed47e1db409501d")
         ;; The latest version is 1.4.11, but it contains a bug:
