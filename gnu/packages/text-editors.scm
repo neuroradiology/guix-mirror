@@ -1233,6 +1233,52 @@ justifying, auto-indentation, bracket matching, interactive search-and-replace
 (with regular expressions), and the editing of multiple files.")
     (license license:gpl3+))) ; some files are under GPLv2+
 
+(define-public ne
+  (package
+    (name "ne")
+    (version "3.3.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/vigna/ne")
+                    (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0nlbfidwsjsdvb82d8cikimd5ym1qlv45bw6bgk8h6zx012w9hwz"))))
+    (build-system gnu-build-system)
+    (native-inputs
+     (list perl texinfo))
+    (inputs
+     (list ncurses))
+    (arguments
+     (list #:tests? #f
+           #:parallel-build? #f         ; or enums.h may not yet be generated
+           #:make-flags
+           #~(list "STRIP=true"         ; don't
+                   (string-append "CC=" #$(cc-for-target))
+                   (string-append "PREFIX=" #$output)
+                   (string-append "LDFLAGS=-L" #$(this-package-input "ncurses")
+                                  "/lib"))
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'configure 'patch-early-shebang
+                 (lambda _
+                   (substitute* "version.pl"
+                     (("/usr/bin/env .*perl") (which "perl")))))
+               (replace 'configure
+                 (lambda _
+                   (substitute* "src/makefile"
+                     (("-lcurses") "-lncurses")))))))
+    (home-page "https://ne.di.unimi.it/")
+    (synopsis "Text editor with menu bar")
+    (description "This package provides a modeless text editor with menu bar.
+It supports syntax highlighting, regular expressions, configurable menus,
+keybindings, autocomplete and unlimited undo.  It can pipe a marked block
+of text through any command line filter.  It can also open very large binary
+files.  It was originally developed on the Amiga 3000T.")
+    (license license:gpl3+)))
+
 (define-public nvi
   (package
     (name "nvi")
@@ -1754,52 +1800,6 @@ Octave.  TeXmacs is completely extensible via Guile.")
 including syntax highlighting and compiler output as well as file-system and
 document views presented in a clean, friendly Qt graphical interface.")
     (license license:expat)))
-
-(define-public ne
-  (package
-    (name "ne")
-    (version "3.3.4")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/vigna/ne")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0nlbfidwsjsdvb82d8cikimd5ym1qlv45bw6bgk8h6zx012w9hwz"))))
-    (build-system gnu-build-system)
-    (native-inputs
-     (list perl texinfo))
-    (inputs
-     (list ncurses))
-    (arguments
-     (list #:tests? #f
-           #:parallel-build? #f         ; or enums.h may not yet be generated
-           #:make-flags
-           #~(list "STRIP=true"         ; don't
-                   (string-append "CC=" #$(cc-for-target))
-                   (string-append "PREFIX=" #$output)
-                   (string-append "LDFLAGS=-L" #$(this-package-input "ncurses")
-                                  "/lib"))
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-before 'configure 'patch-early-shebang
-                 (lambda _
-                   (substitute* "version.pl"
-                     (("/usr/bin/env .*perl") (which "perl")))))
-               (replace 'configure
-                 (lambda _
-                   (substitute* "src/makefile"
-                     (("-lcurses") "-lncurses")))))))
-    (home-page "https://ne.di.unimi.it/")
-    (synopsis "Text editor with menu bar")
-    (description "This package provides a modeless text editor with menu bar.
-It supports syntax highlighting, regular expressions, configurable menus,
-keybindings, autocomplete and unlimited undo.  It can pipe a marked block
-of text through any command line filter.  It can also open very large binary
-files.  It was originally developed on the Amiga 3000T.")
-    (license license:gpl3+)))
 
 (define-public hexer
   (package
