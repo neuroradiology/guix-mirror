@@ -218,7 +218,7 @@ for configuration, scripting, and rapid prototyping.")
                                       "lua-5.1-search-paths.patch"))))
     (native-search-paths (lua-search-paths "5.1"))))
 
-(define-public lua lua-5.3)
+(define-public lua lua-5.5)
 
 (define-public luajit
   (let ((branch "v2.1")
