@@ -26,7 +26,7 @@
 ;;; Copyright © 2022-2025 Navid Afkhami <navid.afkhami@mdc-berlin.de>
 ;;; Copyright © 2022 Antero Mejr <antero@mailbox.org>
 ;;; Copyright © 2024, 2026 Alexis Simon <alexis.simon@runbox.com>
-;;; Copyright © 2024 Spencer King <spencer.king@geneoscopy.com>
+;;; Copyright © 2024, 2026 Spencer King <spencer.king@wustl.edu>
 ;;; Copyright © 2025 nomike Postmann <nomike@nomike.com>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2026 Hartmut Goebel <h.goebel@crazy-compilers.com>
@@ -7290,6 +7290,36 @@ trees (phylogenies) and characters.")
     (description
      "This package provides Python bindings for lib2bit to access 2bit files
 with Python.")
+    (license license:expat)))
+
+(define-public deacon
+  (package
+    (name "deacon")
+    (version "0.14.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "deacon" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1p7q48ql67mxqi7fv0jaxbfn0js85sb2ai0h3vfvizwd1lfyldxl"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-environment
+            (lambda _
+              (setenv "RUSTFLAGS"
+                      (string-join '("-C" "target-cpu=native" " "))))))))
+    (native-inputs (list pkg-config))
+    (inputs (cons* `(,zstd "lib")
+                   (cargo-inputs 'deacon)))
+    (home-page "https://github.com/bede/deacon")
+    (synopsis
+     "Accelerated DNA sequence search and [host] depletion using minimizers")
+    (description
+     "This package provides Accelerated DNA sequence search and [host] depletion using minimizers.")
     (license license:expat)))
 
 (define-public delly
