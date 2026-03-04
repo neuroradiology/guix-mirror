@@ -336,6 +336,58 @@ various text editors which allow this file format to be read and used by those
 editors.")
     (license license:bsd-2)))
 
+(define-public fe
+  (package
+    (name "fe")
+    ;; Stable release is 1.9.  However, this development version
+    ;; introduces support for UTF-8.
+    (version "2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://www.moria.de/~michael/fe/"
+                           "fe-" version ".tar.gz"))
+       (sha256
+        (base32 "10mk5wc3dsdp46b3hkjyd740gcdv6m1gvlr3p8xjxf55b3vfs0la"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;no test
+      ;; Sendmail is only used to send a crash log.  Disable the
+      ;; feature since it is (1) undocumented (2) not very useful.
+      #:configure-flags #~'("--disable-sendmail")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-doc
+            (lambda _
+              (let ((doc (string-append #$output "/share/doc/"
+                                        #$name "-" #$version)))
+                (for-each (lambda (f)
+                            (install-file f doc))
+                          '("fe.doc" "fe.html" "fe.ps"
+                            "feref.ps" "README"))))))))
+    (native-inputs (list gettext-minimal))
+    (inputs (list ncurses))
+    (home-page "https://www.moria.de/~michael/fe/")
+    (synopsis "Small folding editor")
+    (description "Fe is a small folding editor.  It folds
+arbitrary text regions; it is not bound to syntactic units.
+
+Fe has no configuration or extension language and requires no setup.
+Its user interface is emacs-like and it has menus for the very most
+important functions to help beginners.  Further there is a reference
+card.  It offers:
+
+@itemize
+@item Regions and Emacs-like kill ring
+@item Incremental search
+@item Keyboard macros
+@item Editing binary files
+@item Multiple windows and views
+@item Compose function for Latin 1 characters
+@end itemize")
+    (license license:gpl2+)))
+
 (define-public featherpad
   (package
     (name "featherpad")
@@ -1702,58 +1754,6 @@ Octave.  TeXmacs is completely extensible via Guile.")
 including syntax highlighting and compiler output as well as file-system and
 document views presented in a clean, friendly Qt graphical interface.")
     (license license:expat)))
-
-(define-public fe
-  (package
-    (name "fe")
-    ;; Stable release is 1.9.  However, this development version
-    ;; introduces support for UTF-8.
-    (version "2.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://www.moria.de/~michael/fe/"
-                           "fe-" version ".tar.gz"))
-       (sha256
-        (base32 "10mk5wc3dsdp46b3hkjyd740gcdv6m1gvlr3p8xjxf55b3vfs0la"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:tests? #f                       ;no test
-      ;; Sendmail is only used to send a crash log.  Disable the
-      ;; feature since it is (1) undocumented (2) not very useful.
-      #:configure-flags #~'("--disable-sendmail")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'install-doc
-            (lambda _
-              (let ((doc (string-append #$output "/share/doc/"
-                                        #$name "-" #$version)))
-                (for-each (lambda (f)
-                            (install-file f doc))
-                          '("fe.doc" "fe.html" "fe.ps"
-                            "feref.ps" "README"))))))))
-    (native-inputs (list gettext-minimal))
-    (inputs (list ncurses))
-    (home-page "https://www.moria.de/~michael/fe/")
-    (synopsis "Small folding editor")
-    (description "Fe is a small folding editor.  It folds
-arbitrary text regions; it is not bound to syntactic units.
-
-Fe has no configuration or extension language and requires no setup.
-Its user interface is emacs-like and it has menus for the very most
-important functions to help beginners.  Further there is a reference
-card.  It offers:
-
-@itemize
-@item Regions and Emacs-like kill ring
-@item Incremental search
-@item Keyboard macros
-@item Editing binary files
-@item Multiple windows and views
-@item Compose function for Latin 1 characters
-@end itemize")
-    (license license:gpl2+)))
 
 (define-public ne
   (package
