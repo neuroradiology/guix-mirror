@@ -544,41 +544,6 @@ parentheses and indentation.  This library can be called from other editors that
 can load dynamic libraries.")
     (license license:expat)))
 
-(define-public parinfer-rust-emacs
-  (package
-    (name "parinfer-rust-emacs")
-    (version "0.4.7")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/justinbarclay/parinfer-rust-emacs")
-             (commit (string-append "v" version))))
-       (sha256
-        (base32 "1gay4m6hd893p5m3fayfdqxncg8cg9kw60w5qm8z14p9nxyqb0i5"))
-       (file-name (git-file-name name version))
-       (snippet
-        #~(begin (delete-file "dist/parinfer_rust.wasm")))))
-    (build-system cargo-build-system)
-    (arguments
-     (list
-      #:install-source? #f
-      #:phases #~(modify-phases %standard-phases
-                   (add-after 'install 'install-library
-                     (lambda _
-                       (let ((lib (string-append #$output "/lib")))
-                         (with-directory-excursion "target/release"
-                           (install-file "libparinfer_rust.so" lib))))))))
-    (inputs (cons clang-13 (cargo-inputs 'parinfer-rust-emacs)))
-    (home-page "https://github.com/justinbarclay/parinfer-rust-emacs")
-    (synopsis "Emacs-centric fork of parinfer-rust")
-    (description
-     "@command{parinfer-rust-emacs} is an Emacs-centric fork of parinfer-rust,
-itself an implementation of Shaun Lebron’s Parinfer.  This builds a shared
-library intended to be loaded by the @command{emacs-parinfer-rust-mode} Emacs
-plugin, though a standalone binary is built also.")
-    (license license:isc)))
-
 (define-public featherpad
   (package
     (name "featherpad")
@@ -1011,6 +976,41 @@ However, if all you want is vi, this is the one to get.")
      (string-append "https://sites.google.com/a/bostic.com/keithbostic/"
                     "the-berkeley-vi-editor-home-page"))
     (license license:bsd-3)))
+
+(define-public parinfer-rust-emacs
+  (package
+    (name "parinfer-rust-emacs")
+    (version "0.4.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/justinbarclay/parinfer-rust-emacs")
+             (commit (string-append "v" version))))
+       (sha256
+        (base32 "1gay4m6hd893p5m3fayfdqxncg8cg9kw60w5qm8z14p9nxyqb0i5"))
+       (file-name (git-file-name name version))
+       (snippet
+        #~(begin (delete-file "dist/parinfer_rust.wasm")))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:phases #~(modify-phases %standard-phases
+                   (add-after 'install 'install-library
+                     (lambda _
+                       (let ((lib (string-append #$output "/lib")))
+                         (with-directory-excursion "target/release"
+                           (install-file "libparinfer_rust.so" lib))))))))
+    (inputs (cons clang-13 (cargo-inputs 'parinfer-rust-emacs)))
+    (home-page "https://github.com/justinbarclay/parinfer-rust-emacs")
+    (synopsis "Emacs-centric fork of parinfer-rust")
+    (description
+     "@command{parinfer-rust-emacs} is an Emacs-centric fork of parinfer-rust,
+itself an implementation of Shaun Lebron’s Parinfer.  This builds a shared
+library intended to be loaded by the @command{emacs-parinfer-rust-mode} Emacs
+plugin, though a standalone binary is built also.")
+    (license license:isc)))
 
 (define-public qemacs
   (package
