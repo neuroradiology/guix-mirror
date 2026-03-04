@@ -758,6 +758,32 @@ python-axolotl.")
     (license (list license:gpl3    ; Most files
                    license:bsd-3)))) ; curve/curve25519-donna.c
 
+(define-public python-omemo
+  (package
+    (name "python-omemo")
+    (version "2.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "omemo" version))
+       (sha256
+        (base32 "1l5annj5x6lz8z474xhl7i2hi8la8xn1nipbr1hb59i79j86922p"))))
+    (build-system pyproject-build-system)
+    ;; Tests require other OMEMO implementations.
+    (arguments (list #:tests? #f))
+    (propagated-inputs (list python-typing-extensions python-xeddsa))
+    (native-inputs (list python-pytest
+                         python-pytest-asyncio
+                         python-pytest-cov
+                         python-setuptools
+                         python-twisted))
+    (home-page "https://py-omemo.readthedocs.io/")
+    (synopsis "Python implementation of the OMEMO encryption protocol")
+    (description
+     "This package provides a Python implementation of the OMEMO Multi-End
+Message and Object Encryption protocol.")
+    (license license:expat)))
+
 (define-public python-omemo-dr
   (package
     (name "python-omemo-dr")
