@@ -986,6 +986,34 @@ compiled, requires few libraries, and starts up quickly.")
 used with the Scintilla editing component.")
     (license license:hpnd)))
 
+(define-public lite-xl
+  (package
+    (name "lite-xl")
+    (version "2.1.8")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/lite-xl/lite-xl")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1lf6l6r02hp641n6wnfp7xmx54r32hv8whf7bd5nhf3gzvnl76pl"))))
+    (build-system meson-build-system)
+    (arguments (list #:configure-flags #~'("-Duse_system_lua=true")))
+    (inputs (list lua-5.4 pcre2 freetype libdecor sdl3))
+    (native-inputs (list pkg-config))
+    (home-page "https://lite-xl.com")
+    (synopsis "Lightweight text editor written in Lua")
+    (description
+     "Lite XL is derived from lite.  It is a lightweight text editor written
+mostly in Lua.  It aims to provide something practical, pretty, small and fast
+easy to modify and extend, or to use without doing either.
+
+The aim of Lite XL compared to lite is to be more user-friendly, improve the
+quality of font rendering, and reduce CPU usage.")
+    (license license:expat)))
+
 (define-public manuskript
   (package
     (name "manuskript")
@@ -1918,34 +1946,6 @@ document views presented in a clean, friendly Qt graphical interface.")
     (description "The @code{edlin} program is a small line editor, written for
 FreeDOS as a functional clone of the old MS-DOS program edlin.")
     (license license:gpl2+)))
-
-(define-public lite-xl
-  (package
-    (name "lite-xl")
-    (version "2.1.8")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/lite-xl/lite-xl")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1lf6l6r02hp641n6wnfp7xmx54r32hv8whf7bd5nhf3gzvnl76pl"))))
-    (build-system meson-build-system)
-    (arguments (list #:configure-flags #~'("-Duse_system_lua=true")))
-    (inputs (list lua-5.4 pcre2 freetype libdecor sdl3))
-    (native-inputs (list pkg-config))
-    (home-page "https://lite-xl.com")
-    (synopsis "Lightweight text editor written in Lua")
-    (description
-     "Lite XL is derived from lite.  It is a lightweight text editor written
-mostly in Lua.  It aims to provide something practical, pretty, small and fast
-easy to modify and extend, or to use without doing either.
-
-The aim of Lite XL compared to lite is to be more user-friendly, improve the
-quality of font rendering, and reduce CPU usage.")
-    (license license:expat)))
 
 (define-public jed
   (package
