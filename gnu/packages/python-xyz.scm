@@ -38086,6 +38086,28 @@ their files and supports any packaging format (including wheels).")
 focus on event-based network programming and multiprotocol integration.")
     (license license:expat)))
 
+(define-public python-twisted-for-libervia
+  (package
+    (inherit python-twisted)
+    (name "twisted-for-libervia")
+    (source
+     (origin
+       (inherit (package-source python-twisted))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (substitute* "src/twisted/python/compat.py"
+              (("if platform")
+               (string-append
+                "_PY3 = platform.python_version_tuple()[0] == '3'\n"
+                "if platform")))
+            (call-with-output-file "src/twisted/python/constants.py"
+              (lambda (out)
+                (display "from constantly import FlagConstant, Flags, \
+NamedConstant, Names, ValueConstant, Values"
+                         out)))))))
+    (properties '((hidden? . #t)))))
+
 (define-public python-txredisapi
   (let ((commit "d2259a379695284f4a84d7821ed47e1db409501d")
         ;; The latest version is 1.4.11, but it contains a bug:
