@@ -1503,6 +1503,13 @@ advanced features such as microblogging, gallery management, event management,
 task management, and more.")
       (license license:agpl3+))))
 
+(define-public libervia-backend
+  (package
+    (inherit python-libervia-backend)
+    (name "libervia-backend")
+    (inputs (package-propagated-inputs python-libervia-backend))
+    (propagated-inputs (list))))
+
 (define-public prosody
   (package
     (name "prosody")
