@@ -22774,6 +22774,24 @@ LabJack data acquisition (DAQ) modules.")
 for Kivy, the multitouch application platform.")
     (license license:expat)))
 
+(define-public python-kivy-garden-modernmenu
+  (package
+    (name "python-kivy-garden-modernmenu")
+    (version "0.1.0.dev0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "kivy_garden.modernmenu" version))
+       (sha256
+        (base32 "0fra3xdws02idgjgkj56j8k87x9ygg8397fnfpqfchyssvvzanpz"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; no tests
+    (native-inputs (list python-setuptools))
+    (home-page "https://github.com/kivy-garden/modernmenu")
+    (synopsis "Modern context menu for Kivy")
+    (description "This package provides a modern context menu for Kivy.")
+    (license license:expat)))
+
 (define-public python-async-lru
   (package
     (name "python-async-lru")
