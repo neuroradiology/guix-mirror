@@ -567,6 +567,38 @@ default.  It can be set to false to completely deactivate evil-helix behavior
 without having to use a different build.")
     (license (list license:mpl2.0))))
 
+(define-public hexer
+  (package
+    (name "hexer")
+    (version "1.0.6")
+    (source
+      (origin
+        (method url-fetch)
+        (uri (string-append "https://devel.ringlet.net/files/editors/hexer/"
+                            "hexer-" version ".tar.xz"))
+        (sha256
+          (base32 "157z17z8qivdin2km2wp86x1bv1nx15frrwcz11mk0l3ab74mf76"))))
+    (build-system gnu-build-system)
+    (arguments
+     `(#:tests? #f                      ;no upstream tests
+       #:make-flags
+       (list "CC=gcc"
+             (string-append "PREFIX=" (assoc-ref %outputs "out"))
+             (string-append "LTERMCAP=-lncurses")
+             (string-append "LDFLAGS=-L" (assoc-ref %build-inputs "ncurses")
+                            "/lib"))
+       #:phases
+       (modify-phases %standard-phases
+         (delete 'configure))))         ;no configure script
+    (inputs
+     (list ncurses))
+    (home-page "https://devel.ringlet.net/editors/hexer/")
+    (synopsis "Multi buffer editor for binary files with vi-like interface")
+    (description "Hexer is a multi-buffer editor for binary files for Unix-like
+systems that displays its buffer(s) as a hex dump.  The user interface is kept
+similar to vi/ex.")
+    (license license:bsd-3)))
+
 (define-public joe
   (package
     (name "joe")
@@ -1800,38 +1832,6 @@ Octave.  TeXmacs is completely extensible via Guile.")
 including syntax highlighting and compiler output as well as file-system and
 document views presented in a clean, friendly Qt graphical interface.")
     (license license:expat)))
-
-(define-public hexer
-  (package
-    (name "hexer")
-    (version "1.0.6")
-    (source
-      (origin
-        (method url-fetch)
-        (uri (string-append "https://devel.ringlet.net/files/editors/hexer/"
-                            "hexer-" version ".tar.xz"))
-        (sha256
-          (base32 "157z17z8qivdin2km2wp86x1bv1nx15frrwcz11mk0l3ab74mf76"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:tests? #f                      ;no upstream tests
-       #:make-flags
-       (list "CC=gcc"
-             (string-append "PREFIX=" (assoc-ref %outputs "out"))
-             (string-append "LTERMCAP=-lncurses")
-             (string-append "LDFLAGS=-L" (assoc-ref %build-inputs "ncurses")
-                            "/lib"))
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure))))         ;no configure script
-    (inputs
-     (list ncurses))
-    (home-page "https://devel.ringlet.net/editors/hexer/")
-    (synopsis "Multi buffer editor for binary files with vi-like interface")
-    (description "Hexer is a multi-buffer editor for binary files for Unix-like
-systems that displays its buffer(s) as a hex dump.  The user interface is kept
-similar to vi/ex.")
-    (license license:bsd-3)))
 
 (define-public edlin
   (package
