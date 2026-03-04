@@ -520,13 +520,13 @@ trace data.")
                 (string-append "--with-papi="
                                #$(this-package-input "papi"))
                 (string-append "--with-elfutils="
-                               #$(this-package-input "elfutils"))
+                               (assoc-ref %build-inputs "elfutils:bin"))
 ;                (string-append "--with-elfutils-binaries="
-;                               #$(this-package-input "elfutils"))
-;                (string-append "--with-elfutils-headers="
-;                               #$(this-package-input "elfutils") "/include")
-;                (string-append "--with-elfutils-libs="
-;                               #$(this-package-input "elfutils") "/lib")
+;                               (assoc-ref %build-inputs "elfutils:bin"))
+                (string-append "--with-elfutils-headers="
+                               #$(this-package-input "elfutils") "/include")
+                (string-append "--with-elfutils-libs="
+                               #$(this-package-input "elfutils") "/lib")
                 (string-append "--with-liberty="
                                #$(this-package-input "libiberty"))
                 (string-append "--with-libz="
@@ -543,19 +543,20 @@ trace data.")
         ;; "check_Extrae_xml*")
         #:tests? #f))
     (inputs
-      (list module-init-tools ; for lsmod
-            procps ; for ps
-            elfutils
-            `(,elfutils "bin")
-            gfortran
-            gawk
-            libpfm4
-            libunwind
-            papi
-            libiberty
-            libxml2
-            zlib
-            openmpi))
+      `(("module-init-tools" ,module-init-tools) ; for lsmod
+        ("procps" ,procps) ; for ps
+        ("elfutils" ,elfutils)
+        ("elfutils:bin" ,elfutils "bin")
+        ("libpfm4" ,libpfm4)
+        ("libunwind" ,libunwind)
+        ("papi" ,papi)
+        ("libiberty" ,libiberty)
+        ("libxml2" ,libxml2)
+        ("zlib" ,zlib)
+        ("openmpi" ,openmpi)))
+    (native-inputs
+      (list gfortran
+            gawk))
     (home-page "")
     (synopsis "")
     (description "")
