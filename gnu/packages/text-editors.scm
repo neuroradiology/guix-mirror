@@ -599,6 +599,45 @@ systems that displays its buffer(s) as a hex dump.  The user interface is kept
 similar to vi/ex.")
     (license license:bsd-3)))
 
+(define-public jed
+  (package
+    (name "jed")
+    (version "0.99-19")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://www.jedsoft.org/releases/jed/jed-"
+                                  version ".tar.bz2"))
+              (sha256
+               (base32
+                "0qspdc6wss43wh1a8fddvf62xyhld5p7hl75grv4d95h5z73k8wp"))
+              (modules '((guix build utils)))
+              (snippet #~(begin
+                           ;; Delete Windows binaries.
+                           (delete-file-recursively "bin/w32")
+
+                           (substitute* "src/Makefile.in"
+                             (("/bin/cp")
+                              "cp"))
+                           (substitute* "configure"
+                             (("TERMCAP=-ltermcap")
+                              "TERMCAP="))))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:configure-flags
+           #~(list (string-append "--with-slang="
+                                  #$(this-package-input "slang")))
+           ;; jed provides no tests
+           #:tests? #f))
+    (inputs (list slang))
+    (home-page "https://www.jedsoft.org/jed/")
+    (synopsis "Programmer's editor using S-Lang scripting for configuration")
+    (description
+     "Jed is a powerful programmer's editor using the S-Lang scripting language
+for configuration and extensibility.  It provides emulation modes for the
+key bindings of many editors (including Emacs and WordStar), and has syntax
+highlighting for dozens of languages.  Jed is very small and fast.")
+    (license license:gpl2+)))
+
 (define-public joe
   (package
     (name "joe")
@@ -1945,45 +1984,6 @@ document views presented in a clean, friendly Qt graphical interface.")
     (synopsis "The line editor of the FreeDOS operating system")
     (description "The @code{edlin} program is a small line editor, written for
 FreeDOS as a functional clone of the old MS-DOS program edlin.")
-    (license license:gpl2+)))
-
-(define-public jed
-  (package
-    (name "jed")
-    (version "0.99-19")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://www.jedsoft.org/releases/jed/jed-"
-                                  version ".tar.bz2"))
-              (sha256
-               (base32
-                "0qspdc6wss43wh1a8fddvf62xyhld5p7hl75grv4d95h5z73k8wp"))
-              (modules '((guix build utils)))
-              (snippet #~(begin
-                           ;; Delete Windows binaries.
-                           (delete-file-recursively "bin/w32")
-
-                           (substitute* "src/Makefile.in"
-                             (("/bin/cp")
-                              "cp"))
-                           (substitute* "configure"
-                             (("TERMCAP=-ltermcap")
-                              "TERMCAP="))))))
-    (build-system gnu-build-system)
-    (arguments
-     (list #:configure-flags
-           #~(list (string-append "--with-slang="
-                                  #$(this-package-input "slang")))
-           ;; jed provides no tests
-           #:tests? #f))
-    (inputs (list slang))
-    (home-page "https://www.jedsoft.org/jed/")
-    (synopsis "Programmer's editor using S-Lang scripting for configuration")
-    (description
-     "Jed is a powerful programmer's editor using the S-Lang scripting language
-for configuration and extensibility.  It provides emulation modes for the
-key bindings of many editors (including Emacs and WordStar), and has syntax
-highlighting for dozens of languages.  Jed is very small and fast.")
     (license license:gpl2+)))
 
 (define-public vis
