@@ -695,6 +695,107 @@ compiled, requires few libraries, and starts up quickly.")
     (description "Lem is a Common Lisp editor/IDE with high expansibility.")
     (license license:expat)))
 
+(define-public manuskript
+  (package
+    (name "manuskript")
+    (version "0.17.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/olivierkes/manuskript")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0l9ni3njbmlb2nqxgbs43zzl88wr07h59d24xcm4xiscm4vmps4c"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;no test
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (delete 'build)
+          (replace 'install
+            (lambda _
+              (let ((share (string-append #$output "/share/manuskript")))
+                ;; Install data.
+                (mkdir-p share)
+                (for-each
+                 (lambda (d)
+                   (let ((destination  (string-append share "/" d)))
+                     (mkdir-p destination)
+                     (copy-recursively d destination)))
+                 '("bin" "i18n" "icons" "libs" "manuskript" "resources"))
+                ;; Install documentation.
+                (let ((doc (string-append #$output
+                                          "/doc/manuskript-" #$version
+                                          "/sample-projects")))
+                  (mkdir-p doc)
+                  (copy-recursively "sample-projects" doc))
+                ;; Wrap executable in "$out/share/manuskript/bin" and
+                ;; link to it from "$out/bin".
+                (let ((bin (string-append #$output "/bin"))
+                      (executable (string-append share "/bin/manuskript")))
+                  (wrap-program executable
+                    (list "GUIX_PYTHONPATH" 'prefix
+                          (list (getenv "GUIX_PYTHONPATH"))))
+                  (mkdir-p bin)
+                  (with-directory-excursion bin
+                    (symlink (string-append share "/bin/manuskript")
+                             "manuskript")))
+                ;; Install icons and create .desktop file.
+                (let ((apps (string-append #$output "/share/applications"))
+                      (icons-dir (string-append #$output "/share/pixmaps")))
+                  (install-file "icons/Manuskript/manuskript.svg" icons-dir)
+                  (mkdir-p apps)
+                  (make-desktop-entry-file
+                   (string-append apps "/manuskript.desktop")
+                   #:name "Manuskript"
+                   #:mime-type "application/x-manuskript-book;"
+                   #:exec (string-append #$output "/bin/manuskript %f")
+                   #:comment '((#f "Tool for writers")
+                               ("es" "Herramienta para escritores/as"))
+                   #:keywords '("office" "write" "edit" "novel" "text" "msk")
+                   #:terminal #f
+                   #:type "Application"
+                   #:icon "manuskript"
+                   #:categories '("Office" "WordProcessor")))))))))
+    (inputs
+     (list bash-minimal
+           pandoc
+           python-lxml
+           python-markdown
+           python-pyenchant
+           python-pyqt
+           qtsvg-5))
+    (home-page "http://www.theologeek.ch/manuskript/")
+    (synopsis "Tool for writers")
+    (description "Manuskript provides a rich environment to help
+writers create their first draft and then further refine and edit
+their masterpiece.  With Manuskript you can:
+
+@itemize
+@item Grow your premise from one sentence, to a paragraph, to a full
+summary,
+@item Create characters,
+@item Conceive plots,
+@item Construct outlines (Outline mode and/or Index cards),
+@item Write with focus (Distraction free mode),
+@item Build worlds,
+@item Track items,
+@item Edit and re-organize chapters and scenes,
+@item View Story line,
+@item Compose with fiction or non-fiction templates and writing modes,
+@item Import and export document formats such as HTML, ePub,
+OpenDocument, DocX, and more.
+@end itemize
+
+Additionally Manuskript can help in many more ways with a spell
+checker, markdown highlighter, frequency analyzer, and automatic save
+in plain text file format.")
+    (license license:gpl3+)))
+
 (define-public mg
   (package
     (name "mg")
@@ -1117,107 +1218,6 @@ and all charsets): 200KB big.  Basic version (without bidir/unicode
 scripts/input/X11/C/Shell/HTML/Dired): 49KB.
 @end itemize")
     (license license:lgpl2.1+)))
-
-(define-public manuskript
-  (package
-    (name "manuskript")
-    (version "0.17.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/olivierkes/manuskript")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0l9ni3njbmlb2nqxgbs43zzl88wr07h59d24xcm4xiscm4vmps4c"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:tests? #f                       ;no test
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (delete 'build)
-          (replace 'install
-            (lambda _
-              (let ((share (string-append #$output "/share/manuskript")))
-                ;; Install data.
-                (mkdir-p share)
-                (for-each
-                 (lambda (d)
-                   (let ((destination  (string-append share "/" d)))
-                     (mkdir-p destination)
-                     (copy-recursively d destination)))
-                 '("bin" "i18n" "icons" "libs" "manuskript" "resources"))
-                ;; Install documentation.
-                (let ((doc (string-append #$output
-                                          "/doc/manuskript-" #$version
-                                          "/sample-projects")))
-                  (mkdir-p doc)
-                  (copy-recursively "sample-projects" doc))
-                ;; Wrap executable in "$out/share/manuskript/bin" and
-                ;; link to it from "$out/bin".
-                (let ((bin (string-append #$output "/bin"))
-                      (executable (string-append share "/bin/manuskript")))
-                  (wrap-program executable
-                    (list "GUIX_PYTHONPATH" 'prefix
-                          (list (getenv "GUIX_PYTHONPATH"))))
-                  (mkdir-p bin)
-                  (with-directory-excursion bin
-                    (symlink (string-append share "/bin/manuskript")
-                             "manuskript")))
-                ;; Install icons and create .desktop file.
-                (let ((apps (string-append #$output "/share/applications"))
-                      (icons-dir (string-append #$output "/share/pixmaps")))
-                  (install-file "icons/Manuskript/manuskript.svg" icons-dir)
-                  (mkdir-p apps)
-                  (make-desktop-entry-file
-                   (string-append apps "/manuskript.desktop")
-                   #:name "Manuskript"
-                   #:mime-type "application/x-manuskript-book;"
-                   #:exec (string-append #$output "/bin/manuskript %f")
-                   #:comment '((#f "Tool for writers")
-                               ("es" "Herramienta para escritores/as"))
-                   #:keywords '("office" "write" "edit" "novel" "text" "msk")
-                   #:terminal #f
-                   #:type "Application"
-                   #:icon "manuskript"
-                   #:categories '("Office" "WordProcessor")))))))))
-    (inputs
-     (list bash-minimal
-           pandoc
-           python-lxml
-           python-markdown
-           python-pyenchant
-           python-pyqt
-           qtsvg-5))
-    (home-page "http://www.theologeek.ch/manuskript/")
-    (synopsis "Tool for writers")
-    (description "Manuskript provides a rich environment to help
-writers create their first draft and then further refine and edit
-their masterpiece.  With Manuskript you can:
-
-@itemize
-@item Grow your premise from one sentence, to a paragraph, to a full
-summary,
-@item Create characters,
-@item Conceive plots,
-@item Construct outlines (Outline mode and/or Index cards),
-@item Write with focus (Distraction free mode),
-@item Build worlds,
-@item Track items,
-@item Edit and re-organize chapters and scenes,
-@item View Story line,
-@item Compose with fiction or non-fiction templates and writing modes,
-@item Import and export document formats such as HTML, ePub,
-OpenDocument, DocX, and more.
-@end itemize
-
-Additionally Manuskript can help in many more ways with a spell
-checker, markdown highlighter, frequency analyzer, and automatic save
-in plain text file format.")
-    (license license:gpl3+)))
 
 (define-public editorconfig-core-c
   (package
