@@ -133,6 +133,28 @@ on the Blowfish password hashing algorithm, as described in
 Password Scheme\"} by Niels Provos and David Mazieres.")
     (license license:asl2.0)))
 
+(define-public python-xeddsa
+  (package
+    (name "python-xeddsa")
+    (version "1.2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "xeddsa" version))
+       (sha256
+        (base32 "0f3vzvwmck16q3ywxbj7d9axm37yicmgy24blq6r0ciqmgvas7ms"))))
+    (build-system pyproject-build-system)
+    (inputs (list libxeddsa libsodium))
+    (propagated-inputs (list python-cffi))
+    (native-inputs (list python-cffi
+                         python-pytest
+                         python-pytest-cov
+                         python-setuptools))
+    (home-page "https://python-xeddsa.readthedocs.io/")
+    (synopsis "Python bindings for libxeddsa")
+    (description "This package provides Python bindings for libxeddsa.")
+    (license license:expat)))
+
 (define-public python-murmurhash
   (package
     (name "python-murmurhash")
