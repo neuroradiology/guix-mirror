@@ -1673,7 +1673,7 @@ E.g.: @code{(udev-rules-service 'bladerf bladerf)}.")
      (list gd
            libusb
            libxml2
-           lua
+           lua-5.3
            python
            readline
            tcl))

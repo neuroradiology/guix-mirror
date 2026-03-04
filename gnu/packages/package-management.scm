@@ -1108,7 +1108,7 @@ features of Stow with some extensions.")
            libarchive
            libgcrypt
            dbus
-           lua
+           lua-5.3
            sqlite
            xz
            zlib

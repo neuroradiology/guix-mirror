@@ -268,7 +268,7 @@ reused in several astronomical applications, such as @code{wsclean},
            libpng
            libsigc++
            libxml2
-           lua
+           lua-5.3
            openblas
            zlib))
     (home-page "https://gitlab.com/aroffringa/aoflagger")
@@ -587,7 +587,7 @@ Library with namespaces, exception handling, and member template functions.")
              qtbase
              qtwayland))
       (propagated-inputs
-       (list lua
+       (list lua-5.3
              perl))
       (home-page "https://celestia.space/")
       (synopsis "Real-time 3D visualization of space")
@@ -1388,7 +1388,7 @@ dynamic library for the C language implementation of HEALPix.")
      (list cfitsio
            freeimage
            glew
-           lua
+           lua-5.3
            wxwidgets))
     (home-page "https://github.com/GreatAttractor/imppg")
     (synopsis "Astronomical Image Post-Proccessor (ImPPG)")

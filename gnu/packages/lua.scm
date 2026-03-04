@@ -443,7 +443,7 @@ directory structure and file attributes.")
     (license (package-license lua-5.1))))
 
 (define-public lua-filesystem
-  (make-lua-filesystem "lua-filesystem" lua))
+  (make-lua-filesystem "lua-filesystem" lua-5.3))
 
 (define-public lua5.1-filesystem
   (make-lua-filesystem "lua5.1-filesystem" lua-5.1))
@@ -741,7 +741,7 @@ interfaces.")
     (license license:expat)))
 
 (define-public lua-ossl
-  (make-lua-ossl "lua-ossl" lua))
+  (make-lua-ossl "lua-ossl" lua-5.3))
 
 (define-public lua5.1-ossl
   (make-lua-ossl "lua5.1-ossl" lua-5.1))
@@ -894,7 +894,7 @@ to be non-intrusive, composable, and embeddable within existing applications.")
     (license license:expat)))
 
 (define-public lua-cqueues
-  (make-lua-cqueues "lua-cqueues" lua lua-ossl))
+  (make-lua-cqueues "lua-cqueues" lua-5.3 lua-ossl))
 
 (define-public lua5.1-cqueues
   (make-lua-cqueues "lua5.1-cqueues" lua-5.1 lua5.1-ossl))
@@ -917,7 +917,7 @@ to be non-intrusive, composable, and embeddable within existing applications.")
         (base32 "0qc2d1riyr4b5a0gnsmdw2lz5pw65s4ac60hc34w3mmk9l6yg6nl"))))
     (build-system trivial-build-system)
     (inputs
-     (list lua))
+     (list lua-5.3))
     (propagated-inputs
      (list lua-filesystem))
     (arguments
@@ -926,7 +926,7 @@ to be non-intrusive, composable, and embeddable within existing applications.")
        (begin
          (use-modules (guix build utils))
          (let* ((source (assoc-ref %build-inputs "source"))
-                (lua-version ,(version-major+minor (package-version lua)))
+                (lua-version ,(version-major+minor (package-version lua-5.3)))
                 (destination (string-append (assoc-ref %outputs "out")
                                             "/share/lua/" lua-version)))
            (mkdir-p destination)
@@ -957,7 +957,7 @@ standard libraries.")
         (base32 "1h0cf7bp4am54r0j8lhjs2l1c7q5vz74ba0jvw9qdbaqimls46g8"))))
     (build-system gnu-build-system)
     (inputs
-     (list lua))
+     (list lua-5.3))
     (propagated-inputs
      (list lua-penlight))
     (arguments
@@ -967,7 +967,7 @@ standard libraries.")
          (add-after 'unpack 'fix-installation-directory
            (lambda* (#:key outputs #:allow-other-keys)
              (let ((out (assoc-ref outputs "out"))
-                   (lua-version ,(version-major+minor (package-version lua))))
+                   (lua-version ,(version-major+minor (package-version lua-5.3))))
                (substitute* "makefile"
                  (("LUA=.*") "#\n")
                  (("(LUA_PREFIX=).*" _ prefix)
@@ -1069,7 +1069,7 @@ Notable examples are GTK+, GStreamer and Webkit.")
     (license license:expat)))
 
 (define-public lua-lgi
-  (make-lua-lgi "lua-lgi" lua))
+  (make-lua-lgi "lua-lgi" lua-5.3))
 
 (define-public lua5.1-lgi
   (make-lua-lgi "lua5.1-lgi" lua-5.1))
@@ -1112,7 +1112,7 @@ Grammars (PEGs).")
     (license license:expat)))
 
 (define-public lua-lpeg
-  (make-lua-lpeg "lua-lpeg" lua))
+  (make-lua-lpeg "lua-lpeg" lua-5.3))
 
 (define-public lua5.1-lpeg
   (make-lua-lpeg "lua5.1-lpeg" lua-5.1))
@@ -1174,7 +1174,7 @@ Grammars (PEGs).")
     (license license:asl2.0)))
 
 (define-public lua-luv
-  (make-lua-luv "lua-luv" lua))
+  (make-lua-luv "lua-luv" lua-5.3))
 
 (define-public lua5.1-luv
   (make-lua-luv "lua5.1-luv" lua-5.1))
@@ -1305,7 +1305,7 @@ spirit of the Lua C API and thus degrade performance.")
                (chdir "./runner")
                (invoke "./test_runner")))))))
     (native-inputs
-     (list lua pkg-config))
+     (list lua-5.3 pkg-config))
     (home-page "https://github.com/jeremyong/Selene")
     (synopsis "Lua C++11 bindings")
     (description
@@ -1601,7 +1601,7 @@ multiple local rocks trees.")
   (make-luarocks "lua5.2-luarocks" lua-5.2))
 
 (define-public luarocks
-  (make-luarocks "luarocks" lua))
+  (make-luarocks "luarocks" lua-5.3))
 
 (define-public dkjson
   (package
@@ -1621,12 +1621,12 @@ multiple local rocks trees.")
       #~(begin
           (use-modules (guix build utils))
           (let* ((luajit-major+minor
-                  #$(version-major+minor (package-version lua)))
+                  #$(version-major+minor (package-version lua-5.3)))
                  (lua-dir
                   (string-append #$output "/share/lua/" luajit-major+minor)))
             (mkdir-p lua-dir)
             (copy-file #$source (string-append lua-dir "/dkjson.lua"))))))
-    (inputs (list lua))
+    (inputs (list lua-5.3))
     (synopsis "JSON module for Lua")
     (description
      "dkjson is a lua module for processing json in lua. It can handle tasks
@@ -1668,7 +1668,7 @@ multiple local rocks trees.")
                         (add-after 'install 'check
                           (assoc-ref %standard-phases
                                      'check)))))
-    (inputs (list lua))
+    (inputs (list lua-5.3))
     (home-page "https://fennel-lang.org/")
     (synopsis "Lisp that compiles to Lua")
     (description
@@ -1761,7 +1761,7 @@ This compiler does the opposite of what the Fennel compiler does.")
              `("GUIX_LUA_PATH" ";" suffix (,(getenv "GUIX_LUA_PATH"))))
            #t))))))
     (inputs (list bash-minimal))
-    (native-inputs (list lua fennel))
+    (native-inputs (list lua-5.3 fennel))
     (home-page "https://git.sr.ht/~technomancy/fnlfmt")
     (synopsis "Automatic formatting of Fennel code")
     (description
@@ -1789,7 +1789,7 @@ way, following established lisp conventions.")
       #:tests? #f                ; tests require additional dependencies
       #:phases
       #~(let ((luajit-major+minor
-               #$(version-major+minor (package-version lua))))
+               #$(version-major+minor (package-version lua-5.3))))
          (modify-phases %standard-phases
           (delete 'configure)
           (add-before 'build 'rm-vendored-deps
@@ -1804,7 +1804,7 @@ way, following established lisp conventions.")
             (lambda _
               (wrap-program (string-append #$output "/bin/fennel-ls")
                 `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH"))))))))))
-    (inputs (list bash-minimal lua fennel pandoc dkjson))
+    (inputs (list bash-minimal lua-5.3 fennel pandoc dkjson))
     (synopsis "Language server for Fennel")
     (description
      "Fennel Language Server is a language server for the Fennel programming

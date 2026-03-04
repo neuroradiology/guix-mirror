@@ -733,7 +733,7 @@ possible to collect coverage information without special compiler switches.")
      (list bash-completion
            clang
            llvm
-           lua
+           lua-5.3
            rct
            selene))
     (home-page "https://github.com/Andersbakken/rtags")

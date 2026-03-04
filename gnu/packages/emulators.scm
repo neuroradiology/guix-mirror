@@ -3602,7 +3602,7 @@ This is a part of the TiLP project.")
            libjpeg-turbo
            libxi
            libxinerama
-           lua
+           lua-5.3
            portaudio
            portmidi
            pugixml
@@ -4834,7 +4834,7 @@ on a Commodore C64, C128 etc.")
                     glslang
                     libcdio
                     libzip
-                    lua
+                    lua-5.3
                     miniupnpc-2.1
                     pulseaudio
                     sdl2

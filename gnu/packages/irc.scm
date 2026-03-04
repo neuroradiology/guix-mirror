@@ -223,9 +223,9 @@ and argument placeholders.")
     (native-inputs
      (list pkg-config
            ;; For building the API documentation.
-           lua lua-filesystem lua-ldoc lua-penlight))
+           lua-5.3 lua-filesystem lua-ldoc lua-penlight))
     (inputs
-     (list lua))
+     (list lua-5.3))
     (home-page (package-home-page glirc))
     (synopsis "Lua scripting extension to the glirc IRC client")
     (description
@@ -375,7 +375,7 @@ Conferencing} and @acronym{ICB, Internet Citizen's Band}.")
            (list zstd "lib")
            ;; Scripting language plug-ins.
            guile-3.0
-           lua
+           lua-5.3
            perl
            python
            ruby

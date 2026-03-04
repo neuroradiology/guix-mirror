@@ -398,7 +398,7 @@ intuitive, while also taking advantage of the capabilities of modern terminals."
            (sha256
             (base32 "1lhcizf93gab4hgnpac7l9csmhhvh0i7rd71p3vfk00nrdqrqrb6"))
            (file-name (git-file-name "vis-test" version))))))
-    (inputs (list bash-minimal lua ncurses libtermkey lua-lpeg tre))
+    (inputs (list bash-minimal lua-5.3 ncurses libtermkey lua-lpeg tre))
     (synopsis "Vim-like text editor")
     (description
      "Vis aims to be a modern, legacy free, simple yet efficient vim-like text
@@ -1798,7 +1798,7 @@ FreeDOS as a functional clone of the old MS-DOS program edlin.")
                (base32
                 "1nhd00lsx9v12zdmps92magz76c2d8zzln3lxvzl4ng73gbvq3n0"))))
     (build-system gnu-build-system)
-    (inputs (list lua pcre uthash))
+    (inputs (list lua-5.3 pcre uthash))
     (arguments
      `(#:test-target "test"
        #:phases (modify-phases %standard-phases

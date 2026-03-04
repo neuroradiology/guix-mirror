@@ -398,7 +398,7 @@ retrieval of all your quantified self data.")
            libxi
            libxinerama
            pulseaudio
-           lua
+           lua-5.3
            ncurses
            curl
            wireless-tools))

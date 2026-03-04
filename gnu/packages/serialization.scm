@@ -289,8 +289,8 @@ that implements both the msgpack and msgpack-rpc specifications.")
        #:tests? #f
        #:test-target "test"
        #:make-flags
-       (let* ((lua-version ,(package-version lua))
-              (lua-major+minor ,(version-major+minor (package-version lua))))
+       (let* ((lua-version ,(package-version lua-5.3))
+              (lua-major+minor ,(version-major+minor (package-version lua-5.3))))
          (list "CC=gcc"
                "FETCH=echo"  ; don't fetch anything from the web
                "UNTGZ=echo"  ; and don't try to unpack it
@@ -315,7 +315,7 @@ that implements both the msgpack and msgpack-rpc specifications.")
                                "mpack-src")
              #t)))))
     (inputs
-     (list lua))
+     (list lua-5.3))
     (native-inputs
      `(("pkg-config" ,pkg-config)
        ("libmpack" ,(package-source libmpack))))

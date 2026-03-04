@@ -1720,7 +1720,7 @@ your network, send SCPI commands, and receive responses.")
            json-glib
            libadwaita
            liblxi
-           lua))
+           lua-5.3))
     (home-page "https://lxi-tools.github.io/")
     (synopsis "LAN eXtensions for Instrumentation tools")
     (description

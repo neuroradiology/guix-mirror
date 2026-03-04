@@ -20300,7 +20300,7 @@ using package inferred style.")
                 (delete-file "test/test-indentation.el")
                 (delete-file "test/test-fill.el"))))))
       (native-inputs
-       (list emacs-buttercup lua))
+       (list emacs-buttercup lua-5.3))
       (home-page "https://github.com/immerrr/lua-mode/")
       (synopsis "Major mode for Lua")
       (description

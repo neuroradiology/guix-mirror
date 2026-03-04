@@ -79,7 +79,7 @@
     (native-inputs
      (list autoconf automake pkg-config))
     (inputs
-     (list libcap lua munge ncurses))
+     (list libcap lua-5.3 munge ncurses))
     (home-page "https://github.com/chaos/diod")
     (synopsis "Distributed I/O daemon, a 9P file server")
     (description

@@ -1471,7 +1471,7 @@ allows users to brew while offline.")
             (lambda _
               ;; Set Lua module paths and default MIDI soundfont on startup.
               (let* ((fluid #$(this-package-input "fluid-3"))
-                     (lua-version #$(version-major+minor (package-version lua)))
+                     (lua-version #$(version-major+minor (package-version lua-5.3)))
                      (lua-cpath
                       (map (lambda (lib)
                              (string-append
@@ -1489,7 +1489,7 @@ allows users to brew while offline.")
            ffmpeg
            fluid-3
            freetype
-           lua
+           lua-5.3
            lua-filesystem
            lua-lpeg
            sdl2
@@ -1998,7 +1998,7 @@ real-time combat.")
                          '("Help" "Patterns" "Rules" "Scripts")))
              #t)))))
     (native-inputs
-     (list lua))
+     (list lua-5.3))
     (inputs
      (list glu mesa python sdl2 wxwidgets zlib))
     (home-page "https://golly.sourceforge.net/")
@@ -2163,7 +2163,7 @@ game Caesar III.  Gameplay enhancements include:
     (inputs
      `(("curl" ,curl)
        ("libarchive" ,libarchive)
-       ("lua" ,lua)
+       ("lua" ,lua-5.3)
        ("sdl" ,(sdl-union (list sdl2
                                 sdl2-image
                                 sdl2-mixer
@@ -2922,7 +2922,7 @@ role, and your gender.")
      (list #:tests? #f)) ;2/2 (trivial) tests fail, need filesystem access
     (native-inputs (list pkg-config))
     (inputs (list freetype
-                  lua
+                  lua-5.3
                   physfs
                   sdl2
                   sdl2-mixer
@@ -7679,7 +7679,7 @@ screensaver.")))
            libircclient
            libpng
            libvorbis
-           lua
+           lua-5.3
            sdl2
            wxwidgets-3.0))
     (native-inputs
@@ -11902,7 +11902,7 @@ Xjump game, using SDL instead of Xlib.")
            libpng
            libxdg-basedir
            libxml2
-           lua
+           lua-5.3
            ode
            (sdl-union (list sdl2 sdl2-mixer sdl2-net sdl2-ttf))
            sqlite
@@ -13229,7 +13229,7 @@ and unsafe rides.  Which path will you take?")
                   ;font-wqy-microhei
                   freetype
                   libx11
-                  lua
+                  lua-5.3
                   portaudio
                   portmidi
                   sdl2

@@ -165,7 +165,7 @@ Health Federation.")
                   jsoncpp
                   libjpeg-turbo
                   libpng
-                  lua
+                  lua-5.3
                   openssl
                   protobuf
                   pugixml

@@ -4267,7 +4267,7 @@ PGP handling, multiple servers, and secure connections.")
       #~(modify-phases %standard-phases
           (delete 'configure))))         ; no configure script
     (inputs
-     (list lua pcre2 openssl))
+     (list lua-5.3 pcre2 openssl))
     (home-page "https://github.com/lefcha/imapfilter")
     (synopsis "IMAP mail filtering utility")
     (description "IMAPFilter is a mail filtering utility.  It connects

@@ -11212,7 +11212,7 @@ of Linux application development.")
     (native-inputs
      (list `(,glib "bin")
            pkg-config python-minimal))
-    (inputs (list dbus elogind glib lua pipewire))
+    (inputs (list dbus elogind glib lua-5.3 pipewire))
     (home-page "https://gitlab.freedesktop.org/pipewire/wireplumber")
     (synopsis "Session / policy manager implementation for PipeWire")
     (description "WirePlumber is a modular session / policy manager for

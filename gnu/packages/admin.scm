@@ -6022,7 +6022,7 @@ setup, maintenance, supervision, or any long-running processes.")
                   "058x04yp6bc77hbl3qchqm7pa8f9vqfl9jryr88m8pzl7kvpif54"))))
       (build-system trivial-build-system)
       (inputs
-       (list lua))
+       (list lua-5.3))
       (arguments
        `(#:modules ((guix build utils))
          #:builder

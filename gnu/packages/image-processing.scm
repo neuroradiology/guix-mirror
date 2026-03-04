@@ -1978,7 +1978,7 @@ and Scan Tailor Enhanced versions as well as including many more bug fixes.")
     (inputs (list insight-toolkit python r-minimal))
     (native-inputs
      (list googletest
-           lua
+           lua-5.3
            nss-certs-for-test           ;for 'pip install'
            python-numpy                 ;for tests
            python-pip

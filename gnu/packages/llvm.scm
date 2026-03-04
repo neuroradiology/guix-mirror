@@ -1860,7 +1860,7 @@ misuse of libraries outside of the store.")))
            libedit
            xz
            libxml2
-           lua
+           lua-5.3
            python))
     (home-page "https://lldb.llvm.org/")
     (synopsis "Low level debugger")

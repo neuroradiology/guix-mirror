@@ -1421,7 +1421,7 @@ terminal are replicated to the others.
         (base32 "12g2857gp3g2m5g0zjh0dw752lybcnn6gfs7awrsh603b7iqavzp"))))
     (build-system meson-build-system)
     (native-inputs (list pkg-config))
-    (inputs (list glib lua))
+    (inputs (list glib lua-5.3))
     (arguments
      (list
       #:configure-flags

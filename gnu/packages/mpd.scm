@@ -700,7 +700,7 @@ mpdevil loads all tags and covers on demand.")
                 (mkdir-p (dirname new))
                 (rename-file old new)))))))
     (native-inputs (list jekyll jq perl pkg-config))
-    (inputs (list flac libid3tag lua openssl pcre2))
+    (inputs (list flac libid3tag lua-5.3 openssl pcre2))
     (home-page "https://jcorporation.github.io/")
     (synopsis "Web-based MPD client")
     (description "MyMPD is a mobile-friendly web client for the Music Player

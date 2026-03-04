@@ -169,7 +169,7 @@ client.")
       #:configure-flags
       #~(list "-DUSE_DLOPEN=OFF")))
     (inputs
-     (list fcitx5 lua gettext-minimal))
+     (list fcitx5 lua-5.3 gettext-minimal))
     (native-inputs
      (list extra-cmake-modules))
     (home-page "https://github.com/fcitx/fcitx5-lua")

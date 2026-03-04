@@ -869,7 +869,7 @@ formerly a part of telegram-cli, but now being maintained separately.")
              libconfig
              libevent
              libgcrypt
-             lua
+             lua-5.3
              openssl
              perl
              python

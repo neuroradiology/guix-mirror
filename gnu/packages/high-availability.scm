@@ -195,7 +195,7 @@ in threaded or blocking contexts as well.")
       #~(modify-phases %standard-phases
           (delete 'configure))))
     (inputs
-     (list libxcrypt lua openssl pcre2 zlib))
+     (list libxcrypt lua-5.3 openssl pcre2 zlib))
     (home-page "https://www.haproxy.org/")
     (synopsis "Reliable, high performance TCP/HTTP load balancer")
     (description "HAProxy offers @acronym{HA, high availability}, load

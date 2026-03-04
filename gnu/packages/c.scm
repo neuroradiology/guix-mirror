@@ -769,7 +769,7 @@ like C++'s unique_ptr and shared_ptr to C through GCC's cleanup attribute.")
                                     headers)
                           (install-file "libwuya.a" (string-append out "/lib"))
                           #t))))))
-      (inputs (list lua))
+      (inputs (list lua-5.3))
       (home-page "https://github.com/WuBingzheng/libwuya/")
       (synopsis "C library implementing various data structures")
       (description "The @code{libwuya} library implements data structures such
