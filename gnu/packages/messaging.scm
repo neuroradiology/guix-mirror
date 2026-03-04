@@ -1510,6 +1510,35 @@ task management, and more.")
     (inputs (package-propagated-inputs python-libervia-backend))
     (propagated-inputs (list))))
 
+(define-public python-libervia-media
+  ;; Only recently became a proper Python package.
+  (let ((changeset "d0c24c436835")
+        (revision "1"))
+    (package
+      (name "python-libervia-media")
+      (version (hg-version "0.8.0" revision changeset))
+      (source
+       (origin
+         (method hg-fetch)
+         (uri (hg-reference
+                (url "https://repos.goffi.org/libervia-media")
+                (changeset changeset)))
+         (sha256
+          (base32 "19cx8l2b2w22adiqlca0kdzbgjy025dv35h57f3qa92rz3r98cih"))
+         (modules '((guix build utils)))
+         (snippet
+          #~(begin
+              (substitute* "libervia/media/__init__.py"
+                (("from importlib import resources")
+                 "import importlib_resources as resources"))))))
+      (build-system pyproject-build-system)
+      (propagated-inputs (list python-importlib-resources))
+      (native-inputs (list python-hatchling))
+      (home-page "https://libervia.org")
+      (synopsis "Media assets for Libervia")
+      (description "This package provides media assets for Libervia.")
+      (license license:agpl3+))))
+
 (define-public prosody
   (package
     (name "prosody")
