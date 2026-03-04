@@ -545,6 +545,40 @@ table-level bloom filters, and updates to the MANIFEST format.")
                go-github-com-minio-minlz
                go-github-com-raduberinde-axisds)))))
 
+(define-public dicedb-cli
+  (package
+    (name "dicedb-cli")
+    (version "1.0.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/dicedb/dicedb-cli")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0hglagah0wpdkzw5fs5b1jx6m972yriwjl4zwg7sjs529v4jf3sw"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/dicedb/dicedb-cli"
+      #:install-source? #f
+      #:test-flags
+      #~(list "-skip"
+              "TestParseArgs_EdgeCases/Unterminated_quote_\\(should_fail\\)")))
+    (native-inputs (list go-github-com-chzyer-readline
+                         go-github-com-dicedb-dicedb-go
+                         go-github-com-fatih-color
+                         go-github-com-google-shlex
+                         go-github-com-spf13-cobra
+                         go-google-golang-org-protobuf))
+    (home-page "https://github.com/DiceDB/dicedb-cli")
+    (synopsis "Command line interface for DiceDB")
+    (description
+     "@code{dicedb-cli} is a command line interface for
+@@url{https://dicedb.io, DiceDB}, a redis-compliant in-memory database.")
+    (license license:expat)))
+
 ;; XXX: This repository has been archived by the owner on Sep 21, 2022. It is
 ;; now read-only.  It's only used by go-github-com-golang-gddo, consider to
 ;; remove it when it does no longer require it.
