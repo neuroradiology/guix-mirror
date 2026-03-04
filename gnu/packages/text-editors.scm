@@ -364,6 +364,64 @@ editors.")
 syntax highlighting, tabbed interface, and customizable settings.")
     (license license:gpl3+)))
 
+(define-public geany
+  (package
+    (name "geany")
+    (version "1.38")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://download.geany.org/"
+                           "geany-" version ".tar.bz2"))
+       (sha256
+        (base32 "0inmmb9wra2w99pfv6p64d66s2zrhafc8drhwmga7gj89mp1gzxb"))))
+    (build-system gnu-build-system)
+    (native-inputs
+     (list autoconf
+           automake
+           doxygen
+           `(,glib "bin")
+           intltool
+           libtool
+           pkg-config
+           python-docutils)) ;for rst2html
+    (inputs
+     (list gtk+
+           ;; FIXME: Geany bundles a 3.X release of Scintilla.  It is not
+           ;; currently possible to replace it with our Scintilla package.
+           ;; ("scintilla" ,scintilla)
+           ))
+    (arguments
+     `(#:imported-modules ((guix build glib-or-gtk-build-system)
+                           ,@%default-gnu-imported-modules)
+       #:modules (((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
+                  (guix build gnu-build-system)
+                  (guix build utils))
+       #:phases
+       (modify-phases %standard-phases
+         (add-after 'install 'glib-or-gtk-wrap
+           (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap)))))
+    (home-page "https://www.geany.org")
+    (synopsis "Fast and lightweight IDE")
+    (description "Geany is a small and fast Integrated Development
+Environment (IDE) that only has a few dependencies on other packages and is as
+independent as possible from special desktop environments like KDE or GNOME.
+
+The basic features of Geany are:
+@itemize
+@item syntax highlighting
+@item code completion
+@item auto completion of often constructed constructs like if, for and while
+@item auto completion of XML and HTML tags
+@item call tips
+@item folding
+@item many supported filetypes like C, Java, PHP, HTML, Python, Perl, Pascal
+@item symbol lists
+@item embedded terminal emulation
+@item extensibility through plugins
+@end itemize")
+    (license license:gpl2+)))
+
 (define-public helix
   (package
     (name "helix")
@@ -1644,64 +1702,6 @@ Octave.  TeXmacs is completely extensible via Guile.")
 including syntax highlighting and compiler output as well as file-system and
 document views presented in a clean, friendly Qt graphical interface.")
     (license license:expat)))
-
-(define-public geany
-  (package
-    (name "geany")
-    (version "1.38")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://download.geany.org/"
-                           "geany-" version ".tar.bz2"))
-       (sha256
-        (base32 "0inmmb9wra2w99pfv6p64d66s2zrhafc8drhwmga7gj89mp1gzxb"))))
-    (build-system gnu-build-system)
-    (native-inputs
-     (list autoconf
-           automake
-           doxygen
-           `(,glib "bin")
-           intltool
-           libtool
-           pkg-config
-           python-docutils)) ;for rst2html
-    (inputs
-     (list gtk+
-           ;; FIXME: Geany bundles a 3.X release of Scintilla.  It is not
-           ;; currently possible to replace it with our Scintilla package.
-           ;; ("scintilla" ,scintilla)
-           ))
-    (arguments
-     `(#:imported-modules ((guix build glib-or-gtk-build-system)
-                           ,@%default-gnu-imported-modules)
-       #:modules (((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
-                  (guix build gnu-build-system)
-                  (guix build utils))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'glib-or-gtk-wrap
-           (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap)))))
-    (home-page "https://www.geany.org")
-    (synopsis "Fast and lightweight IDE")
-    (description "Geany is a small and fast Integrated Development
-Environment (IDE) that only has a few dependencies on other packages and is as
-independent as possible from special desktop environments like KDE or GNOME.
-
-The basic features of Geany are:
-@itemize
-@item syntax highlighting
-@item code completion
-@item auto completion of often constructed constructs like if, for and while
-@item auto completion of XML and HTML tags
-@item call tips
-@item folding
-@item many supported filetypes like C, Java, PHP, HTML, Python, Perl, Pascal
-@item symbol lists
-@item embedded terminal emulation
-@item extensibility through plugins
-@end itemize")
-    (license license:gpl2+)))
 
 (define-public fe
   (package
