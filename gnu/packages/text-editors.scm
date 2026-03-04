@@ -143,6 +143,10 @@
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg))
 
+;;;
+;;; Please: Try to add new module packages in alphabetic order.
+;;;
+
 (define-public ed
   (package
     (name "ed")
@@ -352,70 +356,6 @@ intuitive, while also taking advantage of the capabilities of modern terminals."
     (synopsis "Integrated IDE/editor for Common Lisp")
     (description "Lem is a Common Lisp editor/IDE with high expansibility.")
     (license license:expat)))
-
-(define-public vis
-  (package
-    (name "vis")
-    (version "0.9")                     ; also update the vis-test input
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://git.sr.ht/~martanne/vis")
-             (commit (string-append "v" version))))
-       (sha256
-        (base32 "0y5b434dg7h5m1z0rz40ypirh99sm77mvvg8r1fp79z1bk73g0s9"))
-       (file-name (git-file-name name version))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:test-target "test"
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'unpack-test-suite
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((vis-test (assoc-ref inputs "vis-test")))
-               (copy-recursively vis-test "test")
-               #t)))
-         (delete 'check)                ; the tests need a wrapped vis
-         (add-after 'install 'wrap-binary
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out")))
-               (wrap-program (string-append out "/bin/vis")
-                 `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH")))
-                 `("GUIX_LUA_CPATH" ";" prefix (,(getenv "GUIX_LUA_CPATH"))))
-               #t)))
-         (add-after 'wrap-binary 'check
-           (assoc-ref %standard-phases 'check))
-         (add-before 'check 'set-up-tests
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               ;; DEFAULT_COMPILER is hard-coded here.
-               (substitute* "test/core/ccan-config.c"
-                 (("\"cc\"")
-                  (format #f "\"~a\"" ,(cc-for-target))))
-               ;; Use the ‘vis’ executable that we wrapped above.
-               (install-file (string-append out "/bin/vis") ".")))))))
-    (native-inputs
-     `(("vis-test"
-        ,(origin
-           (method git-fetch)
-           (uri (git-reference
-                 (url "https://git.sr.ht/~martanne/vis-test")
-                 (commit "783b7ef67aa360f0b9bd44fa5ea47e644bc49d69")))
-           (sha256
-            (base32 "1lhcizf93gab4hgnpac7l9csmhhvh0i7rd71p3vfk00nrdqrqrb6"))
-           (file-name (git-file-name "vis-test" version))))))
-    (inputs (list bash-minimal lua ncurses libtermkey lua-lpeg tre))
-    (synopsis "Vim-like text editor")
-    (description
-     "Vis aims to be a modern, legacy free, simple yet efficient vim-like text
-editor.  It extends vim's modal editing with built-in support for multiple
-cursors/selections and combines it with sam's structural regular expression
-based command language.")
-    (home-page "https://github.com/martanne/vis")
-    (license (list license:isc               ; Main distribution.
-                   license:public-domain     ; map.[ch]
-                   license:expat))))         ; lexers and libutf.[ch]
 
 (define-public kakoune
   (package
@@ -2013,6 +1953,70 @@ for configuration and extensibility.  It provides emulation modes for the
 key bindings of many editors (including Emacs and WordStar), and has syntax
 highlighting for dozens of languages.  Jed is very small and fast.")
     (license license:gpl2+)))
+
+(define-public vis
+  (package
+    (name "vis")
+    (version "0.9")                     ; also update the vis-test input
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://git.sr.ht/~martanne/vis")
+             (commit (string-append "v" version))))
+       (sha256
+        (base32 "0y5b434dg7h5m1z0rz40ypirh99sm77mvvg8r1fp79z1bk73g0s9"))
+       (file-name (git-file-name name version))))
+    (build-system gnu-build-system)
+    (arguments
+     `(#:test-target "test"
+       #:phases
+       (modify-phases %standard-phases
+         (add-after 'unpack 'unpack-test-suite
+           (lambda* (#:key inputs #:allow-other-keys)
+             (let ((vis-test (assoc-ref inputs "vis-test")))
+               (copy-recursively vis-test "test")
+               #t)))
+         (delete 'check)                ; the tests need a wrapped vis
+         (add-after 'install 'wrap-binary
+           (lambda* (#:key inputs outputs #:allow-other-keys)
+             (let* ((out (assoc-ref outputs "out")))
+               (wrap-program (string-append out "/bin/vis")
+                 `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH")))
+                 `("GUIX_LUA_CPATH" ";" prefix (,(getenv "GUIX_LUA_CPATH"))))
+               #t)))
+         (add-after 'wrap-binary 'check
+           (assoc-ref %standard-phases 'check))
+         (add-before 'check 'set-up-tests
+           (lambda* (#:key outputs #:allow-other-keys)
+             (let ((out (assoc-ref outputs "out")))
+               ;; DEFAULT_COMPILER is hard-coded here.
+               (substitute* "test/core/ccan-config.c"
+                 (("\"cc\"")
+                  (format #f "\"~a\"" ,(cc-for-target))))
+               ;; Use the ‘vis’ executable that we wrapped above.
+               (install-file (string-append out "/bin/vis") ".")))))))
+    (native-inputs
+     `(("vis-test"
+        ,(origin
+           (method git-fetch)
+           (uri (git-reference
+                 (url "https://git.sr.ht/~martanne/vis-test")
+                 (commit "783b7ef67aa360f0b9bd44fa5ea47e644bc49d69")))
+           (sha256
+            (base32 "1lhcizf93gab4hgnpac7l9csmhhvh0i7rd71p3vfk00nrdqrqrb6"))
+           (file-name (git-file-name "vis-test" version))))))
+    (inputs (list bash-minimal lua ncurses libtermkey lua-lpeg tre))
+    (synopsis "Vim-like text editor")
+    (description
+     "Vis aims to be a modern, legacy free, simple yet efficient vim-like text
+editor.  It extends vim's modal editing with built-in support for multiple
+cursors/selections and combines it with sam's structural regular expression
+based command language.")
+    (home-page "https://github.com/martanne/vis")
+    (license (list license:isc               ; Main distribution.
+                   license:public-domain     ; map.[ch]
+                   license:expat))))         ; lexers and libutf.[ch]
 
 (define-public xnedit
   (package
