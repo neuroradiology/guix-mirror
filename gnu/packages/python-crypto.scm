@@ -159,6 +159,33 @@ Password Scheme\"} by Niels Provos and David Mazieres.")
 algorithm.")
     (license license:expat)))
 
+(define-public python-x3dh
+  (package
+    (name "python-x3dh")
+    (version "1.3.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "x3dh" version))
+       (sha256
+        (base32 "0dij07wll4g9rscb7iq4byqh9s5lrgysar2pl27kilc09c125f1v"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:test-flags #~(list "-k" "not test_migrations")))
+    (propagated-inputs (list python-cryptography
+                             python-pydantic
+                             python-typing-extensions
+                             python-xeddsa))
+    (native-inputs (list python-pytest
+                         python-pytest-asyncio
+                         python-pytest-cov
+                         python-setuptools))
+    (home-page "https://python-x3dh.readthedocs.io/")
+    (synopsis "Python implementation of the X3DH protocol.")
+    (description
+     "This package provides a Python implementation of the Extended Triple
+Diffie-Hellman key agreement protocol.")
+    (license license:expat)))
+
 (define-public python-xeddsa
   (package
     (name "python-xeddsa")
