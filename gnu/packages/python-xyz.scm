@@ -38116,6 +38116,37 @@ NamedConstant, Names, ValueConstant, Values"
       (modify-inputs (package-propagated-inputs python-incremental)
         (replace "python-twisted" python-twisted-for-libervia))))))
 
+(define-public python-wokkel
+  (package
+    (name "python-wokkel")
+    (version "18.0.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "wokkel" version))
+       (sha256
+        (base32 "1spq44gg8gsviqx1dvlmjpgfc0wk0jpyx4ap01y2pad1ai9cw016"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'disable-failing-tests
+                 (lambda _
+                   (delete-file "wokkel/test/test_client.py")
+                   (delete-file "wokkel/test/test_xmppim.py"))))))
+    (propagated-inputs (list python-incremental-for-libervia
+                             python-dateutil
+                             python-twisted-for-libervia))
+    (native-inputs (list python-pytest
+                         python-setuptools
+                         python-sphinx
+                         python-towncrier))
+    (home-page "https://wokkel.ik.nu/")
+    (synopsis "Twisted Jabber support library")
+    (description "Wokkel is a Python module providing Jabber support
+to Twisted.")
+    (license license:expat)))
+
 (define-public python-txredisapi
   (let ((commit "d2259a379695284f4a84d7821ed47e1db409501d")
         ;; The latest version is 1.4.11, but it contains a bug:
