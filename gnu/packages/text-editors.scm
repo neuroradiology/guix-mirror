@@ -522,30 +522,6 @@ competitive (as in keystroke count) with Vim.")
     (home-page "https://kakoune.org/")
     (license license:unlicense)))
 
-(define-public leafpad
-  (package
-    (name "leafpad")
-    (version "0.8.18.1")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://savannah/"
-                                  "leafpad/leafpad-" version ".tar.gz"))
-              (sha256
-               (base32
-                "0b0az2wvqgvam7w0ns1j8xp2llslm1rx6h7zcsy06a7j0yp257cm"))))
-    (build-system glib-or-gtk-build-system)
-    (native-inputs
-     (list intltool pkg-config))
-    (inputs
-     (list gtk+-2))
-    (home-page "http://tarot.freeshell.org/leafpad/")
-    (synopsis "GTK+ based text editor")
-    (description "Leafpad is a GTK+ text editor that emphasizes simplicity.  As
-development focuses on keeping weight down to a minimum, only the most essential
-features are implemented in the editor.  Leafpad is simple to use, is easily
-compiled, requires few libraries, and starts up quickly.")
-    (license license:gpl2+)))
-
 (define-public l3afpad
   (let ((commit "16f22222116b78b7f6a6fd83289937cdaabed624")
         (revision "0"))
@@ -586,6 +562,30 @@ compiled, requires few libraries, and starts up quickly.")
   compiled, requires few libraries, and starts up quickly.  L3afpad is a
   fork of Leafpad that uses GTK+ 3 instead of GTK+ 2.")
       (license license:gpl2+))))
+
+(define-public leafpad
+  (package
+    (name "leafpad")
+    (version "0.8.18.1")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "mirror://savannah/"
+                                  "leafpad/leafpad-" version ".tar.gz"))
+              (sha256
+               (base32
+                "0b0az2wvqgvam7w0ns1j8xp2llslm1rx6h7zcsy06a7j0yp257cm"))))
+    (build-system glib-or-gtk-build-system)
+    (native-inputs
+     (list intltool pkg-config))
+    (inputs
+     (list gtk+-2))
+    (home-page "http://tarot.freeshell.org/leafpad/")
+    (synopsis "GTK+ based text editor")
+    (description "Leafpad is a GTK+ text editor that emphasizes simplicity.  As
+development focuses on keeping weight down to a minimum, only the most essential
+features are implemented in the editor.  Leafpad is simple to use, is easily
+compiled, requires few libraries, and starts up quickly.")
+    (license license:gpl2+)))
 
 (define-public lem
   (package
