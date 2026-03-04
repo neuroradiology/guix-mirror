@@ -247,59 +247,6 @@ complex tasks to be performed in an automated way.  GNU ed offers several
 extensions over the standard utility.")
     (license license:gpl3+)))
 
-(define-public kakoune
-  (package
-    (name "kakoune")
-    (version "2026.05.21")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/mawww/kakoune/")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "18l7lk8mqj3rfxvmp3mmlcqvwb92ch2h08d6lhdnimivmyz62y72"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:make-flags
-      #~(list (string-append "PREFIX=" #$output)
-              (string-append "CXX=" #$(cxx-for-target)))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-source
-            (lambda _
-              ;; kakoune uses confstr with _CS_PATH to find out where to find
-              ;; a posix shell, but this doesn't work in the build
-              ;; environment. This substitution just replaces that result
-              ;; with the "sh" path.
-              (substitute* "src/shell_manager.cc"
-                (("if \\(m_shell.empty\\(\\)\\)" line)
-                 (string-append "m_shell = \"" (which "sh")
-                                "\";\n        " line)))))
-          (add-after 'install 'wrap-executable
-            (lambda* (#:key inputs #:allow-other-keys)
-              (wrap-program (string-append #$output "/bin/kak")
-                `("PATH" ":" prefix
-                  (,(dirname (search-input-file inputs "bin/perl")))))))
-          (delete 'configure))))            ; no configure script
-    (inputs (list bash-minimal perl))
-    (native-search-paths
-     (list (search-path-specification
-            (variable "KAKOUNE_RUNTIME")
-            (separator #f)
-            (files (list "share/kak")))))
-    (synopsis "Vim-inspired code editor")
-    (description
-     "Kakoune is a code editor heavily inspired by Vim, as such most of its
-commands are similar to Vi's ones, and it shares Vi's \"keystrokes as a text
-editing language\" model.  Kakoune has a strong focus on interactivity, most
-commands provide immediate and incremental results, while still being
-competitive (as in keystroke count) with Vim.")
-    (home-page "https://kakoune.org/")
-    (license license:unlicense)))
-
 (define-public kak-lsp
   (package
     (name "kak-lsp")
@@ -521,6 +468,59 @@ enhanced by functions intended for programmers or other professional
 users.  It comes with the editor flavors known from joe, specifically,
 jmacs, joe, jpico, jstar, and rjoe.")
     (license license:gpl1)))
+
+(define-public kakoune
+  (package
+    (name "kakoune")
+    (version "2026.05.21")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mawww/kakoune/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "18l7lk8mqj3rfxvmp3mmlcqvwb92ch2h08d6lhdnimivmyz62y72"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags
+      #~(list (string-append "PREFIX=" #$output)
+              (string-append "CXX=" #$(cxx-for-target)))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-source
+            (lambda _
+              ;; kakoune uses confstr with _CS_PATH to find out where to find
+              ;; a posix shell, but this doesn't work in the build
+              ;; environment. This substitution just replaces that result
+              ;; with the "sh" path.
+              (substitute* "src/shell_manager.cc"
+                (("if \\(m_shell.empty\\(\\)\\)" line)
+                 (string-append "m_shell = \"" (which "sh")
+                                "\";\n        " line)))))
+          (add-after 'install 'wrap-executable
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-program (string-append #$output "/bin/kak")
+                `("PATH" ":" prefix
+                  (,(dirname (search-input-file inputs "bin/perl")))))))
+          (delete 'configure))))            ; no configure script
+    (inputs (list bash-minimal perl))
+    (native-search-paths
+     (list (search-path-specification
+            (variable "KAKOUNE_RUNTIME")
+            (separator #f)
+            (files (list "share/kak")))))
+    (synopsis "Vim-inspired code editor")
+    (description
+     "Kakoune is a code editor heavily inspired by Vim, as such most of its
+commands are similar to Vi's ones, and it shares Vi's \"keystrokes as a text
+editing language\" model.  Kakoune has a strong focus on interactivity, most
+commands provide immediate and incremental results, while still being
+competitive (as in keystroke count) with Vim.")
+    (home-page "https://kakoune.org/")
+    (license license:unlicense)))
 
 (define-public leafpad
   (package
