@@ -38232,6 +38232,14 @@ for Libervia, particularly around Wokkel.")
 Twisted applications.")
     (license license:expat)))
 
+(define-public python-txdbus-for-libervia
+  (hidden-package
+   (package
+     (inherit python-txdbus)
+     (propagated-inputs
+      (modify-inputs (package-propagated-inputs python-txdbus)
+        (replace "python-twisted" python-twisted-for-libervia))))))
+
 (define-public python-txredisapi
   (let ((commit "d2259a379695284f4a84d7821ed47e1db409501d")
         ;; The latest version is 1.4.11, but it contains a bug:
