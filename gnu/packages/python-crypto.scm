@@ -785,6 +785,33 @@ python-axolotl.")
     (license (list license:gpl3    ; Most files
                    license:bsd-3)))) ; curve/curve25519-donna.c
 
+(define-public python-oldmemo
+  (package
+    (name "python-oldmemo")
+    (version "2.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "oldmemo" version))
+       (sha256
+        (base32 "0n1pj4glmcclrcmwbcm171p2zn7k6l5jg87w7ivhhymmy38r3n06"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-cryptography
+                             python-doubleratchet
+                             python-omemo
+                             python-protobuf
+                             python-typing-extensions
+                             python-x3dh
+                             python-xeddsa))
+    (native-inputs (list python-mypy-protobuf python-setuptools))
+    (home-page #f)
+    (synopsis "Implementation of OMEMO 0.2 and 0.3.")
+    (description
+     "This package provides a backend implementation of the
+`eu.siacs.conversations.axolotl` namespace (casually referred to as \"oldmemo\")
+for python-omemo.")
+    (license license:expat)))
+
 (define-public python-omemo
   (package
     (name "python-omemo")
