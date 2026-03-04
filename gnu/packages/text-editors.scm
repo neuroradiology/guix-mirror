@@ -1007,6 +1007,33 @@ intuitive, while also taking advantage of the capabilities of modern terminals."
       ;; file which are already included in Guix's package definition.
       (license license:expat))))
 
+(define-public moe
+  (package
+    (name "moe")
+    (version "1.16")
+    (source
+     (origin
+      (method url-fetch)
+      (uri (string-append "mirror://gnu/moe/moe-"
+                          version ".tar.lz"))
+      (sha256
+       (base32 "0s582w56y8936ix808klv2ss9d8v04kc3y57q2zawwljj5wcs9ac"))))
+    (build-system gnu-build-system)
+    (native-inputs (list lzip))
+    (inputs (list ncurses))
+    (synopsis "Modeless, multiple-buffer, user-friendly 8-bit text editor")
+    (description
+     "GNU Moe is a powerful-but-simple-to-use text editor.  It works in a
+modeless manner, and features an intuitive set of key-bindings that
+assign a degree of severity to each key; for example, key
+combinations with the Alt key are for harmless commands like cursor
+movements while combinations with the Control key are for commands
+that will modify the text.  Moe features multiple windows, unlimited
+undo/redo, unlimited line length, global search and replace, and
+more.")
+    (home-page "https://www.gnu.org/software/moe/moe.html")
+    (license license:gpl2+)))
+
 (define-public nano
   (package
     (name "nano")
@@ -1394,33 +1421,6 @@ can also act as an interface to external mathematical programs such as R and
 Octave.  TeXmacs is completely extensible via Guile.")
     (license license:gpl3+)
     (home-page "https://www.texmacs.org/tmweb/home/welcome.en.html")))
-
-(define-public moe
-  (package
-    (name "moe")
-    (version "1.16")
-    (source
-     (origin
-      (method url-fetch)
-      (uri (string-append "mirror://gnu/moe/moe-"
-                          version ".tar.lz"))
-      (sha256
-       (base32 "0s582w56y8936ix808klv2ss9d8v04kc3y57q2zawwljj5wcs9ac"))))
-    (build-system gnu-build-system)
-    (native-inputs (list lzip))
-    (inputs (list ncurses))
-    (synopsis "Modeless, multiple-buffer, user-friendly 8-bit text editor")
-    (description
-     "GNU Moe is a powerful-but-simple-to-use text editor.  It works in a
-modeless manner, and features an intuitive set of key-bindings that
-assign a degree of severity to each key; for example, key
-combinations with the Alt key are for harmless commands like cursor
-movements while combinations with the Control key are for commands
-that will modify the text.  Moe features multiple windows, unlimited
-undo/redo, unlimited line length, global search and replace, and
-more.")
-    (home-page "https://www.gnu.org/software/moe/moe.html")
-    (license license:gpl2+)))
 
 (define-public mogan
   (package
