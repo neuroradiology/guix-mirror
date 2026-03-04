@@ -512,17 +512,22 @@ trace data.")
     (arguments
       (list
         #:configure-flags
+        ;; By default, the package is compiled with -O2 -g
         #~(list "--enable-shared" "--disable-static" "--disable-silent-rules"
-                "CFLAGS=-O3 -g -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
-                "CXXFLAGS=-O3 -g" "FFLAGS=-O3 -g" "LDFLAGS=-O3 -g"
+                ; -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
                 (string-append "--with-mpi="
                                #$(this-package-input "openmpi"))
                 (string-append "--with-papi="
                                #$(this-package-input "papi"))
+                ;; Need to specify the location of both elfutils binaries and
+                ;; libraries, but "--with-elfutils-binaries=" does not work, so
+                ;; use the generic flag to find the binaries and the specific
+                ;; flags to find the header files and the libraries.
+                ;; Finding elfutils is necessary to enable libaddr2line (which
+                ;; should be available in the source directory), so that
+                ;; MPI caller functions are available in the traces.
                 (string-append "--with-elfutils="
                                (assoc-ref %build-inputs "elfutils:bin"))
-;                (string-append "--with-elfutils-binaries="
-;                               (assoc-ref %build-inputs "elfutils:bin"))
                 (string-append "--with-elfutils-headers="
                                #$(this-package-input "elfutils") "/include")
                 (string-append "--with-elfutils-libs="
@@ -543,6 +548,8 @@ trace data.")
         ;; "check_Extrae_xml*")
         #:tests? #f))
     (inputs
+      ;; Use the old style to be able to reference both the standard and the
+      ;; "bin" output of elfutils.
       `(("module-init-tools" ,module-init-tools) ; for lsmod
         ("procps" ,procps) ; for ps
         ("elfutils" ,elfutils)
