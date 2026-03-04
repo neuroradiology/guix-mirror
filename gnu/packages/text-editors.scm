@@ -497,53 +497,6 @@ Rust.")
 provides semantic syntax highlighting and selections in the Kakoune text editor.")
     (license license:bsd-3)))
 
-(define-public parinfer-rust
-  (package
-    (name "parinfer-rust")
-    (version "0.4.3")
-    (source
-      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/eraserhd/parinfer-rust")
-             (commit (string-append "v" version))))
-       (sha256
-        (base32 "0hj5in5h7pj72m4ag80ing513fh65q8xlsf341qzm3vmxm3y3jgd"))
-       (file-name (git-file-name name version))
-       (snippet
-        #~(begin (delete-file "dist/parinfer_rust.wasm")))))
-    (build-system cargo-build-system)
-    (arguments
-     `(#:install-source? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'install-plugins-and-libs
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (lib (string-append out "/lib"))
-                    (vimfiles (string-append out "/share/vim/vimfiles/"
-                                             "pack/guix/start/parinfer")))
-               (with-directory-excursion "target/release"
-                 (install-file "libparinfer_rust.so" lib))
-               (substitute* "plugin/parinfer.vim"
-                            (("(let s:libdir = ).*" all libdir)
-                             (format #f "~a'~a'\n" libdir lib)))
-               (install-file "doc/parinfer.txt"
-                             (string-append vimfiles "/doc"))
-               (install-file "plugin/parinfer.vim"
-                             (string-append vimfiles "/plugin"))
-               (install-file "rc/parinfer.kak"
-                             (string-append out "/share/kak/autoload"))))))))
-    (inputs
-     (cons clang-13 (cargo-inputs 'parinfer-rust)))
-    (home-page "https://github.com/justinbarclay/parinfer-rust")
-    (synopsis "Infer parentheses for Clojure, Lisp and Scheme")
-    (description
-     "Parinfer is a plugin for Kakoune, Vim, Neovim and Emacs that infers
-parentheses and indentation.  This library can be called from other editors that
-can load dynamic libraries.")
-    (license license:expat)))
-
 (define-public featherpad
   (package
     (name "featherpad")
@@ -976,6 +929,53 @@ However, if all you want is vi, this is the one to get.")
      (string-append "https://sites.google.com/a/bostic.com/keithbostic/"
                     "the-berkeley-vi-editor-home-page"))
     (license license:bsd-3)))
+
+(define-public parinfer-rust
+  (package
+    (name "parinfer-rust")
+    (version "0.4.3")
+    (source
+      (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/eraserhd/parinfer-rust")
+             (commit (string-append "v" version))))
+       (sha256
+        (base32 "0hj5in5h7pj72m4ag80ing513fh65q8xlsf341qzm3vmxm3y3jgd"))
+       (file-name (git-file-name name version))
+       (snippet
+        #~(begin (delete-file "dist/parinfer_rust.wasm")))))
+    (build-system cargo-build-system)
+    (arguments
+     `(#:install-source? #f
+       #:phases
+       (modify-phases %standard-phases
+         (add-after 'install 'install-plugins-and-libs
+           (lambda* (#:key outputs #:allow-other-keys)
+             (let* ((out (assoc-ref outputs "out"))
+                    (lib (string-append out "/lib"))
+                    (vimfiles (string-append out "/share/vim/vimfiles/"
+                                             "pack/guix/start/parinfer")))
+               (with-directory-excursion "target/release"
+                 (install-file "libparinfer_rust.so" lib))
+               (substitute* "plugin/parinfer.vim"
+                            (("(let s:libdir = ).*" all libdir)
+                             (format #f "~a'~a'\n" libdir lib)))
+               (install-file "doc/parinfer.txt"
+                             (string-append vimfiles "/doc"))
+               (install-file "plugin/parinfer.vim"
+                             (string-append vimfiles "/plugin"))
+               (install-file "rc/parinfer.kak"
+                             (string-append out "/share/kak/autoload"))))))))
+    (inputs
+     (cons clang-13 (cargo-inputs 'parinfer-rust)))
+    (home-page "https://github.com/justinbarclay/parinfer-rust")
+    (synopsis "Infer parentheses for Clojure, Lisp and Scheme")
+    (description
+     "Parinfer is a plugin for Kakoune, Vim, Neovim and Emacs that infers
+parentheses and indentation.  This library can be called from other editors that
+can load dynamic libraries.")
+    (license license:expat)))
 
 (define-public parinfer-rust-emacs
   (package
