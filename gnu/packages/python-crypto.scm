@@ -133,6 +133,32 @@ on the Blowfish password hashing algorithm, as described in
 Password Scheme\"} by Niels Provos and David Mazieres.")
     (license license:asl2.0)))
 
+(define-public python-doubleratchet
+  (package
+    (name "python-doubleratchet")
+    (version "1.3.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "doubleratchet" version))
+       (sha256
+        (base32 "0b4njmd37xmx1bwcrbxzdf17j5g8qzyi0cwc0yd4mfxsbwqrbf2l"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; relative imports in tests
+    (propagated-inputs (list python-cryptography
+                             python-pydantic
+                             python-typing-extensions))
+    (native-inputs (list python-pytest
+                         python-pytest-asyncio
+                         python-pytest-cov
+                         python-setuptools))
+    (home-page "https://python-doubleratchet.readthedocs.io/")
+    (synopsis "Python implementation of the Double Ratchet algorithm")
+    (description
+     "This package provides a Python implementation of the Double Ratchet
+algorithm.")
+    (license license:expat)))
+
 (define-public python-xeddsa
   (package
     (name "python-xeddsa")
