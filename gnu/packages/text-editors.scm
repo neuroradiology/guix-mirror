@@ -247,35 +247,6 @@ complex tasks to be performed in an automated way.  GNU ed offers several
 extensions over the standard utility.")
     (license license:gpl3+)))
 
-(define-public kak-lsp
-  (package
-    (name "kak-lsp")
-    (version "18.1.3")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/kak-lsp/kak-lsp")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256 "1wffw0whcjybjn7h1v83rjmga0qbzn0663ickfpx2l51wycz8c6s")))
-    (build-system cargo-build-system)
-    (arguments
-     `(#:install-source? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'disable-optional-crash-reporting
-           (lambda _
-             (substitute* "Cargo.toml"
-               ((".*sentry.*") "")))))))
-    (inputs (cargo-inputs 'kak-lsp))
-    (home-page "https://github.com/kak-lsp/kak-lsp")
-    (synopsis "Language Server Protocol (LSP) client for Kakoune")
-    (description
-     "kak-lsp is a Language Server Protocol client for Kakoune implemented in
-Rust.")
-    (license license:unlicense)))
-
 (define-public featherpad
   (package
     (name "featherpad")
@@ -442,6 +413,35 @@ enhanced by functions intended for programmers or other professional
 users.  It comes with the editor flavors known from joe, specifically,
 jmacs, joe, jpico, jstar, and rjoe.")
     (license license:gpl1)))
+
+(define-public kak-lsp
+  (package
+    (name "kak-lsp")
+    (version "18.1.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kak-lsp/kak-lsp")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256 "1wffw0whcjybjn7h1v83rjmga0qbzn0663ickfpx2l51wycz8c6s")))
+    (build-system cargo-build-system)
+    (arguments
+     `(#:install-source? #f
+       #:phases
+       (modify-phases %standard-phases
+         (add-after 'unpack 'disable-optional-crash-reporting
+           (lambda _
+             (substitute* "Cargo.toml"
+               ((".*sentry.*") "")))))))
+    (inputs (cargo-inputs 'kak-lsp))
+    (home-page "https://github.com/kak-lsp/kak-lsp")
+    (synopsis "Language Server Protocol (LSP) client for Kakoune")
+    (description
+     "kak-lsp is a Language Server Protocol client for Kakoune implemented in
+Rust.")
+    (license license:unlicense)))
 
 (define-public kak-tree-sitter
   (package
