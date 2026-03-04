@@ -39230,6 +39230,26 @@ features useful for text console applications.")
 (define-deprecated/public-alias python-urwid-3
   python-urwid)            ;may be removed after 2025-11-12
 
+(define-public python-urwid-satext
+  (package
+    (name "python-urwid-satext")
+    (version "0.8.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "urwid_satext" version))
+       (sha256
+        (base32 "00mzdn15vn6k02j126cvbfxak75zckmmkf9ga5qv5h3hai1hpa75"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; no tests
+    (propagated-inputs (list python-urwid))
+    (native-inputs (list python-setuptools))
+    (home-page "https://wiki.goffi.org/w/index.php/Urwid-satext")
+    (synopsis "SàT extension widgets for Urwid")
+    (description "This package provides Urwid extension widgets for Libervia
+(formerly known as Salut-à-toi).")
+    (license license:lgpl3+)))
+
 (define-public python-urwid-for-zulip-term
   ;; zulip-term@0.7.0 requires exact 2.1.2 version otherewise some tests fail
   ;; to pass, remove when no longer required.
