@@ -15476,6 +15476,25 @@ multiprecision arithmetic.")
 signatures.")
     (license license:bsd-3)))
 
+(define-public python-plyer
+  (package
+    (name "python-plyer")
+    (version "2.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "plyer" version))
+       (sha256
+        (base32 "0qdaddrn9ki8faq01mfsf3ppchjjd6mb4zj8m0vsy1qyw6vxzdv5"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; no tests
+    (native-inputs (list python-mock python-setuptools))
+    (home-page "https://plyer.readthedocs.org/en/latest/")
+    (synopsis "Platform-independent wrapper for platform-dependent APIs")
+    (description "This package provides a platform-independent wrapper for
+platform-dependent APIs.")
+    (license license:expat)))
+
 (define-public python-q
   (package
     (name "python-q")
