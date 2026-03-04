@@ -1367,6 +1367,51 @@ scripts/input/X11/C/Shell/HTML/Dired): 49KB.
 seamlessly.")
     (license license:gpl3+)))
 
+(define-public scintilla
+  (package
+    (name "scintilla")
+    (version "5.5.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://www.scintilla.org/scintilla"
+                           (string-delete #\. version) ".tgz"))
+       (sha256
+        (base32 "1rvp8aabk0m75fih7fvv6qhhc2ahf93vqbqa2zd0r8627v3llqzx"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags
+      #~(list "GTK3=1"
+              (string-append "CC=" #$(cc-for-target))
+              "-Cgtk")
+      #:tests? #f                       ;require un-packaged Pyside
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)           ;no configure script
+          (replace 'install
+            ;; Upstream provides no install script.
+            (lambda _
+              (let ((lib (string-append #$output "/lib"))
+                    (inc (string-append #$output "/include")))
+                (for-each (lambda (f) (install-file f lib))
+                          (find-files "bin/" "\\.so$"))
+                (for-each (lambda (f) (install-file f inc))
+                          (find-files "include/" "\\.h$"))))))))
+    (native-inputs (list pkg-config python-wrapper))
+    (inputs (list gtk+))
+    (home-page "https://www.scintilla.org/")
+    (synopsis "Code editor for GTK+")
+    (description "Scintilla is a source code editing component for
+GTK+.  It has the usual features found in text editing components, as
+well as some that are especially useful for editing and debugging
+source code; these include support for syntax styling, error
+indicators, code completion and call tips.  Styling choices are more
+open than with many editors: Scintilla lets you use proportional
+fonts, bold and italics, multiple foreground and background colours,
+and multiple fonts.")
+    (license license:hpnd)))
+
 (define-public tecoc
   ;; No tagged releases; this is the master tip.
   (let ((commit "b4a96395a18c7e64ccaef0e25fdde3b7ef33ac4b")
@@ -1539,51 +1584,6 @@ Octave.  TeXmacs is completely extensible via Guile.")
 including syntax highlighting and compiler output as well as file-system and
 document views presented in a clean, friendly Qt graphical interface.")
     (license license:expat)))
-
-(define-public scintilla
-  (package
-    (name "scintilla")
-    (version "5.5.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://www.scintilla.org/scintilla"
-                           (string-delete #\. version) ".tgz"))
-       (sha256
-        (base32 "1rvp8aabk0m75fih7fvv6qhhc2ahf93vqbqa2zd0r8627v3llqzx"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:make-flags
-      #~(list "GTK3=1"
-              (string-append "CC=" #$(cc-for-target))
-              "-Cgtk")
-      #:tests? #f                       ;require un-packaged Pyside
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)           ;no configure script
-          (replace 'install
-            ;; Upstream provides no install script.
-            (lambda _
-              (let ((lib (string-append #$output "/lib"))
-                    (inc (string-append #$output "/include")))
-                (for-each (lambda (f) (install-file f lib))
-                          (find-files "bin/" "\\.so$"))
-                (for-each (lambda (f) (install-file f inc))
-                          (find-files "include/" "\\.h$"))))))))
-    (native-inputs (list pkg-config python-wrapper))
-    (inputs (list gtk+))
-    (home-page "https://www.scintilla.org/")
-    (synopsis "Code editor for GTK+")
-    (description "Scintilla is a source code editing component for
-GTK+.  It has the usual features found in text editing components, as
-well as some that are especially useful for editing and debugging
-source code; these include support for syntax styling, error
-indicators, code completion and call tips.  Styling choices are more
-open than with many editors: Scintilla lets you use proportional
-fonts, bold and italics, multiple foreground and background colours,
-and multiple fonts.")
-    (license license:hpnd)))
 
 (define-public lexilla
   (package
