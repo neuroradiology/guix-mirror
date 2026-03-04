@@ -784,6 +784,66 @@ compiled, requires few libraries, and starts up quickly.")
     (description "Lem is a Common Lisp editor/IDE with high expansibility.")
     (license license:expat)))
 
+(define-public lexilla
+  (package
+    (name "lexilla")
+    (version "5.2.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://www.scintilla.org/lexilla"
+                           (string-delete #\. version) ".tgz"))
+       (sha256
+        (base32
+         "0sc3z6y82h1vq8aaydp119kymzvrv0p1xvy56r5j996jl6zxikk4"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags #~(list (string-append "CXX=" #$(cxx-for-target))
+                           (string-append "SCINTILLA_INCLUDE="
+                                          #$(this-package-input "scintilla")
+                                          "/include"))
+      #:test-target "test"
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'build
+            (lambda args
+              (with-directory-excursion "src"
+                (apply (assoc-ref %standard-phases 'build) args))))
+          (add-after 'build 'patch-more-shebangs
+            (lambda _
+              ;; Patch these bash shebangs to avoid them failing the tests.
+              (substitute* '("test/examples/bash/x.bsh.folded"
+                             "test/examples/bash/x.bsh.styled")
+                (("/usr/bin/env bash")
+                 (which "bash")))))
+          (replace 'check
+            (lambda args
+              (with-directory-excursion "test"
+                (apply (assoc-ref %standard-phases 'check) args))))
+          (add-after 'unpack 'fix-deps.mak
+            (lambda _
+              (substitute* "src/deps.mak"
+                (("../../scintilla")
+                 #$(this-package-input "scintilla")))))
+          (delete 'configure)           ;no configure script
+          (replace 'install
+            ;; Upstream provides no install script.
+            (lambda _
+              (let ((lib (string-append #$output "/lib"))
+                    (inc (string-append #$output "/include")))
+                (for-each (lambda (f) (install-file f lib))
+                          (find-files "bin/" "\\.so$"))
+                (for-each (lambda (f) (install-file f inc))
+                          (find-files "include/" "\\.h$"))))))))
+    (native-inputs (list python))
+    (inputs (list scintilla))
+    (home-page "https://www.scintilla.org/Lexilla.html")
+    (synopsis "Language lexers for Scintilla")
+    (description "Lexilla is a library of language lexers that can be
+used with the Scintilla editing component.")
+    (license license:hpnd)))
+
 (define-public manuskript
   (package
     (name "manuskript")
@@ -1584,66 +1644,6 @@ Octave.  TeXmacs is completely extensible via Guile.")
 including syntax highlighting and compiler output as well as file-system and
 document views presented in a clean, friendly Qt graphical interface.")
     (license license:expat)))
-
-(define-public lexilla
-  (package
-    (name "lexilla")
-    (version "5.2.5")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://www.scintilla.org/lexilla"
-                           (string-delete #\. version) ".tgz"))
-       (sha256
-        (base32
-         "0sc3z6y82h1vq8aaydp119kymzvrv0p1xvy56r5j996jl6zxikk4"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:make-flags #~(list (string-append "CXX=" #$(cxx-for-target))
-                           (string-append "SCINTILLA_INCLUDE="
-                                          #$(this-package-input "scintilla")
-                                          "/include"))
-      #:test-target "test"
-      #:phases
-      #~(modify-phases %standard-phases
-          (replace 'build
-            (lambda args
-              (with-directory-excursion "src"
-                (apply (assoc-ref %standard-phases 'build) args))))
-          (add-after 'build 'patch-more-shebangs
-            (lambda _
-              ;; Patch these bash shebangs to avoid them failing the tests.
-              (substitute* '("test/examples/bash/x.bsh.folded"
-                             "test/examples/bash/x.bsh.styled")
-                (("/usr/bin/env bash")
-                 (which "bash")))))
-          (replace 'check
-            (lambda args
-              (with-directory-excursion "test"
-                (apply (assoc-ref %standard-phases 'check) args))))
-          (add-after 'unpack 'fix-deps.mak
-            (lambda _
-              (substitute* "src/deps.mak"
-                (("../../scintilla")
-                 #$(this-package-input "scintilla")))))
-          (delete 'configure)           ;no configure script
-          (replace 'install
-            ;; Upstream provides no install script.
-            (lambda _
-              (let ((lib (string-append #$output "/lib"))
-                    (inc (string-append #$output "/include")))
-                (for-each (lambda (f) (install-file f lib))
-                          (find-files "bin/" "\\.so$"))
-                (for-each (lambda (f) (install-file f inc))
-                          (find-files "include/" "\\.h$"))))))))
-    (native-inputs (list python))
-    (inputs (list scintilla))
-    (home-page "https://www.scintilla.org/Lexilla.html")
-    (synopsis "Language lexers for Scintilla")
-    (description "Lexilla is a library of language lexers that can be
-used with the Scintilla editing component.")
-    (license license:hpnd)))
 
 (define-public geany
   (package
