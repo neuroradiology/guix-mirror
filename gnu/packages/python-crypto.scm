@@ -838,6 +838,31 @@ for python-omemo.")
 Message and Object Encryption protocol.")
     (license license:expat)))
 
+(define-public python-twomemo
+  (package
+    (name "python-twomemo")
+    (version "2.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "twomemo" version))
+       (sha256
+        (base32 "09y845l335b85bi63c9kqb9ndpq46qam9afw27saxadiksamnn0z"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-doubleratchet
+                             python-omemo
+                             python-protobuf
+                             python-typing-extensions
+                             python-x3dh
+                             python-xeddsa))
+    (native-inputs (list python-mypy-protobuf python-setuptools))
+    (home-page #f)
+    (synopsis "Implementation of `urn:xmpp:omemo:2` namespace.")
+    (description
+     "This package provides a backend implementation of the `urn:xmpp:omemo:2`
+namespace for python-omemo.")
+    (license license:expat)))
+
 (define-public python-omemo-dr
   (package
     (name "python-omemo-dr")
