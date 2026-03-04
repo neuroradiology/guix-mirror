@@ -124,6 +124,7 @@
   #:use-module (gnu packages markup)
   #:use-module (gnu packages matrix)
   #:use-module (gnu packages mpd)
+  #:use-module (gnu packages music)
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)
   #:use-module (gnu packages nss)
@@ -137,6 +138,7 @@
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
   #:use-module (gnu packages python-crypto)
+  #:use-module (gnu packages python-graphics)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
@@ -1431,6 +1433,75 @@ a minimal yet reliable Jabber/XMPP experience and having encryption enabled by
 default.")
     (home-page "https://dino.im")
     (license license:gpl3+)))
+
+(define-public python-libervia-backend
+  ;; Note: Latest release from 2021 requires outdated packages.
+  (let ((changeset "ad81fc37945a")
+        (revision "1"))
+    (package
+      (name "python-libervia-backend")
+      (version (hg-version "0.8.0" revision changeset))
+      (source
+       (origin
+         (method hg-fetch)
+         (uri (hg-reference
+                (url "https://repos.goffi.org/libervia-backend")
+                (changeset changeset)))
+         (sha256
+          (base32 "1s8r44bb047ah59b8djg0b7bhxvcz4nzdqg7042ahfqni969fx12"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list #:phases
+             #~(modify-phases %standard-phases
+                 (add-after 'wrap 'wrap-gi
+                   (lambda _
+                     (for-each
+                      (lambda (prog)
+                        (unless (wrapped-program? prog)
+                          (wrap-program prog
+                            `("GI_TYPELIB_PATH" ":" suffix
+                              (,(getenv "GI_TYPELIB_PATH"))))))
+                      (find-files (string-append #$output "/bin"))))))))
+      (inputs (list glib))
+      (propagated-inputs (list python-alembic
+                               python-babel
+                               python-cairosvg
+                               python-cryptography
+                               python-dbus
+                               python-html2text
+                               python-jinja2
+                               python-lxml
+                               python-markdown
+                               python-miniupnpc
+                               python-mutagen
+                               python-netifaces
+                               python-omemo
+                               python-pillow
+                               python-progressbar2
+                               python-pydantic
+                               python-pydantic-settings
+                               python-pygments
+                               python-pygobject
+                               python-pyopenssl
+                               python-dateutil
+                               python-pyxdg
+                               python-pyyaml
+                               python-rich
+                               python-sat-tmp
+                               python-shortuuid
+                               python-treq
+                               python-twisted-for-libervia
+                               python-txdbus-for-libervia
+                               python-urwid-2
+                               python-urwid-satext
+                               python-wokkel))
+      (native-inputs (list python-hatchling))
+      (home-page "https://libervia.org")
+      (synopsis "Multipurpose XMPP client")
+      (description "Libervia is a communication ecosystem based on XMPP with
+advanced features such as microblogging, gallery management, event management,
+task management, and more.")
+      (license license:agpl3+))))
 
 (define-public prosody
   (package
