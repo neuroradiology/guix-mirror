@@ -1539,6 +1539,36 @@ task management, and more.")
       (description "This package provides media assets for Libervia.")
       (license license:agpl3+))))
 
+(define-public libervia-desktop-kivy
+  ;; Note: Latest release from 2021 transitively requires outdated packages.
+  (let ((changeset "d9b9312e281a")
+        (revision "1"))
+   (package
+    (name "libervia-desktop-kivy")
+    (version (hg-version "0.8.0" revision changeset))
+    (source (origin
+              (method hg-fetch)
+              (uri (hg-reference
+                     (url "https://repos.goffi.org/libervia-desktop-kivy")
+                     (changeset changeset)))
+              (file-name (hg-file-name name version))
+              (sha256
+               (base32 "0bqcpmqi9js12vjmf1vni8340478zf52rqgp72p1yychvi45yvgl"))))
+    (build-system pyproject-build-system)
+    (inputs (list python-kivy
+                  python-kivy-garden-modernmenu
+                  python-libervia-backend
+                  python-libervia-media
+                  python-pillow
+                  python-plyer
+                  python-pygobject))
+    (native-inputs (list python-hatchling))
+    (home-page "https://libervia.org")
+    (synopsis "Graphical frontend for Libervia")
+    (description "Libervia Desktop (alias Cagou) is a graphical frontend for
+the Libervia ecosystem, a universal communication tool built on top of XMPP.")
+    (license license:agpl3+))))
+
 (define-public prosody
   (package
     (name "prosody")
