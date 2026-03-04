@@ -247,6 +247,56 @@ complex tasks to be performed in an automated way.  GNU ed offers several
 extensions over the standard utility.")
     (license license:gpl3+)))
 
+(define-public editorconfig-core-c
+  (package
+    (name "editorconfig-core-c")
+    (version "0.12.11")
+    (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/editorconfig/editorconfig-core-c")
+               (commit (string-append "v" version))))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "1nazzjkpjcb1npllm11zz6iijigkjb6r9b092gl7rbnbyga75k1z"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'insert-tests
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((tests (assoc-ref inputs "tests")))
+                (copy-recursively tests "tests"))))
+          (add-after 'install 'delete-static-library
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (lib (string-append out "/lib")))
+                (with-directory-excursion lib
+                  (delete-file "libeditorconfig_static.a"))))))))
+    (native-inputs
+     `(("tests"
+        ,(origin
+           (method git-fetch)
+           (uri (git-reference
+                 (url "https://github.com/editorconfig/editorconfig-core-test")
+                 ;; The tests submodule commit matching this package's version.
+                 (commit "d91029bdf1e3e0307714afe0d2cde7ba6fd208ab")))
+           (file-name (git-file-name "editorconfig-core-test" version))
+           (sha256
+            (base32 "1nfh9xly0injyvcdmxqy7zhqp9cibvfqzj9d57yg0yaz997xbdhy"))))))
+    (inputs
+     (list pcre2))
+    (home-page "https://editorconfig.org/")
+    (synopsis "EditorConfig core library written in C")
+    (description "EditorConfig makes it easy to maintain the correct coding
+style when switching between different text editors and between different
+projects.  The EditorConfig project maintains a file format and plugins for
+various text editors which allow this file format to be read and used by those
+editors.")
+    (license license:bsd-2)))
+
 (define-public featherpad
   (package
     (name "featherpad")
@@ -1218,56 +1268,6 @@ and all charsets): 200KB big.  Basic version (without bidir/unicode
 scripts/input/X11/C/Shell/HTML/Dired): 49KB.
 @end itemize")
     (license license:lgpl2.1+)))
-
-(define-public editorconfig-core-c
-  (package
-    (name "editorconfig-core-c")
-    (version "0.12.11")
-    (source
-      (origin
-        (method git-fetch)
-        (uri (git-reference
-               (url "https://github.com/editorconfig/editorconfig-core-c")
-               (commit (string-append "v" version))))
-        (file-name (git-file-name name version))
-        (sha256
-         (base32 "1nazzjkpjcb1npllm11zz6iijigkjb6r9b092gl7rbnbyga75k1z"))))
-    (build-system cmake-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'insert-tests
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((tests (assoc-ref inputs "tests")))
-                (copy-recursively tests "tests"))))
-          (add-after 'install 'delete-static-library
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (lib (string-append out "/lib")))
-                (with-directory-excursion lib
-                  (delete-file "libeditorconfig_static.a"))))))))
-    (native-inputs
-     `(("tests"
-        ,(origin
-           (method git-fetch)
-           (uri (git-reference
-                 (url "https://github.com/editorconfig/editorconfig-core-test")
-                 ;; The tests submodule commit matching this package's version.
-                 (commit "d91029bdf1e3e0307714afe0d2cde7ba6fd208ab")))
-           (file-name (git-file-name "editorconfig-core-test" version))
-           (sha256
-            (base32 "1nfh9xly0injyvcdmxqy7zhqp9cibvfqzj9d57yg0yaz997xbdhy"))))))
-    (inputs
-     (list pcre2))
-    (home-page "https://editorconfig.org/")
-    (synopsis "EditorConfig core library written in C")
-    (description "EditorConfig makes it easy to maintain the correct coding
-style when switching between different text editors and between different
-projects.  The EditorConfig project maintains a file format and plugins for
-various text editors which allow this file format to be read and used by those
-editors.")
-    (license license:bsd-2)))
 
 (define-public editorconfig-checker
   (package
