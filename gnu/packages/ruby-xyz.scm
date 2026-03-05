@@ -11984,27 +11984,22 @@ generation.")
     (home-page "https://github.com/halostatue/hoe-git2")
     (license license:expat)))
 
-(define-public ruby-hoe-git
+(define-public ruby-hoe-git ; used to replace hoe-git
   (package
+    (inherit ruby-hoe-git2)
     (name "ruby-hoe-git")
-    (version "1.6.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (rubygems-uri "hoe-git" version))
-       (sha256
-        (base32
-         "10jmmbjm0lkglwxbn4rpqghgg1ipjxrswm117n50adhmy8yij650"))))
-    (build-system ruby-build-system)
-    (propagated-inputs
-     (list ruby-hoe-3))
-    (synopsis "Hoe plugins for tighter Git integration")
-    (description
-     "This package provides a set of Hoe plugins for tighter Git integration.
-It provides tasks to automate release tagging and pushing and changelog
-generation.")
-    (home-page "https://github.com/jbarnette/hoe-git")
-    (license license:expat)))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-as-hoe-git
+            ;; This is so we can offer a variant to superceed v1.6.0
+            (lambda _
+              (substitute* (find-files "." ".*")
+                (("git2") "git")
+                (("Git2") "Git"))
+              (rename-file "lib/hoe/git2.rb" "lib/hoe/git.rb")
+              (rename-file "hoe-git2.gemspec" "hoe-git.gemspec"))))))))
 
 (define-public ruby-hoe-markdown
   (package
