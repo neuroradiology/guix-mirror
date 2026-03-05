@@ -24320,15 +24320,13 @@ This field can be used to append the path to file for the AuthorizedKeysFile
 option. Multiple files can be specified by separating path with a space.
 @lisp
 (openssh-configuration
-  (authorizedkeysfile (local-file "./custom-key-file.pub")))
+  (authorizedkeysfile (list (local-file "./custom-key-file.pub"))))
 
 (openssh-configuration
-  (authorizedkeysfile #~(string-join
-                          (list
-                            #$(plain-file "custom-key-file1" "ssh-ed25519 AAAA...")
-                            #$(plain-file "custom-key-file2" "ssh-ed25519 AAAA...")
-                            #$(local-file "./custom-key-file.pub"))
-                          " ")))
+  (authorizedkeysfile (list
+                        (plain-file "custom-key-file1" "ssh-ed25519 AAAA...")
+                        (plain-file "custom-key-file2" "ssh-ed25519 AAAA...")
+                        (local-file "./custom-key-file.pub"))))
 @end lisp
 
 @item @code{extra-content} (default: @code{""})
