@@ -940,7 +940,7 @@ support for YAML, to optimize and cache expensive computations.")
     (license license:expat)))
 
 ;;; A private variant used to bootstrap railties.
-(define ruby-importmap-rails-bootstrap
+(define-public ruby-importmap-rails-bootstrap
   (package
     (name "ruby-importmap-rails-bootstrap")
     (version "2.2.3")
@@ -975,10 +975,12 @@ bundling, which removes the need for Webpack, Yarn, npm, or any other part of
 the JavaScript toolchain.  All that is needed is the asset pipeline that is
 already included in Rails.")
     (home-page "https://github.com/rails/importmap-rails")
+    (properties '((hidden? . #t)))
     (license license:expat)))
 
 (define-public ruby-importmap-rails
   (package/inherit ruby-importmap-rails-bootstrap
+    (properties '((hidden? . #f)))
     (name "ruby-importmap-rails")
     (arguments
      (list #:phases
