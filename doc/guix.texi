@@ -24300,6 +24300,20 @@ Additional authorized keys can be specified @i{via}
 Note that this does @emph{not} interfere with the use of
 @file{~/.ssh/authorized_keys}.
 
+@item @code{authorized-keys-files} (default: @code{'()})
+This field can be used to append the path to file for the AuthorizedKeysFile
+option. Multiple files can be specified by adding them to the list.
+@lisp
+(openssh-configuration
+  (authorized-keys-file (list (local-file "./custom-key-file.pub"))))
+
+(openssh-configuration
+  (authorized-keys-file (list
+                          (plain-file "custom-key-file1" "ssh-ed25519 AAAA...")
+                          (plain-file "custom-key-file2" "ssh-ed25519 AAAA...")
+                          (local-file "./custom-key-file.pub"))))
+@end lisp
+
 @item @code{generate-host-keys?} (default: @code{#t})
 Whether to generate host key pairs with @command{ssh-keygen -A} under
 @file{/etc/ssh} if there are none.
@@ -24314,20 +24328,6 @@ problem.
 This is a symbol specifying the logging level: @code{quiet}, @code{fatal},
 @code{error}, @code{info}, @code{verbose}, @code{debug}, etc.  See the man
 page for @file{sshd_config} for the full list of level names.
-
-@item @code{authorized-keys-file} (default: @code{'()})
-This field can be used to append the path to file for the AuthorizedKeysFile
-option. Multiple files can be specified by separating path with a space.
-@lisp
-(openssh-configuration
-  (authorized-keys-file (list (local-file "./custom-key-file.pub"))))
-
-(openssh-configuration
-  (authorized-keys-file (list
-                        (plain-file "custom-key-file1" "ssh-ed25519 AAAA...")
-                        (plain-file "custom-key-file2" "ssh-ed25519 AAAA...")
-                        (local-file "./custom-key-file.pub"))))
-@end lisp
 
 @item @code{extra-content} (default: @code{""})
 This field can be used to append arbitrary text to the configuration file.  It

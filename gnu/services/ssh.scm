@@ -61,8 +61,8 @@
             openssh-configuration-accepted-environment
             openssh-configuration-log-level
             openssh-configuration-extra-content
-            openssh-configuration-authorized-keys-file
             openssh-configuration-authorized-keys
+            openssh-configuration-authorized-keys-files
             openssh-configuration-generate-host-keys?
             openssh-service-type
 
@@ -163,10 +163,6 @@
   ;; symbol
   (log-level             openssh-configuration-log-level
                          (default 'info))
-  ;; list of strings
-  ;; This allow to provide custom keysfile path. space separated.
-  (authorized-keys-file  openssh-configuration-authorized-keys-file
-                         (default '()))
 
   ;; String
   ;; This is an "escape hatch" to provide configuration that isn't yet
@@ -176,6 +172,10 @@
 
   ;; list of user-name/file-like tuples
   (authorized-keys       openssh-configuration-authorized-keys
+                         (default '()))
+
+  ;; list of strings
+  (authorized-keys-files openssh-configuration-authorized-keys-files
                          (default '()))
 
   ;; Boolean
@@ -324,7 +324,7 @@ of user-name/file-like tuples."
            ;; Add '/etc/authorized_keys.d/%u', which we populate.
            (format port "AuthorizedKeysFile \
 .ssh/authorized_keys .ssh/authorized_keys2 /etc/ssh/authorized_keys.d/%u ~a\n"
-                    (string-join '#$(openssh-configuration-authorized-keys-file config) " "))
+                    (string-join '#$(openssh-configuration-authorized-keys-files config) " "))
 
            (for-each (lambda (s) (format port "AcceptEnv ~a\n" s))
                      '#$(openssh-configuration-accepted-environment config))
