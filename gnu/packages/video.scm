@@ -3269,7 +3269,7 @@ video streaming services of the Finnish national broadcasting company Yle.")
 (define-public yt-dlp
   (package
     (name "yt-dlp")
-    (version "2026.02.04")
+    (version "2026.03.03")
     (source
      (origin
        (method git-fetch)
@@ -3278,7 +3278,7 @@ video streaming services of the Finnish national broadcasting company Yle.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "030dashvrzhmp76lgdwnmj5p2405d0hhl91mkiggn187hzzg6y99"))))
+        (base32 "0im15vn513l7f5k6lmppld8jhdk81kbfdrmgpph9pba87lqp7xh4"))))
     (build-system pyproject-build-system)
     (arguments
      (list
