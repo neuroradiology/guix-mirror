@@ -374,7 +374,7 @@ also known as DXTn or DXTC) for Mesa.")
                 wayland
                 wayland-protocols)
           '())
-      (if (target-x86-64?)
+      (if (and (target-x86-64?) (target-linux?))
           ;; NVK dependencies
           (list rust
                 (module-ref (resolve-interface '(gnu packages rust-apps))
@@ -509,7 +509,7 @@ panfrost,r300,r600,svga,softpipe,llvmpipe,tegra,v3d,vc4,virgl,zink"))
                       (("'lp_test_arit', ") ""))))
                  (_
                   '((display "No tests to disable on this architecture.\n"))))))
-         #$@(if (target-x86-64?)
+         #$@(if (this-package-native-input "rust")
                 #~((add-after 'unpack 'patch-subproject-sources
                      (lambda _
                        ;; Patch each relevant subproject source URL in wrapfiles to
