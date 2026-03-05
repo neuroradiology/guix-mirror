@@ -10143,7 +10143,17 @@
 
 (define rust-glib-macros-0.18.5
   (crate-source "glib-macros" "0.18.5"
-                "1p5cla53fcp195zp0hkqpmnn7iwmkdswhy7xh34002bw8y7j5c0b"))
+                "1p5cla53fcp195zp0hkqpmnn7iwmkdswhy7xh34002bw8y7j5c0b"
+                ;; fixes an issue where a procedural macro allowed iterating
+                ;; over an unordered data structure (reproducible builds):
+                ;; https://github.com/gtk-rs/gtk-rs-core/pull/1840
+                #:snippet
+                '(begin
+                   (substitute* "src/properties.rs"
+                     (("builder_fields: HashMap(.*)" all end)
+                      (string-append "builder_fields: BTreeMap" end))
+                     (("(use std::collections::)HashMap" all begin)
+                      (string-append begin "BTreeMap"))))))
 
 (define rust-glib-macros-0.19.9
   (crate-source "glib-macros" "0.19.9"
