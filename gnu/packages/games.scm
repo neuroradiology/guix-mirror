@@ -1470,16 +1470,10 @@ allows users to brew while offline.")
           (add-after 'install 'wrap-binary
             (lambda _
               ;; Set Lua module paths and default MIDI soundfont on startup.
-              (let* ((fluid #$(this-package-input "fluid-3"))
-                     (lua-version #$(version-major+minor (package-version lua-5.3)))
-                     (lua-cpath
-                      (map (lambda (lib)
-                             (string-append
-                              (assoc-ref %build-inputs (string-append "lua-" lib))
-                              "/lib/lua/" lua-version "/?.so"))
-                           '("filesystem" "lpeg"))))
+              (let ((fluid #$(this-package-input "fluid-3")))
                 (wrap-program (string-append #$output "/bin/corsix-th")
-                  `("LUA_CPATH" ";" = ,lua-cpath)
+                  `("GUIX_LUA_PATH" ";" = (,(getenv "GUIX_LUA_PATH")))
+                  `("GUIX_LUA_CPATH" ";" = (,(getenv "GUIX_LUA_CPATH")))
                   `("SDL_SOUNDFONTS" ":" suffix
                     (,(string-append fluid "/share/soundfonts/FluidR3Mono_GM.sf3"))))))))
       #:tests? #f)) ; TODO need busted package to run tests
