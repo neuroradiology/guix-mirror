@@ -418,7 +418,7 @@ integration tests...\n")
     ;; and their names must have the same length to avoid corrupting the
     ;; binary.
     (name "dmd")
-    (version "2.106.1")
+    (version "2.112.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -427,7 +427,7 @@ integration tests...\n")
               (file-name (git-file-name "dmd" version))
               (sha256
                (base32
-                "1bq4jws1vns2jjzfz7biyngrx9y5pvvgklymhrvb5kvbzky1ldmy"))))
+                "0qvg2fb73kyng8k1wj482g07ar2qw5laa5fynwx7pdd610n0pjpc"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -450,28 +450,35 @@ integration tests...\n")
               ;; retaining a reference to gcc:lib.
               "SHARED=0"
               (string-append "SYSCONFDIR=" #$output "/etc")
-              "VERBOSE=1"
-              "-f" "posix.mak")
+              "VERBOSE=1")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'copy-phobos-source-and-chdir
-            ;; Start with building phobos, which in turns will automatically
-            ;; build druntime and dmd.  A minimal dmd command is still
-            ;; required to do so, which is why we need dmd-bootstrap-0.
+            ;; Build phobos and druntime using dmd built in the
+            ;; 'build-dmd-compiler' phase.  A minimal dmd command is
+            ;; still required to do so, which is why we need
+            ;; dmd-bootstrap-0.
             (lambda _
               (symlink "." "dmd")  ;to please the build system expected layout
               (copy-recursively
                #$(this-package-native-input (git-file-name "phobos" version))
                "phobos")
               (chdir "phobos")))
-          (add-after 'copy-phobos-source-and-chdir 'adjust-phobos-install-dirs
+          (add-after 'copy-phobos-source-and-chdir 'build-dmd-compiler
+            ;; The phobos Makefile no longer triggers building dmd
+            ;; transitively. Pre-build dmd via the top-level
+            ;; Makefile.
+            (lambda* (#:key make-flags #:allow-other-keys)
+              (with-directory-excursion ".."
+                (apply invoke "make" make-flags))))
+          (add-after 'build-dmd-compiler 'adjust-phobos-install-dirs
             (lambda _
-              (substitute* "posix.mak"
+              (substitute* "Makefile"
                 ;; Install to lib directory, not to e.g. 'linux/lib64'.
                 (("\\$\\(INSTALL_DIR)/\\$\\(OS)/\\$\\(lib_dir)")
                  (string-append #$output "/lib"))
-                ;; Do not install license file, already done by the gnu build
-                ;; system.
+                ;; Do not install license file, already done by the gnu
+                ;; build system.
                 ((".*\\$\\(INSTALL_DIR)/phobos-LICENSE.txt.*") ""))))
           (delete 'configure)
           (add-after 'install 'install-druntime
@@ -499,9 +506,6 @@ integration tests...\n")
                      (dmd (car (find-files #$output "^dmd$")))
                      (dmd.conf (car (find-files #$output "^dmd.conf$")))
                      (os-dir (dirname (dirname dmd))))
-                ;; Move samples from root to the doc directory.
-                (rename-file (string-append #$output "/samples")
-                             (string-append docdir "/samples"))
                 ;; Remove duplicate license file.
                 (delete-file (string-append #$output
                                             "/dmd-boostlicense.txt"))
@@ -525,7 +529,7 @@ integration tests...\n")
                            (file-name (git-file-name "phobos" version))
                            (sha256
                             (base32
-                             "1yw7nb5d78cx9m7sfibv7rfc7wj3w0dw9mfk3d269qpfpnwzs4n9")))))
+                             "0afi5glnf96242cbnr10ccjvfsgkh4k5y7qnmxv4ph5g0izvi1dc")))))
     (home-page "https://github.com/dlang/dmd")
     (synopsis "Reference D Programming Language compiler")
     (description "@acronym{DMD, Digital Mars D compiler} is the reference
