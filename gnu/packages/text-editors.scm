@@ -336,6 +336,38 @@ various text editors which allow this file format to be read and used by those
 editors.")
     (license license:bsd-2)))
 
+(define-public edlin
+  (package
+    (name "edlin")
+    (version "2.20")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://sourceforge/freedos-edlin/freedos-edlin/"
+                           version "/edlin-" version ".tar.bz2"))
+       (sha256
+        (base32 "0cdv42ffminncwj5ph9lw0j7zpbv8l35acppy90wj7x1qm4qk6x8"))))
+    (build-system gnu-build-system)
+    (arguments
+     `(#:phases
+       (modify-phases %standard-phases
+         (add-after 'unpack 'make-read-only
+           (lambda _
+             ;; Remove executable bits.
+             (chmod "COPYING" #o444)
+             (chmod "edlin.htm" #o444)))
+         (add-after 'install 'install-doc
+           (lambda* (#:key outputs #:allow-other-keys)
+             (let ((doc-dir (string-append (assoc-ref outputs "out")
+                                           "/share/doc/edlin-" ,version)))
+               (mkdir-p doc-dir)
+               (install-file "edlin.htm" doc-dir)))))))
+    (home-page "https://sourceforge.net/projects/freedos-edlin/")
+    (synopsis "The line editor of the FreeDOS operating system")
+    (description "The @code{edlin} program is a small line editor, written for
+FreeDOS as a functional clone of the old MS-DOS program edlin.")
+    (license license:gpl2+)))
+
 (define-public fe
   (package
     (name "fe")
@@ -1953,38 +1985,6 @@ Octave.  TeXmacs is completely extensible via Guile.")
 including syntax highlighting and compiler output as well as file-system and
 document views presented in a clean, friendly Qt graphical interface.")
     (license license:expat)))
-
-(define-public edlin
-  (package
-    (name "edlin")
-    (version "2.20")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "mirror://sourceforge/freedos-edlin/freedos-edlin/"
-                           version "/edlin-" version ".tar.bz2"))
-       (sha256
-        (base32 "0cdv42ffminncwj5ph9lw0j7zpbv8l35acppy90wj7x1qm4qk6x8"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'make-read-only
-           (lambda _
-             ;; Remove executable bits.
-             (chmod "COPYING" #o444)
-             (chmod "edlin.htm" #o444)))
-         (add-after 'install 'install-doc
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((doc-dir (string-append (assoc-ref outputs "out")
-                                           "/share/doc/edlin-" ,version)))
-               (mkdir-p doc-dir)
-               (install-file "edlin.htm" doc-dir)))))))
-    (home-page "https://sourceforge.net/projects/freedos-edlin/")
-    (synopsis "The line editor of the FreeDOS operating system")
-    (description "The @code{edlin} program is a small line editor, written for
-FreeDOS as a functional clone of the old MS-DOS program edlin.")
-    (license license:gpl2+)))
 
 (define-public vis
   (package
