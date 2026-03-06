@@ -1484,7 +1484,7 @@ allows users to brew while offline.")
            fluid-3
            freetype
            lua-5.3
-           lua-filesystem
+           lua5.3-filesystem
            lua-lpeg
            sdl2
            sdl2-mixer))
