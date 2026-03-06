@@ -41293,14 +41293,31 @@ you do not want to store entirely on disk or on memory.")
     (license license:gpl3)))
 
 (define-public python2-dbus
-  (package/inherit python-dbus
+  (package
     (name "python2-dbus")
+    ;; python-dbus 1.4.0 does not compile with Python2 anymore.
+    (version "1.2.18")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://dbus.freedesktop.org/releases/dbus-python/"
+                           "dbus-python-" version ".tar.gz"))
+       (sha256
+        (base32 "0q3jrw515z98mqdk9x822nd95rky455zz9876f1nqna5igkd3gcj"))))
+    (build-system gnu-build-system)
+    (arguments
+     `(#:configure-flags '("PYTHON_VERSION=2")))
+    (native-inputs
+     (list pkg-config))
     (inputs `(("python" ,python-2)
               ("libxcrypt" ,libxcrypt)  ;required by Python.h
-              ,@(alist-delete "python"
-                              (package-inputs python-dbus))))
-    (arguments
-     `(#:configure-flags '("PYTHON_VERSION=2")))))
+              ("dbus-glib" ,dbus-glib)
+              ))
+    (synopsis "Python bindings for D-bus")
+    (description "python-dbus provides bindings for libdbus, the reference
+implementation of D-Bus.")
+    (home-page "https://www.freedesktop.org/wiki/Software/DBusBindings/")
+    (license license:expat)))
 
 (define-public shrinkwrap
   (package
