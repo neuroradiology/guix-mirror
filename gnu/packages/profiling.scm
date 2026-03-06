@@ -500,75 +500,78 @@ trace data.")
     (name "extrae")
     (version "5.0.3")
     (source
-      (origin
-        (method url-fetch)
-        (uri (string-append
-               "https://ftp.tools.bsc.es/extrae/extrae-"
-               version "-src.tar.bz2"))
-        (sha256
-          (base32
-            "01969x0yk6390d1hbc0v3aza09pr6zjhv0acb6pm0x3dy1b31rjc"))))
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://ftp.tools.bsc.es/extrae/extrae-" version
+                           "-src.tar.bz2"))
+       (sha256
+        (base32 "01969x0yk6390d1hbc0v3aza09pr6zjhv0acb6pm0x3dy1b31rjc"))))
     (build-system gnu-build-system)
     (arguments
-      (list
-        #:configure-flags
-        ;; By default, the package is compiled with -O2 -g
-        #~(list "--enable-shared" "--disable-static" "--disable-silent-rules"
-                (string-append "--with-mpi="
-                               #$(this-package-input "openmpi"))
-                (string-append "--with-papi="
-                               #$(this-package-input "papi"))
-                ;; Need to specify the location of both elfutils binaries and
-                ;; libraries, but "--with-elfutils-binaries=" does not work, so
-                ;; use the generic flag to find the binaries and the specific
-                ;; flags to find the header files and the libraries.
-                ;; Finding elfutils is necessary to enable libaddr2line (which
-                ;; should be available in the source directory), so that
-                ;; MPI caller functions are available in the traces.
-                (string-append "--with-elfutils="
-                               (assoc-ref %build-inputs "elfutils:bin"))
-                (string-append "--with-elfutils-headers="
-                               #$(this-package-input "elfutils") "/include")
-                (string-append "--with-elfutils-libs="
-                               #$(this-package-input "elfutils") "/lib")
-                (string-append "--with-liberty="
-                               #$(this-package-input "libiberty"))
-                (string-append "--with-libz="
-                               #$(this-package-input "zlib"))
-                (string-append "--with-xml="
-                               #$(this-package-input "libxml2"))
-                (string-append "--with-unwind="
-                               #$(this-package-input "libunwind"))
-                "--enable-pthread" "--enable-openmp"
-                "--enable-parallel-merge" "--enable-merge-in-trace"
-                ;"--enable-sampling"
-                "--without-dyninst")
-        ;; Skip tests (known failures on: "io.sh" "mpi_*" "check_Extrae_PAPI_*"
-        ;; "check_Extrae_xml*")
-        #:tests? #f))
+     (list
+      #:configure-flags
+      ;; By default, the package is compiled with -O2 -g
+      #~(list "--enable-shared"
+              "--disable-static"
+              "--disable-silent-rules"
+              (string-append "--with-mpi="
+                             #$(this-package-input "openmpi"))
+              (string-append "--with-papi="
+                             #$(this-package-input "papi"))
+              ;; Need to specify the location of both elfutils binaries and
+              ;; libraries, but "--with-elfutils-binaries=" does not work, so
+              ;; use the generic flag to find the binaries and the specific
+              ;; flags to find the header files and the libraries.
+              ;; Finding elfutils is necessary to enable libaddr2line (which
+              ;; should be available in the source directory), so that
+              ;; MPI caller functions are available in the traces.
+              (string-append "--with-elfutils="
+                             (assoc-ref %build-inputs "elfutils:bin"))
+              (string-append "--with-elfutils-headers="
+                             #$(this-package-input "elfutils") "/include")
+              (string-append "--with-elfutils-libs="
+                             #$(this-package-input "elfutils") "/lib")
+              (string-append "--with-liberty="
+                             #$(this-package-input "libiberty"))
+              (string-append "--with-libz="
+                             #$(this-package-input "zlib"))
+              (string-append "--with-xml="
+                             #$(this-package-input "libxml2"))
+              (string-append "--with-unwind="
+                             #$(this-package-input "libunwind"))
+              "--enable-pthread"
+              "--enable-openmp"
+              "--enable-parallel-merge"
+              "--enable-merge-in-trace"
+              ;; "--enable-sampling"
+              "--without-dyninst")
+      ;; Skip tests (known failures on: "io.sh" "mpi_*" "check_Extrae_PAPI_*"
+      ;; "check_Extrae_xml*")
+      #:tests? #f))
     (inputs
-      ;; Use the old style to be able to reference both the standard and the
-      ;; "bin" output of elfutils.
-      `(("module-init-tools" ,module-init-tools) ; for lsmod
-        ("procps" ,procps) ; for ps
-        ("elfutils" ,elfutils)
-        ("elfutils:bin" ,elfutils "bin")
-        ("libpfm4" ,libpfm4)
-        ("libunwind" ,libunwind)
-        ("libiberty" ,libiberty)
-        ("libxml2" ,libxml2)
-        ("zlib" ,zlib)
-        ("openmpi" ,openmpi)))
-    (native-inputs
-      (list gfortran
-            gawk))
+     ;; Use the old style to be able to reference both the standard and the
+     ;; "bin" output of elfutils.
+     `(("module-init-tools" ,module-init-tools)
+        ;for lsmod
+       ("procps" ,procps) ;for ps
+       ("elfutils" ,elfutils)
+       ("elfutils:bin" ,elfutils "bin")
+       ("libpfm4" ,libpfm4)
+       ("libunwind" ,libunwind)
+       ("libiberty" ,libiberty)
+       ("libxml2" ,libxml2)
+       ("zlib" ,zlib)
+       ("openmpi" ,openmpi)))
+    (native-inputs (list gfortran gawk))
     (propagated-inputs
-      ;; Expose papi to the user environment since it is needed at runtime.
-      (list papi))
+     ;; Expose papi to the user environment since it is needed at runtime.
+     (list papi))
     (home-page "https://tools.bsc.es/extrae")
-    (synopsis "Extrae is the package devoted to generate Paraver trace-files for
+    (synopsis
+     "Extrae is the package devoted to generate Paraver trace-files for
 a post-mortem analysis")
-    (description "Extrae is a tool that uses different interposition mechanisms
+    (description
+     "Extrae is a tool that uses different interposition mechanisms
 to inject probes into the target application so as to gather information
 regarding the application performance.")
     (license license:lgpl2.1)))
