@@ -150,13 +150,13 @@ for configuration, scripting, and rapid prototyping.")
 
 (define-public lua-5.3
   (package (inherit lua-5.4)
-           (version "5.3.5")
+           (version "5.3.6")
            (source (origin
                      (method url-fetch)
                      (uri (string-append "https://www.lua.org/ftp/lua-"
                                          version ".tar.gz"))
                      (sha256
-                      (base32 "1b2qn2rv96nmbm6zab4l877bd4zq7wpwm8drwjiy2ih4jqzysbhc"))
+                      (base32 "0q3d8qhd7p0b7a4mh9g7fxqksqfs6mr1nav74vq26qvkp2dxcpzw"))
                      (patches (search-patches "lua-pkgconfig.patch"
                                               "lua-liblua-so.patch"
                                               "lua-5.x-search-path-helpers.patch"
