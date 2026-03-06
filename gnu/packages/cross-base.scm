@@ -453,6 +453,7 @@ target that libc."
                          "i386")
                         ((? target-x86-64?)
                          "x86_64")))))))))))
+    (supported-systems %supported-systems)
     (native-inputs
      (modify-inputs (package-native-inputs gnumach-headers)
        (prepend xgcc xbinutils)))))
@@ -487,6 +488,8 @@ the base compiler.  Use XBINUTILS as the associated cross-Binutils."
                             '#$%gcc-cross-include-paths))))))))
     (propagated-inputs
      (list xgnumach-headers))
+    (inputs (modify-inputs (package-inputs mig)
+              (delete "gnumach-headers")))
     (native-inputs
      (modify-inputs (package-native-inputs mig)
        (prepend xgcc xbinutils)))))
@@ -543,7 +546,7 @@ the base compiler.  Use XBINUTILS as the associated cross-Binutils."
           `(cons* ,(string-append "--build=" (%current-system))
                   ,(string-append "--host=" target)
                   ,flags))))
-
+      (supported-systems %supported-systems)
       (native-inputs `(("cross-gcc" ,xgcc)
                        ("cross-binutils" ,xbinutils)
                        ("cross-mig" ,xmig)
@@ -576,7 +579,7 @@ the base compiler.  Use XBINUTILS as the associated cross-Binutils."
           `(cons* ,(string-append "--build=" (%current-system))
                   ,(string-append "--host=" target)
                   ,flags))))
-
+      (supported-systems %supported-systems)
       (propagated-inputs `(("gnumach-headers" ,xgnumach-headers)
                            ("hurd-headers" ,xhurd-headers)))
 
@@ -621,7 +624,7 @@ the base compiler.  Use XBINUTILS as the associated cross-Binutils."
                    (for-each (cut setenv <> cpath)
                              '#$%gcc-cross-include-paths)
                    #t)))))))
-
+      (supported-systems %supported-systems)
       (inputs `(("cross-glibc-hurd-headers" ,xglibc/hurd-headers)
                 ("cross-gnumach-headers" ,xgnumach-headers)))
 
@@ -636,7 +639,7 @@ the base compiler.  Use XBINUTILS as the associated cross-Binutils."
       (inherit hurd-core-headers)
       (name (string-append (package-name hurd-core-headers)
                            "-cross-" target))
-
+      (supported-systems %supported-systems)
       (inputs `(("gnumach-headers" ,xgnumach-headers)
                 ("hurd-headers" ,xhurd-headers)
                 ("hurd-minimal" ,xhurd-minimal)))))

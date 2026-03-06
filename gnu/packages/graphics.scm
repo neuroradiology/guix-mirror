@@ -1576,8 +1576,7 @@ graphics.")
                                  "src/test/OpenEXRCoreTest/main.cpp")
                      (("/var/tmp")
                       "/tmp"))))
-               #$@(if (target-64bit?)
-                      #~()
+               #$@(if (target-32bit?)
                       #~((add-after 'patch-test-directory 'disable-broken-tests
                            (lambda _
                              ;; Disable tests that fail at least on i686-linux.
@@ -1598,7 +1597,8 @@ graphics.")
                                (("TEST\\( testB44ACompression, \"core_compression\" \\);")
                                 "")
                                (("TEST \\(testOptimizedInterleavePatterns, \"basic\"\\);")
-                                ""))))))
+                                "")))))
+                      #~())
                #$@(if (target-aarch64?)
                       #~((add-after 'patch-test-directory 'disable-broken-aarch64-tests
                            ;; Disable tests known to fail on aarch64. Remove once
@@ -1657,7 +1657,7 @@ with strong support for multi-part, multi-channel use cases.")
                  all
                  "set_tests_properties(OpenEXR.IlmImf PROPERTIES TIMEOUT 15000)")))
              #t))
-         ,@(if (not (target-64bit?))
+         ,@(if (target-32bit?)
                `((add-after 'change-directory 'disable-broken-test
                    (lambda _
                      (substitute* "IlmImfTest/main.cpp"
@@ -3227,82 +3227,6 @@ anything from rendering scalable icons in an editor application to prototyping
 a game.")
       (license license:zlib))))
 
-(define-public asli
-  ;; Use the newer version of ASLI that allows build with CGAL v5.6.
-  (let ((commit "4f4ba142ea7db6eecfdb546538c88a38680a83c5")
-        (revision "1"))
-    (package
-      (name "asli")
-      (version (git-version "0.1" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/tpms-lattice/ASLI")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "122xxnj3dckmg6mh07x490564b2z9gd38cd0wc5zz3p4nshcq7wy"))
-         (patches (search-patches "asli-use-system-libs.patch"))
-         (modules '((guix build utils)))
-         (snippet
-          ;; Remove bundled libraries except (the ones missing from Guix and)
-          ;; KU Leuven's mTT, which is an obscure (i.e., unfindable by searching
-          ;; online for “mTT KU Leuven”), BSD-3 licensed, header-only library.
-          #~(begin
-              ;;(delete-file-recursively "libs/AdaptTools") ; Missing from Guix
-              (delete-file-recursively "libs/CGAL")
-              ;;(delete-file-recursively "libs/alglib") ; Missing from Guix
-              (delete-file-recursively "libs/eigen")
-              (delete-file-recursively "libs/mmg")
-              (delete-file-recursively "libs/yaml")))))
-      (build-system cmake-build-system)
-      (inputs
-       (list boost
-             cgal
-             eigen
-             gmp
-             `(,mmg "lib")
-             mpfr
-             tbb-2020
-             yaml-cpp))
-      (arguments
-       (list #:tests? #f                  ; No tests
-             #:configure-flags
-             #~(list "-DCGAL_ACTIVATE_CONCURRENT_MESH_3=ON"
-                     (string-append "-DEIGEN3_INCLUDE_DIR="
-                                    #$(this-package-input "eigen")
-                                    "/include/eigen3")
-                     (string-append "-DMMG_INCLUDE_DIR="
-                                    (ungexp (this-package-input "mmg") "lib")
-                                    "/include")
-                     (string-append "-DMMG_LIBRARY_DIR="
-                                    (ungexp (this-package-input "mmg") "lib")
-                                    "/lib"))
-             #:phases
-             #~(modify-phases %standard-phases
-                 (replace 'install        ; No install phase
-                   (lambda _
-                     (with-directory-excursion "../source/bin"
-                       (install-file "ASLI" (string-append #$output "/bin"))
-                       ;; The manual is included in the repository.
-                       ;; Building it requires -DASLI_DOC=ON, but this is marked
-                       ;; as unsupported (presumably for users).
-                       ;; Besides, some of the LaTeX packages it uses are
-                       ;; missing from Guix, for example emptypage, fvextra and
-                       ;; menukeys.
-                       (install-file "docs/ASLI [User Manual].pdf"
-                                     (string-append #$output "/share/doc/"
-                                                    #$name "-" #$version))))))))
-      (home-page "http://www.biomech.ulg.ac.be/ASLI/")
-      (synopsis "Create lattice infills with varying unit cell type, size and feature")
-      (description "ASLI (A Simple Lattice Infiller) is a command-line tool that
-allows users to fill any 3D geometry with a functionally graded lattice.  The
-lattice infill is constructed out of unit cells, described by implicit
-functions, whose type, size and feature can be varied locally to obtain the
-desired local properties.")
-      (license license:agpl3+))))
-
 (define-public f3d
   (package
     (name "f3d")
@@ -3389,7 +3313,7 @@ desired local properties.")
            netcdf
            opencascade-occt
            openexr
-           vtk
+           vtk-9.5
            zlib))
     (home-page "https://f3d.app/")
     (synopsis "VTK-based 3D viewer")

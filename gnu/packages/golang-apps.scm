@@ -83,7 +83,7 @@ translators for Pygments lexers and styles.")
 (define-public go-fxlint
   (package
     (name "go-fxlint")
-    (version "0.0.0-20250513223611-0a30575829d4")
+    (version "0.0.0-20251227140935-d5da5b04ac90")
     (source
      (origin
        (method git-fetch)
@@ -93,7 +93,7 @@ translators for Pygments lexers and styles.")
                                            #:subdir "tools"))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "058pnalgm23in7ijz1zakmn5appss5la9v0yzrh8psi8d1rzidsj"))))
+        (base32 "0yw9x95v82dcxh0zf13inz8c3q7p2hmzqzgja360b1yifi01rvrc"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -129,26 +129,8 @@ that handle none of the event types.")
     (arguments
      (list
       #:install-source? #f
-      #:import-path "github.com/google/go-jsonnet/cmd/jsonnet"
-      #:unpack-path "github.com/google/go-jsonnet"
-      #:phases
-      #~(let ((all-import-paths
-               (list "github.com/google/go-jsonnet/cmd/jsonnet"
-                     "github.com/google/go-jsonnet/cmd/jsonnetfmt"
-                     "github.com/google/go-jsonnet/cmd/jsonnet-deps")))
-          (modify-phases %standard-phases
-            (replace 'build
-              (lambda arguments
-                (for-each (lambda (cmd)
-                            (apply (assoc-ref %standard-phases 'build)
-                                   `(,@arguments #:import-path ,cmd)))
-                          all-import-paths)))
-            (replace 'install
-              (lambda arguments
-                (for-each (lambda (cmd)
-                            (apply (assoc-ref %standard-phases 'install)
-                                   `(,@arguments #:import-path ,cmd)))
-                          all-import-paths)))))))
+      #:import-path "github.com/google/go-jsonnet/cmd/..."
+      #:unpack-path "github.com/google/go-jsonnet"))
     (native-inputs
      (list go-github-com-fatih-color
            go-github-com-sergi-go-diff
@@ -200,7 +182,7 @@ definitions in Go programs.")
 (define-public gomacro
   (package
     (name "gomacro")
-    (version "0.0.0-20250712144029-20095acfbf18")
+    (version "0.0.0-20251011163654-53dd3d49f67b")
     (source
      (origin
        (method git-fetch)
@@ -209,7 +191,7 @@ definitions in Go programs.")
              (commit (go-version->git-ref version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1w7gcrympnxwrscmhwahx3anm2yp1ali8xqh1s23q93gyznzcpj5"))))
+        (base32 "0sr7ybqbynihq9h4pknywg2na15j4l9x11jfrd45dw52rqp2mlnw"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -231,8 +213,10 @@ definitions in Go programs.")
               (for-each delete-file
                         (find-files "src/github.com/cosmos72/gomacro/go/types"
                                     "_test\\.go(\\.off)?$")))))))
-    (inputs (list go-golang-org-x-tools go-github-com-peterh-liner
-                  go-github-com-mattn-go-runewidth))
+    (native-inputs
+     (list go-golang-org-x-tools
+           go-github-com-peterh-liner
+           go-github-com-mattn-go-runewidth))
     (home-page "https://github.com/cosmos72/gomacro")
     (synopsis
      "Interactive Go interpreter and debugger with generics and macros")

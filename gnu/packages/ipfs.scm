@@ -124,7 +124,7 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
 (define-public go-github-com-ipfs-boxo
   (package
     (name "go-github-com-ipfs-boxo")
-    (version "0.33.0")
+    (version "0.35.2")
     (source
      (origin
        (method git-fetch)
@@ -133,7 +133,7 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03lr70406w95xqiin07ph0d2x8hcfdj1k1r3f1yq8lv3g5j9wapp"))
+        (base32 "02z88kv17m1mia68ac8wliiz5kzq59b1632qql21vy9c3gjqk56r"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -155,10 +155,15 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
       #~(list "-skip" (string-join
                        ;; Network access is required.
                        (list "TestAddNewDNSResolver"
-                             "TestOverrideDNSDefaults")
+                             "TestOverrideDNSDefaults"
+                             ;; failed to fetch from remote (failed to fetch
+                             ;; config: Get
+                             ;; "https://conf.ipfs-mainnet.org/autoconf.json"
+                             "TestRealAutoConfURL")
                        "|"))))
     (native-inputs
      (list go-github-com-libp2p-go-libp2p-kad-dht-bootstrap
+           go-github-com-libp2p-go-libp2p
            go-github-com-stretchr-testify))
     (propagated-inputs
      (list go-github-com-alecthomas-units
@@ -166,7 +171,6 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
            go-github-com-crackcomm-go-gitignore
            go-github-com-cskr-pubsub
            go-github-com-dustin-go-humanize
-           go-github-com-filecoin-project-go-clock
            go-github-com-gabriel-vasile-mimetype
            go-github-com-gammazero-chanqueue
            go-github-com-gammazero-deque
@@ -180,6 +184,7 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
            go-github-com-ipfs-go-cidutil
            go-github-com-ipfs-go-datastore
            go-github-com-ipfs-go-detect-race
+           go-github-com-ipfs-go-dsqueue
            go-github-com-ipfs-go-ipfs-delay
            go-github-com-ipfs-go-ipfs-redirects-file
            go-github-com-ipfs-go-ipld-format
@@ -194,7 +199,6 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
            go-github-com-ipld-go-ipld-prime
            go-github-com-libp2p-go-buffer-pool
            go-github-com-libp2p-go-doh-resolver
-           go-github-com-libp2p-go-libp2p
            go-github-com-libp2p-go-libp2p-record
            go-github-com-libp2p-go-libp2p-routing-helpers
            go-github-com-libp2p-go-libp2p-testing
@@ -210,7 +214,7 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
            go-github-com-multiformats-go-multistream
            go-github-com-polydawn-refmt
            go-github-com-prometheus-client-golang
-           go-github-com-samber-lo
+           go-github-com-prometheus-client-model
            go-github-com-slok-go-http-metrics
            go-github-com-spaolacci-murmur3
            go-github-com-whyrusleeping-base32
@@ -225,7 +229,6 @@ JSONMarshal/JSONUnmarshal to store/reload the Bloom filter.")
            go-go-opentelemetry-io-otel-exporters-zipkin
            go-go-opentelemetry-io-otel-sdk
            go-go-opentelemetry-io-otel-trace
-           go-go-uber-org-multierr
            go-go-uber-org-zap
            go-golang-org-x-exp
            go-golang-org-x-oauth2
@@ -419,7 +422,6 @@ with @url{https://github.com/ipld/cid, CIDs}.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/ipfs/go-ds-badger4"))
     (native-inputs
      (list go-github-com-stretchr-testify
@@ -529,7 +531,7 @@ hierarchy of the keys.")
 (define-public go-github-com-ipfs-go-ds-pebble
   (package
     (name "go-github-com-ipfs-go-ds-pebble")
-    (version "0.5.0")
+    (version "0.5.9")
     (source
      (origin
        (method git-fetch)
@@ -538,11 +540,13 @@ hierarchy of the keys.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0l0abcknray9hvk5j3vdiybgjk7yn6j3awznpy46j08g97z88ljw"))))
+        (base32 "0s1r3d4msxcbfm1ii39882vpka6ncq5bknp3al3gbs6wg3sa70bk"))))
     (build-system go-build-system)
     (arguments
      (list
-      #:import-path "github.com/ipfs/go-ds-pebble"))
+      #:import-path "github.com/ipfs/go-ds-pebble"
+      #:build-flags #~(list "-tags" "external_libzstd")
+      #:test-flags #~(list "-tags" "external_libzstd")))
     (propagated-inputs
      (list go-github-com-cockroachdb-pebble-v2
            go-github-com-ipfs-go-datastore
@@ -555,6 +559,48 @@ hierarchy of the keys.")
 anywhere that accepts a @url{https://github.com/ipfs/go-datastore,
 go-datastore}.")
     (license (list license:asl2.0 license:expat))))
+
+(define-public go-github-com-ipfs-go-dsqueue
+  (package
+    (name "go-github-com-ipfs-go-dsqueue")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ipfs/go-dsqueue")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0bz6b0541i0aisfjj45gw044yi78523ma98cnj1hbrx028480chb"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:go go-1.25
+      #:import-path "github.com/ipfs/go-dsqueue"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda* (#:key tests? import-path #:allow-other-keys)
+              ;; See: <https://go.dev/blog/synctest>.
+              (setenv "GOEXPERIMENT" "synctest")
+              (setenv "GODEBUG" "asynctimerchan=0"))))))
+    (native-inputs
+     (list go-github-com-ipfs-go-test))
+    (propagated-inputs
+     (list go-github-com-gammazero-deque
+           go-github-com-hashicorp-golang-lru-v2
+           go-github-com-ipfs-go-cid
+           go-github-com-ipfs-go-datastore
+           go-github-com-ipfs-go-ds-leveldb
+           go-github-com-ipfs-go-log-v2))
+    (home-page "https://github.com/ipfs/go-dsqueue")
+    (synopsis "Buffered FIFO interface to datastore")
+    (description
+     "Package dsqueue provides a buffered FIFO interface to the datastore for
+storing and retrieving items.  Queued items are persisted across restarts.")
+    ;; SPDX-License-Identifier: Apache-2.0 OR MIT
+    (license (list license:expat license:asl2.0))))
 
 (define-public go-github-com-ipfs-go-fs-lock
   (package
@@ -739,7 +785,7 @@ keys used by @code{go-ipfs} (Kubo).")
 (define-public go-github-com-ipfs-go-datastore
   (package
     (name "go-github-com-ipfs-go-datastore")
-    (version "0.8.2")
+    (version "0.9.1")
     (source
      (origin
        (method git-fetch)
@@ -755,7 +801,7 @@ keys used by @code{go-ipfs} (Kubo).")
             (delete-file-recursively "fuzz")))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "02n38i09f8ffr894fzlsl80ahf32mpap5q004acz9cdg9a67pdz3"))))
+        (base32 "0di34lwvp4smzm6xwg26bz8f4hsyqhbq5n4cs8ppf2k8vaazb1ip"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -768,14 +814,13 @@ keys used by @code{go-ipfs} (Kubo).")
                 (for-each delete-file-recursively
                           (list "examples"))))))))
     (native-inputs
-     (list go-gopkg-in-check-v1))
+     (list go-github-com-stretchr-testify))
     (propagated-inputs
      (list go-github-com-google-uuid
            go-github-com-ipfs-go-detect-race
            go-github-com-ipfs-go-ipfs-delay
            go-go-opentelemetry-io-otel
-           go-go-opentelemetry-io-otel-trace
-           go-go-uber-org-multierr))
+           go-go-opentelemetry-io-otel-trace))
     (home-page "https://github.com/ipfs/go-datastore")
     (synopsis "Key-value datastore interfaces")
     (description
@@ -1346,7 +1391,7 @@ tasks distributed among peers.")
 (define-public go-github-com-ipfs-go-test
   (package
     (name "go-github-com-ipfs-go-test")
-    (version "0.0.4")
+    (version "0.2.3")
     (source
      (origin
        (method git-fetch)
@@ -1355,7 +1400,7 @@ tasks distributed among peers.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0h2lns6xl874m175l692qwsrwrv7jcx54ncqygjy9l3910ny2dg2"))))
+        (base32 "0f19bz83lnmp9qqmiz09b163sgrx5rganbv2ppxq9nrbk3b88d78"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1716,7 +1761,7 @@ basic operations on IPLD objects (traversals, etc).")
 (define-public go-github-com-ipfs-go-log-v2
   (package
     (name "go-github-com-ipfs-go-log-v2")
-    (version "2.5.1")
+    (version "2.9.1")
     (source
      (origin
        (method git-fetch)
@@ -1725,20 +1770,21 @@ basic operations on IPLD objects (traversals, etc).")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1yh3sw8knpy364h8h8rqw193whnjd6fbc13cxh6zs29z3x2a7aqa"))))
+        (base32 "16sm3y7n05gjfzc77d38iscq3pdg0kr3p95izxp70y8pfrpfacs5"))))
     (build-system go-build-system)
-    (propagated-inputs
-     (list go-github-com-mattn-go-isatty
-           go-go-uber-org-multierr
-           go-go-uber-org-zap))
     (arguments
      (list
       #:import-path "github.com/ipfs/go-log/v2"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-mattn-go-isatty
+           go-go-uber-org-zap))
     (home-page "https://github.com/ipfs/go-log")
     (synopsis "Logging library used by @code{go-ipfs}")
     (description
-     "@code{go-log} wraps @url{https://github.com/uber-go/zap, zap} to
-provide a logging facade.  @code{go-log} manages logging instances and allows for
+     "@code{go-log} wraps @url{https://github.com/uber-go/zap, zap} to provide
+a logging facade.  @code{go-log} manages logging instances and allows for
 their levels to be controlled individually.")
     (license license:expat)))
 
@@ -1886,7 +1932,7 @@ specified in @url{https://datatracker.ietf.org/doc/html/rfc8484, RFC 8484}.")
 (define-public go-github-com-libp2p-go-libp2p
   (package
     (name "go-github-com-libp2p-go-libp2p")
-    (version "0.43.0")
+    (version "0.47.0")
     (source
      (origin
        (method git-fetch)
@@ -1895,7 +1941,7 @@ specified in @url{https://datatracker.ietf.org/doc/html/rfc8484, RFC 8484}.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "02708nf651cx1ls9k4k0275w8ld4349kzp1yyv35m45phbvzd2zf"))
+        (base32 "1kz7rfmgnxcjcy0ixy6gib9ppndmhkm1zdljvlzvgxnd9jdz00x4"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -1923,6 +1969,7 @@ specified in @url{https://datatracker.ietf.org/doc/html/rfc8484, RFC 8484}.")
      (list go-github-com-libp2p-go-libp2p-testing
            go-github-com-stretchr-testify
            go-go-uber-org-mock
+           go-github-com-marcopolo-simnet
            go-go-uber-org-goleak))
     (propagated-inputs
      (list go-github-com-benbjohnson-clock
@@ -2065,7 +2112,7 @@ through @url{https://github.com/libp2p/libp2p, LibP2P} using Go's standard
 (define-public go-github-com-libp2p-go-libp2p-kad-dht
   (package
     (name "go-github-com-libp2p-go-libp2p-kad-dht")
-    (version "0.33.1")
+    (version "0.37.1")
     (source
      (origin
        (method git-fetch)
@@ -2074,7 +2121,14 @@ through @url{https://github.com/libp2p/libp2p, LibP2P} using Go's standard
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1m263kjax7zyn3k3xgiamh6fcfl4724hm64z6mvmlslcx5zvmmzz"))))
+        (base32 "07p5vy43kszcqzyy9piagyakgikg5afihd478q2zsviimqhl9ngb"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Module name has been changed upstream.
+            (substitute* (find-files "." "\\.go$")
+              (("github.com/probe-lab/go-libdht")
+               "github.com/ipfs/go-libdht"))))))
     (build-system go-build-system)
     (arguments
      (list
@@ -2084,17 +2138,22 @@ through @url{https://github.com/libp2p/libp2p, LibP2P} using Go's standard
       #:test-flags #~(list "-skip" "TestIPDiversityFilter/Different_IPv6_blocks")))
     (native-inputs
      (list go-github-com-ipfs-go-test
+           go-github-com-ipfs-go-detect-race
+           go-github-com-libp2p-go-libp2p
+           go-github-com-multiformats-go-multistream
+           go-github-com-ipfs-go-ds-pebble
            go-github-com-stretchr-testify))
     (propagated-inputs
-     (list go-github-com-google-gopacket
+     (list go-github-com-gammazero-deque
+           go-github-com-google-gopacket
            go-github-com-google-uuid
+           go-github-com-guillaumemichel-reservedpool
            go-github-com-hashicorp-golang-lru
            go-github-com-ipfs-boxo
            go-github-com-ipfs-go-cid
            go-github-com-ipfs-go-datastore
-           go-github-com-ipfs-go-detect-race
+           go-github-com-ipfs-go-dsqueue
            go-github-com-ipfs-go-log-v2
-           go-github-com-libp2p-go-libp2p
            go-github-com-libp2p-go-libp2p-kbucket
            go-github-com-libp2p-go-libp2p-record
            go-github-com-libp2p-go-libp2p-routing-helpers
@@ -2106,12 +2165,11 @@ through @url{https://github.com/libp2p/libp2p, LibP2P} using Go's standard
            go-github-com-multiformats-go-multiaddr
            go-github-com-multiformats-go-multibase
            go-github-com-multiformats-go-multihash
-           go-github-com-multiformats-go-multistream
+           go-github-com-probe-lab-go-libdht
            go-github-com-whyrusleeping-go-keyspace
            go-go-opentelemetry-io-otel
            go-go-opentelemetry-io-otel-metric
            go-go-opentelemetry-io-otel-trace
-           go-go-uber-org-multierr
            go-go-uber-org-zap
            go-gonum-org-v1-gonum
            go-google-golang-org-protobuf))
@@ -2140,7 +2198,7 @@ kab-dht}.  This DHT is modeled after Kademlia with S/Kademlia modifications.")
 (define-public go-github-com-libp2p-go-libp2p-kbucket
   (package
     (name "go-github-com-libp2p-go-libp2p-kbucket")
-    (version "0.7.0")
+    (version "0.8.0")
     (source
      (origin
        (method git-fetch)
@@ -2149,7 +2207,7 @@ kab-dht}.  This DHT is modeled after Kademlia with S/Kademlia modifications.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1p764b38xm0v5w3h8df14480j6y0fxxlsxwqizqchf0ivr3fr634"))))
+        (base32 "0imhamd18v5q4c7r92janx8pc51gbcdbxgbq3cl0n0j27ddc7f19"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -2413,6 +2471,41 @@ daemon as described in
 @url{http://0pointer.de/blog/projects/socket-activation}.")
     (license license:expat)))
 
+(define-public go-github-com-probe-lab-go-libdht
+  (package
+    (name "go-github-com-probe-lab-go-libdht")
+    (version "0.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              ;; <https://github.com/probe-lab/go-libdht> redirects to
+              ;; <https://github.com/ipfs/go-libdht>.
+             (url "https://github.com/ipfs/go-libdht")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "139zzvs9c65k6agfpy412y9bb4pfxdmwvwjbvndx9gd615qhxzak"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/ipfs/go-libdht"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (home-page "https://github.com/ipfs/go-libdht")
+    (synopsis "Generic Go DHT toolbox")
+    (description
+     "@code{go-libdht} is a generic toolbox designed for the implementation
+and experimentation of Distributed Hash Tables (DHT) in Go.  It establishes
+foundational types and interfaces applicable across a broad spectrum of DHTs,
+especially those sharing a similar topology.  By offering reusable components
+like keys and routing tables, @code{go-libdht} streamlines the DHT
+implementation process.  Using @code{go-libdht}, developers can seamlessly
+craft their own DHTs using the provided modular components.")
+    ;; SPDX-License-Identifier: Apache-2.0 OR MIT
+    (license (list license:expat license:asl2.0))))
+
 (define-public go-github-com-whyrusleeping-cbor-gen
   (package
     (name "go-github-com-whyrusleeping-cbor-gen")
@@ -2444,7 +2537,7 @@ types.")
 (define-public kubo
   (package
     (name "kubo")
-    (version "0.36.0")
+    (version "0.39.0")
     (source
      (origin
        (method git-fetch)
@@ -2453,14 +2546,24 @@ types.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "080ixpahm2hsc7vsipcjlymxagvz9s3n1dc7nn7zfl2z4fwwhdhm"))))
+        (base32 "17571bm3zp04z6y62mpdi3vsrmx7xrhsyzzz5nssfc4rymp0y4sn"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Module name has been changed upstream.
+            (substitute* (find-files "." "\\.go$")
+              (("github.com/probe-lab/go-libdht")
+               "github.com/ipfs/go-libdht"))))))
     (build-system go-build-system)
     (arguments
      (list
+      #:go go-1.25
       #:install-source? #f
       #:embed-files #~(list "sorted-network-list.bin" ".*\\.css" ".*\\.html")
       #:unpack-path "github.com/ipfs/kubo"
       #:import-path "github.com/ipfs/kubo/cmd/ipfs"
+      #:build-flags #~(list "-tags" "external_libzstd")
+      #:test-flags #~(list "-tags" "external_libzstd")
       #:phases
       #~(modify-phases %standard-phases
           ;; https://github.com/ipfs/kubo/blob/master/docs/command-completion.md
@@ -2521,7 +2624,6 @@ types.")
                   go-github-com-ipld-go-ipld-prime
                   go-github-com-ipshipyard-p2p-forge
                   go-github-com-jbenet-go-temp-err-catcher
-                  go-github-com-jbenet-goprocess
                   go-github-com-julienschmidt-httprouter
                   go-github-com-libp2p-go-doh-resolver
                   go-github-com-libp2p-go-libp2p
@@ -2534,6 +2636,7 @@ types.")
                   go-github-com-libp2p-go-libp2p-routing-helpers
                   go-github-com-libp2p-go-libp2p-testing
                   go-github-com-libp2p-go-socket-activation
+                  go-github-com-miekg-dns
                   go-github-com-multiformats-go-multiaddr
                   go-github-com-multiformats-go-multiaddr-dns
                   go-github-com-multiformats-go-multibase
@@ -2541,6 +2644,7 @@ types.")
                   go-github-com-multiformats-go-multihash
                   go-github-com-opentracing-opentracing-go
                   go-github-com-pbnjay-memory
+                  go-github-com-probe-lab-go-libdht
                   go-github-com-prometheus-client-golang
                   go-github-com-stretchr-testify
                   go-github-com-syndtr-goleveldb
@@ -2552,11 +2656,12 @@ types.")
                   go-go-opentelemetry-io-contrib-instrumentation-net-http-otelhttp
                   go-go-opentelemetry-io-contrib-propagators-autoprop
                   go-go-opentelemetry-io-otel
+                  go-go-opentelemetry-io-otel-exporters-prometheus
                   go-go-opentelemetry-io-otel-sdk
+                  go-go-opentelemetry-io-otel-sdk-metric
                   go-go-opentelemetry-io-otel-trace
                   go-go-uber-org-dig
                   go-go-uber-org-fx
-                  go-go-uber-org-multierr
                   go-go-uber-org-zap
                   go-golang-org-x-crypto
                   go-golang-org-x-exp

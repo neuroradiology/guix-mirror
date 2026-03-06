@@ -154,14 +154,11 @@ your project into different processes.")
        (sha256
         (base32 "1ncf8hz3yf8h0asvyi1g54ds0glp46zfcr6sklhsynbqzmcqd463"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'check 'pre-check
-            (lambda _
-              (setenv "PYTHONPATH" "."))))))
-    (propagated-inputs (list python-django-4 python-django-crispy-forms))
+    (arguments (list #:tests? #f)) ; This package's own test suite fails with
+                                   ; Django 5.2, but is tested successfully by
+                                   ; python-django-crispy-forms which still
+                                   ; supports this template pack.
+    (propagated-inputs (list python-django python-django-crispy-forms))
     (native-inputs (list python-pytest python-pytest-django python-setuptools))
     (home-page "https://github.com/django-crispy-forms/crispy-bootstrap3")
     (synopsis "Bootstrap3 template pack for django-crispy-forms")
@@ -173,7 +170,7 @@ your project into different processes.")
 (define-public python-crispy-bootstrap4
   (package
     (name "python-crispy-bootstrap4")
-    (version "2025.6")
+    (version "2026.2")
     (source
      (origin
        (method git-fetch)
@@ -182,7 +179,7 @@ your project into different processes.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0kyyyrg39ckqw3pmsq67g5xzgmcd7xjgz7vpsr97gaai1frnsvnr"))))
+        (base32 "1sjclyc7xxflzz452j57vp0290gz86kwcbfjz7x39sfwlhrib24q"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -191,7 +188,7 @@ your project into different processes.")
           (add-before 'check 'pre-check
             (lambda _
               (setenv "PYTHONPATH" "."))))))
-    (propagated-inputs (list python-django-4 python-django-crispy-forms))
+    (propagated-inputs (list python-django python-django-crispy-forms))
     (native-inputs (list python-pytest python-pytest-django python-setuptools))
     (home-page "https://github.com/django-crispy-forms/crispy-bootstrap4")
     (synopsis "Bootstrap4 template pack for django-crispy-forms")
@@ -487,7 +484,8 @@ that are useful for particular countries or cultures.")
          (add-after 'unpack 'compatibility
            (lambda _
              (substitute* "test_simplemathcaptcha/form_tests.py"
-               (("label for=\"id_captcha_0\"") "label"))
+               (("label for=\"id_captcha_0\"") "label")
+               (("str\\(f\\)") "str(f.as_table())"))
              (substitute* "simplemathcaptcha/widgets.py"
                (("ugettext_lazy") "gettext_lazy"))))
          (replace 'check
@@ -497,7 +495,7 @@ that are useful for particular countries or cultures.")
     (native-inputs
      (list python-mock python-setuptools python-wheel))
     (propagated-inputs
-     (list python-django-4 python-six))
+     (list python-django python-six))
     (synopsis "Easy-to-use math field/widget captcha for Django forms")
     (description
      "A multi-value-field that presents a human answerable question,
@@ -892,32 +890,31 @@ templatetags and a full test suite.")
 (define-public python-django-jinja
   (package
     (name "python-django-jinja")
-    (version "2.11.0")
+    (properties '((commit . "db07311d9693ffcd42ec34f9ce7bcab861b81d0f")
+                  (revision . "0")))
+    (version (git-version "2.11.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/niwinz/django-jinja")
-             (commit version)))
+              (url "https://github.com/niwinz/django-jinja")
+              (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "17irzcwxm49iqyn3q2rpfncj41r6gywh938q9myfq7m733vjy2fj"))))
+         "1iqqqbvi0w9vlbgq3j8wi1z2ln92zri1abc9b951yy5sp47xk4vh"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:phases
-      '(modify-phases %standard-phases
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (with-directory-excursion "testing"
-                 (invoke "python" "runtests.py"))))))))
+      #:test-backend #~'custom
+      #:test-flags #~(list "testing/runtests.py")))
     (propagated-inputs
-     (list python-django-4 python-jinja2 python-pytz python-django-pipeline))
+     (list python-django python-jinja2 python-pytz python-django-pipeline))
     (native-inputs
-     (list python-setuptools python-wheel tzdata-for-tests))
-    (home-page "https://niwinz.github.io/django-jinja/latest/")
+     (list python-setuptools tzdata-for-tests))
+    (home-page "https://niwi.nz/django-jinja/latest/")
     (synopsis "Simple jinja2 templating backend for Django")
     (description
      "This package provides a templating backend for Django, using Jinja2.  It
@@ -1061,23 +1058,27 @@ for Django sites.")
 (define-public python-django-contrib-comments
   (package
     (name "python-django-contrib-comments")
-    (version "2.2.0")
+    (properties '((commit . "4ad4c701f2a17ca62f040e94d73c2eb08af320e9")
+                  (revision . "0")))
+    (version (git-version "2.2.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/django/django-contrib-comments")
-             (commit version)))
+              (url "https://github.com/django/django-contrib-comments")
+              (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "17mymw64bm5f19iq6dlpcbbycamy2a0wrnfzrbnw8diysc3fsnpr"))))
+        (base32 "0rr8vxj8q93b1a8s69a8big0r5h77liwi8ldc7ssk2bfwqb7gh26"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-backend #~'custom
       #:test-flags #~(list "tests/runtests.py")))
     (native-inputs (list python-setuptools tzdata-for-tests))
-    (propagated-inputs (list python-django-4))
+    (propagated-inputs (list python-django))
     (home-page "https://github.com/django/django-contrib-comments")
     (synopsis "Comments framework")
     (description
@@ -1649,7 +1650,7 @@ a single block.")
 (define-public python-django-crispy-forms
   (package
     (name "python-django-crispy-forms")
-    (version "2.4")
+    (version "2.5")
     (source
      (origin
        (method git-fetch)
@@ -1658,7 +1659,7 @@ a single block.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1xrrcsv534p989hh1jgy4nk6sxay7g913z6zxwgpgnadzr9dfpk1"))))
+        (base32 "0nx3b5p8flwirfpwiq528z9dxqz49s99z3y33n0076af8zmkr72i"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1684,7 +1685,7 @@ a single block.")
                   (delete "python-django-crispy-forms")))))
            (list python-crispy-bootstrap3 python-crispy-bootstrap4))
       (list python-pytest python-pytest-django python-setuptools)))
-    (propagated-inputs (list python-django-4))
+    (propagated-inputs (list python-django))
     (home-page "https://github.com/django-crispy-forms/django-crispy-forms")
     (synopsis "Tool to control Django forms without custom templates")
     (description
@@ -2045,23 +2046,19 @@ image files already supported by it.")
 (define-public python-django-environ
   (package
     (name "python-django-environ")
-    (version "0.12.0")
+    (version "0.12.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "django_environ" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/joke2k/django-environ")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "06h4g50qy1h77b4n28xbyzl2wvsblzs9qi63d7kvvm9x8n8whz92"))))
+        (base32 "0alm1ir5fsiq26dnm0pam1rdyiwnpqmnqy537xx3jicjdz2ajy7y"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; Skip test that fails on later Python versions; code itself seems fine.
-      ;; See: <https://github.com/joke2k/django-environ/issues/574>.
-      #:test-flags
-      #~(list "-k" "not test_db_parsing")))
     (native-inputs (list python-pytest
-                         python-setuptools
-                         python-wheel))
+                         python-setuptools))
     (home-page "https://django-environ.readthedocs.io/")
     (synopsis "Configure Django project using environment variables")
     (description

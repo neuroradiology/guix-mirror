@@ -44,15 +44,12 @@
               "perl"))
 
        ;; Useful extras for patches submission.
-       (specifications->manifest
-        (list "b4"
-              "codeberg-cli"
-              "git"
-              "git:send-email"
-              "mumi"
-              "nss-certs"
-              "openssl"              ;required if using 'smtpEncryption = tls'
-              "patman"))
+       (packages->manifest
+        (filter supported-package?       ;rust is not yet available everywhere
+                (map specification->package
+                     (list "codeberg-cli"
+                           "git"
+                           "nss-certs"))))
        ;; For installer
        (specifications->manifest
         (list "guile-newt"

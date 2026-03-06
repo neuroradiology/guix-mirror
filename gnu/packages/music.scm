@@ -879,7 +879,7 @@ It is a fork of Clementine aimed at music collectors and audiophiles.")
            ao
            elogind ;for MPRIS support
            faad2
-           ffmpeg
+           ffmpeg-6 ;ip/ffmpeg.so fails to build with ffmpeg 8
            flac
            jack-1
            libcddb
@@ -2259,7 +2259,7 @@ a JACK session.")
 (define-public mixxx
   (package
     (name "mixxx")
-    (version "2.5.3")
+    (version "2.5.4")
     (source
      (origin
        (method git-fetch)
@@ -2268,7 +2268,7 @@ a JACK session.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1k1lz001774q0m78bd41qr0yfrqy0hd9v1fnikkh5jhma9p2hrjs"))
+        (base32 "03awgcp5n3yqycawvx193hbl3kd1xx7z7ii0a93zrns4nnrv5zqg"))
        (modules '((guix build utils)))
        (snippet
         ;; Delete libraries that we already have or don't need.
@@ -3571,40 +3571,42 @@ allows you to send JACK MIDI events (i.e. play) using your PC keyboard.")
     (license license:bsd-2)))
 
 (define-public jack-capture
-  (package
-    (name "jack-capture")
-    (version "0.9.73")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/kmatheussen/jack_capture")
-                    (commit version)))
-              (file-name (string-append name "-" version "-checkout"))
-              (sha256
-               (base32
-                "0jcqky96q8xgya6wqv1p8pj9fkf2wh7ynl67ah7x5bn3basgfclf"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:make-flags
-       (list (string-append "PREFIX=" (assoc-ref %outputs "out")))
-       #:tests? #f ; there are none
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure))))
-    (native-inputs
-     (list pkg-config which))
-    (inputs
-     (list gtk+-2
-           jack-2
-           libogg
-           liblo
-           lame
-           libsndfile))
-    (home-page "https://github.com/kmatheussen/jack_capture")
-    (synopsis "Program for recording sound files with JACK")
-    (description "This is a program for recording sound files with JACK.  It
+  (let ((commit "a539d444d388c4cfed7279e385830e7767d59c41")
+        (revision "0"))
+    (package
+      (name "jack-capture")
+      (version (git-version "0.9.73" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/kmatheussen/jack_capture")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0c0f8wgy4g4cfkmcarbqbx079yh9vzxqir3vddxmvc8y5rjsydnq"))))
+      (build-system gnu-build-system)
+      (arguments
+       (list
+        #:make-flags #~(list (string-append "PREFIX=" #$output))
+        #:tests? #f                     ;  there are none
+        #:phases
+        #~(modify-phases %standard-phases
+            (delete 'configure))))
+      (native-inputs
+       (list pkg-config which))
+      (inputs
+       (list gtk+-2
+             jack-2
+             libogg
+             liblo
+             lame
+             libsndfile))
+      (home-page "https://github.com/kmatheussen/jack_capture")
+      (synopsis "Program for recording sound files with JACK")
+      (description "This is a program for recording sound files with JACK.  It
 can connect to any JACK port and record the output into a stereo WAV file.")
-    (license license:gpl2+)))
+      (license license:gpl2+))))
 
 (define-public jack-select
   (package
@@ -3990,6 +3992,61 @@ personalized online radio pandora.com.  It has configurable keys for playing
 and managing stations, can be controlled remotely via fifo, and can run
 event-based scripts for scrobbling, notifications, etc.")
     (license license:expat)))
+
+(define-public pianobooster
+  (let ((commit "6dafdcbdfc5d35d12cecb051c30632d0f5be5806")
+        (revision "1"))
+    (package
+      (name "pianobooster")
+      (version (git-version "1.0.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/pianobooster/PianoBooster")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1v86nrcn700lyyplvmhq633zkwx0w3cg07ysgg3j6nj2vn017s34"))
+         (modules '((guix build utils)))
+         (snippet '(delete-file-recursively "src/3rdparty/"))))
+      (build-system qt-build-system)
+      (arguments
+       (list
+        #:qtbase qtbase
+        #:tests? #f          ;no tests
+        #:configure-flags
+        #~(list "-DQT_PACKAGE_NAME=Qt6"
+                "-DWITH_INTERNAL_FLUIDSYNTH=OFF")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'locate-sound-fonts
+              (lambda _
+                (substitute* (list "src/Settings.cpp"
+                                   "src/GuiMidiSetupDialog.cpp")
+                  (("/usr") #$(this-package-input "fluid-3"))
+                  (("FluidR3_GM.sf2") "FluidR3Mono_GM.sf3")))))))
+      (native-inputs
+       (list pkg-config qttools))
+      (inputs
+       (list alsa-lib
+             fluid-3
+             fluidsynth
+             ftgl
+             glu
+             qt5compat
+             rtmidi))
+      (home-page "https://www.pianobooster.org/")
+      (synopsis "MIDI player for learning to sight read on a piano")
+      (description
+       "PianoBooster is a MIDI file player that displays the musical notes and
+teaches you how to play the piano.  The difference between playing along to
+a CD or a standard MIDI file is that Piano Booster listens and reacts to what
+you are playing on a MIDI piano keyboard.  You can play along to any track in
+the MIDI file and Piano Booster will follow your playing.")
+      ;; Software is released under GPL3+ terms whereas CC-BY applies to
+      ;; courses and provided MIDI files.
+      (license (list license:gpl3+ license:cc-by4.0)))))
 
 (define-public picard
   (package

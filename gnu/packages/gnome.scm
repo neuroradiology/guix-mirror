@@ -83,6 +83,7 @@
 ;;; Copyright © 2025 Noé Lopez <noelopez@free.fr>
 ;;; Copyright © 2025 Ashvith Shetty <ashvithshetty0010@zohomail.in>
 ;;; Copyright © 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2026 Roman Riabenko <roman@riabenko.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -848,7 +849,7 @@ tomorrow, the rest of the week and for special occasions.")
 (define-public gnome-music
   (package
     (name "gnome-music")
-    (version "46.1")
+    (version "49.1")
     (source
      (origin
        (method url-fetch)
@@ -858,7 +859,7 @@ tomorrow, the rest of the week and for special occasions.")
                        name "-" version ".tar.xz"))
        (sha256
         (base32
-         "1zdzafirfhaldbp8m8pmqw0ysfxc7ndbakqc7d1xrr4v51n2vghi"))))
+         "0rxw0zr7z2y7mr2qkb3vwg3mwg7sif6xzlyjkwkfcd2ynph1m25s"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -6943,6 +6944,12 @@ supports image conversion, rotation, and slideshows.")
                (base32
                 "0prymlrfh66p03va5aj30wazshp7bn80gzcsj9dgsmss2k512wlb"))))
     (build-system meson-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      ;; Otherwise, building fails because Meson strips libeog from RUNPATH.
+      #~(list (string-append "-Dc_link_args=-Wl,-rpath="
+                             #$(this-package-input "eog") "/lib/eog"))))
     (home-page "https://wiki.gnome.org/Apps/EyeOfGnome/Plugins")
     (synopsis "Extensions for the Eye of GNOME image viewer")
     (native-inputs
@@ -9687,7 +9694,7 @@ easy, safe, and automatic.")
                  (search-input-file inputs "bin/bash")))))
           (add-after 'unpack 'disable-failing-tests
             (lambda _
-              #$@(if (not (target-64bit?))
+              #$@(if (target-32bit?)
                      ;; On 32-bit systems, the far away dates are incorrect,
                      ;; and the floats are not parsed exactly.
                      '((substitute*
@@ -13154,7 +13161,7 @@ It uses pandoc as back-end for parsing Markdown.")
                #t))))))
     (native-inputs
      (append
-       (list check pkg-config swig)
+       (list check pkg-config swig-4.0)
        (if (member (%current-system) (package-supported-systems valgrind/pinned))
          (list valgrind/pinned)
          '())))

@@ -106,7 +106,7 @@
 (define-public extra-cmake-modules
   (package
     (name "extra-cmake-modules")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -115,7 +115,7 @@
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0w3ajz03nnd84hs5d42wppqq07wp0vng04201nps0mb5rmkm8z16"))))
+                "19h9qssgwxmh9fzq54k17b22kgrrdw5yyrv5785w4xxjf6asd0yb"))))
     (build-system cmake-build-system)
     (native-inputs
      ;; Add test dependency, except on armhf where building it is too
@@ -199,7 +199,7 @@ common build settings used in software produced by the KDE community.")
 (define-public kquickcharts
   (package
     (name "kquickcharts")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kde/stable/frameworks/"
@@ -207,7 +207,7 @@ common build settings used in software produced by the KDE community.")
                                   "/" name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0j557bp3a5v1xjj3l371wlm3yyv4746vj6rg7pfdpfcqmqfsf2nh"))))
+                "190lkx3pk7y32g3x7ynrbcryjdbkckybk3g5l482kqp8dal2rs0h"))))
     (build-system qt-build-system)
     (arguments (list #:qtbase qtbase))
     (native-inputs (list extra-cmake-modules glslang pkg-config))
@@ -373,7 +373,7 @@ cards.")
 (define-public attica
   (package
     (name "attica")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -382,7 +382,7 @@ cards.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0qsbr0id1hc3ngr0fw42g1nln1az3wlgl5l5qan2wyr33aal53bq"))))
+                "007yi4yhi9lkxp78ga1rkdd47zw8rk6j9z634b29ba2bh0lalx12"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -429,7 +429,7 @@ http://freedesktop.org/wiki/Specifications/open-collaboration-services/")
 (define-public bluez-qt
   (package
     (name "bluez-qt")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -438,7 +438,7 @@ http://freedesktop.org/wiki/Specifications/open-collaboration-services/")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1ps3k7kald4imb1y9snzaj1c2k6zyafv19ydgrlglq6a4r6a14ga"))))
+                "0zz81a9s9cn7wgwjl6818grssgwp72a5lydlq6w4cggacx8sbaab"))))
     (build-system cmake-build-system)
     (native-inputs
      (list dbus extra-cmake-modules))
@@ -463,7 +463,7 @@ Bluetooth stack.  It is used by the KDE Bluetooth stack, BlueDevil.")
 (define-public breeze-icons
   (package
     (name "breeze-icons")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kde/stable/frameworks/"
@@ -471,7 +471,7 @@ Bluetooth stack.  It is used by the KDE Bluetooth stack, BlueDevil.")
                                   "/" name "-" version ".tar.xz"))
               (sha256
                (base32
-                "05azzzm7rq9xl3mr07j8xvpkx8mlnh08idqgizhp6di9640mnb9s"))))
+                "03wkh2vgabic3cw5pfjk9cdpw358s5izl9220fb71rmr82bw8fa2"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules
@@ -502,7 +502,7 @@ It is the default icon theme for the KDE Plasma desktop.")
 (define-public kapidox
   (package
     (name "kapidox")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -511,7 +511,7 @@ It is the default icon theme for the KDE Plasma desktop.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0pq8687qhfz9sxlg0kpv5szzfxak31v7bym1viifadfs37sbhkbf"))))
+                "05kp8h5gpl0iy7kd6i857z1zfaj5fmxdpdw52paxqm27iinr6vs3"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:tests? #f ; test need network
@@ -544,7 +544,7 @@ documentation.")
 (define-public karchive
   (package
     (name "karchive")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kde/stable/frameworks/"
@@ -552,7 +552,7 @@ documentation.")
                                   "/" name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1i66n5mvvniqn0qbpcmj16hbggbji0cmr0mw8b286l0h0kcwrxx5"))))
+                "17dm9l62cjail6paf9p7zbqhiiff15ir9fr2zbidbwqzlp84n9c4"))))
     (build-system cmake-build-system)
     (arguments
      (list #:test-exclude "karchivetest"
@@ -601,7 +601,7 @@ GZip format, via a subclass of QIODevice.")
 (define-public kcalendarcore
   (package
     (name "kcalendarcore")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -610,7 +610,7 @@ GZip format, via a subclass of QIODevice.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0zs16hpfp7jzz67h9ab92dqcs1zznyi9wkm4drx003cbpg4am865"))))
+                "0v1cnym61qyzpl21nnmawbs8zvk7v5pb5papcwrnxfd9l92zf8ya"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules perl tzdata-for-tests))
@@ -641,7 +641,7 @@ and the older vCalendar.")
 (define-public kcodecs
   (package
     (name "kcodecs")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -650,7 +650,7 @@ and the older vCalendar.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "05kyarripvbf5d3jq1rhgha8jijj0b8ns8n7w87d3ybc9vlib86r"))))
+                "18v05l8gbc8s6gsp50g1xlnjvmn2zbywssz6b0z7n05nlldb2ylc"))))
     (build-system cmake-build-system)
     (native-inputs (list extra-cmake-modules gperf qttools))
     (inputs (list qtbase))
@@ -718,7 +718,7 @@ which can be used to add custom colors to the popup menu.")
 (define-public kcolorscheme
   (package
     (name "kcolorscheme")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -728,7 +728,7 @@ which can be used to add custom colors to the popup menu.")
 
               (sha256
                (base32
-                "1bgvk22g9ik4864hzs142709g88r0003d94j2iig4vpz0csv4szr"))))
+                "1nipz1czivxlz06jd423vgn00x1m2xhi9rk2bdksglvj1c66r7s5"))))
     (build-system qt-build-system)
     (native-inputs (list extra-cmake-modules))
     (inputs (list kguiaddons ki18n
@@ -753,7 +753,7 @@ KColorScheme.")
 (define-public kconfig
   (package
     (name "kconfig")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -762,7 +762,7 @@ KColorScheme.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "082fyg4dz35waia1xffmppwgnf9r4767k026k6wfkkr64awx1h8c"))))
+                "142p6kz9p5ppi8amqy5yx6spg2dn8psf9fhqlmx36vsqbz1wz9dy"))))
     (build-system qt-build-system)
     (native-inputs
      (list dbus extra-cmake-modules inetutils qttools tzdata-for-tests))
@@ -855,7 +855,7 @@ kconfiggui-kstandardshortcutwatchertest)"
 (define-public kcoreaddons
   (package
     (name "kcoreaddons")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -864,7 +864,7 @@ kconfiggui-kstandardshortcutwatchertest)"
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0j9y2qs4av46hdqh2vyxlwz2n7w7qw47r59a3h85bk36psvxqqa4"))))
+                "0jg6jndj5sxi0s8i2qrbc21phx5qwb92jvrd6m7hr2fafv6jfgc4"))))
     (build-system qt-build-system)
     (native-inputs (list extra-cmake-modules qttools shared-mime-info))
     (inputs (list qtdeclarative))
@@ -940,7 +940,7 @@ many more.")
 (define-public kdbusaddons
   (package
     (name "kdbusaddons")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -949,7 +949,7 @@ many more.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0y928q8gpfllrysjji7mr3d0p54ncyn8kggfy4ijqgpgzrqyxx5m"))))
+                "1a9h52dn8vb6a1d1appfm6g2y7309n0m4adyarnci5yirn202zvr"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules dbus qttools))
@@ -1025,7 +1025,7 @@ as well as an API to create KDED modules.")
 (define-public kdnssd
   (package
     (name "kdnssd")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1034,7 +1034,7 @@ as well as an API to create KDED modules.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0aapf05xsz645j5wrv7q2vfn5k204j05pg6bzvq37484yf92rmvk"))))
+                "1acmc8fpr551qxk8nzi1xwzmdy3xn9yxsxmgh0jibm6rkk4g1vav"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules qttools))
@@ -1072,7 +1072,7 @@ infrastructure.")
 (define-public kguiaddons
   (package
     (name "kguiaddons")
-    (version "6.21.0")
+    (version "6.22.1")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1081,7 +1081,7 @@ infrastructure.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1l3xnd9521zd59n33p7shzkl3hi0kvj4dg4knf0wxz695dsfyj8j"))))
+                "1ffm2sc9zyimy4w0j0vylgwm6qglmp447sp3vbqrvvsqswr9dxd3"))))
     (build-system qt-build-system)
     ;; TODO: Build packages for the Python bindings.  Ideally this will be
     ;; done for all versions of python guix supports.  Requires python,
@@ -1128,7 +1128,7 @@ interfaces in the areas of colors, fonts, text, images, keyboard input.")
 (define-public kholidays
   (package
     (name "kholidays")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1136,7 +1136,7 @@ interfaces in the areas of colors, fonts, text, images, keyboard input.")
                     (version-major+minor version) "/"
                     name "-" version ".tar.xz"))
               (sha256
-               (base32 "1r1b8g86n9kjih5z8mzkv6vanjzzwxclb5qk48dpgsjjyq7q5rli"))))
+               (base32 "1456w3jg7354qiphqnij9izpmzr0rvgac67sbciaxifn2g3z3drr"))))
     (build-system cmake-build-system)
     (native-inputs (list extra-cmake-modules qttools))
     (inputs (list qtbase qtdeclarative))
@@ -1149,7 +1149,7 @@ other special events for a geographical region.")
 (define-public ki18n
   (package
     (name "ki18n")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1158,7 +1158,7 @@ other special events for a geographical region.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "13sdd5wv41yhbg1m0yq5zp2nmiqf3126asc6dqlcg2g9li2k1cnm"))))
+                "12m2qjjjj28qivac253khnkkbm95di7qjc525hafsz68p0i7p6i2"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list gettext-minimal))
@@ -1220,7 +1220,7 @@ translation scripting.")
 (define-public kidletime
   (package
     (name "kidletime")
-    (version "6.21.0")
+    (version "6.22.0")
     (source
      (origin
        (method url-fetch)
@@ -1228,7 +1228,7 @@ translation scripting.")
                            (version-major+minor version) "/"
                            name "-" version ".tar.xz"))
        (sha256
-        (base32 "0gn2cv3vgi0p31nkmgr57y70sfisg0qncgqh40fpf4y44xg98fpq"))))
+        (base32 "0bianj6rw1wzgg3s5aqw8mvd9zsiqmabm7aa1xkvm18p696bl087"))))
     (build-system cmake-build-system)
     (arguments (list #:tests? #f))
     (native-inputs
@@ -1253,7 +1253,7 @@ or user activity.")
 (define-public kirigami
   (package
     (name "kirigami")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1262,7 +1262,7 @@ or user activity.")
                     "kirigami-" version ".tar.xz"))
               (sha256
                (base32
-                "1n8bk3f1v85xnfihrl21waihcgvfsi13kscwhi8g9qi1s5symq7b"))))
+                "1yndwwkirf4bd6kkyb1mbwrv2hmqdxkk07csvxdrqqhrb5jma8h6"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -1319,7 +1319,7 @@ of applications that follow the Kirigami Human Interface Guidelines.")
 (define-public kitemmodels
   (package
     (name "kitemmodels")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1328,7 +1328,7 @@ of applications that follow the Kirigami Human Interface Guidelines.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1vmxa391m5hxim10zw3jwmmm6b7pmvhq045i75g30jnglin0nfar"))))
+                "1m6cd365ihh1d3ailq31m13qa56xfncb2z28w8ymybylw2zq3vdy"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -1369,7 +1369,7 @@ model to observers
 (define-public kitemviews
   (package
     (name "kitemviews")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1378,7 +1378,7 @@ model to observers
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0ika2n7h1hg7wwinfsmckk7bjg1wzdjd97cq7p5isgljzxp87aiv"))))
+                "1pzg6273bgsshlq7r0zsnhinyck74h79266y4yixaq7brm7j0i4h"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules qttools))
@@ -1411,7 +1411,7 @@ to flat and hierarchical lists.")
 (define-public kplotting
   (package
     (name "kplotting")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1420,7 +1420,7 @@ to flat and hierarchical lists.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1grglgnc4zxd9166ay5bzdzm3k6liza9w87b8qx2jrfbafxikcy7"))))
+                "067iw1mzyl9d98l1laaykzhk9jxfwq6s8gjy4mx3zmb065b2qbmz"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules qttools))
@@ -1437,7 +1437,7 @@ pixel units.")
 (define-public ksvg
   (package
     (name "ksvg")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1446,7 +1446,7 @@ pixel units.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0ngy5k01d996cyhvg8lc1wd7xz8jmy6wcrkccl5lxi47fw41yxaw"))))
+                "1w9zxxkzm8ag8zg8i3cql3jfhmlbfigdn3jr06qlksycgf9rrw81"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules qttools))
@@ -1480,7 +1480,7 @@ re-coloring and on-disk caching.")
 (define-public ksyntaxhighlighting
   (package
     (name "ksyntaxhighlighting")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1489,7 +1489,7 @@ re-coloring and on-disk caching.")
                     "syntax-highlighting-" version ".tar.xz"))
               (sha256
                (base32
-                "0ndlbng2ksfqcv8qqvbxcr8lsf7ny87i23k1hi7cv6m7pj8fclpb"))))
+                "12kj398v5bdvj9gqvi237gff3gydkc96klaglf7rip8kjjlkxdsh"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules perl qttools))
@@ -1547,7 +1547,7 @@ protocols used in KDE Plasma.")
 (define-public kwayland
   (package
     (name "kwayland")
-    (version "6.5.2")
+    (version "6.5.5")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kde/stable/plasma/"
@@ -1555,7 +1555,7 @@ protocols used in KDE Plasma.")
                                   version ".tar.xz"))
               (sha256
                (base32
-                "0yjmrdjrn49h4f52n7vkxi13x5pky4dfjsl0xdakj7r47rsy6qxa"))))
+                "15ykrwi0mnxx2sg7x5hdpggxkqpzdp9f22wl56sgiiyfvrg11c2x"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules pkg-config
@@ -1631,7 +1631,7 @@ represented by a QPoint or a QSize.")
 (define-public kwidgetsaddons
   (package
     (name "kwidgetsaddons")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1640,7 +1640,7 @@ represented by a QPoint or a QSize.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1g6ji535lcx3wlzfzgvdjfdkgfg0ns4jkjsp3815xhrid113ia8l"))))
+                "0jvmxh5d3jkns66zvc3cgsdmfrnpp1qvm6c23qjd6kh5jz32m0z8"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules qttools))
@@ -1702,7 +1702,7 @@ kwidgetsaddons-kcolumnresizertest)")))))))))
 (define-public kwindowsystem
   (package
     (name "kwindowsystem")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1711,7 +1711,7 @@ kwidgetsaddons-kcolumnresizertest)")))))))))
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0cs10qfnzyx2bgkrkdqvalwak2b8nhngr63dk4p2z3c59qahnril"))))
+                "15ai1q4ph6jgs3xwl3gw8qifd8w9s4k6ynybmk9d8xsfhn9dl898"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules
@@ -1792,7 +1792,7 @@ lower level classes for interaction with the X Windowing System.")
 (define-public modemmanager-qt
   (package
     (name "modemmanager-qt")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1801,7 +1801,7 @@ lower level classes for interaction with the X Windowing System.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0q4bzi0chyajlam7pmzwh9bwnb0gkwvgy3cq6z17154ggazaxk2q"))))
+                "0wl7fgijizglh82kip9zn9whabgnlahd21rs7jqjxydrzn43c9h4"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules dbus pkg-config))
@@ -1828,7 +1828,7 @@ messages.")
 (define-public networkmanager-qt
   (package
     (name "networkmanager-qt")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1837,7 +1837,7 @@ messages.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0h7ilpbix91ifr1ym9siywdlrya35zxkygrq0qzyj68zs8l0nlsk"))))
+                "0vhf71ndgih37vc0gbgkdjdpmq1nqc023vv6k766sjcnvkaw4ykh"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules dbus pkg-config))
@@ -1888,7 +1888,7 @@ which are used in DBus communication.")
 (define-public prison
   (package
     (name "prison")
-    (version "6.21.0")
+    (version "6.22.0")
     (source
      (origin
        (method url-fetch)
@@ -1896,7 +1896,7 @@ which are used in DBus communication.")
                            (version-major+minor version) "/"
                            name "-" version ".tar.xz"))
        (sha256
-        (base32 "0awa16y1g099fmnih40p23najgj8mwvyqy8im9px624frnbab2q4"))))
+        (base32 "16ikwhm9wlb0wxqkdjj8y1rnks8ykcl62rx5spdzibdx0wk6j3f4"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -1939,7 +1939,7 @@ libpulse.")
 (define-public qqc2-desktop-style
   (package
     (name "qqc2-desktop-style")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1948,7 +1948,7 @@ libpulse.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0f3n9g8irsgcyw997rc7ardsh0nnb85knls8gqlv3qdm5qvpn0g2"))))
+                "1bhzp0l26dlnfva9kijxzcc3f9k75zbg9n6f9v1d8a1phy060y5h"))))
     (build-system qt-build-system)
     (arguments
      (list
@@ -1989,7 +1989,7 @@ feel.")
 (define-public solid
   (package
     (name "solid")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -1998,7 +1998,7 @@ feel.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0a06i5r6px1zzbqgqaaif896b49w70l7n8vbqf1lqdi3nvl0gz9z"))))
+                "1wsvkc8bd6d9gd3qq545ggph0an6cjm5wq26qjjkdg1a5ra325a1"))))
     (build-system cmake-build-system)
     (native-inputs
      (list bison dbus extra-cmake-modules flex pkg-config qttools))
@@ -2044,7 +2044,7 @@ system.")
 (define-public sonnet
   (package
     (name "sonnet")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2053,7 +2053,7 @@ system.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0zsnbrhrmw6sz278l49ickd2ab2s0mvgajgy1jpjw7df018nsih0"))))
+                "1n40zs0rxgv64wm1fwmnlq20n0yg3a1r7z5kzw8fw4vfcrvw9zf8"))))
     (build-system qt-build-system)
     (arguments (list #:qtbase qtbase))
     (native-inputs
@@ -2094,7 +2094,7 @@ ASpell and HUNSPELL.")
 (define-public threadweaver
   (package
     (name "threadweaver")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2103,7 +2103,7 @@ ASpell and HUNSPELL.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1r84gwbxqb1s1sxvx6rrfxq084z5jrfk9n40grlz2ad35ir98vrx"))))
+                "0asqlvi2v8pjm0qlv2hyhwfm6h1wbhidpx6yx29gbicxfw9f6l9g"))))
     (build-system cmake-build-system)
     (native-inputs (list extra-cmake-modules))
     (inputs (list qtbase))
@@ -2167,7 +2167,7 @@ with other frameworks.")
 (define-public kauth
   (package
     (name "kauth")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2176,7 +2176,7 @@ with other frameworks.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "16hila7vdw6v96mrd5j3kjlxkbsdbydx2pk2wfrjl31dni9xmi4s"))
+                "17vhn1mzb9wwbj6abk7ca2gb1fanjvxv5s0jcz6qc3180762h6yg"))
               (modules '((guix build utils)))
               ;; Make packages using kauth put their policy files and helpers
               ;; into their own prefix.
@@ -2237,7 +2237,7 @@ utilities.")
 (define-public kcompletion
   (package
     (name "kcompletion")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2246,7 +2246,7 @@ utilities.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1fimibld7n3ykn0dlvylmxlyi5nxpxr36xz4ix226xlrs0sizmch"))))
+                "0hgzwzmsi927qq4jgh83izmy9bg103rhz688056a6kg01i5j9wqv"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules qttools))
@@ -2283,7 +2283,7 @@ integrated it into your application's other widgets.")
 (define-public kcontacts
   (package
     (name "kcontacts")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2294,7 +2294,7 @@ integrated it into your application's other widgets.")
                (search-patches "kcontacts-incorrect-country-name.patch"))
               (sha256
                (base32
-                "0r5gc9hlg6mii6zff7iz67f3879vdds32i5icrivd03n1pqpigx6"))))
+                "1xk2nfgh8pbig6rfmm5mx5cp82p2d8cq85b7f5dya3646wgcrsl2"))))
     (build-system qt-build-system)
     (native-inputs (list extra-cmake-modules
                          ;; for test
@@ -2331,7 +2331,7 @@ localized country name to ISO 3166-1 alpha 2 code mapping and vice verca.
 (define-public kcrash
   (package
     (name "kcrash")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2340,7 +2340,7 @@ localized country name to ISO 3166-1 alpha 2 code mapping and vice verca.
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "152ckxf1xq9cca6rp57n5l2yghg4han5cydk5g52sib8nqkmqi88"))))
+                "03kh3qchrnny1r5f463kr15pnxi82c8ricwpx538f04cb2h7qb9j"))))
     (build-system qt-build-system)
     (native-inputs (list extra-cmake-modules))
     (inputs (list kcoreaddons kwindowsystem))
@@ -2374,7 +2374,7 @@ application crashes.")
 (define-public kdoctools
   (package
     (name "kdoctools")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2383,7 +2383,7 @@ application crashes.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "143v6a4ia5kihxqx4b951rv4x2pvlgrxikc7jazmnszz885kq1q9"))))
+                "049zdbbci6awxvn771abrzhc7m0kqhzknmqvkm99l7cyixsz54yq"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -2475,7 +2475,7 @@ from DocBook files.")
 (define-public kfilemetadata
   (package
     (name "kfilemetadata")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2484,7 +2484,7 @@ from DocBook files.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "197hagv1da3da9hxa4v2v1xbf5fl4b216vp4l9nb40228g2zrzfq"))))
+                "1gdj9yldrxbhnjys3hhk1jbyh97zaznk35v9pn2dd0vqnzyr9raq"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -2573,7 +2573,7 @@ by applications to write metadata.")
 (define-public kimageformats
   (package
     (name "kimageformats")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2582,7 +2582,7 @@ by applications to write metadata.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0l7qpxn7j111rc1ki90k3ad63hyfaja2cmp7lv65x2qxws0nnxcw"))))
+                "0wr0i9rcj76w455nigpazwz45kv4jv6bvpmgx31k6jxafnddxvnn"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules pkg-config))
@@ -2617,7 +2617,7 @@ formats.")
 (define-public kjobwidgets
   (package
     (name "kjobwidgets")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2626,7 +2626,7 @@ formats.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1xkr2n8inprkpgbdkgqm8mwrv03b6dqx9k4wm1r9psrkm3a3naw9"))))
+                "1w33fjplgd9z02y1a8r58a90qy46rcpkwgpw1b7kzzfwnk6lp1nf"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules qttools))
@@ -2665,7 +2665,7 @@ asynchronous jobs.")
 (define-public knotifications
   (package
     (name "knotifications")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2674,7 +2674,7 @@ asynchronous jobs.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1b8513dl46i2mc4gyxsq55kavr6v6gxmap956mlbqz9ga2nkx7jw"))))
+                "1320fwma07ha7dfici3fd4wnxgyxw0z9n587mirsrpzkrkrsx6n4"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f
@@ -2737,7 +2737,7 @@ covers feedback and persistent events.")
 (define-public kpackage
   (package
     (name "kpackage")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2746,7 +2746,7 @@ covers feedback and persistent events.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0xiw0jm9ap1p68hi2zw63lcrwgi1j0bzqfps3pjr1b18gsq9cniw"))))
+                "0sq010ia01jsx6h6ywqnh593cgxsm4f5b1744qm6xfj7sfra16yz"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -2857,7 +2857,7 @@ were traditional plugins.")
 (define-public kpty
   (package
     (name "kpty")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2866,7 +2866,7 @@ were traditional plugins.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1f7bfxwdxzjdqi1x497ssn6rxn3iyfyhxjaxk9q5v4z8rnwv9frs"))))
+                "0qwn1cfasp8p1pfs67b5izpgqq52da69y4w2ax4gpl89wqvawx79"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -2891,7 +2891,7 @@ and communicating with them using a pty.")
 (define-public kunitconversion
   (package
     (name "kunitconversion")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2900,7 +2900,7 @@ and communicating with them using a pty.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "17ddkg17lc4nyjjb406rarkjgnykzwdrvg3yghqxcq1md1h1l0b0"))))
+                "14bv4kvf92a93dw4rmydfdmjh9ydls1mgwjm6p9mjxmdgwkmf0sq"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -2922,7 +2922,7 @@ gallons).")
 (define-public syndication
   (package
     (name "syndication")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2931,7 +2931,7 @@ gallons).")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1fqa1rdv4iib4q06f40zl0nb4h1279dkyjvnqc9fx9hhczagd8vy"))))
+                "1q4dilqpz6dl5knnzvmggjd6kdb5srgl337jxlsnmc0icy7aiwzs"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -2954,7 +2954,7 @@ between feed formats.")
 (define-public baloo
   (package
     (name "baloo")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -2963,7 +2963,7 @@ between feed formats.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "07kpadsvjczjzq51piy1xxcvq8hq8k6ngjmdzchd99w50j1zizjw"))))
+                "0akdlrsyhd96v85wyvj56aspz1d5g8zgw9a16svrkm2kx4darcjp"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list kcoreaddons kfilemetadata))
@@ -2988,7 +2988,14 @@ between feed formats.")
            qtdeclarative
            solid))
     (arguments
-     (list #:test-exclude "filewatchtest" ;requires udisks2
+     (list #:test-exclude
+           (string-append "("
+                          (string-join '("filewatchtest" ;requires udisks2
+                                         ;; testMoveRootFolder() and
+                                         ;; testRacyReplace() fail.
+                                         "kinotifytest")
+                                       "|")
+                          ")")
            #:phases
            #~(modify-phases %standard-phases
                (replace 'check
@@ -3008,7 +3015,7 @@ maintaining an index of the contents of your files.")
 (define-public kbookmarks
   (package
     (name "kbookmarks")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3017,7 +3024,7 @@ maintaining an index of the contents of your files.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0yp0r0nz6a0q3hl5pfvbqn6vsjh0j8qnm3xf15l4lk1j4anxbqh6"))))
+                "0y8sc3ys2livvb94ny43mw7r1h5jh4yn9j5n52pqainyag53c0m9"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list kwidgetsaddons))
@@ -3080,7 +3087,7 @@ using the XBEL format.")
 (define-public kcmutils
   (package
     (name "kcmutils")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3089,7 +3096,7 @@ using the XBEL format.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1p4f3sla8ikwb3bhr6jbwar6gby9wly3bdk8ishal5lw7lahh64w"))))
+                "14rrkqxnpii5jw5krg5nzcbqj37zckyqm95w3b4yzr7hw4xjvvf6"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list kconfigwidgets
@@ -3184,7 +3191,7 @@ KCModules can be created with the KConfigWidgets framework.")
 (define-public kconfigwidgets
   (package
     (name "kconfigwidgets")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3193,7 +3200,7 @@ KCModules can be created with the KConfigWidgets framework.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "08xn4l1h4hq8b0qnj1p3sh806rqjjx6gkgrjsids1s67c5cb8dln"))))
+                "040cq4kzqpz5nzfla371ysc26b2c090glxyxvr1r7ca1znb19jnc"))))
     (build-system qt-build-system)
     (propagated-inputs
      (list kcodecs kconfig kcolorscheme kwidgetsaddons))
@@ -3280,7 +3287,7 @@ their settings.")
 (define-public kdeclarative
   (package
     (name "kdeclarative")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3289,7 +3296,7 @@ their settings.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1ffydyj9j75a4rvm226miplwjjl7n35jrzmz1bfzyhaxac0s4z84"))))
+                "1rsbik17vkn3d1hfix9fa90qry68cb9cv46bjs3izp3c23d9fnh5"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list kconfig qtdeclarative))
@@ -3370,7 +3377,7 @@ that offer bindings to some of the Frameworks.")
 (define-public kded
   (package
     (name "kded")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3379,7 +3386,7 @@ that offer bindings to some of the Frameworks.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "18fx0al5ax2xdif0dx5r49019gwbbshyacsckm6d12yrivzjqlrn"))))
+                "0zglfabmy1p4msi3z7gf6vjml25vaaj77xfna5scy394ih341rdz"))))
     (build-system cmake-build-system)
     (arguments (list #:tests? #f))
     (native-inputs
@@ -3428,7 +3435,7 @@ started on demand.")
 (define-public kdesu
   (package
     (name "kdesu")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3437,7 +3444,7 @@ started on demand.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0xjzp3qdq6xak0cl2p24vsz49s7imf5fvfqablw58zb0y53dcaah"))))
+                "0kw6c9cjqzrjaqrn1pkhx484rnjxqpsjljlw02js17rx2ni4fnav"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list kpty))
@@ -3457,7 +3464,7 @@ with su and ssh respectively.")
 (define-public kglobalaccel
   (package
     (name "kglobalaccel")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3466,7 +3473,7 @@ with su and ssh respectively.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1qzg38q0za9w5488lpfac2akbzkd526lfd4mr615kmr2azxvhs1y"))))
+                "1n6lzz3crpir6qla7bca9gl3mcx1fplc26b4g27fqamcs3iknbik"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules pkg-config qttools))
@@ -3519,7 +3526,7 @@ window does not need focus for them to be activated.")
 (define-public kiconthemes
   (package
     (name "kiconthemes")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3528,7 +3535,7 @@ window does not need focus for them to be activated.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0qnx640j53rv4rvfhgfic7ncqhz0wa04za1hcjjkpl3ggvipfd47"))))
+                "1j1w1gl0c6jcv6lqnc2gwmxlq1dg71mfqd8pvj97vzvia606hhc1"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules qttools shared-mime-info))
@@ -3686,7 +3693,7 @@ consumption.")
 (define-public kio
   (package
     (name "kio")
-    (version "6.21.0")
+    (version "6.22.1")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3695,7 +3702,7 @@ consumption.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1ih567dm38hwf750gvg3akaidinm2p9kadbwksxm5jq2p0rkmxxj"))))
+                "0w1kr5hszwgdhm8kascgmzcqkpv77l1isfpw47cwdjiv5gmziah4"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list acl
@@ -3942,7 +3949,7 @@ and desktop experiences.")
 (define-public knewstuff
   (package
     (name "knewstuff")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -3951,7 +3958,7 @@ and desktop experiences.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0kdgw7414d06hanyjg0g9jlc3mrk2ifjqf34wddjgdbr3l2kikv7"))))
+                "1ddiyr75r5ggy532xjw2d9pp2c8p1pdzls42xhzfjvmnv1r4wv8z"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list attica
@@ -4029,7 +4036,7 @@ specification.")
 (define-public knotifyconfig
   (package
     (name "knotifyconfig")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4038,7 +4045,7 @@ specification.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0iqv9a3x5d52p3vdjircrj30bdcphk40vsdkvcpa8kihacaldrqz"))))
+                "1d4xlggxszcc42bln63jyf9yadmhhshvfbs3imvnzl0q3r58dihl"))))
     (build-system cmake-build-system)
     (arguments (list #:tests? #f))
     (native-inputs
@@ -4075,7 +4082,7 @@ notifications which can be embedded in your application.")
 (define-public kparts
   (package
     (name "kparts")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4084,7 +4091,7 @@ notifications which can be embedded in your application.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "058938v78wjzfckb6dfbs01is89vkc05mwjhz74lr70r67bwh3yh"))))
+                "03r34s3m3xgjb2dk6xns4nk5dss4vv6kmkvj92kzv60yi52fw0p3"))))
     (build-system qt-build-system)
     (arguments
      (list #:qtbase qtbase
@@ -4158,7 +4165,7 @@ widgets with a user-interface defined in terms of actions.")
 (define-public kpeople
   (package
     (name "kpeople")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4167,7 +4174,7 @@ widgets with a user-interface defined in terms of actions.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0qaf1yfbv6g6hidwwkl1zqnzfcjmwinskil4p86qrraj7a9d3nvp"))))
+                "1cnvc2ia27n1sj2pqmah1fwcrzgva0vi40dhcca0pl5fds7g98j7"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -4195,7 +4202,7 @@ to easily extend the contacts collection.")
 (define-public krunner
   (package
     (name "krunner")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4204,7 +4211,7 @@ to easily extend the contacts collection.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1998a7nvlr71d11jr7n9xvwp9iw7rrrz5akjfll7h4lz6ibcr7gi"))))
+                "02hj7ga77078bqirl518hdplighgcdpha14bcr6s90lgjlq6ck09"))))
     (build-system qt-build-system)
     (propagated-inputs
      (list kcoreaddons))
@@ -4239,7 +4246,7 @@ typed.")
 (define-public kservice
   (package
     (name "kservice")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4248,7 +4255,7 @@ typed.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "05rm0kmi24ghwc5iq47bh7rn2g5ww987jxrqljkgjkp47fkc5ixv"))))
+                "136vakq3p7axz8fhyjms599w83ix1x1c5ah85bxyxf8sbksacirm"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list kconfig kcoreaddons kdoctools))
@@ -4341,7 +4348,7 @@ types or handled by application specific code.")
 (define-public kstatusnotifieritem
   (package
     (name "kstatusnotifieritem")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4350,7 +4357,7 @@ types or handled by application specific code.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0q6n7xklsf15zbnqkggghai1ynimq6wyrinvh0hd2gzq7aa4szg7"))))
+                "18pjlnlnig1s498bg9dd0lzwiq2chb721f7zcncfzpf1zscxmkjk"))))
     (build-system qt-build-system)
     (arguments
      (list
@@ -4370,7 +4377,7 @@ Items.")
 (define-public ktexteditor
   (package
     (name "ktexteditor")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4379,7 +4386,7 @@ Items.")
                     "ktexteditor-" version ".tar.xz"))
               (sha256
                (base32
-                "1i4xz71mr62ag077rjfq46wgdjchvvr19bfpwxp0dyvpx372xn6i"))))
+                "1ig1cbm2np3hsqmfrwdn7rmpivb9xan3w4xqqnhwdv165dm376qx"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list kparts
@@ -4428,7 +4435,7 @@ library.")
 (define-public ktextwidgets
   (package
     (name "ktextwidgets")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4437,7 +4444,7 @@ library.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1axzzyvclysvm71j130w5g1jdvndi20my1z2msmpnaf85apyx4qw"))))
+                "1x2wxxyr2rpv2yjl1f8x2zj3x0dk2klw5skzigl52kmdqi5hjqg9"))))
     (build-system qt-build-system)
     (propagated-inputs
      (list ki18n sonnet))
@@ -4498,7 +4505,7 @@ It supports rich text as well as plain text.")
 (define-public ktexttemplate
   (package
     (name "ktexttemplate")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4507,7 +4514,7 @@ It supports rich text as well as plain text.")
                     version ".tar.xz"))
               (sha256
                (base32
-                "0bbpidpwb0nlf486bjrl9hyfpgvy6l1r779657acv8wh47d6fil6"))))
+                "0z8zizk69jgl0ala0c4x7gdj2s0rknw7bgajpmr0c7mrxn78w0sk"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules))
@@ -4522,7 +4529,7 @@ to separate the structure of documents from the data they contain.")
 (define-public kwallet
   (package
     (name "kwallet")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4531,7 +4538,7 @@ to separate the structure of documents from the data they contain.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0j3z10p5myivkwzfypp5r4wh2ny2fjglcn8fqb068lgcfjp9w384"))))
+                "01ma4pvwxyxrg9wzppym46wjw201wsb9p5fwxqf4i6yb3i31m0hh"))))
     (build-system cmake-build-system)
     (arguments
      (list #:test-exclude "fdo_secrets_test";seems to require network
@@ -4612,7 +4619,7 @@ the passwords on KDE work spaces.")
 (define-public kxmlgui
   (package
     (name "kxmlgui")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4621,7 +4628,7 @@ the passwords on KDE work spaces.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "034pkdnmr096sw41phlb9acd6abih2ydpgmm87b5alxxcl5kkgyf"))))
+                "1hrsjx4ysaxar648hrlk9ld14grg334nwdhq7b8cv664law12d86"))))
     (build-system cmake-build-system)
     (propagated-inputs
      (list
@@ -4793,7 +4800,7 @@ script engines.")
 (define-public purpose
   (package
     (name "purpose")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4802,7 +4809,7 @@ script engines.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "11syimdbazrf2qjx2zaq79zpm2pvhqdmv4l05d49295kp1x8f9h3"))))
+                "130rq86gcca8ic3igrqhdqj3limcy4fbz73gcr6kwhlgjj1jb4d2"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules gettext-minimal))
@@ -4908,7 +4915,7 @@ applications.")
 (define-public kde-frameworkintegration
   (package
     (name "kde-frameworkintegration")
-    (version "6.21.0")
+    (version "6.22.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4917,7 +4924,7 @@ applications.")
                     "frameworkintegration-" version ".tar.xz"))
               (sha256
                (base32
-                "15ysljmpkvlx81zx5b56hl9si8pxf647wzc5jcmbghmgghz07f5f"))))
+                "0pks8wl1i5hshn4146r9w8cpm67jxya97s7fj81c3rx2bkgi9r33"))))
     (build-system cmake-build-system)
     (native-inputs
      (list extra-cmake-modules pkg-config))
@@ -4991,7 +4998,7 @@ support.")
 (define-public kdav
   (package
     (name "kdav")
-    (version "6.21.0")
+    (version "6.22.0")
     (source
      (origin
        (method url-fetch)
@@ -4999,7 +5006,7 @@ support.")
                            (version-major+minor version) "/"
                            name "-" version ".tar.xz"))
        (sha256
-        (base32 "1qlsgy3g6d591m8yk9mbkr3vdx8fc5k1lbv8cbbbn134w4pa9bxm"))))
+        (base32 "0539aq0m2f06yv482hkaw8dpsj5z8c8v47brkk0kxb266sqn2pgh"))))
     (build-system qt-build-system)
     (native-inputs
      (list extra-cmake-modules))

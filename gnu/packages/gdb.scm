@@ -1,13 +1,14 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2013, 2014, 2015, 2019, 2020, 2023 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2015 Mark H Weaver <mhw@netris.org>
-;;; Copyright © 2015, 2016, 2019, 2021, 2023 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2015, 2016, 2019, 2021, 2023, 2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2020 Marius Bakke <mbakke@fastmail.com>
 ;;; Copyright © 2020 Vincent Legoll <vincent.legoll@gmail.com>
 ;;; Copyright © 2020, 2021, 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2020, 2021 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Zheng Junjie <z572@z572.online>
 ;;; Copyright © 2025 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2026 David Elsing <david.elsing@posteo.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -27,23 +28,31 @@
 (define-module (gnu packages gdb)
   #:use-module (gnu packages)
   #:use-module (gnu packages bash)
+  #:use-module (gnu packages bison)
   #:use-module (gnu packages cross-base)
-  #:use-module (gnu packages hurd)
-  #:use-module (gnu packages ncurses)
-  #:use-module (gnu packages readline)
   #:use-module (gnu packages dejagnu)
-  #:use-module (gnu packages texinfo)
-  #:use-module (gnu packages multiprecision)
-  #:use-module (gnu packages xml)
+  #:use-module (gnu packages flex)
   #:use-module (gnu packages guile)
+  #:use-module (gnu packages hurd)
+  #:use-module (gnu packages llvm)
+  #:use-module (gnu packages multiprecision)
+  #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages pciutils)
+  #:use-module (gnu packages perl)
+  #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages python)
-  #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages readline)
+  #:use-module (gnu packages rocm)
+  #:use-module (gnu packages texinfo)
+  #:use-module (gnu packages xml)
   #:use-module (guix download)
   #:use-module (guix gexp)
-  #:use-module ((guix licenses) #:select (gpl3+))
+  #:use-module (guix git-download)
+  #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages)
   #:use-module (guix utils)
+  #:use-module (guix build-system cmake)
   #:use-module (guix build-system gnu)
   #:use-module ((guix build utils) #:select (alist-replace))
   #:use-module (srfi srfi-1))
@@ -68,17 +77,17 @@
                      "python3-embed" "--variable=exec_prefix"))
             (_  (exit 1)))))))
 
-(define-public gdb-14
+(define-public gdb-17
   (package
     (name "gdb")
-    (version "14.2")
+    (version "17.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnu/gdb/gdb-"
                                   version ".tar.xz"))
               (sha256
                (base32
-                "0wkprsjyyh204fdjlkaz20k847l88i9y8m9zqsv15vcd3l3dhk9d"))))
+                "0xnqqv3j463r5rnfmblj3zwhf0l0lyy4bp1zaid8zxn9fignz68l"))))
     (build-system gnu-build-system)
     (outputs '("out" "debug"))
     (arguments
@@ -194,33 +203,26 @@ doing while it runs or what it was doing just before a crash.  It allows you
 to specify the runtime conditions, to define breakpoints, and to change how
 the program is running to try to fix bugs.  It can be used to debug programs
 written in C, C++, Ada, Objective-C, Pascal and more.")
-    (license gpl3+)))
+    (license license:gpl3+)))
 
 (define-public gdb/pinned
   ;; This is the fixed version that packages depend on.  Update it rarely
   ;; enough to avoid massive rebuilds.
   (package
-    (inherit gdb-14)
-    (version "12.1")
+    (inherit gdb-17)
+    (version "17.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnu/gdb/gdb-"
                                   version ".tar.xz"))
               (sha256
                (base32
-                "1vczsqcbh5y0gx7qrclpna0qzx26sk7lra6y8qzxam1biyzr65qf"))))
-    ;; TODO: Remove this when updating gdb/pinned.
-    (arguments
-     (substitute-keyword-arguments (package-arguments gdb-14)
-       ((#:configure-flags flags '())
-        (if (target-hurd64?)
-            #~'("--enable-targets=i586-pc-gnu,x86_64-pc-gnu")
-            #~'()))))
+                "0xnqqv3j463r5rnfmblj3zwhf0l0lyy4bp1zaid8zxn9fignz68l"))))
     (properties `((hidden? . #t)))))
 
 (define-public gdb-15
   (package
-    (inherit gdb-14)
+    (inherit gdb-17)
     (version "15.2")
     (source (origin
               (method url-fetch)
@@ -233,7 +235,7 @@ written in C, C++, Ada, Objective-C, Pascal and more.")
 
 (define-public gdb-16
   (package
-    (inherit gdb-14)
+    (inherit gdb-17)
     (version "16.3")
     (source (origin
               (method url-fetch)
@@ -244,27 +246,27 @@ written in C, C++, Ada, Objective-C, Pascal and more.")
                (base32
                 "1i940b04404xr44xc66c4r4nk091czqz7zzrmhbpk64aaaax1z5w"))))))
 
-(define-public gdb-17
+(define-public gdb-14
   (package
-    (inherit gdb-14)
-    (version "17.1")
+    (inherit gdb-17)
+    (version "14.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnu/gdb/gdb-"
                                   version ".tar.xz"))
               (sha256
                (base32
-                "0xnqqv3j463r5rnfmblj3zwhf0l0lyy4bp1zaid8zxn9fignz68l"))))))
+                "0wkprsjyyh204fdjlkaz20k847l88i9y8m9zqsv15vcd3l3dhk9d"))))))
 
 (define-public gdb
   ;; The "default" version.
-  gdb-14)
+  gdb-17)
 
 (define-public gdb-multiarch
-  (package/inherit gdb-16
+  (package/inherit gdb
     (name "gdb-multiarch")
     (arguments
-     (substitute-keyword-arguments (package-arguments gdb-14)
+     (substitute-keyword-arguments (package-arguments gdb)
        ((#:configure-flags flags '())
         #~(cons* "--enable-targets=all"
                  "--enable-multilib"
@@ -275,7 +277,7 @@ written in C, C++, Ada, Objective-C, Pascal and more.")
     (synopsis "The GNU debugger (with all architectures enabled)")))
 
 (define-public gdb-minimal
-  (package/inherit gdb-14
+  (package/inherit gdb
     (name "gdb-minimal")
     (inputs (fold alist-delete (package-inputs gdb)
                   '("libxml2" "ncurses" "python-wrapper" "source-highlight")))))
@@ -307,3 +309,97 @@ the program is running to try to fix bugs.
 
 This variant of GDB can be used to debug programs written for the AVR
 microcontroller architecture.")))
+
+;; This must match '%rocm-version' in the following files:
+;; - rocm.scm
+;; - rocm-libs.scm
+;; - rocm-tools.scm
+(define %rocm-gdb-version "7.1.1")
+
+(define-public rocdbgapi
+  (package
+    (name "rocdbgapi")
+    (version %rocm-gdb-version)
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url (string-append "https://github.com/ROCm/rocdbgapi"))
+              (commit (string-append "rocm-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1lq7xkfpzy9iyvp4zgqsqzvxrm5h00nq74pr999dp106zhj1j1j7"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f ; no tests
+      #:build-type "Release"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-pci.ids-path
+            (lambda _
+              (substitute* "CMakeLists.txt"
+                (("/usr/share/hwdata")
+                 (string-append
+                  #$(this-package-native-input "hwdata")
+                  "/share/hwdata"))))))))
+    (inputs
+     (list rocm-comgr
+           rocr-runtime))
+    (native-inputs
+     (list hwdata
+           rocm-cmake))
+    (synopsis "AMD Debugger API")
+    (description "The AMD Debugger API is a library that provides all
+the support necessary for a debugger and other tools to perform low
+level control of the execution and inspection of execution state of
+AMD's commercially available GPU architectures.")
+    (home-page "https://github.com/ROCm/ROCdbgapi")
+    (license license:expat)))
+
+(define-public rocgdb
+  (package
+    (inherit gdb)
+    (name "rocgdb")
+    (version %rocm-gdb-version)
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url (string-append "https://github.com/ROCm/rocgdb"))
+              (commit (string-append "rocm-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1msxz5xnm6fl2p9hzjnkaayd8x3dc0dp34ff60asr8mgxwxlcd9c"))))
+    (inputs
+     (modify-inputs (package-inputs gdb)
+       (prepend rocdbgapi)))
+    (native-inputs
+     (modify-inputs (package-native-inputs gdb)
+       (prepend bison flex perl)))
+    (arguments
+     (substitute-keyword-arguments (package-arguments gdb)
+       ((#:configure-flags _ '())
+        ''("--program-prefix=roc"
+           "--disable-binutils"
+           "--disable-gprofng"
+           "--disable-gprof"
+           "--enable-tui"
+           "--enable-64-bit-bfd"
+           "--enable-targets=x86_64-linux-gnu,amdgcn-amd-amdhsa"
+           "--with-system-readline"
+           "--with-expat"
+           "--with-system-zlib"
+           "--with-lzma"
+           "--disable-gdbtk"
+           "--disable-ld"
+           "--disable-gas"
+           "--disable-gdbserver"
+           "--disable-sim"))))
+    (synopsis "ROCm source-level debugger for Linux based on GDB")
+    (description "The AMD ROCm Debugger (ROCgdb) is the AMD
+source-level debugger for Linux, based on the GNU Debugger (GDB).")
+    (home-page "https://github.com/ROCm/ROCgdb")
+    (license license:gpl3+)))

@@ -250,14 +250,14 @@ with a PKCS #11 Cryptographic Token Interface.")
 (define-public pcsc-lite
   (package
     (name "pcsc-lite")
-    (version "2.4.0")
+    (version "2.4.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://pcsclite.apdu.fr/files/"
                                   "pcsc-lite-" version ".tar.xz"))
               (sha256
                (base32
-                "1wf4h5gvl100mpcp8v9py5k7k87c7dw3c4crrfz3s4lym4bp0c12"))))
+                "19qrm8gsq8padqv0mbzgsaddy4lqkbwjsafw93h2n380r1lbmlxg"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -296,7 +296,7 @@ from a client application and provide access to the desired reader.")
 (define-public pcsc-tools
   (package
     (name "pcsc-tools")
-    (version "1.7.3")
+    (version "1.7.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -305,7 +305,7 @@ from a client application and provide access to the desired reader.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "04v6srhfcx80r4xwsccbmanbsl6i7ri1q21kpii46kqwf24w9m54"))))
+                "1h9npvcibg8rflys9h5ylph3xafizdpx9p4bvl68qfywynrvward"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -618,7 +618,7 @@ retrieve a YubiKey's serial number, and so forth.")
     (native-inputs
      (list python-pytest
            python-setuptools
-           swig))
+           swig-4.0))
     (home-page "https://github.com/LudovicRousseau/pyscard")
     (synopsis "Smart card library for Python")
     (description
@@ -804,7 +804,7 @@ your existing infrastructure.")
 (define-public python-fido2
   (package
     (name "python-fido2")
-    (version "2.0.0")
+    (version "2.1.1")
     (source
      (origin
        (method git-fetch)
@@ -813,7 +813,7 @@ your existing infrastructure.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "043ldwaxryndh6nwi0j4ysk6phzpkzdik8i15mmahnx3gl1qibif"))
+        (base32 "0lsn8v6sl3bpvs76dmcfm1wsv86794q40njn3n3i82zbr0gq8mbs"))
        (snippet
         ;; Remove bundled dependency.
         '(delete-file "fido2/public_suffix_list.dat"))))
@@ -884,7 +884,7 @@ implementing a Relying Party.")
      (list python-makefun
            python-poetry-core
            python-pytest
-           swig))
+           swig-4.0))
     (home-page "https://developers.yubico.com/yubikey-manager/")
     (synopsis "Command line tool and library for configuring a YubiKey")
     (description

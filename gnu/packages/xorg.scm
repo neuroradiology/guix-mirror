@@ -16,7 +16,7 @@
 ;;; Copyright © 2017, 2020, 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2018–2022, 2024 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018 Kei Kebreau <kkebreau@posteo.net>
-;;; Copyright © 2018, 2020, 2022 Oleg Pykhalov <go.wigust@gmail.com>
+;;; Copyright © 2018, 2020, 2022, 2026 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2018 Benjamin Slade <slade@jnanam.net>
 ;;; Copyright © 2019 nee <nee@cock.li>
 ;;; Copyright © 2019 Yoshinori Arai <kumagusu08@gmail.com>
@@ -6520,7 +6520,7 @@ basic eye-candy effects.")
 (define-public xpra
   (package
     (name "xpra")
-    (version "6.4.1")
+    (version "6.4.3")
     (source
      (origin
        (method git-fetch)
@@ -6529,7 +6529,7 @@ basic eye-candy effects.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0y6b70g16bh1pbjzmwsrrdjgnm0vgw8ff934n1y69vfb93sdfbc0"))
+        (base32 "04b12q4lf7kx8alqip0xyx1ky4irfcj17d7i9wgmwk2nxn64qs2f"))
        (patches (search-patches "xpra-6.4-systemd-run.patch"
                                 "xpra-6.4-install_libs.patch"))))
     (build-system pyproject-build-system)
@@ -6615,9 +6615,9 @@ basic eye-candy effects.")
                 #$(this-package-input "xf86-input-mouse") "/lib/xorg/modules,"
                 #$(this-package-input "xorg-server") "/lib/xorg/modules\"\n"
                 "EndSection\n\n"))
-              (substitute* '("xpra/scripts/config.py"
+              (substitute* (filter file-exists? '("xpra/scripts/config.py"
                              "fs/etc/xpra/conf.d/60_server.conf.in"
-                             "tests/unittests/unit/server/subsystem/notification_test.py")
+                             "tests/unittests/unit/server/subsystem/notification_test.py"))
                 ;; The trailing -- is intentional, so we only replace it inside
                 ;; a command line.
                 (("dbus-launch --")
@@ -6735,7 +6735,7 @@ and embedded platforms.")
     (name "uim-gtk")
     (inputs
      (modify-inputs (package-inputs uim)
-       (prepend gtk+ gtk+-2)))
+       (prepend gtk+)))
     (arguments
      (substitute-keyword-arguments (package-arguments uim)
        ((#:configure-flags configure-flags)
@@ -6766,7 +6766,7 @@ and embedded platforms.")
      (origin
        (method url-fetch)
        (uri (string-append
-             "http://http.debian.net/debian/pool/main/k/keynav/keynav_"
+             "http://deb.debian.org/debian/pool/main/k/keynav/keynav_"
              version ".orig.tar.gz"))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
@@ -6870,7 +6870,7 @@ user set the transparency on a window.")
                     (("char\t\\*malloc\\(\\);")
                      ""))
 
-                  ;; Remove old configury that doesn't support modern
+                  ;; Remove old configuration that doesn't support modern
                   ;; command-line options, new architectures, etc.
                   (for-each delete-file
                             '("configure" "install-sh"
@@ -7198,7 +7198,7 @@ direct replacement for @command{xvfb-run} specifically.
 (define-public xwayland-satellite
   (package
     (name "xwayland-satellite")
-    (version "0.7")
+    (version "0.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -7207,7 +7207,7 @@ direct replacement for @command{xvfb-run} specifically.
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "10g21lfxhym8wi2hsy7mdkhdk128myp5j1vy39vf2196zd8nvvwv"))))
+                "10m99vjms9wbx9p9qcq7sjcspxllmp82ddyiw4rpmhjscyy5cga3"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f

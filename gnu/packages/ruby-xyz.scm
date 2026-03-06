@@ -91,6 +91,7 @@
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)
   #:use-module (gnu packages node)
+  #:use-module (gnu packages pdf)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages protobuf)
@@ -1180,7 +1181,7 @@ syntax to the minimum while remaining clear.")
 (define-public ruby-asciidoctor
   (package
     (name "ruby-asciidoctor")
-    (version "2.0.21")
+    (version "2.0.26")
     (source
      (origin
        (method git-fetch)               ;the gem release lacks a Rakefile
@@ -1190,7 +1191,7 @@ syntax to the minimum while remaining clear.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0ajdq0aa36730xszxnhs0zfrfj38m2nn462n4y21g4s1x7wdlxbl"))))
+         "06kj20z8zlvbhv663gddk5ffv8rv2ba5spaf6j8fix4607wwjx5p"))))
     (build-system ruby-build-system)
     (arguments
      (list
@@ -1215,7 +1216,7 @@ syntax to the minimum while remaining clear.")
      (list ruby-asciimath
            ruby-coderay
            ruby-cucumber
-           ruby-erubis
+           ruby-erubi
            ruby-haml
            ruby-minitest
            ruby-nokogiri
@@ -1224,12 +1225,48 @@ syntax to the minimum while remaining clear.")
            ruby-rspec-expectations
            ruby-simplecov
            ruby-slim
-           ruby-tilt
-           ruby-erubi))
+           ruby-tilt))
     (synopsis "Converter from AsciiDoc content to other formats")
     (description "Asciidoctor is a text processor and publishing toolchain for
 converting AsciiDoc content to HTML5, DocBook 5, PDF, and other formats.")
     (home-page "https://asciidoctor.org")
+    (license license:expat)))
+
+ (define-public ruby-asciidoctor/minimal
+   (hidden-package
+     (package
+       (inherit ruby-asciidoctor)
+       (arguments (list #:tests? #f))
+       (native-inputs (list ))))); clear out for minimal build
+
+(define-public ruby-asciidoctor-diagram
+  (package
+    (name "ruby-asciidoctor-diagram")
+    (version "3.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (rubygems-uri "asciidoctor-diagram" version))
+       (sha256
+        (base32 "15sc6yb4qyxy4v3bki26xn0j4k8rgjjiz3nwrxsprn6f0y6ysbp3"))))
+    (arguments (list #:tests? #f)) ;tests not bundled in gem
+    (native-inputs (list ruby-rspec))
+    (propagated-inputs (list ruby-asciidoctor ruby-rexml))
+    (build-system ruby-build-system)
+    (synopsis "Asciidoctor diagram extension")
+    (description "Asciidoctor Diagram is a set of Asciidoctor extensions that
+enable you to add diagrams, which you describe using plain text, to your
+AsciiDoc document.  The extension will run the appropriate diagram processor to
+generate an image from the input text.  The generated image is then inserted
+into your converted document.
+
+Detailed usage instructions can be found on the
+@url{https://docs.asciidoctor.org/diagram-extension/latest/,
+Asciidoctor documentation site}.
+
+Asciidoctor Diagram was inspired by the
+@url{https://code.google.com/p/asciidoc-plantuml/, AsciiDoc PlantUML filter}.")
+    (home-page "https://github.com/asciidoctor/asciidoctor-diagram")
     (license license:expat)))
 
 (define-public ruby-asciidoctor-multipage
@@ -1263,6 +1300,84 @@ splits documents up into multiple HTML pages according to their headings, with
 configurable levels.")
     (license license:expat)
     (home-page "https://github.com/owenh000/asciidoctor-multipage")))
+
+(define-public ruby-asciidoctor-pdf
+  (package
+    (name "ruby-asciidoctor-pdf")
+    (version "2.3.19")
+    (source
+     (origin
+       (method git-fetch)               ;no test suite in the distributed gem
+       (uri (git-reference
+             (url "https://github.com/asciidoctor/asciidoctor-pdf")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1l8my8jj4aww2yad80n6f7hs76lq5gicld8dy014pw90pk3x43mp"))
+       (patches
+        (search-patches
+         "ruby-asciidoctor-pdf-support-prawn-svg-0_36.patch"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:test-target "spec"
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; The tests rely on the Gem being installed, so move the check
+          ;; phase after the install phase.
+          (delete 'check)
+          (add-after 'install 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (setenv "GEM_PATH" (string-append
+                                  (getenv "GEM_PATH") ":"
+                                  #$output "/lib/ruby/vendor_ruby"))
+              (when tests?
+                (invoke "rspec" "-t" "~visual" "-t" "~cli"
+                        "-t" "~network")))))))
+    (native-inputs
+     (list ruby-chunky-png
+           ruby-coderay
+           ruby-pdf-inspector
+           ruby-rouge
+           ruby-rspec))
+    (propagated-inputs
+     (list ruby-asciidoctor
+           ruby-concurrent-ruby
+           ruby-prawn
+           ruby-prawn-icon
+           ruby-prawn-svg
+           ruby-prawn-table
+           ruby-prawn-templates
+           ruby-text-hyphen
+           ruby-treetop
+           ruby-ttfunk))
+    (synopsis"AsciiDoc to Portable Document Format (PDF)} converter")
+    (description "Asciidoctor PDF is an extension for Asciidoctor that
+converts AsciiDoc documents to Portable Document Format (PDF) using the Prawn
+PDF library.  It has features such as:
+@itemize
+@item Direct AsciiDoc to PDF conversion
+@item Configuration-driven theme (style and layout)
+@item Scalable Vector Graphics (SVG) support
+@item PDF document outline (i.e., bookmarks)
+@item Table of contents page(s)
+@item Document metadata (title, authors, subject, keywords, etc.)
+@item Internal cross reference links
+@item Syntax highlighting with Rouge, Pygments, or CodeRay
+@item Page numbering
+@item Customizable running content (header and footer)
+@item
+“Keep together” blocks (i.e., page breaks avoided in certain block content)
+@item Orphaned section titles avoided
+@item Autofit verbatim blocks (as permitted by base_font_size_min setting)
+@item Table border settings honored
+@item Font-based icons
+@item Custom TrueType (TTF) fonts
+@item Double-sided printing mode (margins alternate on recto and verso pages)
+@end itemize")
+    (home-page "https://asciidoctor.org/docs/asciidoctor-pdf")
+    (license license:expat)))
 
 (define-public ruby-prawn-icon
   (package
@@ -1984,84 +2099,6 @@ system by Donald E.  Knuth.")
 useful to avoid making excessive queries, for example when scraping
 web pages.")
     (home-page "https://github.com/tigris/open-uri-cached")
-    (license license:expat)))
-
-(define-public ruby-asciidoctor-pdf
-  (package
-    (name "ruby-asciidoctor-pdf")
-    (version "2.3.19")
-    (source
-     (origin
-       (method git-fetch)               ;no test suite in the distributed gem
-       (uri (git-reference
-             (url "https://github.com/asciidoctor/asciidoctor-pdf")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "1l8my8jj4aww2yad80n6f7hs76lq5gicld8dy014pw90pk3x43mp"))
-       (patches
-        (search-patches
-         "ruby-asciidoctor-pdf-support-prawn-svg-0_36.patch"))))
-    (build-system ruby-build-system)
-    (arguments
-     (list
-      #:test-target "spec"
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; The tests rely on the Gem being installed, so move the check
-          ;; phase after the install phase.
-          (delete 'check)
-          (add-after 'install 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (setenv "GEM_PATH" (string-append
-                                  (getenv "GEM_PATH") ":"
-                                  #$output "/lib/ruby/vendor_ruby"))
-              (when tests?
-                (invoke "rspec" "-t" "~visual" "-t" "~cli"
-                        "-t" "~network")))))))
-    (native-inputs
-     (list ruby-chunky-png
-           ruby-coderay
-           ruby-pdf-inspector
-           ruby-rouge
-           ruby-rspec))
-    (propagated-inputs
-     (list ruby-asciidoctor
-           ruby-concurrent-ruby
-           ruby-prawn
-           ruby-prawn-icon
-           ruby-prawn-svg
-           ruby-prawn-table
-           ruby-prawn-templates
-           ruby-text-hyphen
-           ruby-treetop
-           ruby-ttfunk))
-    (synopsis"AsciiDoc to Portable Document Format (PDF)} converter")
-    (description "Asciidoctor PDF is an extension for Asciidoctor that
-converts AsciiDoc documents to Portable Document Format (PDF) using the Prawn
-PDF library.  It has features such as:
-@itemize
-@item Direct AsciiDoc to PDF conversion
-@item Configuration-driven theme (style and layout)
-@item Scalable Vector Graphics (SVG) support
-@item PDF document outline (i.e., bookmarks)
-@item Table of contents page(s)
-@item Document metadata (title, authors, subject, keywords, etc.)
-@item Internal cross reference links
-@item Syntax highlighting with Rouge, Pygments, or CodeRay
-@item Page numbering
-@item Customizable running content (header and footer)
-@item
-“Keep together” blocks (i.e., page breaks avoided in certain block content)
-@item Orphaned section titles avoided
-@item Autofit verbatim blocks (as permitted by base_font_size_min setting)
-@item Table border settings honored
-@item Font-based icons
-@item Custom TrueType (TTF) fonts
-@item Double-sided printing mode (margins alternate on recto and verso pages)
-@end itemize")
-    (home-page "https://asciidoctor.org/docs/asciidoctor-pdf")
     (license license:expat)))
 
 (define-public ruby-ast
@@ -3255,6 +3292,35 @@ take some source key material and generate suitable cryptographic keys from it."
     (home-page "https://github.com/jtdowney/hkdf")
     (license license:expat)))
 
+(define-public ruby-neatjson
+  (package
+    (name "ruby-neatjson")
+    (version "0.10.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (rubygems-uri "neatjson" version))
+       (sha256
+        (base32 "0wm1lq8yl6rzysh3wg6fa55w5534k6ppiz0qb7jyvdy582mk5i0s"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (if tests?
+                  (invoke "ruby" "test/test_neatjson.rb")
+                  (format #t "test suite not run~%")))))))
+    (synopsis "JSON strings from Ruby objects generator")
+    (description
+     "This package implements a functionality of pretty-print JSON with more
+formatting options than the built-in @code{JSON.pretty_generate}, such as
+keeping arrays and objects on a single line when possible, aligning or sorting
+object keys, customizing numeric representation, and more.")
+    (home-page "https://github.com/Phrogz/NeatJSON")
+    (license license:expat)))
+
 (define-public ruby-nenv
   (package
     (name "ruby-nenv")
@@ -3508,19 +3574,19 @@ failure.")
 (define-public ruby-haml
   (package
     (name "ruby-haml")
-    (version "5.0.4")
+    (version "7.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (rubygems-uri "haml" version))
        (sha256
         (base32
-         "1q0a9fvqh8kn6wm97fcks6qzbjd400bv8bx748w8v87m7p4klhac"))))
+         "0nnmzj6g2wynxbrp9j885zab4nkzfryhl2bv6cj1gazyyxqjpzc7"))))
     (build-system ruby-build-system)
     (arguments
-     '(#:tests? #f)) ; No included tests
+     (list #:tests? #f)) ; No included tests
     (propagated-inputs
-     (list ruby-tilt ruby-temple))
+     (list ruby-thor ruby-tilt ruby-temple))
     (synopsis "Haml is a Ruby library to generate HTML documents")
     (description
      "@acronym{Haml, HTML Abstraction Markup Language} is a layer on top of
@@ -15176,22 +15242,18 @@ defined in @file{.travis.yml} on your local machine, using @code{rvm},
     (license license:expat)))
 
 (define-public ruby-rugged
-  ;; The last release is old and doesn't build anymore (see:
-  ;; https://github.com/libgit2/rugged/issues/951).
-  (let ((commit "6379f23cedd5f527cf6a5c229627e366b590a22d")
-        (revision "0"))
     (package
       (name "ruby-rugged")
-      (version (git-version "1.6.2" revision commit))
+      (version "1.9.0")
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
                       (url "https://github.com/libgit2/rugged")
-                      (commit commit)))
+                      (commit (string-append "v" version))))
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "0yac7vm0l2jsdsxf2k7xbny4iyzsy8fhiy2g5sphhffp7xgynny8"))))
+                  "0ixylc4hv4iqrkhzacq8nar70da8pml26nf9vmgys1kp2j7zc35g"))))
       (build-system ruby-build-system)
       (arguments
        (list #:gem-flags
@@ -15200,10 +15262,12 @@ defined in @file{.travis.yml} on your local machine, using @code{rvm},
              #~(modify-phases %standard-phases
                  (add-after 'unpack 'adjust-extconf.rb
                    (lambda _
+		     (delete-file-recursively "vendor")
                      ;; Neither using --with-git2-dir=$prefix nor providing
                      ;; pkg-config allows locating the libgit2 prefix (see:
                      ;; https://github.com/libgit2/rugged/issues/955).
                      (substitute* "ext/rugged/extconf.rb"
+                       (("LIBGIT2_VER") "LIBGIT2_VERSION")
                        (("LIBGIT2_DIR = File.join.*'vendor', 'libgit2'.*")
                         (format #f "LIBGIT2_DIR = ~s~%"
                                 #$(this-package-input "libgit2"))))))
@@ -15224,8 +15288,8 @@ defined in @file{.travis.yml} on your local machine, using @code{rvm},
                                  '("blame_test.rb"
                                    "blob_test.rb"
                                    "cherrypick_test.rb"
-                                   "config_test.rb"
                                    "commit_test.rb"
+                                   "config_test.rb"
                                    "diff_test.rb"
                                    "index_test.rb"
                                    "merge_test.rb"
@@ -15249,13 +15313,13 @@ defined in @file{.travis.yml} on your local machine, using @code{rvm},
                                    "walker_test.rb"))
                        (delete-file-recursively "online")))))))
       (native-inputs (list git-minimal/pinned ruby-rake-compiler))
-      (inputs (list libgit2-1.6))
+      (inputs (list libgit2))
       (synopsis "Ruby bindings to the libgit2 linkable C Git library")
       (description "Rugged is a library for accessing libgit2 in Ruby.  It gives
 you the speed and portability of libgit2 with the beauty of the Ruby
 language.")
       (home-page "https://www.rubydoc.info/gems/rugged")
-      (license license:expat))))
+      (license license:expat)))
 
 (define-public ruby-yell
   (package

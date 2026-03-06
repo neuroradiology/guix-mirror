@@ -79,6 +79,7 @@
 ;;; Copyright © 2025 Julian Flake <flake@uni-koblenz.de>
 ;;; Copyright © 2025 Karl Hallsby <karl@hallsby.com>
 ;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -136,6 +137,7 @@
   #:use-module (gnu packages bittorrent)
   #:use-module (gnu packages boost)
   #:use-module (gnu packages build-tools)
+  #:use-module (gnu packages calendar)
   #:use-module (gnu packages cdrom)
   #:use-module (gnu packages nss)
   #:use-module (gnu packages check)
@@ -172,7 +174,9 @@
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages haskell-xyz)
   #:use-module (gnu packages hunspell)
+  #:use-module (gnu packages icu4c)
   #:use-module (gnu packages image)
+  #:use-module (gnu packages image-processing)
   #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages iso-codes)
   #:use-module (gnu packages kde-frameworks)
@@ -2679,7 +2683,7 @@ streaming protocols.")
               (setenv "CONFIG_SHELL" (which "bash"))
               (apply invoke "./configure" configure-flags)
               ;; Adding CFLAGS to #:configure-flags, or setting it in the
-              ;; enviroment does not work.  Adding CFLAGS to #:make-flags
+              ;; environment does not work.  Adding CFLAGS to #:make-flags
               ;; breaks the build.
               (substitute* "config.mak"
                 (("CFLAGS *=" all)
@@ -3130,6 +3134,7 @@ wallpaper using mpv.")
   (package
     (name "libvpx")
     (version "1.15.2")
+    (replacement libvpx/fixed)
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -3167,6 +3172,11 @@ wallpaper using mpv.")
     (description "libvpx is a codec for the VP8/VP9 video compression format.")
     (license license:bsd-3)
     (home-page "https://www.webmproject.org/")))
+
+(define-public libvpx/fixed
+  (hidden-package
+   (package-with-extra-patches libvpx
+                               (search-patches "libvpx-CVE-2026-2447.patch"))))
 
 (define-public orfondl
   (package
@@ -3514,7 +3524,6 @@ playlists.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:install-source? #f
       #:import-path "github.com/Kethsar/ytarchive"
       #:embed-files #~(list "children" "nodes" "text")
@@ -3525,7 +3534,8 @@ playlists.")
               (wrap-program (string-append #$output "/bin/ytarchive")
                 `("PATH" ":" prefix
                   (,(string-append #$(this-package-input "ffmpeg")
-                                   "/bin/ffmpeg")))))))))
+                                   "/bin/ffmpeg")))))))
+      #:test-flags #~(list "-vet=off")))
     (native-inputs
      (list go-github-com-alessio-shellescape
            go-github-com-dannav-hhmmss
@@ -4051,7 +4061,7 @@ from sites like Twitch.tv and pipes them into a video player of choice.")
 (define-public mlt
   (package
     (name "mlt")
-    (version "7.34.1")
+    (version "7.36.1")
     (source
      (origin
        (method git-fetch)
@@ -4060,12 +4070,13 @@ from sites like Twitch.tv and pipes them into a video player of choice.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0rwbbcpfr0y3h9p9q596968rx1ynxy50qms1jhsanmyjpw9k82mw"))))
+        (base32 "0kchbyh71bzw28s1hlifd49hqi4p2lliydy4h6xxlpkwi9pjp440"))))
     (build-system cmake-build-system)
     (arguments
      (list
       #:tests? #f                       ;requires "Kwalify"
       #:configure-flags #~(list "-DSWIG_PYTHON=On"
+                                "-DMOD_DECKLINK=OFF" ; needs nonfree software
                                 "-DMOD_QT6=ON")
       #:phases
       #~(modify-phases %standard-phases
@@ -4115,7 +4126,7 @@ from sites like Twitch.tv and pipes them into a video player of choice.")
            sox
            vidstab))
     (native-inputs
-     (list pkg-config python-minimal swig))
+     (list pkg-config python-minimal swig-4.0))
     (home-page "https://www.mltframework.org/")
     (synopsis "Author, manage, and run multitrack audio/video compositions")
     (description
@@ -4205,17 +4216,15 @@ be used for realtime video capture via Linux-specific APIs.")
 (define-public obs
   (package
     (name "obs")
-    (version "32.0.1")
+    (version "32.0.4")
     (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/obsproject/obs-studio")
-                    (commit version)
-                    (recursive? #t)))
-              (file-name (git-file-name name version))
+              (method url-fetch)
+              (uri (string-append "https://github.com/obsproject/obs-studio/releases/download/"
+                                  version
+                                  "/OBS-Studio-" version "-Sources.tar.gz"))
               (sha256
                (base32
-                "10z2bqzcjfpq70316lxcswmgszwazyskmx0xv74c0471bmal1mgp"))
+                "1a5vpm0ah0a6gq6wrwid4gd89zi52pg24r4sqqagxyq58fi2xrnr"))
               (patches
                (search-patches "obs-modules-location.patch"))))
     (build-system cmake-build-system)
@@ -4233,9 +4242,9 @@ be used for realtime video capture via Linux-specific APIs.")
                 "-DENABLE_AJA=OFF"
                 "-DENABLE_QSV11=OFF"
                 "-DENABLE_NVENC=OFF"
-                ;; <https://github.com/zaphoyd/websocketpp/issues/1157>
-                ;; Fix: <https://github.com/zaphoyd/websocketpp/pull/1164>
-                "-DENABLE_WEBSOCKET=OFF"
+                ;; Requires a custom version of websocketpp in inputs, that's
+                ;; patched to be compatible with recent versions of Boost 
+                "-DENABLE_WEBSOCKET=ON"
                 ;; Browser plugin requires cef, but it is not packaged yet.
                 ;; <https://bitbucket.org/chromiumembedded/cef/src/master/>
                 "-DBUILD_BROWSER=OFF"))
@@ -4262,7 +4271,7 @@ be used for realtime video capture via Linux-specific APIs.")
             (separator #f)                         ;single entry
             (files '("share/obs/obs-plugins")))))
     (native-inputs
-     (list cmocka pkg-config swig extra-cmake-modules))
+     (list cmocka pkg-config swig-4.0 extra-cmake-modules))
     (inputs
      (list
       alsa-lib
@@ -4277,6 +4286,7 @@ be used for realtime video capture via Linux-specific APIs.")
       jack-1
       jansson
       libdatachannel
+      libfdk
       libglvnd
       libva
       libx264
@@ -4303,7 +4313,7 @@ be used for realtime video capture via Linux-specific APIs.")
       vulkan-headers
       wayland
       wayland-protocols
-      websocketpp
+      websocketpp-next ;see websocket note above
       zlib))
     (synopsis "Live streaming software")
     (description "Open Broadcaster Software provides a graphical interface for
@@ -4316,16 +4326,17 @@ and JACK.")
 (define-public obs-advanced-masks
   (package
     (name "obs-advanced-masks")
-    (version "1.1.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/FiniteSingularity/obs-advanced-masks")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0vhilhzdfv0wa8hqz8ffavr272w3d5b75vvldf8rfy9pm5c8xn9n"))))
+    (version "1.5.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/FiniteSingularity/obs-advanced-masks")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1llmz42y2m2gpm1bp48dybi7iv4vafl7ya3rb259798ikwzva3fm"))
+       (patches (search-patches "obs-advanced-masks-nlohmann-json.patch"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4335,27 +4346,17 @@ and JACK.")
       #:configure-flags
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
-              "-DBUILD_OUT_OF_TREE=On"
-              "-Wno-dev")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'move-shaders
-            (lambda _
-              (mkdir-p
-               (string-append
-                #$output
-                "/share/obs/obs-plugins/obs-advanced-masks"))
-              (rename-file
-               (string-append
-                #$output
-                "/data/obs-plugins/obs-advanced-masks/shaders")
-               (string-append
-                #$output
-                "/share/obs/obs-plugins/obs-advanced-masks/shaders")))))))
-    (inputs (list obs qtbase-5 simde))
+              "-DBUILD_OUT_OF_TREE=On" "-Wno-dev")))
+    (inputs (list curl
+                  obs
+                  nlohmann-json
+                  qtbase
+                  qtsvg
+                  simde))
     (home-page "https://github.com/FiniteSingularity/obs-advanced-masks")
     (synopsis "Advanced masking plugin for OBS")
-    (description "OBS Advanced Masks is a project designed to expand the
+    (description
+     "OBS Advanced Masks is a project designed to expand the
 masking functionalities within OBS Studio.  This plug-in provides filters for
 users to create intricate and customized masks for their OBS Scenes and
 Sources.
@@ -4370,13 +4371,110 @@ any combination of the red, green, blue, or alpha channels from said source.
 @item Image Masks include all of the same functionality as Source Masks, but
 applied via a static image (.png, .jpeg, etc).
 @item Gradient Masks allow a fading mask using a user-specified gradient.
-@end itemize\n")
+@end itemize
+")
+    (license license:gpl2)))
+
+(define-public obs-advanced-scene-switcher
+  (package
+    (name "obs-advanced-scene-switcher")
+    (version "1.32.7")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+              "https://github.com/WarmUpTill/SceneSwitcher/releases/download/"
+              version "/advanced-scene-switcher-" version "-source.tar.xz"))
+       (sha256
+        (base32
+          "15r4ck2agzhjzjkmczs3ag36km32axcjsz0m57yh568b3nrcxmj3"))
+       (modules '((guix build utils)))
+       ;; FIXME: libremidi@3.2 and jsoncons could be unbundled
+       ;; cpp-httplib is too old to unbundle
+       (snippet #~(begin
+                    (delete-file-recursively ".ccache")
+                    (delete-file-recursively "deps/asio")
+                    (delete-file-recursively "deps/cpp-httplib")
+                    (delete-file-recursively "deps/date")
+                    (delete-file-recursively "deps/json")
+                    (delete-file-recursively "deps/leptonica")
+                    (delete-file-recursively "deps/libusb")
+                    (delete-file-recursively "deps/exprtk")
+                    (delete-file-recursively "deps/obs-websocket")
+                    (delete-file-recursively "deps/opencv")
+                    ;;Arch package says openvr is only used on Windows
+                    (delete-file-recursively "deps/openvr")
+                    (delete-file-recursively "deps/paho.mqtt.cpp")
+                    (delete-file-recursively "deps/tesseract")
+                    (delete-file-recursively "deps/websocketpp")))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:generator "Ninja"
+      #:configure-flags
+      #~(list "-DBUILD_OUT_OF_TREE=ON" "-Wno-dev")))
+    (native-inputs (list asio-1.28
+                         date
+                         libxtst
+                         libx11
+                         nlohmann-json
+                         pkg-config))
+    (inputs (list curl
+                  cpp-httplib
+                  exprtk
+                  leptonica
+                  libxscrnsaver
+                  obs
+                  openssl ;Arch pkg says used by Twitch
+                  opencv
+                  procps
+                  qtbase
+                  simde
+                  websocketpp))
+    (home-page "https://github.com/WarmUpTill/SceneSwitcher")
+    (synopsis "This plugin automates actions in OBS")
+    (description "An OBS plugin that can automate almost anything through
+macros.  Originally, for switching between @code{Scenes} depending on a
+condition, it's capable of much more.  Macros are created with a condition,
+when the condition takes places an action runs which can be anything from
+switching to a specified @code{Scene} to changing the volume.")
+    (license license:gpl2)))
+
+(define-public obs-branch-output
+  (package
+    (name "obs-branch-output")
+    (version "1.0.7")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+              "https://github.com/OPENSPHERE-Inc/branch-output/releases/download/"
+              version "/osi-branch-output-" version "-source.tar.xz"))
+       (sha256
+        (base32
+          "01ijh6hyp7x2gn83y2rjyaqbgcjar5p5fnaw35k7kanxdg2awzn7"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:generator "Ninja"
+      #:configure-flags
+      #~(list "-DBUILD_OUT_OF_TREE=ON" "-Wno-dev")))
+    (inputs (list obs qtbase simde))
+    (home-page "https://github.com/OPENSPHERE-Inc/branch-output")
+    (synopsis "This OBS plugin can record individual sources and scenes")
+    (description "An OBS plugin to record or stream individual OBS
+@code{sources} or @code{scenes}.  It's an alternative to the
+@command{Source Record} plugin, but more focused on streaming.  The plugin can
+be used to simultaneously stream to multiple platforms, or to record
+@code{sources} to different files providing flexibility during editing.")
     (license license:gpl2)))
 
 (define-public obs-composite-blur
   (package
     (name "obs-composite-blur")
-    (version "1.1.0")
+    (version "1.5.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4385,7 +4483,7 @@ applied via a static image (.png, .jpeg, etc).
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1mlbc1zi4bp8xwiq0ynjciysqvlbrxa0v5an9hkzsl9vwxgz9jc9"))))
+                "0y0g75q3vvvw9bciwh8qlz711x1qlpbph9g6hfmwk4v25in3sgn1"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4396,23 +4494,8 @@ applied via a static image (.png, .jpeg, etc).
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
               "-DBUILD_OUT_OF_TREE=On"
-              "-Wno-dev")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'move-shaders
-            (lambda _
-              (mkdir-p
-               (string-append
-                #$output
-                "/share/obs/obs-plugins/obs-composite-blur"))
-              (rename-file
-               (string-append
-                #$output
-                "/data/obs-plugins/obs-composite-blur/shaders")
-               (string-append
-                #$output
-                "/share/obs/obs-plugins/obs-composite-blur/shaders")))))))
-    (inputs (list obs qtbase-5 simde))
+              "-Wno-dev")))
+    (inputs (list obs qtbase simde))
     (home-page "https://github.com/FiniteSingularity/obs-composite-blur")
     (synopsis "Different blur algorithms for OBS")
     (description "Composite Blur Plugin is a comprehensive blur plugin that
@@ -4434,10 +4517,41 @@ masks.
 @end itemize\n")
     (license license:gpl2)))
 
+(define-public obs-downstream-keyer
+  (package
+    (name "obs-downstream-keyer")
+    (version "0.4.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/exeldro/obs-downstream-keyer")
+              (commit version)))
+              (file-name (git-file-name name version))
+            (sha256
+              (base32
+                "0rm5plc9bblzlpyiwgbw68ypsr1gihgi1msxhj74k4b07qhldr2d"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:generator "Ninja"
+      #:configure-flags
+      #~(list "-DBUILD_OUT_OF_TREE=ON" "-Wno-dev")))
+    (inputs (list obs qtbase simde))
+    (home-page "https://github.com/exeldro/obs-downstream-keyer")
+    (synopsis "Plugin for OBS that adds a Downstream Keyer dock")
+    (description "The Downstream Keyer can add a @code{Scene} to all output,
+appearing as an overlay in front of all other content.  Effectively, it creates
+a global @code{Scene} which exists on all @code{Scenes}.  The Downstream Keyer
+plugin can be used for any global elements that should be in all @code{Scenes}
+such as logos, lower thirds or anything done through a Nested Scene.")
+    (license license:gpl2)))
+
 (define-public obs-gradient-source
   (package
     (name "obs-gradient-source")
-    (version "0.3.2")
+    (version "0.3.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4446,7 +4560,7 @@ masks.
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1s1frbax6md9bvlm4zynp9lab9fmh95xk7dq9b2f8q0rhprnb6g6"))))
+                "18wxjjn9hgkj74wc1wlfs8nm0i4a931mm80s3rq07v3blsyx7lv3"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4458,7 +4572,7 @@ masks.
                              #$(this-package-input "obs") "/lib")
               "-DBUILD_OUT_OF_TREE=On"
               "-Wno-dev")))
-    (inputs (list obs qtbase-5 simde))
+    (inputs (list obs qtbase simde))
     (home-page "https://github.com/exeldro/obs-gradient-source")
     (synopsis "Plugin for adding a gradient Source to OBS Studio")
     (description "This package provides a plugin for adding a gradient Source
@@ -4567,16 +4681,15 @@ Looking Glass.")
 (define-public obs-move-transition
   (package
     (name "obs-move-transition")
-    (version "3.0.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/exeldro/obs-move-transition")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0kni1a8zqqbgx5mmaw4k4chswsy0i9qk89zcbg58mvspz9zzv4id"))))
+    (version "3.2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/exeldro/obs-move-transition/releases/download/"
+             version "/move-transition-" version "-source.tar.xz"))
+       (sha256
+        (base32 "19p074vynv3a7zp97gck9chglryp15vybcs31an6bz8900bcz0qp"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4586,9 +4699,9 @@ Looking Glass.")
       #:configure-flags
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
-              "-DBUILD_OUT_OF_TREE=On"
+              "-DBUILD_OUT_OF_TREE=On" ;build outside of OBS source tree
               "-Wno-dev")))
-    (inputs (list obs qtbase-5 simde))
+    (inputs (list obs qtbase simde))
     (home-page "https://github.com/exeldro/obs-move-transition")
     (synopsis "Move transition for OBS Studio")
     (description "Plugin for OBS Studio to move source to a new position
@@ -4598,71 +4711,61 @@ during scene transition.")
 (define-public obs-multi-rtmp
   (package
     (name "obs-multi-rtmp")
-    (version "0.3.0.2-OBS29.1.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/sorayuki/obs-multi-rtmp")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "192zkihn3ahh93fn3mkpbx7apa04lmcxc637hpxwkivdjbq3nbk3"))))
+    (version "0.7.3.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/sorayuki/obs-multi-rtmp")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+          "0bsj79nmvvr76q91qr2al34in1l0p2dk177il97ylkxc9r9lkn3r"))))
     (build-system cmake-build-system)
     (arguments
      (list
-      #:modules '((guix build cmake-build-system)
-                  (guix build utils))
       #:tests? #f ;no tests
+      #:generator "Ninja"
       #:configure-flags
-      #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
-                             #$(this-package-input "obs") "/lib")
-              "-DBUILD_OUT_OF_TREE=On"
-              "-Wno-dev")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'obs-plugins
-            (lambda* (#:key outputs #:allow-other-keys)
-              (mkdir-p (string-append #$output "/lib/obs-plugins"))
-              (symlink
-               (string-append #$output
-                              "/obs-plugins/64bit/obs-multi-rtmp.so")
-               (string-append #$output
-                              "/lib/obs-plugins/obs-multi-rtmp.so")))))))
-    (inputs (list obs qtbase-5 simde))
+      #~(list "-DENABLE_QT=ON" ;won't build with OFF
+              "-DENABLE_FRONTEND_API=OFF" "-Wno-dev")))
+    (inputs (list obs qtbase qtsvg simde))
     (home-page "https://github.com/sorayuki/obs-multi-rtmp")
     (synopsis "Multi-site simultaneous broadcast plugin for OBS Studio")
-    (description "This is a plugin to streaming to multiple RTMP servers
-concurrently.  It's able to share encoders with main output of OBS to save CPU
-power.  It can also use standalone encoders with basic
-configuration (bitrate).")
+    (description
+     "This is a plugin to streaming to multiple RTMP servers concurrently.
+It's able to share encoders with main output of OBS to save CPU power.
+It can also use standalone encoders with basic configuration (bitrate).")
     (license license:gpl2)))
 
 (define-public obs-pipewire-audio-capture
   (package
     (name "obs-pipewire-audio-capture")
-    (version "1.1.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/dimtpap/obs-pipewire-audio-capture")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0qjl8xlaf54zgz34f1dfybdg2inc2ir42659kh15ncihpgbx0wzl"))))
+    (version "1.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/dimtpap/obs-pipewire-audio-capture")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "092xv2azqs85lxnggx7q71ch0l5jbnay0737x1xhz99azf0fidqs"))))
     (build-system cmake-build-system)
     (arguments
      (list
-      #:tests? #f ; no test target
+      #:tests? #f ;no test target
       #:configure-flags
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
-              "-Wno-dev")))
+              "-DBUILD_OUT_OF_TREE=On" "-Wno-dev")))
     (native-inputs (list libconfig pkg-config))
-    (inputs (list obs pipewire simde))
-    (home-page "https://obsproject.com/forum/resources/pipewire-audio-capture.1458/")
-    (synopsis "Audio device and application capture for OBS Studio using PipeWire")
+    (inputs (list obs pipewire wireplumber simde))
+    (home-page
+     "https://obsproject.com/forum/resources/pipewire-audio-capture.1458/")
+    (synopsis
+     "Audio device and application capture for OBS Studio using PipeWire")
     (description "This plugin adds 3 sources for capturing audio outputs,
 inputs and applications using PipeWire.")
     (license license:gpl2+)))
@@ -4670,16 +4773,16 @@ inputs and applications using PipeWire.")
 (define-public obs-shaderfilter
   (package
     (name "obs-shaderfilter")
-    (version "2.0.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/exeldro/obs-shaderfilter")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1kqa8323gcnyqjcya4ynhwvd38y0xsxvxndzndpmg18q88svyiq8"))))
+    (version "2.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/exeldro/obs-shaderfilter")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0cxk8aiiiamhg8r0rzv8lihrzjiid2g03ib68dn6xmskr367dhs0"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4689,28 +4792,12 @@ inputs and applications using PipeWire.")
       #:configure-flags
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
-              "-DBUILD_OUT_OF_TREE=On"
-              "-Wno-dev")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'fix-effects
-            (lambda _
-              (for-each
-               (lambda (directory)
-                 (mkdir-p
-                  (string-append
-                   #$output "/share/obs/obs-plugins/obs-shaderfilter"))
-                 (rename-file
-                  (string-append
-                   #$output "/data/obs-plugins/obs-shaderfilter/" directory)
-                  (string-append
-                   #$output "/share/obs/obs-plugins/obs-shaderfilter/"
-                   directory)))
-               '("examples" "textures")))))))
+              "-DBUILD_OUT_OF_TREE=On" "-Wno-dev")))
     (inputs (list obs qtbase-5 simde))
     (home-page "https://github.com/exeldro/obs-shaderfilter")
     (synopsis "OBS filter for applying an arbitrary shader to a source")
-    (description "Plugin for OBS Studio which is intended to allow users to
+    (description
+     "Plugin for OBS Studio which is intended to allow users to
 apply their own shaders to OBS sources.  This theoretically makes possible
 some simple effects like drop shadows that can be implemented strictly in
 shader code.")
@@ -4719,16 +4806,16 @@ shader code.")
 (define-public obs-source-clone
   (package
     (name "obs-source-clone")
-    (version "0.1.5")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/exeldro/obs-source-clone")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1rw0qknlkljzn4rk41g2jjnf113vald5k7kpvxvz0mpaywa6vc6j"))))
+    (version "0.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/exeldro/obs-source-clone")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1njm2gv26ygm38lkq7sig8nl7mib47f1nm636n03nmy0pcbx7pr2"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4738,9 +4825,8 @@ shader code.")
       #:configure-flags
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
-              "-DBUILD_OUT_OF_TREE=On"
-              "-Wno-dev")))
-    (inputs (list obs qtbase-5 simde))
+              "-DBUILD_OUT_OF_TREE=On" "-Wno-dev")))
+    (inputs (list obs qtbase simde))
     (home-page "https://github.com/exeldro/obs-source-clone")
     (synopsis "Plugin for OBS Studio to clone sources")
     (description "Add source to OBS that lets you clone sources to allow
@@ -4750,16 +4836,15 @@ different filters than the original.")
 (define-public obs-source-copy
   (package
     (name "obs-source-copy")
-    (version "0.2.6")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/exeldro/obs-source-copy")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0hkjpjli1bw090asc0a9km1gqjachv3hsx5z642kqc5mrnq7fnq3"))))
+    (version "0.3.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/exeldro/obs-source-copy/releases/download/"
+             version "/source-copy-" version "-source.tar.xz"))
+       (sha256
+        (base32 "0zr1yayzd4x3m108ji9c4xs7d7bavbz2hr81782l25kfhv3ry9f7"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4767,9 +4852,8 @@ different filters than the original.")
       #:configure-flags
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
-              "-DBUILD_OUT_OF_TREE=On"
-              "-Wno-dev")))
-    (inputs (list obs qtbase-5 simde))
+              "-DBUILD_OUT_OF_TREE=On" "-Wno-dev")))
+    (inputs (list obs qtbase simde))
     (home-page "https://github.com/exeldro/obs-source-copy")
     (synopsis "OBS plugin for copy and paste scenes, sources and filters")
     (description "This package provides an OBS plugin for copy and paste
@@ -4779,16 +4863,16 @@ scenes, sources and filters.")
 (define-public obs-source-record
   (package
     (name "obs-source-record")
-    (version "0.3.4")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/exeldro/obs-source-record")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "07yglklrjn3nkyw8755nwchcfgvyw7d0n4qynvja8s7rgqbbs0an"))))
+    (version "0.4.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/exeldro/obs-source-record")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1z762w7didd4m1n2b6wb26jywv1hipxw8z8wnnsq45zlv5kwnlws"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -4796,13 +4880,43 @@ scenes, sources and filters.")
       #:configure-flags
       #~(list (string-append "-DLIBOBS_INCLUDE_DIR="
                              #$(this-package-input "obs") "/lib")
-              "-DBUILD_OUT_OF_TREE=On"
-              "-Wno-dev")))
+              "-DBUILD_OUT_OF_TREE=On" "-Wno-dev")))
     (inputs (list obs simde))
     (home-page "https://github.com/exeldro/obs-source-record")
     (synopsis "OBS plugin for recording sources via a filter")
     (description "This package provides an OBS plugin for recording sources
 via a filter.")
+    (license license:gpl2)))
+
+(define-public obs-stroke-glow-shadow
+  (package
+    (name "obs-stroke-glow-shadow")
+    (version "1.5.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url
+              "https://github.com/FiniteSingularity/obs-stroke-glow-shadow")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+          "1niiad93kh27vazqb9w95gvki1mraiyn6z6xwzg36czssrcpmcrx"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:generator "Ninja"
+      #:configure-flags
+      #~(list "-DBUILD_OUT_OF_TREE=ON" "-Wno-dev")))
+    (inputs (list obs simde))
+    (home-page "https://github.com/exeldro/obs-source-record")
+    (synopsis "This OBS plugin provides stroke, glow and shadow effects")
+    (description
+     "This OBS plugin provides a stroke, glow and shadow effect
+when applied to an OBS source.  It's often used with the Advanced Mask plugin
+to place drop shadows on sources, such as a webcam.")
     (license license:gpl2)))
 
 ;; Functionality was merged into OBS.
@@ -4812,23 +4926,18 @@ via a filter.")
 (define-public obs-wlrobs
   (package
     (name "obs-wlrobs")
-    (version "1.1")
+    (version "1.2")
     (source
-      (origin
-        (method hg-fetch)
-        (uri (hg-reference
-              (url "https://hg.sr.ht/~scoopta/wlrobs")
-              (changeset (string-append "v" version))))
-        (file-name (git-file-name name version))
-        (sha256
-         (base32
-          "1whdb2ykisz50qw19nv1djw5qp17rpnpkc8s8470ja8iz894mmwd"))))
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://hg.sr.ht/~scoopta/wlrobs/archive/v"
+                           version ".tar.gz"))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1xn0jgkgpw3qpngr8111cdlymihqgzlf08ssz8j5mszrm1npkdq4"))))
     (build-system meson-build-system)
-    (native-inputs
-     (list pkg-config))
-    (propagated-inputs `() )
-    (inputs (list obs simde
-                  `(,libx11 "out") wayland wayland-protocols))
+    (native-inputs (list pkg-config))
+    (inputs (list libx11 obs simde wayland wayland-protocols))
     (home-page "https://hg.sr.ht/~scoopta/wlrobs")
     (synopsis "OBS plugin for Wayland (wlroots) screen capture")
     (description
@@ -4839,16 +4948,16 @@ Wayland compositors.")
 (define-public obs-vkcapture
   (package
     (name "obs-vkcapture")
-    (version "1.5.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/nowrep/obs-vkcapture")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0p4v3c6wsgkvh3kszdl47w8j0f4q5n1rv6bk8alvipf97r4x25w2"))))
+    (version "1.5.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/nowrep/obs-vkcapture")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14mmmylfjyx60xqfvr4izfkzgwr08ngyj0409g5g6l970rzvpdnf"))))
     (build-system cmake-build-system)
     (arguments
      '(#:tests? #f)) ;no tests
@@ -5660,35 +5769,28 @@ many codecs and formats supported by libmediainfo.")
 (define-public atomicparsley
   (package
     (name "atomicparsley")
-    (version "20200701.154658.b0d6223")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/wez/atomicparsley")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1kym2l5y34nmbrrlkfmxsf1cwrvch64kb34jp0hpa0b89idbhwqh"))))
+    (version "20240608.083822.1ed9031")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/wez/atomicparsley")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1y2p6al47w0hfdnkimdbjl11vj138ylhl7rpc96l6cldj4rcw6jn"))))
     (build-system cmake-build-system)
     (arguments
-     `(#:tests? #f ;; no tests included
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'set-cmake-version
-           (lambda* _
-             (substitute* "CMakeLists.txt"
-               ;; At the time of writing, Guix has CMake at 3.16, but
-               ;; AtomicParsley uses 3.17.  This brings the required CMake
-               ;; version down to what Guix can afford.
-               (("VERSION 3.17") "VERSION 3.16"))
-             #t))
-         (replace 'install
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (bin (string-append out "/bin")))
-               (install-file "AtomicParsley" bin))
-             #t)))))
+     (list
+      #:tests? #f                       ; Tests not implemented in cmake yet.
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'install
+            (lambda _
+              (mkdir-p (string-append #$output "/bin"))
+              (install-file "AtomicParsley"
+                            (string-append #$output "/bin")))))))
     (inputs
      (list zlib))
     (synopsis "Metadata editor for MPEG-4 files")
@@ -5803,71 +5905,77 @@ programmers to access a standard API to open and decompress media files.")
 (define-public aegisub
   (package
     (name "aegisub")
-    (version "3.2.2")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append
-                     "https://github.com/Aegisub/Aegisub/releases/download/v"
-                     version "/aegisub-" version ".tar.xz"))
-              (sha256
-               (base32
-                "11b83qazc8h0iidyj1rprnnjdivj1lpphvpa08y53n42bfa36pn5"))
-              (patches (search-patches "aegisub-icu59-include-unistr.patch"
-                                       "aegisub-make43.patch"
-                                       "aegisub-boost68.patch"
-                                       "aegisub-boost81.patch"))))
-    (build-system gnu-build-system)
+    (version "3.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/TypesettingTools/Aegisub")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1wsksmxk6sgwy4hqag3j8gls77bbiaq0jflzc7i6c5glkqdqk3w6"))))
+    (build-system meson-build-system)
     (arguments
-     `(#:configure-flags
-       (list "--disable-update-checker"
-             "--without-portaudio"
-             "--without-openal"
-             "--without-oss"
-             "CXXFLAGS=-DU_USING_ICU_NAMESPACE=1")
-       ;; tests require busted, a lua package we don't have yet
-       #:tests? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'fix-ldflags
-           (lambda _
-             (setenv "LDFLAGS" "-pthread")
-             #t))
-         (add-after 'unpack 'fix-boost-headers
-               (lambda _
-                 (substitute*
-                     '("src/subtitles_provider_libass.cpp"
-                       "src/colour_button.cpp"
-                       "src/video_provider_dummy.cpp"
-                       "./src/video_frame.cpp")
-                   (("#include <boost/gil/gil_all.hpp>")
-                    "#include <boost/gil.hpp>"))
-                 #t)))))
+     (list
+      #:configure-flags
+      #~(list "-Denable_update_checker=false"
+              "-Dsystem_luajit=true"
+              "-Dlocal_boost=false")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'git-version-h
+            (lambda _
+              (call-with-output-file "git_version.h"
+                (lambda (port)
+                  (format
+                   port
+                   "#define BUILD_GIT_VERSION_NUMBER ~d
+#define BUILD_GIT_VERSION_STRING ~s
+#define TAGGED_RELEASE 1
+#define INSTALLER_VERSION ~s
+#define RESOURCE_BASE_VERSION ~a"
+                   ;; lastSvnHash=16cd907fe7482cb54a7374cd28b8501f138116be
+                   ;; $(expr 6962 + $(git rev-list --count $lastSvnHash..HEAD))
+                   9426
+                   #$version
+                   #$version
+                   #$(string-replace-substring version "." ", ")))))))))
+    (native-inputs
+     (list gettext-minimal
+           googletest
+           pkg-config
+           python))
     (inputs
-     (list boost-1.83
+     (list alsa-lib
+           boost-1.83
+           curl
            ffms2
            fftw
            hunspell
-           mesa
+           icu4c
            libass
-           alsa-lib
+           libportal
+           luajit-lua52-openresty
+           mesa
+           openal
            pulseaudio
-           libx11
-           freetype
-           wxwidgets-gtk2))
-    (native-inputs
-     (list intltool desktop-file-utils pkg-config))
+           uchardet
+           wxwidgets
+           zlib))
     (home-page "https://www.aegisub.org/")
     (synopsis "Subtitle engine")
     (description
-      "Aegisub is a tool for creating and modifying subtitles.  Aegisub makes
+     "Aegisub is a tool for creating and modifying subtitles.  Aegisub makes
 it quick and easy to time subtitles to audio, and features many powerful
 tools for styling them, including a built-in real-time video preview.")
-    (license (list license:bsd-3 ; the package is licensed under the bsd-3, except
-                   license:mpl1.1 ; for vendor/universalchardet under the mpl1.1
-                   license:expat)))) ; and src/gl that is under a license similar
-   ; the the Expat license, with a rewording (Software -> Materials). (called MIT
-   ; by upstream). See https://github.com/Aegisub/Aegisub/blob/master/LICENCE
-   ; src/MatroskaParser.(c|h) is under bsd-3 with permission from the author
+    ;; See https://github.com/TypesettingTools/Aegisub/issues/271
+    (license (list license:bsd-2
+                   license:bsd-3
+                   license:expat
+                   license:gpl2+
+                   license:isc
+                   license:public-domain))))
 
 (define-public pitivi
   (package
@@ -6198,7 +6306,7 @@ create smoother and stable videos.")
 (define-public libopenshot
   (package
     (name "libopenshot")
-    (version "0.4.0")
+    (version "0.5.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -6207,7 +6315,7 @@ create smoother and stable videos.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "190zw15wqfdvpff4b4bshnff1m2lv85qvfhnhqjqh82qjjf17fnf"))
+                "1xkhkmjwidricnzzn5scbwiyiw8zx6nl2ylncyw474gx33jihp62"))
               (modules '((guix build utils)))
               (snippet '(begin
                           ;; Allow overriding of the python installation dir
@@ -6220,7 +6328,7 @@ create smoother and stable videos.")
     (native-inputs
      `(("pkg-config" ,pkg-config)
        ("python" ,python)
-       ("swig" ,swig)
+       ("swig" ,swig-4.0)
        ("unittest++" ,unittest-cpp)))
     (inputs
      (list alsa-lib zlib))
@@ -6259,10 +6367,73 @@ editing library with a multi-threaded and feature rich video editing
 API.  It includes bindings for Python, Ruby, and other languages.")
     (license license:lgpl3+)))
 
+(define-public openshot
+  (package
+    (name "openshot")
+    (version "3.4.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/OpenShot/openshot-qt")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1ap322f5l5bxj28nlyfwz2jshsscf03d5ir3s9jw76gshxp59m8g"))
+       (modules '((guix build utils)))
+       (snippet
+        '(begin
+           ;; TODO: Unbundle jquery and others from src/timeline/media
+           (delete-file-recursively "src/images/fonts") #t))))
+    (build-system python-build-system)
+    (inputs
+     (list bash-minimal
+           ffmpeg
+           font-dejavu
+           libopenshot
+           python
+           python-pyqt
+           python-pyqtwebengine
+           python-pyzmq
+           python-requests
+           qtsvg-5
+           qtwebengine-5))
+    (arguments
+     `(#:modules ((guix build python-build-system)
+                  (guix build qt-utils)
+                  (guix build utils))
+       #:imported-modules (,@%python-build-system-modules
+                            (guix build qt-utils))
+       #:phases (modify-phases %standard-phases
+                  (delete 'build)       ;install phase does all the work
+                  (replace 'check
+                    (lambda* (#:key tests? #:allow-other-keys)
+                      (when tests?
+                        (setenv "QT_QPA_PLATFORM" "offscreen")
+                        (invoke "python" "src/tests/query_tests.py"))))
+                  (add-after 'unpack 'patch-font-location
+                    (lambda* (#:key inputs #:allow-other-keys)
+                      (let ((font (assoc-ref inputs "font-dejavu")))
+                        (substitute* "src/classes/app.py"
+                          (("info.IMAGES_PATH") (string-append "\"" font "\""))
+                          (("fonts") "share/fonts/truetype")
+                          (("[A-Za-z_-]+.ttf") "DejaVuSans.ttf")))))
+                  (add-before 'install 'set-tmp-home
+                    (lambda _
+                      ;; src/classes/info.py "needs" to create several
+                      ;; directories in $HOME when loaded during build
+                      (setenv "HOME" "/tmp"))))))
+    (home-page "https://www.openshot.org/")
+    (synopsis "Video editor")
+    (description "OpenShot takes your videos, photos, and music files and
+helps you create the film you have always dreamed of.  Easily add sub-titles,
+transitions, and effects and then export your film to many common formats.")
+    (license license:gpl3+)))
+
 (define-public shotcut
   (package
     (name "shotcut")
-    (version "25.10.31")
+    (version "26.2.26")
     (source
      (origin
        (method git-fetch)
@@ -6271,7 +6442,7 @@ API.  It includes bindings for Python, Ruby, and other languages.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0b532m4qjh0954b2wp2g31qz98ymxmylqyirdc136ycr2d91hiqi"))))
+        (base32 "0ghybrhjjykq0ygiv7sw4sqd01cci221l3fgg6py1dl5n7c29sbl"))))
     (build-system qt-build-system)
     (arguments
      (list
@@ -6788,7 +6959,7 @@ downloader.  It does not require a Youtube API key.")
     ;; https://github.com/alexmercerind/youtube-search-python/issues/189
     ;; The most promising fork (in the sense that it works) is
     ;; https://github.com/ahmedayyad-dev/youtube-search-python-fork,
-    ;; which is therefor packaged in Guix.
+    ;; which is therefore packaged in Guix.
     (properties '((commit . "6d7e16ebcdc90032392749c2f30f8e29ea0956ae")
                   (revision . "0")))
     (version (git-version "1.6.6"
@@ -7014,7 +7185,7 @@ for details on how to change this.")
 (define-public svtplay-dl
   (package
     (name "svtplay-dl")
-    (version "4.167")
+    (version "4.173")
     (source
      (origin
        (method git-fetch)
@@ -7023,7 +7194,7 @@ for details on how to change this.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0blpbg5igaahp9x0z31amcjskd2axv4f9458rs2mnby8ajmyyrw8"))))
+        (base32 "1hz4qbsh46qbknmmmz38i2ag1nqfx74gy4izbk5wlhbxknfmd9kx"))))
     (build-system pyproject-build-system)
     (native-inputs (list python-pytest python-requests-mock python-setuptools))
     (inputs (list ffmpeg python-pyaml python-requests python-pysocks
@@ -7096,7 +7267,7 @@ included for convenience.")
 (define-public showmethekey
   (package
     (name "showmethekey")
-    (version "1.19.0")
+    (version "1.20.0")
     (source
      (origin
        (method git-fetch)
@@ -7105,7 +7276,7 @@ included for convenience.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1hz941fb57f0j7j5x9q6gpj34ay18nm2dlidhqndnywb9a8mq14d"))))
+        (base32 "1hfr2qhlgpp4fiy8885lv2b0cqa5kpyix32d9lg5xhg1hhxnsmc4"))))
     (build-system meson-build-system)
     (arguments
      (list

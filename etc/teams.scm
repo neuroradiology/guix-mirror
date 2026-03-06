@@ -504,6 +504,18 @@ of Rebar and Mix build systems and Hex.pm importer."
                       "gnu/packages/commencement.scm"
                       "gnu/packages/mes.scm")))
 
+(define-team build-tools
+  (team 'build-tools
+        #:name "Build tools team"
+        #:description "Build tools and parser generators."
+        #:scope (list "gnu/packages/assembly.scm"
+                      "gnu/packages/autogen.scm"
+                      "gnu/packages/autotools.scm"
+                      "gnu/packages/bison.scm"
+                      "gnu/packages/m4.scm"
+                      "gnu/packages/oyacc.scm"
+                      "gnu/packages/re2c.scm")))
+
 (define-team c++
   (team 'c++
         #:name "C/C++ team"
@@ -770,6 +782,8 @@ the haskell-build-system."
                       "gnu/packages/opencl.scm"
                       "gnu/packages/parallel.scm"
                       "gnu/packages/rocm.scm"
+                      "gnu/packages/rocm-tools.scm"
+                      "gnu/packages/rocm-libs.scm"
                       "gnu/packages/sycl.scm"
                       "gnu/packages/tbb.scm"
                       "gnu/packages/vulkan.scm")))
@@ -871,6 +885,14 @@ asdf-build-system."
                       "gnu/packages/fonts.scm"
                       "gnu/packages/ibus.scm")))
 
+(define-team lua
+  (team 'lua
+        #:name "Lua team"
+        #:description
+        "Lua, Fennel, and related packages."
+        #:scope (list "gnu/packages/lua.scm"
+                      "gnu/packages/luanti.scm")))
+
 (define-team lxqt
   (team 'lxqt
         #:name "LXQt team"
@@ -918,6 +940,21 @@ importer, and the ocaml-build-system."
               "guix/scripts/import/opam.scm"
               "tests/import/opam.scm")))
 
+(define-team perl
+  (team 'perl
+        #:name "Perl and Raku team"
+        #:description
+        "Perl & Raku packages, the \"cpan\" importer, and the
+perl-build-system as well as the rakudo-build-system."
+        #:scope
+        (list (make-regexp* "^gnu/packages/perl(-.+|)\\.scm$")
+              "guix/build/perl-build-system.scm"
+              "guix/build/rakudo-build-system.scm"
+              "guix/build-system/perl.scm"
+              "guix/build-system/rakudo.scm"
+              "guix/import/cpan.scm"
+              "guix/scripts/import/cpan.scm")))
+
 (define-team python
   (team 'python
         #:name "Python team"
@@ -936,6 +973,23 @@ importer, and the ocaml-build-system."
               "guix/import/pypi.scm"
               "guix/scripts/import/pypi.scm"
               "tests/import/pypi.scm")))
+
+(define-team qa-packages
+  (team 'qa-packages
+        #:name "Team for quality assurance packages"
+        #:description
+        "Quality assurance software (CI/CD, testing, analysis;
+no direct relation to Guix's QA)."
+        #:scope (list "gnu/ci.scm"
+                      "gnu/packages/benchmark.scm"
+                      "gnu/packages/check.scm"
+                      "gnu/packages/ci.scm"
+                      "gnu/packages/code.scm"
+                      "gnu/packages/debug.scm"
+                      "gnu/packages/dezyne.scm"
+                      "gnu/packages/libunwind.scm"
+                      "gnu/services/ci.scm"
+                      "gnu/tests/ci.scm")))
 
 (define-team qt
   (team 'qt
@@ -1019,6 +1073,7 @@ release."
         "Secrets, passwords, cryptography and security related packages."
         #:scope (list (make-regexp* "^gnu/packages/(.*-|)crypto\\.scm$")
                       "gnu/packages/cryptsetup.scm"
+                      "gnu/packages/cybersecurity.scm"
                       "gnu/packages/gnupg.scm"
                       "gnu/packages/nettle.scm"
                       "gnu/packages/password-utils.scm"
@@ -1041,6 +1096,7 @@ packages (e.g. Astronomy, Chemistry, Math, Physics etc.)"
                       "gnu/packages/lean.scm"
                       "gnu/packages/maths.scm"
                       "gnu/packages/medical.scm"
+                      "gnu/packages/physics.scm"
                       "gnu/packages/sagemath.scm"
                       "gnu/packages/statistics.scm")))
 
@@ -1063,7 +1119,7 @@ packages (e.g. Astronomy, Chemistry, Math, Physics etc.)"
                       "gnu/packages/apparmor.scm"
                       "gnu/packages/authentication.scm"
                       "gnu/packages/cluster.scm"
-                      "gnu/packages/configuration-management"
+                      "gnu/packages/configuration-management.scm"
                       "gnu/packages/databases.scm"
                       "gnu/packages/distributed.scm"
                       "gnu/packages/dns.scm"
@@ -1082,7 +1138,26 @@ packages (e.g. Astronomy, Chemistry, Math, Physics etc.)"
                       "gnu/packages/task-runners.scm"
                       "gnu/packages/terraform.scm"
                       "gnu/packages/virtualization.scm"
-                      "gnu/packages/vnc.scm")))
+                      "gnu/packages/vnc.scm"
+                      "gnu/services/admin.scm"
+                      "gnu/services/authentication.scm"
+                      "gnu/services/databases.scm"
+                      "gnu/services/dns.scm"
+                      "gnu/services/high-availability.scm"
+                      "gnu/services/kerberos.scm"
+                      "gnu/services/monitoring.scm"
+                      "gnu/services/nfs.scm"
+                      "gnu/services/samba.scm"
+                      "gnu/services/virtualization.scm"
+                      "gnu/services/vnc.scm"
+                      "gnu/tests/databases.scm"
+                      "gnu/tests/dns.scm"
+                      "gnu/tests/high-availability.scm"
+                      "gnu/tests/monitoring.scm"
+                      "gnu/tests/nfs.scm"
+                      "gnu/tests/samba.scm"
+                      "gnu/tests/virtualization.scm"
+                      "gnu/tests/vnc.scm")))
 
 (define-team telephony
   (team 'telephony
@@ -1153,7 +1228,7 @@ the \"texlive\" importer."
 (define-member (person "Andreas Enge"
                        "andreas@enge.fr"
                        "enge")
-  bootstrap core-packages crypto lxqt science tex)
+  bootstrap c++ core-packages crypto lxqt science tex)
 
 (define-member (person "Tanguy Le Carrour"
                        "tanguy@bioneland.org"
@@ -1213,7 +1288,7 @@ the \"texlive\" importer."
 (define-member (person "Liliana Marie Prikler"
                        "liliana.prikler@gmail.com"
                        "lilyp")
-  emacs games gnome)
+  emacs games gnome qa-packages)
 
 (define-member (person "Ricardo Wurmus"
                        "rekado@elephly.net"
@@ -1229,6 +1304,11 @@ the \"texlive\" importer."
                        "andrew@trop.in"
                        "abcdw")
   home emacs)
+
+(define-member (person "Trevor Richards"
+                       "trev@trevdev.ca"
+                       "trevdev")
+  emacs lisp)
 
 (define-member (person "pukkamustard"
                        "pukkamustard@posteo.net"
@@ -1253,7 +1333,7 @@ the \"texlive\" importer."
 (define-member (person "Vagrant Cascadian"
                        "vagrant@debian.org"
                        "vagrantc")
-  debian embedded)
+  debian embedded kernel)
 
 (define-member (person "Vagrant Cascadian"        ;XXX: duplicate
                        "vagrant@reproducible-builds.org"
@@ -1273,7 +1353,7 @@ the \"texlive\" importer."
 (define-member (person "Munyoki Kilyungi"
                        "me@bonfacemunyoki.com"
                        "BonfaceKilz")
-  python lisp)
+  python guile)
 
 (define-member (person "Gabriel Wicki"
                        "gabriel@erlikon.ch"
@@ -1328,7 +1408,7 @@ the \"texlive\" importer."
 (define-member (person "Janneke Nieuwenhuizen"
                        "janneke@gnu.org"
                        "janneke")
-  bootstrap core-packages home hurd installer)
+  bootstrap build-tools core-packages home hurd installer qa-packages)
 
 (define-member (person "Ian Eure"
                        "ian@retrospec.tv"
@@ -1407,7 +1487,7 @@ the \"texlive\" importer."
 (define-member (person "Rodion Goritskov"
                        "rodion@goritskov.com"
                        "rodion-goritskov")
-  release)
+  games java kde kernel release)
 
 (define-member (person "Jason Conroy"
                        "jconroy@tscripta.net"
@@ -1447,7 +1527,7 @@ the \"texlive\" importer."
 (define-member (person "Nguyễn Gia Phong"
                        "cnx@loang.net"
                        "cnx")
-  python sysadmin)
+  build-tools python qa-packages sysadmin)
 
 (define-member (person "Lilah Tascheter"
                        "lilah@lunabee.space"
@@ -1492,7 +1572,7 @@ the \"texlive\" importer."
 (define-member (person "Wilko Meyer"
                        "w@wmeyer.eu"
                        "theesm")
-  kernel)
+  kernel perl)
 
 (define-member (person "Untrusem"
                        "mysticmoksh@riseup.net"
@@ -1503,6 +1583,17 @@ the \"texlive\" importer."
                        "dthompson2@worcester.edu"
                        "flockofbirbs")
   guile)
+
+(define-member (person "Sergio Pastor Pérez"
+                       "sergio.pastorperez@gmail.com"
+                       "pastor")
+  guile hpc kde)
+
+(define-member (person "Carlo Zancanaro"
+                       "carlo@zancanaro.id.au"
+                       "czan")
+  lua ruby)
+
 
 (define (find-team name)
   (or (hash-ref %teams (string->symbol name))

@@ -27,6 +27,8 @@
 ;;; Copyright © 2024 Roman Scherer <roman@burningswell.com>
 ;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Patrick Norton <patrick.147.norton@gmail.com>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
+;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -100,7 +102,7 @@ value and call @code{t.Fatal()} if the assertion fails.")
 (define-public go-git-sr-ht-nelsam-correct
   (package
     (name "go-git-sr-ht-nelsam-correct")
-    (version "0.0.11")
+    (version "0.1.2")
     (source
      (origin
        (method git-fetch)
@@ -109,7 +111,7 @@ value and call @code{t.Fatal()} if the assertion fails.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1vzbcc7df22sagq229bvqjw1v1glh9kxfz77jjyxxnjpwik2y5rj"))))
+        (base32 "0y8qzw99y8fq0l5dm7k8w2m1mrywybviyrc48b92jjq0w6ls57kf"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -132,7 +134,7 @@ only some sub-packages of correct.")
 (define-public go-git-sr-ht-nelsam-hel
   (package
     (name "go-git-sr-ht-nelsam-hel")
-    (version "0.8.5")
+    (version "0.9.4")
     (source
      (origin
        (method git-fetch)
@@ -141,7 +143,7 @@ only some sub-packages of correct.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1fb9j4iycqxrsbv8pjy23df7njrkw93hj0m88b89q88qj4p3hv2w"))))
+        (base32 "0i9m31s84abwg4whqfkjmbj3g72kc00ikfpplz80768wzcmgf8bh"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -305,8 +307,8 @@ application can use the realtime clock while tests can use the mock clock.")
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/bitfield/gotestdox")
-             (commit (string-append "v" version))))
+              (url "https://github.com/bitfield/gotestdox")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32 "1kxj8igjm0wmq9nj3wns7nf95rx70xm327ra68d3ffh300rxg401"))))
@@ -314,11 +316,12 @@ application can use the realtime clock while tests can use the mock clock.")
     (arguments
      (list
       #:import-path "github.com/bitfield/gotestdox"))
+    (native-inputs
+     (list go-github-com-google-go-cmp
+           go-github-com-rogpeppe-go-internal-1.14))
     (propagated-inputs
      (list go-github-com-fatih-color
-           go-github-com-google-go-cmp
            go-github-com-mattn-go-isatty
-           go-github-com-rogpeppe-go-internal
            go-golang-org-x-text))
     (home-page "https://github.com/bitfield/gotestdox")
     (synopsis "Format Go test results as readable documentation")
@@ -472,8 +475,8 @@ test (using testing.TB's @code{TempDir}) and with a few helper methods.")
       (build-system go-build-system)
       (arguments
        (list
-        #:go go-1.23
-        #:import-path "github.com/cheekybits/is"))
+        #:import-path "github.com/cheekybits/is"
+        #:test-flags #~(list "-vet=off")))
       (home-page "https://github.com/cheekybits/is")
       (synopsis "Mini testing helper for Go")
       (description "A mini testing helper for Go.
@@ -563,8 +566,8 @@ writing and reading these tests.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
-      #:import-path "github.com/coder/quartz"))
+      #:import-path "github.com/coder/quartz"
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://github.com/coder/quartz")
     (synopsis "Golang time testing library for writing deterministic unit tests")
     (description
@@ -616,14 +619,14 @@ strings which may be used in mock tests.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/DATA-DOG/go-sqlmock"
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'remove-examples
             (lambda* (#:key tests? import-path #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
-                (delete-file-recursively "examples")))))))
+                (delete-file-recursively "examples")))))
+      #:test-flags #~(list "-vet=off")))
     (propagated-inputs
      (list go-github-com-kisielk-sqlstruct))
     (home-page "https://github.com/DATA-DOG/go-sqlmock")
@@ -791,6 +794,33 @@ accepted over a network).")
 of 2 JSON-able and convertible to @code{map[string]interface{}} objects.
 Useful for diagnostics or debugging")
     (license license:expat)))
+
+(define-public go-github-com-erikstmartin-go-testdb
+  (package
+    (name "go-github-com-erikstmartin-go-testdb")
+    (version "0.0.0-20160219214506-8d10e4a1bae5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/erikstmartin/go-testdb")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1fhrqcpv8x74qwxx9gpnhgqbz5wkp2bnsq92w418l1fnrgh4ppmq"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/erikstmartin/go-testdb"))
+    (home-page "https://github.com/erikstmartin/go-testdb")
+    (synopsis "Go framework for stubbing responses")
+    (description
+     "This package implements a framework for stubbing responses from Go's
+@code{driver.Driver} interface.
+
+This can be used to sit in place of your sql.Db so that you can stub responses
+for sql calls, and remove database dependencies for your test suite.")
+    (license license:bsd-2)))
 
 (define-public go-github-com-felixge-fgprof
   (package
@@ -1133,6 +1163,78 @@ reflect.DeepEqual but returns a list of differences.  This is helpful
 when comparing complex types like structures and maps.")
     (license license:expat)))
 
+(define-public go-github-com-go-testfixtures-testfixtures-v3
+  (package
+    (name "go-github-com-go-testfixtures-testfixtures-v3")
+    (version "3.19.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/go-testfixtures/testfixtures")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "104nfwnv61cvidnvbddvaanwc9pd5a1iybdras4rrrpsdvnksrzs"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Submodules with their own go.mod files and packaged separately:
+            ;;
+            ;; - github.com/go-testfixtures/testfixtures/cmd/testfixtures/v3
+            ;; - github.com/go-testfixtures/testfixtures/dbtests/v3
+            (delete-file-recursively "cmd")
+            (delete-file-recursively "dbtests")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/go-testfixtures/testfixtures/v3"))
+    (propagated-inputs
+     (list go-github-com-goccy-go-yaml
+           go-golang-org-x-sync))
+    (home-page "https://github.com/go-testfixtures/testfixtures")
+    (synopsis "Ruby on Rails like test fixtures for Go")
+    (description
+     "Ths package mimics the
+@url{http://guides.rubyonrails.org/testing.html#the-test-database, Ruby on
+Rails' way} of writing tests for database applications, where sample data is
+kept in fixtures files.  Before the execution of every test, the test database
+is cleaned and the fixture data is loaded into the database.")
+    (license license:expat)))
+
+;; XXX: This repository has been archived by the owner
+;; on May 9, 2021. It is now read-only. It's only used
+;; by go-github-com-golang-gddo. Consider to remove when nothing
+;; depends on it.
+(define-public go-github-com-golang-lint
+  (package
+    (name "go-github-com-golang-lint")
+    (version "0.0.0-20210508222113-6edffad5e616")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/golang/lint")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1n7lrr3282q3li4f06afms444qy13rfd316za0drqihakwyki2jk"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (substitute* (find-files "." "\\.go$")
+              ;; Module name has not been changed after been mirrored upstream.
+              (("golang.org/x/lint") "github.com/golang/lint"))))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/golang/lint"))
+    (propagated-inputs (list go-golang-org-x-tools))
+    (home-page "https://github.com/golang/lint")
+    (synopsis "Source code of a linter for Golang")
+    (description "This package provides the source code of a linter for Golang.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-golang-mock
   (package
     (name "go-github-com-golang-mock")
@@ -1249,10 +1351,10 @@ package, but can be used in other contexts too.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/google/gofuzz"
       ;; Tests fail on 32bit
-      #:tests? (target-64bit?)))
+      #:tests? (target-64bit?)
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://github.com/google/gofuzz")
     (synopsis "Fuzz testing library for Go")
     (description
@@ -1264,7 +1366,7 @@ the purpose of fuzz testing.")
 (define-public go-github-com-google-pprof
   (package
     (name "go-github-com-google-pprof")
-    (version "0.0.0-20240402174815-29b9bb013b0f")
+    (version "0.0.0-20250317173921-a4b03ec1a45e")
     (source
      (origin
        (method git-fetch)
@@ -1273,7 +1375,7 @@ the purpose of fuzz testing.")
              (commit (go-version->git-ref version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09l37q5dql0q0zj8amlnrynajfvp1vrp846q5vgiwsbwz9b78f18"))))
+        (base32 "1a9kp4clk1ar6nqi5bj6ix7ip99y97x6ls60xs1hbq89aaj811j3"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1825,6 +1927,31 @@ testing and improve the efficiency of unit test writing.")
 testing of time-sensitive code.")
     (license license:expat)))
 
+(define-public go-github-com-joshdk-go-junit
+  (package
+    (name "go-github-com-joshdk-go-junit")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/joshdk/go-junit")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1grk90ymwpmlvid6q2rsayvbb51mwh9b6sczqn0yk5dpgykggn1v"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/joshdk/go-junit"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (home-page "https://github.com/joshdk/go-junit")
+    (synopsis "Go library for ingesting JUnit XML reports")
+    (description
+     "This package implements a functionality to ingest JUnit XML reports.")
+    (license license:expat)))
+
 (define-public go-github-com-jtolds-gls
   (package
     (name "go-github-com-jtolds-gls")
@@ -1884,6 +2011,38 @@ per-goroutine.")
      "This package implement a functionality for validating tags according to
 rules you define and fixing them according to the defined rules.")
     (license license:asl2.0)))
+
+(define-public go-github-com-marcopolo-simnet
+  (package
+    (name "go-github-com-marcopolo-simnet")
+    (version "0.0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/MarcoPolo/simnet")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0pq0lg2xc2pigrclzf9jagrgy6k4rij4dghpdgvciwmhfchv2480"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      ;; FIXME: imports testing/synctest: build constraints exclude all Go
+      ;; files in <...>/go-1.24.11/lib/go/src/testing/synctest
+      #:tests? #f
+      #:import-path "github.com/marcopolo/simnet"))
+    (propagated-inputs
+     (list go-golang-org-x-time))
+    (home-page "https://github.com/marcopolo/simnet")
+    (synopsis "Simulate packet networks in process with synctest")
+    (description
+     "This package provides a small Go library for simulating packet networks
+in-process.  It provides drop-in @code{net.PacketConn} endpoints connected
+through configurable virtual links with bandwidth, latency, and MTU
+constraints.  Useful for testing networking code without sockets or root
+privileges.")
+    (license license:bsd-3)))
 
 (define-public go-github-com-maruel-panicparse
   (package
@@ -1990,13 +2149,81 @@ output capturing, mocking, and much more.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
-      #:import-path "github.com/matryer/is"))
+      #:import-path "github.com/matryer/is"
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://github.com/matryer/is")
     (synopsis "Lightweight testing mini-framework for Golang")
     (description
      "Package is provides a lightweight extension to the standard library's
 testing capabilities.")
+    (license license:expat)))
+
+(define-public go-github-com-matryer-moq
+  (package
+    (name "go-github-com-matryer-moq")
+    (version "0.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/matryer/moq")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s2ls1wkqapdqw4yjlbwbyp25c3iwi4pp706qlxapds5sx1izq5x"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/matryer/moq"
+      #:test-flags
+      #~(list "-skip"
+              ;; Disable failing tests.
+              (string-join (list "TestGoGenerateVendoredPackages"
+                                 "TestMockGolden/TypeAlias"
+                                 "TestModulesNestedPackage")
+                           "|"))))
+    (propagated-inputs
+     (list go-github-com-pmezard-go-difflib
+           go-golang-org-x-tools))
+    (home-page "https://github.com/matryer/moq")
+    (synopsis "Interface mocking tool for @command{go generate}")
+    (description
+     "Moq is a tool that generates a struct from any interface.  The struct
+can be used in test code as a mock of the interface.")
+    (license license:expat)))
+
+(define-public go-github-com-matryer-try
+  (package
+    (name "go-github-com-matryer-try")
+    (version "0.0.0-20161228173917-9ac251b645a2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/matryer/try")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "19fnqmpl3p54vmxgm1hmqvdc87brqx754wf3cdhq1bj04fcbb5h9"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/matryer/try"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-tests
+            (lambda* (#:key import-path #:allow-other-keys)
+              (substitute* (string-append "src/" import-path
+                                          "/try_test.go")
+                (("var value string")
+                 "")
+                (("value, err = SomeFunction\\(\\)")
+                 "_, err = SomeFunction()")))))))
+    (native-inputs
+     (list go-github-com-cheekybits-is))
+    (home-page "https://github.com/matryer/try")
+    (synopsis "Simple idiomatic retry package for Go")
+    (description "This package provides an idiomatic Go retry module.")
     (license license:expat)))
 
 (define-public go-github-com-maxatome-go-testdeep
@@ -2026,6 +2253,36 @@ testing capabilities.")
      "Package testdeep allows flexible deep comparison, it is an adaptation of
 Perl's @url{https://metacpan.org/pod/Test::Deep, Test::Deep perl}.")
     (license license:bsd-2)))
+
+(define-public go-github-com-mfridman-tparse
+  (package
+    (name "go-github-com-mfridman-tparse")
+    (version "0.18.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mfridman/tparse")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0x87vn1bm1lsj7sh3m3lky8m2518vjf5xsd9kgkypwk8cwm2k450"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/mfridman/tparse"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-charmbracelet-lipgloss
+           go-github-com-muesli-termenv
+           go-golang-org-x-term))
+    (home-page "https://github.com/mfridman/tparse")
+    (synopsis "Go test output summarizer library and CLI tool")
+    (description
+     "This package provides a Go library and a command line tool for analyzing
+and summarizing @code{go test} output.")
+    (license license:expat)))
 
 (define-public go-github-com-mndrix-tap-go
   (package
@@ -2081,6 +2338,31 @@ output.")
 single file ready for https://coveralls.io/.")
     (license license:asl2.0)))
 
+(define-public go-github-com-mschoch-smat
+  (package
+    (name "go-github-com-mschoch-smat")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mschoch/smat")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1qcb2jjg37krxmc915kqynghd6n26w2wxwgcafvxcwn8g0jx96qd"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/mschoch/smat"))
+    (native-inputs
+     (list go-github-com-boltdb-bolt))
+    (home-page "https://github.com/mschoch/smat")
+    (synopsis "State machine assisted testing")
+    (description
+     "This package provides a state machine assisted testing library for Go.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-nbio-st
   (package
     (name "go-github-com-nbio-st")
@@ -2133,9 +2415,9 @@ error messages, preserving the order of @code{have} (actual result) before
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/onsi/ginkgo"
-      #:test-flags #~(list "-skip" "TestIntegration")))
+      #:test-flags #~(list "-skip" "TestIntegration"
+                           "-vet=off")))
     (propagated-inputs
      (list go-github-com-go-task-slim-sprig
            go-github-com-nxadm-tail
@@ -2154,32 +2436,35 @@ Gomega matcher library.")
   (package
     (inherit go-github-com-onsi-ginkgo)
     (name "go-github-com-onsi-ginkgo-v2")
-    (version "2.23.4")
+    (version "2.28.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/onsi/ginkgo")
-             (commit (string-append "v" version))))
+              (url "https://github.com/onsi/ginkgo")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "01rmm0lx29bwl973qixx6avwa8m6yc1vkara52cbl0jxxwf1jf3d"))))
+        (base32 "0jykcpa5znvzhgyc1fdjgzc57xyfwrbxwc06k27rcljigqvxkswr"))))
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/onsi/ginkgo/v2"
       #:test-subdirs
       ;; XXX: Most of the tests hang, find out why, keeping bare minimal
       ;; amount.
-      #~(list "dsl/..." "extensions/globals" ".")))
+      #~(list "dsl/..." "extensions/globals" ".")
+      #:test-flags #~(list "-vet=off")))
     (native-inputs
      (list go-go-uber-org-automaxprocs)) ; for the CLI
     (propagated-inputs
-     (list go-github-com-go-logr-logr
+     (list go-github-com-gkampitakis-go-snaps
+           go-github-com-go-logr-logr
            go-github-com-go-task-slim-sprig-v3
            go-github-com-google-pprof
+           go-github-com-joshdk-go-junit
+           go-github-com-masterminds-semver-v3
+           go-github-com-mfridman-tparse
            go-github-com-onsi-gomega
-           go-golang-org-x-net
            go-golang-org-x-sys
            go-golang-org-x-tools))))
 
@@ -2194,41 +2479,41 @@ Gomega matcher library.")
       #~(modify-phases %standard-phases (delete 'build))))
     (native-inputs '())
     (propagated-inputs
-     (list go-github-com-go-logr-logr)))))
+     (list go-github-com-go-logr-logr
+           go-github-com-masterminds-semver-v3
+           go-golang-org-x-tools)))))
 
 (define-public go-github-com-onsi-gomega
   (package
     (name "go-github-com-onsi-gomega")
-    (version "1.37.0")
+    (version "1.39.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/onsi/gomega")
-             (commit (string-append "v" version))))
+              (url "https://github.com/onsi/gomega")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1nkkr1kw3bbz0mmxqyxafa9h951plv7nd570lc0wrr7skmicbw9x"))))
+        (base32 "1nqi9hqk90l80w3s5alfpxb4x0jsizc470hmhkk1qh3h8n2x0mk6"))))
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/onsi/gomega"
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'remove-failing-test-files
             (lambda* (#:key import-path #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
-              (delete-file "gexec/build_test.go")))))))
+                (delete-file "gexec/build_test.go")))))
+      #:test-flags #~(list "-vet=off")))
     (native-inputs
      (list go-github-com-onsi-ginkgo-v2-bootstrap))
     (propagated-inputs
-     (list go-github-com-golang-protobuf
+     (list go-github-com-google-go-cmp
+           go-go-yaml-in-yaml-v3
            go-golang-org-x-net
-           go-golang-org-x-sys
-           go-golang-org-x-text
-           go-google-golang-org-protobuf
-           go-gopkg-in-yaml-v3))
+           go-google-golang-org-protobuf))
     (home-page "https://github.com/onsi/gomega")
     (synopsis "Matcher library for Ginkgo")
     (description
@@ -2252,8 +2537,8 @@ framework.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
-      #:import-path "github.com/otiai10/mint"))
+      #:import-path "github.com/otiai10/mint"
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://github.com/otiai10/mint")
     (synopsis "Minimal assertion for Golang testing framework")
     (description
@@ -2467,8 +2752,8 @@ GIT_TRACE mechanism.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
-      #:import-path "github.com/smarty/assertions"))
+      #:import-path "github.com/smarty/assertions"
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://github.com/smarty/assertions")
     (synopsis "Fluent assertion-style functions")
     (description
@@ -2496,8 +2781,8 @@ functions and even in applications.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
-      #:import-path "github.com/smarty/gunit"))
+      #:import-path "github.com/smarty/gunit"
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://github.com/smarty/gunit")
     (synopsis "Golang xUnit-style test fixture test adapter")
     (description
@@ -2548,26 +2833,24 @@ test coverage and has a web user interface that will refresh automatically.")
 (define-public go-github-com-stretchr-testify
   (package
     (name "go-github-com-stretchr-testify")
-    (version "1.10.0")
+    (version "1.11.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/stretchr/testify")
-             (commit (string-append "v" version))))
+              (url "https://github.com/stretchr/testify")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0g1bdpqih38a7dl1malahz5x4ag01adk61gx47jg2534cqzvid05"))))
+        (base32 "01z104142yrnih9vq3zrhypalh1d3kmyddyapqxgzggvhsw5b6pl"))))
     (build-system go-build-system)
     (arguments
      (list
-      ;; See the list of supported Golang versions in
-      ;; <testify/.github/workflows/main.yml>.
-      #:go go-1.23
       ;; XXX: Tests are shaky on non x86_64 architectures, check if some may
       ;; be enabled.
       #:tests? (target-x86-64?)
-      #:import-path "github.com/stretchr/testify"))
+      #:import-path "github.com/stretchr/testify"
+      #:test-flags #~(list "-vet=off")))
     (propagated-inputs
      (list go-github-com-davecgh-go-spew
            go-github-com-pmezard-go-difflib
@@ -2587,18 +2870,6 @@ Features include:
 @item Testing suite interfaces and functions.
 @end itemize")
     (license license:expat)))
-
-(define-public go-github-com-stretchr-testify-bootstrap
-  (hidden-package
-    (package
-      (inherit go-github-com-stretchr-testify)
-      (arguments
-       '(#:import-path "github.com/stretchr/testify"
-         #:tests? #f
-         #:phases (modify-phases %standard-phases
-                    (delete 'build))))
-      (propagated-inputs
-       (list go-gopkg-in-yaml-v3)))))
 
 (define-public go-github-com-stvp-go-udp-testing
   (package
@@ -2816,8 +3087,8 @@ customization
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
-      #:import-path "github.com/warpfork/go-testmark"))
+      #:import-path "github.com/warpfork/go-testmark"
+      #:test-flags #~(list "-vet=off")))
     (propagated-inputs
      (list go-github-com-warpfork-go-fsx))
     (home-page "https://github.com/warpfork/go-testmark")
@@ -3464,16 +3735,16 @@ scanners/lexers/tokenizers.")
 (define-public go-mvdan-cc-unparam
   (package
     (name "go-mvdan-cc-unparam")
-    (version "0.0.0-20240528143540-8a5130ca722f")
+    (version "0.0.0-20251027182757-5beb8c8f8f15")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/mvdan/unparam")
-             (commit (go-version->git-ref version))))
+              (url "https://github.com/mvdan/unparam")
+              (commit (go-version->git-ref version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0qrwszcmb5slbzkq3acw57b896z22zwkv6cf6ldxwlc6p179g009"))))
+        (base32 "16gk6bb0ahm1qpsdq4ma93yqbv77n354i1gss71ada6i248pc6az"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -3485,14 +3756,15 @@ scanners/lexers/tokenizers.")
             (lambda* (#:key import-path #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
                 (for-each delete-file
-                          (list "testdata/script/usedas.txtar"
+                          (list "testdata/script/impl.txtar"
+                                "testdata/script/paramuses.txtar"
                                 "testdata/script/stubs.txtar"
-                                "testdata/script/impl.txtar"
-                                "testdata/script/paramuses.txtar"))))))))
+                                "testdata/script/typealias.txtar"
+                                "testdata/script/usedas.txtar"))))))))
+    (native-inputs
+     (list go-github-com-rogpeppe-go-internal-1.14))
     (propagated-inputs
-     (list go-github-com-pkg-diff
-           go-github-com-rogpeppe-go-internal
-           go-golang-org-x-tools))
+     (list go-golang-org-x-tools))
     (home-page "https://mvdan.cc/unparam/")
     (synopsis "Find unused parameters in Go")
     (description
@@ -3553,8 +3825,8 @@ thoroughly
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
-      #:import-path "sigs.k8s.io/randfill"))
+      #:import-path "sigs.k8s.io/randfill"
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://sigs.k8s.io/randfill")
     (synopsis "Fuzz testing for Golang")
     (description
@@ -3600,20 +3872,26 @@ thoroughly
 tool."))))
 
 (define-public go-pgmockproxy
-  (package
-    (inherit go-github-com-jackc-pgmock)
+  (package/inherit go-github-com-jackc-pgmock
     (name "go-pgmockproxy")
     (arguments
-     (list
-      #:install-source? #f
-      #:import-path "github.com/jackc/pgmock/pgmockproxy"
-      #:unpack-path "github.com/jackc/pgmock"))
+     (substitute-keyword-arguments
+         (package-arguments go-github-com-jackc-pgmock)
+       ((#:tests? _ #t) #f)
+       ((#:install-source? _ #t) #f)
+       ((#:import-path _) "github.com/jackc/pgmock/pgmockproxy")
+       ((#:unpack-path _ "") "github.com/jackc/pgmock")))
+    (native-inputs
+     (append (package-native-inputs go-github-com-jackc-pgmock)
+             (package-propagated-inputs go-github-com-jackc-pgmock)))
+    (propagated-inputs '())
+    (inputs '())
     (description
-     "pgmockproxy is a PostgreSQL proxy that logs the messages back and forth
-between the PostgreSQL client and server.  This can aid in building a mocking
-script by running commands against a real server to observe the results.  It
-can also be used to debug applications that speak the PostgreSQL wire protocol
-without needing to use a tool like Wireshark.")))
+     "@code{pgmockproxy} is a PostgreSQL proxy that logs the messages back and
+forth between the PostgreSQL client and server.  This can aid in building a
+mocking script by running commands against a real server to observe the
+results.  It can also be used to debug applications that speak the PostgreSQL
+wire protocol without needing to use a tool like Wireshark.")))
 
 (define-public go-pprof
   (package

@@ -78,9 +78,11 @@
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Philippe Swartvagher <phil.swart@gmx.fr>
 ;;; Copyright © 2025 pinoaffe <pinoaffe@gmail.com>
-;;; Copyright © 2025 gemmaro <gemmaro.dev@gmail.com>
+;;; Copyright © 2025, 2026 gemmaro <gemmaro.dev@gmail.com>
 ;;; Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
 ;;; Copyright © 2026 Rodion Goritskov <rodion@goritskov.com>
+;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2026 Jonathan Frederickson <jonathan@terracrypt.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -150,6 +152,7 @@
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages emacs-xyz)
+  #:use-module (gnu packages file)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages fontutils)
   #:use-module (gnu packages freedesktop)
@@ -175,16 +178,19 @@
   #:use-module (gnu packages guile-xyz)
   #:use-module (gnu packages icu4c)
   #:use-module (gnu packages image)
+  #:use-module (gnu packages image-viewers)
   #:use-module (gnu packages java)
   #:use-module (gnu packages jemalloc)
   #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages kde-frameworks)
   #:use-module (gnu packages kerberos)
+  #:use-module (gnu packages less)
   #:use-module (gnu packages libbsd)
   #:use-module (gnu packages libevent)
   #:use-module (gnu packages libidn)
   #:use-module (gnu packages libunistring)
   #:use-module (gnu packages libunwind)
+  #:use-module (gnu packages llvm)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lisp-xyz)
   #:use-module (gnu packages logging)
@@ -394,7 +400,7 @@ one.")
 (define-public miniflux
   (package
     (name "miniflux")
-    (version "2.2.16")
+    (version "2.2.17")
     (source
      (origin
        (method git-fetch)
@@ -403,7 +409,7 @@ one.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "02bwrmn7j0dyi6hhc38s73fyqrfz6swp1c9yzp92rzg6hj10b7cq"))))
+        (base32 "090qb53v8xn838qxdyjqcj7d5gxrn9ivlxv0qqfv3164is275vs6"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -582,6 +588,7 @@ the same, being completely separated from the Internet.")
               "--with-http_gunzip_module"
               "--with-http_addition_module"
               "--with-http_sub_module"
+              "--with-http_dav_module"
               "--with-pcre-jit"
               "--with-debug"
               "--with-compat"
@@ -806,7 +813,7 @@ ngx_http_accept_language_module~%")
                                          (_                "UNSUPPORTED"))))
                           (string-append "--crossbuild="
                                          system ":" release ":" machine))
-                       ;; The following are the args decribed on
+                       ;; The following are the args described on
                        ;; <https://www.nginx.com/blog/compiling-dynamic-modules-nginx-plus>.
                        ;; Enabling --with-compat here and in the nginx package
                        ;; would ensure binary compatibility even when using
@@ -903,7 +910,7 @@ documentation.")
   (package
     (inherit nginx)
     (name "nginx-lua-module")
-    (version "0.10.16")
+    (version "0.10.29")
     (source
      (origin
        (method git-fetch)
@@ -912,7 +919,7 @@ documentation.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "lua-nginx-module" version))
        (sha256
-        (base32 "0nwcbqm1visg1dkxav7qa16w0d0n8cgqn4881xiqn88xfkxj0dyg"))))
+        (base32 "0manlsi9n8j59sncxwb2nxrbm5v5kwc7csrpi54m35v1pg19bbfg"))))
     (build-system gnu-build-system)
     (inputs
      `(("nginx-sources" ,(package-source nginx-socket-cloexec))
@@ -1556,34 +1563,35 @@ project)
 (define-public webhook
   (package
     (name "webhook")
-    (version "2.8.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/adnanh/webhook")
-                     (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "15cihbf49kbhgwavjsvl4qfcf3lyqa39vyqdxglmnkn603c3nk6w"))
-              (modules '((guix build utils)))
-              (snippet
-               #~(begin
-                   ;; Remove bundled dependencies.
-                   (delete-file-recursively "vendor")))))
+    (version "2.8.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/adnanh/webhook")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14y68gdmy13d5jk2hlki0syrbksxs6anm5dmmpbm8chqzmb8psrz"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (delete-file-recursively "vendor")))))
     (build-system go-build-system)
     (arguments
-     (list #:go go-1.23
-           #:import-path "github.com/adnanh/webhook"
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'configure
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   (substitute* "src/github.com/adnanh/webhook/webhook_test.go"
-                     (("/bin/echo")
-                      (search-input-file inputs "bin/echo"))
-                     (("/bin/sh")
-                      (search-input-file inputs "bin/sh"))))))))
+     (list
+      #:install-source? #f
+      #:import-path "github.com/adnanh/webhook"
+      #:test-flags #~(list "-vet=off")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'configure
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "src/github.com/adnanh/webhook/webhook_test.go"
+                (("/bin/echo")
+                 (search-input-file inputs "bin/echo"))
+                (("/bin/sh")
+                 (search-input-file inputs "bin/sh"))))))))
     (native-inputs
      (list go-github-com-clbanning-mxj-v2
            go-github-com-coreos-go-systemd-v22
@@ -1596,7 +1604,8 @@ project)
            go-golang-org-x-sys))
     (home-page "https://github.com/adnanh/webhook")
     (synopsis "Lightweight incoming webhook server")
-    (description "webhook is a lightweight configurable tool to create HTTP
+    (description
+     "webhook is a lightweight configurable tool to create HTTP
 endpoints (hooks) which can execute configured commands.  Data from the HTTP
 request (such as headers, payload or query variables) can be passed on to the
 configured commands.  Hooks may also be configured to trigger only when
@@ -2058,6 +2067,176 @@ These tools are intended for use in (or for development of) toolchains or
 other systems that want to manipulate WebAssembly files.")
     (license license:asl2.0)))
 
+(define-public wasi-compiler-rt
+  (package
+    (name "wasi-compiler-rt")
+    (version "21.1.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/llvm/llvm-project")
+             (commit (string-append "llvmorg-" version))))
+       (file-name (string-append "llvm-project-" version "-checkout"))
+       (sha256
+        (base32 "0v99a90546lrd3cxgam32c0jcnwzi0ljk0ihdvd9xghzss1pq1x6"))
+       (patches (search-patches "clang-18.0-libc-search-path.patch"
+                                "clang-17.0-link-dsymutil-latomic.patch"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;requires WASM runtime to run tests
+      #:build-type "Release"
+      #:configure-flags
+      #~(list (string-append "-DCMAKE_INSTALL_PREFIX=" #$output)
+              "-DCMAKE_C_COMPILER_WORKS=ON"
+              "-DCMAKE_CXX_COMPILER_WORKS=ON"
+              "-DCOMPILER_RT_BAREMETAL_BUILD=ON"
+              ;; Use the normalized target triple so clang finds the builtins
+              ;; at lib/<target>/libclang_rt.builtins.a
+              "-DCOMPILER_RT_OS_DIR=wasm32-unknown-wasi"
+              "-DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON"
+              "-DCOMPILER_RT_INCLUDE_TESTS=OFF"
+              "-DCOMPILER_RT_HAS_FPIC_FLAG=OFF"
+              (string-append "-DCMAKE_SYSROOT="
+                             #$(this-package-input "wasi-libc")
+                             "/share/wasi-sysroot")
+              (string-append "-DCMAKE_C_FLAGS=-fno-exceptions --target=wasm32-wasi "
+                             "-isystem "
+                             #$(this-package-input "wasi-libc")
+                             "/share/wasi-sysroot/include/wasm32-wasi")
+              (string-append "-DCMAKE_C_COMPILER="
+                             #$(this-package-native-input "clang")
+                             "/bin/clang")
+              (string-append "-DCMAKE_CXX_COMPILER="
+                             #$(this-package-native-input "clang")
+                             "/bin/clang++")
+              (string-append "-DCMAKE_AR="
+                             #$(this-package-native-input "llvm")
+                             "/bin/llvm-ar")
+              (string-append "-DCMAKE_RANLIB="
+                             #$(this-package-native-input "llvm")
+                             "/bin/llvm-ranlib")
+              "-DCMAKE_SYSTEM_NAME=WASI"
+              "-DCMAKE_SYSTEM_PROCESSOR=wasm32"
+              "-DCMAKE_C_COMPILER_TARGET=wasm32-wasi"
+              "-DCMAKE_CXX_COMPILER_TARGET=wasm32-wasi"
+              "-DCMAKE_ASM_COMPILER_TARGET=wasm32-wasi")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'change-directory
+            (lambda _
+              ;; Build only the builtins library from compiler-rt
+              (chdir "compiler-rt/lib/builtins")))
+          (add-after 'install 'create-target-symlinks
+            (lambda _
+              ;; Create symlinks for wasip1 and wasip2 targets
+              (let* ((lib-dir (string-append #$output "/lib"))
+                     (wasi-dir (string-append lib-dir "/wasm32-unknown-wasi")))
+                (symlink "wasm32-unknown-wasi"
+                         (string-append lib-dir "/wasm32-unknown-wasip1"))
+                (symlink "wasm32-unknown-wasi"
+                         (string-append lib-dir "/wasm32-unknown-wasip2"))
+                ;; Clang looks for libclang_rt.builtins.a but we have
+                ;; libclang_rt.builtins-wasm32.a, so create a symlink
+                (symlink "libclang_rt.builtins-wasm32.a"
+                         (string-append wasi-dir "/libclang_rt.builtins.a"))))))))
+    (native-inputs
+     (list clang-21
+           llvm-21
+           lld-21))
+    (inputs
+     (list wasi-libc))
+    (home-page "https://compiler-rt.llvm.org")
+    (synopsis "LLVM compiler runtime builtins for WASI")
+    (description
+     "This package provides the LLVM compiler runtime builtins library for the
+WebAssembly System Interface (WASI) target.  It includes software
+implementations of arithmetic operations that are not directly supported by
+the WebAssembly instruction set.")
+    (license license:asl2.0)))          ;with LLVM exceptions
+
+(define-public wasi-libc
+  (package
+    (name "wasi-libc")
+    (version "28")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/WebAssembly/wasi-libc")
+              (commit (string-append "wasi-sdk-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1zgl5kyz4r6zxsmi3ihx1wyakhpp1dknzplbj4jb6bvnj1rzn1gg"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;tests require a WASM runtime
+      #:make-flags
+      #~(list (string-append "CC="
+                             #$(this-package-native-input "clang")
+                             "/bin/clang")
+              (string-append "AR="
+                             #$(this-package-native-input "llvm")
+                             "/bin/llvm-ar")
+              (string-append "NM="
+                             #$(this-package-native-input "llvm")
+                             "/bin/llvm-nm")
+              (string-append "SYSROOT=" #$output "/share/wasi-sysroot")
+              (string-append "INSTALL_DIR=" #$output "/share/wasi-sysroot")
+              ;; Provide an empty builtins library to avoid network download.
+              ;; The real compiler-rt builtins will be provided by
+              ;; wasi-compiler-rt.
+              "BUILTINS_LIB=/tmp/dummy-builtins.a")
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-before 'build 'create-dummy-builtins
+            (lambda _
+              ;; Create an empty archive to satisfy the BUILTINS_LIB
+              ;; requirement.  This prevents the Makefile from trying to
+              ;; download builtins via curl.
+              (invoke (string-append #$(this-package-native-input "llvm")
+                                     "/bin/llvm-ar")
+                      "crs" "/tmp/dummy-builtins.a")))
+          (replace 'build
+            (lambda* (#:key make-flags parallel-build? #:allow-other-keys)
+              (let ((targets '("wasm32-wasi"
+                               "wasm32-wasip1-threads"
+                               "wasm32-wasip2")))
+                (for-each
+                 (lambda (target)
+                   (format #t "Building for target: ~a~%" target)
+                   (apply invoke "make"
+                          "-j" (if parallel-build?
+                                   (number->string (parallel-job-count))
+                                   "1")
+                          (string-append "TARGET_TRIPLE=" target)
+                          (if (string=? target "wasm32-wasip1-threads")
+                              (cons "THREAD_MODEL=posix" make-flags)
+                              (if (string=? target "wasm32-wasip2")
+                                  (cons "WASI_SNAPSHOT=p2" make-flags)
+                                  make-flags))))
+                 targets))))
+          (delete 'install))))
+    (native-inputs (list clang-21 llvm-21 lld-21))
+    (native-search-paths
+     (list (search-path-specification
+             (variable "WASI_SYSROOT")
+             (files '("share/wasi-sysroot")))))
+    (home-page "https://github.com/WebAssembly/wasi-libc")
+    (synopsis "WASI C library for WebAssembly")
+    (description
+     "WASI Libc is a libc implementation for WebAssembly programs using the
+WebAssembly System Interface (WASI).  It provides C library functionality for
+compiling C and C++ programs to WebAssembly that can run outside the browser.
+The library supports multiple WASI targets including @code{wasm32-wasi},
+@code{wasm32-wasip1-threads}, and @code{wasm32-wasip2}.")
+    (license (list license:asl2.0         ;most files
+                   license:expat          ;dlmalloc
+                   license:bsd-2))))      ;cloudlibc
+
 (define-public wasm3
   ;; Use an unreleased version with 'm3_GetTableFunction' for tic80.
   (let ((commit "139076a98b8321b67f850a844f558b5e91b5ac83"))
@@ -2176,6 +2355,45 @@ WebSocket functionality.  The goals of the project are to provide a WebSocket
 implementation that is simple, portable, flexible, lightweight, low level, and
 high performance.")
     (license license:bsd-3)))
+
+;; websocketpp main is not moving very fast, this version is required for later
+;; versions of Boost. https://github.com/zaphoyd/websocketpp/pull/1164
+(define-public websocketpp-next
+  (let ((commit "b9aeec6eaf3d5610503439b4fae3581d9aff08e8"))
+    (package
+      (name "websocketpp-next")
+      (version "0.8.2-next")
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/zaphoyd/websocketpp")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+            "1z4wm5ipchmxg709n4066fl6yq5gzg7qjx2ap18bhbsx85p403mb"))
+         (patches (search-patches
+                    "websocketpp-boost-compat.patch"))))
+      (build-system cmake-build-system)
+      (inputs (list boost-1.83 openssl))
+      (arguments '(#:parallel-tests? #f
+                   #:configure-flags '("-DBUILD_TESTS=ON")
+                   #:phases
+                   (modify-phases %standard-phases
+                     (add-after 'install 'remove-tests
+                       (lambda* (#:key outputs #:allow-other-keys)
+                         (let* ((install-dir (assoc-ref outputs "out"))
+                                (bin-dir (string-append install-dir "/bin")))
+                           (delete-file-recursively bin-dir)
+                           #t))))))
+      (home-page "https://www.zaphoyd.com/websocketpp/")
+      (synopsis "C++ library implementing the WebSocket protocol")
+      (description "WebSocket++ is a C++ library that can be used to implement
+WebSocket functionality.  The goals of the project are to provide a WebSocket
+implementation that is simple, portable, flexible, lightweight, low level, and
+high performance.")
+      (license license:bsd-3))))
 
 (define-public wslay
   (package
@@ -6132,7 +6350,7 @@ C.  It is developed as part of the NetSurf project.")
            pkg-config
            doxygen
            gperf
-           json-c-0.12 ; check whether json-c-0.12 can be removed
+           json-c
            perl))
     (propagated-inputs
      (list libparserutils)) ;for libhubbub.pc
@@ -7508,7 +7726,7 @@ command-line arguments or read from stdin.")
 (define-public python-internetarchive
   (package
     (name "python-internetarchive")
-    (version "5.7.2")
+    (version "5.8.0")
     (source
      (origin
        (method git-fetch)
@@ -7518,7 +7736,7 @@ command-line arguments or read from stdin.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1ihbz5lzakhy3cnkrbn7aa1d9s0c4nh0924l83kc53rpkcld853q"))))
+         "05gmxdnmdykafk4xl105kznn8zcr03kp17jsdwxb61ffmsf8narn"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -9173,7 +9391,7 @@ HTTrack is fully configurable, and has an integrated help system.")
 (define-public binaryen
   (package
     (name "binaryen")
-    (version "112")
+    (version "125")
     (source
      (origin
        (method git-fetch)
@@ -9182,21 +9400,28 @@ HTTrack is fully configurable, and has an integrated help system.")
              (commit (string-append "version_" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0970iz22yjxgi27d67kwmrx4zq7hig3i6b92vmlp4c4bd1bacny5"))))
+        (base32 "1hgwgl7kwsxg7cihzz46lvsfzpkpy6w7w5c9gm4bhkfwz231jvs0"))))
     (build-system cmake-build-system)
     (arguments
      (list
       #:tests? #f
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'use-system-googletest
-           (lambda _
-             (substitute* "third_party/CMakeLists.txt"
-               (("  googletest/.*") "")
-               (("add_library\\(gtest.*") ""))
-             (substitute* "CMakeLists.txt"
-               (("add_subdirectory\\(test/gtest\\)")
-                "find_package(GTest REQUIRED)")))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'use-system-googletest
+            (lambda _
+              (substitute* "third_party/CMakeLists.txt"
+                (("  googletest/.*") "")
+                (("add_library\\(gtest.*") "")
+                (("target_compile_options\\(gtest.*") "")
+                (("target_compile_options\\(gtest_main.*") ""))
+              (substitute* "CMakeLists.txt"
+                (("add_subdirectory\\(test/gtest\\)")
+                 "find_package(GTest REQUIRED)"))))
+          (add-after 'unpack 'fix-gcc14-compatibility
+            (lambda _
+              ;; Disable -Werror to fix GCC 14 build failure.
+              (substitute* "CMakeLists.txt"
+                (("-Werror") "")))))))
     (native-inputs (list googletest))
     (home-page "https://github.com/WebAssembly/binaryen")
     (synopsis "Optimizer and compiler/toolchain library for WebAssembly")
@@ -9922,10 +10147,62 @@ tools:
 @end itemize\n")
     (license license:gpl3+)))
 
+(define-public offpunk
+  (let ((commit "947f813de43d07590a7b60e760cd3df85223af52")
+        (revision "1"))
+    (package
+      (name "offpunk")
+      (version (git-version "3.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://git.sr.ht/~lioploum/offpunk/")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0jvxqw53f670d4ky99pdq24ljmya49bx02lc26gd1a3avcwfhisc"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-external-programs
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "offutils.py"
+                  ((": \"\\b(grep|xdg-open|less|chafa|file)\\b\"" _ program)
+                   (string-append ": \""
+                                  (search-input-file inputs
+                                                     (format #f "bin/~a"
+                                                             program)) "\""))))))))
+      (native-inputs (list gettext-minimal python-hatchling python-pytest
+                           python-pytest-mock python-hatch-requirements-txt))
+      (inputs (list python-beautifulsoup4
+                    python-chardet
+                    python-cryptography
+                    python-feedparser
+                    python-readability-lxml
+                    python-requests
+                    python-setproctitle
+                    chafa
+                    file
+                    grep
+                    less
+                    xdg-utils))
+      (synopsis "Offline first command-line browser for the smolnet")
+      (description
+       "A command-line and offline-first smolnet browser/feed reader
+for Gemini, Gopher, Spartan and Web.
+
+The goal of Offpunk is to be able to synchronise your content once (a day, a
+week, a month) and then browse/organise it while staying disconnected.")
+      (home-page "https://offpunk.net/")
+      (license license:agpl3+))))
+
 (define-public uriparser
   (package
     (name "uriparser")
-    (version "0.9.9")
+    (version "1.0.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -9934,12 +10211,12 @@ tools:
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1cd7z37ap5s5ipr4vnwzfmwir9n1ir266rnxq9rjisfzy5gq903w"))))
+                "05y33g80wgf155lm6ir21kw2an59fgf3q4w26iaarc8zi75m324k"))))
     (build-system cmake-build-system)
     (native-inputs (list googletest doxygen graphviz))
     (arguments (if (%current-target-system)
                    (list #:configure-flags #~(list "-DURIPARSER_BUILD_TESTS=OFF"))
-                   '()))
+                   (list #:configure-flags #~(list "-DURIPARSER_BUILD_TESTS=ON"))))
     (synopsis "Strictly RFC 3986 compliant URI parsing and handling library")
     (description "uriparser is a strictly RFC 3986 compliant URI parsing and
 handling library written in C89 (\"ANSI C\").  uriparser is fast and supports

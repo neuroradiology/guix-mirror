@@ -110,6 +110,7 @@
             target-aarch64?
             target-arm?
             target-avr?
+            target-bpf?
             target-ppc32?
             target-ppc64le?
             target-powerpc?
@@ -117,6 +118,7 @@
             target-loongarch64?
             target-mips64el?
             target-64bit?
+            target-32bit?
             target-little-endian?
             ar-for-target
             as-for-target
@@ -749,7 +751,7 @@ a character other than '@'."
                                                 (%current-system))))
   "Does TARGET represent the 32bit GNU(/Hurd) system?"
   (and (target-hurd? target)
-       (not (target-64bit? target))))
+       (target-32bit? target)))
 
 (define* (target-hurd64? #:optional (target (or (%current-target-system)
                                                 (%current-system))))
@@ -831,6 +833,11 @@ architecture (x86_64) using 32-bit data types?"
   "Is the architecture of TARGET a variant of Microchip's AVR architecture?"
   (or (string=? target "avr") (string-prefix? "avr-" target)))
 
+(define* (target-bpf? #:optional (target (%current-target-system)))
+  "Is TARGET a BPF (Berkeley Packet Filter) virtual machine target?"
+  (and target
+       (or (string=? target "bpf") (string-prefix? "bpf-" target))))
+
 (define* (target-loongarch64? #:optional (target (or (%current-target-system)
                                                      (%current-system))))
   (string-prefix? "loongarch64-" target))
@@ -860,6 +867,10 @@ architecture (x86_64) using 32-bit data types?"
                                                (%current-system))))
   (any (cut string-prefix? <> system) '("x86_64" "aarch64" "mips64"
                                         "powerpc64" "riscv64" "loongarch64")))
+
+(define* (target-32bit? #:optional (system (or (%current-target-system)
+                                               (%current-system))))
+  (not (target-64bit? system)))
 
 (define* (target-little-endian? #:optional (target (or (%current-target-system)
                                                        (%current-system))))

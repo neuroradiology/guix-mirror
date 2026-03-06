@@ -17,7 +17,7 @@
 ;;; Copyright © 2017 Nikita <nikita@n0.is>
 ;;; Copyright © 2017, 2018, 2021 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018, 2021-2025 Maxim Cournoyer <maxim@guixotic.coop>
-;;; Copyright © 2018–2025 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2018–2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2018 Pierre-Antoine Rouby <pierre-antoine.rouby@inria.fr>
 ;;; Copyright © 2018 Eric Bavier <bavier@member.fsf.org>
 ;;; Copyright © 2019 swedebugia <swedebugia@riseup.net>
@@ -53,12 +53,13 @@
 ;;; Copyright © 2024 Alec Barreto <mrh57@posteo.net>
 ;;; Copyright © 2024 Josep Bigorra <jjbigorra@gmail.com>
 ;;; Copyright © 2024 Ashish SHUKLA <ashish.is@lostca.se>
-;;; Copyright © 2025 Florian Pelz <pelzflorian@pelzflorian.de>
+;;; Copyright © 2025, 2026 Florian Pelz <pelzflorian@pelzflorian.de>
 ;;; Copyright © 2025 Libre en Communs <contact@a-lec.org>
 ;;; Copyright © 2025 Noé Lopez <noelopez@free.fr>
 ;;; Copyright © 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2025 Andy Tai <atai@atai.org>
 ;;; Copyright © 2025 Ekaitz Zarraga <ekaitz@elenq.tech>
+;;; Copyright © 2026 Matt Wette <matt.wette@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1188,7 +1189,20 @@ is not available for Guile 2.0.")
                        ;; is used.  (Note: The Shepherd disables JIT on
                        ;; AArch64 so it can safely use Fibers.)
                        (setenv "GUILE_JIT_THRESHOLD" "-1")))))
-         '()))))
+         (if (target-hurd?)
+             (list #:phases
+                   #~(modify-phases %standard-phases
+                       (add-before 'check 'disable-more-tests
+                         (lambda _
+                           (substitute* "Makefile"
+                             ;; clock_nanosleep with a clock from
+                             ;; pthread-getcpuclockid fails with EINVAL
+                             ;; https://codeberg.org/guile/fibers/issues/171
+                             (("tests/preemption.scm") "")
+                             ;; heap grows too much
+                             (("tests/cancel-port-waiters.scm") "")
+                             (("tests/cancel-timer.scm") ""))))))
+             '())))))
 
 (define-public guile-fibers guile-fibers-1.4)
 
@@ -3023,12 +3037,12 @@ users and in some situations.")
 (define-public guile-g-golf
   (package
     (name "guile-g-golf")
-    (version "0.8.2")
+    (version "0.8.3")
     (source
      (g-golf-source #:version version
                     #:hash
                     (content-hash
-                     "10qxhbfdysh4mhw6rxr40lfq24m4smk37cpr4wvjf008s6w7f4nz")))
+                     "1cbvb42dy94612m8040y3km9941jhi17mf78yc4pavlala8x6937")))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -3098,12 +3112,7 @@ users and in some situations.")
 modern applications in Guile Scheme.  It comprises a direct binding to the
 GObject Introspection API and higher-level functionality for importing Gnome
 libraries and making GObject classes (and methods) available in Guile's
-object-oriented programming system, GOOPS.
-
-Note: Currently, when developing with G-Golf in @command{guix shell}, there is
-a @uref{https://bugs.gnu.org/75157, grafts bug in Guix}.  To avoid it, use
-Guix' @code{--no-grafts} option.  Guix packages that use @code{wrap-program}
-are unaffected.")
+object-oriented programming system, GOOPS.")
     (license license:lgpl3+)))
 
 (define-public g-golf
@@ -3456,6 +3465,230 @@ install:
 @code{libadwaita} Guix package.  It adds one simple hello-world example as
 well.  Run @command{guix edit g-golf-adw-1-examples} for inspiration how to
 wrap G-Golf applications when writing a Guix package.")))
+
+(define-public guile-wayland-scm-socket
+  (package
+    (name "guile-wayland-scm-socket")
+    (version "v0.0.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://codeberg.org/shegeley/wayland-scm")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "17xfc2826nh96ivsszv4avpcs4gbli8k3r0i1idyxkdhxa745rm7"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:modules `(((guix build guile-build-system)
+                   #:select (target-guile-effective-version))
+                  ,@%default-gnu-modules)
+      #:imported-modules `((guix build guile-build-system)
+                           ,@%default-gnu-imported-modules)
+      #:make-flags
+      #~(list
+         "GUILE_AUTO_COMPILE=0"
+         (string-append "CC=" #$(cc-for-target))
+         (string-append "CFLAGS=" "-I" #$(this-package-input "guile")
+                        "/include/guile/3.0")
+         (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "ext/socket")))
+          (add-before 'build 'respect-guile
+            (lambda* (#:key outputs #:allow-other-keys)
+              (delete-file "Makefile")
+              (rename-file "guile.Makefile" "Makefile")))
+          ;; 'build is actually 'build-so
+          (add-after 'build 'install-so
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((v (target-guile-effective-version))
+                     (libdir (string-append #$output "/lib/guile/" v)))
+                (install-file "wayland-scm-socket.so" libdir))))
+          (add-after 'build 'build-guile
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "GUILE_AUTO_COMPILE" "0")
+              (let* ((v (target-guile-effective-version))
+                     (libdir (string-append #$output "/lib/guile/" v)))
+                (substitute* '("guile-socket.scm")
+                  (("wayland-scm-socket")
+                   (string-append libdir "/wayland-scm-socket.so"))))
+              (invoke "guild" "compile" "-o" "guile-socket.go"
+                      "guile-socket.scm")))
+          (add-after 'build-guile 'install-guile
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((v (target-guile-effective-version))
+                     (share-dir (string-append #$output "/share/guile/site/" v
+                                               "/wayland-scm")))
+                (rename-file "guile-socket.scm" "socket.scm")
+                (install-file "socket.scm" share-dir))))
+          (delete 'check)
+          (delete 'install))))
+    (native-search-paths
+     (list (search-path-specification
+             (variable "GUILE_EXTENSIONS_PATH")
+             (files (list "lib/guile/3.0")))))
+    (inputs (list gcc guile-3.0))
+    (synopsis "C bindings for UNIX sockets in multi-scheme (Guile, Gauche,
+Chicken) Wayland library")
+    (description "Guile C bindings for UNIX sockets. Exposes simple
+procedures: @code{process_fd}, @code{wl_recvmsg}, @code{wl_sendmsg},
+@code{init_socket}.
+Probably can be replaced with guile's built-ins: @code{fdes->ports},
+@code{recv!}, @code{send}")
+    (home-page "https://codeberg.org/shegeley/wayland-scm")
+    (license license:wtfpl2)))
+
+(define-public guile-wayland-scm-shm
+  (package
+    (name "guile-wayland-scm-shm")
+    (version "v0.0.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://codeberg.org/shegeley/wayland-scm")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "17xfc2826nh96ivsszv4avpcs4gbli8k3r0i1idyxkdhxa745rm7"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:modules `(((guix build guile-build-system)
+                   #:select (target-guile-effective-version))
+                  ,@%default-gnu-modules)
+      #:imported-modules `((guix build guile-build-system)
+                           ,@%default-gnu-imported-modules)
+      #:make-flags
+      #~(list
+         "GUILE_AUTO_COMPILE=0"
+         (string-append "CC=" #$(cc-for-target))
+         (string-append "CFLAGS=" "-I" #$(this-package-input "guile")
+                        "/include/guile/3.0")
+         (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "ext/shm")))
+          (add-before 'build 'respect-guile
+            (lambda* (#:key outputs #:allow-other-keys)
+              (delete-file "Makefile")
+              (rename-file "guile.Makefile" "Makefile")))
+          ;; 'build is actually 'build-so
+          (add-after 'build 'install-so
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((v (target-guile-effective-version))
+                     (libdir (string-append #$output "/lib/guile/" v)))
+                (install-file "wayland-scm-shm.so" libdir))))
+          (add-after 'build 'build-guile
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "GUILE_AUTO_COMPILE" "0")
+              (let* ((v (target-guile-effective-version))
+                     (libdir (string-append #$output "/lib/guile/" v)))
+                (substitute* '("guile-shm.scm")
+                  (("wayland-scm-shm")
+                   (string-append libdir "/wayland-scm-shm.so"))))
+              (invoke "guild" "compile" "-o" "guile-shm.go" "guile-shm.scm")))
+          (add-after 'build-guile 'install-guile
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* [(v (target-guile-effective-version))
+                     (share-dir (string-append #$output "/share/guile/site/"
+                                               v "/wayland-scm"))]
+                (rename-file "guile-shm.scm" "shm.scm")
+                (install-file "shm.scm" share-dir))))
+          (delete 'check)
+          (delete 'install))))
+    (native-search-paths
+     (list (search-path-specification
+             (variable "GUILE_EXTENSIONS_PATH")
+             (files (list "lib/guile/3.0")))))
+    (inputs (list gcc guile-3.0))
+    (synopsis "C bindings for wayland shared memory (SHM) in multi-scheme
+(Guile, Gauche, Chicken) wayland library")
+    (description "Guile C bindings for wayland shared memory (SHM). Exposes
+simple procedures: @code{wl_shm_create_wrapper},
+@code{wl_shm_allocate_wrapper}, @code{wl_shm_munmap}, @code{wl_shm_mmap}
+Probably can be replaced with guile's built-in file-descriptor procedures.")
+    (home-page "https://codeberg.org/shegeley/wayland-scm")
+    (license license:wtfpl2)))
+
+(define-public guile-wayland-scm
+  (package
+    (name "guile-wayland-scm")
+    (version "v0.0.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://codeberg.org/shegeley/wayland-scm")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "17xfc2826nh96ivsszv4avpcs4gbli8k3r0i1idyxkdhxa745rm7"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ;; no tests yet
+      #:modules `(((guix build guile-build-system)
+                   #:select (target-guile-effective-version))
+                  ,@%default-gnu-modules)
+      #:imported-modules `((guix build guile-build-system)
+                           ,@%default-gnu-imported-modules)
+      #:make-flags
+      #~(let* ((wayland-dir #$(this-package-input "wayland")))
+          (list
+           "GUILE_AUTO_COMPILE=0"
+           (string-append "DESTDIR" "=" #$output)
+           (string-append "WAYLAND_DIR" "=" wayland-dir)
+           (string-append "WAYLAND_PROTOCOLS_PATH" "="
+                          #$(this-package-input "wayland-protocols"))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-before 'build 'respect-guile
+            (lambda* _
+              (delete-file "Makefile")
+              (rename-file "guile.Makefile" "Makefile")
+              (setenv "GUILE_AUTO_COMPILE" "0")))
+          (delete 'install)
+          (delete 'check)
+          (add-after 'build 'install
+            (lambda* _
+              (let* ((v (target-guile-effective-version))
+                     (share-dir (string-append #$output "/share/guile/site/"
+                                               v "/wayland-scm")))
+                (copy-recursively "wayland-scm" share-dir))))
+          (add-after 'install 'set-core-protocol-path-in-client
+            (lambda* _
+              (let* ((v (target-guile-effective-version))
+                     (dir (string-append #$output "/share/guile/site/"
+                                         v "/wayland-scm"))
+                     (core-protocol-file (string-append
+                                          dir "/protocols" "/wayland.scm"))
+                     (client-file (string-append dir "/client.scm")))
+                (substitute* (list client-file)
+                  (("WAYLAND_BASE_PROTOCOL_PATH")
+                   core-protocol-file))))))))
+    (native-search-paths
+     (list (search-path-specification
+             (variable "GUILE_EXTENSIONS_PATH")
+             (files (list "lib/guile/3.0")))))
+    (native-inputs (list guile-3.0 pkg-config texinfo autoconf automake))
+    (inputs (list wayland wayland-protocols))
+    (propagated-inputs (list guile-wayland-scm-socket guile-wayland-scm-shm))
+    (synopsis "Mostly R7RS-compliant Guile Scheme client bindings for Wayland")
+    (description "This package provides mostly R7RS-compliant Guile Scheme
+client bindings for Wayland.")
+    (home-page "https://codeberg.org/shegeley/wayland-scm")
+    (license license:wtfpl2)))
 
 (define-public g-wrap
   (package
@@ -4397,30 +4630,51 @@ serializing continuations or delimited continuations.")
 (define-public guile-hoot
   (package
     (name "guile-hoot")
-    (version "0.7.0")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://spritely.institute/files/releases"
-                                  "/guile-hoot/guile-hoot-"
-                                  version ".tar.gz"))
-              (sha256
-               (base32
-                "0f762mwz6lk5vwl1srjq9frqm3s2baa17gbn5pl70ri5x0iywyxi"))))
+    (version "0.8.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://files.spritely.institute/releases"
+                           "/guile-hoot/guile-hoot-" version ".tar.gz"))
+       (sha256
+        (base32 "0swlwq2h6bibaqa28gqwi318izqagzaiw2jbb1afr4sb4chjb0p9"))))
     (build-system gnu-build-system)
     (arguments
-     '(#:make-flags '("GUILE_AUTO_COMPILE=0")))
-    (native-inputs
-     (list autoconf automake node pkg-config texinfo))
-    (inputs
-     (list guile-next))
+     (list
+      #:make-flags
+      #~(list "GUILE_AUTO_COMPILE=0")
+      #:modules `(((guix build guile-build-system)
+                   #:select (target-guile-effective-version))
+                  ,@%default-gnu-modules)
+      #:imported-modules `((guix build guile-build-system)
+                           ,@%default-gnu-imported-modules)
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'wrap-program
+            (lambda _
+              (let* ((version (target-guile-effective-version))
+                     (scm (string-append "/share/guile/site/" version))
+                     (go (string-append "/lib/guile/" version "/site-ccache"))
+                     (deps (list #$output
+                                 #$guile-fibers
+                                 #$guile-gnutls
+                                 #$guile-websocket)))
+                (wrap-program (string-append #$output "/bin/hoot")
+                  `("GUILE_LOAD_PATH" prefix
+                    ,(map (lambda (dep) (string-append dep scm)) deps))
+                  `("GUILE_LOAD_COMPILED_PATH" prefix
+                    ,(map (lambda (dep) (string-append dep go)) deps)))))))))
+    (native-inputs (list autoconf automake pkg-config texinfo))
+    (inputs (list bash-minimal guile-next node))
+    (propagated-inputs (list guile-fibers guile-websocket))
     (native-search-paths
      (list (search-path-specification
             (variable "HOOT_LOAD_PATH")
             (files (list "share/guile-hoot/site")))))
     (synopsis "WebAssembly compiler backend for Guile")
-    (description "Guile Hoot is a WebAssembly compiler backend for GNU Guile
-and standalone WASM toolchain.")
-    (home-page "https://spritely.institute/hoot")
+    (description "Hoot is a WebAssembly compiler backend for Guile Scheme and
+a standalone WebAssembly toolchain.")
+    (home-page "https://spritely.institute/hoot/")
     (license (list license:asl2.0 license:lgpl3+))))
 
 (define-public guile-file-names
@@ -6185,7 +6439,7 @@ over, or update a value in arbitrary data structures.")
     (native-inputs
      (list pkg-config
            lzip
-           swig))
+           swig-4.0))
     (propagated-inputs
      (list guile-lib))
     (home-page "https://guile-xapian.systemreboot.net")
@@ -6322,7 +6576,7 @@ Relay Chat} (IRC).")
 (define-public guile-websocket
   (package
     (name "guile-websocket")
-    (version "0.2.1")
+    (version "0.3.0")
     (source
      (origin
        (method url-fetch)
@@ -6330,12 +6584,13 @@ Relay Chat} (IRC).")
                            "guile-websocket/guile-websocket-" version
                            ".tar.gz"))
        (sha256
-        (base32 "0mbxbwc5flrafh77sl0cbfclpk3vys0hh3fqmdl9v3nqyl0cbsij"))))
+        (base32 "1z43jjwpq5x73a4961fpl3z32fby8xbk406fb25sdx3ms78w19hv"))))
     (build-system gnu-build-system)
     (arguments
      '(#:make-flags '("GUILE_AUTO_COMPILE=0")))
     (native-inputs (list autoconf automake pkg-config))
-    (inputs (list guile-3.0 guile-gnutls))
+    (inputs (list guile-3.0))
+    (propagated-inputs (list guile-gnutls))
     (synopsis "Websocket server/client for Guile")
     (description "Guile-websocket provides an implementation of the
 WebSocket protocol as defined by RFC 6455.")
@@ -6676,7 +6931,7 @@ JWT.  Supported algorithms: HS256, HS384, HS512.")
 (define-public guile-sodium
   (package
     (name "guile-sodium")
-    (version "0.1.0")
+    (version "0.3.0")
     (source
       (origin
         (method git-fetch)
@@ -6684,13 +6939,12 @@ JWT.  Supported algorithms: HS256, HS384, HS512.")
                (url "https://codeberg.org/eris/guile-sodium.git")
                (commit (string-append "v" version))))
         (file-name (git-file-name name version))
-        (sha256 (base32 "189jsj87hycs57a54x0b9lifwvhr63nypb9vfxdrq7rwrpcvi5f8"))))
+        (sha256 (base32 "00bvxnvpv1kggvg4riri1w86gxkkfyp47xvjn6hdrvpdbzr1rqg5"))))
     (build-system gnu-build-system)
     (arguments `())
     (native-inputs
       (list autoconf automake pkg-config texinfo))
-    (inputs (list guile-3.0))
-    (propagated-inputs (list libsodium))
+    (inputs (list guile-3.0 libsodium))
     (synopsis "Guile bindings to the libsodium cryptographic library")
     (description
      "This package provides Guile bindings to the libsodium cryptographic library
@@ -6886,7 +7140,7 @@ including parsing and code generation.")
     (inputs
      (list guile-3.0))
     (propagated-inputs
-     (list guile-bytestructures nyacc))
+     (list guile-bytestructures nyacc-2.02))
     (home-page "https://git.elephly.net/software/guile-drmaa.git")
     (synopsis "Guile bindings to DRMAA")
     (description "This project provides Guile bindings to the DRMAA library
@@ -6897,7 +7151,7 @@ schedulers.")
 (define-public guile-libyaml
   (package
     (name "guile-libyaml")
-    (version "1.0.0")
+    (version "3.0.2")
     (source
      (origin
        (method git-fetch)
@@ -6906,7 +7160,7 @@ schedulers.")
              (commit (string-append "V" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1bssby1ri1vjll2rvi8b33xr2ghwjyxsd4yc15najj3h8n2ss87i"))
+        (base32 "1qyalw2zx8xx5dc0pnms0va1ha1nmiv7yir9rabd324qgy4y1aiz"))
        (snippet #~(for-each delete-file
                             '("guix.scm" "demo1.yml" "demo1.scm")))))
     (build-system guile-build-system)
@@ -6919,15 +7173,12 @@ schedulers.")
               (setenv "GUILE_AUTO_COMPILE" "0")
               (invoke "guild" "compile-ffi" "--no-exec" "yaml/libyaml.ffi")
               (substitute* "yaml/libyaml.scm"
-                (("dynamic-link \"libyaml\"")
-                 (format #f "dynamic-link \"~a/lib/libyaml\""
+                ((" \"libyaml\"")
+                 (format #f " \"~a/lib/libyaml\""
                          (assoc-ref inputs "libyaml")))))))))
-    ;; guile-libyaml does not work with nyacc-2.02.2. See
-    ;; https://github.com/mwette/guile-libyaml/issues/7 for upstream bug
-    ;; report. Hence, we use the older nyacc-1.08.1.
-    (native-inputs (list gcc guile-3.0 nyacc-1.08.1))
+    (native-inputs (list gcc guile-3.0 nyacc))
     (inputs (list libyaml))
-    (propagated-inputs (list guile-bytestructures nyacc-1.08.1))
+    (propagated-inputs (list nyacc))
     (home-page "https://github.com/mwette/guile-libyaml")
     (synopsis "Guile wrapper for libyaml")
     (description

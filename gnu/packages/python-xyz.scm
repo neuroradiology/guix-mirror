@@ -66,7 +66,7 @@
 ;;; Copyright © 2019 Jacob MacDonald <jaccarmac@gmail.com>
 ;;; Copyright © 2019-2021, 2023, 2024, 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2019 Wiktor Żelazny <wzelazny@vurv.cz>
-;;; Copyright © 2019, 2020, 2021, 2022 Tanguy Le Carrour <tanguy@bioneland.org>
+;;; Copyright © 2019, 2020, 2021, 2022, 2026 Tanguy Le Carrour <tanguy@bioneland.org>
 ;;; Copyright © 2019, 2021-2023 Mădălin Ionel Patrașcu <madalinionel.patrascu@mdc-berlin.de>
 ;;; Copyright © 2020 Riku Viitanen <riku.viitanen@protonmail.com>
 ;;; Copyright © 2020 Jakub Kądziołka <kuba@kadziolka.net>
@@ -111,7 +111,7 @@
 ;;; Copyright © 2021 Stefan Reichör <stefan@xsteve.at>
 ;;; Copyright © 2021, 2022, 2023 Daniel Meißner <daniel.meissner-i4k@ruhr-uni-bochum.de>
 ;;; Copyright © 2021, 2022 Pradana Aumars <paumars@courrier.dev>
-;;; Copyright © 2021–2024 Felix Gruber <felgru@posteo.net>
+;;; Copyright © 2021–2024, 2026 Felix Gruber <felgru@posteo.net>
 ;;; Copyright © 2021 Sébastien Lerique <sl@eauchat.org>
 ;;; Copyright © 2021 Raphaël Mélotte <raphael.melotte@mind.be>
 ;;; Copyright © 2021 ZmnSCPxj <ZmnSCPxj@protonmail.com>
@@ -167,7 +167,7 @@
 ;;; Copyright © 2025 Jordan Moore <lockbox@struct.foo>
 ;;; Copyright © 2025 Dariqq <dariqq@posteo.net>
 ;;; Copyright © 2025-2026 Nguyễn Gia Phong <cnx@loang.net>
-;;; Copyright © 2025, Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2025, 2026 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright © 2025 Luis Felipe López Acevedo <sirgazil@zoho.com>
 ;;; Copyright © 2025 Josep Bigorra <jjbigorra@gmail.com>
@@ -331,13 +331,13 @@
 (define-public python-anaconda-cli-base
   (package
     (name "python-anaconda-cli-base")
-    (version "0.5.4")
+    (version "0.8.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "anaconda_cli_base" version))
        (sha256
-        (base32 "01kspqfyqhzlb3hkxrvdlasch5ai87lizn6yz4g25ff4x7k5b4qx"))))
+        (base32 "0r2cvz99vrvcm399qsfxiak5qb3mbr0kbvdrkbnm20l9lq2g18zr"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -360,6 +360,7 @@
            python-readchar
            python-rich
            python-tomli
+           python-tomlkit
            python-typer))
     (home-page "https://anaconda.github.io/anaconda-cli-base/")
     (synopsis "Base CLI entrypoint Anaconda CLI plugins")
@@ -3498,7 +3499,8 @@ that best match text queries.")
       #:test-flags
       #~(list "discover" "-p" "*tests.py" "mkdocs" "--top-level-directory" ".")))
     (native-inputs
-     (list python-hatchling))
+     (list python-hatchling
+           python-setuptools))
     (propagated-inputs
      (list python-click
            python-ghp-import
@@ -4300,7 +4302,7 @@ configuration file.")
 (define-public python-pytooling
   (package
     (name "python-pytooling")
-    (version "8.11.0")
+    (version "8.12.0")
     (source
      (origin
        (method git-fetch)
@@ -4309,7 +4311,7 @@ configuration file.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "07vlx2kfcxhkm0dj3d3pgdxmqbv2hzgzgdrnpnjjf30pacwrlq1m"))))
+        (base32 "03zfm12n0zxnr51sybs7dy83q152p2jylahl1307icarpn8553c2"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -4652,13 +4654,13 @@ Instead, all GUI interactions are invoked by simple function calls.")
 (define-public python-echo
   (package
     (name "python-echo")
-    (version "0.8.0")
+    (version "0.12.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "echo" version))
        (sha256
-        (base32 "1hr2kgjmf5gcjbg1mry03ca1dayfwy8mi8as42jfg0apsa3bfvvj"))))
+        (base32 "038jfhgnakccn4gz7w07yf0cspyz0h81nmgp3cmiavlacac1kvqp"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -4675,10 +4677,8 @@ Instead, all GUI interactions are invoked by simple function calls.")
            python-pyqt-6))
     (native-inputs
      (list python-pytest
-           python-pytest-cov
            python-setuptools
            python-setuptools-scm
-           python-wheel
            xorg-server-for-tests))
     (home-page "https://github.com/glue-viz/echo")
     (synopsis "Callback Properties in Python")
@@ -8842,6 +8842,44 @@ for Python.")
 written in pure Python.")
     (license license:bsd-3)))
 
+(define-public python-jinja2-fragments
+  (package
+    (name "python-jinja2-fragments")
+    (version "1.11.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/sponsfreixes/jinja2-fragments")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14qr0ppllq296c1y2i5ly8l4y97q8msin5khlpli3akgrzsnvmkl"))
+       (patches
+        ;; Remove test setup code related to `litestar` and `sanic`
+        (search-patches "python-jinja2-fragments-modify-conftest-py.patch"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "--ignore=tests/test_litestar.py"
+              "--ignore=tests/test_sanic.py")))
+    (native-inputs
+     (list python-fastapi
+           python-flask
+           python-pytest
+           python-pytest-asyncio
+           python-quart
+           python-setuptools))
+    (propagated-inputs
+     (list python-jinja2))
+    (home-page "https://github.com/sponsfreixes/jinja2-fragments")
+    (synopsis "Jinja2 extension for template fragments")
+    (description
+     "Render Jinja2 template block as HTML page fragments on Python web
+frameworks.")
+    (license license:expat)))
+
 (define-public python-pypugjs
   (package
     (name "python-pypugjs")
@@ -8890,6 +8928,39 @@ Mako, and Tornado.")
      "Pystache is a Python implementation of the framework agnostic,
 logic-free templating system Mustache.")
     (license license:expat)))
+
+(define-public python-pystack
+  (package
+    (name "python-pystack")
+    (version "1.5.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/bloomberg/pystack")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0b9fvk0k09d7h6jv4nix9z8b980pcpi1kxnr9hlfhhgv70n7jz88"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; Integration tests need ptrace and gcore (gdb).
+      #:test-flags #~(list "tests/unit")))
+    (native-inputs
+     (list python-cython
+           python-pkgconfig
+           python-pytest
+           python-setuptools))
+    (inputs
+     (list elfutils))
+    (home-page "https://github.com/bloomberg/pystack")
+    (synopsis "Python stack trace analyzer for core dumps and live processes")
+    (description
+     "PyStack analyzes stack frames of running Python processes or Python core
+dumps.  It can inspect what a process is doing or what it was doing when it
+crashed, without modifying any memory or executing code in the target process.")
+    (license license:asl2.0)))
 
 (define-public python-pystitcher
   (package
@@ -9241,7 +9312,17 @@ Google and Numpydoc format.")
     (arguments
      (list
       #:test-backend #~'custom
-      #:test-flags #~(list "test/alltests.py")))
+      #:test-flags #~(list "test/alltests.py")
+      #:phases
+      (if (target-hurd?)
+          #~(modify-phases %standard-phases
+              (add-before 'check 'fix-errno
+                (lambda _
+                  ;; Some tests check for an exact error message
+                  ;; Expecting ENOENT == 2.
+                  (substitute* (find-files "test" "\\.py$")
+                    (("\\[Errno 2\\]") (format #f "[Errno ~a]" ENOENT))))))
+          #~%standard-phases)))
     (native-inputs
      (list python-flit-core))
     (home-page "https://docutils.sourceforge.net/")
@@ -9672,43 +9753,6 @@ DataDriver uses the Listener Interface of Robot Framework to create new test
 cases based on a data file that contains the test data.  DataDriver supports
 data files in the CSV, XLS or XLSX formats.")
     (license license:asl2.0)))
-
-(define-public python-robotframework-lint
-  ;; There is no properly tagged release; the commit below seems to correspond
-  ;; to the 0.9 stable release available from PyPI.  The tests are not
-  ;; included in the PyPI archive, so we fetch the sources from the upstream
-  ;; Git repo.
-  (let ((commit "b0619ac58a8b1be125f9c98856a664594614570f")
-        (revision "0"))
-    (package
-      (name "python-robotframework-lint")
-      (version (git-version "1.1"      ;version taken from 'rflint/version.py'
-                            revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/boakley/robotframework-lint")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "180npmvzqync25b2scs878gv8q4y17dsinxyjcc10bw22msfap6b"))))
-      (build-system python-build-system)
-      (arguments
-       `(#:phases
-         (modify-phases %standard-phases
-           (replace 'check
-             (lambda _
-               (invoke "python" "-m" "robot" "-A"
-                       "tests/conf/default.args" "tests"))))))
-      (propagated-inputs
-       (list python-robotframework))
-      (home-page "https://github.com/boakley/robotframework-lint/")
-      (synopsis "Static analysis tool (linter) for Robot Framework")
-      (description "This package provides the @code{rflint} command-line
-utility, a static analysis tool (linter) for Robot Framework source files.")
-      (license license:asl2.0))))
 
 (define-public python-robotframework-pabot
   (package
@@ -10733,7 +10777,7 @@ For some datatypes the overhead can be reduced by using khash by factor 4-8.")
                           "complex_numbers_cpp"
                           ;; This test fails when running on 24 cores.
                           "cpp_stl_conversion"
-                          #$@(if (not (target-64bit?))
+                          #$@(if (target-32bit?)
                                  ;; XXX: On 32-bit architectures, running the
                                  ;; parallel tests fails on many-core systems.
                                  ;; See: <https://github.com/cython/cython/issues/2807>.
@@ -10794,7 +10838,7 @@ writing C extensions for Python as easy as Python itself.")
               ;; XXX: On 32-bit architectures, running the parallel tests
               ;; fails on many-core systems, see
               ;; <https://github.com/cython/cython/issues/2807>.
-              #$@(if (not (target-64bit?))
+              #$@(if (target-32bit?)
                      #~("-x" "run.parallel")
                      #~())
               #$@(if (system-hurd?)
@@ -11192,14 +11236,18 @@ numpysane has:
       #~(modify-phases %standard-phases
           (add-after 'unpack 'avoid-external-deps
             (lambda _
+              ;; XXX: Avoid search-button to avoid sphinx error
+              ;; TemplateNotFound('search-button.html')
+              (substitute* "doc/source/conf.py"
+                (("\"search-button\",") ""))
               ;; XXX: Avoid theme-switcher to avoid sphinx error
               ;; TemplateNotFound('theme-switcher.html')
+              (substitute* "doc/source/conf.py"
+                (("\"theme-switcher\",") ""))
               ;; XXX: Avoid version-switcher because it depends on the value
               ;; of external https://numpy.org/doc/_static/versions.json
               (substitute* "doc/source/conf.py"
-                (("\
-\"navbar_end\": \\[\"theme-switcher\", \"version-switcher\", ")
-                 "\"navbar_end\": ["))))
+                (("\"version-switcher\",") ""))))
           (add-before 'build 'add-gnu-freefont-to-texmf
             (lambda _
               ;; XXX: The Sphinx-generated tex output specifies the GNU
@@ -11266,6 +11314,7 @@ numpysane has:
            perl
            python-breathe
            python-ipython
+           python-jupyterlite-sphinx
            python-matplotlib
            python-numpy
            python-numpydoc
@@ -11273,6 +11322,7 @@ numpysane has:
            python-pydata-sphinx-theme
            python-scipy                 ;used by matplotlib
            python-sphinx
+           python-sphinx-copybutton
            python-sphinx-design
            texinfo
            (texlive-local-tree
@@ -11448,27 +11498,8 @@ parser that can be used to decode raw NTLM/SPNEGO/Kerberos tokens into a human
 readable format.")
     (license license:expat)))
 
-(define-public python-pygit2-1.11
-  (package
-    (name "python-pygit2")
-    (version "1.11.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "pygit2" version))
-       (sha256
-        (base32 "1v34xdvh6i5cn5srwicvp0i2kvv8fzsv0v9p72ng081nsczmhgvr"))))
-    (build-system pyproject-build-system)
-    (propagated-inputs (list python-cffi libgit2-1.5))
-    (native-inputs (list python-pytest python-setuptools python-wheel))
-    (home-page "https://github.com/libgit2/pygit2")
-    (synopsis "Python bindings for libgit2")
-    (description "Pygit2 is a set of Python bindings to the libgit2 shared library.")
-    ;; GPL2.0 only, with linking exception.
-    (license license:gpl2)))
-
 (define-public python-pygit2
-  (package/inherit python-pygit2-1.11
+  (package
     (name "python-pygit2")
     (version "1.18.2")
     (source
@@ -11477,7 +11508,14 @@ readable format.")
        (uri (pypi-uri "pygit2" version))
        (sha256
         (base32 "0m8g8s72c0xwwayykpj1hf8c1wldhmg1sj8kgxdp2rf9c837xa7c"))))
-    (propagated-inputs (list python-cffi libgit2))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-cffi libgit2))
+    (native-inputs (list python-pytest python-setuptools python-wheel))
+    (home-page "https://github.com/libgit2/pygit2")
+    (synopsis "Python bindings for libgit2")
+    (description "Pygit2 is a set of Python bindings to the libgit2 shared library.")
+    ;; GPL2.0 only, with linking exception.
+    (license license:gpl2)))
 
 (define-public python-patiencediff
   (package
@@ -11508,7 +11546,7 @@ humans, and implementation simplicity.")
 (define-public python-merge3
   (package
     (name "python-merge3")
-    (version "0.0.15")
+    (version "0.0.16")
     (source
      (origin
        (method git-fetch)
@@ -11517,7 +11555,7 @@ humans, and implementation simplicity.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0p52fdzra86d03p5gwz7wmb2pgzkv0frgdhhg9wfld8qr0611wp4"))))
+        (base32 "18z0ya92qlrm1imwi6lws4b0y9a66gknlcpylyb9h6m733bf5slb"))))
     (build-system pyproject-build-system)
     (arguments (list #:test-backend #~'unittest))
     (native-inputs (list python-setuptools))
@@ -12093,6 +12131,13 @@ toolkits.")
                 ;; symlink to it, saving about 11 MiB.
                 (symlink (string-append html "/_images")
                          (string-append info "/matplotlib-figures"))))))))
+    ;; Move all propagated inputs to inputs. *-documentation packages are
+    ;; expected to be installed as standalone leaf packages, and not as
+    ;; libraries with propagated inputs.
+    (propagated-inputs '())
+    (inputs (append
+             (package-inputs python-matplotlib)
+             (package-propagated-inputs python-matplotlib)))
     (native-inputs
      (list ffmpeg                       ;for matplotlib animation support
            graphviz
@@ -12106,7 +12151,8 @@ toolkits.")
            python-numpydoc
            python-pyyaml
            python-scipy
-           python-sphinx
+           ;; XXX: investigate how to build using a newer version of sphinx.
+           python-sphinx-6
            python-sphinx-copybutton
            python-sphinx-design
            python-sphinx-gallery
@@ -13371,7 +13417,7 @@ data, and scientific formats.")
 (define-public python-pyvips
   (package
     (name "python-pyvips")
-    (version "3.0.0")
+    (version "3.1.1")
     (source
      (origin
        (method git-fetch) ; PyPI does not include test helpers
@@ -13380,7 +13426,7 @@ data, and scientific formats.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "017x7i8ssghsdpncjfhk5shdq31784hb5xjalrxl918s86rjwakp"))))
+        (base32 "1ibc1m2qbr9dzw3ck69fcbgrn1kvq3j6mkw1ac52ngd4v2fhbx04"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list pkg-config
@@ -14814,29 +14860,6 @@ computing.")
               ;; "python-ipython-documentation-chars.patch" patch) copy of
               ;; IPython gets used.
               (setenv "PYTHONPATH" (string-append (getcwd)))))
-          (add-before 'build 'configure-sphinx-for-xelatex
-            (lambda _
-              ;; Use XeLaTeX instead of PDFLaTeX, as it can
-              ;; cope with the Unicode characters present in the
-              ;; contributors page, for example.
-              (substitute* "docs/source/conf.py"
-                (("project = 'IPython'.*" all)
-                 (string-append all "latex_engine = 'xelatex'\n")))
-              ;; XXX: The Sphinx-generated ipython.tex specifies the GNU
-              ;; FreeFont font to be searched via its extension, which uses
-              ;; kpathsea instead of fontconfig and fail (see:
-              ;; https://github.com/sphinx-doc/sphinx/issues/10347).  Create a
-              ;; symlink to GNU FreeFont and add it to the TEXMF tree via
-              ;; GUIX_TEXMF.
-              (mkdir-p "texmf-dist/fonts/opentype/public")
-              (symlink (string-append
-                        #$(this-package-native-input "font-gnu-freefont")
-                        "/share/fonts/opentype")
-                       (string-append
-                        (getcwd) "/"
-                        "texmf-dist/fonts/opentype/public/gnu-freefont"))
-              (setenv "GUIX_TEXMF" (string-append (getenv "GUIX_TEXMF") ":"
-                                                  (getcwd) "/texmf-dist"))))
           (delete 'build)
           (delete 'check)
           (replace 'install
@@ -14845,33 +14868,25 @@ computing.")
                      (doc (string-append data "/doc/" #$name "-" #$version))
                      (html (string-append doc "/html"))
                      (info (string-append data "/info")))
-                (invoke "make" "-C" "docs" "info" "html" "pdf"
+                (invoke "make" "-C" "docs" "info" "html"
                         (string-append "SPHINXOPTS=-j"
                                        (number->string (parallel-job-count))))
                 (install-file "COPYING.rst" doc)
                 (copy-recursively "examples" (string-append doc "/examples"))
                 ;; Install HTML documentation.
                 (copy-recursively "docs/build/html" html)
-                ;; Likewise for the PDF.
-                (install-file "docs/build/latex/ipython.pdf" doc)
                 ;; Likewise for the info manual.
                 (install-file "docs/build/texinfo/ipython.info" info)
                 (symlink (string-append html "/_images")
                          (string-append info "/ipython-figures"))))))))
     (native-inputs
-     (list fontconfig                   ;for XDG_DATA_DIRS to locate fonts
-           font-gnu-freefont
-           graphviz
+     (list graphviz
            python-docrepr
            python-ipykernel
            python-sphinx
            python-sphinx-rtd-theme
-           texinfo
-           (texlive-local-tree
-            (list texlive-latexmk
-                  texlive-polyglossia
-                  texlive-xetex
-                  texlive-xindy))))))
+           python-sphinx-toml
+           texinfo))))
 
 ;; A bare minimal package, mainly to use in tests and reduce closure
 ;; size. Tests are left out in the main package to slim down native-inputs.
@@ -15885,6 +15900,8 @@ use of the Meson build system.")
 
 ;; XXX: Deprecated on <2026-01-26>.
 (define-deprecated/public-alias python-meson-python python-meson)
+;;; Deprecated on 2026-03-02.
+(define-deprecated-package meson-python python-meson)
 
 (define-public python-mccabe
   (package
@@ -16475,6 +16492,35 @@ pseudo terminal (pty), and interact with both the process and its pty.")
      "This package provides a framework to implement simple but nice CLIs.")
     (license license:asl2.0)))
 
+(define-public python-configupdater
+  (package
+    (name "python-configupdater")
+    (version "3.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pyscaffold/configupdater")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s2znph12lrs2wcnwz114153dkr1ccn2g7z8xcc83ypy15sbmz6r"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pytest
+           python-pytest-cov
+           python-setuptools
+           python-setuptools-scm))
+    (home-page "https://github.com/pyscaffold/configupdater")
+    (synopsis "Parser like ConfigParser but for updating configuration files")
+    (description
+     "ConfigUpdater is a Python library for updating INI configuration files
+while preserving the original file's formatting, structure, and comments.
+Unlike Python's standard ConfigParser, ConfigUpdater maintains minimal,
+targeted changes--keeping comments, section ordering, key-value pair
+ordering, and original casing intact.")
+    (license license:expat)))
+
 (define-public python-crccheck
   (package
     (name "python-crccheck")
@@ -17048,49 +17094,6 @@ printing of sub-tables by specifying a row range.")
     (synopsis "Simple RTF tokenizer")
     (description "This package is a simple RTF tokenizer.")
     (license license:gpl2+)))
-
-;; XXX: The package is not maintained anymore, and fails to build
-;; with the current python and pytest versions.
-(define-deprecated/public python-curio #f
-  (package
-    (name "python-curio")
-    (version "1.6")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "curio" version))
-       (sha256
-        (base32 "0isj3jl5mx6m25nr1f7r91hfaydhkvmks9p85dyvl5h2n9nmhajn"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list ;; AttributeError: 'NoneType' object has no attribute
-              ;; 'terminate'
-              "--deselect=tests/test_workers.py::test_exception"
-              ;; Tries to open an outgoing connection.
-              "--deselect=tests/test_network.py::test_ssl_outgoing"
-              ;; This test fails since Python 3.9.9, see
-              ;; <https://github.com/dabeaz/curio/issues/347>.
-              ;; AttributeError: 'NoneType' object has no attribute
-              ;; 'terminate'
-              "--deselect=tests/test_workers.py::test_worker_timeout"
-              ;; AttributeError: 'NoneType' object has no attribute
-              ;; 'terminate'
-              "--deselect=tests/test_workers.py::test_bad_cpu"
-              "--deselect=tests/test_workers.py::test_cpu"
-              "--deselect=tests/test_workers.py::test_worker_cancel")))
-    (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-wheel))
-    (home-page "https://github.com/dabeaz/curio")
-    (synopsis "Coroutine-based library for concurrent Python")
-    (description
-     "Curio is a coroutine-based library for concurrent Python systems
-programming.  It provides standard programming abstractions such as as
-tasks, sockets, files, locks, and queues.")
-    (license license:bsd-3)))
 
 (define-public python-sniffio
   (package
@@ -18187,6 +18190,132 @@ how many previous alarms had gone off, and if there is music playing at the
 time.")
     (license license:expat)))
 
+(define-public python-simplesat
+  (package
+    (name "python-simplesat")
+    (version "0.9.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/enthought/sat-solver")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0z44pi8yb6pvc9bisl3qnn3glj7ir0ad2j4gd4jfg2kxvwvi0w0b"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags #~(list "--ignore=old")))
+    (propagated-inputs
+     (list python-attrs
+           python-okonomiyaki
+           python-six))
+    (native-inputs
+     (list python-mock
+           python-pytest
+           python-pyyaml
+           python-setuptools))
+    (home-page "https://github.com/enthought/sat-solver")
+    (synopsis
+     "@acronym{SAT, Boolean Satisfiability Problem} dependency handling")
+    (description
+     "This package provides a prototype Python implementation for SAT-based
+problems.")
+    (license license:bsd-3)))
+
+(define-public python-haas
+  ;; A recent revision is required to avoid obsoleted dependencies.
+  (let ((commit "e9c45e88b682c9129ea0971ba31671429495de2c")
+        (revision "0"))
+    (package
+      (name "python-haas")
+      (version (git-version "0.9.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/scalative/haas")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0hxfinnyc2jb5sgq8zwyn6zn63jb18p92pdz65fvhgf8w2r4ci13"))))
+      (build-system pyproject-build-system)
+      (propagated-inputs
+       (list python-stevedore))
+      (native-inputs
+       (list python-coverage
+             python-pytest
+             python-setuptools
+             python-testfixtures))
+      (home-page "https://github.com/scalative/haas")
+      (synopsis "Extensible Python test runner")
+      (description "Haas is a python test runner that is backward-compatible
+with Python's built-in unittest test-cases, but supports more advanced
+features, such  as project-specific plugins.")
+      (license license:bsd-3))))
+
+(define-public python-zipfile2
+  (package
+    (name "python-zipfile2")
+    (version "0.0.12")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/itziakos/zipfile2/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1hmq33r3ffrrvm5nggsp69cjdbgjbwn6zbcrs2rhmb8pds0h81q7"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-setuptools python-pytest))
+    (home-page "https://github.com/itziakos/zipfile2/")
+    (synopsis "Improved @code{ZipFile} Python class")
+    (description "Zipfile2 is a backward compatible replacement to
+@code{ZipFile}.  It provides handling of symlinks, and exception management.")
+    (license license:psfl)))
+
+(define-public python-okonomiyaki
+  (package
+    (name "python-okonomiyaki")
+    (version "3.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/enthought/okonomiyaki/")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0dx8smrairxcjqjisvvgwmj4nch12v03b779agjws87yv96ps0f4"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Unknown platform.
+          (add-before 'check 'delete-fail-tests
+            (lambda _
+              (delete-file-recursively
+               "okonomiyaki/runtimes/tests/test_runtime.py"))))))
+    (native-inputs
+     (list python-distro
+           python-haas
+           python-jsonschema
+           python-packaging
+           python-parameterized
+           python-pytest
+           python-setuptools
+           python-testfixtures
+           python-zipfile2))
+    (home-page "https://github.com/enthought/okonomiyaki/")
+    (synopsis "Python library to deal with Enthought-specific metadata")
+    (description
+     "Okonomiyaki is a self-contained library aiming at consolidating
+low-level code used in Enthought-specific egg and runtime archives.")
+    (license license:bsd-3)))
+
 (define-public python-nbconvert
   (package
     (name "python-nbconvert")
@@ -18757,7 +18886,7 @@ files.")
              python-setuptools
              python-wheel))
       (propagated-inputs
-       (list java-antlr4-runtime-python
+       (list python-antlr4-runtime
              python-pydevd
              python-pyyaml))
       (home-page "https://github.com/omry/omegaconf")
@@ -19204,7 +19333,7 @@ with a new public API, and RPython support.")
 (define-public python-hy
   (package
     (name "python-hy")
-    (version "1.1.0")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch) ;no tests in PyPI release
@@ -19213,7 +19342,7 @@ with a new public API, and RPython support.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1g7h7c9zwbcvsi1l3mydhv27bjkiz5wawmdklmryjnv6qkvdx96d"))))
+        (base32 "1z5p5y2k8g3j264lvzvlzkyc1d1dqs8j5ixnmm79xh7jkcgi7adq"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -19471,7 +19600,7 @@ for the module to work under Python 3.3.")
     (inputs
      (list bash-minimal))
     (propagated-inputs
-     (list java-antlr4-runtime-python
+     (list python-antlr4-runtime
            python-aws-xray-sdk
            python-boto3
            python-botocore
@@ -20489,7 +20618,7 @@ encoding algorithms to do fuzzy string matching.")
 (define-public python-pdfminer-six
   (package
     (name "python-pdfminer-six")
-    (version "20240706")
+    (version "20260107")
     ;; There are no tests in the PyPI tarball.
     (source
      (origin
@@ -20499,7 +20628,7 @@ encoding algorithms to do fuzzy string matching.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0vdwps38q2414lwjz266rabxrcw2a5s1pgxyjsffiifi010cd3k9"))))
+        (base32 "10f0g1zwbahfc5lrg84c8fiav184h0jr86y6ra9dqb81zb0875dj"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:phases
@@ -20511,7 +20640,7 @@ encoding algorithms to do fuzzy string matching.")
     (propagated-inputs
      (list python-charset-normalizer python-cryptography))
     (native-inputs
-     (list python-pytest python-setuptools python-wheel))
+     (list python-pytest python-setuptools python-setuptools-scm))
     (home-page "https://github.com/pdfminer/pdfminer.six")
     (synopsis "PDF parser and analyzer")
     (description "@code{pdfminer.six} is a community maintained fork of
@@ -23472,7 +23601,7 @@ Mustache templating language renderer.")
 (define-public python-dulwich
   (package
     (name "python-dulwich")
-    (version "0.21.7")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
@@ -23480,39 +23609,40 @@ Mustache templating language renderer.")
                                  "dulwich-" version ".tar.gz")
                   (pypi-uri "dulwich" version)))
        (sha256
-        (base32
-         "0s79c3g19m052jbxm66amxv5v60ijx5px4hjmk1q19ff6dlcdsd9"))))
+        (base32 "1g09iwy5hvjgd8qmkc5cny4qqcng2734ll9mxjzj4psj6m3i01rx"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-flags
       ;; DULWICH_SWIFT_CFG is not set.
-      '(list "--ignore=dulwich/contrib/test_swift_smoke.py"
-             "-k"
-             ;; 'HTTPClient' object has no attribute 'get_base_url'
-             "not test_init_connector")
+      #~(list "--ignore=tests/contrib/test_swift.py"
+              "--ignore=tests/contrib/test_swift_smoke.py")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'fix-tests
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* '("dulwich/tests/test_repository.py"
-                            "dulwich/tests/test_porcelain.py"
-                            "dulwich/tests/test_hooks.py")
-               (("/bin/sh") (search-input-file inputs "/bin/sh")))))
-         (add-before 'check 'pre-check
-           (lambda _ (setenv "PYTHONHASHSEED" "random"))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-tests
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* '("tests/test_hooks.py"
+                             "tests/porcelain/test_filters.py"
+                             "tests/test_repository.py"
+                             "tests/test_worktree.py")
+                (("/bin/sh")
+                 (search-input-file inputs "/bin/sh")))))
+          (add-before 'check 'pre-check
+            (lambda _ (setenv "PYTHONHASHSEED" "random"))))))
     (propagated-inputs
      (list python-fastimport python-urllib3))
     (native-inputs
      (list gnupg
            git-minimal/pinned
+           openssh-sans-x
            python-geventhttpclient
+           python-merge3
            python-mypy
            python-paramiko
            python-pytest
            python-requests
            python-setuptools
-           python-wheel))
+           python-setuptools-rust))
     (home-page "https://www.dulwich.io/")
     (synopsis "Git implementation in Python")
     (description "Dulwich is an implementation of the Git file formats and
@@ -25449,60 +25579,6 @@ Angus Johnson's polygon clipping Clipper library (ver. 6.4.2).")
 http://semver.org/}.")
     (license license:bsd-3)))
 
-(define-public python-pyro4
-  (package
-    (name "python-pyro4")
-    (version "4.82")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "Pyro4" version))
-       (sha256
-        (base32 "1yr1rv2afmq55wb14sx9qplzkqw7fya9rprsqdyxfbg90h45n7si"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list #:test-flags
-           #~(list "-k"
-                   (string-join
-                    ;; Those tests require network.
-                    (list "not testBCstart"
-                          "testAutoClean"
-                          "testDaemonPyroObj"
-                          "testLookupAndRegister"
-                          "testLookupInvalidHmac"
-                          "testLookupUnixsockParsing"
-                          "testMulti"
-                          "testRefuseDottedNames"
-                          "testResolve"
-                          "testBCLookup0000"
-                          "testPyroname"
-                          "testResolveAsymmetricHmacUsage"
-                          "testResolveWrongHmac"
-                          "testStartNSfunc"
-                          "testCustomDictClass"
-                          "testDictClassFail"
-                          "testBroadcast"
-                          "testGetIP"
-                          ;; XXX: Unclear why this test fails.
-                          "testCustomClassFail")
-                    " and not "))))
-    (native-inputs
-     (list python-cloudpickle
-           python-dill
-           python-msgpack
-           python-pytest
-           python-setuptools
-           python-wheel))
-    (propagated-inputs
-     (list python-serpent))
-    (home-page "https://pyro4.readthedocs.io")
-    (synopsis "Distributed object middleware for Python")
-    (description
-     "Pyro enables you to build applications in which objects can talk to each
-other over the network.  You can just use normal Python method calls to call
-objects on other machines, also known as remote procedure calls (RPC).")
-    (license license:expat)))
-
 (define-public python-phonenumbers
   (package
     (name "python-phonenumbers")
@@ -26845,7 +26921,7 @@ environments.")
               (substitute* "setup.py"
                 (("RUNTIME_PACKAGES \\+ SETUP_PACKAGES")
                  "RUNTIME_PACKAGES"))))
-          (add-before 'check 'start-xserver
+          (add-before 'sanity-check 'start-xserver
             (lambda* (#:key inputs #:allow-other-keys)
               (let ((Xvfb (search-input-file inputs "/bin/Xvfb")))
                 (system (format #f "~a :1 -screen 0 640x480x24 &"
@@ -28714,14 +28790,27 @@ register custom encoders and decoders.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 1580 passed, 67 skipped, 700 deselected, 4 xfailed
+      ;; tests:
+      ;;   - x86_64-linux: 1580 passed, 67 skipped, 700 deselected, 4 xfailed
+      ;;   - aarch64-linux: 1342 passed, 67 skipped, 56 deselected, 4 xfailed
       #:test-flags
       #~(list "-p" "no:asyncio"
               "-m" "not network"
+              ;; TODO: Set as global on the next python-team iteration, tests
+              ;; are not stable, see:
+              ;; <https://codeberg.org/guix/guix/issues/6649>.
+              #$@(if (target-aarch64?)
+                     '("--ignore=tests/test_sockets.py")
+                     '())
               "-k"
               (string-join
                (list
                 "not test_is_block_device"
+                #$@(if (target-aarch64?)
+                       ;; Assertion Errors
+                       '("test_shielded_cancel_sleep_time"
+                         "test_run_in_custom_limiter")
+                       '())
                 #$@(cond
                     ((or (target-aarch64?)
                          (target-riscv64?))
@@ -35312,7 +35401,7 @@ platform using the ActivityPub protocol.")
 (define-public python-lief
   (package
     (name "python-lief")
-    (version "0.17.3")
+    (version "0.17.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -35321,7 +35410,7 @@ platform using the ActivityPub protocol.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "138mkvmbx1yqpk9m2vii1lpb09r3ws5gf2j6a8x3ad6f2xdmx9r6"))))
+                "08pbphkym6fsy35c2xvik3ppjqjg9f6mj5sbilwh40pfc90nah8c"))))
     (build-system pyproject-build-system)
     (native-inputs (list cmake-minimal
                          ninja
@@ -38738,39 +38827,6 @@ bindings for Python 3.")
 distance (Ukkonen).")
     (license license:expat)))
 
-(define-deprecated/public python-ukpostcodeparser #f
-  (package
-    (name "python-ukpostcodeparser")
-    (version "1.1.2")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "UkPostcodeParser" version))
-              (sha256
-               (base32
-                "03jkf1ygbwq3akzbcjyjk1akc1hv2sfgx90306pq1nwklbpn80lk"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list
-         ;; Tests for lowercase postcodes fail.
-         "-k" (string-join
-               (list "not test_091 "
-                     "test_097 "
-                     "test_098 "
-                     "test_125 "
-                     "test_131")
-               " and not ")
-         "ukpostcodeparser/test/parser.py")))
-    (native-inputs
-     (list python-pytest python-setuptools))
-    (home-page "https://github.com/hamstah/ukpostcodeparser")
-    (synopsis "UK Postcode parser for Python")
-    (description
-     "This library provides the @code{parse_uk_postcode} function for
-parsing UK postcodes.")
-    (license license:expat)))
-
 (define-public python-ulid
   (package
     (name "python-ulid")
@@ -39990,19 +40046,16 @@ across Python versions 3.7+.")
 (define-public python-wand
   (package
     (name "python-wand")
-    (version "0.6.13")
+    (version "0.7.0")
     (source
      (origin
        (method url-fetch)
-       (uri (pypi-uri "Wand" version))
+       (uri (pypi-uri "wand" version))
        (sha256
-        (base32 "1jpwm956vm35hmgjndr2jwrcql0bwvpsl88q5nr0x8ppxa2380gm"))))
+        (base32 "1ya00xn57x3lfk6d498lv23hqdq93fmada2v5rskzhj8q8y9i3z4"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      ;; These two tests fail even though the signatures are identical.
-      '(list "-k" "not fourier_transform")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'hardcode-lib-path

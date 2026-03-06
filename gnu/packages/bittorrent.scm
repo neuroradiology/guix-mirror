@@ -11,7 +11,7 @@
 ;;; Copyright © 2018, 2021 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2019, 2020 Brett Gilio <brettg@gnu.org>
 ;;; Copyright © 2020 Hartmut Goebel <h.goebel@crazy-compilers.com>
-;;; Copyright © 2021 Justin Veilleux <terramorpha@cock.li>
+;;; Copyright © 2021, 2026 Justin Veilleux <terramorpha@cock.li>
 ;;; Copyright © 2021 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2021 Josselin Poiret <josselin.poiret@protonmail.ch>
 ;;; Copyright © 2022 Brice Waegeneire <brice@waegenei.re>
@@ -99,16 +99,19 @@
 (define-public transmission
   (package
     (name "transmission")
-    (version "4.0.6")
+    (version "4.1.1")
     (source (origin
-              (method url-fetch)
-              (uri (string-append "https://github.com/transmission/transmission"
-                                  "/releases/download/" version "/transmission-"
-                                  version ".tar.xz"))
-              (patches (search-patches "transmission-4.0.6-fix-build.patch"))
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/transmission/transmission")
+                    (commit version)
+                    ;; TODO: Unbundle more available inputs, see:
+                    ;; <https://codeberg.org/guix/guix/pulls/6542#issuecomment-10935599>.
+                    (recursive? #t)))
+              (file-name (git-file-name name version))
               (sha256
                (base32
-                "0py4n33wk2srdfrcd5rbrbg5p1zq6nipghlins01d693i9nzwf1a"))))
+                "1v5qjarqvd26v757mj56yyw75mn3ydvhxl5hdkw8hn3idr1lww3k"))))
     (build-system cmake-build-system)
     (outputs '("out"                      ; library and command-line interface
                "gui"))                    ; graphical user interface
@@ -196,7 +199,7 @@ DHT, µTP, PEX and Magnet Links.")
 (define-public transmission-remote-gtk
   (package
     (name "transmission-remote-gtk")
-    (version "1.6.0")
+    (version "1.7.0")
     (source
      (origin
        (method git-fetch)
@@ -207,7 +210,7 @@ DHT, µTP, PEX and Magnet Links.")
          (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "17b4as8k84b6gfr7g27r9hgw8qbcx5wr5kbspl5yd1jbzqirkk7y"))))
+        (base32 "19m0jksx4klf5h9b7ici2dsdkbsrj24nj4y2iysrl5zc3sh3kii3"))))
     (build-system meson-build-system)
     (native-inputs (list `(,glib "bin") ;glib-compile-resources
                          gettext-minimal

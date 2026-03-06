@@ -376,13 +376,13 @@ production use.  Include this module and use its backends at your own risk.")
 (define-public python-blake3
   (package
     (name "python-blake3")
-    (version "0.3.1")
+    (version "1.0.8")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "blake3" version))
        (sha256
-        (base32 "1p6z6jfk8n1lshz4cp6dgz2i8zmqdxwr8d9m86ypp3m1kp70k5xk"))))
+        (base32 "1fk5n55cl2iigrjdwwsm6h8q6in1l19cihh44s0kbh57ypqcfg2i"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -402,6 +402,7 @@ production use.  Include this module and use its backends at your own risk.")
      (list python-wrapper
            maturin))
     (inputs (cargo-inputs 'python-blake3))
+    (propagated-inputs (list python-typing-extensions))
     (home-page "https://github.com/oconnor663/blake3-py")
     (synopsis "Python bindings for the Rust blake3 crate")
     (description "This package provides Python bindings for the Rust crate of
@@ -743,8 +744,17 @@ python-axolotl.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32
-         "1v5wkmzcyiqy39db8j2dvkdrv2nlsc48556h73x4dzjwd6kg4q0a"))))
+        (base32 "1v5wkmzcyiqy39db8j2dvkdrv2nlsc48556h73x4dzjwd6kg4q0a"))
+       (patches
+        (list
+         (origin
+           (method url-fetch)
+           (uri
+            (string-append "https://github.com/wbond/oscrypto/commit/"
+                           "3865f5d528740aa1205d16ddbee84c5b48aeb078.patch"))
+           (sha256
+            (base32
+             "1lnvh5w4x5g4vnl8l078znd040zc6k4y18dzksbj7ydad3hrq73p")))))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -798,28 +808,30 @@ ECB and OFB).")
     (license license:expat)))
 
 (define-public python-asn1crypto
-  (package
-    (name "python-asn1crypto")
-    (version "1.5.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/wbond/asn1crypto")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1qsg06qrqnzixmrm65ibg503y2gffd675h1si4jgh92s315w1jrk"))))
-    (build-system pyproject-build-system)
-    (arguments (list #:test-backend #~'unittest))
-    (native-inputs (list python-setuptools))
-    (home-page "https://github.com/wbond/asn1crypto")
-    (synopsis "ASN.1 parser and serializer in Python")
-    (description
-     "@code{asn1crypto} is an ASN.1 parser and serializer with definitions for
+  (let ((commit "b763a757bb2bef2ab63620611ddd8006d5e9e4a2")
+        (revision "0"))
+    (package
+      (name "python-asn1crypto")
+      (version (git-version "1.5.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/wbond/asn1crypto")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0xmrms7lj87pskgirf7ff21yih76kp2688x4n24wi2pd8269lmfp"))))
+      (build-system pyproject-build-system)
+      (arguments (list #:test-backend #~'unittest))
+      (native-inputs (list python-setuptools))
+      (home-page "https://github.com/wbond/asn1crypto")
+      (synopsis "ASN.1 parser and serializer in Python")
+      (description
+       "@code{asn1crypto} is an ASN.1 parser and serializer with definitions for
 private keys, public keys, certificates, CRL, OCSP, CMS, PKCS#3, PKCS#7, PKCS#8,
 PKCS#12, PKCS#5, X.509 and TSP.")
-    (license license:expat)))
+      (license license:expat))))
 
 (define-public python-pynacl
   (package
@@ -1136,7 +1148,7 @@ provides drop-in compatibility with PyCrypto.")))
        ;; certificates.
        #:tests? #f))
     (inputs (list openssl))
-    (native-inputs (list swig python-setuptools python-wheel))
+    (native-inputs (list swig-4.0 python-setuptools python-wheel))
     (home-page "https://gitlab.com/m2crypto/m2crypto")
     (synopsis "Python crypto and TLS toolkit")
     (description "@code{M2Crypto} is a complete Python wrapper for OpenSSL

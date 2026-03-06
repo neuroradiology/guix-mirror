@@ -2,6 +2,7 @@
 ;;; Copyright © 2024 Rodion Goritskov <rodion.goritskov@gmail.com>
 ;;; Copyright © 2024 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 IliaLuetin <antonstimmer@gmx.de>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -177,6 +178,35 @@ and APIs for non-parametric methods.")
 checks for divisors known only at runtime based on paper:
 @url{https://arxiv.org/abs/1902.01961, Faster Remainder by Direct Computation:
 Applications to Compilers and Software Libraries}.")
+    (license license:expat)))
+
+(define-public go-github-com-clarkduvall-hyperloglog
+  (package
+    (name "go-github-com-clarkduvall-hyperloglog")
+    (version "0.0.0-20171127014514-a0107a5d8004")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/clarkduvall/hyperloglog")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1aglrb6m2lqkmqv7p44xcfmpmplnymlvwc0p4g6y7pxx4n1jipzm"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/clarkduvall/hyperloglog"
+      #:test-flags #~(list "-vet=off")))
+    (home-page "https://github.com/clarkduvall/hyperloglog")
+    (synopsis "HyperLogLog and HyperLogLog++ implementation in Golang")
+    (description
+     "Package hyperloglog implements the
+@url{https://en.wikipedia.org/wiki/HyperLogLog, @code{HyperLogLog}} and
+@code{HyperLogLog++} cardinality estimation algorithms.  These algorithms are
+used for accurately estimating the cardinality of a multiset using constant
+memory.  @code{HyperLogLog++} has multiple improvements over
+@code{HyperLogLog}, with a much lower error rate for smaller cardinalities.")
     (license license:expat)))
 
 (define-public go-github-com-cockroachdb-apd
@@ -386,14 +416,16 @@ penalization.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/montanaflynn/stats"
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'remove-examples
             (lambda* (#:key tests? import-path #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
-                (delete-file-recursively "examples")))))))
+                (delete-file-recursively "examples")))))
+      #:test-flags
+      ;; disable go vet in go 1.24+
+      #~(list "-vet=off")))
     (home-page "https://github.com/montanaflynn/stats")
     (synopsis "Statistics library for Golang")
     (description
@@ -498,7 +530,6 @@ format as binary16.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "gonum.org/v1/gonum"
       #:test-subdirs
       #~(list "."
@@ -521,7 +552,8 @@ format as binary16.")
                      '("spatial/...")
                      '())
               "stat/..."
-              "uniti/...")))
+              "uniti/...")
+      #:test-flags #~(list "-vet=off")))
     (propagated-inputs
      (list go-github-com-goccmack-gocc
            go-github-com-google-go-cmp
@@ -569,7 +601,7 @@ pointer receiver.  A @@code{Uint128} value is therefore immutable, just like
 (define-public go-modernc-org-mathutil
   (package
     (name "go-modernc-org-mathutil")
-    (version "1.6.0")
+    (version "1.7.1")
     (source
      (origin
        (method git-fetch)
@@ -578,7 +610,7 @@ pointer receiver.  A @@code{Uint128} value is therefore immutable, just like
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0wafxarpfvys5p2wsamadkv8j54ahrv9dwmlba9xsxb85n4q9ywm"))))
+        (base32 "09yhqhyaq5ikqm8afj09vr1v1ji7lwvd16mysr8hb1c6bnn7krh8"))))
     (build-system go-build-system)
     (arguments
      (list

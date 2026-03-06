@@ -58,7 +58,7 @@
 ;;; Copyright © 2024 Suhail Singh <suhail@bayesians.ca>
 ;;; Copyright © 2024 Simon Tournier <zimon.toutoune@gmail.com>
 ;;; Copyright © 2024 Javier Olaechea <pirata@gmail.com>
-;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024 Wilko Meyer <w@wmeyer.eu>
 ;;; Copyright © 2024 Herman Rimm <herman@rimm.ee>
 ;;; Copyright © 2024 Sharlatan Hellseher <sharlatanus@gmail.com>
@@ -66,6 +66,7 @@
 ;;; Copyright © 2025 Dariqq <dariqq@posteo.net>
 ;;; Copyright © 2025 Tomas Volf <~@wolfsden.cz>
 ;;; Copyright © 2025 Matthew Elwin <elwin@northwestern.edu>
+;;; Copyright © 2026 Ingar <ingar@onionmail.info>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -161,7 +162,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages rsync)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages text-editors)
@@ -178,6 +179,7 @@
   #:use-module (gnu packages textutils)
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
+  #:use-module (gnu packages tor)
   #:use-module (gnu packages)
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1)
@@ -186,7 +188,7 @@
 (define-public breezy
   (package
     (name "breezy")
-    (version "3.3.11")
+    (version "3.3.15")
     (source
      (origin
        (method url-fetch)
@@ -198,7 +200,7 @@
        (snippet '(for-each delete-file (find-files "." "\\pyx.c$")))
        (sha256
         (base32
-         "0fxv7ca6qbrj6bvrbfgjrd9ldppa8zq8hc461rikh85c5xg9rjqi"))))
+         "0manyzwi04xcdr6swnja1z3087am0axzymr2ggqd8ni5jfkpdvbj"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -229,10 +231,6 @@
                                    (find-files "breezy/tests"))
                 (("#!/bin/sh")
                  (format #f "#!~a" (which "sh"))))))
-          (add-after 'unpack 'relax-gcc-14-strictness
-            (lambda _
-              (setenv "CFLAGS"
-                      (string-append "-g -O2 -Wno-error=implicit-function-declaration"))))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
@@ -257,7 +255,7 @@
     (native-inputs
      (append
       (list gettext-minimal
-            python-cython-0
+            python-cython
             python-setuptools
             python-setuptools-gettext
             python-setuptools-rust
@@ -274,7 +272,7 @@
                  (compose list make-rust-sysroot))
           '())))
     (inputs (cons* python-configobj
-                   python-dulwich
+                   python-dulwich-0.24
                    python-fastbencode
                    python-fastimport
                    python-launchpadlib
@@ -816,7 +814,7 @@ everything from small to very large projects with speed and efficiency.")
               (sha256
                (base32
                 "0if0vqn3fj22p95a0125zpgwz3mqfqxqnvwa7fkf7b00wh0c1wyz"))))
-    ;; Temporary measure to prevent unneccessary package rebuilds.
+    ;; Temporary measure to prevent unnecessary package rebuilds.
     (arguments
       (substitute-keyword-arguments (package-arguments git-minimal)
         ((#:configure-flags flags #~'())
@@ -893,76 +891,6 @@ everything from small to very large projects with speed and efficiency.")
       (description "@code{git2cl} is a command line tool for converting Git
 logs to GNU ChangeLog format.")
       (license license:gpl2+))))
-
-(define-public gitless
-  ;; XXX: The latest release uses deprecated packages.
-  (let ((commit "3ac28e39e170acdcd1590e0a25a06790ae0e6922")
-        (revision "0"))
-    (package
-      (name "gitless")
-      (version (git-version "0.8.8" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-                (url "https://github.com/gitless-vcs/gitless")
-                (commit commit)))
-         (sha256
-          (base32 "116hl4hb42qw7lza0w71m2i7dmfh0vfm5fi3x95nx463sjnk4ahv"))))
-      (build-system pyproject-build-system)
-      (arguments
-       (list
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-before 'build 'loosen-requirements
-              (lambda _
-                (substitute* "setup.py"
-                  ;; Using Guix's python-pygit2 1.1.0 appears to work fine…
-                  (("pygit2==") "pygit2>="))))
-            (add-before 'check 'prepare-for-tests
-              (lambda _
-                ;; Find the 'gl' command.
-                (rename-file "gl.py" "gl")
-                (setenv "PATH" (string-append (getcwd) ":" (getenv "PATH")))
-
-                ;; The tests try to run git as if it were already set up.
-                (setenv "HOME" (getcwd))
-                (invoke "git" "config" "--global" "user.email" "git@example.com")
-                (invoke "git" "config" "--global" "user.name" "Guix")
-                (invoke "git" "config" "--global" "color.ui" "true")))
-            (replace 'wrap
-              (lambda* (#:key inputs outputs #:allow-other-keys)
-                (let ((git (search-input-file inputs "bin/git")))
-                  (wrap-program (string-append #$output "/bin/gl")
-                    `("PATH" ":" prefix (,(dirname git)))
-                    `("GUIX_PYTHONPATH" ":" =
-                      (,(string-append (site-packages inputs outputs) ":")
-                       ,(getenv "GUIX_PYTHONPATH"))))))))))
-      (native-inputs
-       (list git-minimal
-             python-pytest
-             python-setuptools
-             python-wheel))
-      (inputs
-       (list bash-minimal
-             git-minimal
-             python-argcomplete
-             python-pygit2-1.11
-             python-sh))
-      (home-page "https://gitless.com")
-      (synopsis "Simple version control system built on top of Git")
-      (description
-       "Gitless is a Git-compatible version control system that aims to be easy to
-learn and use.  It simplifies the common workflow by committing changes to
-tracked files by default and saving any uncommitted changes as part of a branch.
-
-The friendly @command{gl} command-line interface gives feedback and helps you
-figure out what to do next.
-
-Gitless is implemented on top of Git and its commits and repositories are
-indistinguishable from Git's.  You (or other contributors) can always fall back
-on @command{git}, and use any regular Git hosting service.")
-      (license license:expat))))
 
 (define-public git-cal
   (package
@@ -1137,7 +1065,7 @@ provides an integration with GitHub and GitLab.")
 (define-public got
   (package
     (name "got")
-    (version "0.121")
+    (version "0.122")
     (source (origin
               (method url-fetch)
               (uri
@@ -1146,7 +1074,7 @@ provides an integration with GitHub and GitLab.")
                 version ".tar.gz"))
               (sha256
                (base32
-                "16i0i24ill94gsi57af86libz8z8cgl7458ijvd0q214sbmvw3nl"))))
+                "0620wb7m867fjcim27dl09csj23a9vq8drca98c94ggibxd9sghw"))))
     (inputs
      (list libevent
            `(,util-linux "lib")
@@ -1237,7 +1165,7 @@ other git-like projects such as @code{libgit2}.")
 (define-public libgit2-1.9
   (package
     (name "libgit2")
-    (version "1.9.1")
+    (version "1.9.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1246,7 +1174,7 @@ other git-like projects such as @code{libgit2}.")
               (file-name (git-file-name "libgit2" version))
               (sha256
                (base32
-                "1k7h0phxz1i8i8qhd4dsyii62f30f33gmrpziqgri1ndnazkf4pz"))
+                "1f3wnw0s5fx4lf68i400mj6l7qyw9hf6mr7i2xlqqmp9q23q89sc"))
               (patches
                (search-patches "libgit2-uninitialized-proxy-settings.patch"
                                "libgit2-proxy-reconnection.patch"
@@ -1265,19 +1193,22 @@ other git-like projects such as @code{libgit2}.")
     (outputs '("out" "debug"))
     (arguments
      `(#:configure-flags
-       ;; TODO: Simplify this to just be a list.  It is only like this to
-       ;; avoid a large rebuild.
-       (map (lambda (arg)
-              (if (string= "-DUSE_HTTP_PARSER=system" arg)
-                  "-DUSE_HTTP_PARSER=http-parser"
-                  arg))
-            (list "-DUSE_NTLMCLIENT=OFF" ;TODO: package this
-                  "-DREGEX_BACKEND=pcre2"
-                  "-DUSE_HTTP_PARSER=system"
-                  "-DUSE_SSH=ON" ; cmake fails to find libssh if this is missing
-                  ,@(if (target-64bit?)
-                        '()
-                        '("-DCMAKE_C_FLAGS=-D_FILE_OFFSET_BITS=64"))))
+       (list "-DUSE_NTLMCLIENT=OFF" ;TODO: package this
+             "-DREGEX_BACKEND=pcre2"
+             "-DUSE_HTTP_PARSER=http-parser"
+             "-DUSE_SSH=ON" ; cmake fails to find libssh if this is missing
+             ,@(if (%current-target-system)
+                   `((string-append
+                       "-DPKG_CONFIG_EXECUTABLE="
+                       (search-input-file
+                         %build-inputs
+                         (string-append "/bin/" ,(%current-target-system)
+                                        "-pkg-config"))))
+                   '())
+             ;; See https://github.com/libgit2/libgit2/issues/7169
+             ,@(if (target-32bit?)
+                   '("-DCMAKE_C_FLAGS=-D_FILE_OFFSET_BITS=64")
+                   '()))
        #:phases
        (modify-phases %standard-phases
          ;; Run checks more verbosely, unless we are cross-compiling.
@@ -1306,7 +1237,7 @@ write native speed custom Git applications in any language with bindings.")
 (define-public libgit2-1.8
   (package
     (inherit libgit2-1.9)
-    (version "1.8.4")
+    (version "1.8.5")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1315,7 +1246,7 @@ write native speed custom Git applications in any language with bindings.")
               (file-name (git-file-name "libgit2" version))
               (sha256
                (base32
-                "0jydckwn0bbrp2kbcr1ih1bz4sc6yhx7lrl22lqcgnf2v6ml6n01"))
+                "1x0l3dbl7y2jgw8h6wk56f8czkddjwh128jdf2y5a14rrf4icpdd"))
               (patches
                (search-patches "libgit2-uninitialized-proxy-settings.patch"))
               (modules '((guix build utils)))
@@ -1598,6 +1529,41 @@ The aim is to provide confidential, authenticated Git storage and
 collaboration using typical untrusted file hosts or services.")
    (license license:gpl3+)))
 
+(define-public git-remote-tor
+  (package
+    (name "git-remote-tor")
+    (version "0.1.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "git-remote-tor" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "146nyd5ww073iim48r71knfwnldq635xv732h3kl4ycsh2ki3ycx"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'adjust-torify
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((torsocks (search-input-file inputs "/bin/torsocks")))
+                (substitute* '("src/main.rs" "git-remote-tor.sh")
+                  (("Command::new\\(\"torsocks\"\\)")
+                   (string-append "Command::new(\"" torsocks "\")"))
+                  (("exec torsocks")
+                   (string-append "exec " torsocks))
+                  ((" and torsocks installed")
+                   ""))))))))
+    (inputs (cons torsocks
+                  (cargo-inputs 'git-remote-tor)))
+    (home-page "https://agentofuser.com/git-remote-tor/")
+    (synopsis "Seamless .onion and tor-ified git remotes")
+    (description
+     "This package provides Seamless .onion and tor-ified git remotes.")
+    (license (list license:expat license:asl2.0))))
+
 (define-public git-repo-go
   (package
     (name "git-repo-go")
@@ -1681,120 +1647,117 @@ supports AGit-Flow and lifts the requirement to use a manifest file.")
     (license license:asl2.0)))
 
 (define-public cgit
-  ;; Use the latest commit, as the latest tagged release is 5 years old.
-  (let ((commit "76abc4068222fe4242a952498e252a670615c362")
-        (rev "11"))
-    (package
-      (name "cgit")
-      ;; Update the ‘git-source’ input as well.
-      (version (git-version "1.2.3" rev commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://git.zx2c4.com/cgit")
-                      (commit commit)))
-                (sha256
-                 (base32
-                  "0f4d65g9n1xq6jp6x54v0492v0hvm0vz45kmr973jjdpyki3jps1"))
-                (file-name (git-file-name name version))))
-      (build-system gnu-build-system)
-      (arguments
-       (list
-        #:tests? #f                    ; XXX: fail to build the in-source git.
-        #:test-target "test"
-        #:make-flags #~(list (string-append "CC=" #$(cc-for-target))
-                             "SHELL_PATH=sh")
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'unpack-git
-              (lambda* (#:key inputs #:allow-other-keys)
-                ;; Unpack the source of git into the 'git' directory.
-                (invoke "tar" "--strip-components=1" "-C" "git" "-xf"
-                        #$(this-package-input "git-source.tar.xz"))))
-            (add-after 'unpack 'patch-absolute-file-names
-              (lambda* (#:key inputs outputs #:allow-other-keys)
-                (define (quoted-file-name input path)
-                  (string-append "\"" input path "\""))
-                (substitute* "ui-snapshot.c"
-                  (("\"gzip\"")
-                   (quoted-file-name (assoc-ref inputs "gzip") "/bin/gzip"))
-                  (("\"bzip2\"")
-                   (quoted-file-name (assoc-ref inputs "bzip2") "/bin/bzip2"))
-                  (("\"xz\"")
-                   (quoted-file-name (assoc-ref inputs "xz") "/bin/xz")))
+  (package
+    (name "cgit")
+    ;; Update the ‘git-source’ input as well.
+    (version "1.3")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://git.zx2c4.com/cgit")
+                     (commit (string-append "v" version))))
+              (sha256
+               (base32
+                "1miwjvh4maxx6b5345wjnndzw58907lh9vif5ajqwwda6sicsnmj"))
+              (file-name (git-file-name name version))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f                    ; XXX: fail to build the in-source git.
+      #:test-target "test"
+      #:make-flags #~(list (string-append "CC=" #$(cc-for-target))
+                           "SHELL_PATH=sh")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'unpack-git
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Unpack the source of git into the 'git' directory.
+              (invoke "tar" "--strip-components=1" "-C" "git" "-xf"
+                      #$(this-package-input "git-source.tar.xz"))))
+          (add-after 'unpack 'patch-absolute-file-names
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (define (quoted-file-name input path)
+                (string-append "\"" input path "\""))
+              (substitute* "ui-snapshot.c"
+                (("\"gzip\"")
+                 (quoted-file-name (assoc-ref inputs "gzip") "/bin/gzip"))
+                (("\"bzip2\"")
+                 (quoted-file-name (assoc-ref inputs "bzip2") "/bin/bzip2"))
+                (("\"xz\"")
+                 (quoted-file-name (assoc-ref inputs "xz") "/bin/xz")))
 
-                (substitute* "filters/about-formatting.sh"
-                  (("\\$\\(dirname \\$0\\)") (string-append (assoc-ref outputs "out")
-                                                        "/lib/cgit/filters"))
-                  (("\\| tr") (string-append "| " (which "tr"))))
+              (substitute* "filters/about-formatting.sh"
+                (("\\$\\(dirname \\$0\\)") (string-append (assoc-ref outputs "out")
+                                                          "/lib/cgit/filters"))
+                (("\\| tr") (string-append "| " (which "tr"))))
 
-                (substitute* "filters/html-converters/txt2html"
-                  (("sed") (which "sed")))
+              (substitute* "filters/html-converters/txt2html"
+                (("sed") (which "sed")))
 
-                (substitute* "filters/html-converters/man2html"
-                  (("groff") (which "groff")))
+              (substitute* "filters/html-converters/man2html"
+                (("groff") (which "groff")))
 
-                (substitute* "filters/html-converters/rst2html"
-                  (("rst2html\\.py") (which "rst2html.py")))))
-            (delete 'configure)         ; no configure script
-            (add-after 'build 'build-man
-              (lambda* (#:key make-flags #:allow-other-keys)
-                (apply invoke "make" "doc-man" make-flags)))
-            (replace 'install
-              (lambda* (#:key make-flags outputs #:allow-other-keys)
-                (let ((out (assoc-ref outputs "out")))
-                  (apply invoke
-                         "make" "install" "install-man"
-                         (string-append "prefix=" out)
-                         (string-append "CGIT_SCRIPT_PATH=" out "/share/cgit")
-                         make-flags)
-                  ;; Move the platform-dependent 'cgit.cgi' into lib to get it
-                  ;; stripped.
-                  (rename-file (string-append out "/share/cgit/cgit.cgi")
-                               (string-append out "/lib/cgit/cgit.cgi")))))
-            (add-after 'install 'wrap-python-scripts
-              (lambda* (#:key outputs #:allow-other-keys)
-                (for-each
-                 (lambda (file)
-                   (wrap-program (string-append (assoc-ref outputs "out")
-                                                "/lib/cgit/filters/" file)
-                     `("GUIX_PYTHONPATH" ":" prefix (,(getenv "GUIX_PYTHONPATH")))))
-                 '("syntax-highlighting.py"
-                   "html-converters/md2html")))))))
-      (native-inputs
-       ;; For building manpage.
-       (list asciidoc))
-      (inputs
-       (list (origin
-               (method url-fetch)
-               ;; Building cgit requires a Git source tree.
-               ;; cgit is tightly bound to git.  Use GIT_VER from the Makefile,
-               ;; which may not match the current (package-version git).
-               (uri "mirror://kernel.org/software/scm/git/git-2.52.0.tar.xz")
-               (sha256
-                (base32
-                 "1ifpkrr64g8b0vv13155gz876s2f4vcqrvhgc75lkab9dzlgxn1w"))
-               (file-name "git-source.tar.xz"))
-             bash-minimal
-             openssl
-             python
-             python-docutils-0.19
-             python-markdown
-             python-pygments
-             zlib
-             ;; bzip2, groff, gzip and xz are inputs (not native inputs)
-             ;; since they are actually substituted into cgit source and
-             ;; referenced by the built package output.
-             bzip2
-             groff
-             gzip
-             xz))
-      (home-page "https://git.zx2c4.com/cgit/")
-      (synopsis "Web frontend for git repositories")
-      (description
-       "CGit is an attempt to create a fast web interface for the Git SCM, using
+              (substitute* "filters/html-converters/rst2html"
+                (("rst2html\\.py") (which "rst2html.py")))))
+          (delete 'configure)         ; no configure script
+          (add-after 'build 'build-man
+            (lambda* (#:key make-flags #:allow-other-keys)
+              (apply invoke "make" "doc-man" make-flags)))
+          (replace 'install
+            (lambda* (#:key make-flags outputs #:allow-other-keys)
+              (let ((out (assoc-ref outputs "out")))
+                (apply invoke
+                       "make" "install" "install-man"
+                       (string-append "prefix=" out)
+                       (string-append "CGIT_SCRIPT_PATH=" out "/share/cgit")
+                       make-flags)
+                ;; Move the platform-dependent 'cgit.cgi' into lib to get it
+                ;; stripped.
+                (rename-file (string-append out "/share/cgit/cgit.cgi")
+                             (string-append out "/lib/cgit/cgit.cgi")))))
+          (add-after 'install 'wrap-python-scripts
+            (lambda* (#:key outputs #:allow-other-keys)
+              (for-each
+               (lambda (file)
+                 (wrap-program (string-append (assoc-ref outputs "out")
+                                              "/lib/cgit/filters/" file)
+                   `("GUIX_PYTHONPATH" ":" prefix (,(getenv "GUIX_PYTHONPATH")))))
+               '("syntax-highlighting.py"
+                 "html-converters/md2html")))))))
+    (native-inputs
+     ;; For building manpage.
+     (list asciidoc))
+    (inputs
+     (list (origin
+             (method url-fetch)
+             ;; Building cgit requires a Git source tree.
+             ;; cgit is tightly bound to git.  Use GIT_VER from the Makefile,
+             ;; which may not match the current (package-version git).
+             (uri "mirror://kernel.org/software/scm/git/git-2.53.0.tar.xz")
+             (sha256
+              (base32
+               "0ly6335f4qd5qkzk3xwib6h1i26w17b37968zsyvnqdhh1yvs62q"))
+             (file-name "git-source.tar.xz"))
+           bash-minimal
+           openssl
+           python
+           python-docutils-0.19
+           python-markdown
+           python-pygments
+           zlib
+           ;; bzip2, groff, gzip and xz are inputs (not native inputs)
+           ;; since they are actually substituted into cgit source and
+           ;; referenced by the built package output.
+           bzip2
+           groff
+           gzip
+           xz))
+    (home-page "https://git.zx2c4.com/cgit/")
+    (synopsis "Web frontend for git repositories")
+    (description
+     "CGit is an attempt to create a fast web interface for the Git SCM, using
 a built-in cache to decrease server I/O pressure.")
-      (license license:gpl2))))
+    (license license:gpl2)))
 
 (define-public cgit-pink
   (package
@@ -2039,7 +2002,7 @@ either a pure Python implementation, or the faster, but more resource intensive
 (define-public savane
   (package
     (name "savane")
-    (version "3.10")
+    (version "3.12")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2048,7 +2011,7 @@ either a pure Python implementation, or the faster, but more resource intensive
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "10jg264wqmkc87nz0d8d2pq4hvradwqrvrpvgpz3h409y6c6v78z"))))
+                "05w12rc1qx10zg3i78v6q6sdhg19pml2jghfmlnnsxwjv0nrdv7n"))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf
@@ -3020,7 +2983,7 @@ following features:
     (native-inputs
      (list pkg-config
            ;; For the Perl bindings.
-           swig))
+           swig-4.0))
     (inputs
      (list apr
            apr-util
@@ -3968,40 +3931,10 @@ interrupted, published, and collaborated on while in progress.")
 matching.")
     (license license:expat)))
 
-(define-public go-github-com-git-lfs-gitobj-v2
-  (package
-    (name "go-github-com-git-lfs-gitobj-v2")
-    (version "2.1.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/git-lfs/gitobj")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1sd7y4xbx00js1g2az4nq8g5lvsm4d7nqr3v4kxy8fxrfzdm63j9"))))
-    (build-system go-build-system)
-    (arguments
-     '(#:import-path "github.com/git-lfs/gitobj/v2"))
-    (propagated-inputs (list go-github-com-stretchr-testify
-                             go-github-com-pmezard-go-difflib
-                             go-github-com-davecgh-go-spew))
-    (home-page "https://github.com/git-lfs/gitobj")
-    (synopsis "Read and write git objects")
-    (description
-     "This package reads and writes loose and packed (objects found in git
-packfiles) Git objects.  It uses the pack package to search pack index files
-and locate the corresponding delta-base chain in the appropriate pack file.
-If gitobj can't find a loose object with the appropriate SHA-1, it will search
-the repository's packfile(s) instead.  If it finds an object in a packfile, it
-will reconstruct the object along its delta-base chain and return it.")
-    (license license:expat)))
-
 (define-public git-lfs
   (package
     (name "git-lfs")
-    (version "3.7.0")
+    (version "3.7.1")
     (source
      (origin
        (method git-fetch)
@@ -4010,7 +3943,7 @@ will reconstruct the object along its delta-base chain and return it.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1wxx7i29n4gk8s78xq4hacc1ylwi6bq4b6y2bjx8fs9p7z4awnqh"))))
+        (base32 "0zvawzaqk528rsnrkqif04b806348p4argmpcsg6ppl0gi7295rp"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -4020,11 +3953,6 @@ will reconstruct the object along its delta-base chain and return it.")
       #:test-flags #~(list "-skip" "TestHistoryRewriterUpdatesRefs")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-/bin/sh
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* "src/github.com/git-lfs/git-lfs/v3/lfs/hook.go"
-                (("/bin/sh")
-                 (search-input-file inputs "bin/sh")))))
           ;; Only build the man pages if ruby-asciidoctor is available.
           #$@(if (this-package-native-input "ruby-asciidoctor")
                  #~((add-before 'build 'man-gen
@@ -4667,7 +4595,6 @@ developer workflow, and project and release management.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "git.sr.ht/~xenrox/hut"
       #:phases
       #~(modify-phases %standard-phases
@@ -4681,7 +4608,8 @@ developer workflow, and project and release management.")
             (lambda* (#:key import-path #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
                 (invoke "make" "install"
-                        (string-append "PREFIX=" #$output))))))))
+                        (string-append "PREFIX=" #$output))))))
+      #:test-flags #~(list "-vet=off")))
     (native-inputs
      (list scdoc))
     (inputs
@@ -4754,45 +4682,39 @@ comes as a command line app and also an Emacs interface.")
   (package
     (name "git-sizer")
     (version "1.5.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/github/git-sizer")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1b4sl4djnfaxwph41y4bh9yal4bpd1nz4403ryp7nzna7h2x0zis"))))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/github/git-sizer")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1b4sl4djnfaxwph41y4bh9yal4bpd1nz4403ryp7nzna7h2x0zis"))))
     (build-system go-build-system)
     (arguments
-     '(#:import-path "github.com/github/git-sizer"
-       #:install-source? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'fix-paths
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (substitute* '("src/github.com/github/git-sizer/git/git.go")
-               (("gitBin, err := findGitBin\\(\\)")
-                (string-append "gitBin := \""
-                               (search-input-file inputs "bin/git")
-                               "\"\n\tvar err error")))
-             (substitute* '("src/github.com/github/git-sizer/git_sizer_test.go")
-               (("bin/git-sizer")
-                (string-append (assoc-ref outputs "out")
-                               "/bin/git-sizer")))))
-         (replace 'check
-           (lambda* (#:key tests? import-path #:allow-other-keys)
-             (when tests?
-               (for-each (lambda (test)
-                           (invoke "go" "test" "-v" "-run" test import-path))
-                         ;; TestExec and TestSubmodule require a copy of the
-                         ;; Git repository.
-                         '("TestBomb" "TestFromSubdir" "TestRefgroups"
-                           "TestRefSelections" "TestTaggedTags"))))))))
-    (inputs (list git-minimal/pinned))
-    (propagated-inputs
+     (list
+      #:install-source? #f
+      #:import-path "github.com/github/git-sizer"
+      #:test-flags
+      ;; TestExec and TestSubmodule require a copy of the Git repository.
+      #~(list "-skip" "TestExec|TestSubmodule")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* '("src/github.com/github/git-sizer/git/git.go")
+                (("gitBin, err := findGitBin\\(\\)")
+                 (string-append "gitBin := \""
+                                (search-input-file inputs "bin/git")
+                                "\"\n\tvar err error")))
+              (substitute* '("src/github.com/github/git-sizer/git_sizer_test.go")
+                (("bin/git-sizer")
+                 (string-append #$output "/bin/git-sizer"))))))))
+    (inputs
+     (list git-minimal))
+    (native-inputs
      (list go-github-com-cli-safeexec
-           go-github-com-davecgh-go-spew
            go-github-com-pmezard-go-difflib
            go-github-com-spf13-pflag
            go-github-com-stretchr-testify
@@ -4801,8 +4723,9 @@ comes as a command line app and also an Emacs interface.")
            go-gopkg-in-yaml-v3))
     (home-page "https://github.com/github/git-sizer")
     (synopsis "Analyze size of a Git repo")
-    (description "Compute various size metrics for a Git repository, flagging
-those that might cause problems or inconvenience.")
+    (description
+     "Compute various size metrics for a Git repository, flagging those that
+might cause problems or inconvenience.")
     (license license:expat)))
 
 ;;;

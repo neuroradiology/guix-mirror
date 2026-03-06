@@ -24,7 +24,7 @@
 ;;; Copyright © 2021 Dmitry Polyakov <polyakov@liltechdude.xyz>
 ;;; Copyright © 2020-2022, 2024-2025 James Smith <jsubuntuxp@disroot.org>
 ;;; Copyright © 2021 Ekaitz Zarraga <ekaitz@elenq.tech>
-;;; Copyright © 2021 Andy Tai <atai@atai.org>
+;;; Copyright © 2021, 2026 Andy Tai <atai@atai.org>
 ;;; Copyright © 2022 Felix Gruber <felgru@posteo.net>
 ;;; Copyright © 2022 Jai Vetrivelan <jaivetrivelan@gmail.com>
 ;;; Copyright © 2022 dan <i@dan.games>
@@ -89,6 +89,7 @@
   #:use-module (gnu packages check)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages documentation)
+  #:use-module (gnu packages games)
   #:use-module (gnu packages golang-build)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages fltk)
@@ -323,19 +324,64 @@ conversions (for example, from PPM to Doom picture format).  In addition,
 DeuTex has functions such as merging wads, etc.")
    (license license:gpl2+)))
 
-(define-public go-codeberg-org-anaseto-gruid-sdl
+(define-public dialogc
   (package
-    (name "go-codeberg-org-anaseto-gruid-sdl")
-    (version "0.5.0")
+    (name "dialogc")
+    (version "1a01-1.1.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://codeberg.org/anaseto/gruid-sdl.git")
+              (url "https://github.com/Dialog-IF/dialog")
+              (commit (string-append "release-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1hqngza1vhb9796xxyyhswishnl5k0v2phrym3kh8skimaz5a3l8"))))
+    (build-system gnu-build-system)
+    (native-inputs (list frotz-dumb-terminal perl python))
+    (arguments
+     (list
+      #:test-target "test"
+      #:parallel-tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-before 'build 'set-install-prefix
+            (lambda _
+              (setenv "PREFIX" #$output)))
+          (replace 'build
+            (lambda _
+              (with-directory-excursion "src"
+                (substitute* "Makefile"
+                  (("cp dialogc" all)
+                   (string-append "install -d ${PREFIX}/bin\n\t" all))
+                  (("/usr/local") "${PREFIX}"))
+                (invoke "make"))))
+          (replace 'install
+            (lambda _
+              (let ((bin (string-append #$output "/bin")))
+                (install-file "src/dialogc" bin)
+                (install-file "src/dgdebug" bin)))))))
+    (synopsis "Dialog interactive fiction compiler")
+    (description
+     "Dialog is a domain-specific language for creating works
+of interactive fiction.  It is heavily inspired by Inform 7 and Prolog.")
+    (home-page "https://github.com/Dialog-IF/dialog")
+    (license license:bsd-2)))
+
+(define-public go-codeberg-org-anaseto-gruid-sdl
+  (package
+    (name "go-codeberg-org-anaseto-gruid-sdl")
+    (version "0.10.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/anaseto/gruid-sdl")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0q2k9ysfvqb715mrpk2f3sagkjmcsinh3s6nfgi6f3axckzj2351"))))
+        (base32 "1mm0wcxch5gyd021rfiparf0i7i9a1jwkn3pbhxh50w8x91hyn9k"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -565,7 +611,7 @@ files) into @file{.grf} and/or @file{.nfo} files.")
          (add-before 'build 'build-ext
            (lambda _
              (invoke "python" "setup.py" "build_ext" "--inplace"))))))
-    (native-inputs (list swig python-setuptools python-wheel))
+    (native-inputs (list swig-4.0 python-setuptools python-wheel))
     (home-page "https://github.com/pybox2d/pybox2d")
     (synopsis "2D game physics for Python")
     (description
@@ -1353,8 +1399,7 @@ archive on a per-file basis.")
     (native-inputs
      (list pkg-config))
     (inputs
-     (list devil
-           freetype
+     (list freetype
            libmodplug
            libtheora
            libvorbis
@@ -3639,7 +3684,7 @@ utilities frequently used in roguelikes.")
      (list #:tests? #f                  ; No tests.
            #:configure-flags
            ;; Needed to fix 32bit builds.
-           #~(if (not #$(target-64bit?))
+           #~(if #$(target-32bit?)
                  (list "-DCMAKE_CXX_FLAGS=-D_FILE_OFFSET_BITS=64")
                  '())
            #:phases
@@ -4128,6 +4173,50 @@ calculations and create complete applications.")
        "This repository contains CMake modules which are used across
 @uref{https://www.shlomifish.org/, Shlomi Fish's} projects.")
       (license license:expat))))
+
+(define-public angelscript
+  (package
+    (name "angelscript")
+    (version "2.38.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://www.angelcode.com/angelscript/sdk/files/angelscript_"
+             version ".zip"))
+       (sha256
+        (base32 "0vrflpmj3ldfq96js45czkk4r6266bc570v2gpv7wc8hvay5sfxk"))))
+    (build-system cmake-build-system)
+    (outputs '("out" "doc"))
+    (arguments
+     (list
+      #:tests? #f ;there are no tests
+      #:configure-flags
+      #~(list "-DBUILD_SHARED_LIBS=true")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "angelscript/projects/cmake")))
+          (add-after 'install 'install-doc
+            (lambda* (#:key outputs #:allow-other-keys)
+              (chdir "../../../")
+              (let ((docdir (string-append (assoc-ref outputs "doc")
+                                           "/share/doc/anglescript")))
+                (copy-recursively "docs" docdir)))))))
+    (native-inputs (list unzip))
+    (home-page "https://www.angelcode.com/angelscript/")
+    (synopsis "Flexible cross-platform scripting library")
+    (description
+     "AngelScript is an cross-platform scripting library designed to allow
+applications to extend their functionality through external scripts.  It has
+been designed from the beginning to be an easy to use component, both for the
+application programmer and the script writer.  It can call standard C functions
+and C++ methods with little to no need for proxy functions.  The application
+registers the functions, objects, and methods that the scripts work with.  The
+same functions used by the application internally can be used by the scripting
+engine, which eliminates the need to duplicate functionality.")
+    (license license:zlib)))
 
 (define-public rinutils
   (package

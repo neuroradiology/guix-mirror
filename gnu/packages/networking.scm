@@ -60,7 +60,7 @@
 ;;; Copyright © 2023 Bruno Victal <mirai@makinata.eu>
 ;;; Copyright © 2023 Yovan Naumovski <yovan@gorski.stream>
 ;;; Copyright © 2023, 2024 Zheng Junjie <873216071@qq.com>
-;;; Copyright © 2023, 2024, 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2023, 2024, 2025, 2026 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2024 Tomas Volf <~@wolfsden.cz>
 ;;; Copyright © 2022 Dominic Martinez <dom@dominicm.dev>
 ;;; Copyright © 2024 Alexey Abramov <levenson@mmer.org>
@@ -71,6 +71,7 @@
 ;;; Copyright © 2024, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Jared Klingenberger <jkling@noreply.codeberg.org>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -2025,7 +2026,7 @@ of the same name.")
 (define-public wireshark
   (package
     (name "wireshark")
-    (version "4.6.1")
+    (version "4.6.3")
     (source
      (origin
        (method git-fetch)
@@ -2034,7 +2035,7 @@ of the same name.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "14byn0izghn623z4niqfsm39phh71xbf4ajf7smq8pgaxqafdd5j"))))
+        (base32 "0j49gnvc1x37sf7dq3wklzlhp5gihi7d926mmfqb1avyb68n7qjn"))))
     (build-system qt-build-system)
     (arguments
      (list
@@ -2515,7 +2516,7 @@ loop.")
 (define-public perl-data-validate-ip
   (package
     (name "perl-data-validate-ip")
-    (version "0.30")
+    (version "0.31")
     (source
      (origin
        (method url-fetch)
@@ -2523,7 +2524,7 @@ loop.")
              "mirror://cpan/authors/id/D/DR/DROLSKY/Data-Validate-IP-"
              version ".tar.gz"))
        (sha256
-        (base32 "074adrlvkiahj1fdc9nvb95dpfyjzm2jzhi90m8xaw4bw5ipcbzy"))))
+        (base32 "1h9g30c46gb1wnansmkaqw10i3piz8l1za2d3h7d9jprns3gyjkk"))))
     (build-system perl-build-system)
     (native-inputs
      (list perl-test-requires))
@@ -3093,7 +3094,7 @@ procedure calls (RPCs).")
 (define-public opensnitch-daemon
   (package
     (name "opensnitch-daemon")
-    (version "1.7.2")
+    (version "1.8.0")
     (source
      (origin
        (method git-fetch)
@@ -3102,7 +3103,7 @@ procedure calls (RPCs).")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1r36khc8jfijh3385453az10d442kb6mg4ji44qv7kf0k34pn12w"))))
+        (base32 "1bvpv4n3a4q8pg3wj9cv7fyqs7l2d1cw96g5j7lmpsq267c62gh7"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -3154,9 +3155,9 @@ procedure calls (RPCs).")
                 (with-directory-excursion (string-append "src/" import-path)
                   (for-each (lambda (name)
                               (install-file name dest))
-                            '("default-config.json"
-                              "network_aliases.json"
-                              "system-fw.json")))))))))
+                            '("data/default-config.json"
+                              "data/network_aliases.json"
+                              "data/system-fw.json")))))))))
     (native-inputs
      (list go-github-com-fsnotify-fsnotify
            go-github-com-cilium-ebpf
@@ -3210,39 +3211,36 @@ a per-application basis whenever a new outbound connection is attempted.")
               ;; Debian does the following after install
               (with-directory-excursion "i18n"
                 (invoke "make"))
-              (invoke "pyrcc5" "-o" "opensnitch/resources_rc.py"
+              (invoke (string-append (assoc-ref inputs "qtbase")
+                                     "/lib/qt6/libexec/rcc")
+                      "-g" "python"
+                      "-o" "opensnitch/resources_rc.py"
                       "opensnitch/res/resources.qrc")
               ;; resources_rc.py is not installed automatically.
               (install-file "opensnitch/resources_rc.py"
-                            (string-append (site-packages inputs outputs) "/opensnitch"))
-              (substitute* "tests/test_nodes.py"
-                (("from opensnitch import ui_pb2")
-                 "from opensnitch.proto import ui_pb2"))
-              (for-each (lambda (name)
-                          (substitute* name
-                            (("^import ui_pb2")
-                             "from . import ui_pb2")))
-                        (find-files "opensnitch/proto" "ui_pb2_grpc.py"))))
+                            (string-append (site-packages inputs outputs) "/opensnitch"))))
           (add-after 'install-rc 'wrap-qt
             (lambda* (#:key inputs #:allow-other-keys)
-              (wrap-qt-program "opensnitch-ui"
+              (wrap-qt-program "opensnitch-ui" ; doesn't do it? why not?
                                #:output #$output
-                               #:inputs inputs))))))
+                               #:inputs inputs
+                               #:qt-major-version "6"))))))
     (native-inputs
      (list python-setuptools
            python-wheel
-           qttools-5))
+           qttools))
     (inputs
      (list python-grpcio-tools
            python-notify2
            python-pyasn1
            python-pyinotify
-           python-pyqt
+           python-pyqt-6
            python-protobuf
            python-requests
            python-slugify
-           qtsvg-5
-           qtwayland-5))
+           qtbase
+           qtsvg
+           qtwayland))
     (synopsis "UI for @code{opensnitch}")))
 
 (define-public openvswitch
@@ -3691,56 +3689,56 @@ displays the results in real time.")
     (license license:gpl2+)))
 
 (define-public amule
-  (package
-    (name "amule")
-    (version "2.3.3")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/amule-project/amule")
-                     (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1nm4vxgmisn1b6l3drmz0q04x067j2i8lw5rnf0acaapwlp8qwvi"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (delete 'bootstrap) ; bootstrap phase runs too early.
-         (add-after 'patch-source-shebangs 'autogen
-           (lambda _
-             (invoke "sh" "autogen.sh")
-             #t)))
-       #:configure-flags
-       '("--disable-rpath"
-         "--enable-wxcas"
-         "--enable-cas"
-         "--enable-alc"
-         "--enable-alcc"
-         "--enable-xas"
-         "--enable-amulecmd"
-         "--enable-geoip"
-         "--enable-ccache"
-         "--enable-nls"
-         "--enable-optimize"
-         "--enable-amule-gui"
-         "--enable-amule-daemon"
-         "--enable-webserver"
-         "--with-denoise-level=0")))
-    (native-inputs
-     (list autoconf automake gettext-minimal perl))
-    (inputs
-     (list zlib crypto++ libpng wxwidgets-gtk2))
-    (home-page "https://amule.org/")
-    (synopsis "Peer-to-peer client for the eD2K and Kademlia networks")
-    (description
-     "aMule is an eMule-like client for the eD2k and Kademlia peer-to-peer
+  (let ((commit "9ceeaa68b9727fa38efd9ddcf774b20d39d5a200")
+        (revision "0"))
+    (package
+      (name "amule")
+      (version (git-version "2.3.3" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/amule-project/amule")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1mwc7cgijbb5l4bvvsvjm0qqnyi9hpp1qaj6si86q4q935qp5qx6"))))
+      (build-system gnu-build-system)
+      (arguments
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            (delete 'bootstrap) ;bootstrap phase runs too early.
+            (add-after 'patch-source-shebangs 'autogen
+              (lambda _
+                (invoke "sh" "autogen.sh"))))
+        #:configure-flags
+        #~(list "--disable-rpath"
+                "--enable-wxcas"
+                "--enable-cas"
+                "--enable-alc"
+                "--enable-alcc"
+                "--enable-xas"
+                "--enable-amulecmd"
+                "--enable-geoip"
+                "--enable-ccache"
+                "--enable-nls"
+                "--enable-optimize"
+                "--enable-amule-gui"
+                "--enable-amule-daemon"
+                "--enable-webserver"
+                "--with-denoise-level=0")))
+      (native-inputs (list autoconf automake gettext-minimal perl))
+      (inputs (list zlib crypto++ libpng wxwidgets))
+      (home-page "https://amule.org/")
+      (synopsis "Peer-to-peer client for the eD2K and Kademlia networks")
+      (description
+       "aMule is an eMule-like client for the eD2k and Kademlia peer-to-peer
 file sharing networks.  It includes a graphical user interface (GUI), a daemon
 allowing you to run a client with no graphical interface, and a Web GUI for
 remote access.  The @command{amulecmd} command allows you to control aMule
 remotely.")
-    (license license:gpl2+)))
+      (license license:gpl2+))))
 
 (define-public zyre
   (package
@@ -4076,7 +4074,7 @@ packets from wireless devices for use with hashcat or John the Ripper.")
 (define-public hcxdumptool
   (package
     (name "hcxdumptool")
-    (version "7.0.1")
+    (version "7.1.2")
     (source
      (origin
        (method git-fetch)
@@ -4084,7 +4082,7 @@ packets from wireless devices for use with hashcat or John the Ripper.")
              (url "https://github.com/ZerBea/hcxdumptool")
              (commit version)))
        (sha256
-        (base32 "1h03wdm9rcfa0s59kbd1dv550k7c4rpksw5w5djz5q70i23f25h0"))
+        (base32 "044ixwww6byfmv9208h3xzhqfc996sxxjqqq2lhr8dwmvg6s6jbl"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -4342,8 +4340,8 @@ A very simple IM client working over the DHT.
 
 (define-public dhtnet
   ;; There is no tag nor release; use the latest available commit.
-  (let ((revision "1")
-        (commit "cff03260fa037f59d6768bac26014b01c07b3fb9"))
+  (let ((revision "2")
+        (commit "7cadae497a87df2885a6ae5797654c1a1e57b5be"))
     (package
       (name "dhtnet")
       ;; The base version is taken from the CMakeLists.txt file (see:
@@ -4357,7 +4355,7 @@ A very simple IM client working over the DHT.
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "0niwiczniffgy2ffngxj6abjcxdrhn52i0375072r03sirhj5jlb"))))
+                  "10l8h2gn9kndl75nriazhclqmpd2yxr3jyrpi9jga5xc72bi3zpz"))))
       (outputs (list "out" "debug"))
       (build-system cmake-build-system)
       (arguments
@@ -5038,13 +5036,13 @@ implementing them.")
        (method git-fetch)
        (uri
         (git-reference
-         (url "https://github.com/yggdrasil-network/yggdrasil-go")
-         (commit (string-append "v" version))
-         (recursive? #t)))
+          (url "https://github.com/yggdrasil-network/yggdrasil-go")
+          (commit (string-append "v" version))
+          (recursive? #t)))
        (file-name (git-file-name name version))
        (sha256
         (base32 "072r52b6bkpc7bhn0v1z6dm6q5g9qf4k1xlqwrvzmzwai6fm0lrn"))
-      (patches (search-patches "yggdrasil-extra-config.patch"))))
+       (patches (search-patches "yggdrasil-extra-config.patch"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/yggdrasil-network/yggdrasil-go"
@@ -5066,13 +5064,8 @@ implementing them.")
                          #:import-path directory))
                       (list "github.com/yggdrasil-network/yggdrasil-go/cmd/yggdrasil"
                             "github.com/yggdrasil-network/yggdrasil-go/cmd/yggdrasilctl"
-                            "github.com/yggdrasil-network/yggdrasil-go/cmd/genkeys")))))
-               (replace 'check
-                 (lambda* (#:key tests? import-path #:allow-other-keys)
-                   (when tests?
-                     (with-directory-excursion (string-append "src/" import-path)
-                       (invoke "go" "test" "-v" "./cmd/..." "./src/..."))))))))
-    (propagated-inputs
+                            "github.com/yggdrasil-network/yggdrasil-go/cmd/genkeys"))))))))
+    (native-inputs
      (list ;; go-golang-org-x-mobile ; Not packed yet, for contrib.
            ;; go-golang-zx2c4-com-wireguard-windows ; Not packed yet, for tun.
            go-github-com-arceliar-ironwood
@@ -5470,7 +5463,7 @@ recording packets that are dropped by the kernel.  It provides the commands
       #:install-source? #f
       #:import-path "github.com/openrdap/rdap/cmd/rdap"
       #:unpack-path "github.com/openrdap/rdap"
-      #:test-subdirs #~(list "../../...")))     ;test whole libary, starting from import-path
+      #:test-subdirs #~(list "../../...")))     ;test whole library, starting from import-path
     (native-inputs
      (list go-github-com-alecthomas-kingpin-v2
            go-github-com-davecgh-go-spew

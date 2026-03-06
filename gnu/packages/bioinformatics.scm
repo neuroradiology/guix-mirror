@@ -25,7 +25,7 @@
 ;;; Copyright © 2021 Felix Gruber <felgru@posteo.net>
 ;;; Copyright © 2022-2025 Navid Afkhami <navid.afkhami@mdc-berlin.de>
 ;;; Copyright © 2022 Antero Mejr <antero@mailbox.org>
-;;; Copyright © 2024 Alexis Simon <alexis.simon@runbox.com>
+;;; Copyright © 2024, 2026 Alexis Simon <alexis.simon@runbox.com>
 ;;; Copyright © 2024 Spencer King <spencer.king@geneoscopy.com>
 ;;; Copyright © 2025 nomike Postmann <nomike@nomike.com>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
@@ -167,6 +167,7 @@
   #:use-module (gnu packages ruby)
   #:use-module (gnu packages ruby-check)
   #:use-module (gnu packages ruby-xyz)
+  #:use-module (gnu packages rust)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages shells)
   #:use-module (gnu packages skribilo)
@@ -191,6 +192,29 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
   #:use-module (ice-9 match))
+
+(define-public alignoth
+  (package
+    (name "alignoth")
+    (version "1.4.6")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "alignoth" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "11m2cwpy270dlsw48xgsmrlzmrbac0gxidwgbpahd5jchwnxl26f"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list #:rust rust-1.88
+           #:install-source? #f))
+    (native-inputs (list clang pkg-config))
+    (inputs (cons* curl openssl zlib (cargo-inputs 'alignoth)))
+    (home-page "https://github.com/alignoth/alignoth")
+    (synopsis "Tool for creating alignment plots from bam files.")
+    (description
+     "This package provides a tool for creating alignment plots from bam files.")
+    (license license:expat)))
 
 (define-public aragorn
   (package
@@ -788,43 +812,6 @@ alignment-free, it runs much faster and also easier to use.")
 experiments for downstream dataset integration.  It improves conventional
 usage of highly-variable genes for integration tasks.")
       (license license:gpl3+))))
-
-(define-public r-anndatar
-  (let ((commit "5c3eb7e498d0d9bf1c522ad66f4eb8ad277238b6")
-        (revision "1"))
-    (package
-      (name "r-anndatar")
-      (version (git-version "0.99.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/scverse/anndataR")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "0sx87i8cb4p08ihgpgflxs0fhkr1kw6lxvky4w766rq7wqy41cgk"))))
-      (properties
-       '((upstream-name . "anndataR")
-         (updater-extra-native-inputs . ("r-vctrs"))))
-      (build-system r-build-system)
-      (propagated-inputs (list r-matrix r-r6))
-      (native-inputs
-       (list r-knitr
-             r-rhdf5
-             r-seuratobject
-             r-singlecellexperiment
-             r-testthat
-             r-vctrs))
-      (home-page "https://github.com/scverse/anndataR")
-      (synopsis "AnnData interoperability in R")
-      (description
-       "This package aims to bring the power and flexibility of @code{AnnData}
-to the R ecosystem, allowing you to effortlessly manipulate and analyze your
-single-cell data.  This package lets you work with backed h5ad and zarr files,
-directly access various slots (e.g. X, obs, var), or convert the data into
-@code{SingleCellExperiment} and Seurat objects.")
-      (license license:expat))))
 
 (define-public r-anpan
   (let ((commit "efd4dc4874c418a43104ed3f418283d2451f0483")
@@ -1591,11 +1578,11 @@ accessibility and gene expression across individual single cells.")
       (license license:expat))))
 
 (define-public r-saige
-  (let ((commit "44c8dd4d7641fcb4b591a49e10e7ecf501943202")
-        (revision "2"))
+  (let ((commit "7172b7fa774ec56b3ab6e45173cede3de010a41b")
+        (revision "1"))
     (package
       (name "r-saige")
-      (version (git-version "1.3.4" revision commit))
+      (version (git-version "1.5.1" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -1604,7 +1591,7 @@ accessibility and gene expression across individual single cells.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0n5gaah0fdhd6affmaml3kfmk7knxkr26knyg6hjmwx836fbbyif"))))
+          (base32 "0j5nzw5bvfvi48gkh2l60dai4av8z07kkf981y9wf22phnvnpcaw"))))
       (properties `((upstream-name . "SAIGE")))
       (build-system r-build-system)
       (arguments
@@ -5514,7 +5501,8 @@ package provides command line tools using the Bio++ library.")
            zlib
            pcre
            perl
-           python-wrapper))
+           python-wrapper
+           sqlite))
     (native-inputs
      (list cpio))
     (home-page "https://blast.ncbi.nlm.nih.gov")
@@ -5732,82 +5720,6 @@ reads per hour.  Bowtie indexes the genome with a Burrows-Wheeler index to
 keep its memory footprint small: typically about 2.2 GB for the human
 genome (2.9 GB for paired-end).")
     (license license:artistic2.0)))
-
-(define-public tophat
-  (package
-    (name "tophat")
-    (version "2.1.1")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append
-                    "http://ccb.jhu.edu/software/tophat/downloads/tophat-"
-                    version ".tar.gz"))
-              (sha256
-               (base32
-                "19add02kv2xhd6ihd779dr7x35ggym3jqr0m5c4315i1yfb0p11p"))
-              (modules '((guix build utils)))
-              (snippet
-               '(begin
-                  ;; Remove bundled SeqAn and samtools
-                  (delete-file-recursively "src/SeqAn-1.4.2")
-                  (delete-file-recursively "src/samtools-0.1.18")))))
-    (build-system gnu-build-system)
-    (arguments
-     '(#:parallel-build? #f             ; not supported
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'set-paths 'hide-default-gcc
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((gcc (assoc-ref inputs "gcc")))
-               ;; Remove the default GCC from CPLUS_INCLUDE_PATH to prevent
-               ;; conflicts with the GCC 5 input.
-               (setenv "CPLUS_INCLUDE_PATH"
-                       (string-join
-                        (delete (string-append gcc "/include/c++")
-                                (string-split (getenv "CPLUS_INCLUDE_PATH") #\:))
-                        ":")))))
-         (add-after 'unpack 'use-system-samtools
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "src/Makefile.in"
-               (("(noinst_LIBRARIES = )\\$\\(SAMLIB\\)" _ prefix) prefix)
-               (("\\$\\(SAMPROG\\): \\$\\(SAMLIB\\)") "")
-               (("SAMPROG = samtools_0\\.1\\.18") "")
-               (("\\$\\(samtools_0_1_18_SOURCES\\)") "")
-               (("am__EXEEXT_1 = samtools_0\\.1\\.18\\$\\(EXEEXT\\)") ""))
-             (substitute* '("src/common.cpp"
-                            "src/tophat.py")
-               (("samtools_0.1.18") (which "samtools")))
-             (substitute* '("src/common.h"
-                            "src/bam2fastx.cpp")
-               (("#include \"bam.h\"") "#include <samtools/bam.h>")
-               (("#include \"sam.h\"") "#include <samtools/sam.h>"))
-             (substitute* '("src/bwt_map.h"
-                            "src/map2gtf.h"
-                            "src/align_status.h")
-               (("#include <bam.h>") "#include <samtools/bam.h>")
-               (("#include <sam.h>") "#include <samtools/sam.h>")))))))
-    (native-inputs
-     `(("gcc@5" ,gcc-5))) ;; doesn't build with later versions
-    (inputs
-     `(("boost" ,boost)
-       ("bowtie" ,bowtie)
-       ("ncurses" ,ncurses)
-       ("perl" ,perl)
-       ("python" ,python-2)
-       ("samtools" ,samtools-0.1)
-       ("seqan" ,seqan-1)
-       ("zlib" ,zlib)))
-    (home-page "https://ccb.jhu.edu/software/tophat/index.shtml")
-    (synopsis "Spliced read mapper for RNA-Seq data")
-    (description
-     "TopHat is a fast splice junction mapper for nucleotide sequence
-reads produced by the RNA-Seq method.  It aligns RNA-Seq reads to
-mammalian-sized genomes using the ultra high-throughput short read
-aligner Bowtie, and then analyzes the mapping results to identify
-splice junctions between exons.")
-    ;; TopHat is released under the Boost Software License, Version 1.0
-    ;; See https://github.com/infphilo/tophat/issues/11#issuecomment-121589893
-    (license license:boost1.0)))
 
 (define-public bwa
   (package
@@ -6662,10 +6574,11 @@ other types of unwanted sequence from high-throughput sequencing reads.")
     (license license:expat)))
 
 (define-public lammps
-  (let ((commit "stable_2Aug2023_update2"))
+  (let ((commit "stable_22Jul2025_update3")
+        (version-tag "250722.3"))
     (package
       (name "lammps")
-      (version (string-append "0." commit))
+      (version version-tag)
       (source
        (origin
 	 (method git-fetch)
@@ -6675,52 +6588,70 @@ other types of unwanted sequence from high-throughput sequencing reads.")
 	 (file-name (git-file-name name version))
 	 (sha256
 	  (base32
-	   "11xagacgxgldkx34qdzyjrjvn8x3hpl0kgzhh9zh7skpq79pwycz"))))
-      (build-system gnu-build-system)
+	   "1ar1qvhziw7bx3az881lfq1a4w3w80x17ri1jiamd6f6ck57gwyz"))))
+      (build-system cmake-build-system)
       (arguments
        (list
-        #:tests? #f                     ; no check target
-	#:make-flags
-        '(list "CC=mpicc" "mpi"
-	       "LMP_INC=-DLAMMPS_GZIP \
--DLAMMPS_JPEG -DLAMMPS_PNG -DLAMMPS_FFMPEG -DLAMMPS_MEMALIGN=64"
-	       "LIB=-gz -ljpeg -lpng -lavcodec")
-	#:phases
-	#~(modify-phases %standard-phases
-            (add-after 'unpack 'chdir
-	      (lambda _ (chdir "src")))
-	    (replace 'configure
-	      (lambda _
-		(substitute* "MAKE/Makefile.mpi"
-		  (("SHELL =.*")
-		   (string-append "SHELL=" (which "bash") "\n"))
-		  (("cc ") "mpicc "))
-		(substitute* "Makefile"
-		  (("SHELL =.*")
-		   (string-append "SHELL=" (which "bash") "\n")))))
-	    (add-after 'configure 'configure-modules
-	      (lambda _
-		(invoke "make"
-			"yes-molecule"
-			"yes-misc"
-			"yes-granular"
-			(string-append "HDF5_PATH="
-				       #$(this-package-input "hdf5")))))
-	    (replace 'install
-	      (lambda _
-		(let ((bin (string-append #$output "/bin")))
-		  (mkdir-p bin)
-		  (install-file "lmp_mpi" bin)))))))
+          #:configure-flags
+          #~(list
+            ;; activate all possible lammps packages.
+            "-C ../cmake/presets/all_on.cmake"
+            "-D PKG_USER-MISC=yes"
+            ;; prevent from downloading extra packages.
+            "-D DOWNLOAD_POTENTIALS=off"
+            ;; Parallel
+            "-D LAMMPS_MACHINE=mpi"
+            "-D BUILD_MPI=yes"
+            "-D BUILD_OMP=yes"
+            ;; Build libraries to link to other codes.
+            "-D BUILD_SHARED_LIBS=yes"
+            ;; Deactivate package currently unavailable on guix
+            "-D PKG_VTK=no"
+            "-D PKG_ADIOS=no"
+            "-D PKG_GPU=no"
+            "-D PKG_VMD=no"
+            "-D PKG_VORONOI=no"
+            "-D PKG_SCAFACOS=no"
+            "-D PKG_MDI=no"
+            "-D PKG_ML-QUIP=no"
+            "-D PKG_ML-PACE=no"
+            "-D PKG_KIM=no"
+            "-D PKG_PLUMED=no"
+            "-D PKG_APIP=no"
+            ;; Extra arguments for some packages.
+            "-D FFT=FFTW3"
+            "-D Kokkos_ENABLE_OPENMP=yes"
+            "-D MLIAP_ENABLE_PYTHON=yes"
+            (string-append "-DN2P2_DIR=" #$(this-package-input "n2p2")))
+          #:tests? #f
+          #:build-type "Release"
+          #:phases
+          #~(modify-phases %standard-phases
+            (add-before 'configure 'goto-cmake-dir
+              (lambda _
+                (chdir "./cmake"))))))
       (inputs
        (list ffmpeg
-	     gfortran
-	     gzip
-	     hdf5
-	     libjpeg-turbo
-	     libpng
-	     openmpi
+             gzip
+             hdf5-parallel-openmpi
+             libjpeg-turbo
+             libpng
+             openmpi
+             fftw
+             n2p2
+             gsl
+             openblas
+             libomp
+             eigen
+             netcdf
+             pnetcdf
+             python-numpy
              python-wrapper))
-      (native-inputs (list bc))
+      (native-inputs
+        (list bc
+              pkg-config
+              python-cython
+              gfortran))
       (home-page "https://www.lammps.org/")
       (synopsis "Classical molecular dynamics simulator")
       (description "LAMMPS is a classical molecular dynamics simulator
@@ -6737,29 +6668,37 @@ meso, or continuum scale.")
     (name "lammps-serial")
     (arguments
      (substitute-keyword-arguments (package-arguments lammps)
-       ((#:make-flags flags)
-        '(list "CC=gcc" "serial"
-               "LMP_INC=-DLAMMPS_GZIP \
--DLAMMPS_JPEG -DLAMMPS_PNG -DLAMMPS_FFMPEG -DLAMMPS_MEMALIGN=64"
-               "LIB=-gz -ljpeg -lpng -lavcodec"))
-       ((#:phases phases)
-        #~(modify-phases #$phases
-            (replace 'configure
-              (lambda _
-                (substitute* "MAKE/Makefile.serial"
-                  (("SHELL =.*")
-                   (string-append "SHELL=" (which "bash") "\n"))
-                  (("cc ") "gcc "))
-                (substitute* "Makefile"
-                  (("SHELL =.*")
-                   (string-append "SHELL=" (which "bash") "\n")))))
-            (replace 'install
-	      (lambda _
-		(let ((bin (string-append #$output "/bin")))
-		  (mkdir-p bin)
-		  (install-file "lmp_serial" bin))))))))
+       ((#:configure-flags flags)
+        #~(list
+        ;; activate all possible lammps packages.
+        "-C ../cmake/presets/all_on.cmake"
+        "-D PKG_USER-MISC=yes"
+        ;; prevent from downloading extra packages.
+        "-D DOWNLOAD_POTENTIALS=off"
+        ;; Build libraries to link to other codes.
+        "-D BUILD_SHARED_LIBS=yes"
+        ;; Deactivate package currently unavailable on guix
+        "-D PKG_VTK=no"
+        "-D PKG_ADIOS=no"
+        "-D PKG_GPU=no"
+        "-D PKG_VMD=no"
+        "-D PKG_VORONOI=no"
+        "-D PKG_SCAFACOS=no"
+        "-D PKG_MDI=no"
+        "-D PKG_ML-QUIP=no"
+        "-D PKG_ML-PACE=no"
+        "-D PKG_KIM=no"
+        "-D PKG_PLUMED=no"
+        "-D PKG_APIP=no"
+        "-D PKG_LATBOLTZ=no"
+        ;; Extra arguments for some packages.
+        "-D FFT=FFTW3"
+        "-D MLIAP_ENABLE_PYTHON=yes"
+        (string-append "-DN2P2_DIR=" #$(this-package-input "n2p2"))))))
     (inputs
      (modify-inputs (package-inputs lammps)
+       (delete "pnetcdf")
+       (replace "hdf5-parallel-openmpi" hdf5)
        (delete "openmpi")))))
 
 (define-public libbigwig
@@ -8968,7 +8907,7 @@ HMMs).")
            python-pytest
            python-scipy
            python-setuptools
-           swig))
+           swig-4.0))
     (home-page "https://github.com/htseq")
     (synopsis "Framework for analyzing high-throughput sequencing data")
     (description
@@ -16214,7 +16153,7 @@ dispersal.  Its output can be processed by treeannotator (from the
                   "-E" (format #f "'(~a)'" (string-join disabled-tests "|")))
             ";"))))))
     (native-inputs
-     (list python-wrapper swig))
+     (list python-wrapper swig-4.0))
     (inputs
      (list boost-for-mysql
            cereal
@@ -18778,7 +18717,7 @@ Thus the per-base error rate is similar to the raw input reads.")
             (lambda _
               (install-file "Bandage" (string-append #$output "/bin")))))))
     (inputs
-     (list qtbase-5 qtsvg-5))
+     (list qtbase-5 qtsvg-5 qtwayland-5))
     (native-inputs
      ;; imagemagick/stable cannot be used here, as it will end up in
      ;; the closure.  See <https://issues.guix.gnu.org/47475>.
@@ -19419,58 +19358,215 @@ analysing cytometry data in R.")
 controls for use in @code{CytoExploreR}.")
       (license license:gpl2))))
 
-(define-public r-giotto
-  (let ((commit "3e6671a2512484a7b90b421b7e697d1abc2ec760")
+(define-public r-giottoclass
+  (let ((commit "15627a29bcdaf7e484546363b185a2ccee6470a5")
         (revision "1"))
     (package
-      (name "r-giotto")
-      (version (git-version "1.1.2" revision commit))
+      (name "r-giottoclass")
+      (version (git-version "0.4.10" revision commit))
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/RubD/Giotto/")
-               (commit commit)))
+                (url "https://github.com/drieslab/GiottoClass")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "086kyfhwqcd9qkl2yb9g4xgk8xs88ga4slha7rwilxm1sg8fhchf"))))
+          (base32 "15kaf1wli8sc8d9k9l4bkl4z68yrva1zi9w5yqgbbw1n44khn8yx"))))
+      (properties `((upstream-name . "GiottoClass")))
+      (build-system r-build-system)
+      ;; Tests require r-giottodata, which requires r-giottoclass.
+      (arguments (list #:tests? #false))
+      (propagated-inputs (list r-checkmate
+                               r-data-table
+                               r-dbscan
+                               r-deldir
+                               r-giottoutils
+                               r-igraph
+                               r-matrix
+                               r-matrixstats
+                               r-reticulate
+                               r-terra))
+      (native-inputs (list r-knitr r-testthat))
+      (home-page "https://github.com/drieslab/GiottoClass")
+      (synopsis "Giotto suite object definitions and framework")
+      (description
+       "This package provides definitions for the Giotto object and its
+subobjects.  Functionalities relating to data ingestion, basic object
+creation, data access within the Giotto object, and generics defined for the
+Giotto classes are all found here.  Applications of this framework and
+convenience functions for loading specific technologies are found in the base
+Giotto package.")
+      (license license:expat))))
+
+(define-public r-giottodata
+  (let ((commit "1dc55ee8195104a81549b9e3fad04bd459b226de")
+        (revision "1"))
+    (package
+      (name "r-giottodata")
+      (version (git-version "0.2.16" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/drieslab/GiottoData")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0izlmfrghx5nixlx1m9bpd5qxlvj6llz898qd0ij5ihp5x2w7dqk"))))
+      (properties `((upstream-name . "GiottoData")))
+      (build-system r-build-system)
+      (propagated-inputs (list r-data-table r-giottoclass r-giottoutils
+                               r-rprojroot))
+      (home-page "https://github.com/drieslab/GiottoData")
+      (synopsis "Datasets for Giotto")
+      (description
+       "This package stores information and scripts to work with, or load
+various different spatial datasets that can be used with the Giotto Suite
+workflow.  It also contains example mini Giotto subobjects.")
+      (license license:expat))))
+
+(define-public r-giottoutils
+  (let ((commit "1ce82e5303b002540b41b6bf90ff543c26f41b31")
+        (revision "1"))
+    (package
+      (name "r-giottoutils")
+      (version (git-version "0.2.5" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/drieslab/GiottoUtils")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "04wm0ym07gz5zi639nm175vv7xsg0rja9vdb03jv969zbwcrd8mv"))))
+      (properties `((upstream-name . "GiottoUtils")))
+      (build-system r-build-system)
+      (arguments
+       (list
+        #:phases
+        '(modify-phases %standard-phases
+           (add-after 'unpack 'find-python
+             (lambda _
+               (setenv "RETICULATE_PYTHON" (which "python3")))))))
+      (propagated-inputs (list r-biocparallel
+                               r-checkmate
+                               r-data-table
+                               r-dplyr
+                               r-future
+                               r-gtools
+                               r-jsonlite
+                               r-lifecycle
+                               r-magrittr
+                               r-matrix
+                               r-progressr
+                               r-r-utils
+                               r-rcolorbrewer
+                               r-remotes
+                               r-reticulate
+                               python-scipy))
+      (inputs (list python-wrapper))
+      (native-inputs (list r-knitr r-testthat))
+      (home-page "https://github.com/drieslab/GiottoUtils")
+      (synopsis "Giotto suite utilities")
+      (description "This package provides utility functions and imports for
+Giotto Suite.")
+      (license license:expat))))
+
+(define-public r-giottovisuals
+  (let ((commit "556d75352a208507819f1d4e33ae61c179185435")
+        (revision "1"))
+    (package
+      (name "r-giottovisuals")
+      (version (git-version "0.2.14" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/drieslab/GiottoVisuals")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1a9kdfvz7bpb92fjgsyjd12rp7c0zc3cbjvkcv5lf91lfjqivlhb"))))
+      (properties `((upstream-name . "GiottoVisuals")))
+      (build-system r-build-system)
+      (propagated-inputs (list r-checkmate
+                               r-colorramp2
+                               r-cowplot
+                               r-data-table
+                               r-ggplot2
+                               r-ggrepel
+                               r-giottoclass
+                               r-giottoutils
+                               r-igraph
+                               r-plotly
+                               r-scales
+                               r-scattermore
+                               r-terra))
+      (native-inputs (list r-knitr r-testthat))
+      (home-page "https://github.com/drieslab/GiottoVisuals")
+      (synopsis "Visuals for the Giotto spatial biology analysis suite")
+      (description
+       "This package provides expanded visualization and plotting
+functionality for Giotto Suite.")
+      (license license:expat))))
+
+(define-public r-giotto
+  (let ((commit "7988300d59d7ca67c6203411794f1f3a813979d5")
+        (revision "1"))
+    (package
+      (name "r-giotto")
+      (version (git-version "4.2.2" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/drieslab/Giotto")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1h3a6czswpczckc5cgcfsxjcil0pzq57fv8lfrgjl655qqs3riix"))))
       (properties `((upstream-name . "Giotto")))
       (build-system r-build-system)
+      ;; Test data are not included.
+      (arguments (list #:tests? #false))
       (propagated-inputs
-       (list r-clusterr
-             r-complexheatmap
-             r-cowplot
+       (list r-bluster
+             r-biocparallel
+             r-biocsingular
+             r-checkmate
              r-data-table
              r-dbscan
-             r-deldir
-             r-farver
-             r-fitdistrplus
-             r-ggdendro
              r-ggplot2
              r-ggraph
-             r-ggrepel
+             r-giottoclass
+             r-giottoutils
+             r-giottovisuals
              r-igraph
-             r-irlba
-             r-lfa
-             r-limma
-             r-magick
-             r-magrittr
              r-matrix
-             r-matrixstats
-             r-plotly
-             r-qvalue
-             r-r-utils
-             r-rcolorbrewer
-             r-rcpp
-             r-reshape2
+             r-matrixgenerics
              r-reticulate
+             r-scales
+             r-sparsematrixstats
+             r-terra
+             r-uwot
+
+             ;; The following are suggested packages
+             r-arrow
+             r-clusterr
+             r-complexheatmap
+             r-fitdistrplus
+             r-future-apply
+             r-ggdendro
+             r-limma
+             r-plotly
+             r-r-utils
              r-rfast
              r-rlang
-             r-rtsne
-             r-scales
-             r-uwot))
-      (native-inputs (list r-knitr))
-      (home-page "https://github.com/RubD/Giotto/")
+             r-rtsne))
+      (native-inputs (list r-knitr r-testthat))
+      (home-page "https://github.com/drieslab/Giotto")
       (synopsis "Spatial single-cell transcriptomics toolbox")
       (description
        "This package provides a toolbox to process, analyze and visualize
@@ -22491,253 +22587,6 @@ which would benefit from directly reading subsequences from FASTA files.  The
 library automatically handles index file generation and use.")
     (license (list license:expat license:gpl2))))
 
-(define-public wfa2-lib
-  (package
-    (name "wfa2-lib")
-    (version "2.3.3")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/smarco/WFA2-lib")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "110s1s79z8ndjs4qdgmrj708iiaqyagia3gi2fxak101lg263diw"))))
-    (build-system cmake-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; This pkg-config file is provided by other distributions.
-          (add-after 'install 'install-pkg-config-file
-            (lambda _
-              (let ((pkgconfig (string-append #$output "/lib/pkgconfig")))
-                (mkdir-p pkgconfig)
-                (with-output-to-file (string-append pkgconfig "/libwfa2.pc")
-                  (lambda _
-                    (format #t "\
-prefix=~a~@
-exec_prefix=${prefix}~@
-libdir=${exec_prefix}/lib~@
-includedir=${prefix}/include/wfa2lib~@
-~@
-Name: libwfa2~@
-Version: ~a~@
-Description: Wavefront alignment algorithm library~@
-Libs: -L${libdir} -lwfa2 -lwfa2cpp~@
-Cflags: -I${includedir}~%"
-                            #$output #$version)))))))))
-    (native-inputs
-     (list pkg-config))
-    (home-page "https://github.com/smarco/WFA2-lib")
-    (synopsis "Wavefront alignment algorithm library")
-    (description "The wavefront alignment (WFA) algorithm is an exact
-gap-affine algorithm that takes advantage of homologous regions between the
-sequences to accelerate the alignment process.")
-    (properties `((tunable? . #t)))
-    (license license:expat)))
-
-(define-public vcflib
-  (package
-    (name "vcflib")
-    (version "1.0.12")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/vcflib/vcflib")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1llqnbgx4ybb77cp5k3cs0y7n4p8ma6b3sj10iarpg5r6a5gps5a"))
-       (modules '((guix build utils)))
-       (snippet
-        #~(begin
-            (substitute* "CMakeLists.txt"
-              ((".*fastahack.*") "")
-              ((".*smithwaterman.*") "")
-              (("(pkg_check_modules\\(TABIXPP)" text)
-               (string-append
-                "pkg_check_modules(WFA2 REQUIRED libwfa2)\n"
-                "pkg_check_modules(FASTAHACK REQUIRED fastahack)\n"
-                "pkg_check_modules(SMITHWATERMAN REQUIRED smithwaterman)\n"
-                text))
-              (("\\$\\{TABIXPP_LIBRARIES\\}" text)
-               (string-append "${FASTAHACK_LIBRARIES} "
-                              "${WFA2_LIBRARIES} "
-                              "${SMITHWATERMAN_LIBRARIES} "
-                              text))
-              (("install\\(TARGETS \\$\\{WFALIB\\}.*") ""))
-            (substitute* (find-files "." "\\.(h|c)(pp)?$")
-              (("SmithWatermanGotoh.h") "smithwaterman/SmithWatermanGotoh.h")
-              (("\"convert.h\"") "<smithwaterman/convert.h>")
-              (("\"disorder.h\"") "<smithwaterman/disorder.h>")
-              (("\"wavefront/wfa.hpp\"") "<wavefront/wfa.hpp>")
-              (("Fasta.h") "fastahack/Fasta.h"))))))
-    (build-system cmake-build-system)
-    (inputs
-     (list bzip2
-           curl
-           htslib
-           fastahack
-           perl
-           python
-           pybind11
-           smithwaterman
-           tabixpp
-           xz
-           zlib))
-    (propagated-inputs
-     (list wfa2-lib))
-    (native-inputs
-     `(("pkg-config" ,pkg-config)
-       ;; Submodules.
-       ;; This package builds against the .o files so we need to extract the source.
-       ("filevercmp-src" ,(package-source filevercmp))
-       ("fsom-src" ,(package-source fsom))
-       ("intervaltree-src" ,(package-source intervaltree))))
-    (arguments
-     (list
-      #:configure-flags
-      #~(list "-DZIG=OFF"
-              "-DTABIXPP_LOCAL=OFF"
-              "-DTABIX_FOUND=ON"
-              "-DWFA_GITMODULE=OFF")
-      #:tests? #f                       ; no tests
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'find-wfa2lib-headers
-            (lambda _
-              (setenv "CPLUS_INCLUDE_PATH"
-                      (string-append
-                       #$(this-package-input "wfa2-lib")
-                       "/include/wfa2lib:"
-                       (or (getenv "CPLUS_INCLUDE_PATH") "")))))
-          (add-after 'unpack 'build-shared-library
-            (lambda _
-              (substitute* "CMakeLists.txt"
-                (("vcflib STATIC") "vcflib SHARED"))))
-          (add-after 'unpack 'unpack-submodule-sources
-            (lambda* (#:key inputs native-inputs #:allow-other-keys)
-              (let ((unpack (lambda (source target)
-                              (mkdir-p target)
-                              (with-directory-excursion target
-                                (let ((source (or (assoc-ref inputs source)
-                                                  (assoc-ref native-inputs source))))
-                                  (if (file-is-directory? source)
-                                      (copy-recursively source ".")
-                                      (invoke "tar" "xvf"
-                                              source
-                                              "--strip-components=1")))))))
-                (and
-                 (unpack "filevercmp-src" "contrib/filevercmp")
-                 (unpack "fsom-src" "contrib/fsom")
-                 (unpack "intervaltree-src" "contrib/intervaltree"))
-
-                ;; This is needed for downstream packages to allow building
-                ;; with GCC 11+.
-                (substitute* "contrib/intervaltree/IntervalTree.h"
-                  (("#include <vector>" m)
-                   (string-append m "
-#include <limits> /* std::numeric_limits */"))))))
-          ;; This pkg-config file is provided by other distributions.
-          (add-after 'install 'install-pkg-config-file
-            (lambda _
-              (let ((pkgconfig (string-append #$output "/lib/pkgconfig")))
-                (mkdir-p pkgconfig)
-                (with-output-to-file (string-append pkgconfig "/vcflib.pc")
-                  (lambda _
-                    (format #t "\
-prefix=~a~@
-exec_prefix=${prefix}~@
-libdir=${exec_prefix}/lib~@
-includedir=${prefix}/include~@
-~@
-Name: vcflib~@
-Version: ~a~@
-Requires: libwfa2, smithwaterman, fastahack, tabixpp~@
-Description: C++ library for parsing and manipulating VCF files~@
-Libs: -L${libdir} -lvcflib~@
-Cflags: -I${includedir}~%"
-                            #$output #$version)))))))))
-    (home-page "https://github.com/vcflib/vcflib/")
-    (synopsis "Library for parsing and manipulating VCF files")
-    (description "Vcflib provides methods to manipulate and interpret
-sequence variation as it can be described by VCF.  It is both an API for parsing
-and operating on records of genomic variation as it can be described by the VCF
-format, and a collection of command-line utilities for executing complex
-manipulations on VCF files.")
-    (license license:expat)))
-
-(define-public freebayes
-  (package
-    (name "freebayes")
-    (version "1.3.9")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/freebayes/freebayes")
-                    (commit (string-append "v" version))
-                    (recursive? #true)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32 "18i8xv5cx4n9924f4gqjk2sg3vi437nh7ssy99ng8ajschgaw1m2"))))
-    (build-system meson-build-system)
-    (inputs
-     (list bzip2 fastahack htslib smithwaterman tabixpp vcflib xz))
-    (native-inputs
-     (list bc
-           grep                         ; Built with perl support.
-           parallel
-           perl
-           perl6-tap-harness
-           pkg-config
-           python
-           samtools
-           simde))
-    (arguments
-     (list
-      #:phases
-      `(modify-phases %standard-phases
-         (add-after 'unpack 'patch-source
-           (lambda* (#:key inputs #:allow-other-keys)
-             (setenv "CPLUS_INCLUDE_PATH"
-                     (string-append (getcwd) "/contrib/multichoose:"
-                                    (getenv "CPLUS_INCLUDE_PATH")))
-             (substitute* '("src/BedReader.cpp"
-                            "src/BedReader.h")
-               (("intervaltree/IntervalTree.h") "vcflib/IntervalTree.h")
-               (("<IntervalTree.h>") "<vcflib/IntervalTree.h>"))
-             (substitute* '("src/AlleleParser.h"
-                            "src/ResultData.h")
-               (("Variant.h") "vcflib/Variant.h"))
-             (substitute* (find-files "." "\\.(h|c)(pp)?$")
-               (("\"multichoose.h\"") "<vcflib/multichoose.h>")
-               (("\"convert.h\"") "<smithwaterman/convert.h>")
-               (("\"split.h\"") "<fastahack/split.h>")
-               (("\"join.h\"") "<vcflib/join.h>"))
-             (substitute* "meson.build"
-               ;; Our pkg-config file is vcflib.pc
-               (("libvcflib") "vcflib")
-               (("vcflib_inc,") ""))))
-         ;; The slow tests take longer than the specified timeout.
-         ,@(if (any (cute string=? <> (%current-system))
-                    '("armhf-linux" "aarch64-linux"))
-               '((replace 'check
-                   (lambda* (#:key tests? #:allow-other-keys)
-                     (when tests?
-                       (invoke "meson" "test" "--timeout-multiplier" "5")))))
-               '()))))
-    (home-page "https://github.com/freebayes/freebayes")
-    (synopsis "Haplotype-based variant detector")
-    (description "FreeBayes is a Bayesian genetic variant detector designed to
-find small polymorphisms, specifically SNPs (single-nucleotide polymorphisms),
-indels (insertions and deletions), MNPs (multi-nucleotide polymorphisms), and
-complex events (composite insertion and substitution events) smaller than the
-length of a short-read sequencing alignment.")
-    (license license:expat)))
-
 (define-public samblaster
   (package
     (name "samblaster")
@@ -22772,27 +22621,31 @@ pairs.")
     (license license:expat)))
 
 (define-public r-hdf5dataframe
-  (let ((commit "1e30e6b82b5599d5d98fbcb8bf7312dd1711ca3c")
-        (revision "2"))
+  (let ((commit "61c52cb4ee940e623363ac7fdaa67766ed6947fa")
+        (revision "1"))
     (package
       (name "r-hdf5dataframe")
-      (version (git-version "0.0.0" revision commit))
+      (version (git-version "0.99.3" revision commit))
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/BIMSBbioinfo/HDF5DataFrame")
-               (commit commit)))
+                (url "https://github.com/BIMSBbioinfo/HDF5DataFrame")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0y6hp31gy17v87ll4rij6pwy6b7k7gnw8iwnvzsaa13ga73g69ak"))))
+          (base32 "0awd2q5q2rh0lmls0cb5shhi20cs82jc43gphfhx10fwrc4cfmrg"))))
       (properties `((upstream-name . "HDF5DataFrame")))
       (build-system r-build-system)
-      (propagated-inputs (list r-biocgenerics r-delayedarray r-hdf5array
-                               r-rhdf5 r-s4vectors))
+      (propagated-inputs (list r-biocgenerics
+                               r-delayedarray
+                               r-h5mread
+                               r-hdf5array
+                               r-rhdf5
+                               r-s4vectors))
       (native-inputs (list r-knitr r-testthat))
       (home-page "https://github.com/BIMSBbioinfo/HDF5DataFrame")
-      (synopsis "Bioconductor-friendly bindings for Parquet")
+      (synopsis "HDF5-backed DataFrame objects and methods")
       (description
        "This package implements bindings for h5 files that are compatible with
 Bioconductor S4 data structures, namely the @code{DataFrame} and
@@ -22801,11 +22654,11 @@ frames with arbitrary sets of columns.")
       (license license:expat))))
 
 (define-public r-imagearray
-  (let ((commit "78b4b18d4326aca8aecb2cf01b019c5809078310")
+  (let ((commit "2f90694fa33ed8320a6a2f7e0ad5c8a1796cbfc6")
         (revision "1"))
     (package
       (name "r-imagearray")
-      (version (git-version "1.0" revision commit))
+      (version (git-version "0.99.6" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -22814,14 +22667,24 @@ frames with arbitrary sets of columns.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0lqcvp0xrvi5c5v31cjvcbjcyrd2wssc948fvndarvg0vhvgqw71"))))
+          (base32 "1mf68b007dc5wdzdva4vkjgkavgagjk45qv05f7vahbpi24yjj4n"))))
       (properties `((upstream-name . "ImageArray")))
       (build-system r-build-system)
-      (propagated-inputs (list r-delayedarray r-hdf5array r-magick r-s4arrays
-                               r-zarrarray))
+      (propagated-inputs (list r-delayedarray
+                               r-ebimage
+                               r-hdf5array
+                               r-magick
+                               r-rarr
+                               r-rhdf5
+                               r-s4arrays
+                               r-s4vectors))
+      (native-inputs (list r-knitr r-testthat))
       (home-page "https://github.com/BIMSBbioinfo/ImageArray")
-      (synopsis "DelayedArray based image operations")
-      (description "@code{DelayedArray} based image operations.")
+      (synopsis "Framework for on-disk and in-memory image arrays")
+      (description
+       "@code{ImageArray} provides a framework for on-disk and in-memory image
+arrays, specifically for pyramidal images stored in either HDF5 files or Zarr
+stores.")
       (license license:expat))))
 
 (define-public r-velocyto
@@ -22868,137 +22731,143 @@ patterns.")
       (license license:gpl3))))
 
 (define-public r-voltron
-  (let ((commit "1c0810b6603010af9afc7bb75eaebbe6de5ace30")
-        (revision "1"))
-    (package
-      (name "r-voltron")
-      (version (git-version "0.2.1" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/BIMSBbioinfo/VoltRon")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "0w8lbk74n0pxz4rscl5vnfaw2xpl107y55cc5xff4km37dw901hv"))))
-      (properties `((upstream-name . "VoltRon")))
-      (build-system r-build-system)
-      (arguments
-       (list
-        #:phases
-        #~(modify-phases %standard-phases
-            ;; By default VoltRon will use Basilisk, which uses Conda to set
-            ;; up a Python environment.  We override the fallback default
-            ;; here.  Users can still override the location of the Python
-            ;; interpreter with the option "voltron.python.path".
-            (add-after 'unpack 'do-not-use-conda
-              (lambda* (#:key inputs #:allow-other-keys)
-                (substitute* "R/conversion.R"
-                  (("return\\(NULL\\)")
-                   (string-append
-                    "source(paste0(system.file(package=\"VoltRon\"), \"/guix-refs.R\"));\n"
-                    "return(guix_python);")))))
-            ;; We do this outside of the source code to ensure that
-            ;; references are accessible to Guix.
-            (add-after 'install 'record-python-reference
-              (lambda* (#:key inputs #:allow-other-keys)
-                (mkdir-p (string-append #$output "/site-library/VoltRon/"))
-                (call-with-output-file (string-append #$output "/site-library/VoltRon/guix-refs.R")
-                  (lambda (port)
-                    (format port "\
+  (package
+    (name "r-voltron")
+    (version "0.2.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/BIMSBbioinfo/VoltRon")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "15cfszipvsq2c1gqkvvg5xkwndhjvn8hqjg5ymliwfcz9y9cv9xg"))))
+    (properties `((upstream-name . "VoltRon")))
+    (build-system r-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; By default VoltRon will use Basilisk, which uses Conda to set
+          ;; up a Python environment.  We override the fallback default
+          ;; here.  Users can still override the location of the Python
+          ;; interpreter with the option "voltron.python.path".
+          (add-after 'unpack 'do-not-use-conda
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "R/conversion.R"
+                (("return\\(NULL\\)")
+                 (string-append
+                  "source(paste0(system.file(package=\"VoltRon\"), \"/guix-refs.R\"));\n"
+                  "return(guix_python);")))))
+          (add-after 'unpack 'skip-bad-tests
+            (lambda _
+              (with-directory-excursion "tests/testthat"
+                (substitute* "test_conversion.R"
+                  ((".*as.AnnData, python path.*" m)
+                   (string-append m "skip('skip');\n"))
+                  ((".*as.ometiff, python path.*" m)
+                   (string-append m "skip('skip');\n"))))))
+          ;; We do this outside of the source code to ensure that
+          ;; references are accessible to Guix.
+          (add-after 'install 'record-python-reference
+            (lambda* (#:key inputs #:allow-other-keys)
+              (mkdir-p (string-append #$output "/site-library/VoltRon/"))
+              (call-with-output-file (string-append #$output "/site-library/VoltRon/guix-refs.R")
+                (lambda (port)
+                  (format port "\
 Sys.setenv(GUIX_PYTHONPATH=\"~a\");
 guix_python <- \"~a\";"
-                            (getenv "GUIX_PYTHONPATH")
-                            (search-input-file inputs "/bin/python3")))))))))
-      (inputs
-       (list opencv
-             ;; These Python inputs are used via reticulate.
-             python
-             python-numpy
-             python-pandas
-             python-anndata
-             python-h5py
-             python-natsort
-             python-numcodecs
-             python-packaging
-             python-scipy
-             python-tifffile
-             python-zarr
-             which       ;tests/testthat/test_conversion.R
-             zlib))
-      (propagated-inputs (list r-biocsingular
-                               r-data-table
-                               r-dplyr
-                               r-ebimage
-                               r-ggplot2
-                               r-ggpubr
-                               r-ggrepel
-                               r-ids
-                               r-igraph
-                               r-irlba
-                               r-magick
-                               r-matrix
-                               r-pizzarr
-                               r-rann
-                               r-rcdt
-                               r-rcpp
-                               r-rcppannoy
-                               r-rcpparmadillo
-                               r-reshape2
-                               r-reticulate
-                               r-rhdf5
-                               r-rjson
-                               r-rlang
-                               r-s4arrays
-                               r-shiny
-                               r-shinyjs
-                               r-sp
-                               r-stringr
-                               r-uwot
+                          (getenv "GUIX_PYTHONPATH")
+                          (search-input-file inputs "/bin/python3")))))))))
+    (inputs
+     (list opencv
+           ;; These Python inputs are used via reticulate.
+           python-wrapper
+           python-numpy
+           python-pandas
+           python-anndata
+           python-h5py
+           python-natsort
+           python-numcodecs
+           python-packaging
+           python-scipy
+           python-tifffile
+           python-zarr
+           which       ;tests/testthat/test_conversion.R
+           zlib))
+    (propagated-inputs (list r-biocsingular
+                             r-data-table
+                             r-dplyr
+                             r-ebimage
+                             r-ggplot2
+                             r-ggpubr
+                             r-ggrepel
+                             r-ids
+                             r-igraph
+                             r-irlba
+                             r-magick
+                             r-matrix
+                             r-pizzarr
+                             r-rann
+                             r-rcdt
+                             r-rcpp
+                             r-rcppannoy
+                             r-rcpparmadillo
+                             r-reshape2
+                             r-reticulate
+                             r-rhdf5
+                             r-rjson
+                             r-rlang
+                             r-s4arrays
+                             r-shiny
+                             r-shinyjs
+                             r-sp
+                             r-stringr
+                             r-uwot
 
-                               ;; Suggested packages
-                               r-anndata
-                               r-anndatar
-                               r-arrow
-                               r-bpcells
-                               r-circlize
-                               r-codetools
-                               r-complexheatmap
-                               r-delayedarray
-                               r-deseq2
-                               r-geojsonr
-                               r-ggforce
-                               r-ggnewscale
-                               r-giotto
-                               r-glmgampoi
-                               r-hdf5array
-                               r-hdf5dataframe
-                               r-imagearray
-                               r-music
-                               r-rhdf5
-                               r-rstudioapi
-                               r-s4vectors
-                               r-seurat
-                               r-seuratobject
-                               r-singlecellexperiment
-                               r-spacexr
-                               r-spatialexperiment
-                               r-summarizedexperiment
-                               r-viridislite
-                               r-vitesscer
-                               r-xml
-                               r-zarrdataframe))
-      (native-inputs (list pkg-config r-testthat))
-      (home-page "https://github.com/BIMSBbioinfo/VoltRon")
-      (synopsis "VoltRon for spatial data integration and analysis")
-      (description
-       "@code{VoltRon} is a novel spatial omic analysis toolbox for
+                             ;; Suggested packages
+                             r-anndata
+                             r-anndatar
+                             r-arrow
+                             r-bpcells
+                             r-circlize
+                             r-codetools
+                             r-complexheatmap
+                             r-delayedarray
+                             r-deseq2
+                             r-geojsonr
+                             r-ggforce
+                             r-ggnewscale
+                             r-giotto
+                             r-glmgampoi
+                             r-hdf5array
+                             r-hdf5dataframe
+                             r-imagearray
+                             r-music
+                             r-rhdf5
+                             r-rstudioapi
+                             r-s4vectors
+                             r-seurat
+                             r-seuratobject
+                             r-singlecellexperiment
+                             r-spacexr
+                             r-spatialexperiment
+                             r-summarizedexperiment
+                             r-viridislite
+                             r-vitesscer
+                             r-xml
+                             r-zarrdataframe))
+    (native-inputs (list pkg-config r-testthat))
+    (home-page "https://github.com/BIMSBbioinfo/VoltRon")
+    (synopsis "VoltRon for spatial data integration and analysis")
+    (description
+     "@code{VoltRon} is a novel spatial omic analysis toolbox for
 multi-omics integration using spatial image registration.  @code{VoltRon} is
 capable of analyzing multiple types and modalities of spatially-aware
 datasets.  @code{VoltRon} visualizes and analyzes regions of interests (ROIs),
 spots, cells and even molecules.")
-      (license license:expat))))
+    (license license:expat)))
 
 (define-public r-zarrdataframe
   (let ((commit "84c7db2f6f5f84b4a4308f8eb72bedc131fb68bc")
@@ -23289,7 +23158,7 @@ The output is in SAM format.")
     (propagated-inputs
      (list libxml2))
     (native-inputs
-     (list check swig))
+     (list check swig-4.0))
     (home-page "https://sbml.org/Software/libSBML")
     (synopsis "Process SBML files and data streams")
     (description "LibSBML is a library to help you read, write, manipulate,
@@ -25053,11 +24922,17 @@ based on the pairwise alignment of hidden Markov models (HMMs).")
                   (("\\\\time -v") "time"))
                 ;; Build wfa2-lib.
                 (invoke "make" "-C" wfa2-lib
-                        #$(string-append "CC=" (cc-for-target)))))))))
+                        #$(string-append "CC=" (cc-for-target))))))
+          (add-after 'install 'install-scripts
+            (lambda _
+              (copy-file (string-append "../wfmash-v" #$version
+                                        "/scripts/split_approx_mappings_in_chunks.py")
+                         (string-append #$output "/bin/split_approx_mappings_in_chunks")))))))
     (inputs
      (list atomic-queue
            gsl
            htslib
+           python-wrapper
            libdeflate
            zlib))
     (native-inputs
@@ -25293,9 +25168,9 @@ functions.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:skip-build? #t
-      #:import-path "github.com/biogo/store"))
+      #:import-path "github.com/biogo/store"
+      #:test-flags #~(list "-vet=off")))
     (propagated-inputs
      (list go-gopkg-in-check-v1
            go-github-com-kr-pretty))

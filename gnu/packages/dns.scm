@@ -194,7 +194,7 @@ protocol.")
                                                  "python-wrapper")))
                         "/site-packages"))))
     (native-inputs
-     (list doxygen perl perl-devel-checklib pkg-config swig))
+     (list doxygen perl perl-devel-checklib pkg-config swig-4.0))
     (inputs
      (list libpcap openssl python-wrapper))
     (synopsis "DNS library that facilitates DNS tool programming")
@@ -586,60 +586,6 @@ run in a @code{chroot} jail, thus making any security flaws in NSD less likely
 to result in system-wide compromise.")
     (license (list license:bsd-3))))
 
-(define-public rbldnsd
-  (package
-    (name "rbldnsd")
-    (version "0.998b")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/spamhaus/rbldnsd")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0jj3kyir43qnjgd9rk0wz13iggf3p4p1779v0wgmx3ci0ypnglcr"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (replace 'configure
-           ;; The ./configure is hand-written and doesn't ignore unknown
-           ;; standard autotools options like CONFIG_SHELL.
-           (lambda _
-             (invoke "./configure")))
-         (replace 'install
-           ;; There is no Makefile ‘install’ target.  contrib/debian/rules has
-           ;; one but relies on Debian-specific helpers, so install manually.
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out  (assoc-ref outputs "out"))
-                    (sbin (string-append out "/sbin"))
-                    (man8 (string-append out "/share/man/man8")))
-               (install-file "rbldnsd" sbin)
-               (install-file "rbldnsd.8" man8)))))))
-    (inputs
-     (list zlib))
-    (native-inputs
-     ;; For running the test suite.  Python 3 is not yet supported by a release:
-     ;; see <https://github.com/spamhaus/rbldnsd/issues/16>.
-     `(("python" ,python-2)))
-    (home-page "https://rbldnsd.io/")
-    (synopsis
-     "Small nameserver to efficiently serve @acronym{DNSBL, DNS blocklists}")
-    (description
-     "This package contains a small DNS daemon especially made to handle queries
-of @acronym{DNSBL, DNS blocklists}, a simple way to publish IP addresses and/or
-(domain) names which are somehow notable.  Such lists are frequently used to
-refuse e-mail service to clients known to send unwanted (spam) messages.
-
-@command{rbldnsd} is not a general-purpose nameserver.  It answers to a limited
-variety of queries.  This makes it extremely fast---greatly outperforming both
-BIND and djbdns---whilst using relatively little memory.")
-    (license
-     (list license:bsd-3                ; btrie.[ch]
-           license:lgpl2.1+             ; qsort.c
-           license:gpl2+))))            ; the rest
-
 (define-public unbound
   (package
     (name "unbound")
@@ -654,7 +600,7 @@ BIND and djbdns---whilst using relatively little memory.")
     (build-system gnu-build-system)
     (outputs '("out" "python"))
     (native-inputs
-     (list flex pkg-config swig python-wrapper))
+     (list flex pkg-config swig-4.0 python-wrapper))
     (inputs
      (list expat
            libevent
@@ -1033,18 +979,10 @@ synthesis, and on-the-fly re-configuration.")
                   "info")))))
          (add-after 'install 'wrap-binary
            (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (lua-* (map cdr (filter
-                                     (lambda (input)
-                                       (string-prefix? "lua-" (car input)))
-                                     inputs)))
-                    (lua-path (lambda (p)
-                                (string-append p "/share/lua/5.1/?.lua")))
-                    (lua-cpath (lambda (p)
-                                 (string-append p "/lib/lua/5.1/?.so"))))
+             (let* ((out (assoc-ref outputs "out")))
                (wrap-program (string-append out "/sbin/kresd")
-                 `("LUA_PATH" ";" prefix ,(map lua-path lua-*))
-                 `("LUA_CPATH" ";" prefix ,(map lua-cpath lua-*)))))))))
+                 `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH")))
+                 `("GUIX_LUA_CPATH" ";" prefix (,(getenv "GUIX_LUA_CPATH"))))))))))
     (native-inputs
      (list cmocka ; for unit tests
            doxygen

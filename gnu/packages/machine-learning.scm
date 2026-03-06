@@ -207,6 +207,54 @@ frameworks.")
 representations and sentence classification.")
     (license license:expat)))
 
+(define-public ggml
+  (package
+    (name "ggml")
+    (version "0.9.7")                   ;sync with llama.cpp and whisper.cpp
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ggml-org/ggml")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1pgmv1dmhxm492rfkfg09ylyks31xmsi5zxa6vxkgm9yfrx46cy5"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list #$(string-append "-DGGML_BUILD_NUMBER=" version)
+              "-DBUILD_SHARED_LIBS_DEFAULT=ON"
+              "-DGGML_BACKEND_DL=ON"
+              (string-append "-DGGML_BACKEND_DIR="
+                               #$output "/lib/backends")
+              "-DGGML_VULKAN=ON"
+              "-DGGML_BUILD_TESTS=ON"
+              "-DGGML_OPENCL=ON"
+              "-DGGML_NATIVE_DEFAULT=OFF" ;no '-march=native'
+              "-DGGML_BLAS_DEFAULT=ON"
+              "-DGGML_BLAS_VENDOR_DEFAULT=OpenBLAS")))
+    (inputs
+     (list glslang
+           openblas
+           openblas-ilp64
+           opencl-icd-loader
+           shaderc
+           spirv-headers
+           spirv-tools
+           vulkan-headers
+           vulkan-loader))
+    (native-inputs
+     (list opencl-headers pkg-config python-minimal-wrapper))
+    (properties '((tunable? . #true)))
+    (home-page "https://github.com/ggml-org/ggml")
+    (synopsis "Tensor library for machine learning")
+    (description "@code{ggml} is a @acronym{ML, Machine Learning} library
+written in C and C++ with a focus on transformer inference, similar to ML
+libraries such as PyTorch and TensorFlow.")
+    (license license:expat)))
+
 (define-public python-apricot-select
   (package
     (name "python-apricot-select")
@@ -783,85 +831,8 @@ NumPy @code{dtype} extensions used in machine learning libraries, including:
 ")
     (license license:asl2.0)))
 
-(define-public ghmm
-  ;; The latest release candidate is several years and a couple of fixes have
-  ;; been published since.  This is why we download the sources from the SVN
-  ;; repository.
-  (let ((svn-revision 2341))
-    (package
-      (name "ghmm")
-      (version (string-append "0.9-rc3-0." (number->string svn-revision)))
-      (source (origin
-                (method svn-fetch)
-                (uri (svn-reference
-                      (url "http://svn.code.sf.net/p/ghmm/code/trunk")
-                      (revision svn-revision)))
-                (file-name (string-append name "-" version "-checkout"))
-                (sha256
-                 (base32
-                  "07kdsngvr4n1qxpqzv1nlay7g41d6jzjppa8vzmrg220s8ing87z"))))
-      (build-system gnu-build-system)
-      (arguments
-       `(#:imported-modules (,@%default-gnu-imported-modules
-                             (guix build python-build-system))
-         #:modules          ((guix build python-build-system)
-                             ,@%default-gnu-modules)
-         #:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'enter-dir
-             (lambda _ (chdir "ghmm")))
-           (add-after 'enter-dir 'fix-runpath
-             (lambda* (#:key outputs #:allow-other-keys)
-               (substitute* "ghmmwrapper/setup.py"
-                 (("^(.*)extra_compile_args = \\[" line indent)
-                  (string-append indent
-                                 "extra_link_args = [\"-Wl,-rpath="
-                                 (assoc-ref outputs "out") "/lib\"],\n"
-                                 line
-                                 "\"-Wl,-rpath="
-                                 (assoc-ref outputs "out")
-                                 "/lib\", ")))))
-           (add-after 'enter-dir 'disable-broken-tests
-             (lambda _
-               (substitute* "tests/Makefile.am"
-                 ;; GHMM_SILENT_TESTS is assumed to be a command.
-                 (("TESTS_ENVIRONMENT.*") "")
-                 ;; Do not build broken tests.
-                 (("chmm .*") "")
-                 (("read_fa .*") "")
-                 (("mcmc .*") "")
-                 (("label_higher_order_test.*$")
-                  "label_higher_order_test\n"))
-
-               ;; These Python unittests are broken as there is no gato.
-               ;; See https://sourceforge.net/p/ghmm/support-requests/3/
-               (substitute* "ghmmwrapper/ghmmunittests.py"
-                 (("^(.*)def (testNewXML|testMultipleTransitionClasses|testNewXML)"
-                   line indent)
-                  (string-append indent
-                                 "@unittest.skip(\"Disabled by Guix\")\n"
-                                 line))))))))
-      (inputs
-       `(("python" ,python-2) ; only Python 2 is supported
-         ("libxml2" ,libxml2)))
-      (native-inputs
-       (list pkg-config
-             dejagnu
-             swig
-             autoconf
-             automake
-             libtool))
-      (home-page "http://ghmm.org")
-      (synopsis "Hidden Markov Model library")
-      (description
-       "The General Hidden Markov Model library (GHMM) is a C library with
-additional Python bindings implementing a wide range of types of @dfn{Hidden
-Markov Models} (HMM) and algorithms: discrete, continuous emissions, basic
-training, HMM clustering, HMM mixtures.")
-      (license license:lgpl2.0+))))
-
 (define-public llama-cpp
-  (let ((tag "b7126"))
+  (let ((tag "b8054"))                  ;sync with ggml/scripts/sync-llama.last
     (package
       (name "llama-cpp")
       (version (string-append "0.0.0-" tag))
@@ -873,31 +844,13 @@ training, HMM clustering, HMM mixtures.")
                (commit tag)))
          (file-name (git-file-name name tag))
          (sha256
-          (base32 "00fpp0gi3790yxxn5p22z0vxk93a04zslnkanmxbgi3k537ph8f6"))))
+          (base32 "0kwcgpilqh0583v3ilrm7h6l0z125b730h1gv20rin0rxbwlg0jw"))))
       (build-system cmake-build-system)
       (arguments
        (list
         #:configure-flags
-        #~(list #$(string-append "-DGGML_BUILD_NUMBER=" tag)
-                "-DBUILD_SHARED_LIBS=ON"
-                "-DGGML_VULKAN=ON"
-                "-DLLAMA_CURL=ON"
-                "-DGGML_BLAS=ON"
-                "-DGGML_BLAS_VENDOR=OpenBLAS"
-                (string-append "-DBLAS_INCLUDE_DIRS="
-                               #$(this-package-input "openblas")
-                               "/include")
-                (string-append "-DBLAS_LIBRARIES="
-                               #$(this-package-input "openblas")
-                               "/lib/libopenblas.so")
-
-                "-DGGML_NATIVE=OFF" ;no '-march=native'
-                "-DGGML_FMA=OFF"    ;and no '-mfma', etc.
-                "-DGGML_AVX2=OFF"
-                "-DGGML_AVX512=OFF"
-                "-DGGML_AVX512_VBMI=OFF"
-                "-DGGML_AVX512_VNNI=OFF")
-
+        #~(list "-DBUILD_SHARED_LIBS=ON"
+                "-DLLAMA_USE_SYSTEM_GGML=ON")
         #:modules '((ice-9 textual-ports)
                     (guix build utils)
                     ((guix build python-build-system) #:prefix python:)
@@ -921,6 +874,26 @@ training, HMM clustering, HMM mixtures.")
                 (substitute* '("tests/CMakeLists.txt")
                   (("llama_build_and_test\\(test-thread-safety.cpp.*")
                    "")
+                  (("test-download-model COMMAND")
+                   "test-download-model COMMAND true")
+                  (("llama_build_and_test\\(test-state-restore-fragmented.cpp.*")
+                   "")
+                  (("llama_build_and_test\\(test-eval-callback-download-model.cpp.*")
+                   "")
+                  (("llama_build_and_test\\(test-eval-callback.cpp.*")
+                   "")
+                  (("llama_build_and_test\\(test-chat.cpp.*")
+                   "")
+                  (("set_tests_properties\\(test-thread-safety.*")
+                   "")
+                  (("set_tests_properties\\(test-download-model.*")
+                   "")
+                  (("set_tests_properties\\(test-state-restore-fragmented.*")
+                   "")
+                  (("set_tests_properties\\(test-eval-callback-download-model.*")
+                   "")
+                  (("set_tests_properties\\(test-eval-callback.*")
+                   "")
                   ;; error while handling argument "-m": expected value for
                   ;; argument
                   (("llama_build_and_test\\(test-arg-parser.cpp.*")
@@ -929,7 +902,9 @@ training, HMM clustering, HMM mixtures.")
                 ;; run in Guix build environment
                 (substitute* '("examples/eval-callback/CMakeLists.txt")
                   (("COMMAND llama-eval-callback")
-                   "COMMAND true llama-eval-callback"))
+                   "COMMAND true llama-eval-callback")
+                  (("download-model COMMAND")
+                  "download-model COMMAND true"))
                 ;; Help it find the test files it needs
                 (substitute* "tests/test-chat.cpp"
                   (("\"\\.\\./\"") "\"../source/\""))))
@@ -942,10 +917,10 @@ training, HMM clustering, HMM mixtures.")
                                                       "/bin")
                                        "^test-")))))))
       (inputs
-       (list curl glslang python-gguf python-minimal openblas spirv-headers
-             spirv-tools vulkan-headers vulkan-loader))
+       (list curl ggml glslang python-gguf python-minimal spirv-headers
+             spirv-tools vulkan-headers vulkan-loader openssl))
       (native-inputs
-       (list bash-minimal pkg-config shaderc))
+       (list bash-minimal pkg-config python-minimal-wrapper shaderc))
       (propagated-inputs
        (list python-numpy python-pytorch python-sentencepiece))
       (properties '((tunable? . #true))) ;use AVX512, FMA, etc. when available
@@ -957,83 +932,70 @@ independently to be able to run a LLaMA model.")
       (license license:expat))))
 
 (define-public whisper-cpp
-  (package
-    (name "whisper-cpp")
-    (version "1.8.2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/ggml-org/whisper.cpp")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1x8m43myi1npgwwyw24dpza3vi95695vnya391fnn7nrf876ckir"))))
-    (build-system cmake-build-system)
-    (arguments
-     (list
-      #:configure-flags
-      #~(list "-DWHISPER_STANDALONE=TRUE"
-              "-DWHISPER_SDL2=TRUE"
-              "-DWHISPER_BUILD_TESTS=TRUE"
-              "-DWHISPER_FFMPEG=TRUE"
-              "-DBUILD_SHARED_LIBS=ON"
-              "-DGGML_BLAS=ON"
-              "-DGGML_BLAS_VENDOR=OpenBLAS"
-              (string-append "-DBLAS_INCLUDE_DIRS="
-                             #$(this-package-input "openblas")
-                             "/include")
-              (string-append "-DBLAS_LIBRARIES="
-                             #$(this-package-input "openblas")
-                             "/lib/libopenblas.so")
-              "-DGGML_NATIVE=OFF" ;no '-march=native'
-              "-DGGML_FMA=OFF"    ;and no '-mfma', etc.
-              "-DGGML_AVX2=OFF"
-              "-DGGML_AVX512=OFF"
-              "-DGGML_AVX512_VBMI=OFF"
-              "-DGGML_AVX512_VNNI=OFF"
-              "-DGGML_VULKAN=ON")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-paths
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute*
-                  "ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp"
-                (("\"/bin/sh\"")
-                 (string-append
-                  "\"" (search-input-file inputs "/bin/sh") "\"")))))
-          #$@(if (not (target-64bit?))
-                 '((add-after 'unpack 'skip-failing-tests
-                     (lambda _
-                       ;; 32-bit system
-                       ;; large model does not fit in RAM in 32-bit system,
-                       ;; disable large model test
-                       (substitute* "tests/CMakeLists.txt"
-                         (("LABELS \"large\"")
-                          "DISABLED true")))))
-                 '())
-          (add-after 'unpack 'skip-failing-vad-tests
-            (lambda _
-              (substitute* "tests/CMakeLists.txt"
-                ;; error: failed to read audio data as wav (Unknown error)
-                (("\\$\\{VAD_TEST\\} PROPERTIES LABELS \"unit\"")
-                 "${VAD_TEST} PROPERTIES DISABLED true")
-                ;; error: failed to read audio data as wav (Unknown error)
-                (("\\$\\{VAD_TEST\\} PROPERTIES LABELS \"base;en\"")
-                 "${VAD_TEST} PROPERTIES DISABLED true")))))))
-    (native-inputs
-     (list git pkg-config shaderc))
-    (inputs
-     (list ffmpeg
-           openblas
-           sdl2
-           spirv-headers
-           spirv-tools
-           vulkan-headers
-           vulkan-loader))
-    (synopsis "OpenAI's Whisper model in C/C++")
-    (description
-     "This package is a high-performance inference of OpenAI's
+  ;; Keep in sync with ggml/scripts/sync-whisper.last
+  (let ((commit "364c77f4ca2737e3287652e0e8a8c6dce3231bba")
+        (revision "0"))
+    (package
+      (name "whisper-cpp")
+      (version (git-version "1.8.3" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/ggml-org/whisper.cpp")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "1q2x3m3v54x7y10k8n558jc36vcy41rvz2n9arjki4almcs6kyxl"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list
+        #:configure-flags
+        #~(list "-DBUILD_SHARED_LIBS=ON"
+                "-DWHISPER_SDL2=TRUE"
+                "-DWHISPER_FFMPEG=TRUE"
+                "-DWHISPER_USE_SYSTEM_GGML=ON")
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-paths
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute*
+                    "ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp"
+                  (("\"/bin/sh\"")
+                   (string-append
+                    "\"" (search-input-file inputs "/bin/sh") "\"")))))
+            #$@(if (target-32bit?)
+                   '((add-after 'unpack 'skip-failing-tests
+                       (lambda _
+                         ;; 32-bit system
+                         ;; large model does not fit in RAM in 32-bit system,
+                         ;; disable large model test
+                         (substitute* "tests/CMakeLists.txt"
+                           (("LABELS \"large\"")
+                            "DISABLED true")))))
+                   '())
+            (add-after 'unpack 'skip-failing-vad-tests
+              (lambda _
+                (substitute* "tests/CMakeLists.txt"
+                  ;; error: failed to read audio data as wav (Unknown error)
+                  (("\\$\\{VAD_TEST\\} PROPERTIES LABELS \"unit\"")
+                   "${VAD_TEST} PROPERTIES DISABLED true")
+                  ;; error: failed to read audio data as wav (Unknown error)
+                  (("\\$\\{VAD_TEST\\} PROPERTIES LABELS \"base;en\"")
+                   "${VAD_TEST} PROPERTIES DISABLED true")))))))
+      (native-inputs
+       (list git pkg-config shaderc))
+      (inputs
+       (list ffmpeg
+             ggml
+             sdl2
+             spirv-headers
+             spirv-tools
+             vulkan-headers
+             vulkan-loader))
+      (synopsis "OpenAI's Whisper model in C/C++")
+      (description
+       "This package is a high-performance inference of OpenAI's
 Whisper automatic speech recognition (ASR) model, implemented in plain C/C++
 without dependencies, with
 @itemize
@@ -1049,7 +1011,7 @@ without dependencies, with
 @end itemize")
     (properties '((tunable? . #true))) ;use AVX512, FMA, etc. when available
     (home-page "https://github.com/ggml-org/whisper.cpp/")
-    (license license:expat)))
+    (license license:expat))))
 
 (define-public mcl
   (package
@@ -1185,7 +1147,7 @@ algorithm.")
     (propagated-inputs
      (list python-numpy))
     (native-inputs
-     (list doxygen gfortran opencl-headers python-cython swig))
+     (list doxygen gfortran opencl-headers python-cython swig-4.0))
     (home-page "https://github.com/openmm/openmm/")
     (synopsis "Toolkit for molecular simulation")
     (description
@@ -3096,7 +3058,8 @@ interactive learning.")
     (arguments
      (list
       #:test-flags
-      #~(list "--ignore=hyperopt/tests/integration/"
+      #~(list "-m" "not slow"
+              "--ignore=hyperopt/tests/integration/"
               #$@(map (lambda (test) (string-append "--deselect="
                                                     "hyperopt/tests/unit/"
                                                     test))
@@ -3112,7 +3075,14 @@ interactive learning.")
                             "test_atpe_basic.py::test_run_basic_search"
                             ;; TypeError: unsupported operand type(s) for -:
                             ;; 'method' and 'int'
-                            "test_rdists.py::TestLogUniform::test_distribution_rvs")))))
+                            "test_rdists.py::TestLogUniform::test_distribution_rvs")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-tests
+            (lambda _
+              (substitute* "hyperopt/tests/test_base.py"
+                (("assertEquals")
+                 "assertEqual")))))))
     (native-inputs
      (list python-pymongo
            python-pynose        ;fails more without extra test runner
@@ -3140,13 +3110,13 @@ discrete, and conditional dimensions.")
 (define-public python-deepxde
   (package
     (name "python-deepxde")
-    (version "1.14.0")
+    (version "1.15.0")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "deepxde" version))
               (sha256
                (base32
-                "1dzh0q772fv192znjxshd616kqfwyp3b5iz2833d9n1m98wpxgbw"))))
+                "1m21hkcj386p0bwf19cr6r2kkv0c054yv1ipsl1rqav13g88l3ic"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:tests? #f                  ; there are no tests
@@ -3824,7 +3794,7 @@ find_library(ML_DTYPES_LIBRARIES
            pybind11
            python-setuptools
            python-wrapper               ;for its /bin
-           swig
+           swig-4.0
            (origin
              (method git-fetch)
              (uri (git-reference
@@ -4520,7 +4490,7 @@ TensorFlow.js, PyTorch, and MediaPipe.")
 (define-public fbgemm
   (package
     (name "fbgemm")
-    (version "1.2.0")
+    (version "1.5.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4529,7 +4499,7 @@ TensorFlow.js, PyTorch, and MediaPipe.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0fjs7179iq5hy6nl4nyswnmk90fz87zsg14p7i5bk2vbd2vrq8a3"))
+                "1n96qjir24pmn2wml42d9l1z265bvdrkrvvh14ymm0bylh10fgaj"))
               (patches (search-patches "fbgemm-use-system-libraries.patch"))))
     (build-system cmake-build-system)
     (arguments
@@ -4800,7 +4770,7 @@ contains facebook extensions and is used by PyTorch.")
 (define-public ideep-pytorch
   (package
     (name "ideep-pytorch")
-    (version "3.3.2")
+    (version "3.7.1")
     (source
      (origin
        (method git-fetch)
@@ -4810,7 +4780,7 @@ contains facebook extensions and is used by PyTorch.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0y6r938qryi3bnf15rp0fbilsfimdcgmvsa0ygwrn3zifw6386rb"))))
+         "06h3q86k9jlb1ia6rc8adzqypab7x9dmy2gc49v80ylqxab6azar"))))
     (build-system copy-build-system)
     (arguments
      (list
@@ -4822,7 +4792,7 @@ contains facebook extensions and is used by PyTorch.")
 PyTorch.")
     (license license:expat)))
 
-(define %python-pytorch-version "2.9.0")
+(define %python-pytorch-version "2.10.0")
 
 (define %python-pytorch-src
   (origin
@@ -4833,7 +4803,7 @@ PyTorch.")
     (file-name (git-file-name "python-pytorch" %python-pytorch-version))
     (sha256
      (base32
-      "005gj27qikkgbibbk00z8xs9a8xms2fxapm53inp31zxm4853myh"))
+      "05pw5i1fm1i3grj8ksyrprq3an4a5pzn4ii1jkym00d0nabgbkyx"))
     (patches (search-patches "python-pytorch-system-libraries.patch"
                              "python-pytorch-runpath.patch"
                              "python-pytorch-without-kineto.patch"
@@ -5019,12 +4989,20 @@ PyTorch.")
                  "caffe2/serialize/inline_container.cc"
                  "torch/csrc/inductor/aoti_package/model_package_loader.cpp"))
 
+              ;; Fix missing include for getCvarString/getCvarInt.
+              (substitute* "torch/csrc/distributed/c10d/GlooDeviceFactory.cpp"
+                (("#include <c10/util/Exception.h>" all)
+                 (string-append
+                  "#include <torch/csrc/distributed/c10d/Utils.hpp>\n\n"
+                  all)))
+
               ;; Fix moodycamel/concurrentqueue includes for system package
               (substitute* '("c10/util/Semaphore.h"
                              "c10/test/util/Semaphore_test.cpp"
                              "torch/nativert/executor/ParallelGraphExecutor.cpp")
                 (("<moodycamel/concurrentqueue\\.h>") "<concurrentqueue.h>")
-                (("<moodycamel/lightweightsemaphore\\.h>") "<lightweightsemaphore.h>"))
+                (("<moodycamel/lightweightsemaphore\\.h>")
+                 "<lightweightsemaphore.h>"))
 
               (substitute* "aten/src/ATen/native/vulkan/api/Allocator.h"
                 (("<include/vk_mem_alloc.h>")
@@ -5066,10 +5044,10 @@ PyTorch.")
               (substitute* '("requirements.txt" "setup.py")
                 (("sympy>=1\\.13\\.3")
                  "sympy>=1.13.1"))
-              ;; Avoid ModuleNotFoundError.
+              ;; Avoid ModuleNotFoundError while preserving setup.py flow.
               (substitute* "setup.py"
-                (("from build_bundled import create_bundled" all)
-                 (string-append "return # " all)))))
+                (("from build_bundled import create_bundled")
+                 "create_bundled = lambda *args, **kwargs: None"))))
           (add-after 'use-system-libraries 'skip-nccl-call
             (lambda _
               ;; Comment-out `checkout_nccl()` invokation in build_pytorch().
@@ -5281,7 +5259,7 @@ Note: currently this package does not provide GPU support.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0g55nsjs3n66i462cc0fba14qs6w9nk519hrac6rsf5anp8dx551"))))
+        (base32 "1j2h722cvvwa4g4vq8gw9x214ara6qimjmyvdm1x2x2pa4fj6nvg"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -5295,6 +5273,8 @@ test/torchaudio_unittest/prototype/hifi_gan/hifi_gan_gpu_test.py"
          "--ignore=test/torchaudio_unittest/kaldi_io_test.py"
          "--ignore=test/torchaudio_unittest/test_load_save_torchcodec.py"
          "--ignore-glob=test/torchaudio_unittest/backend/dispatcher/ffmpeg"
+         ;; Dataset tests require torchcodec (used by 'torchaudio.load').
+         "--ignore-glob=test/torchaudio_unittest/datasets"
          ;; XXX: We don't really want to run those tests.
          "--ignore-glob=test/torchaudio_unittest/example"
          ;; XXX: Integration tests require additional data / models.
@@ -5427,6 +5407,12 @@ in the audio domain.")
                 ;; For Vulkan
                 (substitute* "CMakeLists.txt"
                   (("append_cxx_flag.*-Werror=(return-type|range-loop-construct).*") ""))
+                ;; In this variant functorch is installed directly under
+                ;; site-packages/functorch, so use a direct rpath to
+                ;; site-packages/torch/lib.
+                (substitute* "functorch/CMakeLists.txt"
+                  (("set_target_properties\\(\\$\\{PROJECT_NAME\\} PROPERTIES INSTALL_RPATH \"\\$\\{_rpath_portable_origin\\}/\\.\\./torch/lib\"\\)")
+                   "set_target_properties(${PROJECT_NAME} PROPERTIES INSTALL_RPATH \"$ORIGIN/../torch/lib\")"))
                 (substitute*
                     (cons*
                      "torch/csrc/Module.cpp"
@@ -5456,7 +5442,11 @@ in the audio domain.")
                     (setenv "USE_QNNPACK" "0"))
                 (substitute* '("requirements.txt" "setup.py")
                   (("sympy>=1\\.13\\.3")
-                   "sympy>=1.13.1"))))
+                   "sympy>=1.13.1"))
+                ;; Avoid ModuleNotFoundError while preserving setup.py flow.
+                (substitute* "setup.py"
+                  (("from build_bundled import create_bundled")
+                   "create_bundled = lambda *args, **kwargs: None"))))
             (replace 'skip-nccl-call
               (lambda _
                 ;; Comment-out `checkout_nccl()` invokation in build_pytorch().
@@ -5481,8 +5471,10 @@ in the audio domain.")
       (arguments
        (list
         #:test-flags
-        ;; Hangs with AttributeError: 'NoneType' object has no attribute 'rpc_async'
-        '(list "--ignore=test/distributed/test_rpc.py"
+        '(list ;; PyTorch 2.10 raises deprecation warnings during import.
+               "-W" "ignore::DeprecationWarning"
+               ;; Hangs with AttributeError: 'NoneType' object has no attribute 'rpc_async'
+               "--ignore=test/distributed/test_rpc.py"
                ;; A message passing jinja template is missing
                "--ignore=test/nn/conv/test_message_passing.py"
                "--ignore=test/nn/test_sequential.py"
@@ -5719,7 +5711,7 @@ feedback.")
 (define-public python-pytorch-lightning
     (package
       (name "python-pytorch-lightning")
-      (version "2.5.5")
+      (version "2.6.0")
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
@@ -5728,7 +5720,7 @@ feedback.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "1xjib19kk8nfncr7cmd0j1czazvjzrprayarw275b75i0szda87h"))))
+                  "0fqzjs3k55n2sp1kz8wxf82687d1vq0yydv45qx2vl3kzgvl0qff"))))
       (build-system pyproject-build-system)
       (arguments
        (list
@@ -5746,14 +5738,21 @@ feedback.")
                 ;; These need tensorboard
                 " and not test_property_logger"
                 " and not test_property_loggers"))
-        #:phases
-        '(modify-phases %standard-phases
+       #:phases
+       '(modify-phases %standard-phases
            (add-after 'unpack 'patch-version-detection
              (lambda _
                ;; We do have pytorch 2.4.0, but the version comparison fails.
                (substitute* "src/lightning/fabric/utilities/imports.py"
                  (("_TORCH_GREATER_EQUAL_2_4 =.*")
                   "_TORCH_GREATER_EQUAL_2_4 = True\n"))))
+           (add-after 'patch-version-detection 'fix-leafspec-deprecation
+             (lambda _
+               ;; `LeafSpec' is deprecated starting with PyTorch 2.10.
+               (substitute* "src/lightning/pytorch/utilities/_pytree.py"
+                 (("SUPPORTED_NODES, LeafSpec, PyTree, TreeSpec, _get_node_type, tree_unflatten")
+                  "SUPPORTED_NODES, PyTree, TreeSpec, _get_node_type, tree_unflatten, treespec_leaf")
+                 (("LeafSpec\\(\\)") "treespec_leaf()"))))
            (add-before 'build 'pre-build
              (lambda _ (setenv "PACKAGE_NAME" "lightning")))
            (add-after 'install 'pre-build-pytorch
@@ -5866,7 +5865,7 @@ implementations and an easy-to-use API to create custom metrics.  It offers:
 (define-public python-torchvision
   (package
     (name "python-torchvision")
-    (version "0.24.0")
+    (version "0.25.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5876,7 +5875,7 @@ implementations and an easy-to-use API to create custom metrics.  It offers:
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1s5ga00shsw1kn23mmvvpllmmniay383csn0mjdasx60cxvky80k"))
+                "0bikvjiqgl659vjk1pw7hka95g55h5sgh3lmybwqfkzsqhfljjx2"))
               (modules '((guix build utils)))
               (snippet
                '(begin
@@ -6232,6 +6231,10 @@ It includes a sentence boundary component of a relatively small size.")
      (list
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'disable-spacy-download
+            (lambda _
+              (substitute* "argostranslate/networking.py"
+                ((".*spacy_download.*") ""))))
           (add-before 'build 'set-home-env
             (lambda _
               (setenv "HOME" "/tmp"))))))
@@ -6253,6 +6256,36 @@ It supports installing language model packages which are ZIP archives
 with a @code{.argosmodel} extension.  This package provides
 the Python library and the command-line program.")
     (license license:expat)))
+
+(define-public argos-translate-gui
+  ;; The Git repository is not tagged.
+  (let ((commit "06aafde3faf1709080471c94914382a566f6f775")
+        (revision "0"))
+    (package
+      (name "argos-translate-gui")
+      (version (git-version "1.6.5" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/argosopentech/argos-translate-gui")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0g251fgwwbk96f8n11c8gzidqgfkrkwpldxk9zq0kkhm729b9yyw"))))
+      (build-system pyproject-build-system)
+      (arguments '(#:tests? #f))        ;no test
+      (native-inputs (list python-setuptools))
+      (inputs (list python-argostranslate python-pyqt))
+      (home-page "https://www.argosopentech.com")
+      (synopsis "Graphical user interface for Argos Translate")
+      (description
+       "Argos Translate uses OpenNMT for translations and can be used
+as either a Python library, command-line, or GUI application.
+It supports installing language model packages which are ZIP archives
+with a @code{.argosmodel} extension.  This package provides
+a Qt interface for Argos Translate.")
+      (license license:expat))))
 
 (define-public python-hmmlearn
   (package
@@ -6588,7 +6621,22 @@ linear algebra routines needed for structured matrices (or operators).")
                                  " and not test_emsemble_map_saas"
                                  " and not test_negative_fixed_features")
                                 ;; Requires optional 'pfns' dependency.
-                                "--ignore=test_community/")))
+                                "--ignore=test_community/")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-hypervolume-initial-hvs
+                 (lambda _
+                   ;; PyTorch 2.10 rejects passing a torch.Size plus extra args to `view'.
+                   (substitute* "botorch/utils/multi_objective/hypervolume.py"
+                     (("self\\._batch_sample_shape, *\\*obj\\.shape\\[-2:\\]")
+                      "self._batch_sample_shape"))))
+               (add-before 'build 'pretend-version
+                 ;; The version string is usually derived via setuptools-scm,
+                 ;; but without the git metadata available, the version string
+                 ;; is set to '0.0.0'.
+                 (lambda _
+                   (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
+                           #$(package-version this-package)))))))
     (propagated-inputs (list python-gpytorch
                              python-linear-operator
                              python-multipledispatch
@@ -6913,6 +6961,83 @@ easily extensible.")
 Brian 2 simulator.")
     (license license:cecill)))
 
+(define-public mnn
+  (package
+    (name "mnn")
+    (version "3.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/alibaba/MNN/")
+              (commit version)))
+       (snippet
+        #~(begin
+            (use-modules (guix build utils))
+            ;; Remove external libraries.  Almost all of them are
+            ;; available in Guix.
+            (with-directory-excursion "3rd_party"
+              (for-each delete-file-recursively
+                        '(;;"OpenCLHeaders"; for now does not build if in tree copy removed
+                          ;; "flatbuffers"  ; for now does not build if in tree copy removed
+                          ;; "protobuf"   ; for now does not build if in tree copy removed
+                          "rapidjson")))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "073cdbcazxjzffajmn1w28jcaavann0c55fnm7cf7b0azj5vnhg6"))))
+    (build-system cmake-build-system)
+    (native-inputs (list googletest pkg-config python-minimal-wrapper))
+    (inputs (list flatbuffers
+                  fp16
+                  glew
+                  glslang
+                  glu
+                  mesa
+                  mesa-headers
+                  mesa-opencl
+                  opencl-headers
+                  opencl-clhpp
+                  opencl-icd-loader
+                  opencv
+                  protobuf
+                  pthreadpool
+                  rapidjson
+                  shaderc
+                  vulkan-headers
+                  vulkan-loader))
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DMNN_USE_SYSTEM_LIB=ON"
+              "-DMNN_OPENMP=ON"
+              ;; "-DMNN_OPENGL=ON"  ; TO DO
+              "-DMNN_OPENCL=ON"
+              "-DMNN_VULKAN=ON"
+              "-DMNN_SUPPORT_BF16=ON"
+              "-DMNN_BUILD_TEST=ON"
+              "-DMNN_BUILD_AUDIO=ON"
+              "-DMNN_BUILD_OPENCV=ON"
+              "-DMNN_IMGCODECS=ON"
+              ;; "-DMNN_AUDIO_TEST=ON"
+              ;; tests trying to fetch googletest and cannot build
+              ;; "-DMNN_OPENCV_TEST=ON"
+              ;; TO DO: remove the fetch in cmake and use system googletest
+              "-DMNN_OPENCV_BENCH=ON"
+              "-DMNN_BUILD_QUANTOOLS=ON"
+              "-DMNN_EVALUATION=ON"
+              "-DMNN_BUILD_BENCHMARK=ON"
+              "-DMNN_BUILD_TOOLS=ON"
+              "-DMNN_BUILD_CONVERTER=ON"
+              "-DMNN_USE_SSE=ON"
+              "-DMNN_AVX512=ON") ;TO DO: add Pytorch support
+      #:tests? #f)) ;tests not building yet, cannot run
+    (home-page "http://www.mnn.zone/")
+    (synopsis "Fast, lightweight deep learning framework")
+    (description
+     "MNN is a deep learning framework.  It supports inference and
+training of deep learning models for inference and training on-device.")
+    (license license:asl2.0)))
+
 (define-public python-gguf
   (package
     (name "python-gguf")
@@ -6998,3 +7123,28 @@ add_subdirectory[(][.][.]/[.][.]/dlib/external/pybind11 pybind11_build[)]")
            pybind11
            python-pytest
            python-setuptools))))
+
+;; Version 0.16 breaks miopen
+(define-public frugally-deep
+  (package
+    (name "frugally-deep")
+    (version "0.15.31")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/Dobiasd/frugally-deep")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0gzkv03kz9p94a9apmds77npvxhmqyahhah4bq5yz3v9pvw6kx10"))))
+    (build-system cmake-build-system)
+    ;; Tests require tensorflow
+    (arguments (list #:tests? #f))
+    (native-inputs (list eigen functionalplus nlohmann-json))
+    (home-page "https://github.com/Dobiasd/frugally-deep")
+    (synopsis "Header-only library for using Keras (TensorFlow) models
+in C++")
+    (description "@code{frugally-deep} is a header-only C++ library for
+inference of Keras machine learning models on a single CPU core.")
+    (license license:expat)))

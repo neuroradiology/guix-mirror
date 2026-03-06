@@ -147,6 +147,37 @@
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1))
 
+(define-public qtappinstancemanager
+  (package
+    (name "qtappinstancemanager")
+    (version "1.3.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/oclero/qtappinstancemanager")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "12vfhjvxlnnm3wszv5qs7c1925gywgm00583ppnx0ab3k8iswqwd"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f)) ;no tests
+    (inputs (list qtbase))
+    (synopsis "Single application instance manager for Qt6")
+    (description
+     "QtAppInstanceManager is a tool to control how many instances of your Qt
+application are running at the same time, and to send messages between
+instances. It uses a local socket under the hood. You may then build upon this
+foundation any messaging system or protocol, such as JSON-RPC for
+instance (NB: not provided because out of the scope of this library).
+
+It is intended to be a replacement for QtSingleApplication, the deprecated Qt4
+official project.")
+    (home-page "https://github.com/oclero/qtappinstancemanager")
+    (license license:expat)))
+
 (define-public qcoro-qt5
   (package
     (name "qcoro-qt5")
@@ -186,6 +217,55 @@ of C++20 coroutines in connection with certain asynchronous Qt actions.")
               (replace "qtdeclarative" qtdeclarative)
               (replace "qtwebsockets" qtwebsockets)
               (append libxkbcommon)))))
+
+(define-public qlementine
+  (package
+    (name "qlementine")
+    (version "1.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/oclero/qlementine")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1cjch1jhlb67hcfgzf2vv5f9zlawr8ngl0gc43scplxdfpv3wda0"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f)) ;no tests
+    (inputs (list qtbase qtsvg))
+    (synopsis "Modern QStyle for desktop Qt6 applications")
+    (description "Qlementine is a modern QStyle for desktop Qt6 applications.")
+    (home-page "https://github.com/oclero/qlementine")
+    (license license:expat)))
+
+(define-public qlementine-icons
+  (package
+    (name "qlementine-icons")
+    (version "1.14.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/oclero/qlementine-icons")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "187h8yvykah7xangbds9a0860p9p2fyf8v54y0ga2a3ygc7y5mfv"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f)) ;no tests
+    (inputs (list qtbase qtsvg))
+    (synopsis "Modern icon set for desktop Qt applications")
+    (description
+     "Qlementine Icons is a modern, vector, elegant, free, and open-source icon
+library designed for use with a C++ library that enhances the appearance of
+your QtWidgets application.")
+    (home-page "https://oclero.github.io/qlementine-icons/")
+    (license license:expat)))
 
 (define-public qmdnsengine
   ;; Used as submodule in https://github.com/moonlight-stream/moonlight-qt
@@ -2144,16 +2224,74 @@ record media, and manage a collection of media content.")
   (package
     (inherit qtsvg-5)
     (name "qtwayland")
-    (version "5.15.17")
+    (version "5.15.18")
     (source (origin
               (method url-fetch)
               (uri (qt-url name version))
-              (patches (search-patches "qtwayland-dont-recreate-callbacks.patch"
-                                       "qtwayland-cleanup-callbacks.patch"
-                                       "qtwayland-update-wayland-xml.patch"))
+              (patches (search-patches
+                        "qtwayland-update-wayland-xml.patch"
+                        ;; KDE Qt5 Patch Collection (kde/5.15 branch, on top
+                        ;; of v5.15.18-lts-lgpl).  Includes fix for
+                        ;; QTBUG-103391: Wayland protocol error when
+                        ;; maximumWidth < minimumWidth (patch 0043).
+                        "qtwayland-5.15.18-0001-client-announce-an-output-after-receiving-more-compl.patch"
+                        "qtwayland-5.15.18-0002-fix-issue-with-repeated-window-size-changes.patch"
+                        "qtwayland-5.15.18-0003-client-connect-drags-being-accepted-to-updating-the-.patch"
+                        "qtwayland-5.15.18-0004-client-disconnect-registry-listener-on-destruction.patch"
+                        "qtwayland-5.15.18-0005-client-set-xdgshell-size-hints-before-the-first-comm.patch"
+                        "qtwayland-5.15.18-0006-fix-build.patch"
+                        "qtwayland-5.15.18-0007-fix-remove-listener.patch"
+                        "qtwayland-5.15.18-0008-hook-up-querykeyboardmodifers.patch"
+                        "qtwayland-5.15.18-0009-correctly-detect-if-image-format-is-supported-by-qim.patch"
+                        "qtwayland-5.15.18-0010-client-don-t-always-recreate-frame-callbacks.patch"
+                        "qtwayland-5.15.18-0011-client-always-destroy-frame-callback-in-the-actual-c.patch"
+                        "qtwayland-5.15.18-0012-wayland-client-use-wl_keyboard-to-determine-active-s.patch"
+                        "qtwayland-5.15.18-0013-client-do-not-empty-clipboard-when-a-new-popup-windo.patch"
+                        "qtwayland-5.15.18-0014-client-implement-datadevicev3.patch"
+                        "qtwayland-5.15.18-0015-client-delay-deletion-of-qdrag-object-until-after-we.patch"
+                        "qtwayland-5.15.18-0016-client-avoid-processing-of-events-when-showing-windo.patch"
+                        "qtwayland-5.15.18-0017-handle-registry_global-out-of-constructor.patch"
+                        "qtwayland-5.15.18-0018-connect-flushrequest-after-forceroundtrip.patch"
+                        "qtwayland-5.15.18-0019-move-the-wayland-socket-polling-to-a-separate-event-.patch"
+                        "qtwayland-5.15.18-0020-client-remove-mwaitingforupdatedelivery.patch"
+                        "qtwayland-5.15.18-0021-client-simplify-round-trip-behavior.patch"
+                        "qtwayland-5.15.18-0022-client-fix-opaque-region-setter.patch"
+                        "qtwayland-5.15.18-0023-use-proper-dependencies-in-compile-tests.patch"
+                        "qtwayland-5.15.18-0024-revert-client-remove-mwaitingforupdatedelivery.patch"
+                        "qtwayland-5.15.18-0025-fix-race-condition-on-mwaitingforupdatedelivery.patch"
+                        "qtwayland-5.15.18-0026-use-poll-2-when-reading-from-clipboard.patch"
+                        "qtwayland-5.15.18-0027-reduce-memory-leakage.patch"
+                        "qtwayland-5.15.18-0028-only-close-popup-in-the-the-hierchary.patch"
+                        "qtwayland-5.15.18-0029-check-pointer-for-null-before-use-in-assert.patch"
+                        "qtwayland-5.15.18-0030-use-wl_surface.damage_buffer-on-the-client-side.patch"
+                        "qtwayland-5.15.18-0031-client-clear-focus-on-touch-cancel.patch"
+                        "qtwayland-5.15.18-0032-guard-mresizedirty-by-the-correctmutex.patch"
+                        "qtwayland-5.15.18-0033-fix-compile-tests.patch"
+                        "qtwayland-5.15.18-0034-call-finishdrag-in-qwaylanddatadevice-dragsourcecanc.patch"
+                        "qtwayland-5.15.18-0035-hold-surface-read-lock-throughout-qwaylandeglwindow-.patch"
+                        "qtwayland-5.15.18-0036-keep-toplevel-windows-in-the-top-left-corner-of-the-.patch"
+                        "qtwayland-5.15.18-0037-client-add-f_seal_shrink-seal-to-shm-backing-file.patch"
+                        "qtwayland-5.15.18-0038-client-call-wl_output_release-upon-qwaylandscreen-de.patch"
+                        "qtwayland-5.15.18-0039-client-bump-wl_output-version.patch"
+                        "qtwayland-5.15.18-0040-fix-frame-sync-related-to-unprotected-multithread-ac.patch"
+                        "qtwayland-5.15.18-0041-client-handle-zwp_primary_selection_device_manager_v.patch"
+                        "qtwayland-5.15.18-0042-fixes-the-build-on-centos.patch"
+                        "qtwayland-5.15.18-0043-client-avoid-protocol-error-with-invalid-min-max-siz.patch"
+                        "qtwayland-5.15.18-0044-client-fix-handling-of-qt-blankcursor.patch"
+                        "qtwayland-5.15.18-0045-client-force-a-roundtrip-when-an-xdgoutput-is-not-re.patch"
+                        "qtwayland-5.15.18-0046-destroy-frame-queue-before-display.patch"
+                        "qtwayland-5.15.18-0047-client-fix-crash-on-dnd-updates-after-client-facing-.patch"
+                        "qtwayland-5.15.18-0048-convert-cursor-bitmap-to-supported-format.patch"
+                        "qtwayland-5.15.18-0049-replace-scale-with-devicepixelratio-for-non-integer-.patch"
+                        "qtwayland-5.15.18-0050-client-fix-buffer-damage.patch"
+                        "qtwayland-5.15.18-0051-client-commit-the-initial-surface-state-explicitly.patch"
+                        "qtwayland-5.15.18-0052-tests-fix-tst_xdgshell-minmaxsize.patch"
+                        "qtwayland-5.15.18-0053-client-remove-some-surface-commits.patch"
+                        "qtwayland-5.15.18-0054-client-avoid-locking-resizing-in-qwaylandshmbackings.patch"
+                        "qtwayland-5.15.18-0055-bradient-use-qwaylandwindow-actual-window-title.patch"))
               (sha256
                (base32
-                "1pz380ndfdb78nzhwvjjwyijil2x9vr51nv4sl01q9wrfcw2ylam"))))
+                "07gqgd6ixqnsvc9r1c9y92vaxwj11ijrqvnxib8sv6xwhcmhvw43"))))
     (arguments
      (substitute-keyword-arguments (package-arguments qtsvg-5)
        ((#:phases phases)
@@ -2168,6 +2306,29 @@ record media, and manage a collection of media content.")
                    "")
                   (("QTRY_COMPARE\\(bufferSpy\\.count\\(\\), 1\\);")
                    ""))
+                ;; KDE patch 0053 removed the wl_surface.commit call
+                ;; from propagateSizeHints() because committing the
+                ;; surface every time a size hint changed could send
+                ;; incomplete state to the compositor (e.g. the window
+                ;; geometry might not be set yet).  As a result,
+                ;; setMaximumSize() updates the xdg_toplevel min/max
+                ;; size but no longer commits the surface, so the
+                ;; compositor does not see the new values until the
+                ;; next frame.  This test calls setMaximumSize() and
+                ;; immediately checks the committed value, which is
+                ;; still the old one.
+                (substitute* "tests/auto/client/xdgshell/tst_xdgshell.cpp"
+                  (("QCOMPOSITOR_TRY_COMPARE\\(xdgToplevel\\(\\)->m_committed\\.maxSize, QSize\\(500, 400\\)\\)")
+                   "QSKIP(\"setMaximumSize no longer triggers a surface commit (patch 0053)\")"))
+                ;; Same issue: patch 0053 removed the wl_surface.commit
+                ;; from setMask(), so moving a subsurface no longer
+                ;; triggers an immediate parent surface commit.  The
+                ;; test expects the parent to commit right after
+                ;; setGeometry on the child, but the commit count
+                ;; stays at 0.
+                (substitute* "tests/auto/client/surface/tst_surface.cpp"
+                  (("window\\.setObjectName\\(\"main\"\\)")
+                   "QSKIP(\"subsurface move no longer triggers parent commit (patch 0053)\"); window.setObjectName(\"main\")"))
                 #$@(if (target-aarch64?)
                        ;; The tst_surface::createSubsurface test fails on
                        ;; aarch64 (see:
@@ -3111,6 +3272,46 @@ visualizing depth maps and large quantities of rapidly changing data, such as
 data received from multiple sensors.  The look and feel of graphs can be
 customized by using themes or by adding custom items and labels to them.")
     (license license:gpl3)))
+
+(define-public qtgraphs
+  (package
+    (name "qtgraphs")
+    (version "6.9.2")
+    (source (origin
+              (method url-fetch)
+              (uri (qt-url name version))
+              (sha256
+               (base32
+                "0wsa4iar52dhiilyl053j7lmsw3xdn47b0pjrylb5a0ij1izp057"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list #:configure-flags
+           #~(list "-DQT_BUILD_TESTS=ON")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'check 'set-display
+                 (lambda _
+                   ;; Make Qt render "offscreen", required for tests.
+                   (setenv "QT_QPA_PLATFORM" "offscreen")))
+               (add-after 'install 'delete-installed-tests
+                 (lambda _
+                   (delete-file-recursively (string-append #$output
+                                                           "/tests"))))
+               (delete 'check) ;; move after the install phase
+               (add-after 'install 'check
+                 (assoc-ref %standard-phases 'check))
+               (add-before 'check 'set-QML_IMPORT_PATH
+                 (lambda _
+                   (setenv
+                    "QML_IMPORT_PATH"
+                    (string-append #$output "/lib/qt6/qml:"
+                                   (getenv "QML_IMPORT_PATH"))))))))
+    (inputs (list qtbase qtdeclarative qtquick3d qtshadertools))
+    (synopsis "Qt Graphs module")
+    (description "The Qt Graphs module enables you to visualize data in 2D and
+3D graphs.")
+    (home-page (package-home-page qtbase))
+    (license (package-license qtbase))))
 
 (define-public qtnetworkauth-5
   (package (inherit qtsvg-5)
@@ -4619,6 +4820,63 @@ contain over 620 classes.")
      "SIP is used to write self contained extension modules, i.e. without a
 library to be wrapped.  This SIP extension module provides support for the
 PyQt6 package.")))
+
+(define-public python-pyqtwebengine
+  (package
+    (name "python-pyqtwebengine")
+    (version "5.15.9")
+    (source
+     (origin
+       (method url-fetch)
+       ;; The newest releases are only available on PyPI.  Older ones
+       ;; are mirrored at the upstream home page.
+       (uri (list (pypi-uri "PyQtWebEngine" version)
+                  (string-append "https://www.riverbankcomputing.com/static"
+                                 "/Downloads/PyQtWebEngine/" version
+                                 "/PyQtWebEngine-" version ".tar.gz")))
+       (sha256
+        (base32
+         "0hdr0g0rzlhsnylhfk826pq1lw8p9dqcr8yma2wy9dgjrj6n0ixb"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python python-sip
+           python-pyqt-builder
+           ;; qtbase is required for qmake
+           qtbase-5))
+    (inputs
+     `(("python" ,python-wrapper)
+       ("python-sip" ,python-sip)
+       ("python-pyqt" ,python-pyqt)
+       ("qtbase" ,qtbase-5)
+       ("qtsvg-5" ,qtsvg-5)
+       ("qtdeclarative-5" ,qtdeclarative-5)
+       ("qtwebchannel-5" ,qtwebchannel-5)
+       ("qtwebengine-5" ,qtwebengine-5)))
+     (arguments
+      (list
+       #:tests? #f ; No tests.
+       #:configure-flags
+       #~`(("--verbose" . "") ; Print commands run.
+           ("--jobs" . ,(number->string (parallel-job-count))))
+       #:phases
+       #~(modify-phases %standard-phases
+           (add-after 'unpack 'set-include-dirs
+             (lambda* (#:key inputs outputs #:allow-other-keys)
+               (let* ((python (assoc-ref inputs "python"))
+                      (python-pyqt (assoc-ref inputs "python-pyqt"))
+                      (sip-include-dirs (string-append
+                                         python-pyqt "/lib/python"
+                                         (python-version python)
+                                         "/site-packages/PyQt5/bindings")))
+               (setenv "SIP_INCLUDE_DIRS" sip-include-dirs)))))))
+    (home-page "https://www.riverbankcomputing.com/software/pyqtwebengine/intro")
+    (synopsis "Python bindings for QtWebEngine")
+    (description
+     "PyQtWebEngine is a set of Python bindings for The Qt Company's Qt
+WebEngine libraries.  The bindings sit on top of PyQt5 and are implemented as a
+set of three modules.  Prior to v5.12 these bindings were part of PyQt
+itself.")
+    (license license:gpl3)))
 
 (define-public python-pyqtwebengine-6
   (package
@@ -6168,47 +6426,6 @@ web server.")
 (define-deprecated-package kdsoap-qt6
   kdsoap)
 
-(define-public libaccounts-qt
-  (package
-    (name "libaccounts-qt")
-    (version "1.17")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://gitlab.com/accounts-sso/libaccounts-qt")
-                    (commit (string-append "VERSION_" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0859nsksgfrj6ynj74awj1fr6slwcjavs989xc7mbgpvi87n1xlq"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list #:tests? #f                  ;TODO
-           #:phases
-           #~(modify-phases %standard-phases
-               (replace 'configure
-                 (lambda _
-                   (substitute* "tests/tst_libaccounts.pro"
-                     (("QMAKE_RPATHDIR = \\$\\$\\{QMAKE_LIBDIR\\}")
-                      (string-append "QMAKE_RPATHDIR ="
-                                     #$output "/lib")))
-                   (invoke "qmake"
-                           (string-append "PREFIX=" #$output)
-                           (string-append "LIBDIR=" #$output "/lib")))))))
-    ;; * SignOnQt5 (required version >= 8.55), D-Bus service which performs
-    ;; user authentication on behalf of its clients,
-    ;; <https://gitlab.com/accounts-sso/signond>
-    (native-inputs (list doxygen pkg-config qtbase-5 qttools-5))
-    (inputs (list glib signond libaccounts-glib))
-    (home-page "https://accounts-sso.gitlab.io/")
-    (synopsis "Qt5 bindings for libaccounts-glib")
-    (description
-     "Accounts SSO is a framework for application developers who
-wish to acquire, use and store web account details and credentials.  It
-handles the authentication process of an account and securely stores the
-credentials and service-specific settings.")
-    (license license:lgpl2.1+)))
-
 (define-public libaccounts-qt6
   (package
     (name "libaccounts-qt6")
@@ -6250,50 +6467,6 @@ handles the authentication process of an account and securely stores the
 credentials and service-specific settings.")
     (license license:lgpl2.1+)))
 
-(define-public libsignon-glib
-  (package
-    (name "libsignon-glib")
-    (version "2.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://gitlab.com/accounts-sso/libsignon-glib")
-                    (commit (string-append "VERSION_" version))
-                    (recursive? #t)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0gnx9gqsh0hcfm1lk7w60g64mkn1iicga5f5xcy1j9a9byacsfd0"))))
-    (build-system meson-build-system)
-    (arguments
-     (list
-      #:tests? #f                  ;TODO: ninja: no work to do.
-      #:imported-modules (append %meson-build-system-modules
-                                 %pyproject-build-system-modules)
-      #:modules '(((guix build pyproject-build-system) #:prefix py:)
-                  (guix build meson-build-system)
-                  (guix build utils))
-      #:configure-flags
-      #~(list "-Dtests=true"
-              (string-append "-Dpy-overrides-dir="
-                             (py:site-packages %build-inputs %outputs)
-                             "/gi/overrides"))))
-    (native-inputs (list dbus
-                         dbus-test-runner
-                         `(,glib "bin")
-                         gobject-introspection
-                         gtk-doc
-                         pkg-config
-                         vala))
-    (inputs (list check signond python python-pygobject))
-    (propagated-inputs (list glib))
-    (home-page "https://accounts-sso.gitlab.io/libsignon-glib/")
-    (synopsis "Single signon authentication library for GLib applications")
-    (description
-     "This package provides single signon authentication library for
-GLib applications.")
-    (license license:lgpl2.1+)))
-
 (define-public packagekit-qt5
   (package
     (name "packagekit-qt5")
@@ -6332,64 +6505,11 @@ a secure way.")
 abstraction layer that allows the session user to manage packages in
 a secure way.")))
 
-(define-public signond
-  (package
-    (name "signond")
-    (version "8.61")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://gitlab.com/accounts-sso/signond")
-                    (commit (string-append "VERSION_" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0k6saz5spys4a4p6ws0ayrjks2gqdqvz7zfmlhdpz5axha0gbqq4"))))
-    (build-system qt-build-system)
-    (native-inputs (list doxygen pkg-config qttools-5))
-    (inputs (list dbus glib libaccounts-glib))
-    (arguments
-     (list #:tests? #f                  ; Figure out how to run tests
-           #:modules '((guix build qt-build-system)
-                       ((guix build gnu-build-system) #:prefix gnu:)
-                       (guix build utils))
-           #:phases
-           #~(modify-phases %standard-phases
-               (replace 'configure
-                 (lambda _
-                   (substitute* "src/signond/signond.pro"
-                     (("/etc/")
-                      (string-append #$output "/etc/")))
-                   (substitute*
-                       '("tests/extensions/extensions.pri"
-                         "tests/signond-tests/mock-ac-plugin/plugin.pro"
-                         "tests/signond-tests/identity-tool.pro"
-                         "tests/signond-tests/mock-ac-plugin/identity-ac-helper.pro"
-                         "tests/libsignon-qt-tests/libsignon-qt-tests.pro"
-                         "tests/signond-tests/signond-tests.pri")
-                     (("QMAKE_RPATHDIR = \\$\\$\\{QMAKE_LIBDIR\\}")
-                      (string-append "QMAKE_RPATHDIR = "
-                                     #$output "/lib:"
-                                     #$output "/lib/signon")))
-                   (invoke "qmake"
-                           (string-append "PREFIX=" #$output)
-                           (string-append "LIBDIR=" #$output "/lib")
-                           (string-append "QMAKE_LFLAGS_RPATH=-Wl,-rpath,"
-                                          #$output "/lib -Wl,-rpath,"))))
-               (replace 'build (assoc-ref gnu:%standard-phases 'build))
-               (replace 'install (assoc-ref gnu:%standard-phases 'install)))))
-    (home-page "https://accounts-sso.gitlab.io/signond/index.html")
-    (synopsis "Perform user authentication over D-Bus")
-    (description "This package provides a D-Bus service which performs user
-authentication on behalf of its clients.")
-    (license license:lgpl2.1+)))
-
 ;; fork for support qt6
 (define-public signond-qt6
   (let ((commit "c8ad98249af541514ff7a81634d3295e712f1a39")
         (revision "0"))
     (package
-      (inherit signond)
       (name "signond-qt6")
       (version (git-version "8.61" revision commit))
       (source (origin
@@ -6401,54 +6521,45 @@ authentication on behalf of its clients.")
                 (sha256
                  (base32
                   "13cgdf6hhi2z3c8sax79dwi7450n8h228kpyl2w5lx0xglb2savq"))))
-      (native-inputs (modify-inputs (package-native-inputs signond)
-                       (replace "qttools" qttools)))
+      (build-system qt-build-system)
+      (native-inputs (list doxygen pkg-config qttools))
+      (inputs (list dbus glib libaccounts-glib))
       (arguments
-       (substitute-keyword-arguments (package-arguments signond)
-         ((#:qtbase _ #f)
-          qtbase))))))
-
-(define-public signon-plugin-oauth2
-  (package
-    (name "signon-plugin-oauth2")
-    (version "0.25")
-    (home-page "https://gitlab.com/accounts-sso/signon-plugin-oauth2")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url home-page)
-                    (commit (string-append "VERSION_" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "16aslnyk8jdg03zcg97rp6qzd0gmclj14hyhliksz8jgfz1l0w7c"))))
-    (build-system qt-build-system)
-    (native-inputs (list doxygen pkg-config))
-    (inputs (list signond))
-    (arguments
-     (list #:tests? #f                  ;no tests
-           #:modules '((guix build qt-build-system)
-                       ((guix build gnu-build-system) #:prefix gnu:)
-                       (guix build utils))
-           #:phases
-           #~(modify-phases %standard-phases
-               (replace 'configure
-                 (lambda _
-                   (substitute* "common-project-config.pri"
-                     (("-Werror")
-                      ""))
-                   (invoke "qmake"
-                           (string-append "PREFIX=" #$output)
-                           (string-append "LIBDIR=" #$output "/lib")
-                           (string-append "SIGNON_PLUGINS_DIR=" #$output
-                                          "/lib/signon"))))
-               (replace 'build (assoc-ref gnu:%standard-phases 'build))
-               (replace 'install (assoc-ref gnu:%standard-phases 'install)))))
-    (synopsis "OAuth 2 plugin for signon")
-    (description
-     "This plugin for the Accounts-SSO SignOn daemon handles the OAuth
-1.0 and 2.0 authentication protocols.")
-    (license license:lgpl2.1+)))
+       (list #:qtbase qtbase
+             #:tests? #f                  ; Figure out how to run tests
+             #:modules '((guix build qt-build-system)
+                         ((guix build gnu-build-system) #:prefix gnu:)
+                         (guix build utils))
+             #:phases
+             #~(modify-phases %standard-phases
+                 (replace 'configure
+                   (lambda _
+                     (substitute* "src/signond/signond.pro"
+                       (("/etc/")
+                        (string-append #$output "/etc/")))
+                     (substitute*
+                         '("tests/extensions/extensions.pri"
+                           "tests/signond-tests/mock-ac-plugin/plugin.pro"
+                           "tests/signond-tests/identity-tool.pro"
+                           "tests/signond-tests/mock-ac-plugin/identity-ac-helper.pro"
+                           "tests/libsignon-qt-tests/libsignon-qt-tests.pro"
+                           "tests/signond-tests/signond-tests.pri")
+                       (("QMAKE_RPATHDIR = \\$\\$\\{QMAKE_LIBDIR\\}")
+                        (string-append "QMAKE_RPATHDIR = "
+                                       #$output "/lib:"
+                                       #$output "/lib/signon")))
+                     (invoke "qmake"
+                             (string-append "PREFIX=" #$output)
+                             (string-append "LIBDIR=" #$output "/lib")
+                             (string-append "QMAKE_LFLAGS_RPATH=-Wl,-rpath,"
+                                            #$output "/lib -Wl,-rpath,"))))
+                 (replace 'build (assoc-ref gnu:%standard-phases 'build))
+                 (replace 'install (assoc-ref gnu:%standard-phases 'install)))))
+    (home-page "https://accounts-sso.gitlab.io/signond/index.html")
+    (synopsis "Perform user authentication over D-Bus")
+    (description "This package provides a D-Bus service which performs user
+authentication on behalf of its clients.")
+    (license license:lgpl2.1+))))
 
 (define-public clazy
   (package
@@ -6477,7 +6588,7 @@ including @i{fix-its} for automatic refactoring.")
 (define-public qt-creator
   (package
     (name "qt-creator")
-    (version "17.0.1")
+    (version "18.0.2")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -6501,7 +6612,7 @@ including @i{fix-its} for automatic refactoring.")
                               (const #t)))))
               (sha256
                (base32
-                "1w4jh49v2qax6wxc2d415znkgwfkib08agj205v53ldfp4j7yr1v"))))
+                "13v9ysaaiyccz6anjva7mlifgls013c3s0n5gm443w6v4ssrjdz7"))))
     (outputs '("out" "debug"))
     (build-system qt-build-system)
     (arguments
@@ -6510,6 +6621,7 @@ including @i{fix-its} for automatic refactoring.")
       #:configure-flags
       #~(list "-DWITH_DOCS=ON"
               "-DBUILD_DEVELOPER_DOCS=ON"
+              "-DBUILD_EXECUTABLE_CMDBRIDGE=OFF" ;requires Go libraries
               "-DCMAKE_VERBOSE_MAKEFILE=ON"
               "-DCLANGTOOLING_LINK_CLANG_DYLIB=ON"
               "-DWITH_TESTS=ON"
@@ -6591,12 +6703,7 @@ including @i{fix-its} for automatic refactoring.")
                           (list
                            ;; The performance data tests require external
                            ;; data.
-                           "tst_perfdata"
-                           ;; This test relies on counting processes, counts
-                           ;; only 0 of them instead of 5 for unknown reasons
-                           ;; (see:
-                           ;; https://bugreports.qt.io/browse/QTCREATORBUG-29495).
-                           "tst_process") "|")
+                           "tst_perfdata") "|")
                          ")")))))
           (add-after 'qt-wrap 'wrap-bin
             ;; Make a few well-integrated tools readily available.

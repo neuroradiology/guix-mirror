@@ -30,6 +30,7 @@
 ;;; Copyright © 2025 aurtzy <aurtzy@gmail.com>
 ;;; Copyright © 2025 Tomás Ortín Fernández <quanrong@mailbox.org>
 ;;; Copyright © 2025-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -97,8 +98,10 @@
   #:use-module (gnu packages jupyter)
   #:use-module (gnu packages less)
   #:use-module (gnu packages libedit)
+  #:use-module (gnu packages libffi)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lisp)
+  #:use-module (gnu packages logging)
   #:use-module (gnu packages lua)
   #:use-module (gnu packages man)
   #:use-module (gnu packages markup)
@@ -113,6 +116,7 @@
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages polkit)
   #:use-module (gnu packages popt)
+  #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
@@ -1032,15 +1036,19 @@ symlinks to the files in a common directory such as /usr/local.")
 (define-public xstow
   (package
     (name "xstow")
-    (version "1.0.2")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://sourceforge/xstow/xstow-"
-                                  version ".tar.bz2"))
-              (sha256
-               (base32
-                "1vy6lcswpkixh7h5mvsmq2wbcih6lpsmcva3m7v6f5npllciy13g"))))
+    (version "1.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/majorkingleo/xstow")
+             (commit version)
+             (recursive? #t)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0rnxb28mipfvg7g5lbjcsa2352yxvipgkc2mjyh70drr3jv7xkvk"))))
     (build-system gnu-build-system)
+    (native-inputs (list autoconf automake))
     (synopsis "Replacement of GNU Stow written in C++")
     (description
      "XStow is a replacement of GNU Stow written in C++.  It supports all
@@ -1396,11 +1404,7 @@ Trisquel's @code{apt}.")
                           ;; poetry.inspection.info.PackageInfoError: Unable
                           ;; to determine package info for path
                           "test_info_setup_complex_calls_script")
-                    " and not "))
-      #:phases
-      #~(modify-phases %standard-phases
-          ;; Almost every dependency is pinned too strictly.
-          (delete 'sanity-check))))
+                    " and not "))))
     (native-inputs
      (list nss-certs-for-test
            python-deepdiff
@@ -1413,7 +1417,7 @@ Trisquel's @code{apt}.")
      (list python-cachecontrol
            python-cleo
            python-crashtest
-           python-dulwich
+           python-dulwich-0.24
            python-entrypoints
            python-fastjsonschema
            python-findpython
@@ -1445,9 +1449,9 @@ allows you to declare the libraries your project depends on and it will
 manage (install/update) them for you.")
     (license license:expat)))
 
-(define-public conda
+(define-public conda-bootstrap
   (package
-    (name "conda")
+    (name "conda-bootstrap")
     (version "25.9.1")
     (source
      (origin
@@ -1477,7 +1481,17 @@ manage (install/update) them for you.")
                     ;; XXX: Issues salad: network access, can't detect Conda
                     ;; environemnt, assertion failed; review if they may be
                     ;; fixed.
+                    ;;
+                    ;; test_info_all: Fails due to parallel test interference.
+                    ;; test_notices_appear_once_when_running_decorated_commands
+                    ;; creates and deletes an environment named "notices_test".
+                    ;; When test_info_all runs in parallel, it invokes
+                    ;; "conda info --envs" (sees notices_test), then the other
+                    ;; test deletes it, then test_info_all invokes
+                    ;; "conda info --all" (doesn't see notices_test).  The
+                    ;; assertion that these outputs match fails.
                     (list "not test_PrefixData_return_value_contract"
+                          "test_info_all"
                           "test__get_python_info"
                           "test_auto_update_conda"
                           "test_build_version_shows_as_changed "
@@ -1585,29 +1599,34 @@ manage (install/update) them for you.")
               (setenv "HOME" "/tmp")
               (invoke (string-append #$output "/bin/conda") "init")))
           (add-after 'unpack 'set-default-solver-to-classic
-            ;; XXX: Remove when conda-libmamba-solver is packaged.
             (lambda _
               (substitute* "conda/base/constants.py"
                 (("DEFAULT_SOLVER: Final = \"libmamba\"")
                  "DEFAULT_SOLVER: Final = \"classic\""))))
           (add-before 'check 'pre-check
             (lambda _
-              ;; TODO: Package libsolv, libmamba, and conda-libmamba-solver:
-              ;; <https://github.com/openSUSE/libsolv>,
-              ;; <https://github.com/conda/conda-libmamba-solver>,
-              ;; <https://github.com/mamba-org/mamba>.
               (setenv "CONDA_CLASSIC_SOLVER" "classic")
               (setenv "CONDA_DEFAULT_SOLVER" "classic")
+              ;(setenv "CONDA_SOLVER" "classic")
               (setenv "CONDA_TEST_SOLVERS" "classic")
-              (setenv "HOME" "/tmp")))
+              (setenv "HOME" "/tmp")
+              ;; Prevent tests from writing package cache to the output
+              ;; directory, which would cause non-reproducible builds.
+              (setenv "CONDA_PKGS_DIRS" "/tmp/conda-pkgs")))
           (add-after 'wrap 'wrap-executable
+            ;; Conda normally resolves envs_dirs and pkgs_dirs relative
+            ;; to sys.prefix, which on Guix points into the read-only
+            ;; store.  Redirect these to the user's home directory so
+            ;; conda can create environments and cache packages.  Use
+            ;; suffix (not prefix) so that user-supplied values (e.g.
+            ;; from "guix shell") take priority.
             (lambda _
               (wrap-program (string-append #$output "/bin/conda")
                 `("CONDA_EXE" prefix
                   (,(string-append #$output "/bin/conda")))
-                `("CONDA_ENVS_PATH" prefix
+                `("CONDA_ENVS_PATH" suffix
                   (,(string-append "$HOME/.conda/envs")))
-                `("CONDA_PKGS_DIRS" prefix
+                `("CONDA_PKGS_DIRS" suffix
                   (,(string-append "$HOME/.conda/pkgs")))))))))
     (native-inputs
      (list nss-certs-for-test
@@ -1633,7 +1652,6 @@ manage (install/update) them for you.")
            python-boltons
            python-boto3
            python-charset-normalizer
-           ;; python-conda-libmamba-solver       ;TODO: not packaged yet
            python-conda-package-handling
            python-conda-content-trust
            python-distro
@@ -1649,7 +1667,7 @@ manage (install/update) them for you.")
            python-setuptools
            python-tqdm
            python-truststore
-           python-wrapper               ;XXX: Check if it's actually required
+           python-wrapper            ; for the tests test_init_all, test_initialize_dev_bash, test_initialize_dev_cmd_exe
            python-zstandard))
     (home-page "https://github.com/conda/conda")
     (synopsis "Cross-platform, OS-agnostic, system-level binary package manager")
@@ -1660,6 +1678,274 @@ other systems as well.  Conda makes environments first-class citizens, making
 it easy to create independent environments even for C libraries.  Conda is
 written entirely in Python.")
     (license license:bsd-3)))
+
+(define-public libsolv
+  (package
+    (name "libsolv")
+    (version "0.7.35")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/openSUSE/libsolv")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0gfzh9qzb7z4z7kr8fj0gafky0zvnrr6j6rb9fhmvcxvss6h4w8c"))
+       (patches
+        (search-patches "libsolv-conda-variant-priorization.patch"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DENABLE_CONDA=ON"
+              "-DWITH_LIBXML2=ON"
+              "-DENABLE_LZMA_COMPRESSION=ON"
+              "-DENABLE_BZIP2_COMPRESSION=ON"
+              "-DENABLE_ZSTD_COMPRESSION=ON"
+              (string-append "-DZSTD_INCLUDE_DIRS="
+                             (assoc-ref %build-inputs "zstd")
+                             "/include")
+              (string-append "-DZSTD_LIBRARY="
+                             (assoc-ref %build-inputs "zstd")
+                             "/lib/libzstd.so"))))
+    (native-inputs
+     (list pkg-config))
+    (inputs
+     (list libxml2
+           xz
+           bzip2
+           `(,zstd "lib")))
+    (home-page "https://github.com/openSUSE/libsolv")
+    (synopsis "Library for solving package dependencies")
+    (description
+     "Libsolv is a library for solving package dependencies using a SAT solver.
+It is used by the RPM package manager and the Mamba/Conda package managers.")
+    (license license:bsd-3)))
+
+(define-public libmamba
+  (package
+    (name "libmamba")
+    (version "2.3.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mamba-org/mamba")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "10zvhm9mx4jcvkfqnzp1h1va48zfhz8wbpan1imq3b08493h53nz"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DBUILD_LIBMAMBA=ON"
+              "-DBUILD_SHARED=ON"
+              "-DBUILD_LIBMAMBA_TESTS=ON"
+              "-DBUILD_LIBMAMBAPY=OFF"
+              "-DBUILD_MICROMAMBA=OFF"
+              "-DBUILD_MAMBA_PACKAGE=OFF")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'add-find-zstd
+            (lambda* (#:key inputs #:allow-other-keys)
+              (mkdir-p "cmake/modules")
+              ;; We build zstd from Makefile rather than cmake.
+              ;; That means zstd doesn't install their zstdConfig.cmake.
+              ;; Hence, we have to create our own cmake file in mamba to have
+              ;; cmake find zstd.
+              (with-output-to-file "cmake/modules/Findzstd.cmake"
+                (lambda ()
+                  (display "
+find_path(ZSTD_INCLUDE_DIR zstd.h)
+find_library(ZSTD_LIBRARY NAMES zstd)
+
+if(ZSTD_INCLUDE_DIR AND ZSTD_LIBRARY)
+  set(zstd_FOUND TRUE)
+  if(NOT TARGET zstd::libzstd_shared)
+    add_library(zstd::libzstd_shared UNKNOWN IMPORTED)
+    set_target_properties(zstd::libzstd_shared PROPERTIES
+      IMPORTED_LOCATION \"${ZSTD_LIBRARY}\"
+      INTERFACE_INCLUDE_DIRECTORIES \"${ZSTD_INCLUDE_DIR}\")
+  endif()
+endif()
+")))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                ;; Create fake root prefix and home for tests
+                (let ((fake-root (string-append (getcwd) "/fake-mamba-root"))
+                      (fake-home (string-append (getcwd) "/fake-home")))
+                  (mkdir-p (string-append fake-root "/pkgs"))
+                  (mkdir-p (string-append fake-root "/envs"))
+                  (mkdir-p (string-append fake-root "/conda-meta"))
+                  (mkdir-p fake-home)
+                  (setenv "MAMBA_ROOT_PREFIX" fake-root)
+                  (setenv "HOME" fake-home))
+                (invoke "./libmamba/tests/test_libmamba"
+                        "~which" ; expects /bin, /usr/bin
+                        "~user_home_dir" ; getpwuid fails in build container
+                        "~SubdirIndexLoader" ; downloads from conda.anaconda.org
+                        "~Create problem graph" ; downloads from conda.anaconda.org
+                        "~Test create_conda_forge utility" ; downloads from conda.anaconda.org
+                        "~Install highest priority package" ; timestamp is 0 in build env
+                        "~Use CA certificate from the root prefix" ; no CA certs in build env
+                        "~remote_yaml_file")))))))  ; downloads from raw.githubusercontent.com
+    (native-inputs
+     (list catch2-3 cli11 pkg-config python))
+    (inputs
+     (list curl
+           libarchive
+           libsolv
+           openssl
+           simdjson
+           `(,zstd "lib")))
+    (propagated-inputs
+     (list fmt-11
+           libexpected
+           nlohmann-json
+           reproc
+           spdlog-1.15
+           yaml-cpp))
+    (home-page "https://github.com/mamba-org/mamba")
+    (synopsis "Fast cross-platform package manager library")
+    (description
+     "Libmamba is a C++ library that provides fast package management
+functionality.  It uses libsolv for dependency resolution and is the
+foundation for the Mamba package manager.")
+    (license license:bsd-3)))
+
+(define-public python-libmambapy
+  (package
+    (inherit libmamba)
+    (name "python-libmambapy")
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "tests/")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "libmambapy")))
+          (add-before 'build 'set-cmake-prefix-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "CMAKE_PREFIX_PATH"
+                      (string-append (assoc-ref inputs "libmamba")
+                                     ":" (or (getenv "CMAKE_PREFIX_PATH") ""))))))))
+    (native-inputs
+     (list cmake-minimal
+           ninja
+           pkg-config
+           pybind11
+           python-scikit-build
+           python-pytest
+           python-setuptools))
+    (inputs
+     (list libmamba))
+    (home-page "https://github.com/mamba-org/mamba")
+    (synopsis "Python bindings for libmamba")
+    (description
+     "Libmambapy provides Python bindings for the libmamba library,
+enabling fast package management functionality in Python applications.")
+    (license license:bsd-3)))
+
+(define-public python-conda-libmamba-solver
+  (package
+    (name "python-conda-libmamba-solver")
+    (version "25.11.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/conda/conda-libmamba-solver")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0vzynzpkhi90bydg2azvi95siq3f1csda2sv9yffhxpcv51v12dp"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; Most tests require network access to fetch conda channels/packages.
+      #:test-flags
+      #~(list "--ignore=tests/test_channels.py"       ; network: fetch channels
+              "--ignore=tests/test_downstream.py"     ; network: conda-build
+              "--ignore=tests/test_index.py"          ; network: channel index
+              "--ignore=tests/test_performance.py"    ; commercial codspeed service
+              "--ignore=tests/test_repoquery.py"      ; network: repo queries
+              "--ignore=tests/test_shards.py"         ; network: shard fetching
+              "--ignore=tests/test_shards_subset.py"  ; network: shard ops
+              "--ignore=tests/test_solver.py"         ; network: solver
+              "--ignore=tests/test_solver_differences.py"  ; network: solver
+              "--ignore=tests/test_workarounds.py")   ; network: workarounds
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-version
+            (lambda _
+              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION" #$version)))
+          (add-before 'check 'set-home
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (propagated-inputs
+     (list python-boltons
+           python-libmambapy
+           python-msgpack
+           python-requests
+           python-zstandard))
+    (native-inputs
+     (list conda-bootstrap  ; For sanity-check (imports conda)
+           ;python-conda-index
+           python-hatchling
+           python-hatch-vcs
+           python-pytest
+           python-pytest-xprocess))
+    ;; We avoid propagating conda-bootstrap's dependencies in conda-bootstrap.
+    ;; This means we have to repeat conda-bootstrap's dependencies here.
+    (inputs
+     (package-inputs conda-bootstrap))
+    (home-page "https://github.com/conda/conda-libmamba-solver")
+    (synopsis "Fast Mamba solver for Conda")
+    (description
+     "The conda-libmamba-solver package provides a fast solver backend for
+Conda based on the libmamba library.  It significantly speeds up dependency
+resolution compared to the classic solver.")
+    (license license:bsd-3)))
+
+(define-public conda
+  (package
+    (inherit conda-bootstrap)
+    (name "conda")
+    (version "25.9.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/conda/conda")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1s8xxc8rfayfq6p3iwgp9v3hbanp30ciw7cznppn1qk1l9fy7nxj"))
+       (patches
+        (search-patches "conda-fix-plugin-settings-test.patch"
+                        "conda-fix-cross-platform-export-tests.patch"))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments conda-bootstrap)
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            ;; Remove the patch that forces classic solver - we have libmamba
+            (delete 'set-default-solver-to-classic)
+            ;; Replace pre-check to not force classic solver
+            (replace 'pre-check
+              (lambda _
+                (setenv "HOME" "/tmp")
+                ;; Prevent tests from writing package cache to the output
+                ;; directory, which would cause non-reproducible builds.
+                (setenv "CONDA_PKGS_DIRS" "/tmp/conda-pkgs")))))))
+    (propagated-inputs
+     (modify-inputs (package-propagated-inputs conda-bootstrap)
+       (prepend python-conda-libmamba-solver)))))
 
 (define-public conan
   (package

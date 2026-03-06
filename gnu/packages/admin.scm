@@ -80,6 +80,9 @@
 ;;; Copyright © 2025 Luca Kredel <luca.kredel@web.de>
 ;;; Copyright © 2025 ROCKTAKEY <rocktakey@gmail.com>
 ;;; Copyright © 2026 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
+;;; Copyright © 2026 Andy Tai <atai@atai.org>
+;;; Copyright © 2026 marderbot <marderbot@tredecimal.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -99,6 +102,7 @@
 (define-module (gnu packages admin)
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
+  #:use-module (guix build-system copy)
   #:use-module (guix build-system emacs)
   #:use-module (guix build-system glib-or-gtk)
   #:use-module (guix build-system gnu)
@@ -135,6 +139,7 @@
   #:use-module (gnu packages curl)
   #:use-module (gnu packages cyrus-sasl)
   #:use-module (gnu packages datastructures)
+  #:use-module (gnu packages dbm)
   #:use-module (gnu packages debian)
   #:use-module (gnu packages dns)
   #:use-module (gnu packages elf)
@@ -222,14 +227,14 @@
 (define-public aide
   (package
     (name "aide")
-    (version "0.19.2")
+    (version "0.19.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://github.com/aide/aide/releases/download/v"
                            version "/aide-" version ".tar.gz"))
        (sha256
-        (base32 "1i3lbsw1mhsnq54bx48zikdiph1ihxn021ca7kmys4b1yh2jnxi3"))))
+        (base32 "0irz58hmbrq3vci0aixlyap35x59i8nz0whvvl12ihmqnl5if4v5"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags #~(list "--with-posix-acl"
@@ -331,23 +336,24 @@ characters can be replaced as well, as can UTF-8 characters.")
 (define-public hetznercloud-cli
   (package
     (name "hetznercloud-cli")
-    (version "1.50.0")
+    (version "1.61.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/hetznercloud/cli")
-             (commit (string-append "v" version))))
+              (url "https://github.com/hetznercloud/cli")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1d0k2g1s5x77kd8wrx8py2g3bqhaxqnm5kgm0dlmzypmfyavssg4"))))
+        (base32 "1mwiqy05s43faxqv1llk242nikmgb09wy5i7m1kjvkjg0zzjn20s"))))
     (build-system go-build-system)
     (arguments
      (list
-      #:tests? #f ; XXX: figure out hot to enable them
+      #:tests? #f
       #:install-source? #f
       #:import-path "github.com/hetznercloud/cli/cmd/hcloud"
-      #:unpack-path "github.com/hetznercloud/cli"))
+      #:unpack-path "github.com/hetznercloud/cli"
+      #:test-subdirs #~(list "../../...")))       ;test the whole library
     (native-inputs
      (list go-github-com-burntsushi-toml
            go-github-com-cheggaaa-pb-v3
@@ -366,7 +372,10 @@ characters can be replaced as well, as can UTF-8 characters.")
            go-github-com-swaggest-assertjson
            go-go-uber-org-mock
            go-golang-org-x-crypto
-           go-golang-org-x-term))
+           go-golang-org-x-exp
+           go-golang-org-x-net
+           go-golang-org-x-term
+           go-golang-org-x-text))
     (home-page "https://github.com/hetznercloud/cli")
     (synopsis "Command-line interface for the Hetzner Cloud service")
     (description
@@ -4430,7 +4439,7 @@ buffers.")
 (define-public igt-gpu-tools
   (package
     (name "igt-gpu-tools")
-    (version "1.28")
+    (version "2.3")
     (source
      (origin
        (method git-fetch)
@@ -4439,7 +4448,7 @@ buffers.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "15mnsgzlpd4jkr2zy3jzx0b021g89fa61b8sdm8rjp27gxqkl8mm"))))
+        (base32 "1vyqrsvxraib98r4i6cjmxq7nis480s2ns95v78dscygcci42i8a"))))
     (build-system meson-build-system)
     (arguments
      `(#:tests? #f              ; many of the tests try to load kernel modules
@@ -4726,7 +4735,7 @@ information tool.")
 (define-public fastfetch-minimal
   (package
     (name "fastfetch-minimal")
-    (version "2.57.0")
+    (version "2.59.0")
     (source
      (origin
        (method git-fetch)
@@ -4735,7 +4744,7 @@ information tool.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1cipr083bf8frqijvxnff7bgzvzczxksicaqj0m22avyhzxc7p3d"))
+        (base32 "1rjs0hwcaa8pc9by8m50117wqaaq4pbmrv60k15n45axzxam4xay"))
        (modules '((guix build utils)))
        (snippet '(begin
                    (delete-file-recursively "src/3rdparty")
@@ -4791,14 +4800,14 @@ system distribution, akin to many similar tools.")
 (define-public nnn
   (package
     (name "nnn")
-    (version "5.1")
+    (version "5.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://github.com/jarun/nnn/releases/download/v"
                            version "/nnn-v" version ".tar.gz"))
        (sha256
-        (base32 "0igc119c1cicravlsh0p715rn7fc0cqjxnhplqw0cbm2xv3g32n8"))))
+        (base32 "035xn433mqx6wzzwdavv40dk09m4k4m41gzwwd25glbl1widscfb"))))
     (build-system gnu-build-system)
     (inputs
      (list ncurses readline))
@@ -5245,6 +5254,34 @@ support forum.  It runs with the @code{/exec} command in most IRC clients.")
     (description "This package provides @code{udev} bindings for Python.")
     (license license:lgpl2.1)))
 
+(define-public undervolt
+  (package
+    (name "undervolt")
+    (version "0.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/georgewhewell/undervolt")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "136j8rqqra84yg57vn3nqwk1b36y9y7sjkynr0fl8pnrb7z8mq0v"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f)) ;no tests
+    (native-inputs
+     (list python-setuptools))
+    (home-page "https://github.com/georgewhewell/undervolt")
+    (synopsis "Undervolt Intel CPUs under Linux")
+    (description
+     "Undervolt is a program for undervolting Intel CPUs under Linux.  It
+works in a similar manner to the Windows program ThrottleStop (i.e, MSR
+0x150).  A fixed voltage offset may be applied to one of 5 voltage planes,
+which overrides systems' temperature target (CPU will throttle when this
+temperature is reached).")
+    (license license:gpl2+)))
+
 (define-public vmtouch
   (package
     (name "vmtouch")
@@ -5280,7 +5317,7 @@ cache of unix and unix-like systems.")
 (define-public solaar
   (package
     (name "solaar")
-    (version "1.1.18")
+    (version "1.1.19")
     (source
      (origin
        (method git-fetch)
@@ -5289,7 +5326,7 @@ cache of unix and unix-like systems.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0wf8rkm9anxr9iw51yxaav9cifpfkf1m4cw7i9rfsq8xb3aa2n9b"))))
+        (base32 "0pq1wy2m84ma0pg5k200f0fhywvx4qa873v8n5pz56ahc4ddcyk7"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
@@ -6281,7 +6318,7 @@ doesn't need a Wayland compositor to be used.")
 (define-public libseat
   (package
     (name "libseat")
-    (version "0.9.1")
+    (version "0.9.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -6290,7 +6327,7 @@ doesn't need a Wayland compositor to be used.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1q1ih1f9v5240nlas1gz44giwq4k88p3yikfq7w0a4sw58yr6pz8"))))
+                "1rmi2f38g5zx50zzy5qicy314a5jmzjwdx3giy4yzb7rfwz0hlq7"))))
     (build-system meson-build-system)
     (arguments
      (list #:configure-flags #~(list "-Dlibseat-logind=elogind"
@@ -6727,36 +6764,39 @@ file or files to several hosts.")
 (define-public du-dust
   (package
     (name "du-dust")
-    (version "1.2.0")
+    (version "1.2.4")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "du-dust" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "1nx3a1vij6m7jkmjybaxpjmwqygh0byjqis94f8lx02i1yyw2w1d"))))
+        (base32 "0lksdw44s4fwyfscn79f8c8s3a5ijwfbxny539lgq0fsv5nx6bid"))))
     (build-system cargo-build-system)
     (arguments
-     (list #:install-source? #f
-           #:phases #~(modify-phases %standard-phases
-                        (add-after 'install 'install-extras
-                          (lambda* (#:key outputs #:allow-other-keys)
-                            (let* ((out (assoc-ref outputs "out"))
-                                   (share (string-append out "/share")))
-                              (install-file "man-page/dust.1"
-                                            (string-append share "/man/man1"))
-                              (mkdir-p (string-append out
-                                        "/share/bash-completion/completions"))
-                              (copy-file
-                               "completions/dust.bash"
-                               (string-append
-                                out "/share/bash-completion/completions/dust"))
-                              (install-file "completions/dust.fish"
-                                            (string-append share
-                                             "/fish/vendor_completions.d"))
-                              (install-file "completions/_dust"
-                                            (string-append share
-                                             "/zsh/site-functions"))))))))
+     (list
+       #:imported-modules (append %copy-build-system-modules
+                                  %cargo-build-system-modules)
+       #:modules '((guix build cargo-build-system)
+                   ((guix build copy-build-system) #:prefix copy:)
+                   (guix build utils))
+       #:install-source? #f
+       #:phases
+       #~(modify-phases %standard-phases
+           (add-after 'install 'install-extras
+             (lambda args
+               (apply (assoc-ref copy:%standard-phases 'install)
+                      #:install-plan
+                      '(("completions/dust.bash"
+                         "share/bash-completion/completions/dust")
+                        ("completions/dust.elv"
+                         "share/elvish/lib/dust")
+                        ("completions/dust.fish"
+                         "share/fish/vendor_completions.d/")
+                        ("completions/_dust"
+                         "share/zsh/site-functions/")
+                        ("man-page/dust.1" "share/man/man1/"))
+                      args))))))
     (inputs (cargo-inputs 'du-dust))
     (home-page "https://github.com/bootandy/dust")
     (synopsis "Graphical disk usage analyzer")
@@ -7070,6 +7110,61 @@ It shows which process uses the port, and its information like process tree,
 working directory, user, pid, command, and so on.")
     (license license:asl2.0)))
 
+(define-public radius
+  (package
+    (name "radius")
+    (version "1.7")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://gnu/radius/radius-" version ".tar.xz"))
+       (sha256
+        (base32 "0n9k30ma7n9xmjwlvsv9x333g52lfplbpzcyg0vh2wmm423bvy36"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "--with-log-dir=/var/log"
+              #$@(if (target-hurd?)
+                     '()
+                     '("--with-libpam")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'skip-failing-tests
+            (lambda _
+              (for-each (lambda (test)
+                          (substitute* "tests/testsuite.at"
+                            ((test)
+                             "")))
+                        (list "execwait")))))))
+    (inputs (append (if (target-hurd?)
+                        '()
+                        (list linux-pam util-linux))
+                   (list acl
+                         gawk
+                         gdbm
+                         gettext-minimal
+                         guile-3.0
+                         libxcrypt
+                         readline)))
+    (native-inputs (list autoconf
+                         bash-minimal
+                         bison
+                         flex
+                         groff
+                         m4
+                         procps
+                         texinfo))
+    (home-page "https://www.gnu.org/software/radius/")
+    (synopsis "Authentication and accounting services and daemon")
+    (description
+     "GNU Radius is a server for remote user authentication and accounting.  It
+is generally useful for networks that require a centralized authentication
+and accounting services for its workstations.  Authentication can be
+performed in a variety of ways, such as via @file{/etc/passwd} or credentials
+stored in an SQL database.")
+    (license license:gpl3+)))
+
 (define-public xfel
   (package
     (name "xfel")
@@ -7109,3 +7204,37 @@ working directory, user, pid, command, and so on.")
     (description "This package contains a debugging tool for Allwinner devices
 (connects via USB OTG).")
     (license license:expat)))
+
+(define-public zzz
+  (package
+    (name "zzz")
+    (version "20250212")
+    (source
+     (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url "https://github.com/void-linux/void-runit")
+            (commit version)))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32
+        "00nbnjmxwvqj5hf0g00ma26hb29i9mr05g8ls24icp1409c2ykkc"))))
+    (build-system copy-build-system)
+    (arguments
+     (list #:install-plan
+           #~'(("zzz" "sbin/")
+               ("zzz.8" "share/man/man8/"))
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'patch-zzz
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (substitute* "zzz"
+                     (("flock") (search-input-file inputs "bin/flock"))
+                     (("grep") (search-input-file inputs "bin/grep"))))))))
+    (inputs
+     (list grep util-linux))
+    (home-page "https://github.com/void-linux/void-runit")
+    (synopsis "Simple script to suspend or hibernate your computer")
+    (description "Simple script to suspend or hibernate your computer.  It
+supports hooks before and after suspending.")
+    (license license:cc0)))

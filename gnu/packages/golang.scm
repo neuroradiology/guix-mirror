@@ -48,6 +48,7 @@
 ;;; Copyright © 2024 Brennan Vincent <brennan@umanwizard.com>
 ;;; Copyright © 2024 André Batista <nandre@riseup.net>
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
+;;; Copyright © 2026 Ethan Blanton <elb@lostbits.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -82,6 +83,7 @@
   #:use-module (gnu packages check)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages glib)
+  #:use-module (gnu packages linux)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -1024,7 +1026,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
   (package
     (inherit go-1.22)
     (name "go")
-    (version "1.23.9")
+    (version "1.23.12")
     (source
      (origin
        (method git-fetch)
@@ -1033,7 +1035,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
              (commit (string-append "go" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "06c5cjjqk95p16cb6p8fgqqsddc1a1kj3w2m0na5v91gvwxbd0pq"))))
+        (base32 "0nxcp8wikn93zxipm829dyyagwys13yhf452ai357wzbdzqihm7x"))))
     (arguments
      (substitute-keyword-arguments (package-arguments go-1.22)
        ((#:phases phases)
@@ -1064,13 +1066,17 @@ in the style of communicating sequential processes (@dfn{CSP}).")
          ("aarch64" ,@%go-1.23-arm64-micro-architectures)
          ("armhf" ,@%go-1.17-arm-micro-architectures)
          ("powerpc64le" ,@%go-1.17-powerpc64le-micro-architectures)
-         ("x86_64" ,@%go-1.18-x86_64-micro-architectures))))))
+         ("x86_64" ,@%go-1.18-x86_64-micro-architectures))))
+    (native-inputs
+     ;; setarch was added to the tsan test suite in 1.23.12
+     `(("go" ,util-linux)
+       ,@(package-native-inputs go-1.22)))))
 
 (define-public go-1.24
   (package
     (inherit go-1.22)
     (name "go")
-    (version "1.24.3")
+    (version "1.24.11")
     (source
      (origin
        (method git-fetch)
@@ -1079,7 +1085,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
              (commit (string-append "go" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1b24pdsxrarw22gffv85sghpgvgamafvwwrvvhmyv3hqf89m97zk"))))
+        (base32 "1x41gipd0si307kazivsbmqx6kc96w76fsiglxlay7x8k1ig7rh4"))))
     (arguments
      (substitute-keyword-arguments (package-arguments go-1.22)
        ((#:phases phases)
@@ -1119,7 +1125,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
   (package
     (inherit go-1.24)
     (name "go")
-    (version "1.25.5")
+    (version "1.25.7")
     (source
      (origin
        (method git-fetch)
@@ -1128,7 +1134,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
               (commit (string-append "go" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "102ngi7q0bwb0q391jag7fix70x7lp2mdmbkkh50fwclga14l842"))))
+        (base32 "0mjygpbswf91af07bbc1xpbw1adbcd210401rp5wpqv6d5rqn3jc"))))
     (arguments
      (substitute-keyword-arguments (package-arguments go-1.24)
        ((#:phases phases)
@@ -1164,7 +1170,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
   (package
     (inherit go-1.24)
     (name "go")
-    (version "1.26rc1")
+    (version "1.26.0")
     (source
      (origin
        (method git-fetch)
@@ -1173,7 +1179,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
              (commit (string-append "go" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1a837mgsfiq3rqnp67kgw83hvq8p61j1yafhlqw4yzp78bz67sdf"))))
+        (base32 "1n37n62bg2kb39s4a5273lpmqk1n5f5yi6jgfm8m7489j11ay8rl"))))
     (arguments
      (substitute-keyword-arguments (package-arguments go-1.24)
        ((#:phases phases)
@@ -1188,8 +1194,7 @@ in the style of communicating sequential processes (@dfn{CSP}).")
                    (string-append all "\n        t.Skip(\"golang.org/issue/73977\")\n")))))))))
     (native-inputs
      ;; Go 1.26 and later requires Go 1.24.6+ as the bootstrap toolchain.
-     ;; TODO: Switch this to go-1.24 when go@1.24 is updated.
-     (alist-replace "go" (list go-1.25) (package-native-inputs go-1.25)))))
+     (alist-replace "go" (list go-1.24) (package-native-inputs go-1.25)))))
 
 ;;
 ;; Default Golang version used in guix/build-system/go.scm to build packages.

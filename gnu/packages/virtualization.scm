@@ -1380,7 +1380,7 @@ of one or more RISC-V harts.")
     (arguments
      (list
       #:install-source? #f
-      #:tests? #f ;TODO: tests requrie some set up.
+      #:tests? #f ;TODO: tests require some set up.
       #:import-path "github.com/lxc/incus/v6"
       #:embed-files
       #~(list "children"
@@ -1516,7 +1516,7 @@ using simplestreams index files as the publishing mechanism
 @item lxd-to-incus -   LXD to Incus migration tool
 @item mini-oidc
 @item sysinfo - basic system stats tool
-@item tls2jwt - TLS to JWT certificate convertor, reference/testing tool
+@item tls2jwt - TLS to JWT certificate converter, reference/testing tool
 @end itemize")
     (license license:asl2.0)))
 
@@ -1938,7 +1938,7 @@ domains, their live performance and resource utilization statistics.")
 (define-public vmware-open-vm-tools
   (package
     (name "vmware-open-vm-tools")
-    (version "13.0.0")
+    (version "13.0.10")
     (source
      (origin
        (method git-fetch)
@@ -1947,7 +1947,7 @@ domains, their live performance and resource utilization statistics.")
              (commit (string-append "stable-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "19zqfkd4rxajgghjc4czssvqxxw1q6mc6mnp50j7lnqaviwvb5fm"))))
+        (base32 "0rjqrmypfv6llqsc4bzjw7fl8i8bslis4ki15r9ikzn8w7l4wmcl"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -2019,7 +2019,7 @@ domains, their live performance and resource utilization statistics.")
      (list eudev
            fuse
            glib
-           xmlsec
+           xmlsec-openssl
            libmspack
            ;; libdnet ; Not packed
            libtirpc
@@ -2030,8 +2030,7 @@ domains, their live performance and resource utilization statistics.")
            procps
            rpcsvc-proto
            shepherd     ;for 'halt' and 'reboot', invoked from VMWare host.
-           util-linux
-           xmlsec))
+           util-linux))
     (home-page "https://github.com/vmware/open-vm-tools")
     (synopsis "Tools for VMWare guest VM to enhance host-guest integration")
     (description
@@ -2096,87 +2095,83 @@ client desktops.
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/checkpoint-restore/criu")
-             (commit (string-append "v" version))))
+              (url "https://github.com/checkpoint-restore/criu")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32 "0p46z5iclyvvg1arvqhl3bdg1g2mny0pxyz6pr5n87cnj7maqphg"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:test-target "test"
-       #:tests? #f                      ; tests require mounting as root
-       #:make-flags
-       (list (string-append "PREFIX=" (assoc-ref %outputs "out"))
-             (string-append "LIBDIR=$(PREFIX)/lib")
-             ;; Upstream mistakenly puts binaries in /var.  Now, in practice no
-             ;; plugins are built, but the build system still fails otherwise.
-             (string-append "PLUGINDIR=$(LIBDIR)/criu")
-             (string-append "ASCIIDOC="
-                            (search-input-file %build-inputs
-                                               "/bin/asciidoc"))
-             (string-append "PYTHON=python3")
-             (string-append "XMLTO="
-                            (search-input-file %build-inputs
-                                               "/bin/xmlto")))
-       #:modules ((guix build gnu-build-system)
+     (list
+      #:test-target "test"
+      #:tests? #f                      ; tests require mounting as root
+      #:make-flags
+      #~(list (string-append "PREFIX=" #$output)
+              (string-append "LIBDIR=$(PREFIX)/lib")
+              ;; Upstream mistakenly puts binaries in /var.  Now, in practice
+              ;; no plugins are built, but the build system still fails
+              ;; otherwise.
+              (string-append "PLUGINDIR=$(LIBDIR)/criu")
+              (string-append "ASCIIDOC="
+                             (search-input-file %build-inputs "/bin/asciidoc"))
+              (string-append "PYTHON=python3")
+              (string-append "XMLTO="
+                             (search-input-file %build-inputs "/bin/xmlto")))
+      #:modules '((guix build gnu-build-system)
                   (guix build utils)
                   ((guix build pyproject-build-system) #:prefix py:))
-       #:imported-modules ,(append %default-gnu-imported-modules
-                                   %pyproject-build-system-modules)
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)            ; no configure script
-         (add-after 'unpack 'hardcode-variables
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             ;; Hardcode arm version detection
-             (substitute* "Makefile"
-               (("ARMV.*:=.*") "ARMV := 7\n")
-               (("^head-name :=.*")
-                (string-append "head-name := "
-                               ,(package-version this-package)
-                               "\n")))
-             ;; disable pip install
-             (substitute* "Makefile.install"
-               (("SKIP_PIP_INSTALL.*:=.*") "SKIP_PIP_INSTALL := 1\n"))
-             ;; Hard-code the correct PLUGINDIR above.
-             (substitute* "criu/include/plugin.h"
-               (("/var") (string-append (assoc-ref outputs "out"))))))
-         (add-after 'unpack 'ensure-no-mtimes-pre-1980
-           py:ensure-no-mtimes-pre-1980)
-         (add-before 'build 'fix-symlink
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; The file 'images/google/protobuf/descriptor.proto' points to
-             ;; /usr/include/..., which obviously does not exist.
-             (let* ((file "google/protobuf/descriptor.proto")
-                    (target (string-append "images/" file))
-                    (source (search-input-file
-                             inputs
-                             (string-append "include/" file))))
-               (delete-file target)
-               (symlink source target))))
-         (add-after 'install 'wrap
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             ;; Make sure 'crit' runs with the correct PYTHONPATH.
-             (let* ((out  (assoc-ref outputs "out"))
-                    (site (py:site-packages inputs outputs))
-                    (path (getenv "GUIX_PYTHONPATH")))
-               ;; manually install stuff that was pip-installed
-               (for-each (lambda (dir)
-                          (with-directory-excursion dir
-                            (setenv "GUIX_PYTHONPATH"
-                              (string-append site ":" path))
-                            (invoke "python3" "setup.py" "install"
-                              (string-append "--prefix=" out)
-                              "--no-compile" "--root=/"
-                              "--single-version-externally-managed")))
-                         (list "lib" "crit"))
-               (wrap-program (string-append out "/bin/crit")
-                 `("GUIX_PYTHONPATH" ":" prefix (,site ,path))))))
-         (add-after 'install 'delete-static-libraries
-           ;; Not building/installing these at all doesn't seem to be supported.
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               (for-each delete-file (find-files out "\\.a$"))))))))
+      #:imported-modules (append %default-gnu-imported-modules
+                                 %pyproject-build-system-modules)
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)            ; no configure script
+          (add-after 'unpack 'hardcode-variables
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              ;; Hardcode arm version detection
+              (substitute* "Makefile"
+                (("ARMV.*:=.*") "ARMV := 7\n")
+                (("^head-name :=.*")
+                 (string-append "head-name := " #$version "\n")))
+              ;; disable pip install
+              (substitute* "Makefile.install"
+                (("SKIP_PIP_INSTALL.*:=.*") "SKIP_PIP_INSTALL := 1\n"))
+              ;; Hard-code the correct PLUGINDIR above.
+              (substitute* "criu/include/plugin.h"
+                (("/var") #$output))))
+          (add-after 'unpack 'ensure-no-mtimes-pre-1980
+            py:ensure-no-mtimes-pre-1980)
+          (add-before 'build 'fix-symlink
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; The file 'images/google/protobuf/descriptor.proto' points to
+              ;; /usr/include/..., which obviously does not exist.
+              (let* ((file "google/protobuf/descriptor.proto")
+                     (target (string-append "images/" file))
+                     (source (search-input-file
+                              inputs
+                              (string-append "include/" file))))
+                (delete-file target)
+                (symlink source target))))
+          (add-after 'install 'wrap
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              ;; Make sure 'crit' runs with the correct PYTHONPATH.
+              (let* ((site (py:site-packages inputs outputs))
+                     (path (getenv "GUIX_PYTHONPATH")))
+                ;; manually install stuff that was pip-installed
+                (for-each (lambda (dir)
+                            (with-directory-excursion dir
+                              (setenv "GUIX_PYTHONPATH"
+                                      (string-append site ":" path))
+                              (invoke "python3" "setup.py" "install"
+                                      (string-append "--prefix=" #$output)
+                                      "--no-compile" "--root=/"
+                                      "--single-version-externally-managed")))
+                          (list "lib" "crit"))
+                (wrap-program (string-append #$output "/bin/crit")
+                  `("GUIX_PYTHONPATH" ":" prefix (,site ,path))))))
+          (add-after 'install 'delete-static-libraries
+            ;; Not building/installing these at all doesn't seem to be supported.
+            (lambda* (#:key outputs #:allow-other-keys)
+              (for-each delete-file (find-files #$output "\\.a$")))))))
     (inputs
      (list bash-minimal
            protobuf
@@ -2195,8 +2190,8 @@ client desktops.
            xmlto
            docbook-xml
            docbook-xsl
-           python-setuptools
-           python-toolchain))
+           python-wrapper
+           python-setuptools))
     (propagated-inputs
      ;; included by 'rpc.pb-c.h'
      (list protobuf-c))
@@ -2444,7 +2439,7 @@ Open Container Initiative specification.")
 (define-public umoci
   (package
     (name "umoci")
-    (version "0.5.1")
+    (version "0.6.0")
     (source
      (origin
        (method git-fetch)
@@ -2453,7 +2448,7 @@ Open Container Initiative specification.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0446xw8jrxgf2vgi30vlihak6z9srzbkzvm4v47nm0c87fijmigs"))
+        (base32 "0m50x2q2h34g6sh786blf8r9wh098yzgwnicdlx0cgsqqwjsn0ia"))
        (snippet
         #~(begin
             (use-modules (guix build utils))
@@ -2470,17 +2465,19 @@ Open Container Initiative specification.")
       ;; directory
       #~(list "-skip" (string-append "TestUnpackManifestCustomLayer"
                                      "|TestUnpackStartFromDescriptor"))
-      #:test-subdirs #~(list "../../...")       ;test the whole libary
+      #:test-subdirs #~(list "../../...")       ;test the whole library
       #:build-flags
       #~(list (string-append "-ldflags="
                              "-X github.com/opencontainers/umoci.version="
                              #$version))))
     ;; TODO: build manpages from <doc/man> with 'go-md2man'.
-    (native-inputs
+    (propagated-inputs
      (list go-github-com-adalogics-go-fuzz-headers
            go-github-com-apex-log
            go-github-com-blang-semver-v4
+           go-github-com-containerd-platforms
            go-github-com-cyphar-filepath-securejoin
+           go-github-com-cyphar-go-mtree
            go-github-com-docker-go-units
            go-github-com-klauspost-compress
            go-github-com-klauspost-pgzip
@@ -2488,12 +2485,11 @@ Open Container Initiative specification.")
            go-github-com-moby-sys-userns
            go-github-com-mohae-deepcopy
            go-github-com-opencontainers-go-digest
-           go-github-com-opencontainers-image-spec-1.0.2
+           go-github-com-opencontainers-image-spec
            go-github-com-opencontainers-runtime-spec
            go-github-com-rootless-containers-proto-go-proto
            go-github-com-stretchr-testify
            go-github-com-urfave-cli
-           go-github-com-vbatts-go-mtree
            go-golang-org-x-sys
            go-google-golang-org-protobuf))
     (home-page "https://umo.ci/")
@@ -2506,7 +2502,7 @@ Open Container Initiative (OCI) image layout and its tagged images.")
 (define-public skopeo
   (package
     (name "skopeo")
-    (version "1.21.0")
+    (version "1.22.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2515,7 +2511,7 @@ Open Container Initiative (OCI) image layout and its tagged images.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0k7h6x04g4yqc05gpjy62wgyz02wwf02rfh1wr09d79xkzxbxgy0"))))
+                "0gj9idhhl76n5zbi38h229w4ycpsx125gfmhpbwfz4gwwjm0w4qi"))))
     (build-system gnu-build-system)
     (native-inputs
      (list go-1.24
@@ -2999,7 +2995,7 @@ virtual machines.")
                  (lambda* (#:key outputs #:allow-other-keys)
                    ;; Tests try to access /var/tmp, which is not possible in our build
                    ;; environment.  Let's give them another directory.
-                   ;; /tmp gets overriden in some tests, so we need another directory.
+                   ;; /tmp gets overridden in some tests, so we need another directory.
                    ;; the only possibility is the output directory.
                    (let ((tmp-dir (string-append (assoc-ref outputs "out") "/tmp")))
                      (mkdir-p tmp-dir)

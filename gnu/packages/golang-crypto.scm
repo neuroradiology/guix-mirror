@@ -64,6 +64,7 @@
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages password-utils)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages prometheus)
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages specifications)
   #:use-module (gnu packages tls))
@@ -134,16 +135,16 @@ can be ignored.")
 (define-public go-filippo-io-age
   (package
     (name "go-filippo-io-age")
-    (version "1.2.1")
+    (version "1.3.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/FiloSottile/age")
-             (commit (string-append "v" version))))
+              (url "https://github.com/FiloSottile/age")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "183iqzmdwk4b35vxrdg2gdzd4277yr5bgbgl9brqv3w1dap5v4pm"))
+        (base32 "1h4k15bdbx5dx1397xvhx2h7b5akvbzksh80j3p46mqq6kgymks2"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -165,12 +166,14 @@ can be ignored.")
       #:import-path "filippo.io/age"))
     (native-inputs
      (list go-c2sp-org-cctv-age
-           go-github-com-rogpeppe-go-internal))
+           go-github-com-rogpeppe-go-internal-1.14))
     (propagated-inputs
-     (list go-golang-org-x-sys
-           go-golang-org-x-term
+     (list go-filippo-io-edwards25519
+           go-filippo-io-hpke
+           go-filippo-io-nistec
            go-golang-org-x-crypto
-           go-filippo-io-edwards25519))
+           go-golang-org-x-sys
+           go-golang-org-x-term))
     (home-page "https://filippo.io/age")
     (synopsis "Secure file encryption tool, format, and Go library")
     (description
@@ -202,6 +205,58 @@ Go, exposing the necessary APIs to build a wide array of higher-level
 primitives.")
     (license license:bsd-3)))
 
+(define-public go-filippo-io-hpke
+  (package
+    (name "go-filippo-io-hpke")
+    (version "0.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/FiloSottile/hpke")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13krc56z39p910qwh87i0dysclz8lz9drjnhqnvzikrk2gdd78y4"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "filippo.io/hpke"))
+    (propagated-inputs
+     (list go-golang-org-x-crypto))
+    (home-page "https://filippo.io/hpke")
+    (synopsis "Hybrid Public Key Encryption (HPKE) in Golang")
+    (description
+     "This package implements Hybrid Public Key Encryption (HPKE) as defined
+in @url{https://www.rfc-editor.org/rfc/rfc9180.html RFC 9180}.")
+    (license license:bsd-3)))
+
+(define-public go-filippo-io-nistec
+  (package
+    (name "go-filippo-io-nistec")
+    (version "0.0.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/FiloSottile/nistec")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0kjykdajjv370naxvq7yjlf7slv4flpkkgdvyrl7i3s0j0dj0mkm"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "filippo.io/nistec"))
+    (propagated-inputs
+     (list go-golang-org-x-sys))
+    (home-page "https://filippo.io/nistec")
+    (synopsis "NIST P elliptic curves in Golang")
+    (description
+     "This package implements the elliptic curves from
+@url{https://csrc.nist.gov/pubs/sp/800/186/final, NIST SP 800-186}.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-99designs-keyring
   (package
     (name "go-github-com-99designs-keyring")
@@ -218,7 +273,6 @@ primitives.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "github.com/99designs/keyring"
       #:test-flags
       #~(list "-skip" (string-join
@@ -228,7 +282,8 @@ primitives.")
                              "TestLibSecretGetWhenNotEmpty"
                              "TestLibSecretRemoveWhenEmpty"
                              "TestLibSecretRemoveWhenNotEmpty")
-                       "|"))))
+                       "|")
+              "-vet=off")))
     (native-inputs
      (list gnupg go-github-com-stretchr-testify password-store))
     (propagated-inputs
@@ -366,9 +421,9 @@ with its management port enabled.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:skip-build? #t
-      #:import-path "github.com/blanu/Dust"))
+      #:import-path "github.com/blanu/Dust"
+      #:test-flags #~(list "-vet=off")))
     (propagated-inputs
      (list go-github-com-operatorfoundation-ed25519
            go-github-com-op-go-logging
@@ -547,8 +602,8 @@ described at @url{https://xxhash.com/}.")
       (build-system go-build-system)
       (arguments
        (list
-        #:go go-1.23
-        #:import-path "github.com/chmduquesne/rollinghash/"))
+        #:import-path "github.com/chmduquesne/rollinghash/"
+        #:test-flags #~(list "-vet=off")))
       (propagated-inputs
        (list go-code-cloudfoundry-org-bytefmt))
       (home-page "https://github.com/chmduquesne/rollinghash")
@@ -598,6 +653,59 @@ of this library is to be used as a tool for experimental deployment of
 cryptographic algorithms targeting Post-Quantum (PQ) and Elliptic Curve
 Cryptography (ECC).")
     (license license:bsd-3)))
+
+(define-public go-github-com-cloudflare-redoctober
+  (package
+    (name "go-github-com-cloudflare-redoctober")
+    (version "0.0.0-20241112165158-ce2ad370627b")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/cloudflare/redoctober")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0mlmm68x0y4m6dzris6ggkhzfxpd99df4syj3zc6350q3fxi0kv9"))
+       (snippet
+        #~(begin (use-modules (guix build utils))
+                 (delete-file-recursively "vendor")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/cloudflare/redoctober"
+      #:test-flags #~(list "-vet=off")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-imports
+            (lambda* (#:key tests? import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (substitute* "server/server.go"
+                  (("github.com/coreos/go-systemd/activation")
+                   "github.com/coreos/go-systemd/v22/activation")))))
+          (add-before 'check 'fix-bin-path-for-tests
+            (lambda* (#:key tests? import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (substitute* "redoctober_test.go"
+                  (("\\./redoctober")
+                   (string-append #$output "/bin/redoctober")))))))))
+    (propagated-inputs
+     (list go-github-com-coreos-go-systemd-v22
+           ;; Reporting to Sentry is not enabled by default in
+           ;; <report/report.go>.
+           go-github-com-getsentry-sentry-go
+           go-github-com-prometheus-client-golang
+           go-golang-org-x-crypto))
+    (home-page "https://github.com/cloudflare/redoctober")
+    (synopsis "Cloudflare Red October key management support for Golang")
+    (description
+     "This package provides an implementation of the Red October keyserver
+protocol for Golang.  It uses the
+@url{https://en.wikipedia.org/wiki/Two-person_rule, Two-Person Rule} to
+protect sensitive data, which means it supports generating, distributing, and
+recovering keys among multiple parties with configurable quorum requirements.
+The package include Go source library and @code{redoctober} command.")
+    (license license:bsd-2)))
 
 (define-public go-github-com-cloudwego-base64x
   (package
@@ -654,6 +762,46 @@ Cryptography (ECC).")
 Deterministic signatures remove the need for a random number generator during
 signing.")
     (license license:isc)))
+
+(define-public go-github-com-containerd-imgcrypt-v2
+  (package
+    (name "go-github-com-containerd-imgcrypt-v2")
+    (version "2.0.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/containerd/imgcrypt")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0vmq8fkqz0vcm1023lmrka8siasg5kj59k21101kk4n632zzwwn4"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Submodules with their own go.mod files and packaged separately:
+            ;;
+            ;; - github.com/containerd/imgcrypt/cmd
+            (delete-file-recursively "cmd")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      ;; Cycles with go-github-com-containerd-containerd-v2
+      #:tests? #f
+      #:import-path "github.com/containerd/imgcrypt/v2"))
+    (propagated-inputs
+     (list go-github-com-containerd-errdefs
+           go-github-com-containerd-platforms
+           go-github-com-containerd-typeurl-v2
+           go-github-com-containers-ocicrypt
+           go-github-com-opencontainers-go-digest
+           go-github-com-opencontainers-image-spec))
+    (home-page "https://github.com/containerd/imgcrypt")
+    (synopsis "OCI Image Encryption Package")
+    (description
+     "The @code{imgcrypt} library provides API extensions for containerd to
+support encrypted container images.")
+    (license license:asl2.0)))
 
 (define-public go-github-com-containers-libtrust
   (package
@@ -1163,30 +1311,59 @@ derived keys.")
 messages.")
     (license license:expat)))
 
-(define-public go-github-com-flynn-noise
+(define-public go-github-com-fernet-fernet-go
   (package
-    (name "go-github-com-flynn-noise")
-    (version "1.0.0")
+    (name "go-github-com-fernet-fernet-go")
+    (version "0.0.0-20240119011108-303da6aec611")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/flynn/noise")
-             (commit (string-append "v" version))))
+             (url "https://github.com/fernet/fernet-go")
+             (commit (go-version->git-ref version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1j6phxyqx06wcqxjpin696fkp85s76qcp3i2f7fv6q2fb6618f6y"))))
+        (base32 "1pvc4v4r1sh7zgfps39wvdzh2j9a9fgfwrmhhad5l2sgq15kh70z"))))
     (build-system go-build-system)
     (arguments
-     '(#:import-path "github.com/flynn/noise"))
+     (list
+      #:import-path "github.com/fernet/fernet-go"))
+    (home-page "https://github.com/fernet/fernet-go")
+    (synopsis "Fernet symmetric encryption for Golang")
+    (description
+     "This package provides a Golang implementation of the Fernet symmetric
+encryption specification.  It handles key management, token creation,
+encryption/decryption, and integrity verification.")
+    (license license:expat)))
+
+(define-public go-github-com-flynn-noise
+  (package
+    (name "go-github-com-flynn-noise")
+    (version "1.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/flynn/noise")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13rbd9x2vm9yzaws0aznjjnqgx9k9c7hp5j1d6za6k09vadrsw40"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/flynn/noise"))
+    (native-inputs
+     (list go-gopkg-in-check-v1))
     (propagated-inputs
-     (list go-gopkg-in-check-v1 go-golang-org-x-crypto))
+     (list  go-golang-org-x-crypto))
     (home-page "https://github.com/flynn/noise")
     (synopsis "Go implementation of the Noise protocol framework")
-    (description "@code{noise} implements the Noise protocol framework.  Noise
-is a low-level framework for building crypto protocols.  Noise protocols
-support mutual and optional authentication, identity hiding, forward secrecy,
-zero round-trip encryption, and other advanced features.")
+    (description
+     "@code{noise} implements the Noise protocol framework.  Noise is a
+low-level framework for building crypto protocols.  Noise protocols support
+mutual and optional authentication, identity hiding, forward secrecy, zero
+round-trip encryption, and other advanced features.")
     (license license:bsd-3)))
 
 (define-public go-github-com-gaukas-godicttls
@@ -1605,6 +1782,32 @@ cryptographic hash as specified in
 hash.")
     (license license:expat)))
 
+(define-public go-github-com-letsencrypt-pkcs11key-v4
+  (package
+    (name "go-github-com-letsencrypt-pkcs11key-v4")
+    (version "4.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/letsencrypt/pkcs11key")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ynmw2zhsr1m880clc2hgmc53cx6b69wdcjddw9pz0sysddnpb81"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f ;they require local cert setup, see test.sh.
+      #:import-path "github.com/letsencrypt/pkcs11key/v4"))
+    (propagated-inputs
+     (list go-github-com-miekg-pkcs11))
+    (home-page "https://github.com/letsencrypt/pkcs11key")
+    (synopsis "Interface to PKCS#11 devices for Golang")
+    (description
+     "This package implements @code{crypto.Signer} for PKCS #11 private keys.")
+    (license license:bsd-2)))
+
 (define-public go-github-com-libp2p-go-libp2p-crypto
   (let ((commit "7240b40a3ddc47c4d17c15baabcbe45e5219171b")
         (revision "0"))
@@ -1661,6 +1864,41 @@ hash.")
       (synopsis "PKI based identities for use in go-libp2p")
       (description "PKI based identities for use in @command{go-libp2p}.")
       (license license:expat))))
+
+(define-public go-github-com-loft-sh-ssh
+  (package
+    (name "go-github-com-loft-sh-ssh")
+    (version "0.0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/loft-sh/ssh")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bbc536knxipjkd6b9cfld94qy5n9pw3pc8bdjvmsiapa5356417"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/loft-sh/ssh"
+      #:test-flags
+      #~(list "-skip" (string-join
+                       (list "TestLocalUnixForwardingRespectsCallback"
+                             "TestLocalUnixForwardingWorks"
+                             "TestReverseUnixForwardingWorks")
+                       "|"))))
+    (propagated-inputs
+     (list go-github-com-anmitsu-go-shlex
+           go-golang-org-x-crypto))
+    (home-page "https://github.com/loft-sh/ssh")
+    (synopsis "SSH servers in Golang")
+    (description
+     "Package ssh wraps the @code{crypto/ssh} package with a higher-level API
+for building SSH servers.  The goal of the API was to make it as simple as
+using net/http, so the API is very similar.  It's alternaive fork of
+@url{https://github.com/gliderlabs/ssh}.")
+    (license license:bsd-3)))
 
 (define-public go-github-com-marten-seemann-chacha20
   (package
@@ -1778,21 +2016,26 @@ increase approaching hashing speeds of 1GB/sec on a single core.")
 (define-public go-github-com-minio-crc64nvme
   (package
     (name "go-github-com-minio-crc64nvme")
-    (version "1.0.1")
+    (version "1.1.1")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/minio/crc64nvme")
-             (commit (string-append "v" version))))
+              (url "https://github.com/minio/crc64nvme")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0hk0v474ligna49qh4rvwnqxv7w6ka5grdlb7fczh4kzhx80x536"))))
+        (base32 "0jimqp3r658rmsvbgvvyiswkfl661aigh9vff4m4814g0pz64ma5"))))
     (build-system go-build-system)
     (arguments
      (list
-      #:import-path "github.com/minio/crc64nvme"))
-    (propagated-inputs (list go-github-com-klauspost-cpuid-v2))
+      #:import-path "github.com/minio/crc64nvme"
+      #:test-flags
+      ;; Upstream applies "-short" option for ARM architecture, and the build
+      ;; often fails in Guix CI without it on aartch64-linux.
+      #~(list #$@(if (target-aarch64?) '("-short") '()))))
+    (propagated-inputs
+     (list go-github-com-klauspost-cpuid-v2))
     (home-page "https://github.com/minio/crc64nvme")
     (synopsis "CRC64 checksums using carryless-multiplication")
     (description
@@ -2406,27 +2649,36 @@ algorithm.  It is a fork of github.com/jameskeane/bcrypt.")
 
 (define-public go-github-com-protonmail-go-crypto
   (package
+    ;; XXX: 1.3.0 was released in 2025 which is no longer compatible with
+    ;; current golang.org/x/crypto; master branch provides comparability but
+    ;; it's not tagged yet, switch back to tag when released.
+    ;; See: <https://github.com/ProtonMail/go-crypto/issues/180>.
     (name "go-github-com-protonmail-go-crypto")
-    (version "1.3.0")
+    (properties '((commit . "a8cc4f09f6cb247ab2180b45029ddaa736674f87")
+                  (revision . "0")))
+    (version (git-version "1.3.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/ProtonMail/go-crypto")
-             (commit (string-append "v" version))))
+              (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0h4zhdxpg5qh5li4r2nsjya757d9kghqjxg3cch4pm3wqvkpjg1h"))))
+        (base32 "19g0vhg83yaa81l0qhlq4pbkid7nv57p7s5kbmysbaf60jmv7887"))))
     (build-system go-build-system)
     (arguments
      (list
       #:skip-build? #t
       #:import-path "github.com/ProtonMail/go-crypto"
       #:test-flags
-      (if (target-riscv64?)
-          ;; This test times out on riscv64-linux.
-          #~(list "-skip" "TestEndToEnd")
-          #~'())))
+      #~(list "-short"                               ;tests may timeout in CI
+              #$@(if (target-riscv64?)
+                    ;; This test times out on riscv64-linux.
+                    '(list "-skip" "TestEndToEnd")
+                    '()))))
     (propagated-inputs
      (list go-github-com-cloudflare-circl
            go-golang-org-x-crypto))
@@ -3318,6 +3570,29 @@ Congruential Generator} (PCG) algorithm.")
      "This package provides a port of the XXH3 hash algorithm to Golang.  XXH3
 is an extremely fast non-cryptographic hash algorithm.")
     (license license:bsd-2)))
+
+(define-public go-github-com-zmap-rc2
+  (package
+    (name "go-github-com-zmap-rc2")
+    (version "0.0.0-20190804163417-abaa70531248")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/zmap/rc2")
+              (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0ghg9k628a32iivpb5bd8xx5cjbxsbbm3rnmi3qjjbywb1y9kk68"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/zmap/rc2"))
+    (home-page "https://github.com/zmap/rc2")
+    (synopsis "RC2 in Go")
+    (description "This package implements
+@url{https://en.wikipedia.org/wiki/RC2, RC2} Cipher in Golang.")
+    (license license:asl2.0)))
 
 (define-public go-gitlab-com-nyarla-go-crypt
   (package

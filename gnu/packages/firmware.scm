@@ -616,7 +616,7 @@ provide OpenFirmware functionality on top of an already running system.")
 (define* (make-opensbi-package platform name #:optional (arch "riscv64"))
   (package
     (name name)
-    (version "1.5.1")
+    (version "1.8.1")
     (source
      (origin
        (method git-fetch)
@@ -625,7 +625,7 @@ provide OpenFirmware functionality on top of an already running system.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "opensbi" version))
        (sha256
-        (base32 "0mfjb9jzrmc6chsr16bjrfann67qjxiigz8q42ndf9lrp6nyigd9"))))
+        (base32 "1246phiacymk3w2sf7h5hziz68jg83gw20vk112b5ln7jx8vcgcw"))))
     (build-system gnu-build-system)
     (native-inputs
      (append
@@ -636,27 +636,26 @@ provide OpenFirmware functionality on top of an already running system.")
          '())
        (list python)))
     (arguments
-     `(#:tests? #f ; no check target
-       #:target #f ; Package produces firmware.
-       #:make-flags (list (string-append "PLATFORM=" ,platform)
-                          ,@(if (and (not (string-prefix? "riscv64"
-                                                          (%current-system)))
-                                     (string-prefix? "riscv64" arch))
-                                `("CROSS_COMPILE=riscv64-linux-gnu-")
-                                `("CC=gcc"))
-                          "FW_PAYLOAD=n"
-                          "V=1")
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         (replace 'install
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (bin (find-files "." "fw_.*\\.(elf|bin)$")))
-               (for-each
-                 (lambda (file)
-                   (install-file file out))
-                 bin)))))))
+     (list
+      #:tests? #f ; no check target
+      #:target #f ; Package produces firmware.
+      #:make-flags
+      #~(list (string-append "PLATFORM=" #$platform)
+              #$@(if (and (not (string-prefix? "riscv64" (%current-system)))
+                          (string-prefix? "riscv64" arch))
+                     `("CROSS_COMPILE=riscv64-linux-gnu-")
+                     `("CC=gcc"))
+              "FW_PAYLOAD=n"
+              "V=1")
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (replace 'install
+            (lambda* (#:key outputs #:allow-other-keys)
+              (for-each
+               (lambda (file)
+                 (install-file file #$output))
+               (find-files "." "fw_.*\\.(elf|bin)$")))))))
     (home-page "https://github.com/riscv-software-src/opensbi")
     (synopsis "RISC-V @acronym{SBI, Supervisor Binary Interface} implementation")
     (description
@@ -1369,12 +1368,7 @@ interface standards, such as:
                    license:bsd-2)))) ; libfdt
 
 (define-public arm-trusted-firmware-sun50i-a64
-  (let ((base (make-arm-trusted-firmware "sun50i_a64")))
-    (package
-      (inherit base)
-      (native-inputs (modify-inputs (package-native-inputs base)
-                       ;; Needs at least gcc-13.
-                       (prepend gcc-14))))))
+  (make-arm-trusted-firmware "sun50i_a64"))
 
 (define-public arm-trusted-firmware-sun50i-h616
   (make-arm-trusted-firmware "sun50i_h616"))

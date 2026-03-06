@@ -10,6 +10,8 @@
 ;;; Copyright © 2024 Jean-Pierre De Jesus DIAZ <jean@foundation.xyz>
 ;;; Copyright © 2025 Tomas Volf <~@wolfsden.cz>
 ;;; Copyright © 2025 Foster Hangdaan <foster@hangdaan.email>
+;;; Copyright © 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -37,8 +39,10 @@
   #:use-module (guix build-system copy)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system go)
+  #:use-module (guix build-system guile)
   #:use-module (guix build-system meson)
   #:use-module (guix build-system pyproject)
+  #:use-module ((guix search-paths) #:select ($GUIX_EXTENSIONS_PATH))
   #:use-module (guix utils)
   #:use-module (gnu packages admin)
   #:use-module (gnu packages autotools)
@@ -58,11 +62,13 @@
   #:use-module (gnu packages golang-web)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages guile)
+  #:use-module (gnu packages guile-xyz)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages man)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages python)
   #:use-module (gnu packages networking)
+  #:use-module (gnu packages package-management)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages python-build)
@@ -73,6 +79,73 @@
   #:use-module (gnu packages virtualization)
   #:use-module (gnu packages web)
   #:use-module (gnu packages wget))
+
+;;; Code:
+
+;;;
+;;; Libraries:
+;;;
+
+(define-public go-github-com-checkpoint-restore-checkpointctl
+  (package
+    (name "go-github-com-checkpoint-restore-checkpointctl")
+    (version "1.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/checkpoint-restore/checkpointctl")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0qvgld9vji5f7h2idk6r3q30909hqws0rkpvgina43i57bsfh2sv"))
+       (snippet
+        #~(begin
+            (use-modules (guix build utils))
+            (delete-file-recursively "vendor")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/checkpoint-restore/checkpointctl"))
+    (native-inputs
+     (list go-github-com-spf13-cobra))
+    (propagated-inputs
+     (list go-github-com-checkpoint-restore-go-criu-v8
+           go-github-com-containers-storage
+           go-github-com-opencontainers-runtime-spec
+           go-github-com-xlab-treeprint))
+    (home-page "https://github.com/checkpoint-restore/checkpointctl")
+    (synopsis "Tool for in-depth analysis of container checkpoints")
+    (description
+     "This package provides a Go library to read and manipulate checkpoint
+archives as created by Podman, CRI-O and containerd.")
+    (license license:asl2.0)))
+
+;;;
+;;; Executables:
+;;;
+
+(define-public checkpointctl
+  (package/inherit go-github-com-checkpoint-restore-checkpointctl
+    (name "checkpointctl")
+    (arguments
+     (substitute-keyword-arguments
+         (package-arguments go-github-com-checkpoint-restore-checkpointctl)
+       ((#:build-flags _) #~(list (string-append "-X main.version="
+                                                 #$version)))
+       ((#:install-source? _ #t) #f)
+       ((#:skip-build? _ #t) #f)
+       ((#:tests? _ #t) #f)))
+    (native-inputs
+     (append
+      (package-native-inputs go-github-com-checkpoint-restore-checkpointctl)
+      (package-propagated-inputs go-github-com-checkpoint-restore-checkpointctl)))
+    (propagated-inputs '())
+    (inputs '())
+    (description
+     "This package provides a tool to read and manipulate checkpoint archives
+as created by Podman, CRI-O and containerd.")))
 
 (define-public crun
   (package
@@ -171,7 +244,7 @@ runtime (like runc or crun) for a single container.")
 (define-public distrobox
   (package
     (name "distrobox")
-    (version "1.8.2.1")
+    (version "1.8.2.4")
     (source
      (origin
        (method git-fetch)
@@ -179,7 +252,7 @@ runtime (like runc or crun) for a single container.")
              (url "https://github.com/89luca89/distrobox")
              (commit version)))
        (sha256
-        (base32 "1la9qkhmj9277r6b2vfadb3fnvrwa435x6la5bwvm8ch0js2dfx0"))
+        (base32 "07kqgr5diwvkks3fn1r0nnpfqq6gngqyx4x7lxs06ri6g0a4knvf"))
        (file-name (git-file-name name version))))
     (build-system copy-build-system)
     (arguments
@@ -232,7 +305,7 @@ runtime (like runc or crun) for a single container.")
      (list guile-3.0 ; for wrap-script
            podman
            wget))
-    (home-page "https://distrobox.privatedns.org/")
+    (home-page "https://distrobox.it")
     (synopsis "Create and start containers highly integrated with the hosts")
     (description
      "Distrobox is a fancy wrapper around Podman or Docker to create and start
@@ -255,11 +328,11 @@ containers highly integrated with the hosts.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:install-source? #f
       #:build-flags
       #~(list (string-append "-ldflags=-X main.version=" #$version))
-      #:import-path "github.com/wagoodman/dive"))
+      #:import-path "github.com/wagoodman/dive"
+      #:test-flags #~(list "-vet=off")))
     (native-inputs
      (list go-github-com-awesome-gocui-gocui
            go-github-com-awesome-gocui-keybinding
@@ -285,6 +358,69 @@ containers highly integrated with the hosts.")
      "This package provides a tool for exploring a Docker image, layer
 contents, and discovering ways to shrink the size of Docker/OCI image.")
     (license license:expat)))
+
+(define-public guix-compose
+  (package
+    (name "guix-compose")
+    (version "0.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://codeberg.org/fishinthecalculator/guix-compose")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ij6rfs5pfykk8c53q029sl2qx3k572dqdfb6pn5s569l6697ci1"))))
+    (build-system guile-build-system)
+    (arguments
+     (list
+      #:source-directory "src"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-load-paths-in-entry-point
+            (lambda _
+              (define load-path
+                (cons (string-append #$output "/share/guile/site/3.0")
+                      (parse-path (getenv "GUILE_LOAD_PATH"))))
+              (define load-compiled-path
+                (cons (string-append #$output "/lib/guile/3.0/site-ccache")
+                      (parse-path (getenv "GUILE_LOAD_COMPILED_PATH"))))
+              (define search-paths-header
+                `(begin
+                   (set! %load-path
+                         (append (list ,@load-path) %load-path))
+                   (set! %load-compiled-path
+                         (append (list ,@load-compiled-path)
+                                 %load-compiled-path))))
+
+              (substitute* "src/guix/extensions/compose.scm"
+                ((";;@load-paths@")
+                 (with-output-to-string
+                   (lambda () (write search-paths-header)))))))
+          (add-after 'build 'add-extension-to-search-path
+            (lambda _
+              (with-directory-excursion #$output
+                (mkdir-p "share/guix/extensions")
+                (symlink
+                 (string-append
+                  #$output "/share/guile/site/3.0/guix/extensions/compose.scm")
+                 "share/guix/extensions/compose.scm"))))
+          (add-after 'add-extension-to-search-path 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke
+                 "guile" "-L" "./modules" "-s" "tests/test-compose.scm")))))))
+    (native-inputs (list guile-3.0))
+    ;; Avoid setting propagated so that we use the user’s profile.
+    (inputs (list guix guile-yamlpp))
+    (native-search-paths
+     (list $GUIX_EXTENSIONS_PATH))
+    (synopsis "Guix' docker compose compatibility layer")
+    (description "A toolkit to run, read and write docker-compose.yml files with
+Guix machinery.")
+    (home-page "https://codeberg.org/fishinthecalculator/guix-compose")
+    (license license:gpl3+)))
 
 (define-public libslirp
   (package
@@ -490,7 +626,7 @@ configure network interfaces in Linux containers.")
       ;; network connection
       #~(list "-skip" "TestSuite")
       #:test-subdirs
-      #~(list "../../...")       ;test the whole libary
+      #~(list "../../...")       ;test the whole library
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'prune-tests
@@ -572,11 +708,11 @@ Its main purpose is to support the key usage by @code{docker-init}:
 (define-public podman
   (package
     (name "podman")
-    (version "5.7.1")
+    (version "5.8.0")
     (outputs '("out" "docker"))
     (properties
      `((output-synopsis "docker" "docker alias for podman")
-       ;; XXX: Adressed already.
+       ;; XXX: Addressed already.
        (lint-hidden-cve . ("CVE-2022-2989"))))
     (source
      (origin
@@ -585,7 +721,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
              (url "https://github.com/containers/podman")
              (commit (string-append "v" version))))
        (sha256
-        (base32 "16lb58r8vkngics6fn1b3six8bl3nrl9awrnq6ivdv1grfgy9z61"))
+        (base32 "0vyl6d198iqrxx3c5vgbdx95fxkmn9fcb0napq44h8bzvjcl9fnj"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -646,6 +782,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
                    ,(string-append #$crun           "/bin")
                    ,(string-append #$gcc            "/bin") ; cpp
                    ,(string-append #$iptables       "/sbin")
+                   ,(string-append #$nftables       "/sbin")
                    ,(string-append #$passt          "/bin")
                    ,(string-append #$procps         "/bin") ; ps
                    "/run/privileged/bin")))))
@@ -660,8 +797,9 @@ Its main purpose is to support the key usage by @code{docker-init}:
                    (("[$][{]ETCDIR[}]") "/etc")))
                 (invoke "make" "install.docker"
                         (string-append "PREFIX=" (assoc-ref outputs "docker"))
-                        (string-append "ETCDIR=" (string-append (assoc-ref outputs "docker")
-                                                                "/etc"))))))
+                        (string-append "ETCDIR="
+                                       (string-append (assoc-ref outputs "docker")
+                                                      "/etc"))))))
           (add-after 'install 'install-completions
             (lambda _
               (invoke "make" "install.completions"

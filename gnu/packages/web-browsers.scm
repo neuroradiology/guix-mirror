@@ -233,75 +233,73 @@ features including, tables, builtin image display, bookmarks, SSL and more.")
     (license license:gpl1+)))
 
 (define-public elinks
-  (let ((commit "9b8ae3ebb7ca73fbb364262b3a5ff5377b0dfa26")
-        (revision "2"))
-    (package
-      (name "elinks")
-      (version (git-version "0.18.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/rkd77/elinks")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "0klvgnvii8pzpf5c0m11caz22in3yy631n480pp0mwpj0mvpnpa7"))))
-      (build-system meson-build-system)
-      (arguments
-       (list
-        #:configure-flags
-        #~(list "-D256-colors=true"
-                "-Dbrotli=true"
-                "-Dcgi=true"
-                "-Dfinger=true"
-                "-Dgemini=true"
-                "-Dgopher=true"
-                ;; FIXME: gpm is disabled because Meson cannot find its shared
-                ;; library even though "gpm" is given as an input.
-                "-Dgpm=false"
-                "-Dhtml-highlight=true"
-                "-Dlibev=true"
-                "-Dlzma=true"
-                "-Dnntp=true"
-                "-Dreproducible=true"
-                "-Dsource-date-epoch=1"
-                "-Dtest=true"
-                "-Dtrue-color=true"
-                ;; Fix GCC 14 build
-                "-Dc_args=-Wno-implicit-function-declaration")))
-      (native-inputs
-       (list autoconf
-             automake
-             gettext-minimal
-             perl
-             pkg-config
-             python-minimal))
-      (inputs
-       (list brotli
-             bzip2
-             curl
-             expat
-             gnutls
-             gpm
-             libcss
-             libdom
-             libev
-             libgcrypt
-             libidn
-             lua
-             openssl
-             tre
-             xz
-             zlib))
-      (home-page "http://elinks.cz/")
-      (synopsis "Advanced text mode web browser")
-      (description
-       "ELinks is a feature-rich program for browsing the web in text mode.
+  (package
+    (name "elinks")
+    (version "0.19.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/rkd77/elinks")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1802lh9zsmwmsd4b4kzxzgv3y8f6fmi6i0cjjbwmnkdfivcal3v9"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-D256-colors=true"
+              "-Dbrotli=true"
+              "-Dcgi=true"
+              "-Dfinger=true"
+              "-Dgemini=true"
+              "-Dgopher=true"
+              ;; FIXME: gpm is disabled because Meson cannot find its shared
+              ;; library even though "gpm" is given as an input.
+              "-Dgpm=false"
+              "-Dhtml-highlight=true"
+              "-Dlibev=true"
+              "-Dlzma=true"
+              "-Dnntp=true"
+              "-Dreproducible=true"
+              "-Dsource-date-epoch=1"
+              "-Dtest=true"
+              "-Dtrue-color=true"
+              ;; Fix GCC 14 build
+              "-Dc_args=-Wno-implicit-function-declaration")))
+    (native-inputs
+     (list autoconf
+           automake
+           gettext-minimal
+           perl
+           pkg-config
+           python-minimal))
+    (inputs
+     (list brotli
+           bzip2
+           curl
+           expat
+           gnutls
+           gpm
+           libcss
+           libdom
+           libev
+           libgcrypt
+           libidn
+           lua
+           openssl
+           tre
+           xz
+           zlib))
+    (home-page "http://elinks.cz/")
+    (synopsis "Advanced text mode web browser")
+    (description
+     "ELinks is a feature-rich program for browsing the web in text mode.
 It can render both frames and tables, is highly customisable and can be
 extended via Lua scripts.  It is like an enhanced Lynx and Links.")
-      (license license:gpl2+))))
+    (license license:gpl2+)))
 
 (define-public luakit
   (package
@@ -551,7 +549,7 @@ interface.")
 (define-public qutebrowser
   (package
     (name "qutebrowser")
-    (version "3.6.2")
+    (version "3.6.3")
     (source
      (origin
        (method git-fetch)
@@ -560,7 +558,7 @@ interface.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0z5d625vbrfw1bsj2gbgc246mxiiw876kh6xqqs62412hl1j18bp"))))
+        (base32 "19in8g80hhxr1mhi3gfscm3w6zvgfliws87zcxpzqm056bj9fanr"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-setuptools
@@ -795,7 +793,6 @@ history, and page outlines.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:import-path "tildegit.org/sloum/bombadillo"
       #:install-source? #f
       #:phases
@@ -812,7 +809,8 @@ history, and page outlines.")
                 (with-directory-excursion builddir
                   (install-file "bombadillo.desktop" appdir)
                   (install-file "bombadillo.1" mandir)
-                  (install-file "bombadillo-icon.png" pixdir))))))))
+                  (install-file "bombadillo-icon.png" pixdir))))))
+      #:test-flags #~(list "-vet=off")))
     (home-page "https://bombadillo.colorfield.space")
     (synopsis "Terminal browser for the gopher, gemini, and finger protocols")
     (description "Bombadillo is a non-web browser for the terminal with

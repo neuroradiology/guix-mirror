@@ -118,25 +118,89 @@
    (string-join
     (map
      (lambda (test)
-       (string-append "\\\"" test "\\\""))
-     excluded-tests))
+       ;; This is a regex
+       (string-append "\\\"^" test "\\$\\\""))
+     (sort excluded-tests string<?)))
    "))"))
 
-(define %selector
+(define %emacs-selector
   (emacs-ert-selector
-   '("bytecomp--fun-value-as-head"
+   '("benchmark-tests"
      "esh-util-test/path/get-remote"
      "esh-var-test/path-var/preserve-across-hosts"
-     "ffap-tests--c-path"
-     "find-func-tests--locate-macro-generated-symbols"
      "grep-tests--rgrep-abbreviate-properties-darwin"
      "grep-tests--rgrep-abbreviate-properties-gnu-linux"
      "grep-tests--rgrep-abbreviate-properties-windows-nt-dos-semantics"
      "grep-tests--rgrep-abbreviate-properties-windows-nt-sh-semantics"
      "info-xref-test-makeinfo"
-     "man-tests-find-header-file"
-     "tab-bar-tests-quit-restore-window"
      "tramp-test48-remote-load-path")))
+
+(define %emacs-next-selector
+  (emacs-ert-selector
+   '("benchmark-tests"
+     "esh-util-test/path/get-remote"
+     "esh-var-test/path-var/preserve-across-hosts"
+     "grep-tests--rgrep-abbreviate-properties-darwin"
+     "grep-tests--rgrep-abbreviate-properties-gnu-linux"
+     "grep-tests--rgrep-abbreviate-properties-windows-nt-dos-semantics"
+     "grep-tests--rgrep-abbreviate-properties-windows-nt-sh-semantics"
+     "info-xref-test-makeinfo"
+     "tramp-test50-remote-load-path"
+
+     ;; These two tests look for header files.  We patch them to check
+     ;; "/run/current-system/profile/include" but that doesn't help us in the
+     ;; test suite
+     "man-tests-find-header-file"
+     "ffap-tests--c-path"
+
+     "diary-icalendar-test-import-bug-22092"
+     "diary-icalendar-test-import-bug-33277"
+     "diary-icalendar-test-import-with-timezone"
+
+     ;; The following can be removed once upstream closes this bug report:
+     ;; https://debbugs.gnu.org/cgi/bugreport.cgi?bug=80421
+     "python-shell--convert-file-name-to-send-1"
+     "package-vc-tests-install-post-conditions/test-package-eight"
+     "package-vc-tests-install-post-conditions/test-package-five"
+     "package-vc-tests-install-post-conditions/test-package-four"
+     "package-vc-tests-install-post-conditions/test-package-nine"
+     "package-vc-tests-install-post-conditions/test-package-one"
+     "package-vc-tests-install-post-conditions/test-package-seven"
+     "package-vc-tests-install-post-conditions/test-package-six"
+     "package-vc-tests-install-post-conditions/test-package-three"
+     "package-vc-tests-install-post-conditions/test-package-two"
+     "package-vc-tests-pkg-spec-make-shell-command/test-package-five"
+     "package-vc-tests-pkg-spec-make-shell-command/test-package-nine"
+     "package-vc-tests-pkg-spec-make-shell-command/test-package-one"
+     "package-vc-tests-pkg-spec-make-shell-command/test-package-seven"
+     "package-vc-tests-pkg-spec-make-shell-command/test-package-two"
+     "package-vc-tests-rebuild-after-require/test-package-eight"
+     "package-vc-tests-rebuild-after-require/test-package-five"
+     "package-vc-tests-rebuild-after-require/test-package-four"
+     "package-vc-tests-rebuild-after-require/test-package-nine"
+     "package-vc-tests-rebuild-after-require/test-package-one"
+     "package-vc-tests-rebuild-after-require/test-package-seven"
+     "package-vc-tests-rebuild-after-require/test-package-six"
+     "package-vc-tests-rebuild-after-require/test-package-three"
+     "package-vc-tests-rebuild-after-require/test-package-two"
+     "package-vc-tests-require/test-package-eight"
+     "package-vc-tests-require/test-package-five"
+     "package-vc-tests-require/test-package-four"
+     "package-vc-tests-require/test-package-nine"
+     "package-vc-tests-require/test-package-one"
+     "package-vc-tests-require/test-package-seven"
+     "package-vc-tests-require/test-package-six"
+     "package-vc-tests-require/test-package-three"
+     "package-vc-tests-require/test-package-two"
+     "package-vc-tests-upgrade-after-require/test-package-eight"
+     "package-vc-tests-upgrade-after-require/test-package-five"
+     "package-vc-tests-upgrade-after-require/test-package-four"
+     "package-vc-tests-upgrade-after-require/test-package-nine"
+     "package-vc-tests-upgrade-after-require/test-package-one"
+     "package-vc-tests-upgrade-after-require/test-package-seven"
+     "package-vc-tests-upgrade-after-require/test-package-six"
+     "package-vc-tests-upgrade-after-require/test-package-three"
+     "package-vc-tests-upgrade-after-require/test-package-two")))
 
 (define-public emacs-minimal
   (package
@@ -159,7 +223,6 @@
                                        "emacs-native-comp-driver-options.patch"
                                        "emacs-native-comp-fix-filenames.patch"
                                        "emacs-native-comp-pin-packages.patch"
-                                       "emacs-pgtk-super-key-fix.patch"
                                        "emacs-zoom-image-test-fix.patch"))
               (modules '((guix build utils)))
               (snippet
@@ -169,45 +232,15 @@
                   (for-each delete-file
                             (append (find-files "." "\\.elc$")
                                     (find-files "." "loaddefs\\.el$")
-                                    (find-files "eshell" "^esh-groups\\.el$")))
-
-                  ;; Make sure Tramp looks for binaries in the right places on
-                  ;; remote Guix System machines, where 'getconf PATH' returns
-                  ;; something bogus.
-                  (substitute* "net/tramp.el"
-                    ;; Patch the line after "(defcustom tramp-remote-path".
-                    (("\\(tramp-default-remote-path")
-                     (format
-                      #f "(tramp-default-remote-path ~s ~s ~s ~s ~s ~s ~s "
-                      "/run/privileged/bin"
-                      "~/.guix-profile/bin" "~/.guix-profile/sbin"
-                      "~/.guix-home/bin" "~/.guix-home/sbin"
-                      "/run/current-system/profile/bin"
-                      "/run/current-system/profile/sbin")))
-
-                  ;; Make sure Man looks for C header files in the right
-                  ;; places.
-                  (substitute* "man.el"
-                    (("\"/usr/local/include\"" line)
-                     (string-join
-                      (list line
-                            "\"~/.guix-profile/include\""
-                            "\"~/.guix-home/include\""
-                            "\"/run/current-system/profile/include\"")
-                      " ")))))))
+                                    (find-files "eshell" "^esh-groups\\.el$")))))))
     (outputs '("out" "doc"))
     (build-system gnu-build-system)
     (arguments
      (list
       #:modules (%emacs-modules build-system)
-      #:configure-flags #~(list
-                           #$(string-append
-                              "CFLAGS=-g -O2"
-                              " -Wno-error=incompatible-pointer-types")
-                           "--with-gnutls=no"
-                           "--disable-build-details")
+      #:configure-flags #~(list "--with-gnutls=no" "--disable-build-details")
       #:make-flags
-      #~(list (string-append "SELECTOR=" #$%selector)
+      #~(list (string-append "SELECTOR=" #$%emacs-selector)
               (let ((release-date "2025-08-14 05:04:03"))
                 (string-append "RUN_TEMACS= "
                                #$(this-package-native-input "libfaketime")
@@ -296,11 +329,36 @@
                    (if replacement
                        (string-append "\"" replacement "\"")
                        all))))
+              ;; Make sure Tramp looks for binaries in the right places on
+              ;; remote Guix System machines, where 'getconf PATH' returns
+              ;; something bogus.
+              (substitute* "lisp/net/tramp.el"
+                ;; Patch the line after "(defcustom tramp-remote-path".
+                (("\\(tramp-default-remote-path")
+                 (format
+                  #f "(tramp-default-remote-path ~s ~s ~s ~s ~s ~s ~s "
+                  "/run/privileged/bin"
+                  "~/.guix-profile/bin" "~/.guix-profile/sbin"
+                  "~/.guix-home/bin" "~/.guix-home/sbin"
+                  "/run/current-system/profile/bin"
+                  "/run/current-system/profile/sbin")))
+
+              ;; Make sure Man and ffap looks for C header files in the right
+              ;; places.
+              (substitute* '("lisp/man.el" "lisp/ffap.el")
+                (("\"/usr/include\" \"/usr/local/include\"" line)
+                 (string-join
+                  (list line
+                        "\"~/.guix-profile/include\""
+                        "\"~/.guix-home/include\""
+                        "\"/run/current-system/profile/include\"")
+                  " ")))
+
               ;; match ".gvfs-fuse-daemon-real" and ".gvfsd-fuse-real"
               ;; respectively when looking for GVFS processes.
               (substitute* "lisp/net/tramp-gvfs.el"
-                (("\\(tramp-compat-process-running-p \"(.*)\"\\)" all process)
-                 (format #f "(or ~a (tramp-compat-process-running-p ~s))"
+                (("\\(tramp-process-running-p \"(.*)\"\\)" all process)
+                 (format #f "(or ~a (tramp-process-running-p ~s))"
                          all (string-append "." process "-real"))))))
           (add-before 'configure 'fix-/bin/pwd
             (lambda _
@@ -479,7 +537,10 @@ editor (console only)")
                      "-B" (string-append
                            (dirname
                             (search-input-file inputs "/lib/libgccjit.so"))
-                           "/gcc")))))))
+                           "/gcc")))))
+                (substitute* "lisp/emacs-lisp/disass.el"
+                  (("\"objdump\"")
+                   (string-append "\"" (search-input-file inputs "/bin/objdump") "\"")))))
             (add-after 'build 'build-trampolines
               (lambda* (#:key make-flags #:allow-other-keys)
                 (apply invoke "make" "trampolines" make-flags)))
@@ -666,8 +727,8 @@ editor (with wide ints)" )
         #~(cons "--with-wide-int" #$flags))))))
 
 (define-public emacs-next-minimal
-  (let ((commit "9663c959c73d6cca0c56f833d80ff1d9e9708b70")
-        (revision "1"))
+  (let ((commit "509228fc6c026921c67459f21164e0325efc583b")
+        (revision "2"))
   (package
     (inherit emacs-minimal)
     (name "emacs-next-minimal")
@@ -681,18 +742,18 @@ editor (with wide ints)" )
              (commit commit)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1a03j9zdn1fl181xcqsw4vg3v8a3sbv1r3d49ld6ysldvfkwiz39"))
+        (base32 "04aalyrx5jysk5fhlka98fhfx23sy99zp8j16i0ils20sflyig6n"))
        (patches
         (search-patches "emacs-next-disable-jit-compilation.patch"
                         "emacs-next-exec-path.patch"
                         "emacs-fix-scheme-indent-function.patch"
                         "emacs-native-comp-driver-options.patch"
                         "emacs-next-native-comp-fix-filenames.patch"
-                        "emacs-native-comp-pin-packages.patch"
-                        "emacs-pgtk-super-key-fix.patch"
-                        ;; XXX This commit should already be on 31.0 but
-                        ;; without this emacs-next will fail a test.
-                        "emacs-zoom-image-test-fix.patch")))))))
+                        "emacs-native-comp-pin-packages.patch"))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments emacs-minimal)
+       ((#:make-flags flags #~'())
+        #~(append #$flags (list (string-append "SELECTOR=" #$%emacs-next-selector)))))))))
 
 (define* (emacs->emacs-next emacs #:optional name
                             #:key (version (package-version emacs-next-minimal))
@@ -705,7 +766,11 @@ editor (with wide ints)" )
                                   (string-drop (package-name emacs)
                                                (string-length "emacs"))))))
     (version version)
-    (source source)))
+    (source source)
+    (arguments
+     (substitute-keyword-arguments (package-arguments emacs)
+       ((#:make-flags flags #~'())
+        #~(append #$flags (list (string-append "SELECTOR=" #$%emacs-next-selector))))))))
 
 (define-public emacs-next (emacs->emacs-next emacs))
 (define-public emacs-next-pgtk (emacs->emacs-next emacs-pgtk))

@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2025 jgart <jgart@dismail.de>
+;;; Copyright © 2026 Nemin <bergengocia@protonmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -27,7 +28,7 @@
 (define-public bonsai
   (package
     (name "bonsai")
-    (version "1.3.0")
+    (version "1.4.0")
     (source
      (origin
        (method git-fetch)
@@ -36,7 +37,7 @@
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "148rccbh5alpnz36ricv8y26qyrqwm4g7mj936vpwrxwd9dkwmff"))))
+        (base32 "1453qzlc24awd17jfh3szhmrdfr3c5xvpy91pg79b2jf708xjrs5"))))
     (build-system hare-build-system)
     (inputs (list hare-ev hare-json))
     (supported-systems %hare-supported-systems)
@@ -64,7 +65,7 @@ more available transition, the state goes back to the initial position.")
 (define-public hare-lsp
   (package
     (name "hare-lsp")
-    (version "0.1.0")
+    (version "0.2.0")
     (source
      (origin
        (method git-fetch)
@@ -73,10 +74,11 @@ more available transition, the state goes back to the initial position.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1h763ynv1zh2ili26bkd9anmv8srva63rwpv2avnmimia1bvsx81"))))
+        (base32 "174rphdxrky5mfmx6i0dzb67qx94in419d88yh2jsrgbrpk62pms"))))
     (build-system hare-build-system)
     (inputs (list hare-json))
     (supported-systems %hare-supported-systems)
+    (arguments '(#:tests? #f))
     (home-page "https://git.sr.ht/~whynothugo/hare-lsp/")
     (synopsis "Language server implementation for Hare")
     (description "This package provides a language server implementation for
@@ -86,7 +88,7 @@ Hare.")
 (define-public hare-mcron
   (package
     (name "hare-mcron")
-    (version "1.2.0")
+    (version "1.3.0")
     (source
      (origin
        (method git-fetch)
@@ -95,7 +97,7 @@ Hare.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "18h85fpxa2hs3fr132j85qh8b73dsawcn845ifk8ffgvh2kmw9zl"))))
+        (base32 "0rl8i0c0jkgr0c4zfhlma81k8985iigrq5vcpj5sdl2vg7fwwb1z"))))
     (build-system hare-build-system)
     (native-inputs (list scdoc))
     (inputs (list hare-ev))

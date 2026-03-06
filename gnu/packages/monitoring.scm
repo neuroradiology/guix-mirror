@@ -3,7 +3,7 @@
 ;;; Copyright © 2016, 2021 Stefan Reichör <stefan@xsteve.at>
 ;;; Copyright © 2018 Sou Bunnbu <iyzsong@member.fsf.org>
 ;;; Copyright © 2017, 2018, 2019, 2020 Ricardo Wurmus <rekado@elephly.net>
-;;; Copyright © 2018, 2020, 2021 Tobias Geerinckx-Rice <me@tobias.gr>
+;;; Copyright © 2018-2021 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018 Gábor Boskovits <boskovits@gmail.com>
 ;;; Copyright © 2018, 2019, 2020 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2020 Alex ter Weele <alex.ter.weele@gmail.com>
@@ -19,6 +19,9 @@
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2025 Christian Birk Sørensen <chrbirks@gmail.com>
+;;; Copyright © 2015 Siniša Biđin <sinisa@bidin.eu>
+;;; Copyright © 2019 Pierre Neidhardt <mail@ambrevar.xyz>
+;;; Copyright © 2019, 2023 Vasile Dumitrascu <va511e@yahoo.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -42,6 +45,7 @@
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix build-system cargo)
+  #:use-module (guix build-system cmake)
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix build-system gnu)
@@ -57,6 +61,7 @@
   #:use-module (gnu packages databases)
   #:use-module (gnu packages django)
   #:use-module (gnu packages freedesktop) ; libatasmart
+  #:use-module (gnu packages fontutils)
   #:use-module (gnu packages gd)
   #:use-module (gnu packages gettext)
   #:use-module (gnu packages gnome)               ;libnotify
@@ -66,6 +71,7 @@
   #:use-module (gnu packages golang-web)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages image)
+  #:use-module (gnu packages lua)
   #:use-module (gnu packages mail)
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)
@@ -76,6 +82,7 @@
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages prometheus)
   #:use-module (gnu packages protobuf)
+  #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-science)
@@ -177,7 +184,7 @@
            python-typing-extensions))
     (synopsis "Client library for ActivityWatch")
     (description
-     "This package provides the c]lient library for @code{ActivityWatch}.")))
+     "This package provides the client library for @code{ActivityWatch}.")))
 
 (define-public aw-notify
   (package/inherit aw-core
@@ -346,6 +353,63 @@ retrieval of all your quantified self data.")
        "This package provides a wayland window watcher for
 @code{ActivityWatch}.")
       (license license:mpl2.0))))
+
+(define-public conky
+  (package
+    (name "conky")
+    (home-page "https://github.com/brndnmtthws/conky")
+    (version "1.19.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url home-page)
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1g712cw2nzd2qvgdmyvazyda0znyqzg6yckg98ss203fggwp93vj"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DRELEASE=true"
+              "-DBUILD_PULSEAUDIO=ON"
+              "-DBUILD_WLAN=ON"
+              "-DBUILD_TESTS=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'add-freetype-to-search-path
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "cmake/ConkyPlatformChecks.cmake"
+                (("set\\(INCLUDE_SEARCH_PATH")
+                 (string-append
+                  "set(INCLUDE_SEARCH_PATH "
+                  (assoc-ref inputs "freetype") "/include/freetype2 ")))))
+          (replace 'install
+            (lambda _
+              (install-file "src/conky" (string-append #$output "/bin")))))))
+    (inputs
+     (list freetype
+           imlib2
+           libx11
+           libxdamage
+           libxext
+           libxft
+           libxi
+           libxinerama
+           pulseaudio
+           lua
+           ncurses
+           curl
+           wireless-tools))
+    (native-inputs
+     (list pkg-config))
+    (synopsis "Lightweight system monitor for X")
+    (description
+     "Conky is a lightweight system monitor for X that displays operating
+system statistics (CPU, disk, and memory usage, etc.) and more on the
+desktop.")
+    (license license:gpl3+)))
 
 (define-public glances
   (package
@@ -717,7 +781,7 @@ HTTP.  Features:
       #:import-path "github.com/AvengeMedia/dgop/cmd/cli"
       #:unpack-path "github.com/AvengeMedia/dgop"
       #:test-subdirs
-      #~(list "../../...") ;test the whole libary
+      #~(list "../../...") ;test the whole library
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'rename-cli
@@ -873,7 +937,7 @@ WSGI and the node exporter textfile collector.")
 (define-public prometheus-node-exporter
   (package
     (name "prometheus-node-exporter")
-    (version "1.9.0")
+    (version "1.10.2")
     (source
      (origin
        (method git-fetch)
@@ -882,7 +946,7 @@ WSGI and the node exporter textfile collector.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0xs57jlmjj1vqac6xlkygg3xb08g356nlnc852ds1ia87911jvls"))))
+        (base32 "10dqb97bv7v2xc31qjr7g8k7v0r1wq75xk846zbjgglw35nrpb2i"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -955,7 +1019,7 @@ written in Go with pluggable metric collectors.")
 (define-public prometheus-postgres-exporter
   (package
     (name "prometheus-postgres-exporter")
-    (version "0.17.1")
+    (version "0.19.1")
     (source
      (origin
        (method git-fetch)
@@ -964,7 +1028,7 @@ written in Go with pluggable metric collectors.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "13ln3lf1arcpj39dz8syfngqyq1my1gs7qrwcng69gb4lg7wpf8p"))))
+        (base32 "10vjg5y5ycf921hn4sb8a0a5aibk09rwsp51ksix0cglhqnia5b7"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1312,3 +1376,23 @@ user-configured power thresholds.  This can be used to force powering off a
 laptop when the battery gets below critical levels, instead of damaging the
 battery.")
     (license license:isc)))
+
+(define-public battop
+  (package
+    (name "battop")
+    (version "0.2.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "battop" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1f5d3y9f179aljp94bl3al45g6n2bfnhw5mdmffm2rr6hraa31kn"))))
+    (build-system cargo-build-system)
+    (inputs (cargo-inputs 'battop))
+    (home-page "https://github.com/svartalf/rust-battop")
+    (synopsis "Interactive battery viewer")
+    (description "@command{battop} is an interactive viewer, similar to
+@command{top}, @command{htop} and other *top utilities, but showing the
+(potentially multiple) batteries installed in a notebook.")
+    (license (list license:asl2.0 license:expat))))

@@ -44,6 +44,7 @@
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2025 Isidor Zeuner <guix@quidecco.pl>
+;;; Copyright © 2026 John Dawson <dawson.john.andrew@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -62,7 +63,6 @@
 
 (define-module (gnu packages password-utils)
   #:use-module ((guix licenses) #:prefix license:)
-  #:use-module (guix utils)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system gnu)
@@ -128,7 +128,7 @@
   #:use-module (gnu packages rdesktop)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages ruby)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages suckless)
   #:use-module (gnu packages tcl)
@@ -144,22 +144,26 @@
 (define-public aws-vault
   (package
     (name "aws-vault")
-    (version "7.2.0")
+    (version "7.3.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/99designs/aws-vault")
+              ;; This is a maintained fork of
+              ;; <https://github.com/99designs/aws-vault> which seems to be an
+              ;; abandoned project.
+              ;; See: <https://github.com/99designs/aws-vault/issues/1269>
+              ;;      <https://github.com/99designs/aws-vault/issues/1253>
+             (url "https://github.com/ByteNess/aws-vault")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1dqg6d2k8r80ww70afghf823z0pijha1i0a0c0c6918yb322zkj2"))))
+        (base32 "09wa18xzvmz98dy873n2lssfpipqmdrnngyq606zyvb109ji87hs"))))
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:install-source? #f
-      #:import-path "github.com/99designs/aws-vault"
+      #:import-path "github.com/byteness/aws-vault"
       #:build-flags
       #~(list (string-append "-ldflags=-X main.Version=" #$version))
       #:phases
@@ -215,6 +219,37 @@ then generates temporary credentials from those to expose to your shell and
 applications.  It's designed to be complementary to the AWS CLI tools, and is
 aware of your profiles and configuration in ~/.aws/config.")
     (license license:expat)))
+
+(define-public lesspass
+  (package
+    (name "lesspass")
+    (version "10.2.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/lesspass/lesspass")
+                     (commit (string-append "cli-v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1isv760pqc0c3g8mljzp4zy64anvg1ify9h6nz7pzkx0610wr75a"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:test-backend #~'unittest
+                     #:phases #~(modify-phases %standard-phases
+                                  (add-after 'unpack 'chdir
+                                    (lambda _
+                                      (chdir "cli"))))))
+    (native-inputs (list python-mock
+                         python-pexpect
+                         python-setuptools))
+    (inputs (list python-requests))
+    (home-page "https://lesspass.com/")
+    (synopsis "Stateless password manager")
+    (description
+     "This is the command-line interface of LessPass, which computes a
+password deterministically from a site, a login, options and a master
+password, which is the only secret to keep.")
+    (license license:gpl3)))
 
 (define-public pwgen
   (package
@@ -531,7 +566,7 @@ Counterpane's Passwordsafe.")
 (define-public otpclient
   (package
     (name "otpclient")
-    (version "4.1.1")
+    (version "4.3.1")
     (source
      (origin
        (method git-fetch)
@@ -540,7 +575,7 @@ Counterpane's Passwordsafe.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0nbfz4s85pikjbgcla3x9dncwjnbr4dradcdr3jg9a2crc6bmxya"))))
+        (base32 "09pyym24vy06rk7f6pkbm5vzbjpi6c8amvffxcw2pmkcwn94vv5a"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -804,7 +839,7 @@ command-line programs (@command{pwqcheck}, @command{pwqfilter}, and
        (method url-fetch)
        (uri (list
              (string-append
-              "http://http.debian.net/debian/pool/main/i/impass/"
+              "http://deb.debian.org/debian/pool/main/i/impass/"
               "impass_" version ".orig.tar.gz")))
        (sha256
         (base32
@@ -2091,7 +2126,7 @@ data inside a GPG encrypted file, which we'll call a coffin.")
 (define-public xkcdpass
   (package
     (name "xkcdpass")
-    (version "1.20.0")
+    (version "1.30.0")
     (source
      (origin
        (method git-fetch)
@@ -2101,13 +2136,16 @@ data inside a GPG encrypted file, which we'll call a coffin.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "11imgiiwd9ggkw7235hsdj9xm0rpv8s46v087mgb3ad0d8v48fqf"))))
+         "1i2z2bsw7gylg97ls452i92159jq57x9iyjj4j7g46l3z4hmfs8b"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:test-backend #~'unittest
       #:phases
       #~(modify-phases %standard-phases
+          (add-before 'check 'cd-tests
+            (lambda _
+              (chdir "tests")))
           (add-after 'install 'install-manpage
             (lambda _
               (install-file
@@ -2133,22 +2171,18 @@ generates strong passphrases, inspired by
                    license:mpl1.1)))) ;portuguese word list
 
 (define-public himitsu
-  ;; As of time of packaging, a side channel attack was fixed but not yet
-  ;; included in a numbered version.
-  (let ((commit "270cc4b8816fd7dd2020896ced04d2c83f48c4fc")
-        (revision "0"))
-    (package
+  (package
       (name "himitsu")
-      (version (git-version "0.9" revision commit))
+      (version "0.10")
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
                        (url "https://git.sr.ht/~sircmpwn/himitsu")
-                       (commit commit)))
+                       (commit version)))
                 (file-name (git-file-name name version))
                 (sha256
                   (base32
-                    "111cf31vymxb752777gjingwhqdnwhr3zn1x59kg798nl88nikp7"))))
+                    "1753cvfzhr7pppf4w13qbi54bkih70rzdgd63w5ax2kl0v4g8vlq"))))
       (build-system hare-build-system)
       (native-inputs (list scdoc))
       (supported-systems %hare-supported-systems)
@@ -2160,63 +2194,63 @@ requested either through clients such as @code{himitsu-ssh} or through the
 included @code{hiq} tool.  Upon request, the user is prompted to authorize
 access for that process to that specific secret.  Himitsu uses the Hare
 cryptographic library, which has not been audited.")
-      (license license:gpl3))))
+      (license license:gpl3)))
 
 (define-public hiprompt-gtk
-  (let ((commit "2a45540af9da35967f93d1a1a32d57a494ab318c")
-        (revision "0"))
-    (package
-      (name "hiprompt-gtk")
-      (version (git-version "0.9" revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                       (url "https://git.sr.ht/~sircmpwn/hiprompt-gtk")
-                       (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                  (base32
-                    "0l79cmyks54kh49dbl0byz80gkydr5226rdgwvzqc0bkh933vwg4"))))
-      (build-system hare-build-system)
-      (arguments
-        (list #:tests? #f
-              #:make-flags #~(list (string-append "CC=" #$(cc-for-target)))))
-      (inputs (list himitsu hare-gi hare-adwaita hare-gtk4-layer-shell))
-      (native-inputs (list (list glib "bin") pkg-config))
-      (supported-systems %hare-supported-systems)
-      (home-page "https://git.sr.ht/~sircmpwn/hiprompt-gtk")
-      (synopsis "GTK prompter for Himitsu")
-      (description "This package provides a GTK prompter for Himitsu, used to
-request user consent for application access to stored secrets.")
-      (license license:gpl3))))
-
-(define-public himitsu-ssh
   (package
-    (name "himitsu-ssh")
-    (version "0.9.1")
+    (name "hiprompt-gtk")
+    (version "0.10")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                     (url "https://git.sr.ht/~sircmpwn/himitsu-ssh")
+                     (url "https://git.sr.ht/~sircmpwn/hiprompt-gtk")
                      (commit version)))
               (file-name (git-file-name name version))
               (sha256
-                (base32
-                  "07l152rdmp1sn9jvdvad0knkgh2pj77fia4ml9r4jj392gzv30vx"))))
+               (base32
+                "0306nqrix9pfd5zkpf8fs3ih5z7fadm84fa9yzbxbdahx3g8ilv0"))))
     (build-system hare-build-system)
-    (inputs (list himitsu hare-ssh))
-    (native-inputs (list scdoc))
+    (arguments
+     (list #:tests? #f
+           #:make-flags #~(list (string-append "CC=" #$(cc-for-target)))))
+    (inputs (list himitsu hare-gi hare-adwaita hare-gtk4-layer-shell))
+    (native-inputs (list (list glib "bin") pkg-config))
     (supported-systems %hare-supported-systems)
-    (home-page "https://git.sr.ht/~sircmpwn/himitsu-ssh")
-    (synopsis "Himitsu ssh-agent")
-    (description "This package provides an ssh-agent implementation that
-stores and secures keys through Himitsu.")
+    (home-page "https://git.sr.ht/~sircmpwn/hiprompt-gtk")
+    (synopsis "GTK prompter for Himitsu")
+    (description "This package provides a GTK prompter for Himitsu, used to
+request user consent for application access to stored secrets.")
     (license license:gpl3)))
+
+(define-public himitsu-ssh
+  (let ((commit "446ff5f0529e1f837381c79d540045e829801d36")
+        (revision "0"))
+    (package
+      (name "himitsu-ssh")
+      (version (git-version "0.10.0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://git.sr.ht/~sircmpwn/himitsu-ssh")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "0q9vd7c5pf8v073isa0y9mpwq1jibg8fkv8cs2jcp4vq1dykamg0"))))
+      (build-system hare-build-system)
+      (inputs (list himitsu hare-ssh hare-ev))
+      (native-inputs (list scdoc))
+      (supported-systems %hare-supported-systems)
+      (home-page "https://git.sr.ht/~sircmpwn/himitsu-ssh")
+      (synopsis "Himitsu ssh-agent")
+      (description "This package provides an ssh-agent implementation that
+stores and secures keys through Himitsu.")
+      (license license:gpl3))))
 
 (define-public himitsu-git
   (package
     (name "himitsu-git")
-    (version "0.9.0")
+    (version "0.10.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2225,7 +2259,7 @@ stores and secures keys through Himitsu.")
               (file-name (git-file-name name version))
               (sha256
                 (base32
-                  "09ww866k4ns9cpyqm9vixlyadwk3q8y24pxhqs0zxc3i4i3168yz"))))
+                  "1m3n2j1sahks3sn4wb8wxnd1q05fc4acqpylk0fna5i28kn61m47"))))
     (build-system hare-build-system)
     (arguments (list #:tests? #f)) ; no tests
     (inputs (list himitsu))

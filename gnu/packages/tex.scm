@@ -14259,7 +14259,7 @@ as well as several macros for easier math mode usage.")
     (description
      "This package provides Hebrew fonts from the Culmus Project.  Both Type1
 and Open/TrueType versions of the fonts are provided, as well as font
-definition files.  It is recomended to use these fonts with the NHE8 font
+definition files.  It is recommended to use these fonts with the NHE8 font
 encoding, from the @code{hebrew-fonts} package.")
     (license (list license:lppl1.3+ license:gpl2))))
 
@@ -36255,7 +36255,7 @@ School of Graduate Studies (SGS) theses.")
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
     (home-page "https://ctan.org/pkg/ryethesis")
-    (synopsis "Class for Ryerson Unversity Graduate School requirements")
+    (synopsis "Class for Ryerson University Graduate School requirements")
     (description
      "The class offers support for formatting a thesis, dissertation or
 project according to Ryerson University's School of Graduate Studies thesis
@@ -58298,7 +58298,7 @@ and -editable format;
     (synopsis
      "Draw a variations table of functions and a convexity table of its graph")
     (description
-     "This package offers two environnements, to draw variations table of
+     "This package offers two environments, to draw variations table of
 a function and a convexity table of its graph.")
     (license license:lppl1.3+)))
 
@@ -72331,7 +72331,7 @@ extended features.")
     (synopsis "Insert non-breakable spaces using XeTeX")
     (description
      "The package will directly insert nonbreakable spaces (in Czech, vlna or
-vlnka), after nonsyllabic prepositions and single letter conjuctions, while
+vlnka), after nonsyllabic prepositions and single letter conjunctions, while
 the document is being typeset.")
     (license license:lppl1.3+)))
 
@@ -77461,7 +77461,7 @@ PDF documents.")
     ;;   encodingprober, hunspell, pdfium, singleapp, and synctex
     ;; as at least some of those are packaged by Guix directly.
     ;; Those libraries seem to also have been included in texmaker 5.*, but were
-    ;; not isolated in a designated directory and therefor probably not noticed.
+    ;; not isolated in a designated directory and therefore probably not noticed.
     (source (origin
               (method url-fetch)
               (uri (string-append "https://www.xm1math.net/texmaker/texmaker-"
@@ -81033,7 +81033,7 @@ a document in the usual way.")
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
     (home-page "https://ctan.org/pkg/pst-eucl")
-    (synopsis "Euclidian geometry with PSTricks")
+    (synopsis "Euclidean geometry with PSTricks")
     (description
      "The package allows the drawing of Euclidean geometric figures using TeX
 PSTricks macros for specifying mathematical constraints.  It is thus possible
@@ -83725,7 +83725,7 @@ the journal of the German-speaking TeX User Group.")
      "This package provides a complete working directory for the scientific
 documentation of arbitrary projects.  It was originally developed to provide
 a template for Austrian @emph{Diplomarbeiten} or @emph{Vorwissenschaftliche
-Arbeiten}, which are scientfic projects of students at a secondary school.")
+Arbeiten}, which are scientific projects of students at a secondary school.")
     (license license:lppl1.3+)))
 
 (define-public texlive-etoolbox-de
@@ -98037,7 +98037,7 @@ joint status in symbols of life contingencies.")
           ;; Build process requires an image from "doc/", so we need
           ;; to point to it so it can be found.  Unfortunately, it is
           ;; a JPG file, therefore missing a bounding box.  Add
-          ;; missing informations, too.
+          ;; missing information, too.
           (add-before 'build 'fix-build
             (lambda _
               (substitute* "source/latex/actuarialsymbol/actuarialsymbol.dtx"
@@ -101142,7 +101142,7 @@ dimensions of the @code{minipage} before typesetting the @code{minipage}.")
     (description
      "The package allows the user to optimise presentation of LaTeX tables and
 figures.  Boxhandler will lay out table and figure captions with a variety of
-stylistic apperances, and will also allow figures and tables to be wrapped in
+stylistic appearances, and will also allow figures and tables to be wrapped in
 a manner consistent with many business and government documents.  For
 a document that might appear in different venues with different formatting,
 boxhandler permits the creation of a LaTeX source document that can, with
@@ -103091,7 +103091,7 @@ makes use of the current ones.")
 of control sequences, package options, source code examples, and writing
 a package manual (including an index containing the explained control
 sequences, options, ldots).  The bundle also provides several other small
-ideas of mine such as a mechansim for providing abbreviations etc.  Not at
+ideas of mine such as a mechanism for providing abbreviations etc.  Not at
 least it provides a number of programming tools.")
     (license license:lppl1.3+)))
 
@@ -106599,7 +106599,7 @@ the like, making it easier to export the data file from MS-Excel/MS-Word")
     (home-page "https://ctan.org/pkg/diabetes-logbook")
     (synopsis "Logbook for people with type one diabetes")
     (description
-     "Initally a logbook for me, a person with type one diabetes mellitus, this
+     "Initially a logbook for me, a person with type one diabetes mellitus, this
 evolved over time into a TeX project, making it prettier and easier to use.
 I've made it simple to use, while not forgoing the document's beauty or the
 speed of input.  The logbook, with slight commenting out and editing, could be
@@ -115290,7 +115290,7 @@ facilities such as the pdfTeX @code{\\pdfelapsedtime} primitive.")
     (home-page "https://ctan.org/pkg/intopdf")
     (synopsis "Embed non-PDF files into PDF with hyperlink")
     (description
-     "The package allows embeding non-PDF files (e.g., BibTeX} into PDF with an
+     "The package allows embedding non-PDF files (e.g., BibTeX} into PDF with an
 hyperlink.")
     (license license:lppl1.3c)))
 
@@ -122228,7 +122228,7 @@ presentation slides.")
     (home-page "https://ctan.org/pkg/outlining")
     (synopsis "Create outlines for scientific documents")
     (description
-     "Every scientifc document requires outlining before it is written.  This
+     "Every scientific document requires outlining before it is written.  This
 package adds simple macros for your LaTeX document.")
     (license license:lppl1.3+)))
 
@@ -122255,7 +122255,7 @@ package adds simple macros for your LaTeX document.")
     (synopsis "Ruby with line break support for Japanese text")
     (description
      "This package provides the @code{\\outoruby} command, which supports line
-breaks when typesetting Ruby anotations.  It automatically switches between
+breaks when typesetting Ruby annotations.  It automatically switches between
 appropriate Ruby forms at the beginning and the end of lines according to JIS
 X 4051 and JLReq.")
     (license license:gpl3)))
@@ -122691,7 +122691,7 @@ pages, and also the possibility to write on lines.")
     (synopsis "Multiple columns with texts in parallel")
     (description
      "The package provides yet another multi-column typesetting mechanism by which
-you produce multi-column (e.g., bilingual) document switching and sychronizing
+you produce multi-column (e.g., bilingual) document switching and synchronizing
 each corresponding part in parallel.")
     (license license:lppl)))
 
@@ -131935,7 +131935,7 @@ that contains a list of hierarchically organized topics.")
     (build-system texlive-build-system)
     (home-page "https://ctan.org/pkg/tramlines")
     (synopsis
-     "Creae tramlines (lines above and below a title used by lawyers in the UK)")
+     "Create tramlines (lines above and below a title used by lawyers in the UK)")
     (description
      "This package automatically creates tramlines (lines above and below a title
 used by lawyers in the UK and the Commonwealth).")

@@ -6,6 +6,7 @@
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -111,7 +112,7 @@ Refresh}in-DRAM mitigations effectively and as such can trigger bit flips.")
 (define-public gallia
   (package
     (name "gallia")
-    (version "2.0.0b2")
+    (version "2.0.2")
     (source
      (origin
        (method git-fetch)
@@ -120,7 +121,7 @@ Refresh}in-DRAM mitigations effectively and as such can trigger bit flips.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0bf9zq89dcnnm8ir322l69assrhxrspa97m7yk153q0vv9vib6q9"))))
+        (base32 "1yvjpwpqq6r6glfm4qzb8j91d2gsfy4lvygd9z9pg2j6jvcq6f6s"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -139,6 +140,7 @@ Refresh}in-DRAM mitigations effectively and as such can trigger bit flips.")
      (list python-aiofiles
            python-aiosqlite
            python-argcomplete
+           python-boltons
            python-can
            python-construct
            python-exitcode
@@ -162,13 +164,16 @@ from a single ECU up to whole cars.")
 (define-public ropgadget
   (package
     (name "ropgadget")
-    (version "7.6")
+    (version "7.7")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "ropgadget" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/JonathanSalwan/ROPgadget/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1hvl25j3fbiwihqa2p8a5i27h97pgspxp2ndwwn3l1r78r7cb0w8"))))
+        (base32 "0g87qz8hfiajl1v5z5rxama4531hi9gabzbgkhrbavjj7v3xgavw"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -197,7 +202,7 @@ chains of gadgets to execute system calls.")
 (define-public pwntools
   (package
     (name "pwntools")
-    (version "4.15.0beta1")
+    (version "4.15.0")
     (source
      (origin
        (method git-fetch)
@@ -206,7 +211,7 @@ chains of gadgets to execute system calls.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "048b8szybf3f69xdp258a783nl5dcgj316a5156i8ajhyfw6aaw0"))))
+        (base32 "0phi7gks9w9rim9rzs8cgwznc3xximdpxyj5vrafivziill51qnl"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -240,7 +245,7 @@ chains of gadgets to execute system calls.")
            python-zstandard
            unicorn))
     (native-inputs
-     (list python-setuptools python-toml python-wheel))
+     (list python-setuptools python-toml))
     (home-page "https://github.com/Gallopsled/pwntools")
     (synopsis
      "Capture-the-flag (CTF) framework and exploit development library")

@@ -13,7 +13,7 @@
 ;;; Copyright © 2019, 2020, 2021 Björn Höfling <bjoern.hoefling@bjoernhoefling.de>
 ;;; Copyright © 2020, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2020 Raghav Gururajan <raghavgururajan@disroot.org>
-;;; Copyright © 2020, 2022, 2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2020, 2022, 2025-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2021 Vincent Legoll <vincent.legoll@gmail.com>
 ;;; Copyright © 2021 Mike Gerwitz <mtg@gnu.org>
 ;;; Copyright © 2021 Pierre Langlois <pierre.langlois@gmx.com>
@@ -62,6 +62,7 @@
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages nss)
+  #:use-module (gnu packages check)
   #:use-module (gnu packages cpio)
   #:use-module (gnu packages cups)
   #:use-module (gnu packages compression)
@@ -102,9 +103,23 @@
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages texinfo)
-  #:use-module ((srfi srfi-1) #:select (fold alist-delete))
+  #:use-module ((srfi srfi-1) #:select (first fold alist-delete))
   #:use-module (srfi srfi-11)
   #:use-module (ice-9 match))
+
+(define* (system->icedtea-arch #:optional (system (or (%current-target-system)
+                                                      (%current-system))))
+  "Return the Icedtea architecture string, such as \"ppc64le\", of SYSTEM."
+  ;; See INSTALL_ARCH_DIR in the configure script of icedtea.
+  (match system
+    ("i686-linux" "i386")
+    ("x86_64-linux" "amd64")
+    ("armhf-linux" "arm")
+    ("powerpc-linux" "ppc")
+    ("powerpc64le-linux" "ppc64le")
+    (system
+     ;; Turn e.g. "aarch64-linux" into "aarch64".
+     (first (string-split system #\-)))))
 
 (define-public icedtea-7
   (let* ((version "2.6.13")
@@ -129,490 +144,458 @@
                   "1w331rdqx1dcx2xb0fmjmrkdc71xqn20fxsgw8by4xhiblh88khh"))
                 (modules '((guix build utils)))
                 (snippet
-                 '(begin
-                    (substitute* "Makefile.in"
-                      ;; do not leak information about the build host
-                      (("DISTRIBUTION_ID=\"\\$\\(DIST_ID\\)\"")
-                       "DISTRIBUTION_ID=\"\\\"guix\\\"\""))
-                    #t))))
+                 '(substitute* "Makefile.in"
+                    ;; do not leak information about the build host
+                    (("DISTRIBUTION_ID=\"\\$\\(DIST_ID\\)\"")
+                     "DISTRIBUTION_ID=\"\\\"guix\\\"\"")))))
       (build-system gnu-build-system)
-      (outputs '("out"   ; Java Runtime Environment
-                 "jdk"   ; Java Development Kit
-                 "doc")) ; all documentation
+      (outputs '("out"                  ; Java Runtime Environment
+                 "jdk"                  ; Java Development Kit
+                 "doc"))                ; all documentation
       (arguments
-       `(;; There are many test failures.  Some are known to
-         ;; fail upstream, others relate to not having an X
-         ;; server running at test time, yet others are a
-         ;; complete mystery to me.
+       (list
+        ;; There are many test failures.  Some are known to fail upstream,
+        ;; others relate to not having an X server running at test time, yet
+        ;; others are a complete mystery to me.
 
-         ;; hotspot:   passed: 241; failed: 45; error: 2
-         ;; langtools: passed: 1,934; failed: 26
-         ;; jdk:       unknown
-         #:tests? #f
-
-         ;; The DSOs use $ORIGIN to refer to each other, but (guix build
-         ;; gremlin) doesn't support it yet, so skip this phase.
-         #:validate-runpath? #f
-
-         #:modules ((guix build utils)
+        ;; hotspot:   passed: 241; failed: 45; error: 2
+        ;; langtools: passed: 1,934; failed: 26
+        ;; jdk:       unknown
+        #:tests? #f
+        ;; The validate-runpath phase fails on internal libraries depending on
+        ;; libraries found under e.g. 'lib/amd64' on x86_64, and the build
+        ;; system blissfully ignores LDFLAGS; disable it.
+        #:validate-runpath? #f
+        #:modules '((guix build utils)
                     (guix build gnu-build-system)
                     (ice-9 match)
                     (ice-9 popen)
                     (srfi srfi-19)
                     (srfi srfi-26))
+        #:configure-flags
+        ;; TODO: package sctp and add to inputs
+        #~(list "--disable-system-sctp"
+                "--enable-system-pcsc"
+                "--enable-system-lcms"
+                "--enable-bootstrap"
+                "--enable-nss"
+                "--without-rhino"
+                (string-append "--with-parallel-jobs="
+                               (number->string (parallel-job-count)))
+                "--disable-downloading"
+                "--disable-tests"     ;they are run in the check phase instead
+                "--with-openjdk-src-dir=./openjdk.src"
+                (string-append
+                 "--with-ecj=" (search-input-file %build-inputs "bin/javac"))
+                (string-append "--with-jdk-home="
+                               #$(this-package-native-input "classpath"))
+                (string-append "--with-java="
+                               (search-input-file %build-inputs "bin/jamvm"))
+                (string-append "--with-jar="
+                               (search-input-file %build-inputs "/bin/gjar")))
+        #:phases
+        #~(modify-phases %standard-phases
+            (replace 'unpack
+              (lambda* (#:key source inputs #:allow-other-keys)
+                (let ((target (string-append "icedtea-"
+                                             #$(package-version this-package)))
+                      (unpack (lambda* (name #:optional dir)
+                                (let ((dir (or dir
+                                               (string-drop-right name 5))))
+                                  (mkdir dir)
+                                  (invoke "tar" "xvf"
+                                          (assoc-ref inputs name)
+                                          "-C" dir
+                                          "--strip-components=1")))))
+                  (mkdir target)
+                  (invoke "tar" "xvf" source
+                          "-C" target "--strip-components=1")
+                  (chdir target)
+                  (unpack "openjdk-src" "openjdk.src")
+                  (with-directory-excursion "openjdk.src"
+                    (for-each unpack
+                              (filter (cut string-suffix? "-drop" <>)
+                                      (map (match-lambda
+                                             ((name . _) name))
+                                           inputs)))))))
+            (add-after 'unpack 'use-classpath
+              (lambda* (#:key inputs #:allow-other-keys)
+                (let ((tools  (search-input-file inputs
+                                                 "share/classpath/tools.zip"))
+                      (rt.jar (search-input-file inputs "lib/rt.jar")))
+                  ;; GNU Classpath does not provide rt.jar, but jamvm provides
+                  ;; Classpath's glibj.zip as rt.jar, so we just use that.
+                  (substitute* "Makefile.in"
+                    (("\\$\\(SYSTEM_JDK_DIR\\)/jre/lib/rt.jar") rt.jar))
+                  ;; Make sure we can find all classes.
+                  (setenv "CLASSPATH"
+                          (string-append rt.jar ":" tools))
+                  (setenv "JAVACFLAGS"
+                          (string-append "-cp " rt.jar ":" tools)))))
+            (add-after 'unpack 'patch-bitrot
+              (lambda _
+                (substitute*
+                    '("patches/boot/revert-6973616.patch"
+                      "openjdk.src/jdk/make/common/shared/Defs-versions.gmk")
+                  (("REQUIRED_FREETYPE_VERSION = 2.2.1")
+                   "REQUIRED_FREETYPE_VERSION = 2.10.1"))
+                ;; As of attr 2.4.48 this header is no longer
+                ;; included.  It is provided by the libc instead.
+                (substitute* '("configure"
+                               "openjdk.src/jdk/src/solaris/native/sun/\
+nio/fs/LinuxNativeDispatcher.c")
+                  (("attr/xattr.h") "sys/xattr.h"))))
+            (add-after 'unpack 'fix-openjdk
+              (lambda _
+                (with-directory-excursion "openjdk.src"
+                  (substitute* "jdk/make/common/Defs-linux.gmk"
+                    (("CFLAGS_COMMON   = -fno-strict-aliasing" all)
+                     (string-append all
+                                    " -fcommon"
+                                    " -Wno-error=implicit-function-declaration"
+                                    " -Wno-error=implicit-int"
+                                    " -Wno-error=incompatible-pointer-types"
+                                    " -Wno-error=int-conversion")))
+                  (substitute*
+                      '("jdk/src/solaris/native/java/net/PlainSocketImpl.c"
+                        "jdk/src/solaris/native/java/net/PlainDatagramSocketImpl.c")
+                    (("#include <sys/sysctl.h>")
+                     "#include <linux/sysctl.h>"))
 
-         #:configure-flags
-         ;; TODO: package sctp and add to inputs
-         `("--disable-system-sctp"
-           "--enable-system-pcsc"
-           "--enable-system-lcms"
-           "--enable-bootstrap"
-           "--enable-nss"
-           "--without-rhino"
-           ,(string-append "--with-parallel-jobs="
-                           (number->string (parallel-job-count)))
-           "--disable-downloading"
-           "--disable-tests"        ;they are run in the check phase instead
-           "--with-openjdk-src-dir=./openjdk.src"
-           ,(string-append "--with-ecj="
-                           (assoc-ref %build-inputs "ecj4-javac-wrapper")
-                           "/bin/javac")
-           ,(string-append "--with-jdk-home="
-                           (assoc-ref %build-inputs "classpath"))
-           ,(string-append "--with-java="
-                           (assoc-ref %build-inputs "jamvm")
-                           "/bin/jamvm")
-           ,(string-append "--with-jar="
-                           (assoc-ref %build-inputs "classpath")
-                           "/bin/gjar"))
-         #:phases
-         (modify-phases %standard-phases
-           (replace 'unpack
-             (lambda* (#:key source inputs #:allow-other-keys)
-               (let ((target (string-append "icedtea-" ,version))
-                     (unpack (lambda* (name #:optional dir)
-                               (let ((dir (or dir
-                                              (string-drop-right name 5))))
-                                 (mkdir dir)
-                                 (invoke "tar" "xvf"
-                                         (assoc-ref inputs name)
-                                         "-C" dir
-                                         "--strip-components=1")))))
-                 (mkdir target)
-                 (invoke "tar" "xvf" source
-                         "-C" target "--strip-components=1")
-                 (chdir target)
-                 (unpack "openjdk-src" "openjdk.src")
-                 (with-directory-excursion "openjdk.src"
-                   (for-each unpack
-                             (filter (cut string-suffix? "-drop" <>)
-                                     (map (match-lambda
-                                            ((name . _) name))
-                                          inputs)))))))
-           (add-after 'unpack 'use-classpath
-             (lambda* (#:key inputs #:allow-other-keys)
-               (let ((tools  (search-input-file inputs "/share/classpath/tools.zip"))
-                     (rt.jar (search-input-file inputs "/lib/rt.jar")))
-                 ;; GNU Classpath does not provide rt.jar, but jamvm provides
-                 ;; Classpath's glibj.zip as rt.jar, so we just use that.
-                 (substitute* "Makefile.in"
-                   (("\\$\\(SYSTEM_JDK_DIR\\)/jre/lib/rt.jar") rt.jar))
-                 ;; Make sure we can find all classes.
-                 (setenv "CLASSPATH"
-                         (string-append rt.jar ":" tools))
-                 (setenv "JAVACFLAGS"
-                         (string-append "-cp " rt.jar ":" tools)))))
-           (add-after 'unpack 'patch-bitrot
-             (lambda _
-               (substitute* '("patches/boot/revert-6973616.patch"
-                              "openjdk.src/jdk/make/common/shared/Defs-versions.gmk")
-                 (("REQUIRED_FREETYPE_VERSION = 2.2.1")
-                  "REQUIRED_FREETYPE_VERSION = 2.10.1"))
-               ;; As of attr 2.4.48 this header is no longer
-               ;; included.  It is provided by the libc instead.
-               (substitute* '("configure"
-                              "openjdk.src/jdk/src/solaris/native/sun/nio/fs/LinuxNativeDispatcher.c")
-                 (("attr/xattr.h") "sys/xattr.h"))))
-           (add-after 'unpack 'fix-openjdk
-             (lambda _
-               (substitute* "openjdk.src/jdk/make/common/Defs-linux.gmk"
-                 (("CFLAGS_COMMON   = -fno-strict-aliasing" all)
-                  (string-append all
-                                 " -fcommon"
-                                 " -Wno-error=implicit-function-declaration"
-                                 " -Wno-error=implicit-int"
-                                 " -Wno-error=incompatible-pointer-types"
-                                 " -Wno-error=int-conversion")))
-               (substitute*
-                   '("openjdk.src/jdk/src/solaris/native/java/net/PlainSocketImpl.c"
-                     "openjdk.src/jdk/src/solaris/native/java/net/PlainDatagramSocketImpl.c")
-                 (("#include <sys/sysctl.h>")
-                  "#include <linux/sysctl.h>"))
+                  ;; XXX 'ldd' in glibc 2.35 segfaults upon reading
+                  ;;   openjdk.build-boot/lib/amd64/libnio.so (!).
+                  ;; It is only used as a verification step, so ignore it; try
+                  ;; removing this substitution for newer versions of glibc.
+                  (substitute* "jdk/make/common/shared/Defs-linux.gmk"
+                    (("\\$\\(LDD\\) \\$1 &&")
+                     ""))
 
-               ;; XXX 'ldd' in glibc 2.35 segfaults upon reading
-               ;;   openjdk.build-boot/lib/amd64/libnio.so (!).
-               ;; It is only used as a verification step, so ignore it;
-               ;; try removing this substitution for newer versions of glibc.
-               (substitute* "openjdk.src/jdk/make/common/shared/Defs-linux.gmk"
-                 (("\\$\\(LDD\\) \\$1 &&")
-                  ""))
+                  ;; It looks like the "h = 31 * h + c" line of the jsum()
+                  ;; function gets miscompiled. After a few iterations of the
+                  ;; loop the result of "31 * h" is always 0x8000000000000000.
+                  ;; Disable optimizations of dump.cpp as a workaround.
+                  (substitute* "hotspot/make/linux/makefiles/gcc.make"
+                    (("OPT_CFLAGS/NOOPT.*" all)
+                     (string-append all "\n"
+                                    "OPT_CFLAGS/dump.o += -O0"))))))
+            (add-after 'unpack 'fix-x11-extension-include-path
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "openjdk.src/jdk/make/sun/awt/mawt.gmk"
+                  (((string-append "\\$\\(firstword \\$\\(wildcard "
+                                   "\\$\\(OPENWIN_HOME\\)"
+                                   "/include/X11/extensions\\).*$"))
+                   (string-append #$(this-package-input "libxrender")
+                                  "/include/X11/extensions"
+                                  " -I" #$(this-package-input "libxtst")
+                                  "/include/X11/extensions"
+                                  " -I" #$(this-package-input "libxinerama")
+                                  "/include/X11/extensions"))
+                  (("\\$\\(wildcard /usr/include/X11/extensions\\)\\)") ""))))
+            (add-after 'unpack 'patch-paths
+              (lambda* (#:key native-inputs inputs #:allow-other-keys)
+                ;; buildtree.make generates shell scripts, so we need to replace
+                ;; the generated shebang.
+                (with-directory-excursion "openjdk.src"
+                  (substitute* "hotspot/make/linux/makefiles/buildtree.make"
+                    (("/bin/sh") (which "bash")))
 
-               ;; It looks like the "h = 31 * h + c" line of the jsum()
-               ;; function gets miscompiled. After a few iterations of the loop
-               ;; the result of "31 * h" is always 0x8000000000000000.
-               ;; Disable optimizations of dump.cpp as a workaround.
-               (substitute* "openjdk.src/hotspot/make/linux/makefiles/gcc.make"
-                 (("OPT_CFLAGS/NOOPT.*" all)
-                  (string-append all "\n"
-                                 "OPT_CFLAGS/dump.o += -O0")))))
-           (add-after 'unpack 'fix-x11-extension-include-path
-             (lambda* (#:key inputs #:allow-other-keys)
-               (substitute* "openjdk.src/jdk/make/sun/awt/mawt.gmk"
-                 (((string-append "\\$\\(firstword \\$\\(wildcard "
-                                  "\\$\\(OPENWIN_HOME\\)"
-                                  "/include/X11/extensions\\).*$"))
-                  (string-append (assoc-ref inputs "libxrender")
-                                 "/include/X11/extensions"
-                                 " -I" (assoc-ref inputs "libxtst")
-                                 "/include/X11/extensions"
-                                 " -I" (assoc-ref inputs "libxinerama")
-                                 "/include/X11/extensions"))
-                 (("\\$\\(wildcard /usr/include/X11/extensions\\)\\)") ""))))
-           (add-after 'unpack 'patch-paths
-             (lambda* (#:key inputs #:allow-other-keys)
-               ;; buildtree.make generates shell scripts, so we need to replace
-               ;; the generated shebang
-               (substitute* '("openjdk.src/hotspot/make/linux/makefiles/buildtree.make")
-                 (("/bin/sh") (which "bash")))
+                  (let ((corebin (dirname (search-input-file
+                                           (or native-inputs inputs)
+                                           "bin/cp")))) ;coreutils
+                    (substitute* '("jdk/make/common/shared/Defs-linux.gmk"
+                                   "corba/make/common/shared/Defs-linux.gmk")
+                      (("UNIXCOMMAND_PATH  = /bin")
+                       (string-append "UNIXCOMMAND_PATH = " corebin))
+                      (("USRBIN_PATH  = /usr/bin")
+                       (string-append "USRBIN_PATH = " corebin))
+                      (("DEVTOOLS_PATH *= */usr/bin")
+                       (string-append "DEVTOOLS_PATH = " corebin))
+                      (("COMPILER_PATH *= */usr/bin")
+                       (string-append "COMPILER_PATH = "
+                                      (dirname (search-input-file
+                                                (or native-inputs inputs)
+                                                "bin/gcc"))))
+                      (("DEF_OBJCOPY *=.*objcopy")
+                       (string-append "DEF_OBJCOPY = " (which "objcopy"))))
 
-               (let ((corebin (string-append
-                               (assoc-ref inputs "coreutils") "/bin/"))
-                     (binbin  (string-append
-                               (assoc-ref inputs "binutils") "/bin/"))
-                     (grepbin (string-append
-                               (assoc-ref inputs "grep") "/bin/")))
-                 (substitute* '("openjdk.src/jdk/make/common/shared/Defs-linux.gmk"
-                                "openjdk.src/corba/make/common/shared/Defs-linux.gmk")
-                   (("UNIXCOMMAND_PATH  = /bin/")
-                    (string-append "UNIXCOMMAND_PATH = " corebin))
-                   (("USRBIN_PATH  = /usr/bin/")
-                    (string-append "USRBIN_PATH = " corebin))
-                   (("DEVTOOLS_PATH *= */usr/bin/")
-                    (string-append "DEVTOOLS_PATH = " corebin))
-                   (("COMPILER_PATH *= */usr/bin/")
-                    (string-append "COMPILER_PATH = "
-                                   (assoc-ref inputs "gcc") "/bin/"))
-                   (("DEF_OBJCOPY *=.*objcopy")
-                    (string-append "DEF_OBJCOPY = " (which "objcopy"))))
+                    ;; Fix path to alsa header.
+                    (substitute* "jdk/make/common/shared/Sanity.gmk"
+                      (("ALSA_INCLUDE=/usr/include/alsa/version.h")
+                       (string-append "ALSA_INCLUDE="
+                                      (search-input-file
+                                       inputs "include/alsa/version.h"))))
 
-                 ;; fix path to alsa header
-                 (substitute* "openjdk.src/jdk/make/common/shared/Sanity.gmk"
-                   (("ALSA_INCLUDE=/usr/include/alsa/version.h")
-                    (string-append "ALSA_INCLUDE="
-                                   (assoc-ref inputs "alsa-lib")
-                                   "/include/alsa/version.h")))
+                    ;; Fix hard-coded utility paths.
+                    (substitute* '("jdk/make/common/shared/Defs-utils.gmk"
+                                   "corba/make/common/shared/Defs-utils.gmk")
+                      (("ECHO *=.*echo")
+                       (string-append "ECHO = " (which "echo")))
+                      (("^GREP *=.*grep")
+                       (string-append "GREP = " (which "grep")))
+                      (("EGREP *=.*egrep")
+                       (string-append "EGREP = " (which "egrep")))
+                      (("CPIO *=.*cpio")
+                       (string-append "CPIO = " (which "cpio")))
+                      (("READELF *=.*readelf")
+                       (string-append "READELF = " (which "readelf")))
+                      (("^ *AR *=.*ar")
+                       (string-append "AR = " (which "ar")))
+                      (("^ *TAR *=.*tar")
+                       (string-append "TAR = " (which "tar")))
+                      (("AS *=.*as")
+                       (string-append "AS = " (which "as")))
+                      (("LD *=.*ld")
+                       (string-append "LD = " (which "ld")))
+                      (("STRIP *=.*strip")
+                       (string-append "STRIP = " (which "strip")))
+                      (("NM *=.*nm")
+                       (string-append "NM = " (which "nm")))
+                      (("^SH *=.*sh")
+                       (string-append "SH = " (which "bash")))
+                      (("^FIND *=.*find")
+                       (string-append "FIND = " (which "find")))
+                      (("LDD *=.*ldd")
+                       (string-append "LDD = " (which "ldd")))
+                      (("NAWK *=.*(n|g)awk")
+                       (string-append "NAWK = " (which "gawk")))
+                      (("XARGS *=.*xargs")
+                       (string-append "XARGS = " (which "xargs")))
+                      (("UNZIP *=.*unzip")
+                       (string-append "UNZIP = " (which "unzip")))
+                      (("ZIPEXE *=.*zip")
+                       (string-append "ZIPEXE = " (which "zip")))
+                      (("SED *=.*sed")
+                       (string-append "SED = " (which "sed"))))
 
-                 ;; fix hard-coded utility paths
-                 (substitute* '("openjdk.src/jdk/make/common/shared/Defs-utils.gmk"
-                                "openjdk.src/corba/make/common/shared/Defs-utils.gmk")
-                   (("ECHO *=.*echo")
-                    (string-append "ECHO = " (which "echo")))
-                   (("^GREP *=.*grep")
-                    (string-append "GREP = " (which "grep")))
-                   (("EGREP *=.*egrep")
-                    (string-append "EGREP = " (which "egrep")))
-                   (("CPIO *=.*cpio")
-                    (string-append "CPIO = " (which "cpio")))
-                   (("READELF *=.*readelf")
-                    (string-append "READELF = " (which "readelf")))
-                   (("^ *AR *=.*ar")
-                    (string-append "AR = " (which "ar")))
-                   (("^ *TAR *=.*tar")
-                    (string-append "TAR = " (which "tar")))
-                   (("AS *=.*as")
-                    (string-append "AS = " (which "as")))
-                   (("LD *=.*ld")
-                    (string-append "LD = " (which "ld")))
-                   (("STRIP *=.*strip")
-                    (string-append "STRIP = " (which "strip")))
-                   (("NM *=.*nm")
-                    (string-append "NM = " (which "nm")))
-                   (("^SH *=.*sh")
-                    (string-append "SH = " (which "bash")))
-                   (("^FIND *=.*find")
-                    (string-append "FIND = " (which "find")))
-                   (("LDD *=.*ldd")
-                    (string-append "LDD = " (which "ldd")))
-                   (("NAWK *=.*(n|g)awk")
-                    (string-append "NAWK = " (which "gawk")))
-                   (("XARGS *=.*xargs")
-                    (string-append "XARGS = " (which "xargs")))
-                   (("UNZIP *=.*unzip")
-                    (string-append "UNZIP = " (which "unzip")))
-                   (("ZIPEXE *=.*zip")
-                    (string-append "ZIPEXE = " (which "zip")))
-                   (("SED *=.*sed")
-                    (string-append "SED = " (which "sed"))))
+                    ;; Some of these timestamps cause problems as they are more than
+                    ;; 10 years ago, failing the build process.
+                    (substitute* "jdk/src/share/classes/java/util/\
+CurrencyData.properties"
+                      (("AZ=AZM;2005-12-31-20-00-00;AZN") "AZ=AZN")
+                      (("MZ=MZM;2006-06-30-22-00-00;MZN") "MZ=MZN")
+                      (("RO=ROL;2005-06-30-21-00-00;RON") "RO=RON")
+                      (("TR=TRL;2004-12-31-22-00-00;TRY") "TR=TRY"))))))
+            (add-before 'configure 'set-additional-paths
+              (lambda* (#:key inputs #:allow-other-keys)
+                (setenv "CC" "gcc")
+                (setenv "CPATH"
+                        (string-append #$(this-package-input "libxcomposite")
+                                       "/include/X11/extensions" ":"
+                                       #$(this-package-input "libxrender")
+                                       "/include/X11/extensions" ":"
+                                       #$(this-package-input "libxtst")
+                                       "/include/X11/extensions" ":"
+                                       #$(this-package-input "libxinerama")
+                                       "/include/X11/extensions" ":"
+                                       (or (getenv "CPATH") "")))
+                (setenv "ALT_OBJCOPY" (which "objcopy"))
+                (setenv "ALT_CUPS_HEADERS_PATH"
+                        (string-append #$(this-package-input "cups")
+                                       "/include"))
+                (setenv "ALT_FREETYPE_HEADERS_PATH"
+                        (string-append #$(this-package-input "freetype")
+                                       "/include"))
+                (setenv "ALT_FREETYPE_LIB_PATH"
+                        (string-append #$(this-package-input "freetype")
+                                       "/lib"))))
+            (add-before 'build 'disable-os-version-check
+              ;; allow build on linux major version change
+              (lambda _
+                (setenv "DISABLE_HOTSPOT_OS_VERSION_CHECK" "ok")))
+            (add-before 'check 'fix-test-framework
+              (lambda _
+                ;; Fix PATH in test environment
+                (substitute* "test/jtreg/com/sun/javatest/regtest/Main.java"
+                  (("PATH=/bin:/usr/bin")
+                   (string-append "PATH=" (getenv "PATH"))))
+                (substitute* "test/jtreg/com/sun/javatest/util/SysEnv.java"
+                  (("/usr/bin/env") (which "env")))
+                (substitute* "openjdk.src/hotspot/test/test_env.sh"
+                  (("/bin/rm") (which "rm"))
+                  (("/bin/cp") (which "cp"))
+                  (("/bin/mv") (which "mv")))))
+            (add-before 'check 'fix-hotspot-tests
+              (lambda _
+                (with-directory-excursion "openjdk.src/hotspot/test/"
+                  (substitute* "jprt.config"
+                    (("PATH=\"\\$\\{path4sdk\\}\"")
+                     (string-append "PATH=" (getenv "PATH")))
+                    (("make=/usr/bin/make")
+                     (string-append "make=" (which "make"))))
+                  (substitute* '("runtime/6626217/Test6626217.sh"
+                                 "runtime/7110720/Test7110720.sh")
+                    (("/bin/rm") (which "rm"))
+                    (("/bin/cp") (which "cp"))
+                    (("/bin/mv") (which "mv"))))))
+            (add-before 'check 'fix-jdk-tests
+              (lambda _
+                (with-directory-excursion "openjdk.src/jdk/test/"
+                  (substitute* "com/sun/jdi/JdbReadTwiceTest.sh"
+                    (("/bin/pwd") (which "pwd")))
+                  (substitute* "com/sun/jdi/ShellScaffold.sh"
+                    (("/bin/kill") (which "kill")))
+                  (substitute* "start-Xvfb.sh"
+                    ;;(("/usr/bin/X11/Xvfb") (which "Xvfb"))
+                    (("/usr/bin/nohup")    (which "nohup")))
+                  (substitute* "javax/security/auth/Subject/doAs/Test.sh"
+                    (("/bin/rm") (which "rm")))
+                  (substitute* "tools/launcher/MultipleJRE.sh"
+                    (("echo \"#!/bin/sh\"")
+                     (string-append "echo \"#!" (which "rm") "\""))
+                    (("/usr/bin/zip") (which "zip")))
+                  (substitute* "com/sun/jdi/OnThrowTest.java"
+                    (("#!/bin/sh") (string-append "#!" (which "sh"))))
+                  (substitute* "java/lang/management/OperatingSystemMXBean/GetSystemLoadAverage.java"
+                    (("/usr/bin/uptime") (which "uptime")))
+                  (substitute* "java/lang/ProcessBuilder/Basic.java"
+                    (("/usr/bin/env") (which "env"))
+                    (("/bin/false") (which "false"))
+                    (("/bin/true") (which "true"))
+                    (("/bin/cp") (which "cp"))
+                    (("/bin/sh") (which "sh")))
+                  (substitute* "java/lang/ProcessBuilder/FeelingLucky.java"
+                    (("/bin/sh") (which "sh")))
+                  (substitute* "java/lang/ProcessBuilder/Zombies.java"
+                    (("/usr/bin/perl") (which "perl"))
+                    (("/bin/ps") (which "ps"))
+                    (("/bin/true") (which "true")))
+                  (substitute* "java/lang/Runtime/exec/ConcurrentRead.java"
+                    (("/usr/bin/tee") (which "tee")))
+                  (substitute* "java/lang/Runtime/exec/ExecWithDir.java"
+                    (("/bin/true") (which "true")))
+                  (substitute* "java/lang/Runtime/exec/ExecWithInput.java"
+                    (("/bin/cat") (which "cat")))
+                  (substitute* "java/lang/Runtime/exec/ExitValue.java"
+                    (("/bin/sh") (which "sh"))
+                    (("/bin/true") (which "true"))
+                    (("/bin/kill") (which "kill")))
+                  (substitute* "java/lang/Runtime/exec/LotsOfDestroys.java"
+                    (("/usr/bin/echo") (which "echo")))
+                  (substitute* "java/lang/Runtime/exec/LotsOfOutput.java"
+                    (("/usr/bin/cat") (which "cat")))
+                  (substitute* "java/lang/Runtime/exec/SleepyCat.java"
+                    (("/bin/cat") (which "cat"))
+                    (("/bin/sleep") (which "sleep"))
+                    (("/bin/sh") (which "sh")))
+                  (substitute* "java/lang/Runtime/exec/StreamsSurviveDestroy.java"
+                    (("/bin/cat") (which "cat")))
+                  (substitute* "java/rmi/activation/CommandEnvironment/SetChildEnv.java"
+                    (("/bin/chmod") (which "chmod")))
+                  (substitute* "java/util/zip/ZipFile/Assortment.java"
+                    (("/bin/sh") (which "sh"))))))
+            (replace 'check
+              (lambda* (#:key tests? #:allow-other-keys)
+                ;; The "make check-*" targets always return zero, so we need to
+                ;; check for errors in the associated log files to determine
+                ;; whether any tests have failed.
+                (when tests?
+                  (use-modules (ice-9 rdelim))
+                  (let* ((error-pattern (make-regexp "^(Error|FAILED):.*"))
+                         (checker (lambda (port)
+                                    (let loop ()
+                                      (let ((line (read-line port)))
+                                        (cond
+                                         ((eof-object? line) #t)
+                                         ((regexp-exec error-pattern line)
+                                          (error "test failed"))
+                                         (else (loop)))))))
+                         (run-test (lambda (test)
+                                     (invoke "make" test)
+                                     (call-with-input-file
+                                         (string-append "test/" test ".log")
+                                       checker))))
+                    (run-test "check-hotspot")
+                    (run-test "check-langtools")
+                    (run-test "check-jdk")))))
+            (replace 'install
+              (lambda _
+                (copy-recursively "openjdk.build/docs"
+                                  (string-append #$output:doc
+                                                 "/share/doc/icedtea"))
+                (copy-recursively "openjdk.build/j2re-image" #$output)
+                (copy-recursively "openjdk.build/j2sdk-image" #$output:jdk)))
+            (add-after 'install 'install-libjvm
+              ;; Some of the libraries in the lib/amd64 folder link to libjvm.so.
+              ;; But that shared object is located in the server/ folder, so it
+              ;; cannot be found.  This phase creates a symbolic link in the
+              ;; lib/amd64 folder so that the other libraries can find it.
+              ;;
+              ;; See:
+              ;; https://lists.gnu.org/archive/html/guix-devel/2017-10/msg00169.html
+              ;;
+              ;; FIXME: Find the bug in the build system, so that this symlink is
+              ;; not needed.
+              (lambda _
+                (let ((lib-path (string-append #$output "/lib/"
+                                               #$(system->icedtea-arch))))
+                  (symlink (string-append lib-path "/server/libjvm.so")
+                           (string-append lib-path "/libjvm.so")))))
+            ;; By default IcedTea only generates an empty keystore.  In order to
+            ;; be able to use certificates in Java programs we need to generate a
+            ;; keystore from a set of certificates.  For convenience we use the
+            ;; certificates from the nss-certs package.
+            (add-after 'install 'install-keystore
+              (lambda* (#:key inputs #:allow-other-keys)
+                (use-modules (ice-9 rdelim))
+                (let* ((keystore  "cacerts")
+                       (certs-dir (search-input-directory inputs
+                                                          "etc/ssl/certs"))
+                       (keytool   (string-append #$output:jdk "/bin/keytool")))
+                  (define (extract-cert file target)
+                    (call-with-input-file file
+                      (lambda (in)
+                        (call-with-output-file target
+                          (lambda (out)
+                            (let loop ((line (read-line in 'concat))
+                                       (copying? #f))
+                              (cond
+                               ((eof-object? line) #t)
+                               ((string-prefix? "-----BEGIN" line)
+                                (display line out)
+                                (loop (read-line in 'concat) #t))
+                               ((string-prefix? "-----END" line)
+                                (display line out)
+                                #t)
+                               (else
+                                (when copying? (display line out))
+                                (loop (read-line in 'concat) copying?)))))))))
+                  (define (import-cert cert)
+                    (format #t "Importing certificate ~a\n" (basename cert))
+                    (let ((temp "tmpcert"))
+                      (extract-cert cert temp)
+                      (let ((port (open-pipe* OPEN_WRITE keytool
+                                              "-import"
+                                              "-alias" (basename cert)
+                                              "-keystore" keystore
+                                              "-storepass" "changeit"
+                                              "-file" temp)))
+                        (display "yes\n" port)
+                        (when (not (zero? (status:exit-val (close-pipe port))))
+                          (format #t "failed to import ~a\n" cert)))
+                      (delete-file temp)))
 
-                 ;; Some of these timestamps cause problems as they are more than
-                 ;; 10 years ago, failing the build process.
-                 (substitute*
-                     "openjdk.src/jdk/src/share/classes/java/util/CurrencyData.properties"
-                   (("AZ=AZM;2005-12-31-20-00-00;AZN") "AZ=AZN")
-                   (("MZ=MZM;2006-06-30-22-00-00;MZN") "MZ=MZN")
-                   (("RO=ROL;2005-06-30-21-00-00;RON") "RO=RON")
-                   (("TR=TRL;2004-12-31-22-00-00;TRY") "TR=TRY")))))
-           (add-before 'configure 'set-additional-paths
-             (lambda* (#:key inputs #:allow-other-keys)
-               (substitute* "openjdk.src/jdk/make/common/shared/Sanity.gmk"
-                 (("ALSA_INCLUDE=/usr/include/alsa/version.h")
-                  (string-append "ALSA_INCLUDE="
-                                 (assoc-ref inputs "alsa-lib")
-                                 "/include/alsa/version.h")))
-               (setenv "CC" "gcc")
-               (setenv "CPATH"
-                       (string-append (assoc-ref inputs "libxcomposite")
-                                      "/include/X11/extensions" ":"
-                                      (assoc-ref inputs "libxrender")
-                                      "/include/X11/extensions" ":"
-                                      (assoc-ref inputs "libxtst")
-                                      "/include/X11/extensions" ":"
-                                      (assoc-ref inputs "libxinerama")
-                                      "/include/X11/extensions" ":"
-                                      (or (getenv "CPATH") "")))
-               (setenv "ALT_OBJCOPY" (which "objcopy"))
-               (setenv "ALT_CUPS_HEADERS_PATH"
-                       (string-append (assoc-ref inputs "cups")
-                                      "/include"))
-               (setenv "ALT_FREETYPE_HEADERS_PATH"
-                       (string-append (assoc-ref inputs "freetype")
-                                      "/include"))
-               (setenv "ALT_FREETYPE_LIB_PATH"
-                       (string-append (assoc-ref inputs "freetype")
-                                      "/lib"))))
-           (add-before 'build 'disable-os-version-check
-             ;; allow build on linux major version change
-             (lambda _
-               (setenv "DISABLE_HOTSPOT_OS_VERSION_CHECK" "ok")))
-           (add-before 'check 'fix-test-framework
-             (lambda _
-               ;; Fix PATH in test environment
-               (substitute* "test/jtreg/com/sun/javatest/regtest/Main.java"
-                 (("PATH=/bin:/usr/bin")
-                  (string-append "PATH=" (getenv "PATH"))))
-               (substitute* "test/jtreg/com/sun/javatest/util/SysEnv.java"
-                 (("/usr/bin/env") (which "env")))
-               (substitute* "openjdk.src/hotspot/test/test_env.sh"
-                 (("/bin/rm") (which "rm"))
-                 (("/bin/cp") (which "cp"))
-                 (("/bin/mv") (which "mv")))))
-           (add-before 'check 'fix-hotspot-tests
-             (lambda _
-               (with-directory-excursion "openjdk.src/hotspot/test/"
-                 (substitute* "jprt.config"
-                   (("PATH=\"\\$\\{path4sdk\\}\"")
-                    (string-append "PATH=" (getenv "PATH")))
-                   (("make=/usr/bin/make")
-                    (string-append "make=" (which "make"))))
-                 (substitute* '("runtime/6626217/Test6626217.sh"
-                                "runtime/7110720/Test7110720.sh")
-                   (("/bin/rm") (which "rm"))
-                   (("/bin/cp") (which "cp"))
-                   (("/bin/mv") (which "mv"))))))
-           (add-before 'check 'fix-jdk-tests
-             (lambda _
-               (with-directory-excursion "openjdk.src/jdk/test/"
-                 (substitute* "com/sun/jdi/JdbReadTwiceTest.sh"
-                   (("/bin/pwd") (which "pwd")))
-                 (substitute* "com/sun/jdi/ShellScaffold.sh"
-                   (("/bin/kill") (which "kill")))
-                 (substitute* "start-Xvfb.sh"
-                   ;;(("/usr/bin/X11/Xvfb") (which "Xvfb"))
-                   (("/usr/bin/nohup")    (which "nohup")))
-                 (substitute* "javax/security/auth/Subject/doAs/Test.sh"
-                   (("/bin/rm") (which "rm")))
-                 (substitute* "tools/launcher/MultipleJRE.sh"
-                   (("echo \"#!/bin/sh\"")
-                    (string-append "echo \"#!" (which "rm") "\""))
-                   (("/usr/bin/zip") (which "zip")))
-                 (substitute* "com/sun/jdi/OnThrowTest.java"
-                   (("#!/bin/sh") (string-append "#!" (which "sh"))))
-                 (substitute* "java/lang/management/OperatingSystemMXBean/GetSystemLoadAverage.java"
-                   (("/usr/bin/uptime") (which "uptime")))
-                 (substitute* "java/lang/ProcessBuilder/Basic.java"
-                   (("/usr/bin/env") (which "env"))
-                   (("/bin/false") (which "false"))
-                   (("/bin/true") (which "true"))
-                   (("/bin/cp") (which "cp"))
-                   (("/bin/sh") (which "sh")))
-                 (substitute* "java/lang/ProcessBuilder/FeelingLucky.java"
-                   (("/bin/sh") (which "sh")))
-                 (substitute* "java/lang/ProcessBuilder/Zombies.java"
-                   (("/usr/bin/perl") (which "perl"))
-                   (("/bin/ps") (which "ps"))
-                   (("/bin/true") (which "true")))
-                 (substitute* "java/lang/Runtime/exec/ConcurrentRead.java"
-                   (("/usr/bin/tee") (which "tee")))
-                 (substitute* "java/lang/Runtime/exec/ExecWithDir.java"
-                   (("/bin/true") (which "true")))
-                 (substitute* "java/lang/Runtime/exec/ExecWithInput.java"
-                   (("/bin/cat") (which "cat")))
-                 (substitute* "java/lang/Runtime/exec/ExitValue.java"
-                   (("/bin/sh") (which "sh"))
-                   (("/bin/true") (which "true"))
-                   (("/bin/kill") (which "kill")))
-                 (substitute* "java/lang/Runtime/exec/LotsOfDestroys.java"
-                   (("/usr/bin/echo") (which "echo")))
-                 (substitute* "java/lang/Runtime/exec/LotsOfOutput.java"
-                   (("/usr/bin/cat") (which "cat")))
-                 (substitute* "java/lang/Runtime/exec/SleepyCat.java"
-                   (("/bin/cat") (which "cat"))
-                   (("/bin/sleep") (which "sleep"))
-                   (("/bin/sh") (which "sh")))
-                 (substitute* "java/lang/Runtime/exec/StreamsSurviveDestroy.java"
-                   (("/bin/cat") (which "cat")))
-                 (substitute* "java/rmi/activation/CommandEnvironment/SetChildEnv.java"
-                   (("/bin/chmod") (which "chmod")))
-                 (substitute* "java/util/zip/ZipFile/Assortment.java"
-                   (("/bin/sh") (which "sh"))))))
-           (replace 'check
-             (lambda* (#:key tests? #:allow-other-keys)
-               ;; The "make check-*" targets always return zero, so we need to
-               ;; check for errors in the associated log files to determine
-               ;; whether any tests have failed.
-               (when tests?
-                 (use-modules (ice-9 rdelim))
-                 (let* ((error-pattern (make-regexp "^(Error|FAILED):.*"))
-                        (checker (lambda (port)
-                                   (let loop ()
-                                     (let ((line (read-line port)))
-                                       (cond
-                                        ((eof-object? line) #t)
-                                        ((regexp-exec error-pattern line)
-                                         (error "test failed"))
-                                        (else (loop)))))))
-                        (run-test (lambda (test)
-                                    (invoke "make" test)
-                                    (call-with-input-file
-                                        (string-append "test/" test ".log")
-                                      checker))))
-                   (run-test "check-hotspot")
-                   (run-test "check-langtools")
-                   (run-test "check-jdk")))))
-           (replace 'install
-             (lambda* (#:key outputs #:allow-other-keys)
-               (let ((doc (string-append (assoc-ref outputs "doc")
-                                         "/share/doc/icedtea"))
-                     (jre (assoc-ref outputs "out"))
-                     (jdk (assoc-ref outputs "jdk")))
-                 (copy-recursively "openjdk.build/docs" doc)
-                 (copy-recursively "openjdk.build/j2re-image" jre)
-                 (copy-recursively "openjdk.build/j2sdk-image" jdk))))
-           ;; Some of the libraries in the lib/amd64 folder link to libjvm.so.
-           ;; But that shared object is located in the server/ folder, so it
-           ;; cannot be found.  This phase creates a symbolic link in the
-           ;; lib/amd64 folder so that the other libraries can find it.
-           ;;
-           ;; See:
-           ;; https://lists.gnu.org/archive/html/guix-devel/2017-10/msg00169.html
-           ;;
-           ;; FIXME: Find the bug in the build system, so that this symlink is
-           ;; not needed.
-           (add-after 'install 'install-libjvm
-             (lambda* (#:key inputs outputs #:allow-other-keys)
-               (let* ((lib-path (string-append (assoc-ref outputs "out")
-                                               ;; See 'INSTALL_ARCH_DIR' in
-                                               ;; 'configure'.
-                                               ,(match (%current-system)
-                                                  ("i686-linux"
-                                                   "/lib/i386")
-                                                  ("x86_64-linux"
-                                                   "/lib/amd64")
-                                                  ("armhf-linux"
-                                                   "/lib/arm")
-                                                  ("aarch64-linux"
-                                                   "/lib/aarch64")
-                                                  ("powerpc-linux"
-                                                   "/lib/ppc")
-                                                  ;; We need a catch-all, dropping
-                                                  ;; '-linux' works in most cases.
-                                                  (_
-                                                    (string-append
-                                                      "/lib/"
-                                                      (string-drop-right
-                                                        (%current-system) 6)))))))
-                 (symlink (string-append lib-path "/server/libjvm.so")
-                          (string-append lib-path "/libjvm.so")))))
-           ;; By default IcedTea only generates an empty keystore.  In order to
-           ;; be able to use certificates in Java programs we need to generate a
-           ;; keystore from a set of certificates.  For convenience we use the
-           ;; certificates from the nss-certs package.
-           (add-after 'install 'install-keystore
-             (lambda* (#:key inputs outputs #:allow-other-keys)
-               (use-modules (ice-9 rdelim))
-               (let* ((keystore  "cacerts")
-                      (certs-dir (search-input-directory inputs
-                                                         "etc/ssl/certs"))
-                      (keytool   (string-append (assoc-ref outputs "jdk")
-                                                "/bin/keytool")))
-                 (define (extract-cert file target)
-                   (call-with-input-file file
-                     (lambda (in)
-                       (call-with-output-file target
-                         (lambda (out)
-                           (let loop ((line (read-line in 'concat))
-                                      (copying? #f))
-                             (cond
-                              ((eof-object? line) #t)
-                              ((string-prefix? "-----BEGIN" line)
-                               (display line out)
-                               (loop (read-line in 'concat) #t))
-                              ((string-prefix? "-----END" line)
-                               (display line out)
-                               #t)
-                              (else
-                               (when copying? (display line out))
-                               (loop (read-line in 'concat) copying?)))))))))
-                 (define (import-cert cert)
-                   (format #t "Importing certificate ~a\n" (basename cert))
-                   (let ((temp "tmpcert"))
-                     (extract-cert cert temp)
-                     (let ((port (open-pipe* OPEN_WRITE keytool
-                                             "-import"
-                                             "-alias" (basename cert)
-                                             "-keystore" keystore
-                                             "-storepass" "changeit"
-                                             "-file" temp)))
-                       (display "yes\n" port)
-                       (when (not (zero? (status:exit-val (close-pipe port))))
-                         (format #t "failed to import ~a\n" cert)))
-                     (delete-file temp)))
+                  ;; This is necessary because the certificate directory contains
+                  ;; files with non-ASCII characters in their names.
+                  (setlocale LC_ALL "C.UTF-8")
+                  (setenv "LC_ALL" "C.UTF-8")
 
-                 ;; This is necessary because the certificate directory contains
-                 ;; files with non-ASCII characters in their names.
-                 (setlocale LC_ALL "C.UTF-8")
-                 (setenv "LC_ALL" "C.UTF-8")
+                  (for-each import-cert (find-files certs-dir "\\.pem$"))
+                  (mkdir-p (string-append #$output "/lib/security"))
+                  (mkdir-p (string-append #$output:jdk "/jre/lib/security"))
 
-                 (for-each import-cert (find-files certs-dir "\\.pem$"))
-                 (mkdir-p (string-append (assoc-ref outputs "out")
-                                         "/lib/security"))
-                 (mkdir-p (string-append (assoc-ref outputs "jdk")
-                                         "/jre/lib/security"))
+                  ;; The cacerts files we are going to overwrite are chmod'ed as
+                  ;; read-only (444) in icedtea-8 (which derives from this
+                  ;; package).  We have to change this so we can overwrite them.
+                  (chmod (string-append #$output "/lib/security/" keystore)
+                         #o644)
+                  (chmod (string-append #$output:jdk
+                                        "/jre/lib/security/" keystore) #o644)
 
-                 ;; The cacerts files we are going to overwrite are chmod'ed as
-                 ;; read-only (444) in icedtea-8 (which derives from this
-                 ;; package).  We have to change this so we can overwrite them.
-                 (chmod (string-append (assoc-ref outputs "out")
-                                       "/lib/security/" keystore) #o644)
-                 (chmod (string-append (assoc-ref outputs "jdk")
-                                       "/jre/lib/security/" keystore) #o644)
-
-                 (install-file keystore
-                               (string-append (assoc-ref outputs "out")
-                                              "/lib/security"))
-                 (install-file keystore
-                               (string-append (assoc-ref outputs "jdk")
-                                              "/jre/lib/security"))))))))
+                  (install-file keystore
+                                (string-append #$output "/lib/security"))
+                  (install-file keystore
+                                (string-append #$output:jdk
+                                               "/jre/lib/security"))))))))
       (native-inputs
        ;; XXX: Compiling with gcc-14 will encounter the following error:
        ;; BUILD FAILED:
@@ -672,7 +655,7 @@
          ("libxslt" ,libxslt)           ;for xsltproc
          ("nss-certs" ,nss-certs)
          ("perl" ,perl)
-         ("procps" ,procps)))  ;for "free", even though I'm not sure we should use it
+         ("procps" ,procps))) ;for "free", even though I'm not sure we should use it
       (inputs
        (list alsa-lib
              cups
@@ -717,7 +700,8 @@ IcedTea build harness.")
                          "/icedtea8/" version "/" name ".tar.xz"))
                    (sha256 (base32 hash))
                    (patches patches)))))
-    (package (inherit icedtea-7)
+    (package
+      (inherit icedtea-7)
       (version "3.19.0")
       (source (origin
                 (method url-fetch)
@@ -738,126 +722,122 @@ IcedTea build harness.")
                     (("DIST_NAME=\"\\$build_os\"")
                      "DIST_NAME=\"guix\"")))))
       (arguments
-       `(#:imported-modules
-         ((guix build ant-build-system)
-          ,@%default-gnu-imported-modules)
-
-         #:disallowed-references ,(list (gexp-input
-                                         (this-package-native-input "jdk")
-                                         "jdk"))
-
-         ,@(substitute-keyword-arguments (package-arguments icedtea-7)
-             ((#:modules modules)
-              `((guix build utils)
-                (guix build gnu-build-system)
-                ((guix build ant-build-system) #:prefix ant:)
-                (ice-9 match)
-                (ice-9 popen)
-                (srfi srfi-19)
-                (srfi srfi-26)))
-             ((#:configure-flags flags)
-              `(let ((jdk (assoc-ref %build-inputs "jdk")))
-                 `(,(string-append "CFLAGS=-fcommon"
+       (substitute-keyword-arguments (package-arguments icedtea-7)
+         ((#:imported-modules modules %default-gnu-imported-modules)
+          (cons '(guix build ant-build-system) modules))
+         ((#:disallowed-references refs '())
+          (cons (gexp-input
+                 (this-package-native-input "jdk")
+                 "jdk")
+                refs))
+         ((#:modules modules %default-gnu-modules)
+          (append '(((guix build ant-build-system) #:prefix ant:)
+                    (ice-9 match)
+                    (ice-9 popen)
+                    (srfi srfi-1)
+                    (srfi srfi-19)
+                    (srfi srfi-26))
+                  modules))
+         ((#:configure-flags _ '())
+          #~(let ((jdk (assoc-ref %build-inputs "jdk")))
+              (list (string-append "CFLAGS=-fcommon"
                                    " -Wno-error=implicit-function-declaration"
                                    " -Wno-error=implicit-int"
                                    " -Wno-error=incompatible-pointer-types"
                                    " -Wno-error=int-conversion")
-                   "CXXFLAGS=-fcommon"
-                   "--enable-bootstrap"
-                   "--enable-nss"
-                   ,(string-append "--with-parallel-jobs="
+                    "CXXFLAGS=-fcommon"
+                    "--enable-bootstrap"
+                    "--enable-nss"
+                    (string-append "--with-parallel-jobs="
                                    (number->string (parallel-job-count)))
-                   ;; Java Flight Recorder isn't supported on some architectures.
-                   ,@(if ,(target-ppc32?)
-                       `("--enable-jfr=no")
-                       '())
-                   "--disable-docs"     ; This phase can take hours on slow machines.
-                   "--disable-downloading"
-                   "--disable-system-pcsc"
-                   "--disable-system-sctp"
-                   "--disable-tests"  ;they are run in the check phase instead
-                   "--with-openjdk-src-dir=./openjdk.src"
-                   ,(string-append "--with-jdk-home=" jdk))))
-             ((#:phases phases)
-              `(modify-phases ,phases
-                 (delete 'fix-x11-extension-include-path)
-                 (delete 'patch-paths)
-                 (delete 'set-additional-paths)
-                 (delete 'patch-patches)
-                 (delete 'patch-bitrot)
-                 (delete 'use-classpath)
-                 ;; Prevent passing -j (parallel-job-count) to make
-                 (replace 'build
-                   (lambda* (#:key (make-flags '()) #:allow-other-keys)
-                     (apply invoke "make" make-flags)))
-                 ;; Prevent the keytool from recording the current time when
-                 ;; adding certificates at build time.
-                 (add-after 'unpack 'patch-keystore
-                   (lambda _
-                     (substitute* "openjdk.src/jdk/src/share/classes/sun/security/provider/JavaKeyStore.java"
-                       (("date = new Date\\(\\);")
-                        "\
+                    ;; Java Flight Recorder isn't supported on some architectures.
+                    #$@(if (target-ppc32?)
+                           #~("--enable-jfr=no")
+                           #~())
+                    "--disable-docs" ; This phase can take hours on slow machines.
+                    "--disable-downloading"
+                    "--disable-system-pcsc"
+                    "--disable-system-sctp"
+                    "--disable-tests" ;they are run in the check phase instead
+                    "--with-openjdk-src-dir=./openjdk.src"
+                    (string-append "--with-jdk-home=" jdk))))
+         ((#:phases phases '%standard-phases)
+          #~(modify-phases #$phases
+              (delete 'fix-x11-extension-include-path)
+              (delete 'patch-paths)
+              (delete 'set-additional-paths)
+              (delete 'patch-patches)
+              (delete 'patch-bitrot)
+              (delete 'use-classpath)
+              (replace 'build
+                (lambda* (#:key (make-flags '()) #:allow-other-keys)
+                  ;; Prevent passing -j (parallel-job-count) to make, which
+                  ;; is rejected by the build Makefiles; this does *not*
+                  ;; disable parallel builds.
+                  (apply invoke "make" make-flags)))
+              ;; Prevent the keytool from recording the current time when
+              ;; adding certificates at build time.
+              (add-after 'unpack 'patch-keystore
+                (lambda _
+                  (substitute* "openjdk.src/jdk/src/share/classes/sun/security/provider/JavaKeyStore.java"
+                    (("date = new Date\\(\\);")
+                     "\
 date = (System.getenv(\"SOURCE_DATE_EPOCH\") != null) ?\
 new Date(Long.parseLong(System.getenv(\"SOURCE_DATE_EPOCH\"))) :\
-new Date();"))
-                     #t))
-                 (add-after 'unpack 'patch-jni-libs
-                   ;; Hardcode dynamically loaded libraries.
-                   (lambda _
-                     (define remove
-                       (@ (srfi srfi-1) remove))
+new Date();"))))
+              (add-after 'unpack 'patch-jni-libs
+                ;; Hardcode dynamically loaded libraries.
+                (lambda _
+                  (define (icedtea-or-openjdk? path)
+                    (or (string-contains path "openjdk")
+                        (string-contains path "icedtea")))
 
-                     (define (icedtea-or-openjdk? path)
-                       (or (string-contains path "openjdk")
-                           (string-contains path "icedtea")))
-
-                     (let* ((library-path (remove icedtea-or-openjdk?
-                                                  (search-path-as-string->list
-                                                   (getenv "LIBRARY_PATH"))))
-                            (find-library (lambda (name)
-                                            (or (search-path
-                                                 library-path
-                                                 (string-append "lib" name ".so"))
-                                                (string-append "lib" name ".so")))))
-                       (for-each
-                        (lambda (file)
-                          (catch 'decoding-error
-                            (lambda ()
-                              (substitute* file
-                                (("VERSIONED_JNI_LIB_NAME\\(\"(.*)\", \"(.*)\"\\)"
-                                  _ name version)
-                                 (string-append "\"" (find-library name) "\""))
-                                (("JNI_LIB_NAME\\(\"(.*)\"\\)" _ name)
-                                 (string-append "\"" (find-library name) "\""))))
-                            (lambda _
-                              ;; Those are safe to skip.
-                              (format (current-error-port)
-                                      "warning: failed to substitute: ~a~%"
-                                      file))))
-                        (find-files "openjdk.src/jdk/src/solaris/native"
-                                    "\\.c|\\.h")))))
-                 (replace 'fix-openjdk
-                   (lambda _
-                     (substitute*
-                         '("openjdk.src/jdk/src/solaris/native/java/net/PlainSocketImpl.c"
-                           "openjdk.src/jdk/src/solaris/native/java/net/PlainDatagramSocketImpl.c")
-                       (("#include <sys/sysctl.h>")
-                        "#include <linux/sysctl.h>"))))
-                 (replace 'install
-                   (lambda* (#:key outputs #:allow-other-keys)
-                     (let ((doc (string-append (assoc-ref outputs "doc")
-                                               "/share/doc/icedtea"))
-                           (jre (assoc-ref outputs "out"))
-                           (jdk (assoc-ref outputs "jdk")))
-                       (copy-recursively "openjdk.build/docs" doc)
-                       (copy-recursively "openjdk.build/images/j2re-image" jre)
-                       (copy-recursively "openjdk.build/images/j2sdk-image" jdk)
-                       ;; Install the nss.cfg file to JRE to enable SSL/TLS
-                       ;; support via NSS.
-                       (copy-file (string-append jdk "/jre/lib/security/nss.cfg")
-                                  (string-append jre "/lib/security/nss.cfg")))))
-                 (add-after 'install 'strip-jar-timestamps
-                   (assoc-ref ant:%standard-phases 'strip-jar-timestamps)))))))
+                  (let* ((library-path (remove icedtea-or-openjdk?
+                                               (search-path-as-string->list
+                                                (getenv "LIBRARY_PATH"))))
+                         (find-library (lambda (name)
+                                         (or (search-path
+                                              library-path
+                                              (string-append "lib" name ".so"))
+                                             (string-append "lib" name ".so")))))
+                    (for-each
+                     (lambda (file)
+                       (catch 'decoding-error
+                         (lambda ()
+                           (substitute* file
+                             (("VERSIONED_JNI_LIB_NAME\\(\"(.*)\", \"(.*)\"\\)"
+                               _ name version)
+                              (string-append "\"" (find-library name) "\""))
+                             (("JNI_LIB_NAME\\(\"(.*)\"\\)" _ name)
+                              (string-append "\"" (find-library name) "\""))))
+                         (lambda _
+                           ;; Those are safe to skip.
+                           (format (current-error-port)
+                                   "warning: failed to substitute: ~a~%"
+                                   file))))
+                     (find-files "openjdk.src/jdk/src/solaris/native"
+                                 "\\.c|\\.h")))))
+              (replace 'fix-openjdk
+                (lambda _
+                  (substitute*
+                      '("openjdk.src/jdk/src/solaris/native/java/net/PlainSocketImpl.c"
+                        "openjdk.src/jdk/src/solaris/native/java/net/PlainDatagramSocketImpl.c")
+                    (("#include <sys/sysctl.h>")
+                     "#include <linux/sysctl.h>"))))
+              (replace 'install
+                (lambda _
+                  (copy-recursively "openjdk.build/docs"
+                                    (string-append #$output:doc
+                                                   "/share/doc/icedtea"))
+                  (copy-recursively "openjdk.build/images/j2re-image" #$output)
+                  (copy-recursively "openjdk.build/images/j2sdk-image" #$output:jdk)
+                  ;; Install the nss.cfg file to JRE to enable SSL/TLS
+                  ;; support via NSS.
+                  (copy-file (string-append #$output:jdk
+                                            "/jre/lib/security/nss.cfg")
+                             (string-append #$output "/lib/security/nss.cfg"))))
+              (add-after 'install 'strip-jar-timestamps
+                (assoc-ref ant:%standard-phases 'strip-jar-timestamps))))))
       (native-inputs
        `(("jdk" ,icedtea-7 "jdk")
          ("openjdk-src"
@@ -926,274 +906,271 @@ new Date();"))
     (build-system gnu-build-system)
     (outputs '("out" "jdk" "doc"))
     (arguments
-     `(#:imported-modules
-       ((guix build ant-build-system)
-        ,@%default-gnu-imported-modules)
-       #:modules
-       ((guix build utils)
-        (guix build gnu-build-system)
-        (ice-9 popen))
-       #:tests? #f                      ; require jtreg
-       #:make-flags '("all")
-       #:disallowed-references
-       ,(list (this-package-native-input "icedtea")
-              (gexp-input (this-package-native-input "icedtea") "jdk"))
+     (list
+      #:imported-modules
+      (cons '(guix build ant-build-system)
+            %default-gnu-imported-modules)
+      #:modules
+      (append '((ice-9 match)
+                (ice-9 popen)
+                (srfi srfi-1)
+                (srfi srfi-26))
+              %default-gnu-modules)
+      #:tests? #f                       ; require jtreg
+      #:make-flags #~(list "all")
+      #:disallowed-references
+      (list (this-package-native-input "icedtea")
+            (gexp-input (this-package-native-input "icedtea") "jdk"))
 
-       #:phases
-       (modify-phases %standard-phases
-         ,@(if (target-aarch64?)
-               `((add-after 'unpack 'patch-for-aarch64
-                   (lambda _
-                     (substitute* "hotspot/src/cpu/aarch64/vm/interp_masm_aarch64.hpp"
-                       ;; This line is duplicated, so remove both occurrences,
-                       ;; then add back one occurrence by substituting a
-                       ;; comment that occurs once.
-                       (("using MacroAssembler::call_VM_leaf_base;") "")
-                       (("Interpreter specific version of call_VM_base")
-                        "Interpreter specific version of call_VM_base
+      #:phases
+      #~(modify-phases %standard-phases
+          #$@(if (target-aarch64?)
+                 #~((add-after 'unpack 'patch-for-aarch64
+                      (lambda _
+                        (substitute* "hotspot/src/cpu/aarch64/vm/interp_masm_aarch64.hpp"
+                          ;; This line is duplicated, so remove both occurrences,
+                          ;; then add back one occurrence by substituting a
+                          ;; comment that occurs once.
+                          (("using MacroAssembler::call_VM_leaf_base;") "")
+                          (("Interpreter specific version of call_VM_base")
+                           "Interpreter specific version of call_VM_base
   using MacroAssembler::call_VM_leaf_base;")))))
-               '())
-         (add-after 'patch-source-shebangs 'fix-java-shebangs
-           (lambda _
-             ;; This file was "fixed" by patch-source-shebangs, but it requires
-             ;; this exact first line.
-             (substitute* "jdk/make/data/blacklistedcertsconverter/blacklisted.certs.pem"
-               (("^#!.*") "#! java BlacklistedCertsConverter SHA-256\n"))))
-         (replace 'configure
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             ;; TODO: unbundle libpng and lcms
-             (invoke "bash" "./configure"
-                     ;; Add flags for compilation with gcc >= 10
-                     ,(string-append "--with-extra-cflags=-fcommon"
+                 #~())
+          (add-after 'patch-source-shebangs 'fix-java-shebangs
+            (lambda _
+              ;; This file was "fixed" by patch-source-shebangs, but it requires
+              ;; this exact first line.
+              (substitute* "jdk/make/data/blacklistedcertsconverter/blacklisted.certs.pem"
+                (("^#!.*") "#! java BlacklistedCertsConverter SHA-256\n"))))
+          (replace 'configure
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; TODO: unbundle libpng and lcms
+              (invoke "bash" "./configure"
+                      ;; Add flags for compilation with gcc >= 10
+                      (string-append "--with-extra-cflags=-fcommon"
                                      " -fno-delete-null-pointer-checks"
                                      " -fno-lifetime-dse"
                                      ;; flags for compilation with gcc >= 14.
                                      " -Wno-error=int-conversion")
-                     (string-append "--with-freetype="
-                                    (assoc-ref inputs "freetype"))
-                     "--disable-freetype-bundling"
-                     "--disable-warnings-as-errors"
-                     "--disable-hotspot-gtest"
-                     "--with-giflib=system"
-                     "--with-libjpeg=system"
-                     (string-append "--prefix=" (assoc-ref outputs "out")))))
-         (add-before 'build 'write-source-revision-file
-           (lambda _
-             (with-output-to-file ".src-rev"
-               (lambda _
-                 (display ,version)))))
-         (replace 'build
-           (lambda* (#:key make-flags parallel-build? #:allow-other-keys)
-             (apply invoke "make"
-                    `(,@(if parallel-build?
-                            (list (string-append "JOBS="
-                                                 (number->string (parallel-job-count))))
-                            '("JOBS=1"))
-                      ,@make-flags))))
-         (add-after 'unpack 'patch-jni-libs
-           ;; Hardcode dynamically loaded libraries.
-           (lambda _
-             (define remove
-               (@ (srfi srfi-1) remove))
+                      (string-append "--with-freetype="
+                                     (assoc-ref inputs "freetype"))
+                      "--disable-freetype-bundling"
+                      "--disable-warnings-as-errors"
+                      "--disable-hotspot-gtest"
+                      "--with-giflib=system"
+                      "--with-libjpeg=system"
+                      (string-append "--prefix=" #$output))))
+          (add-before 'build 'write-source-revision-file
+            (lambda _
+              (with-output-to-file ".src-rev"
+                (lambda _
+                  (display #$(package-version this-package))))))
+          (replace 'build
+            (lambda* (#:key make-flags parallel-build? #:allow-other-keys)
+              (apply invoke "make"
+                     (format #f "JOBS=~a" (if parallel-build?
+                                              (parallel-job-count)
+                                              1))
+                     make-flags)))
+          (add-after 'unpack 'patch-jni-libs
+            ;; Hardcode dynamically loaded libraries.
+            (lambda _
+              (define (icedtea-or-openjdk? path)
+                (or (string-contains path "openjdk")
+                    (string-contains path "icedtea")))
 
-             (define (icedtea-or-openjdk? path)
-               (or (string-contains path "openjdk")
-                   (string-contains path "icedtea")))
+              (let* ((library-path (remove icedtea-or-openjdk?
+                                           (search-path-as-string->list
+                                            (getenv "LIBRARY_PATH"))))
+                     (find-library (lambda (name)
+                                     (or (search-path
+                                          library-path
+                                          (string-append "lib" name ".so"))
+                                         (string-append "lib" name ".so")))))
+                (for-each
+                 (lambda (file)
+                   (catch 'decoding-error
+                     (lambda ()
+                       (substitute* file
+                         (("VERSIONED_JNI_LIB_NAME\\(\"(.*)\", \"(.*)\"\\)"
+                           _ name version)
+                          (string-append "\"" (find-library name) "\""))
+                         (("JNI_LIB_NAME\\(\"(.*)\"\\)" _ name)
+                          (string-append "\"" (find-library name) "\""))))
+                     (lambda _
+                       ;; Those are safe to skip.
+                       (format (current-error-port)
+                               "warning: failed to substitute: ~a~%"
+                               file))))
+                 (find-files "."
+                             "\\.c$|\\.h$")))))
+          ;; By default OpenJDK only generates an empty keystore.  In order to
+          ;; be able to use certificates in Java programs we need to generate a
+          ;; keystore from a set of certificates.  For convenience we use the
+          ;; certificates from the nss-certs package.
+          (add-after 'install 'install-keystore
+            (lambda* (#:key inputs #:allow-other-keys)
+              (use-modules (ice-9 rdelim))
+              (let* ((keystore  "cacerts")
+                     (certs-dir (search-input-directory inputs
+                                                        "etc/ssl/certs"))
+                     (keytool   (string-append #$output:jdk "/bin/keytool")))
+                (define (extract-cert file target)
+                  (call-with-input-file file
+                    (lambda (in)
+                      (call-with-output-file target
+                        (lambda (out)
+                          (let loop ((line (read-line in 'concat))
+                                     (copying? #f))
+                            (cond
+                             ((eof-object? line) #t)
+                             ((string-prefix? "-----BEGIN" line)
+                              (display line out)
+                              (loop (read-line in 'concat) #t))
+                             ((string-prefix? "-----END" line)
+                              (display line out)
+                              #t)
+                             (else
+                              (when copying? (display line out))
+                              (loop (read-line in 'concat) copying?)))))))))
+                (define (import-cert cert)
+                  (format #t "Importing certificate ~a\n" (basename cert))
+                  (let ((temp "tmpcert"))
+                    (extract-cert cert temp)
+                    (let ((port (open-pipe* OPEN_WRITE keytool
+                                            "-import"
+                                            "-alias" (basename cert)
+                                            "-keystore" keystore
+                                            "-storepass" "changeit"
+                                            "-file" temp)))
+                      (display "yes\n" port)
+                      (when (not (zero? (status:exit-val (close-pipe port))))
+                        (format #t "failed to import ~a\n" cert)))
+                    (delete-file temp)))
 
-             (let* ((library-path (remove icedtea-or-openjdk?
-                                          (search-path-as-string->list
-                                           (getenv "LIBRARY_PATH"))))
-                    (find-library (lambda (name)
-                                    (or (search-path
-                                         library-path
-                                         (string-append "lib" name ".so"))
-                                        (string-append "lib" name ".so")))))
-               (for-each
-                (lambda (file)
-                  (catch 'decoding-error
-                    (lambda ()
-                      (substitute* file
-                        (("VERSIONED_JNI_LIB_NAME\\(\"(.*)\", \"(.*)\"\\)"
-                          _ name version)
-                         (string-append "\"" (find-library name) "\""))
-                        (("JNI_LIB_NAME\\(\"(.*)\"\\)" _ name)
-                         (string-append "\"" (find-library name) "\""))))
-                    (lambda _
-                      ;; Those are safe to skip.
-                      (format (current-error-port)
-                              "warning: failed to substitute: ~a~%"
-                              file))))
-                (find-files "."
-                            "\\.c$|\\.h$")))))
-         ;; By default OpenJDK only generates an empty keystore.  In order to
-         ;; be able to use certificates in Java programs we need to generate a
-         ;; keystore from a set of certificates.  For convenience we use the
-         ;; certificates from the nss-certs package.
-         (add-after 'install 'install-keystore
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (use-modules (ice-9 rdelim))
-             (let* ((keystore  "cacerts")
-                    (certs-dir (search-input-directory inputs
-                                                       "etc/ssl/certs"))
-                    (keytool   (string-append (assoc-ref outputs "jdk")
-                                              "/bin/keytool")))
-               (define (extract-cert file target)
-                 (call-with-input-file file
-                   (lambda (in)
-                     (call-with-output-file target
-                       (lambda (out)
-                         (let loop ((line (read-line in 'concat))
-                                    (copying? #f))
-                           (cond
-                            ((eof-object? line) #t)
-                            ((string-prefix? "-----BEGIN" line)
-                             (display line out)
-                             (loop (read-line in 'concat) #t))
-                            ((string-prefix? "-----END" line)
-                             (display line out)
-                             #t)
-                            (else
-                             (when copying? (display line out))
-                             (loop (read-line in 'concat) copying?)))))))))
-               (define (import-cert cert)
-                 (format #t "Importing certificate ~a\n" (basename cert))
-                 (let ((temp "tmpcert"))
-                   (extract-cert cert temp)
-                   (let ((port (open-pipe* OPEN_WRITE keytool
-                                           "-import"
-                                           "-alias" (basename cert)
-                                           "-keystore" keystore
-                                           "-storepass" "changeit"
-                                           "-file" temp)))
-                     (display "yes\n" port)
-                     (when (not (zero? (status:exit-val (close-pipe port))))
-                       (format #t "failed to import ~a\n" cert)))
-                   (delete-file temp)))
+                ;; This is necessary because the certificate directory contains
+                ;; files with non-ASCII characters in their names.
+                (setlocale LC_ALL "C.UTF-8")
+                (setenv "LC_ALL" "C.UTF-8")
 
-               ;; This is necessary because the certificate directory contains
-               ;; files with non-ASCII characters in their names.
-               (setlocale LC_ALL "C.UTF-8")
-               (setenv "LC_ALL" "C.UTF-8")
+                (copy-file (string-append #$output
+                                          "/lib/security/cacerts")
+                           keystore)
+                (chmod keystore #o644)
+                (for-each import-cert (find-files certs-dir "\\.pem$"))
+                (mkdir-p (string-append #$output "/lib/security"))
+                (mkdir-p (string-append #$output:jdk "/lib/security"))
 
-               (copy-file (string-append (assoc-ref outputs "out")
-                                         "/lib/security/cacerts")
-                          keystore)
-               (chmod keystore #o644)
-               (for-each import-cert (find-files certs-dir "\\.pem$"))
-               (mkdir-p (string-append (assoc-ref outputs "out")
-                                       "/lib/security"))
-               (mkdir-p (string-append (assoc-ref outputs "jdk")
-                                       "/lib/security"))
+                ;; The cacerts files we are going to overwrite are chmod'ed as
+                ;; read-only (444) in icedtea-8 (which derives from this
+                ;; package).  We have to change this so we can overwrite them.
+                (chmod (string-append #$output
+                                      "/lib/security/" keystore) #o644)
+                (chmod (string-append #$output:jdk
+                                      "/lib/security/" keystore) #o644)
 
-               ;; The cacerts files we are going to overwrite are chmod'ed as
-               ;; read-only (444) in icedtea-8 (which derives from this
-               ;; package).  We have to change this so we can overwrite them.
-               (chmod (string-append (assoc-ref outputs "out")
-                                     "/lib/security/" keystore) #o644)
-               (chmod (string-append (assoc-ref outputs "jdk")
-                                     "/lib/security/" keystore) #o644)
-
-               (install-file keystore
-                             (string-append (assoc-ref outputs "out")
-                                            "/lib/security"))
-               (install-file keystore
-                             (string-append (assoc-ref outputs "jdk")
-                                            "/lib/security")))))
-         ;; Some of the libraries in the lib/ folder link to libjvm.so.
-         ;; But that shared object is located in the server/ folder, so it
-         ;; cannot be found.  This phase creates a symbolic link in the
-         ;; lib/ folder so that the other libraries can find it.
-         ;;
-         ;; See:
-         ;; https://lists.gnu.org/archive/html/guix-devel/2017-10/msg00169.html
-         ;;
-         ;; FIXME: Find the bug in the build system, so that this symlink is
-         ;; not needed.
-         (add-after 'install 'install-libjvm
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((lib-out (string-append (assoc-ref outputs "out")
-                                            "/lib"))
-                    (lib-jdk (string-append (assoc-ref outputs "jdk")
-                                            "/lib")))
-               (symlink (string-append lib-jdk "/server/libjvm.so")
-                        (string-append lib-jdk "/libjvm.so"))
-               (symlink (string-append lib-out "/server/libjvm.so")
-                        (string-append lib-out "/libjvm.so")))))
-         (replace 'install
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (jdk (assoc-ref outputs "jdk"))
-                   (doc (assoc-ref outputs "doc"))
-                   (images (car (find-files "build" ".*-server-release"
-                                            #:directories? #t))))
-               (copy-recursively (string-append images "/images/jdk") jdk)
-               (copy-recursively (string-append images "/images/jre") out)
-               (copy-recursively (string-append images "/images/docs") doc))))
-         (add-after 'install 'strip-zip-timestamps
-           (lambda* (#:key outputs #:allow-other-keys)
-             (for-each
-              (lambda (zip)
-                (let ((dir (mkdtemp "zip-contents.XXXXXX")))
-                  (with-directory-excursion dir
-                    ;; This is an exact copy of the implementation of invoke,
-                    ;; but this accepts exit code 1 as OK.
-                    (let ((code (system* "unzip" "--" zip)))
-                      ;; jmod files are zip files with an extra header in
-                      ;; front.  unzip will warn about that -- but otherwise
-                      ;; work.
-                      (when (> (status:exit-val code) 1) ; 1 is just a warning
-                        (raise
-                         (condition
-                          (&invoke-error
-                           (program "unzip")
-                           (arguments (list "--" zip))
-                           (exit-status (status:exit-val code))
-                           (term-signal (status:term-sig code))
-                           (stop-signal (status:stop-sig code))))))))
-                  (delete-file zip)
-                  (for-each (lambda (file)
-                              (let ((s (lstat file)))
-                                (format #t "reset ~a~%" file)
-                                (utime file 1 1 0 0
-                                       AT_SYMLINK_NOFOLLOW)))
-                            (find-files dir #:directories? #t))
-                  (with-directory-excursion dir
-                    (let ((files (cons "./META-INF/MANIFEST.MF"
-                                       (append
-                                        (find-files "./META-INF" ".*")
-                                        ;; for jmod:
-                                        (list "./classes/module-info.class")
-                                        (find-files "." ".*")))))
-                      (apply invoke "zip" "--symlinks" "-0" "-X" zip files)
-                      (when (string-suffix? ".jmod" zip)
-                        (let ((new-zip (string-append zip "n"))
-                              (contents (call-with-input-file zip
-                                          (@ (ice-9 binary-ports)
-                                             get-bytevector-all))))
-                          (call-with-output-file new-zip
-                            (lambda (output-port)
-                              ((@ (ice-9 binary-ports) put-bytevector)
-                               output-port
-                               #vu8(#x4a #x4d #x01 #x00)) ; JM
-                              ((@ (ice-9 binary-ports) put-bytevector)
-                               output-port
-                               contents)))
-                          (rename-file new-zip zip)))))))
-              (append (find-files (string-append
-                                   (assoc-ref outputs "doc")
-                                   "/api")
-                                  "\\.zip$")
-                      (find-files (assoc-ref outputs "doc") "src\\.zip$")
-                      (find-files (assoc-ref outputs "jdk") "src\\.zip$")
-                      (find-files (assoc-ref outputs "jdk") "\\.jmod$")
-                      (find-files (assoc-ref outputs "jdk") "\\.diz$")
-                      (find-files (assoc-ref outputs "out") "\\.diz$")
-
-                      (list (string-append (assoc-ref outputs "jdk")
-                                           "/lib/jrt-fs.jar"))
-                      (find-files (string-append (assoc-ref outputs "jdk")
-                                                 "/demo")
-                                  "\\.jar$"))))))))
+                (install-file keystore
+                              (string-append #$output
+                                             "/lib/security"))
+                (install-file keystore
+                              (string-append #$output:jdk
+                                             "/lib/security")))))
+          ;; Some of the libraries in the lib/ folder link to libjvm.so.
+          ;; But that shared object is located in the server/ folder, so it
+          ;; cannot be found.  This phase creates a symbolic link in the
+          ;; lib/ folder so that the other libraries can find it.
+          ;;
+          ;; See:
+          ;; https://lists.gnu.org/archive/html/guix-devel/2017-10/msg00169.html
+          ;;
+          ;; FIXME: Find the bug in the build system, so that this symlink is
+          ;; not needed.
+          (add-after 'install 'install-libjvm
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((lib-out (string-append #$output "/lib"))
+                     (lib-jdk (string-append #$output:jdk "/lib")))
+                (symlink (string-append lib-jdk "/server/libjvm.so")
+                         (string-append lib-jdk "/libjvm.so"))
+                (symlink (string-append lib-out "/server/libjvm.so")
+                         (string-append lib-out "/libjvm.so")))))
+          (replace 'install
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((images (car (find-files "build" ".*-server-release"
+                                             #:directories? #t))))
+                (copy-recursively (string-append images "/images/jdk")
+                                  #$output:jdk)
+                (copy-recursively (string-append images "/images/jre") #$output)
+                (copy-recursively (string-append images "/images/docs")
+                                  #$output:doc))))
+          (add-after 'install 'remove-extraneous-files
+            (lambda* (#:key outputs #:allow-other-keys)
+              ;; Remove the *.diz and src.zip files for space considerations.
+              ;; The former are compressed debuginfo files not typically
+              ;; shipped with Java distributions, while the later corresponds
+              ;; to Java core API source files.
+              (for-each delete-file
+                        (append-map (cut find-files <> "(^src\\.zip|\\.diz)$")
+                                    (map (match-lambda
+                                           ((name . dir)
+                                            dir))
+                                         outputs)))))
+          (add-after 'remove-extraneous-files 'strip-zip-timestamps
+            (lambda* (#:key outputs #:allow-other-keys)
+              (for-each
+               (lambda (zip)
+                 (let ((dir (mkdtemp "zip-contents.XXXXXX")))
+                   (with-directory-excursion dir
+                     ;; This is an exact copy of the implementation of invoke,
+                     ;; but this accepts exit code 1 as OK.
+                     (let ((code (system* "unzip" "--" zip)))
+                       ;; jmod files are zip files with an extra header in
+                       ;; front.  unzip will warn about that -- but otherwise
+                       ;; work.
+                       (when (> (status:exit-val code) 1) ; 1 is just a warning
+                         (raise
+                          (condition
+                           (&invoke-error
+                            (program "unzip")
+                            (arguments (list "--" zip))
+                            (exit-status (status:exit-val code))
+                            (term-signal (status:term-sig code))
+                            (stop-signal (status:stop-sig code))))))))
+                   (delete-file zip)
+                   (for-each (lambda (file)
+                               (let ((s (lstat file)))
+                                 (format #t "reset ~a~%" file)
+                                 (utime file 1 1 0 0
+                                        AT_SYMLINK_NOFOLLOW)))
+                             (find-files dir #:directories? #t))
+                   (with-directory-excursion dir
+                     (let ((files (cons "./META-INF/MANIFEST.MF"
+                                        (append
+                                         (find-files "./META-INF" ".*")
+                                         ;; for jmod:
+                                         (list "./classes/module-info.class")
+                                         (find-files "." ".*")))))
+                       (apply invoke "zip" "--symlinks" "-0" "-X" zip files)
+                       (when (string-suffix? ".jmod" zip)
+                         (let ((new-zip (string-append zip "n"))
+                               (contents (call-with-input-file zip
+                                           (@ (ice-9 binary-ports)
+                                              get-bytevector-all))))
+                           (call-with-output-file new-zip
+                             (lambda (output-port)
+                               ((@ (ice-9 binary-ports) put-bytevector)
+                                output-port
+                                #vu8(#x4a #x4d #x01 #x00)) ; JM
+                               ((@ (ice-9 binary-ports) put-bytevector)
+                                output-port
+                                contents)))
+                           (rename-file new-zip zip)))))))
+               (append (find-files (string-append #$output:doc "/api")
+                                   "\\.zip$")
+                       (find-files #$output:jdk "\\.jmod$")
+                       (list (string-append #$output:jdk
+                                            "/lib/jrt-fs.jar"))
+                       (find-files (string-append #$output:jdk "/demo")
+                                   "\\.jar$"))))))))
     (inputs
      (list alsa-lib
            cups
@@ -1259,66 +1236,67 @@ new Date();"))
                         "openjdk-currency-time-bomb2.patch"))))
     (arguments
      (substitute-keyword-arguments (package-arguments openjdk9)
-       ((#:phases phases)
-        `(modify-phases ,phases
-         ,@(if (target-aarch64?)
-               `((replace 'patch-for-aarch64
-                   (lambda _
-                     (substitute* "src/hotspot/cpu/aarch64/interp_masm_aarch64.hpp"
-                       ;; This line is duplicated, so remove both occurrences,
-                       ;; then add back one occurrence by substituting a
-                       ;; comment that occurs once.
-                       (("using MacroAssembler::call_VM_leaf_base;") "")
-                       (("Interpreter specific version of call_VM_base")
-                        (string-append "Interpreter specific version of call_VM_base\n"
-                                       "  using MacroAssembler::call_VM_leaf_base;"))))))
-               '())
-           (replace 'fix-java-shebangs
-             (lambda _
-               ;; This file was "fixed" by patch-source-shebangs, but it requires
-               ;; this exact first line.
-               (substitute* "make/data/blacklistedcertsconverter/blacklisted.certs.pem"
-                 (("^#!.*") "#! java BlacklistedCertsConverter SHA-256\n"))))
-           (add-after 'unpack 'remove-timestamping
-             (lambda _
-               (substitute* "./src/hotspot/share/runtime/vm_version.cpp"
-                 (("__DATE__") "")
-                 (("__TIME__") ""))))
-           (replace 'configure
-             (lambda* (#:key inputs outputs #:allow-other-keys)
-               (invoke "bash" "./configure"
-                       ;; Add flags for compilation with gcc >= 10
-                       ,(string-append "--with-extra-cflags=-fcommon"
+       ((#:phases phases '%standard-phases)
+        #~(modify-phases #$phases
+            #$@(if (target-aarch64?)
+                   #~((replace 'patch-for-aarch64
+                        (lambda _
+                          (substitute* "src/hotspot/cpu/aarch64/interp_masm_aarch64.hpp"
+                            ;; This line is duplicated, so remove both occurrences,
+                            ;; then add back one occurrence by substituting a
+                            ;; comment that occurs once.
+                            (("using MacroAssembler::call_VM_leaf_base;") "")
+                            (("Interpreter specific version of call_VM_base")
+                             (string-append "Interpreter specific version of call_VM_base\n"
+                                            "  using MacroAssembler::call_VM_leaf_base;"))))))
+                   #~())
+            (replace 'fix-java-shebangs
+              (lambda _
+                ;; This file was "fixed" by patch-source-shebangs, but it requires
+                ;; this exact first line.
+                (substitute* "make/data/blacklistedcertsconverter/blacklisted.certs.pem"
+                  (("^#!.*") "#! java BlacklistedCertsConverter SHA-256\n"))))
+            (add-after 'unpack 'remove-timestamping
+              (lambda _
+                (substitute* "./src/hotspot/share/runtime/vm_version.cpp"
+                  (("__DATE__") "")
+                  (("__TIME__") ""))))
+            (replace 'configure
+              (lambda* (#:key inputs #:allow-other-keys)
+                (invoke "bash" "./configure"
+                        ;; Add flags for compilation with gcc >= 10
+                        (string-append "--with-extra-cflags=-fcommon"
                                        " -fno-delete-null-pointer-checks"
                                        " -fno-lifetime-dse"
                                        ;; flags for compilation with gcc >= 14.
                                        " -Wno-error=int-conversion")
-                       (string-append "--with-freetype="
-                                      (assoc-ref inputs "freetype"))
-                       "--disable-freetype-bundling"
-                       "--disable-warnings-as-errors"
-                       "--disable-hotspot-gtest"
-                       "--with-giflib=system"
-                       "--with-libjpeg=system"
-                       "--with-native-debug-symbols=zipped"
-                       (string-append "--prefix=" (assoc-ref outputs "out")))))
-           (add-after 'unpack 'disable-warnings-as-errors
-             (lambda _
-               ;; It looks like the "--disable-warnings-as-errors" option of
-               ;; the 'configure' phase is not working.
-               (substitute* "make/autoconf/generated-configure.sh"
-                 (("-Werror") ""))))))
-       ((#:disallowed-references _ '())
-        `(,(this-package-native-input "openjdk9")
-          ,(gexp-input (this-package-native-input "openjdk9") "jdk")))))
+                        (string-append "--with-freetype="
+                                       (assoc-ref inputs "freetype"))
+                        "--disable-freetype-bundling"
+                        "--disable-warnings-as-errors"
+                        "--disable-hotspot-gtest"
+                        "--with-giflib=system"
+                        "--with-libjpeg=system"
+                        "--with-native-debug-symbols=zipped"
+                        (string-append "--prefix=" #$output))))
+            (add-after 'unpack 'disable-warnings-as-errors
+              (lambda _
+                ;; It looks like the "--disable-warnings-as-errors" option of
+                ;; the 'configure' phase is not working.
+                (substitute* "make/autoconf/generated-configure.sh"
+                  (("-Werror") ""))))))
+       ((#:disallowed-references refs '())
+        (cons* (this-package-native-input "openjdk")
+               (gexp-input (this-package-native-input "openjdk") "jdk")
+               refs))))
     (native-inputs
-     `(("openjdk9" ,openjdk9)
-       ("openjdk9:jdk" ,openjdk9 "jdk")
-       ("make@4.2" ,gnu-make-4.2)
-       ("nss-certs" ,nss-certs)
-       ("unzip" ,unzip)
-       ("which" ,which)
-       ("zip" ,zip)))))
+     (list gnu-make-4.2
+           openjdk9
+           `(,openjdk9 "jdk")
+           nss-certs
+           unzip
+           which
+           zip))))
 
 (define-public openjdk11
   (package
@@ -1365,6 +1343,7 @@ new Date();"))
       ;; TODO package jtreg
       #:configure-flags
       #~(list
+         "--disable-hotspot-gtest"      ;not currently running tests
          ;; Add flags for compilation with gcc >= 10.
          #$(string-append "--with-extra-cflags=-fcommon"
                           " -fno-delete-null-pointer-checks"
@@ -1408,9 +1387,6 @@ new Date();"))
           (add-after 'unpack 'patch-jni-libs
             ;; Hardcode dynamically loaded libraries.
             (lambda _
-              (define remove
-                (@ (srfi srfi-1) remove))
-
               (define (icedtea-or-openjdk? path)
                 (or (string-contains path "openjdk")
                     (string-contains path "icedtea")))
@@ -1443,26 +1419,24 @@ new Date();"))
             (lambda _
               (with-output-to-file ".src-rev"
                 (lambda _
-                  (display #$version)))))
+                  (display #$(package-version this-package))))))
           (replace 'build
-            (lambda* (#:key parallel-build? make-flags #:allow-other-keys)
+            (lambda* (#:key make-flags parallel-build? #:allow-other-keys)
               (apply invoke "make" "all"
-                     `(,@(if parallel-build?
-                             (list (string-append "JOBS="
-                                                  (number->string (parallel-job-count))))
-                             '("JOBS=1"))
-                       ,@make-flags))))
+                     (format #f "JOBS=~a" (if parallel-build?
+                                              (parallel-job-count)
+                                              1))
+                     make-flags)))
           ;; jdk 11 does not build jre by default any more; so explicitly build
           ;; it (see:
           ;; https://github.com/AdoptOpenJDK/openjdk-build/issues/356).
           (add-after 'build 'build-jre
             (lambda* (#:key parallel-build? make-flags #:allow-other-keys)
               (apply invoke "make" "legacy-jre-image"
-                     `(,@(if parallel-build?
-                             (list (string-append "JOBS="
-                                                  (number->string (parallel-job-count))))
-                             '("JOBS=1"))
-                       ,@make-flags))))
+                     (format #f "JOBS=~a" (if parallel-build?
+                                              (parallel-job-count)
+                                              1))
+                     make-flags)))
           (replace 'install
             (lambda _
               (let ((images (car (find-files "build" "-server-release"
@@ -1491,28 +1465,7 @@ new Date();"))
                          (string-append lib-jdk "/libjvm.so"))
                 (symlink (string-append lib-out "/server/libjvm.so")
                          (string-append lib-out "/libjvm.so")))))
-          (add-after 'install 'strip-character-data-timestamps
-            (lambda _
-              (let ((archive (string-append #$output:jdk "/lib/src.zip"))
-                    (dir (mkdtemp "zip-contents.XXXXXX")))
-                (with-directory-excursion dir
-                  (invoke "unzip" archive))
-                (delete-file archive)
-                (with-directory-excursion dir
-                  (let ((char-data-files (find-files "." "CharacterData")))
-                    (for-each (lambda (file)
-                                (substitute* file
-                                  (((string-append "This file was generated "
-                                                   "AUTOMATICALLY from a template "
-                                                   "file.*"))
-                                   (string-append "This file was generated "
-                                                  "AUTOMATICALLY from a template "
-                                                  "file"))))
-                              char-data-files)))
-                (with-directory-excursion dir
-                  (let ((files (find-files "." #:directories? #t)))
-                    (apply invoke "zip" "-0" "-X" archive files))))))
-          (add-after 'strip-character-data-timestamps 'remove-extraneous-files
+          (add-after 'install 'remove-extraneous-files
             (lambda* (#:key outputs #:allow-other-keys)
               ;; Remove the *.diz and src.zip files for space considerations.
               ;; The former are compressed debuginfo files not typically
@@ -1618,7 +1571,11 @@ new Date();"))
     (synopsis "Java development kit")
     (description
      "This package provides the Java development kit OpenJDK.")
-    (license license:gpl2+)))
+    (license license:gpl2+)
+    (properties
+     ;; At least on a Blackbird powerpc64le machine, the build takes more than
+     ;; the default 3600s of silent timeout.
+     `((max-silent-time . ,(* 3600 2))))))
 
 (define-syntax make-openjdk
   ;; Return an OpenJDK package at VERSION with checksum HASH, using BOOTSTRAP,
@@ -1760,15 +1717,32 @@ blacklisted.certs.pem"
    (inputs
     (modify-inputs (package-inputs base)
       (append libxcursor)))             ;for our patch to work
+   (arguments
+    (substitute-keyword-arguments (package-arguments base)
+      ((#:implicit-inputs? _ #t)
+       ;; This is necessary to avoid include ordering errors when adding a
+       ;; lower GCC to native-inputs to avoid errors like "error: 'fesetround'
+       ;; was not declared in this scope; did you mean 'setreuid'?"
+       #f)
+      ((#:configure-flags flags '%standard-phases)
+       #~(cons "--without-gtest"        ;this replaces...
+               (delete "--disable-hotspot-gtest" #$flags))))) ;... this
    (native-inputs
-    (modify-inputs (package-native-inputs base)
-      (delete "make"                    ;remove old gnu-make-4.2
-              "openjdk")                ;to remove non-jdk output
-      (append `(,openjdk14 "jdk"))))))
+    (append (modify-inputs (package-native-inputs base)
+              (delete "make"            ;remove old gnu-make-4.2
+                      "openjdk")        ;to remove non-jdk output
+              (append `(,openjdk14 "jdk")))
+            ;; On powerpc64le at least, GCC 14 cannot be used otherwise JDK 15
+            ;; fails to bootstrap JDK 16, with incomprehensible errors like:
+            ;; src/java.base/share/classes/java/lang/reflect/Proxy.java:1311:
+            ;; error: integer number too large.
+            (modify-inputs (%final-inputs)
+              (replace "gcc" gcc-11))))))
 
 (define-public openjdk16
-  (make-openjdk openjdk15 "16.0.2"
-                "0587px2qbz07g3xi4a3ya6m630p72dvkxcn0bj1813pxnwvcgigz"
+  (make-openjdk
+   openjdk15 "16.0.2"
+   "0587px2qbz07g3xi4a3ya6m630p72dvkxcn0bj1813pxnwvcgigz"
    (source (origin
              (inherit (package-source base))
              (patches (search-patches "openjdk-15-xcursor-no-dynamic.patch"
@@ -1782,14 +1756,19 @@ blacklisted.certs.pem"
              (inherit (package-source base))
              (patches (search-patches "openjdk-15-xcursor-no-dynamic.patch"))))
    (arguments
-    (substitute-keyword-arguments (package-arguments openjdk16)
+    (substitute-keyword-arguments (package-arguments base)
+      ((#:implicit-inputs? _ #t) #t)    ;restore default
       ((#:phases phases)
        #~(modify-phases #$phases
            (replace 'fix-java-shebangs
              (lambda _
                ;; 'blacklisted' was renamed back to 'blocked'.
                (substitute* "make/data/blockedcertsconverter/blocked.certs.pem"
-                 (("^#!.*") "#! java BlockedCertsConverter SHA-256\n"))))))))))
+                 (("^#!.*") "#! java BlockedCertsConverter SHA-256\n"))))))))
+   (native-inputs
+    ;; Resume using the implicit inputs, including the current GCC.
+    (fold alist-delete (package-native-inputs base)
+          (map first (%final-inputs))))))
 
 (define-public openjdk18
   (make-openjdk openjdk17 "18.0.2.1"
@@ -1867,8 +1846,8 @@ blacklisted.certs.pem"
 
 (define-public openjdk25
   (make-openjdk
-   openjdk24 "25"
-   "15yzj370qgkh7jfcm2jzr8g7ah9x0p8m85ang7q4y6lnzk23ni76"))
+   openjdk24 "25.0.2"
+   "03aa34lscr3qbdl6qz3gqyp0nzkqfj02362mzmpkiq3y2g5xdnrj"))
 
 ;;; Convenience alias to point to the latest version of OpenJDK.
 (define-public openjdk openjdk25)
@@ -8875,24 +8854,29 @@ actual rendering.")
 sources by ANTLR.")
     (license license:bsd-3)))
 
-(define-public java-antlr4-runtime-cpp
+(define-public cpp-antlr4-runtime
   (package
     (inherit java-antlr4-runtime)
-    (name "java-antlr4-runtime-cpp")
+    (name "cpp-antlr4-runtime")
+    (properties '((upstream-name . "antlr4-cpp-runtime")))
     (outputs '("out" "static"))
     (build-system cmake-build-system)
     (arguments
      (list
       ;; TODO: try to run the tests under
       ;; runtime-testsuite/test/org/antlr/v4/test/runtime/cpp with antlr4.
-      #:tests? #f                       ;no CMake test target
-      ;; TODO: Building the tests wants to download googletest.
-      #:configure-flags #~'("-DANTLR_BUILD_CPP_TESTS=OFF")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'chdir
             (lambda _
               (chdir "runtime/Cpp")))
+          (add-after 'chdir 'unbundle-googletest
+            (lambda _
+              (substitute* "runtime/CMakeLists.txt"
+                (("^  FetchContent_MakeAvailable.*")
+                 "")
+                (("gtest_main" all)
+                 (string-append "gtest " all)))))
           (add-after 'install 'move-static-library
             (lambda* (#:key outputs #:allow-other-keys)
               (let ((static (assoc-ref outputs "static"))
@@ -8903,31 +8887,43 @@ sources by ANTLR.")
                  libantlr4-runtime.a
                  (string-append static "/lib/"
                                 (basename libantlr4-runtime.a)))))))))
-    (native-inputs (list pkg-config))
+    (native-inputs (list googletest pkg-config))
     (inputs (list `(,util-linux "lib"))) ;libuuid
-    (synopsis "ANTL C++ runtime library")
+    (synopsis "ANTLR C++ runtime library")
     (description "This package contains the C++ runtime library used with C++
 generated sources by ANTLR.")))
 
-(define-public java-antlr4-runtime-python
+(define-deprecated-package java-antlr4-runtime-cpp
+  cpp-antlr4-runtime)
+
+(define-public python-antlr4-runtime
   (package
     (inherit java-antlr4-runtime)
-    (name "java-antlr4-runtime-python")
-    (outputs '("out"))
+    (name "python-antlr4-runtime")
+    (properties '((upstream-name . "antlr4-python3-runtime")))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:tests? #f                       ; tests require antlr
+      #:test-backend #~'custom
+      #:test-flags #~'("tests/run.py" "--verbose")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'chdir
             (lambda _
-              (chdir "runtime/Python3"))))))
-    (native-inputs (list pkg-config python-setuptools))
-    (inputs (list `(,util-linux "lib"))) ; libuuid
+              (chdir "runtime/Python3")))
+          (add-after 'chdir 'regenerate-parsers
+            (lambda _
+              (invoke "antlr4" "-no-listener" "-Dlanguage=Python3"
+                      "src/antlr4/xpath/XPathLexer.g4")
+              (invoke "antlr4" "-no-listener" "-Dlanguage=Python3"
+                      "tests/expr/Expr.g4"))))))
+    (native-inputs (list antlr4 python-setuptools))
     (synopsis "ANTLR Python runtime library")
     (description "This package contains the Python runtime library used with
 Python generated sources by ANTLR.")))
+
+(define-deprecated-package java-antlr4-runtime-python
+  python-antlr4-runtime)
 
 (define-public antlr4
   (package
@@ -9013,28 +9009,33 @@ Python generated sources by ANTLR.")))
              #t))
          (add-after 'install 'bin-install
            (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((jar (string-append (assoc-ref outputs "out") "/share/java"))
-                   (bin (string-append (assoc-ref outputs "out") "/bin")))
+             (let* ((output (assoc-ref outputs "out"))
+                    (bin (string-append output "/bin"))
+                    (bin/antlr4 (string-append bin "/antlr4")))
                (mkdir-p bin)
-               (with-output-to-file (string-append bin "/antlr4")
+               (with-output-to-file bin/antlr4
                  (lambda _
                    (display
-                     (string-append "#!" (which "sh") "\n"
-                                    "java -cp " jar "/antlr4.jar:"
-                                    (string-join
-                                      (apply
-                                        append
-                                        (map
-                                          (lambda (input)
-                                            (find-files (assoc-ref inputs input)
-                                                  ".*\\.jar"))
-                                          '("antlr3" "java-stringtemplate"
-                                            "java-antlr4-runtime" "java-treelayout"
-                                            "java-jsonp-api" "java-icu4j")))
-                                      ":")
-                                    " org.antlr.v4.Tool $*"))))
-               (chmod (string-append bin "/antlr4") #o755)
-               #t)))
+                    (string-append
+                     "#!"
+                     (search-input-file inputs "bin/sh")
+                     "\n"
+                     (string-append (assoc-ref inputs "openjdk")
+                                    "/bin/java")
+                     " -cp "
+                     (string-append output "/share/java/antlr4.jar")
+                     ":"
+                     (string-join
+                      (apply append
+                        (map (lambda (input)
+                               (find-files (assoc-ref inputs input)
+                                           "\\.jar$"))
+                             '("antlr3" "java-stringtemplate"
+                               "java-antlr4-runtime" "java-treelayout"
+                               "java-jsonp-api" "java-icu4j")))
+                      ":")
+                     " org.antlr.v4.Tool $*\n"))))
+               (chmod bin/antlr4 #o755))))
          (add-before 'build 'copy-resources
            (lambda _
              (copy-recursively "tool/resources/" "build/classes")
@@ -9079,7 +9080,8 @@ Python generated sources by ANTLR.")))
            java-icu4j
            java-jsonp-api
            java-stringtemplate
-           java-treelayout))
+           java-treelayout
+           openjdk))
     (native-inputs
      (list java-junit))
     (synopsis "Parser and lexer generator in Java")
@@ -9249,7 +9251,8 @@ the runtime library of ANTLR.")))
        ("java-icu4j" ,java-icu4j)
        ("java-jsonp-api" ,java-jsonp-api)
        ("java-stringtemplate" ,java-stringtemplate)
-       ("java-treelayout" ,java-treelayout)))))
+       ("java-treelayout" ,java-treelayout)
+       ("openjdk" ,openjdk)))))
 
 (define-public java-tunnelvisionlabs-antlr4-runtime
   (package

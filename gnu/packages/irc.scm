@@ -105,7 +105,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages regex)
   #:use-module (gnu packages ruby)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages qt)
@@ -208,35 +208,7 @@ and argument placeholders.")
             (replace 'install
               (lambda _
                 (install-file "glirc-lua.so" (string-append #$output "/lib"))))
-            (add-after 'install 'set-lua-paths
-              (lambda _
-                (let ((x.y       #$(version-major+minor
-                                    (package-version
-                                     (this-package-native-input "lua"))))
-                      (libraries (filter (match-lambda
-                                           ((label . _)
-                                            (string-prefix? "lua-" label)))
-                                         '#$(package-native-inputs
-                                             this-package))))
-                  (setenv "LUA_PATH"
-                          (string-join
-                           (map (match-lambda
-                                  ((_ dir)
-                                   (string-append
-                                    dir "/share/lua/" x.y "/?.lua;"
-                                    dir "/share/lua/" x.y "/?/?.lua")))
-                                libraries)
-                           ";"))
-                  (setenv "LUA_CPATH"
-                          (string-join
-                           (map (match-lambda
-                                  ((_ dir)
-                                   (string-append
-                                    dir "/lib/lua/" x.y "/?.so;"
-                                    dir "/lib/lua/" x.y "/?/?.so")))
-                                libraries)
-                           ";")))))
-            (add-after 'set-lua-paths 'document
+            (add-after 'install 'document
               (lambda _
                 (with-directory-excursion "../lua-extension/doc"
                   ;; Guix's ldoc command is a shell script without a shebang.
@@ -443,7 +415,7 @@ using a mouse.  It is customizable and extensible with plugins and scripts.")
 (define-public srain
   (package
     (name "srain")
-    (version "1.5.0")
+    (version "1.8.1")
     (source
      (origin
        (method git-fetch)
@@ -452,11 +424,13 @@ using a mouse.  It is customizable and extensible with plugins and scripts.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1qswvhx1s90jbsdx5znbc478v2ix3g0p6qm97cj7zzl0kx5kd780"))))
+        (base32 "105z2kbj9ar6zk6i1qrbysrp9vbz692kbl2dwdxcwly0yh4cbd0p"))))
     (build-system meson-build-system)
     (arguments
-     `(#:tests? #f ;there are no tests
-       #:glib-or-gtk? #t))
+     (list
+      #:configure-flags #~(list "-Dapp_indicator=false")
+      #:tests? #f ;there are no tests
+      #:glib-or-gtk? #t))
     (native-inputs
      `(("gettext" ,gettext-minimal)
        ("glib:bin" ,glib "bin")
@@ -469,9 +443,9 @@ using a mouse.  It is customizable and extensible with plugins and scripts.")
            gtk+
            libconfig
            libsecret
-           libsoup-minimal-2
+           libsoup-minimal
            openssl))
-    (home-page "https://srain.im")
+    (home-page "https://srain.silverrainz.me")
     (synopsis "Modern IRC client written in GTK")
     (description
      "Srain is an IRC client written in GTK.  It aims to be modern and easy to
@@ -1225,7 +1199,7 @@ seen, tell, and what.")
 (define-public soju
   (package
     (name "soju")
-    (version "0.9.0")
+    (version "0.10.1")
     (source
      (origin
        (method git-fetch)
@@ -1234,13 +1208,16 @@ seen, tell, and what.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09d4h2rchhccrh6qhgqwbv0s1vsfzkmbv3j9f3ayaf9a9ml97d59"))))
+        (base32 "1hl6djraalpyn6dkf748g2564lbz1lrp8nqddnyjdy3bah87prch"))))
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:install-source? #f
       #:import-path "codeberg.org/emersion/soju"
+      #:build-flags
+      #~(list "GOFLAGS=-v -x -trimpath -tags=pam -tags=libsqlite3"
+              (string-append "SYSCONFDIR=" (string-append #$output "/etc"))
+              (string-append "PREFIX=" #$output))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'adjust-makefile
@@ -1254,21 +1231,17 @@ seen, tell, and what.")
                   ;; Prevent creating /var/lib/soju.
                   ((".*sharedstatedir.*") "")))))
           (replace 'build
-            (lambda* (#:key import-path #:allow-other-keys)
+            (lambda* (#:key import-path build-flags #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
-                (setenv "GOFLAGS" "-v -x -trimpath -tags=pam")
-                (setenv "SYSCONFDIR" (string-append #$output "/etc"))
-                (invoke "make"))))
+                (apply invoke "make" build-flags))))
           (replace 'install
-            (lambda* (#:key import-path #:allow-other-keys)
+            (lambda* (#:key import-path build-flags #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
-                (setenv "PREFIX" #$output)
-                (invoke "make" "install")))))))
+                (apply invoke "make" "install" build-flags)))))))
     (native-inputs
      (list go-codeberg-org-emersion-go-scfg
-           go-git-sr-ht-emersion-go-sqlite3-fts5
+           go-codeberg-org-emersion-go-sqlite-fts5
            go-git-sr-ht-sircmpwn-go-bare
-           go-github-com-sherclockholmes-webpush-go
            go-github-com-coder-websocket
            go-github-com-emersion-go-sasl
            go-github-com-lib-pq
@@ -1276,10 +1249,13 @@ seen, tell, and what.")
            go-github-com-msteinert-pam-v2
            go-github-com-pires-go-proxyproto
            go-github-com-prometheus-client-golang
+           go-github-com-sherclockholmes-webpush-go
            go-golang-org-x-crypto
            go-golang-org-x-time
            go-gopkg-in-irc-v4
-           scdoc))
+           go-modernc-org-sqlite
+           scdoc
+           sqlite))
     (home-page "https://soju.im/")
     (synopsis "User-friendly IRC bouncer")
     (description

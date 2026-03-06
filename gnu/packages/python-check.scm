@@ -1,6 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2015, 2017 Cyril Roelandt <tipecaml@gmail.com>
-;;; Copyright © 2015, 2019, 2020, 2021 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2015, 2019-2021, 2025 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2016-2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2016 宋文武 <iyzsong@envs.net>
 ;;; Copyright © 2017 Muriithi Frederick Muriuki <fredmanglis@gmail.com>
@@ -8,7 +8,7 @@
 ;;; Copyright © 2018 Fis Trivial <ybbs.daans@hotmail.com>
 ;;; Copyright © 2018-2020 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2019-2025 Ricardo Wurmus <rekado@elephly.net>
-;;; Copyright © 2019-2024 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2019-2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2019, 2021, 2025 Hartmut Goebel <h.goebel@crazy-compilers.com>
 ;;; Copyright © 2020, 2022 Julien Lepiller <julien@lepiller.eu>
 ;;; Copyright © 2020 Matthew James Kraai <kraai@ftbfs.org>
@@ -43,6 +43,7 @@
 ;;; Copyright © 2025 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;; Copyright © 2025 Zheng Junjie <z572@z572.online> 
 ;;; Copyright © 2026 Nguyễn Gia Phong <cnx@loang.net>
+;;; Copyright © 2026 bdunahu <bdunahu@operationnull.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -62,20 +63,24 @@
 (define-module (gnu packages python-check)
   #:use-module (gnu packages)
   #:use-module (gnu packages admin)
+  #:use-module (gnu packages autotools)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages nss)
   #:use-module (gnu packages check)
+  #:use-module (gnu packages compression)
   #:use-module (gnu packages databases)
   #:use-module (gnu packages django)
   #:use-module (gnu packages docker)
+  #:use-module (gnu packages jemalloc)
   #:use-module (gnu packages jupyter)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages mpi)
   #:use-module (gnu packages ninja)
   #:use-module (gnu packages openstack)
   #:use-module (gnu packages perl)
+  #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-science)
   #:use-module (gnu packages python-web)
@@ -89,6 +94,8 @@
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xorg)
   #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (guix build-system cargo)
+  #:use-module (guix build-system gnu)
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix deprecation)
@@ -98,6 +105,32 @@
   #:use-module (guix hg-download)
   #:use-module (guix packages)
   #:use-module (guix utils))
+
+(define-public austin
+  (package
+    (name "austin")
+    (version "4.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/P403n1x87/austin")
+              (commit (string-append "v" version))))
+       (sha256
+        (base32 "0h52z214w1xbx96i222c3syf2g2j9q762v39wcncaxhk2sa07xhn"))
+       (file-name (git-file-name name version))))
+    (build-system gnu-build-system)
+    (native-inputs (list autoconf automake))
+    (home-page "https://github.com/P403n1x87/austin")
+    (synopsis "Python frame stack sampler for CPython")
+    (description
+     "Austin is a Python frame stack sampler for CPython.  Samples are
+collected by reading the CPython interpreter virtual memory space to retrieve
+information about the currently running threads along with the stack of the
+frames that are being executed.  Austin's binary output can be piped into any
+other external or custom tools for further processing.")
+    (license (list license:gpl3+
+                   license:unlicense)))) ;src/ansi.h
 
 (define-public python-aioresponses
   (package
@@ -800,6 +833,33 @@ intuitive syntax.")
 @command{behave}.")
     (license license:expat)))
 
+(define-public python-ddt
+  (package
+    (name "python-ddt")
+    (version "1.7.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "ddt" version))
+       (sha256
+        (base32 "0jz0lglz5z5clsbralbpmd1hxs4ndb6ls7lvl7216c4nhfqdc5fj"))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-aiounittest
+           python-pytest
+           python-setuptools
+           python-six
+           python-wheel))
+    (propagated-inputs
+     (list python-pyyaml))
+    (home-page "https://github.com/datadriventests/ddt")
+    (synopsis "Data-Driven Tests")
+    (description
+     "Data-Driven Tests (@dfn{DDT}) allow you to multiply one test case by
+running it with different test data, and make it appear as multiple test
+cases.")
+    (license license:expat)))
+
 (define-public python-deal
   (package
     (name "python-deal")
@@ -929,33 +989,6 @@ much more.")
     (description
      "This package provides a @url{https://github.com/Z3Prover/z3, z3}-powered
 solver (theorem prover) for Deal.")
-    (license license:expat)))
-
-(define-public python-ddt
-  (package
-    (name "python-ddt")
-    (version "1.7.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "ddt" version))
-       (sha256
-        (base32 "0jz0lglz5z5clsbralbpmd1hxs4ndb6ls7lvl7216c4nhfqdc5fj"))))
-    (build-system pyproject-build-system)
-    (native-inputs
-     (list python-aiounittest
-           python-pytest
-           python-setuptools
-           python-six
-           python-wheel))
-    (propagated-inputs
-     (list python-pyyaml))
-    (home-page "https://github.com/datadriventests/ddt")
-    (synopsis "Data-Driven Tests")
-    (description
-     "Data-Driven Tests (@dfn{DDT}) allow you to multiply one test case by
-running it with different test data, and make it appear as multiple test
-cases.")
     (license license:expat)))
 
 (define-public python-doc8
@@ -1925,54 +1958,6 @@ Python environments, similar to @code{tox}.  Unlike tox, Nox uses a standard
 Python file for configuration.")
     (license license:asl2.0)))
 
-(define-public python-nptyping
-  (package
-    (name "python-nptyping")
-    (version "2.5.0")
-    (source (origin
-              (method git-fetch)        ;pypi only contains a binary wheel
-              (uri (git-reference
-                    (url "https://github.com/ramonhagenaars/nptyping")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0m6iq98qi9pl5hcc5k99bvy5w293vrlsdnimxl020i60rfnihgl7"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list
-         ;; This one started failing with the last update of Numpy.
-         "--ignore=tests/test_beartype.py"
-         ;; Multiple failures due to undefined names (typing package must be
-         ;; too outdated, or perhaps they use a newer pandas).
-         "--ignore=tests/test_mypy.py"
-         "--ignore=tests/pandas_/test_mypy_dataframe.py"
-         "--ignore=tests/pandas_/test_fork_sync.py" ;requires connectivity
-         ;; This test requires 'python-pyright', not packaged.
-         "--ignore=tests/test_pyright.py"
-         ;; This one fails with "Unexpected argument of type <class 'tuple'>".
-         "--ignore=tests/test_typeguard.py"
-         ;; This one runs pip and fails.
-         "--ignore=tests/test_wheel.py")))
-    (native-inputs
-     (list python-beartype
-           python-feedparser
-           python-pandas
-           python-pytest
-           python-setuptools
-           python-typeguard))
-    (propagated-inputs
-     (list python-numpy-1
-           python-typing-extensions
-           python-pandas-stubs))
-    (home-page "https://github.com/ramonhagenaars/nptyping")
-    (synopsis "Type hints for Numpy")
-    (description "This package provides extensive dynamic type checks for
-dtypes and shapes of arrays for NumPy, extending @code{numpy.typing}.")
-    (license license:expat)))
-
 (define-public python-pandas-vet
   (package
     (name "python-pandas-vet")
@@ -2261,6 +2246,11 @@ Changes over @code{nose}:
 @item adds @code{--co} as a shortcut to using @code{--collect-only}
 @end itemize")
     (license license:lgpl2.0)))
+
+;; XXX: Deprecated on <2026-01-26>.
+;;; This package is unmaintained (see the note at the top of doc/index.rst).
+;;; Pynose is actively maintained successor of Nose tests runner.
+(define-deprecated-package python-nose python-pynose)
 
 (define-public python-pytest-aiohttp
   (package
@@ -5172,6 +5162,91 @@ unused.")
  leverages the Python @acronym{AST, Abstract Syntax Tree} instead of
 @acronym{REGEXPs, regular expressions}.")
     (license license:asl2.0)))
+
+(define-public ruff
+  (package
+    (name "ruff")
+    (version "0.13.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/astral-sh/ruff")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1svf9kgzbl20wbz77kzbhxaisb5cz3i28hycmkgsinn6jaj44b3l"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:cargo-install-paths ''("crates/ruff")
+      #:install-source? #f
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'use-guix-vendored-dependencies
+            (lambda _
+              (substitute* '("Cargo.toml" "fuzz/Cargo.toml")
+                (("git = \"[^\"]+\", ")
+                 "")
+                (("rev = \"[^\"]+\"")
+                 "version = \"*\""))))
+          (add-after 'patch-generated-file-shebangs 'adjust-shebangs-for-tests
+            (lambda _
+              ;; Because of the Guix shebangs patching phases, the
+              ;; path_new_exe003_py_expects test fails to match its expected
+              ;; FHS shebang. Adjust it.
+              (substitute* "crates/ruff_linter/resources/test/fixtures\
+/flake8_executable/EXE003.py"
+                (("#!/gnu/.*bash")
+                 "#!/usr/bin/bash"))))
+          (add-before 'build 'override-jemalloc
+            (lambda* (#:key inputs #:allow-other-keys) ;Copied from uv
+              (let ((jemalloc (assoc-ref inputs "jemalloc")))
+                ;; This flag is needed when not using the bundled jemalloc.
+                ;; https://github.com/tikv/jemallocator/issues/19
+                (setenv
+                 "CARGO_FEATURE_UNPREFIXED_MALLOC_ON_SUPPORTED_PLATFORMS" "1")
+                (setenv "JEMALLOC_OVERRIDE"
+                        (string-append jemalloc "/lib/libjemalloc.so")))))
+          (add-after 'install 'install-completions
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/ruff")
+                             (in-vicinity #$output "bin/ruff"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary "generate-shell-completion" shell))))))
+               '(("bash"   . "share/bash-completion/completions/ruff")
+                 ("elvish" . "share/elvish/lib/ruff")
+                 ("fish"   . "share/fish/vendor_completions.d/ruff.fish")
+                 ("zsh"    . "share/zsh/site-functions/_ruff"))))))))
+    (native-inputs
+     (append (if (%current-target-system)
+                 (list this-package)
+                 '())
+             (list pkg-config)))
+    (inputs
+     (cons* jemalloc
+            `(,zstd "lib")
+            (cargo-inputs 'ruff)))
+    (home-page "https://docs.astral.sh/ruff")
+    (synopsis "Extremely fast Python linter and code formatter")
+    (description "Ruff aims to be orders of magnitude faster than alternative
+tools while integrating more functionality behind a single, common interface.
+Ruff can be used to replace Flake8 (plus dozens of plugins), Black, isort,
+pydocstyle, pyupgrade, autoflake, and more, all while executing tens or
+hundreds of times faster than any individual tool.")
+    (license license:expat)))
 
 (define-public tms
   (package

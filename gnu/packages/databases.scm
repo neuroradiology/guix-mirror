@@ -28,7 +28,7 @@
 ;;; Copyright © 2017, 2018 Ben Woodcroft <donttrustben@gmail.com>
 ;;; Copyright © 2017 Rutger Helling <rhelling@mykolab.com>
 ;;; Copyright © 2017, 2018, 2019 Pierre Langlois <pierre.langlois@gmx.com>
-;;; Copyright © 2015, 2017, 2018, 2019, 2021-2025 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2015, 2017, 2018, 2019, 2021-2026 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2017 Kristofer Buffington <kristoferbuffington@gmail.com>
 ;;; Copyright © 2018 Amirouche Boubekki <amirouche@hypermove.net>
 ;;; Copyright © 2018 Joshua Sierles, Nextjournal <joshua@nextjournal.com>
@@ -68,6 +68,7 @@
 ;;; Copyright © 2025 Philippe Swartvagher <phil.swart@gmx.fr>
 ;;; Copyright © 2025 Simen Endsjø <contact@simendsjo.me>
 ;;; Copyright © 2025 bdunahu <bdunahu@operationnull.com>
+;;; Copyright © 2026 Spencer King <spencer.king@wustl.edu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -472,11 +473,11 @@ database later.")
     (build-system go-build-system)
     (arguments
      (list
-      #:go go-1.23
       #:build-flags #~(list "-tags" "external_libzstd")
       #:test-flags #~(list "-tags" "external_libzstd"
                            ;; Skip tests requiring git in PATH.
-                           "-skip" "TestLint")
+                           "-skip" "TestLint"
+                           "-vet=off")
       ;; XXX: Maybe run more tests if possible.
       #:test-subdirs #~(list "internal/...")
       #:import-path "github.com/cockroachdb/pebble"))
@@ -522,16 +523,16 @@ table-level bloom filters, and updates to the MANIFEST format.")
   (package
     (inherit go-github-com-cockroachdb-pebble)
     (name "go-github-com-cockroachdb-pebble-v2")
-    (version "2.0.3")
+    (version "2.1.4")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/cockroachdb/pebble")
-             (commit (string-append "v" version))))
+              (url "https://github.com/cockroachdb/pebble")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1jglnsabg7y0y5agazvvmsa0r0ddn0j3c204cdpv7qsvi90pnr0d"))))
+        (base32 "1ca58sy1q3c8czqb69nkygk0hvz8b92xkb2fpj87hnncg0zh9a9p"))))
     (arguments
      (substitute-keyword-arguments
          (package-arguments go-github-com-cockroachdb-pebble)
@@ -540,7 +541,50 @@ table-level bloom filters, and updates to the MANIFEST format.")
     (propagated-inputs
      (modify-inputs (package-propagated-inputs go-github-com-cockroachdb-pebble)
        (append go-github-com-cockroachdb-crlib
-               go-github-com-cockroachdb-swiss)))))
+               go-github-com-cockroachdb-swiss
+               go-github-com-minio-minlz
+               go-github-com-raduberinde-axisds)))))
+
+;; XXX: This repository has been archived by the owner on Sep 21, 2022. It is
+;; now read-only.  It's only used by go-github-com-golang-gddo, consider to
+;; remove it when it does no longer require it.
+(define-public go-github-com-garyburd-redigo
+  (package
+    (name "go-github-com-garyburd-redigo")
+    (version "1.6.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/DeprecatedGoModules/redigo")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xq1r7149z358g1dra2dwgmdlk8ynk89bkdgf9y4xx9vyddlaw08"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/garyburd/redigo"
+      #:test-flags
+      #~(list "-skip" (string-join
+                       ;; pubsub_test.go:28: Punsubscribe(p1) =
+                       ;; {punsubscribe p2 3}, want {punsubscribe p1 3}
+                       ;; pubsub_test.go:28: Punsubscribe() =
+                       ;; {punsubscribe p1 2}, want {punsubscribe p2 2}
+                       (list "TestPushed"
+                             ;; error connection to database, dial tcp
+                             ;; :6379: connect: connection refused
+                             "TestConnMux"
+                             "TestConnMuxClose")
+                       "|"))))
+    (native-inputs (list redis))
+    (home-page "https://github.com/garyburd/redigo")
+    (synopsis "Deprecated Redis client for Golang")
+    (description
+     "This package provides a Redis client for Golang.  It is deprecated,
+consider using go-github-com-gomodule-redigo instead.")
+    (license license:asl2.0)))
 
 (define-public pebble
   (package/inherit go-github-com-cockroachdb-pebble
@@ -5355,7 +5399,7 @@ with integrated support for finding required rows quickly.")
 (define-public apache-arrow
   (package
     (name "apache-arrow")
-    (version "22.0.0")
+    (version "23.0.0")
     (source
      (origin
        (method git-fetch)
@@ -5365,7 +5409,7 @@ with integrated support for finding required rows quickly.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "09ra9p2majsczjq6ygcz2jqafdryvrzahxsbflfqp2z8invsd14b"))))
+         "1bkr0m4nc29f1fp9rkbgjy3wbrw8ngr76zwkmvjhn9s6pfar8nq6"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -5829,7 +5873,7 @@ be blown away by a SQL-DB or an external database server.")
 (define-public sdb
   (package
     (name "sdb")
-    (version "2.2.4")
+    (version "2.3.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5838,7 +5882,7 @@ be blown away by a SQL-DB or an external database server.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "15pc807s2nmhnr3mspyz9h47rkxkv1r07x959ir17v5b6zs7wxvw"))))
+                "0x99sjmd8h0r6rh1ahr48lbqlg6swf2s3m2slqzlf19bxvy2firs"))))
     (build-system meson-build-system)
     (arguments
      (list

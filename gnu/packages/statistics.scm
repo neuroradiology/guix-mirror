@@ -1415,13 +1415,13 @@ Meier, Nelson Aalen and regression.")
 (define-public python-mapie
   (package
     (name "python-mapie")
-    (version "1.2.0")
+    (version "1.3.0")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "mapie" version))
               (sha256
                (base32
-                "1ykmm3wgnxfk2yspb82bnqmm700nnsxrdj6fqccp6gh6fnbd2cnn"))))
+                "1qh7a4cm67jq7ip7j8225w44x9vv2yqgakwnnj7bhjkvcvfn1iwl"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1600,10 +1600,10 @@ inference for statistical models.")
            python-numpydoc
            python-sphinx
            ;; python-sphinx-gallery ;; Currently broken
-           swig))
+           swig-4.0))
     (inputs
      (list openblas                ; the only required dependency
-           ;; The dependecies below are all optional.
+           ;; The dependencies below are all optional.
            bonmin
            boost
            cbc ;; Maybe this should be propagated by Bonmin?
@@ -1641,13 +1641,13 @@ functionalities needed to treat uncertainties in studies.")
 (define-public python-resample
   (package
     (name "python-resample")
-    (version "1.10.1")
+    (version "1.10.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "resample" version))
        (sha256
-        (base32 "0p8valf472y5nx45ddk7w5nsmph1725zb0k3a2zs6zyacqczrpb2"))))
+        (base32 "0c9ccygxqjvlklfcngk30myzqbvis8szj5nzj9c305v58pcj2656"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-numpy python-scipy))
     (native-inputs (list python-pytest python-setuptools python-wheel))
@@ -1811,6 +1811,12 @@ informative error messages when it's not available.")
      (list
       #:phases
       '(modify-phases %standard-phases
+         (add-after 'unpack 'disable-bad-tests
+           (lambda _
+             ;; XXX This fails with the latest update to vroom.
+             (substitute* "tests/testthat/test-write.R"
+               ((".*Can change the escape behavior for quotes.*" m)
+                (string-append m "skip('skip');\n")))))
          (add-before 'check 'set-timezone
            (lambda* (#:key inputs #:allow-other-keys)
              ;; Two tests would fail without this.
@@ -1948,13 +1954,13 @@ variety of formats.")
 (define-public r-rsqlite
   (package
     (name "r-rsqlite")
-    (version "2.4.5")
+    (version "2.4.6")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "RSQLite" version))
               (sha256
                (base32
-                "0j96icf5qj5k2rdzbs9zqqg9zqr8rd4nyfpiryc4wwxbl4kjyc5b"))))
+                "0gnzq7ga5grfb4rs09pi3rpr8cnj7wdb6gwca5r1ksy2my3y8lbg"))))
     (properties
      '((upstream-name . "RSQLite")
        ;; These are not strictly necessary for running tests and adding them
@@ -1975,7 +1981,6 @@ variety of formats.")
            r-dbi
            r-memoise
            r-pkgconfig
-           r-plogr
            r-rlang))
     (native-inputs
      (list r-callr
@@ -2038,14 +2043,14 @@ ldap, and also supports cookies, redirects, authentication, etc.")
 (define-public r-segmented
   (package
     (name "r-segmented")
-    (version "2.2-0")
+    (version "2.2-1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "segmented" version))
        (sha256
         (base32
-         "1vfn2irpra264biisjd0ild7xcga8swy0jwh2i5pb7yw8wc9mlmx"))))
+         "0zn9sdjp1xdcqs9vh8nh6hb8wpjlm771q36ga01r9a1r8x2wm7za"))))
     (build-system r-build-system)
     (propagated-inputs (list r-mass r-nlme))
     (home-page "https://cran.r-project.org/web/packages/segmented")
@@ -2477,7 +2482,7 @@ character vector.")
     (native-inputs
      (list hevea
            perl
-           swig
+           swig-4.0
            (texlive-local-tree
             (list texlive-aeguill texlive-jknapltx))))
     (propagated-inputs
@@ -2556,14 +2561,14 @@ Zurich, including many that are related to graphics.")
 (define-public r-rocr
   (package
     (name "r-rocr")
-    (version "1.0-11")
+    (version "1.0-12")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "ROCR" version))
        (sha256
         (base32
-         "0amvvrkiflmr3qygrsgrsja4gaf2v6r6h6i2bgpsm8r069vmlf2p"))))
+         "1ywmij9pcspjn10j1p6hp42p79xm2hyyzfqny2167kz2fzckp411"))))
     (properties `((upstream-name . "ROCR")))
     (build-system r-build-system)
     (propagated-inputs
@@ -2679,14 +2684,14 @@ forest of trees using random inputs, for classification and regression.")
 (define-public r-robustbase
   (package
     (name "r-robustbase")
-    (version "0.99-6")
+    (version "0.99-7")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "robustbase" version))
        (sha256
         (base32
-         "078syd64mqlbwgzrqmm77n7ddkjnsk8ppmazf8814lms5hnc827s"))))
+         "1zccb1y2xad65i16h2wda9k7bzzxlywsavy9qgnwks5cpk8ijpcz"))))
     (build-system r-build-system)
     (properties
      '((updater-extra-native-inputs . ("r-cluster" "r-matrix" "r-ggplot2"))
@@ -2705,6 +2710,8 @@ forest of trees using random inputs, for classification and regression.")
     (native-inputs
      (list gfortran
            r-cluster
+           r-foreach
+           r-ggplot2
            r-lattice
            r-mass
            r-matrix
@@ -2868,14 +2875,14 @@ normals.")
 (define-public r-sn
   (package
     (name "r-sn")
-    (version "2.1.1")
+    (version "2.1.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "sn" version))
        (sha256
         (base32
-         "1g92vwbg0kqnqpsgianid2r91334p5shi39hr26v2z6wj5nvbxpr"))))
+         "0riyb3r38cy582c0ppd72s07jlzf375v1b9bqs2dsw6rfhzix01f"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-mnormt r-numderiv r-quantreg))
@@ -2987,7 +2994,7 @@ genome-wide association studies can be analyzed efficiently.")
       (description
        "This is a package to provide infrastructure for managing package parameters.
 Parameters are easy to get in relevant functions within a package,
-and rrror is thrown if a parameter is missing.  Developers are able
+and error is thrown if a parameter is missing.  Developers are able
 to register parameters and set their default value in a config file
 that is part of the package in YAML format, and users are able to
 override parameters using their own YAML.  Users get an exception
@@ -3650,7 +3657,7 @@ Neyman, 1936; cf.  Spiller et al., 2012), etc.")
 (define-public r-vpc
   (package
     (name "r-vpc")
-    (version "1.2.2")
+    (version "1.2.4")
     (source
      (origin
        (method git-fetch)
@@ -3659,10 +3666,11 @@ Neyman, 1936; cf.  Spiller et al., 2012), etc.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1bkp0zy1pswrqgcsdvxvc7gyfl544k89qrjqdcj4aqkif0bfqmx8"))))
+        (base32 "15gkqmamdph9pjv8rg1n8jr1rzvca66gz5iczzsa9ms75bad2z9m"))))
+    (properties '((updater-extra-native-inputs . ("r-testthat"))))
     (build-system r-build-system)
     (native-inputs
-     (list r-testit))
+     (list r-testit r-testthat))
     (propagated-inputs
      (list r-classint
            r-dplyr

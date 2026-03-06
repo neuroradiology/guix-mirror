@@ -50,7 +50,7 @@
 (define-public syncthing
   (package
     (name "syncthing")
-    (version "1.30.0")
+    (version "2.0.14")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://github.com/syncthing/syncthing"
@@ -58,7 +58,8 @@
                                   "/syncthing-source-v" version ".tar.gz"))
               (sha256
                (base32
-                "1fpwqbslw2jlhcg4dicdv6x6im3qwr4cbjdi58hh8g3mcqfff6zg"))))
+                "00isf0j9nf0752wrn79nh4aj5ij5gapv1kvhrg8ydmmw1gi6rhzy"))))
+    ;; TODO: Build from git, remove vendor.
     (build-system go-build-system)
     ;; The primary Syncthing executable goes to "out", while the auxiliary
     ;; server programs and utility tools go to "utils".  This reduces the size
@@ -66,7 +67,6 @@
     (outputs '("out" "utils"))
     (arguments
      (list
-      #:go go-1.23
        #:modules '((srfi srfi-26) ; for cut
                    (guix build utils)
                    (guix build go-build-system))
@@ -221,30 +221,3 @@ notification area icon for Syncthing.  Supported Syncthing features:
 @item Editing daemon settings
 @end itemize\n")
       (license gpl2))))
-
-(define-public go-github-com-syncthing-notify
-  (package
-    (name "go-github-com-syncthing-notify")
-    (version "0.0.0-20210616190510-c6b7342338d2")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/syncthing/notify")
-             (commit (go-version->git-ref version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1mw7kxj0smcf4vgpxai7m9vncdx2d3blxqy13hffvza0fxnwkv37"))))
-    (build-system go-build-system)
-    (arguments
-     (list
-      #:parallel-tests? #f
-      #:import-path "github.com/syncthing/notify"))
-    (propagated-inputs
-     (list go-golang-org-x-sys))
-    (home-page "https://github.com/syncthing/notify")
-    (synopsis "File system event notification library")
-    (description
-     "This package provides @code{notify}, a file system event notification
-library in Go.")
-    (license expat)))

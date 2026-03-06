@@ -63,7 +63,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages qt)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages rust)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages time)
@@ -253,12 +253,23 @@ file system, and many more features.")
               "CFLAGS=-DCURL_WRITEFUNC_ERROR=0xFFFFFFFF")
       #:phases
       #~(modify-phases %standard-phases
-          (delete 'configure)))) ; no configure
+          (delete 'configure) ; no configure
+          (add-after 'install 'install-desktop-entry
+            (lambda _
+              (install-file "doc/newsraft.desktop"
+                            (string-append #$output "/share/applications"))))
+          (add-after 'install 'wrap-newsraft
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((newsraft (search-input-file outputs "/bin/newsraft"))
+                    (libnotify (string-append (assoc-ref inputs "libnotify")
+                                              "/bin")))
+                (wrap-program newsraft
+                  `("PATH" ":" prefix (,libnotify)))))))))
     (native-inputs
      (list pkg-config scdoc))
     (inputs
-     (list curl expat gumbo-parser ncurses sqlite yajl))
-    (home-page "https://codeberg.org/grisha/newsraft")
+     (list curl expat gumbo-parser libnotify ncurses sqlite yajl))
+    (home-page "https://newsraft.codeberg.page/")
     (synopsis "Feed reader for terminal")
     (description
      "Newsraft is a feed reader with ncurses user interface.  It is greatly

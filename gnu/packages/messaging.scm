@@ -34,14 +34,14 @@
 ;;; Copyright © 2022 Aleksandr Vityazev <avityazev@posteo.org>
 ;;; Copyright © 2022 Jai Vetrivelan <jaivetrivelan@gmail.com>
 ;;; Copyright © 2022 Jack Hill <jackhill@jackhill.us>
-;;; Copyright © 2022, 2023, 2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2022, 2023, 2025-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2022 Giovanni Biscuolo <g@xelera.eu>
 ;;; Copyright © 2023 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2023 Yovan Naumovski <yovan@gorski.stream>
 ;;; Copyright © 2023 gemmaro <gemmaro.dev@gmail.com>
 ;;; Copyright © 2024 Carlo Zancanaro <carlo@zancanaro.id.au>
 ;;; Copyright © 2024 Wilko Meyer <w@wmeyer.eu>
-;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024, 2025 Igor Goryachev <igor@goryachev.org>
 ;;; Copyright © 2024 Nguyễn Gia Phong <cnx@loang.net>
 ;;; Copyright © 2025 Evgeny Pisemsky <mail@pisemsky.site>
@@ -1481,25 +1481,6 @@ default.")
              ;; modules at runtime.
              (let* ((out   (assoc-ref outputs "out"))
                     (bin   (string-append out "/bin/"))
-                    (deps  (delete #f (map (match-lambda
-                                             ((label . directory)
-                                              (if (string-prefix? "lua" label)
-                                                  directory #f)))
-                                           inputs)))
-                    (lua-path (string-join
-                               (map (lambda (path)
-                                      (string-append
-                                       path "/share/lua/5.2/?.lua;"
-                                       path "/share/lua/5.2/?/?.lua"))
-                                    (cons out deps))
-                               ";"))
-                    (lua-cpath (string-join
-                                (map (lambda (path)
-                                       (string-append
-                                        path "/lib/lua/5.2/?.so;"
-                                        path "/lib/lua/5.2/?/?.so"))
-                                     (cons out deps))
-                                ";"))
                     (openssl (assoc-ref inputs "openssl"))
                     (coreutils (assoc-ref inputs "coreutils"))
                     (path (map (lambda (dir)
@@ -1507,8 +1488,8 @@ default.")
                                (list openssl coreutils))))
                (for-each (lambda (file)
                            (wrap-program file
-                             `("LUA_PATH"  ";" = (,lua-path))
-                             `("LUA_CPATH" ";" = (,lua-cpath))
+                             `("GUIX_LUA_PATH"  ";" prefix (,(getenv "GUIX_LUA_PATH")))
+                             `("GUIX_LUA_CPATH" ";" prefix (,(getenv "GUIX_LUA_CPATH")))
                              `("PATH" ":" prefix ,path)))
                          (find-files bin ".*"))))))))
     (inputs
@@ -2115,7 +2096,7 @@ are both supported).")
 (define-public profanity
   (package
     (name "profanity")
-    (version "0.15.1")
+    (version "0.16.0")
     (source
      (origin
        (method url-fetch)
@@ -2124,7 +2105,7 @@ are both supported).")
                        "/profanity-" version ".tar.gz"))
        (sha256
         (base32
-         "0163zs1070yhfsxzfknwagjbqi6jppwb117kqlggsy51ka28mqn1"))))
+         "0w3apmkjx3q4yyrny8mzcwz0cwgrrsqn8ay1y5rr2afdh6h3cbhz"))))
     (build-system glib-or-gtk-build-system)
     (arguments
      (list
@@ -2168,6 +2149,29 @@ using ncurses and libmesode, inspired by Irssi.")
     (home-page "https://profanity-im.github.io")
     (properties `((release-monitoring-url . ,home-page)))
     (license license:gpl3+)))
+
+(define-public libcmatrix
+  (package
+    (name "libcmatrix")
+    (version "0.0.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://source.puri.sm/Librem5/libcmatrix.git")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0g4r0hkrgk72civpzm0dcn3mzrs79zb1100d7jjkqs36wb2f0a1k"))))
+    (build-system meson-build-system)
+    (native-inputs (list `(,glib "bin") pkg-config))
+    (inputs (list glib json-glib libgcrypt libsecret libsoup olm))
+    (home-page "https://source.puri.sm/Librem5/libcmatrix/")
+    (synopsis "Matrix protocol library written in C using GObject")
+    (description "libcmatrix is a library for writing Matrix clients in C.  It
+handles transparently end-to-end encryption (E2EE), and stores messages/events
+in a local database.")
+    (license license:lgpl2.1+)))
 
 (define-public libircclient
   (package
@@ -2670,10 +2674,9 @@ asynchronicity.")
              (apply (assoc-ref gnu:%standard-phases 'check)
                     #:test-target "tests" args))))))
    (build-system cmake-build-system)
-   (native-inputs
-    (list googletest pkg-config))
-   (inputs
-    (list abseil-cpp boost-1.83 protobuf icedtea icu4c))
+   (native-inputs (list googletest pkg-config))
+   (inputs (list boost-1.83 protobuf icedtea icu4c))
+   (propagated-inputs (list abseil-cpp)) ;included in phonenumberutil.h
    (synopsis "Library for parsing and using phone numbers")
    (description
     "This package provides a C++ library for parsing, formatting, and
@@ -2701,31 +2704,35 @@ validating international phone numbers.")
 (define-public chatty
   (package
     (name "chatty")
-    (version "0.7.3")
+    (version "0.8.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://source.puri.sm/Librem5/chatty.git")
-                    (commit (string-append "v" version))
-                    ;; Fetch the required subprojects, notably libcmatrix
-                    ;; which has no releases and is developed in tandem.
-                    ;; Note: this also pulls in libgd, and embeds functionality
-                    ;; from it that is not part of the public API, making
-                    ;; unbundling difficult.
-                    (recursive? #true)))
+                    (url "https://gitlab.gnome.org/World/Chatty.git")
+                    (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0d6z0mgl1xx384ph5lw3p5rpg3w1ninzyxjjjas3z8i7fyk47inf"))))
+                "19x0wyp5285ysxka3hkmzsjx219a3abz8gdfxz3m4i6bi7inbdx4"))))
     (build-system meson-build-system)
     (arguments
      '(#:glib-or-gtk? #t
        #:phases
        (modify-phases %standard-phases
-         (add-after 'unpack 'skip-updating-desktop-database
+         (add-after 'unpack 'skip-gtk-update-icon-cache
+           ;; Don't create 'icon-theme.cache'.
            (lambda _
              (substitute* "meson.build"
-               (("meson.add_install_script.*") ""))))
+               (("glib_compile_schemas: true")
+                "glib_compile_schemas: false")
+               (("gtk_update_icon_cache: true")
+                "gtk_update_icon_cache: false"))))
+         (add-after 'unpack 'disable-problematic-tests
+           (lambda _
+             (substitute* "tests/meson.build"
+               ;; This test fails with "libEGL warning: DRI3 error: Could not
+               ;; get DRI3 device".
+               ((".*'message-row',.*") ""))))
          (add-before 'check 'pre-check
            (lambda* (#:key tests? #:allow-other-keys)
              (when tests?
@@ -2733,10 +2740,12 @@ validating international phone numbers.")
                (system "Xvfb :1 &")
                (setenv "DISPLAY" ":1")
                ;; HOME must be writable for writing configuration files.
-               (setenv "HOME" "/tmp")))))))
+               (setenv "HOME" "/tmp")
+               (setenv "XDG_RUNTIME_DIR" "/tmp")))))))
     (native-inputs
      (list gettext-minimal
            `(,glib "bin")
+           gnupg
            itstool
            pkg-config
            protobuf
@@ -2747,12 +2756,16 @@ validating international phone numbers.")
            gnome-desktop
            gsettings-desktop-schemas
            gspell
+           gstreamer
+           gtksourceview
            json-glib
+           libadwaita
+           libcmatrix
            libgcrypt
            libgee
            libhandy
-           olm
            libphonenumber
+           olm
            modem-manager
            pidgin
            purple-mm-sms
@@ -2762,7 +2775,7 @@ validating international phone numbers.")
     (synopsis "Mobile client for XMPP and SMS messaging")
     (description "Chatty is a chat program for XMPP and SMS.  It works on mobile
 as well as on desktop platforms.  It's based on libpurple and ModemManager.")
-    (home-page "https://source.puri.sm/Librem5/chatty")
+    (home-page "https://gitlab.gnome.org/World/Chatty")
     (license license:gpl3+)))
 
 (define-public mosquitto

@@ -832,7 +832,7 @@ The SUBDIR argument defaults to \"efi/Guix\", as it is also the case for
             pkg-config
             python
             python-setuptools-scm
-            swig
+            swig-4.0
             which)
       (if (member (%current-system) (package-supported-systems valgrind/pinned))
           (list valgrind/pinned)
@@ -884,7 +884,7 @@ tree binary files.  These are board description files used by Linux and BSD.")
            python-pyelftools
            python-setuptools
            python-wheel
-           swig
+           swig-4.0
            (list util-linux "lib")))
     (home-page "https://www.denx.de/wiki/U-Boot/")
     (synopsis "ARM bootloader")
@@ -1366,34 +1366,6 @@ removed so that it fits within common partitioning schemes.")))
 (define-public u-boot-a20-olinuxino-micro
   (make-u-boot-package "A20-OLinuXino_MICRO" "arm-linux-gnueabihf"))
 
-(define-public u-boot-nintendo-nes-classic-edition
-  (let ((base (make-u-boot-package "Nintendo_NES_Classic_Edition"
-                                   "arm-linux-gnueabihf"
-                                   #:append-description "This version is for
-the Nintendo NES Classic Edition.  It is assumed that you have added a serial
-port to pins PB0 and PB1 as described on
-@url{https://linux-sunxi.org/Nintendo_NES_Classic_Edition}.
-
-In order to use FEL mode on the device, hold the Reset button on the
-device while it's being turned on (and a while longer).")))
-    (package
-      (inherit base)
-      ;; Starting with 2019.01, FEL doesn't work anymore on A33.
-      (version "2018.11")
-      (source (origin
-                (method url-fetch)
-                (uri (string-append
-                      "https://ftp.denx.de/pub/u-boot/"
-                      "u-boot-" version ".tar.bz2"))
-                (sha256
-                 (base32
-                  "0znkwljfwwn4y7j20pzz4ilqw8znphrfxns0x1lwdzh3xbr96z3k"))
-                (patches (search-patches
-                          "u-boot-nintendo-nes-serial.patch"))))
-      (native-inputs
-       `(("python" ,python-2)
-         ,@(package-native-inputs base))))))
-
 (define-public u-boot-wandboard
   (make-u-boot-package "wandboard" "arm-linux-gnueabihf"))
 
@@ -1828,95 +1800,6 @@ For more information, refer to
                   (substitute* "include/configs/ts7970.h"
                     (("DEFAULT_FDT_FILE")
                      "imx6q-ts7970.dtb")))))))))))
-
-(define-public vboot-utils
-  (package
-    (name "vboot-utils")
-    (version "R63-10032.B")
-    (source (origin
-              ;; XXX: Snapshots are available but changes timestamps every download.
-              (method git-fetch)
-              (uri (git-reference
-                    (url (string-append "https://chromium.googlesource.com"
-                                        "/chromiumos/platform/vboot_reference"))
-                    (commit (string-append "release-" version))))
-              (file-name (string-append name "-" version "-checkout"))
-              (sha256
-               (base32
-                "0h0m3l69vp9dr6xrs1p6y7ilkq3jq8jraw2z20kqfv7lvc9l1lxj"))
-              (patches
-               (search-patches "vboot-utils-skip-test-workbuf.patch"
-                               "vboot-utils-fix-tests-show-contents.patch"
-                               "vboot-utils-fix-format-load-address.patch"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:make-flags (list "CC=gcc"
-                          ;; On ARM, we must pass "HOST_ARCH=arm" so that the
-                          ;; ${HOST_ARCH} and ${ARCH} variables in the makefile
-                          ;; match.  Otherwise, ${HOST_ARCH} will be assigned
-                          ;; "armv7l", the value of `uname -m`, and will not
-                          ;; match ${ARCH}, which will make the tests require
-                          ;; QEMU for testing.
-                          ,@(if (string-prefix? "arm"
-                                                (or (%current-target-system)
-                                                    (%current-system)))
-                                '("HOST_ARCH=arm")
-                                '())
-                          (string-append "DESTDIR=" (assoc-ref %outputs "out")))
-       #:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'patch-hard-coded-paths
-                    (lambda* (#:key inputs outputs #:allow-other-keys)
-                      (let ((coreutils (assoc-ref inputs "coreutils"))
-                            (diffutils (assoc-ref inputs "diffutils")))
-                        (substitute* "futility/misc.c"
-                          (("/bin/cp") (string-append coreutils "/bin/cp")))
-                        (substitute* "tests/bitmaps/TestBmpBlock.py"
-                          (("/usr/bin/cmp") (string-append diffutils "/bin/cmp")))
-                        (substitute* "vboot_host.pc.in"
-                          (("prefix=/usr")
-                           (string-append "prefix=" (assoc-ref outputs "out"))))
-                        #t)))
-                  (delete 'configure)
-                  (add-before 'check 'patch-tests
-                    (lambda _
-                      ;; These tests compare diffs against known-good values.
-                      ;; Patch the paths to match those in the build container.
-                      (substitute* (find-files "tests/futility/expect_output")
-                        (("/mnt/host/source/src/platform/vboot_reference")
-                         (string-append "/tmp/guix-build-" ,name "-" ,version
-                                        ".drv-0/source")))
-                      ;; Tests require write permissions to many of these files.
-                      (for-each make-file-writable (find-files "tests/futility"))
-                      #t))
-                  (add-after 'install 'install-devkeys
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (let* ((out (assoc-ref outputs "out"))
-                             (share (string-append out "/share/vboot-utils")))
-                        (copy-recursively "tests/devkeys"
-                                          (string-append share "/devkeys"))
-                        #t))))
-       #:test-target "runtests"))
-    (native-inputs
-     `(("pkg-config" ,pkg-config)
-
-       ;; For tests.
-       ("diffutils" ,diffutils)
-       ("python@2" ,python-2)))
-    (inputs
-     `(("coreutils" ,coreutils)
-       ("libyaml" ,libyaml)
-       ("openssl" ,openssl)
-       ("openssl:static" ,openssl "static")
-       ("util-linux" ,util-linux "lib")))
-    (home-page
-     "https://dev.chromium.org/chromium-os/chromiumos-design-docs/verified-boot")
-    (synopsis "ChromiumOS verified boot utilities")
-    (description
-     "vboot-utils is a collection of tools to facilitate booting of
-Chrome-branded devices.  This includes the @command{cgpt} partitioning
-program, the @command{futility} and @command{crossystem} firmware management
-tools, and more.")
-    (license license:bsd-3)))
 
 (define-public os-prober
   (package

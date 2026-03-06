@@ -74,6 +74,7 @@
 ;;; Copyright © 2025 Reza Housseini <reza@housseini.me>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2026 Peter Polidoro <peter@polidoro.io>
+;;; Copyright © 2026 Luca Alloatti <luca-guix@f-si.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -120,6 +121,7 @@
   #:use-module (gnu packages backup)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
+  #:use-module (gnu packages benchmark)
   #:use-module (gnu packages bison)
   #:use-module (gnu packages boost)
   #:use-module (gnu packages calendar)
@@ -183,6 +185,7 @@
   #:use-module (gnu packages perl)
   #:use-module (gnu packages prolog)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages protobuf)
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
@@ -190,6 +193,7 @@
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
+  #:use-module (gnu packages regex)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages ruby-check)
   #:use-module (gnu packages ruby-xyz)
@@ -2611,7 +2615,7 @@ scientific data storage.")
                (for-each (lambda (f) (install-file f bindir))
                          (find-files "bin" "^nnp-"))
                (for-each (lambda (f) (install-file f libdir))
-                         (find-files "lib" "\\.so$"))
+                         (find-files "lib" "."))
                (for-each (lambda (f) (install-file f incdir))
                          (find-files "include" "\\.h$"))))))))
     (inputs
@@ -2660,7 +2664,7 @@ with the provided training tools.")
                                        ,(format #f "~a/lib/guile/3.0/extensions/" out))))))
                (setenv "NLOPT_UNINSTALLED" "1")))))))
     (inputs (list guile-3.0 octave python))
-    (native-inputs (list pkg-config swig))
+    (native-inputs (list pkg-config swig-4.0))
     (home-page "http://ab-initio.mit.edu/wiki/")
     (synopsis "Library for nonlinear optimization")
     (description "NLopt is a library for nonlinear optimization, providing a
@@ -3388,7 +3392,7 @@ can solve two kinds of problems:
 (define-public octave-cli
   (package
     (name "octave-cli")
-    (version "10.3.0")
+    (version "11.1.0")
     (source
      (origin
        (method url-fetch)
@@ -3396,7 +3400,7 @@ can solve two kinds of problems:
                            version ".tar.xz"))
        (sha256
         (base32
-         "18ad4mpq9kgxqmab3khgjk9lk6vimbvv9l4zvz98na6dxpr9pblj"))))
+         "0snbwck636nj76rx3ahcki36msxn2j87gphixlmqm7l0q472sglb"))))
     (build-system gnu-build-system)
     (inputs
      (list alsa-lib
@@ -3754,7 +3758,7 @@ supports the propositional fragment of PDDL2.2.")
 (define-public gmsh
   (package
     (name "gmsh")
-    (version "4.14.1")
+    (version "4.15.0")
     (source
      (origin
        (method git-fetch)
@@ -3765,7 +3769,7 @@ supports the propositional fragment of PDDL2.2.")
                              (string-replace-substring version "." "_")))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1s53b7llkq30imyahf0f1rwmhfq9149czbrqhfvidkdxzhwpk27d"))
+        (base32 "0rk4l07mibicigr2vswzm38s1vpz9p1g0xcmpdnmgilj9xfzpq9p"))
        (modules '((guix build utils)))
        (snippet
         '(delete-file-recursively "contrib/metis"))))
@@ -4821,7 +4825,7 @@ Mathematics (GLM) library to Python.")
            python-pytest
            python-setuptools
            unzip
-           vtk))
+           vtk-9.4))
     (inputs
      ;; [optional]
      (list python-matplotlib))
@@ -5326,14 +5330,14 @@ sparse system of linear equations A x = b using Gaussian elimination.")
 (define-public ruby-asciimath
   (package
     (name "ruby-asciimath")
-    (version "2.0.4")
+    (version "2.0.6")
     (source
      (origin
        (method url-fetch)
        (uri (rubygems-uri "asciimath" version))
        (sha256
         (base32
-         "1fy2jrn3gr7cl33qydp3pwyfilcmb4m4z6hfhnvydzg8r3srp36j"))))
+         "0b5h65vas9fj4k85gw18cf6pgqbdxfjzj63632rdkngabar67zlq"))))
     (build-system ruby-build-system)
     (native-inputs
      (list ruby-nokogiri ruby-rspec))
@@ -5724,54 +5728,6 @@ matrices.  The algorithms implemented in METIS are based on the multilevel
 recursive-bisection, multilevel k-way, and multi-constraint partitioning
 schemes.")
     (license license:asl2.0)))
-
-(define-public p4est
-  (package
-    (name "p4est")
-    (version "2.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "http://p4est.github.io/release/p4est-"
-                           version ".tar.gz"))
-       (sha256
-        (base32
-         "16h267z256kxcxfjs390qqzv19hr58vrj4x8lndb7alnk2vca8n5"))))
-    (build-system gnu-build-system)
-    (inputs
-     `(("fortran" ,gfortran)
-       ("blas" ,openblas)
-       ("zlib" ,zlib)))
-    (arguments
-     `(#:configure-flags `(,(string-append "BLAS_LIBS=-L"
-                                           (assoc-ref %build-inputs "blas")
-                                           " -lopenblas")
-                           ,(string-append "LAPACK_LIBS=-L"
-                                           (assoc-ref %build-inputs "blas")
-                                           " -lopenblas"))
-       #:phases (modify-phases %standard-phases
-                  (add-before 'check 'mpi-setup
-		    ,%openmpi-setup))))
-    (home-page "https://www.p4est.org")
-    (synopsis "Adaptive mesh refinement on forests of octrees")
-    (description
-     "The p4est software library enables the dynamic management of a
-collection of adaptive octrees, conveniently called a forest of octrees.
-p4est is designed to work in parallel and scales to hundreds of thousands of
-processor cores.")
-    (license license:gpl2+)))
-
-(define-public p4est-openmpi
-  (package (inherit p4est)
-    (name "p4est-openmpi")
-    (inputs
-     `(("mpi" ,openmpi)
-       ,@(package-inputs p4est)))
-    (arguments
-     (substitute-keyword-arguments (package-arguments p4est)
-       ((#:configure-flags cf)
-        ``("--enable-mpi" ,@,cf))))
-    (synopsis "Parallel adaptive mesh refinement on forests of octrees")))
 
 (define-public gsegrafix
   ;; This is an old and equally dead "experimental fork" of the longer-dead
@@ -7608,162 +7564,6 @@ specifications.")
 revised simplex and the branch-and-bound methods.")
     (license license:lgpl2.1+)))
 
-;; Private Trilinos package for dealii-openmpi (similar to
-;; trilinos-serial-xyce and trilinos-parallel-xyce).
-;; This version is the latest known to be compatible with deal.II [1].
-;; Since the latest version of Trilinos is not necessarily supported by
-;; deal.II, it may be worth keeping this package even if and when Trilinos
-;; gets packaged separately for Guix (unless various versions of Trilinos are
-;; packaged).
-;;
-;; An insightful source of information for building Trilinos for deal.II lies
-;; in the Trilinos package for candi [2], which is a source-based installer
-;; for deal.II and its dependencies.
-;;
-;; [1]: https://www.dealii.org/current/external-libs/trilinos.html
-;; [2]: https://github.com/dealii/candi/blob/master/deal.II-toolchain/packages/trilinos.package
-(define trilinos-for-dealii-openmpi
-  (package
-    (name "trilinos-for-dealii-openmpi")
-    (version "12.18.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/trilinos/Trilinos/")
-             (commit
-              (string-append "trilinos-release-"
-                             (string-replace-substring version "." "-")))))
-       (file-name (git-file-name "trilinos" version))
-       (sha256
-        (base32 "0fnwlhzsh85qj38cq3igbs8nm1b2jdgr2z734sapmyyzsy21mkgp"))
-       (patches
-        (search-patches "teuchos-remove-duplicate-using.patch"
-                        "tpetra-remove-duplicate-using.patch"))))
-    (build-system cmake-build-system)
-    (native-inputs
-     (list
-      gfortran
-      ;; Trilinos's repository contains several C-shell scripts, but adding
-      ;; tcsh to the native inputs does not result in the check phase running
-      ;; any more tests than without it (nor is tcsh required to build
-      ;; Trilinos).
-      ;; It seems that Trilinos has replaced its use of C-shell test scripts
-      ;; with CMake's testing facilities.
-      ;; For example,
-      ;; packages/zoltan/doc/Zoltan_html/dev_html/dev_test_script.html [1]
-      ;; states that Zoltan's C-shell test script
-      ;; packages/zoltan/test/test_zoltan has been obsoleted by the tests now
-      ;; performed through CMake.
-      ;;
-      ;; Perl is required for some Zoltan tests and Python 2 for one ML test.
-      ;;
-      ;; [1]: https://cs.sandia.gov/zoltan/dev_html/dev_test_script.html
-      perl
-      python-2))
-    (inputs
-     (list openblas
-           lapack
-           mumps-openmpi
-           scalapack))
-    (propagated-inputs
-     (list openmpi))
-    (arguments
-     (list #:build-type "Release"
-           #:configure-flags
-           #~(list "-DBUILD_SHARED_LIBS=ON"
-                   ;; Obtain the equivalent of RelWithDebInfo but with -O3
-                   ;; (the Release default) rather than -O2 (the
-                   ;; RelWithDebInfo default), to conform to candi's
-                   ;; trilinos.package's compilation flags, which are -g -O3.
-                   "-DCMAKE_C_FLAGS=-g"
-                   "-DCMAKE_CXX_FLAGS=-g"
-                   "-DCMAKE_Fortran_FLAGS=-g"
-
-                   ;; Trilinos libraries that deal.II can interface with.
-                   "-DTrilinos_ENABLE_Amesos=ON"
-                   "-DTrilinos_ENABLE_AztecOO=ON"
-                   "-DTrilinos_ENABLE_Epetra=ON"
-                   "-DTrilinos_ENABLE_EpetraExt=ON"
-                   "-DTrilinos_ENABLE_Ifpack=ON"
-                   "-DTrilinos_ENABLE_ML=ON"
-                   "-DTrilinos_ENABLE_MueLu=ON"
-                   "-DTrilinos_ENABLE_ROL=ON"
-                   ;; Optional; required for deal.II's GridIn::read_exodusii,
-                   ;; but depends on netcdf.
-                   ;; Enable if and when someone needs it.
-                   ;;"-DTrilinos_ENABLE_SEACAS=ON"
-                   "-DTrilinos_ENABLE_Sacado=ON"
-                   "-DTrilinos_ENABLE_Teuchos=ON"
-                   "-DTrilinos_ENABLE_Tpetra=ON"
-                   "-DTrilinos_ENABLE_Zoltan=ON"
-
-                   ;; Third-party libraries (TPLs) that Trilinos can interface
-                   ;; with.
-                   "-DBLAS_LIBRARY_NAMES=openblas"
-                   "-DTPL_ENABLE_MPI=ON"
-                   "-DTPL_ENABLE_MUMPS=ON"
-                   "-DTPL_ENABLE_SCALAPACK=ON"
-
-                   ;; Enable the tests but not the examples (which are enabled
-                   ;; by default when enabling tests).
-                   ;; Although some examples are run as tests, they are
-                   ;; otherwise unnecessary since this is a private package
-                   ;; meant for dealii-openmpi.
-                   ;; Besides, some MueLu and ROL examples require a lot of
-                   ;; memory to compile.
-                   ;;
-                   ;; (For future reference, note that some ROL and SEACAS
-                   ;; examples require removing gfortran from
-                   ;; CPLUS_INCLUDE_PATH as in the dune-istl,
-                   ;; dune-localfunctions and dune-alugrid packages.)
-                   "-DTrilinos_ENABLE_TESTS=ON"
-                   "-DTrilinos_ENABLE_EXAMPLES=OFF"
-                   ;; MueLu tests require considerably more time and memory to
-                   ;; compile than the rest of the tests.
-                   "-DMueLu_ENABLE_TESTS=OFF"
-
-                   ;; The following options were gleaned from candi's
-                   ;; trilinos.package.
-                   ;; (We do not enable the complex instantiations, which are
-                   ;; anyway provided only as an option in trilinos.package,
-                   ;; because they are costly in compilation time and memory
-                   ;; usage, and disk space [1].)
-                   ;;
-                   ;; [1]: https://www.docs.trilinos.org/files/TrilinosBuildReference.html#enabling-float-and-complex-scalar-types
-                   "-DTrilinos_ENABLE_Ifpack2=OFF"
-                   "-DTeuchos_ENABLE_FLOAT=ON"
-                   "-DTpetra_INST_INT_LONG=ON"
-                   "-DTPL_ENABLE_Boost=OFF")
-           #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'configure 'fix-kokkos-config
-                 (lambda _
-                   ;; GNU Make 4.3 accidentally leaves the backslash preceding
-                   ;; the number sign in strings containing a literal
-                   ;; backslash–number sign (\#) [1, 2].
-                   ;; This is still an issue in Trilinos 13.0.1, but should be
-                   ;; fixed in the following version.
-                   ;; (The latest versions of Kokkos incorporate the fix [2].)
-                   ;;
-                   ;; [1]: https://github.com/GEOSX/thirdPartyLibs/issues/136
-                   ;; [2]: https://github.com/kokkos/kokkos/blob/3.4.00/Makefile.kokkos#L441
-                   (substitute* "KokkosCore_config.h"
-                     (("\\\\#") "#"))))
-               (add-before 'check 'mpi-setup
-                 #$%openmpi-setup))))
-    (home-page "https://trilinos.github.io/")
-    (synopsis "Algorithms for engineering and scientific problems")
-    (description
-     "The Trilinos Project is an effort to develop algorithms and enabling
-technologies within an object-oriented software framework for the solution of
-large-scale, complex multi-physics engineering and scientific problems.
-A unique design feature of Trilinos is its focus on packages.")
-    ;; The packages are variously licensed under more than just BSD-3 and
-    ;; LGPL-2.1+, but all the licenses are either BSD- or LGPL-compatible.
-    ;; See https://trilinos.github.io/license.html.
-    (license (list license:bsd-3 license:lgpl2.1+))))
-
 (define-public dealii
   (package
     (name "dealii")
@@ -7857,36 +7657,6 @@ aim of deal.II is to enable rapid development of modern finite element codes,
 using among other aspects adaptive meshes and a wide array of tools often used
 in finite element programs.")
     (license license:lgpl2.1+)))
-
-(define-public dealii-openmpi
-  (package/inherit dealii
-    (name "dealii-openmpi")
-    (inputs
-     (modify-inputs (package-inputs dealii)
-       (delete "arpack")
-       (prepend arpack-ng-openmpi
-                metis
-                scalapack)))
-    (propagated-inputs
-     (modify-inputs (package-propagated-inputs dealii)
-       (delete "hdf5" "kokkos" "sundials")
-       (prepend hdf5-parallel-openmpi
-                openmpi
-                p4est-openmpi
-                petsc-openmpi
-                slepc-openmpi
-                sundials-openmpi
-                trilinos-for-dealii-openmpi)))
-    (arguments
-     (substitute-keyword-arguments (package-arguments dealii)
-       ((#:configure-flags flags)
-        #~(cons "-DDEAL_II_WITH_MPI=ON" #$flags))
-       ((#:phases phases #~%standard-phases)
-        #~(modify-phases #$phases
-            ;; The build failure fixed by this phase does not manifest when
-            ;; Kokkos is included via Trilinos.
-            (delete 'unset-cpath)))))
-    (synopsis "Finite element library (with MPI support)")))
 
 (define-public flann
   (package
@@ -8955,24 +8725,30 @@ analysed.")
 
 (define-public tcalc
   (package
-  (name "tcalc")
-  (version "2.0")
-  (source
-    (origin
-      (method url-fetch)
-      (uri (string-append "https://sites.google.com/site/mohammedisam2000/tcalc/tcalc-"
-                            version ".tar.gz"))
-      (sha256
+    (name "tcalc")
+    (version "2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://drive.usercontent.google.com/download"
+             "?id=1gICzFCnJEQk10n5ioqOVrSjHd4R_u0Eq"))
+       (file-name (string-append "tcalc-" version ".tar.gz"))
+       (sha256
         (base32
-          "0jq806m4dqfia85nppfm75mml9w57g0cgv4cdw9bp3zymda83s0m"))))
-  (build-system gnu-build-system)
-  (synopsis "The terminal calculator")
-  (description
-    "The terminal calculator is a small program to help users of the GNU/Linux
+         "0jq806m4dqfia85nppfm75mml9w57g0cgv4cdw9bp3zymda83s0m"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:configure-flags #~(list "CFLAGS=-fcommon")))
+    (synopsis "The terminal calculator")
+    (description
+     "The terminal calculator is a small program to help users of the GNU/Linux
 terminal do calculations simply and quickly.  The formula to be calculated can
 be fed to @command{tcalc} through the command line.")
-  (home-page "https://sites.google.com/site/mohammedisam2000/tcalc")
-  (license license:gpl3+)))
+    (home-page
+     "https://sites.google.com/site/mohammedisam2000/tcalc-the-gnulinux-terminal-calculator")
+    (license license:gpl3+)))
 
 (define-public tiny-bignum
   (let ((commit "1d7a1f9b8e77316187a6b3eae8e68d60a6f9a4d4"))
@@ -9108,29 +8884,6 @@ easily be incorporated into existing simulation codes.")
             (add-before 'check 'mpi-setup
               #$%openmpi-setup)))))
     (synopsis "SUNDIALS with MPI support")))
-
-(define-public sundials-5
-  (package
-    (inherit sundials)
-    (name "sundials")
-    (version "5.8.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://github.com/LLNL/sundials/releases/download/v"
-                           version "/sundials-" version ".tar.gz"))
-       (sha256
-        (base32
-         "04x2x0jchf9kbcw2a1c6f4h4as8sr6k2snfz8z9k897pa4rl1vfl"))))))
-
-(define-public sundials-openmpi-5
-  (package/inherit sundials-5
-    (name "sundials-openmpi")
-    (propagated-inputs
-     (package-propagated-inputs sundials-openmpi))
-    (arguments
-     (package-arguments sundials-openmpi))
-    (synopsis (package-synopsis sundials-openmpi))))
 
 (define-public sundials-julia
   (package
@@ -10833,6 +10586,135 @@ when an application performs repeated divisions by the same divisor.")
 half-precision floating point formats.")
       (license license:expat))))
 
+(define-public soplex
+  (package
+    (name "soplex")
+    (version "8.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/scipopt/soplex")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1j0xqm99pdvj6l52q4wk96aj0vnq3xgm2gdyli4g8gfb1g1m9p9l"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DPAPILO=OFF")))
+    (inputs (list boost gmp mpfr zlib))
+    (home-page "https://soplex.zib.de/")
+    (synopsis "Sequential object-oriented simPlex linear programming solver")
+    (description
+     "SoPlex is an optimization package for solving linear
+programming problems (LPs) based on an advanced implementation of the primal
+and dual revised simplex algorithm.  It provides special support for the exact
+solution of LPs with rational input data.  It can be used as a standalone
+solver reading MPS or LP format files via a command line interface as well as
+embedded into other programs via a C++ class library.")
+    (license license:asl2.0)))
+
+(define-public scip
+  (package
+    (name "scip")
+    (version "10.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/scipopt/scip")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "01j0m7fzr8xcwpsd3zfqrbqw8rw2169rlp0qb6srdx5ablkcdcv1"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:build-type "Release"
+      #:parallel-tests? #f
+      #:configure-flags
+      #~(list "-DPAPILO=OFF"
+              "-DZIMPL=OFF"
+              "-DAMPL=ON"
+              "-DLAPACK=ON"
+              "-DIPOPT=OFF"
+              (string-append
+               "-DSOPLEX_DIR=" #$(this-package-input "soplex")))))
+    (inputs (list boost
+                  gmp
+                  lapack
+                  mpfr
+                  readline
+                  soplex
+                  zlib))
+    (native-inputs (list perl python-minimal-wrapper))
+    (home-page "https://www.scipopt.org/")
+    (synopsis "Solving constraint integer programs")
+    (description
+     "SCIP is a solver for mixed integer programming (MIP) and mixed
+integer nonlinear programming (MINLP).  It is a framework for constraint
+integer programming and branch-cut-and-price, allowing total control
+of the solution process and access to detailed information down to the
+internals of the solver.")
+    (license license:asl2.0)))
+
+(define-public or-tools
+  (package
+    (name "or-tools")
+    (version "9.15")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/google/or-tools")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0hb608s6c7aiyr8vaj0gi0jf45z39wvwvrgfq8x5dzgyzy06zszp"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;TODO: requires protobuf-matchers
+      #:configure-flags
+      #~(list "-DBUILD_CXX=ON"
+              "-DBUILD_DEPS=OFF"
+              "-DBUILD_DOTNET=OFF"
+              "-DBUILD_EXAMPLES=OFF"
+              "-DBUILD_JAVA=OFF"
+              "-DBUILD_PYTHON=OFF"
+              "-DBUILD_SAMPLES=OFF"
+              "-DBUILD_SHARED_LIBS=ON"
+              "-DUSE_COINOR=OFF"
+              "-DUSE_CPLEX=OFF"
+              "-DUSE_GLPK=ON"
+              "-DUSE_HIGHS=OFF"
+              "-DUSE_SCIP=ON"
+              (string-append "-DSCIP_DIR=" #$(this-package-input "scip")))))
+    (native-inputs
+     (list benchmark
+           googletest
+           pkg-config
+           python-minimal-wrapper))
+    (inputs
+     (list abseil-cpp
+           eigen
+           glpk
+           gmp
+           mpfr
+           protobuf-6
+           re2-next
+           scip
+           zlib))
+    (home-page "https://developers.google.com/optimization")
+    (synopsis "Software suite for combinatorial optimization")
+    (description
+     "OR-Tools is a C++ portable software suite, tuned for solving
+combinatorial optimization problems in vehicle routing, flows, integer, linear
+and constraint programming.")
+    (license license:asl2.0)))
+
 (define-public scilab
   (package
     (name "scilab")
@@ -11350,7 +11232,7 @@ the Wolfram language.")
                              python-pympler
                              python-stopit
                              python-sympy
-                             python-numpy-1
+                             python-numpy
                              python-mathics-scanner
                              python-pillow
                              python-dateutil

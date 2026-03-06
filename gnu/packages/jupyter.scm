@@ -113,7 +113,7 @@ explanatory text.  Uses include: data cleaning and transformation, numerical
 simulation, statistical modeling, machine learning and much more.")
     (license license:bsd-3)))
 
-(define-public python-ipykernel
+(define-public python-ipykernel-7
   (package
     (name "python-ipykernel")
     (version "7.1.0")
@@ -133,6 +133,8 @@ simulation, statistical modeling, machine learning and much more.")
       #~(list "--deselect=tests/test_matplotlib_eventloops.py::test_matplotlib_gui[tk]")
       #:phases
       #~(modify-phases %standard-phases
+          ;; XXX: Requirement.parse('jupyter-client>=8.0.0'), {'ipykernel'})
+          (delete 'sanity-check)
           (add-after 'unpack 'fix-pytest-config
             (lambda _
               (substitute* "pyproject.toml"
@@ -157,7 +159,7 @@ simulation, statistical modeling, machine learning and much more.")
      (list python-comm
            python-debugpy
            python-ipython
-           python-jupyter-client
+           python-jupyter-client-7
            python-jupyter-core
            python-matplotlib-inline
            python-nest-asyncio
@@ -172,13 +174,75 @@ simulation, statistical modeling, machine learning and much more.")
            python-hatchling
            python-ipyparallel-bootstrap
            python-pytest
-           python-pytest-asyncio
+           python-pytest-asyncio-0.26  ;some tests fail with v1
            python-pytest-cov
            python-pytest-timeout))
     (home-page "https://ipython.org")
     (synopsis "IPython Kernel for Jupyter")
     (description "This package provides the IPython kernel for Jupyter.")
     (license license:bsd-3)))
+
+(define-public python-ipykernel-6
+  (package
+    (name "python-ipykernel")
+    ;; XXX: The higher versions need jupyter_client>7, we are not ready yet,
+    ;; see: <https://codeberg.org/guix/guix/issues/5955>.
+    (version "6.29.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "ipykernel" version))
+       (sha256
+        (base32 "05b2qn0wzrg8dpnqsryr7fqwlgdrghlrq2ikis7q5y2098na54zh"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-Wignore::DeprecationWarning"
+              "--deselect=tests/inprocess/test_kernel.py::test_pylab")
+      #:phases
+      #~(modify-phases %standard-phases
+           (add-before 'check 'pre-check
+             (lambda _
+               ;; jupyter-core demands this be set.
+               (setenv "JUPYTER_PLATFORM_DIRS" "1")
+               (setenv "HOME" "/tmp")))
+          (add-after 'install 'set-python-file-name
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Record the absolute file name of the 'python' executable in
+              ;; 'kernel.json'.
+              (substitute* (string-append #$output "/share/jupyter"
+                                          "/kernels/python3/kernel.json")
+                (("\"python\"")
+                 (format #f "~s" (search-input-file inputs
+                                                    "/bin/python3")))))))))
+    (native-inputs
+     (list python-flaky
+           python-hatchling
+           python-ipyparallel-bootstrap
+           python-pytest-8
+           python-pytest-asyncio-0.26   ;some tests fail with v1
+           python-pytest-timeout))
+    (inputs (list python))              ;for cross compilation
+    (propagated-inputs
+     (list python-comm
+           python-debugpy
+           python-ipython
+           python-jupyter-client
+           python-jupyter-core
+           python-matplotlib-inline
+           python-nest-asyncio
+           python-packaging
+           python-psutil
+           python-pyzmq
+           python-tornado
+           python-traitlets))
+    (home-page "https://ipython.org")
+    (synopsis "IPython Kernel for Jupyter")
+    (description "This package provides the IPython kernel for Jupyter.")
+    (license license:bsd-3)))
+
+(define-public python-ipykernel python-ipykernel-6)
 
 ;; Bootstrap variant of ipykernel, which uses the bootstrap jupyter-client to
 ;; break the cycle between ipykernel and jupyter-client.
@@ -430,7 +494,7 @@ interactive computing.")
 to Jupyter Server for their Python Web application backend.")
     (license license:bsd-3)))
 
-(define-public python-jupyter-client
+(define-public python-jupyter-client-8
   (package
     (name "python-jupyter-client")
     (version "8.7.0")
@@ -491,7 +555,7 @@ installing @code{kernelspec}s for use with Jupyter frontends.")
 
 (define-public python-jupyter-client-7
   (package
-    (inherit python-jupyter-client)
+    (inherit python-jupyter-client-8)
     (name "python-jupyter-client")
     (version "7.4.9")
     (source
@@ -516,6 +580,8 @@ installing @code{kernelspec}s for use with Jupyter frontends.")
            python-pyzmq
            python-tornado
            python-traitlets))))
+
+(define-public python-jupyter-client python-jupyter-client-7)
 
 ;; Bootstrap variant of jupyter-client, which breaks the loop between ipykernel
 ;; and jupyter-client by removing the former from its native-inputs and
@@ -1589,34 +1655,6 @@ Docker registry.")
      "This module installs a Jupyter kernel for SPARQL.  It allows sending
 queries to an SPARQL endpoint, fetching and presenting the results in a
 notebook.")
-    (license license:bsd-3)))
-
-(define-public python-ipympl
-  (package
-    (name "python-ipympl")
-    (version "0.9.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "ipympl" version))
-       (sha256
-        (base32 "12qgiy08klqb5gipm23yzh09p5g2k8ihcq2bprprdya84acw2rf8"))))
-    (build-system python-build-system)
-    (propagated-inputs
-     (list python-ipython
-           python-ipython-genutils
-           python-ipywidgets
-           python-matplotlib
-           python-numpy
-           python-pillow
-           python-traitlets))
-    (native-inputs
-     (list python-hatchling python-jupyter-packaging))
-    (home-page "https://matplotlib.org/ipympl/")
-    (synopsis "Matplotlib Jupyter Extension")
-    (description "Leveraging the Jupyter interactive widgets framework, ipympl
-enables the interactive features of matplotlib in the Jupyter notebook and in
-JupyterLab.")
     (license license:bsd-3)))
 
 (define-public python-ipydatawidgets

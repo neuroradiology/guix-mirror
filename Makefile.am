@@ -14,7 +14,7 @@
 # Copyright © 2018 Oleg Pykhalov <go.wigust@gmail.com>
 # Copyright © 2018 Alex Vong <alexvong1995@gmail.com>
 # Copyright © 2019, 2023 Efraim Flashner <efraim@flashner.co.il>
-# Copyright © 2020, 2021, 2023, 2025 Maxim Cournoyer <maxim@guixotic.coop>
+# Copyright © 2020, 2021, 2023, 2025, 2026 Maxim Cournoyer <maxim@guixotic.coop>
 # Copyright © 2021 Chris Marusich <cmmarusich@gmail.com>
 # Copyright © 2021 Andrew Tropin <andrew@trop.in>
 # Copyright © 2023 Clément Lassieur <clement@lassieur.org>
@@ -268,7 +268,6 @@ MODULES =					\
   guix/build/kconfig.scm			\
   guix/build/linux-module-build-system.scm	\
   guix/build/store-copy.scm			\
-  guix/build/json.scm				\
   guix/build/pack.scm				\
   guix/build/utils.scm				\
   guix/build/union.scm				\
@@ -455,13 +454,12 @@ AUX_FILES =						\
   gnu/packages/aux-files/findclass.php			\
   gnu/packages/aux-files/guix.vim			\
   gnu/packages/aux-files/guix-nvim.vim			\
+  gnu/packages/aux-files/linux-libre/6.19-arm64.conf	\
+  gnu/packages/aux-files/linux-libre/6.19-i686.conf	\
+  gnu/packages/aux-files/linux-libre/6.19-x86_64.conf	\
   gnu/packages/aux-files/linux-libre/6.18-arm64.conf	\
   gnu/packages/aux-files/linux-libre/6.18-i686.conf	\
   gnu/packages/aux-files/linux-libre/6.18-x86_64.conf	\
-  gnu/packages/aux-files/linux-libre/6.17-arm64.conf	\
-  gnu/packages/aux-files/linux-libre/6.17-i686.conf	\
-  gnu/packages/aux-files/linux-libre/6.17-riscv.conf	\
-  gnu/packages/aux-files/linux-libre/6.17-x86_64.conf	\
   gnu/packages/aux-files/linux-libre/6.12-arm.conf	\
   gnu/packages/aux-files/linux-libre/6.12-arm64.conf	\
   gnu/packages/aux-files/linux-libre/6.12-i686.conf	\
@@ -498,7 +496,6 @@ AUX_FILES =						\
 
 # Templates, examples.
 EXAMPLES =					\
-  gnu/system/examples/asus-c201.tmpl		\
   gnu/system/examples/bare-bones.tmpl		\
   gnu/system/examples/bare-hurd.tmpl		\
   gnu/system/examples/bare-hurd64.tmpl		\
@@ -1269,42 +1266,49 @@ cuirass-jobs: $(GOBJECTS)
 .PHONY: clean-go make-go as-derivation
 .PHONY: update-guix-package update-NEWS cuirass-jobs release
 
+if in_git_p
 # Git auto-configuration.
-.git/hooks/:
-	$(AM_V_at)if test -d .git; then \
-	mkdir "$@"; \
-	fi
 
-.git/hooks/%: etc/git/% | .git/hooks/
-	$(AM_V_at)if test -d .git; then \
-	cp "$<" "$@"; \
-	fi
+# Note: the following git commands may fail and produce empty variables,
+# e.g. when working on a work tree in a container.
+GIT_HOOKS_DIR := $(shell git rev-parse --git-path hooks 2>/dev/null)
+GIT_CONFIG_FILE := $(shell git rev-parse --git-path config 2>/dev/null)
+$(GIT_HOOKS_DIR):
+	if [ -n "$(GIT_HOOKS_DIR)" ]; then mkdir -p "$@"; fi
 
-.git/config: etc/git/gitconfig
-	$(AM_V_at)if command -v git >/dev/null && test -d .git; then \
-	git config --fixed-value --replace-all include.path \
-	  ../etc/git/gitconfig ../etc/git/gitconfig; \
+$(GIT_HOOKS_DIR)/%: etc/git/% | $(GIT_HOOKS_DIR)/
+	if [ -n "$(GIT_HOOKS_DIR)" ]; then cp "$<" "$@"; fi
+
+$(GIT_CONFIG_FILE): etc/git/gitconfig
+	if [ -n "$(GIT_CONFIG_FILE)" ]; then \
+	  git config --fixed-value --replace-all include.path \
+	    ../etc/git/gitconfig ../etc/git/gitconfig; \
 	fi
 
 COMMIT_MSG_MAGIC = VGhpcyBpcyB0aGUgY29tbWl0LW1zZyBob29rIG9mIEd1aXg=
-.git/hooks/commit-msg: etc/git/commit-msg | .git/hooks/
-	$(AM_V_at)if test -d .git; then \
-	if test -f $@  && ! grep -qF $(COMMIT_MSG_MAGIC) $@; then \
-	  mkdir -p $@.d && mv $@ $@.d && \
-	@ echo user commit-msg hook moved to $@.d/commit-msg; \
-	fi; \
-	cp etc/git/commit-msg $@; \
+$(GIT_HOOKS_DIR)/commit-msg: etc/git/commit-msg | $(GIT_HOOKS_DIR)
+	if [ -n "$(GIT_HOOKS_DIR)" ]; then \
+	  if test -f $@  && ! grep -qF $(COMMIT_MSG_MAGIC) $@; then \
+	    mkdir -p $@.d && mv $@ $@.d && \
+	    echo user commit-msg hook moved to $@.d/commit-msg; \
+	  fi && \
+	  cp etc/git/commit-msg $@; \
 	fi
+
+# Convenience targets.
+GIT_HOOKS_SOURCE_FILES := $(shell find etc/git -type f -executable)
+.PHONY: git-config git-hooks invalidate-hooks
+git-hooks: $(addprefix $(GIT_HOOKS_DIR)/,$(notdir $(GIT_HOOKS_SOURCE_FILES)))
+git-config: $(GIT_CONFIG_FILE) git-hooks
 
 # The etc/git/ config files are not distributed and have no use when building
 # from a tarball.  Do not add dependencies on these to *_DATA when building
 # from a tarball, as that breaks the build.
-if in_git_p
 nodist_noinst_DATA =				\
-  .git/hooks/pre-push				\
-  .git/hooks/post-merge				\
-  .git/config					\
-  .git/hooks/commit-msg
+  $(GIT_HOOKS_DIR)/pre-push			\
+  $(GIT_HOOKS_DIR)/post-merge			\
+  $(GIT_CONFIG_FILE)				\
+  $(GIT_HOOKS_DIR)/commit-msg
 endif
 
 # Downloading up-to-date PO files.

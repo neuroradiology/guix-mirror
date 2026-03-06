@@ -33,6 +33,7 @@
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2025 Grigory Shepelev <shegeley@gmail.com>
+;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 
 ;;;
 ;;; This file is part of GNU Guix.
@@ -1200,7 +1201,7 @@ and its highly optimized now for efficient performance.")
                 "16rhfz6sjwxlmss1plb2wv2i3jq6wza02rmz1d2jrlnsq67p98vc"))))
     (build-system gnu-build-system)
     (native-inputs
-     (list pkg-config swig python-3))           ; used to generate the Python bindings
+     (list pkg-config swig-4.0 python-3))           ; used to generate the Python bindings
     (inputs
      (append
       (cons cryptsetup-minimal (libcryptsetup-propagated-inputs))
@@ -1540,7 +1541,7 @@ on your file system and offers to remove it.  @command{rmlint} can find:
 (define-public lf
   (package
     (name "lf")
-    (version "37")
+    (version "41")
     (source
      (origin
        (method git-fetch)
@@ -1549,18 +1550,29 @@ on your file system and offers to remove it.  @command{rmlint} can find:
               (commit (string-append "r" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0m2h0dnxbfqsnafy9bwvis35k0197zn768r764zs53qg9f3fdc93"))))
+        (base32 "1rrc720ziaf84wz98y414kfjyh80mqb6wsb3x658g9cjhff7vmxk"))))
     (build-system go-build-system)
     (arguments
      (list
       #:install-source? #f
-      #:import-path "github.com/gokcehan/lf"))
+      #:import-path "github.com/gokcehan/lf"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-man-page
+            (lambda* (#:key import-path #:allow-other-keys)
+              (install-file
+               (string-append "src/" import-path "/lf.1")
+               (string-append #$output "/share/man/man1"))))
+          (add-after 'install 'install-desktop-entry
+            (lambda* (#:key import-path #:allow-other-keys)
+              (install-file
+               (string-append "src/" import-path "/lf.desktop")
+               (string-append #$output "/share/applications")))))))
     (native-inputs
      (list go-github-com-djherbis-times
            go-github-com-fsnotify-fsnotify
            go-github-com-gdamore-tcell-v2
            go-github-com-mattn-go-runewidth
-           go-github-com-xuanwo-go-locale
            go-golang-org-x-sys
            go-golang-org-x-term))
     (home-page "https://github.com/gokcehan/lf")

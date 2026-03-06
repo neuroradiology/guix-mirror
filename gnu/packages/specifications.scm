@@ -32,8 +32,8 @@
     (name "specification-astropy-data")
     ;; XXX: There are no release or tags, total size is about 403MiB, where we
     ;; need some portion of it e.g. coordinates/sites.json.
-    (properties '((commit . "bac8d4aff048c0b6bce8cb384849339199a522e7")
-                  (revision . "0")))
+    (properties '((commit . "e395e9eb09d6f94c57b71fffac5c1dd959fbcee6")
+                  (revision . "1")))
     (version (git-version "0.0.0"
                           (assoc-ref properties 'revision)
                           (assoc-ref properties 'commit)))
@@ -45,7 +45,7 @@
               (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0iwd2q4v7qi4fc2b2dhxxkp6bpbhgdd4s5q3jx0vq52p1fh9y0ni"))
+        (base32 "17iqvqs7w3z5c4acnjc6mixqkqz4rff2c7flfpnlwgfjgqy1a2zw"))
        (modules '((guix build utils)
                   (ice-9 ftw)
                   (srfi srfi-26)))
@@ -129,7 +129,7 @@ region
     (synopsis "Free IP address to ASN database")
     (description
      "This package provides a collection of IPv6 addresses to
-@acronym{Autonomous system, ASN}, a self-hosted API is availalbe from
+@acronym{Autonomous system, ASN}, a self-hosted API is available from
 @url{https://github.com/jedisct1/iptoasn-webservice}.")
     ;; It's a TSV plain text file, distributed under Public Domain
     ;; Dedication license
@@ -283,6 +283,40 @@ well-established cryptographic hash functions, addressing size + encoding
 considerations.")
       (license (list license:expat license:cc-by-sa3.0)))))
 
+(define-public specification-qifs
+  (let ((commit "da52cd936b3e34dac7ac12aa8066fc57676af106")
+        (revision "0"))
+    (package
+      (name "specification-qifs")
+      (version (git-version "0.0.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/qpackers/qifs")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "08vb4j2id12hhkksn2q9b7v91jxhkhl84i947inflqmlmpzday8h"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("./encoded" "share/encoded")
+          ("./qifs" "share/qifs"))))
+    (home-page "https://opencontainers.org/")
+    (synopsis "QIF corpus for QPACK encoder and decoder development")
+    (description
+     "This this package provides
+@url{https://en.wikipedia.org/wiki/Quicken_Interchange_Format, QIF}s
+specifications used in QPACK development and interop experiments.  A QPACK
+encoder uses a QIF file as input.  QIF files are stored in @code{qifs/}
+directory. A QPACK encoder produces a file whose format is described in
+@url{https://github.com/quicwg/base-drafts/wiki/QPACK-Offline-Interop, QPACK
+Offline Interop}. Outputs produced by various encoders are stored in
+@code{encoded/} directory.")
+    (license license:expat))))
+
 (define-public specification-runtime-spec
   (package
     (name "specification-runtime-spec")
@@ -424,5 +458,5 @@ B1950 positions, proper motions, magnitudes, and, usually, spectral types.")
     (synopsis "Comprehensive, language independent Test Suite for YAML")
     (description
      "This package provides data for testing the correctness of YAML processors
-devloped by @url{https://yaml.org/}.")
+developed by @url{https://yaml.org/}.")
     (license license:expat)))

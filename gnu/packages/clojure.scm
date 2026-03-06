@@ -406,12 +406,7 @@ designs.")
                    (substitute* "clj"
                      (("BINDIR") (string-append #$output "/bin")))
                    (substitute* "clojure"
-                     (("PREFIX") (string-append #$output "/lib/clojure")))
-                   (let ((coreutils #$(this-package-input "coreutils-minimal"))
-                         (jre #$(this-package-input "openjdk")))
-                     (wrap-script "clojure"
-                       `("JAVA_HOME" = (,jre))
-                       `("PATH" = (,(string-append coreutils "/bin")))))))
+                     (("PREFIX") (string-append #$output "/lib/clojure")))))
                (add-after 'fix-paths 'copy-tools-deps-alpha-jar
                  (lambda* (#:key inputs #:allow-other-keys)
                    (substitute* "clojure"
@@ -422,14 +417,24 @@ designs.")
                                           (map (lambda (dir)
                                                  (find-files dir "\\.jar$"))
                                                input-dirs))))
-                        (string-join jars ":")))))))))
-    (inputs (list coreutils-minimal
-                  clojure
+                        (string-join jars ":"))))))
+               (add-after 'install 'wrap-clojure
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (let ((coreutils (assoc-ref inputs "coreutils-minimal"))
+                         (jdk (assoc-ref inputs "openjdk")))
+                     (wrap-script (string-append #$output "/bin/clojure")
+                       ;; Ensure that coreutils and java are accessible.
+                       `("PATH" suffix (,(string-append coreutils "/bin")
+                                        ,(string-append jdk "/bin"))))))))))
+    (inputs (list clojure
                   clojure-tools-deps
+                  coreutils-minimal
                   guile-3.0/pinned
                   java-commons-logging-minimal
                   java-slf4j-nop
-                  openjdk))
+                  ;; Depend on JDK instead of JRE since common developer tools
+                  ;; such as ‘cider-nrepl’ require it.
+                  (list openjdk "jdk")))
     (home-page "https://clojure.org/releases/tools")
     (synopsis "CLI tools for the Clojure programming language")
     (description "This package provides the @command{clojure} and

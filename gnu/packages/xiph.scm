@@ -388,9 +388,7 @@ standardized by the Internet Engineering Task Force (IETF) as RFC 6716 which
 incorporated technology from Skype's SILK codec and Xiph.Org's CELT codec.")
     ;; This package shows a sizable speed increase when tuned.
     (properties `((tunable? . #t)
-                  (lint-hidden-cpe-vendors . ("discordjs"))
-                  (release-monitoring-url
-                   . "https://archive.mozilla.org/pub/opus/")))
+                  (lint-hidden-cpe-vendors . ("discordjs"))))
     (license license:bsd-3)
     (home-page "https://www.opus-codec.org")))
 
@@ -409,7 +407,7 @@ incorporated technology from Skype's SILK codec and Xiph.Org's CELT codec.")
     (build-system gnu-build-system)
     (arguments
      ;; The package developers misuse pkg-config such that it doesn't work
-     ;; when cross compiling.  Therefore we avoid it completly and set the
+     ;; when cross compiling.  Therefore we avoid it completely and set the
      ;; necessary flags ourselves.
      `(#:configure-flags (list (string-append "CFLAGS=-I"
                                               (assoc-ref %build-inputs "libogg")

@@ -148,6 +148,7 @@ Copyright @copyright{} 2025 Edouard Klein@*
 Copyright @copyright{} 2025 Rodion Goritskov@*
 Copyright @copyright{} 2025 dan@*
 Copyright @copyright{} 2025 Noé Lopez@*
+Copyright @copyright{} 2026 David Elsing@*
 
 Permission is granted to copy, distribute and/or modify this document
 under the terms of the GNU Free Documentation License, Version 1.3 or
@@ -12982,6 +12983,15 @@ The example above returns an object that corresponds to the i686 build
 of Coreutils, regardless of the current value of @code{%current-system}.
 @end defmac
 
+@defmac delayed object exp
+This macro delays the evaluation of @var{exp} until the returned object
+is lowered to a derivation or store item.
+
+Its intended use case is to prevent the use of a non-delayed top-level
+variable of another module, e.g. when using a gexp in the @code{source}
+field of a @var{package}.
+@end defmac
+
 @anchor{gexp-input}
 @deffn {Procedure} gexp-input @var{obj} [@var{output}] [#:native? #f]
 Return a @dfn{gexp input} record for the given @var{output} of file-like
@@ -13578,7 +13588,7 @@ the parsed command-line options.
 @node Package Transformation Options
 @subsection Package Transformation Options
 
-@cindex package tranformation
+@cindex package transformation
 @cindex package variants, transformation
 Another set of command-line options supported by @command{guix build}
 and also @command{guix package} are @dfn{package transformation
@@ -18958,7 +18968,7 @@ RAID devices are obtained by @dfn{assembling} several other devices, such
 as hard disks or partitions, into a new one that behaves as one partition.
 
 Mapped devices are declared using the @code{mapped-device} form,
-defined as follows; for examples, see below.
+defined as follows.
 
 @deftp {Data Type} mapped-device
 Objects of this type represent device mappings that will be made when
@@ -19054,23 +19064,6 @@ options, along with @option{--allow-discards}:
 @end lisp
 
 @end table
-@end defvar
-
-@defvar raid-device-mapping
-This defines a RAID device, which is assembled using the @code{mdadm}
-command from the package with the same name.  It requires a Linux kernel
-module for the appropriate RAID level to be loaded, such as @code{raid456}
-for RAID-4, RAID-5 or RAID-6, or @code{raid10} for RAID-10.
-@end defvar
-
-@cindex LVM, logical volume manager
-@defvar lvm-device-mapping
-This defines one or more logical volumes for the Linux
-@uref{https://www.sourceware.org/lvm2/, Logical Volume Manager (LVM)}.
-The volume group is activated by the @command{vgchange} command from the
-@code{lvm2} package.
-@end defvar
-
 @cindex disk encryption
 @cindex LUKS
 The following example specifies a mapping from @file{/dev/sda3} to
@@ -19113,6 +19106,23 @@ swap file is encrypted because the entire device is encrypted.
 @xref{Swap Space}, or @xref{Preparing for Installation,,Disk
 Partitioning}, for an example.
 
+
+@end defvar
+
+@defvar raid-device-mapping
+@cindex RAID
+This defines a RAID device, which is assembled using the @code{mdadm}
+command from the package with the same name.  It requires a Linux kernel
+module for the appropriate RAID level to be loaded, such as @code{raid1} for
+RAID-1 (mirroring), @code{raid456} for RAID-4, RAID-5 or RAID-6, or
+@code{raid10} for RAID-10 (@pxref{Initial RAM Disk}).
+
+For example, RAID-1 (mirroring) support can be added with:
+
+@lisp
+(initrd-modules (cons* "raid1" %base-initrd-modules))
+@end lisp
+
 A RAID device formed of the partitions @file{/dev/sda1} and @file{/dev/sdb1}
 may be declared as follows:
 
@@ -19127,7 +19137,22 @@ The @file{/dev/md0} device can then be used as the @code{device} of a
 @code{file-system} declaration (@pxref{File Systems}).
 Note that the RAID level need not be given; it is chosen during the
 initial creation and formatting of the RAID device and is determined
-automatically later.
+automatically later, assuming the correct Linux modules have been loaded.
+
+Not having the right kernel modules loaded might result in an error message
+like this at boot:
+
+@example
+mdadm: failed to RUN_ARRAY /dev/md0: Invalid argument
+@end example
+@end defvar
+
+@cindex LVM, logical volume manager
+@defvar lvm-device-mapping
+This defines one or more logical volumes for the Linux
+@uref{https://www.sourceware.org/lvm2/, Logical Volume Manager (LVM)}.
+The volume group is activated by the @command{vgchange} command from the
+@code{lvm2} package.
 
 LVM logical volumes ``alpha'' and ``beta'' from volume group ``vg0'' can
 be declared as follows:
@@ -19142,6 +19167,7 @@ be declared as follows:
 Devices @file{/dev/mapper/vg0-alpha} and @file{/dev/mapper/vg0-beta} can
 then be used as the @code{device} of a @code{file-system} declaration
 (@pxref{File Systems}).
+@end defvar
 
 @node Swap Space
 @section Swap Space
@@ -35139,6 +35165,114 @@ flattened into one line.
 @end table
 @end deftp
 
+@subsubheading gunicorn
+@cindex gunicorn
+
+@defvar gunicorn-service-type
+Service type for the @uref{https://gunicorn.org/,gunicorn} Python Web
+Server Gateway Interface (WSGI) HTTP server.  The value for this
+service type is a @code{<gunicorn-configuration>} record.  A simple
+example follows where gunicorn is used in combination with a web
+server, Nginx, configured as a reverse proxy.
+
+@lisp
+(define %socket "unix:/var/run/gunicorn/werkzeug/socket")
+(define %body (format #f "proxy_pass http://~a;" %socket))
+
+(operating-system
+  ;; ...
+  (services
+    ;; ...
+    (service gunicorn-service-type
+             (gunicorn-configuration
+              (apps
+               (list (gunicorn-app
+                      (name "werkzeug")
+                      (package python-werkzeug)
+                      (wsgi-app-module "werkzeug.testapp:test_app")
+                      (sockets `(,%socket))
+                      (user "user")
+                      (group "users"))))))
+    (service nginx-service-type
+             (nginx-configuration
+              (server-blocks
+               (list (nginx-server-configuration
+                      (server-name '("localhost"))
+                      (listen '("127.0.0.1:80"))
+                      (locations
+                       (list (nginx-location-configuration
+                              (uri "/")
+                              (body `(,%body))))))))))))
+@end lisp
+@end defvar
+
+In practice, it is likely one might want to use
+@code{gunicorn-service-type} by extending it from within a Python
+service that requires gunicorn.
+
+@deftp {Data Type} gunicorn-configuration
+This data type represents the configuration for gunicorn.
+
+@table @asis
+@item @code{gunicorn} (default: @code{gunicorn})
+The gunicorn package to use.
+
+@item @code{apps} (default: @code{'()})
+This is a list of gunicorn apps.
+
+@end table
+@end deftp
+
+@deftp {Data Type} gunicorn-app
+This data type represents the configuration for a gunicorn
+application.
+
+@table @asis
+@item @code{name} (type: string)
+The name of the gunicorn application.
+
+@item @code{package} (type: symbol)
+The Python package associated to the gunicorn app.
+
+@item @code{wsgi-app-module} (type: string)
+The Python module that should be invoked by gunicorn.
+
+@item @code{user} (type: string)
+Launch the app as this user (it must be an existing user).
+
+@item @code{group} (type: string)
+Launch the app as this group (it must be an existing group).
+
+@item @code{sockets} (default: @code{'("unix:/var/run/gunicorn/APP-NAME/socket")}) (type: list-of-strings)
+A list of sockets (as path strings) which gunicorn will be listening
+on.  This list must contain at least one socket.
+
+@item @code{workers} (default: @code{1}) (type: integer)
+The number of workers for the gunicorn app.
+
+@item @code{extra-cli-arguments} (default: @code{'()}) (type: list-of-strings)
+A list of extra arguments to be passed to gunicorn.
+
+@item @code{environment-variables} (default: @code{'()}) (type: list)
+An association list of environment variables that will be visible to
+the gunicorn app, as per this example:
+
+@lisp
+(gunicorn-app (name "example")
+              ...
+              (environment-variables '(("foo" . "bar"))))
+@end lisp
+
+@item @code{timeout} (default: @code{30}) (type: integer)
+Workers silent for more than this many seconds are killed and
+restarted.
+
+@item @code{mappings} (default: @code{'()}) (type: list)
+Volumes that will be visible to the gunicorn app, as a list of
+source-target pairs.
+@end table
+@end deftp
+
 @subsubheading Varnish Cache
 @cindex Varnish
 Varnish is a fast cache server that sits in between web applications
@@ -45633,8 +45767,9 @@ The group under whose authority docker commands will be run.
 @item @code{command} (default: @code{'()}) (type: list-of-strings)
 Overwrite the default command (@code{CMD}) of the image.
 
-@item @code{entrypoint} (default: @code{""}) (type: string)
-Overwrite the default entrypoint (@code{ENTRYPOINT}) of the image.
+@item @code{entrypoint} (default: @code{""}) (type: string-or-list-of-strings)
+Overwrite the default entrypoint (@code{ENTRYPOINT}) of the image.  It can
+be either a string, or a list of strings.
 
 @item @code{host-environment} (default: @code{'()}) (type: list)
 Set environment variables in the host environment where @samp{docker run}
@@ -46876,15 +47011,19 @@ A custom name that will be displayed on connected clients.
 The list of media folders to serve content from.  Each item is a
 @code{readymedia-media-directory}.
 
-@item @code{cache-directory} (default: @code{"/var/cache/readymedia"}) (type: string)
-A folder for ReadyMedia's cache files.  If not existing already, the
-folder will be created as part of the service activation and the
-ReadyMedia user will be assigned ownership.
+@item @code{cache-directory} (type: gexp-or-string)
+A folder for ReadyMedia's cache files, defaulting to
+@file{"/var/cache/readymedia"}.  If the path is relative, like
+@file{".cache/readymedia"}, it will be looked up in the user's home
+directory.  If the directory does not exist already, the folder will be
+created as part of the service activation and the "readymedia" user will
+be assigned ownership.  For Guix Home services, the value defaults to
+@file{".cache/readymedia"}.
 
-@item @code{log-directory} (default: @code{"/var/log/readymedia"}) (type: string)
-A folder for ReadyMedia's log files.  If not existing already, the
-folder will be created as part of the service activation and the
-ReadyMedia user will be assigned ownership.
+@item @code{log-file} (type: gexp-or-string)
+Where the service will write its logs, defaulting to
+@file{"/var/log/readymedia.log"}.  For Guix Home services, it defaults to
+@file{@env{XDG_STATE_HOME}/shepherd/readymedia.log}.
 
 @item @code{port} (default: @code{#f}) (type: maybe-integer)
 A custom port that the service will be listening on.
@@ -47252,6 +47391,10 @@ file system, you would write:
   ;; @dots{}
   (initrd-modules (cons "megaraid_sas" %base-initrd-modules)))
 @end lisp
+
+Other useful kernel modules include those necessary for a
+@code{raid-device-mapping}, e.g. @code{raid1}, @code{raid456} and
+@code{raid10} (@pxref{Mapped Devices}).
 
 @defvar %base-initrd-modules
 This is the list of kernel modules included in the initrd by default.
@@ -51069,7 +51212,7 @@ the @code{home-dotfiles-service-type} will only provision dotfiles from this
 subset of applications.  This field will be ignored if @code{layout} is set
 to @code{'plain}.
 
-@item @code{excluded} (default: @code{'(".*~" ".*\\.swp" "\\.git" "\\.gitignore")}) (type: list-of-strings)
+@item @code{excluded} (default: @code{'(".*~" ".*\\.swp" "\\.git/.*" "\\.gitignore")}) (type: list-of-strings)
 The list of file patterns @code{home-dotfiles-service-type} will exclude
 while visiting each one of the @code{directories}.
 
@@ -54112,13 +54255,13 @@ The service can be used with a @code{readymedia-configuration} wrapped in
          (for-home
           (readymedia-configuration
             (media-directories
-             (list (readymedia-directory
+             (list (readymedia-media-directory
                      (path "/path/to/media/audio")
                      (types '(A)))
-                   (readymedia-directory
+                   (readymedia-media-directory
                      (path "/path/to/media/video")
                      (types '(V)))
-                   (readymedia-directory
+                   (readymedia-media-directory
                      (path "/path/to/media/misc")))))))
 @end lisp
 
@@ -54587,6 +54730,13 @@ of downgrading your home---be careful!
 
 @cindex documentation, searching for
 @cindex searching for documentation
+Documentation for Guix itself is @uref{https://guix.gnu.org/manual/devel,
+available online} and documentation for a number of ``Guix-adjacent
+packages'' is available from @uref{https://doc.guix.gnu.org, the
+Documentation Center}.  These provide an easy way to browse
+documentation online, but you can also access it locally on your
+computer, as we will see below.
+
 @cindex Info, documentation format
 @cindex man pages
 @cindex manual pages

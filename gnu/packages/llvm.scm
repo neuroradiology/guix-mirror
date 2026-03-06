@@ -32,6 +32,7 @@
 ;;; Copyright © 2025 Liam Hupfer <liam@hpfr.net>
 ;;; Copyright © 2025 dan <i@dan.games>
 ;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2026 David Elsing <david.elsing@posteo.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1294,7 +1295,7 @@ Library.")
 
 ;; This must match '%rocm-version' in rocm.scm.  They cannot be shared because
 ;; toplevel variables cannot be called from one file to another.
-(define %rocm-llvm-version "7.1.0")
+(define %rocm-llvm-version "7.1.1")
 
 (define %clang-rocm-supported-gpu-targets
   ;; List of supported GPU targets for the current version of clang-rocm.
@@ -1394,7 +1395,7 @@ Library.")
               (file-name (git-file-name "rocm-llvm" %rocm-llvm-version))
               (sha256
                (base32
-                "1nwbj2cz99psgq9s9l4wbsxj41l2d2dga5l9rw9jndk05jsn4n7s"))
+                "0ni9s9sd8hlgmj34nkqn96kmbs6xlmrcsw8x5b15cisy2lhjgy89"))
               ;; Some of these patches require a further dynamic substitution during
               ;; package build.  Therefore, it is important to derive from the base
               ;; packages or to duplicate such substitutions.  Additionally, some of
@@ -1403,7 +1404,9 @@ Library.")
               ;; is necessary.
               (patches
                (map search-patch
-                    (assoc-ref %llvm-patches (package-version llvm-base))))))
+                    (cons
+                     "clang-rocm-default-new-dtags.patch"
+                     (assoc-ref %llvm-patches (package-version llvm-base)))))))
     (arguments
      (substitute-keyword-arguments (package-arguments llvm-base)
        ((#:configure-flags flags)
@@ -1475,9 +1478,7 @@ This AMD fork includes AMD-specific additions."))))
                    ;; TODO: test this on llvm-rocm.
                    (string-append
                     "-DLLVM_EXTERNAL_LIT="
-                    (search-input-file %build-inputs "bin/.lit-real"))
-                   ;; Disable clang wrapper which depends on lld as well.
-                   "-DCLANG_ENABLE_AMDCLANG=OFF")))
+                    (search-input-file %build-inputs "bin/.lit-real")))))
        ((#:phases phases '%standard-phases)
         #~(modify-phases #$phases
             (replace 'check
@@ -1849,7 +1850,7 @@ misuse of libraries outside of the store.")))
            (lambda _
              (chdir "lldb"))))))
     (native-inputs
-     (list pkg-config swig))
+     (list pkg-config swig-4.0))
     (inputs
      (list clang-21
            llvm-21
@@ -1993,6 +1994,37 @@ existing compilers together.")
 (define-public mlir-15
   (mlir-from-llvm llvm-15))
 
+(define-public rocmlir
+  (package
+    (name "rocmlir")
+    (version %rocm-llvm-version)
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/ROCm/rocMLIR")
+                     (commit (string-append "rocm-" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0yr76dj465rw4ck9dk1mjjn3rgp8gb0v273f256rkb8rq6zd9nq3"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:build-type "Release"
+      #:configure-flags
+      #~(list
+         "-DCMAKE_C_COMPILER=clang"
+         "-DCMAKE_CXX_COMPILER=clang++"
+         "-DBUILD_FAT_LIBROCKCOMPILER=ON")
+      ;; Tests require hip-python, which depends on several ROCm libraries
+      #:tests? #f))
+    (native-inputs (list clang-rocm rocm-hip-runtime python rocm-cmake))
+    (home-page "https://github.com/ROCm/rocMLIR")
+    (synopsis "MLIR-based convolution and GEMM kernel generator")
+    (description "rocMLIR is a MLIR-based convolution and GEMM kernel
+generator targetting AMD hardware.")
+    (license license:expat)))
+
 (define-public python-llvmlite
   (package
     (name "python-llvmlite")
@@ -2075,6 +2107,133 @@ existing compilers together.")
                   '("-DLLVM_TARGETS_TO_BUILD=AMDGPU;X86")))))))
 
 (define-public lld-rocm (make-lld-rocm lld-20))
+
+(define-public lld-wrapper-rocm
+  (package
+    (inherit (make-lld-wrapper lld-rocm))
+    (name "lld-wrapper-rocm")))
+
+(define-public libomp-rocm
+  (package
+    (inherit libomp-20)
+    (name "libomp-rocm")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (arguments
+     (substitute-keyword-arguments (package-arguments libomp-20)
+       ((#:configure-flags flags '())
+        #~(cons
+           (string-append "-DOPENMP_LIT_ARGS="
+                          "-sv --show-unsupported --show-xfail"
+                          ;; This test fails
+                          " --filter-out tasking/task_teams_stress_test.cpp")
+           #$flags))
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (add-after 'unpack 'fix-lit
+              (lambda _
+                (substitute* "openmp/cmake/OpenMPTesting.cmake"
+                  (((string-append "COMMAND \\$\\{Python3_EXECUTABLE\\}"
+                                   " \\$\\{OPENMP_LLVM_LIT_EXECUTABLE\\}"))
+                   "COMMAND ${OPENMP_LLVM_LIT_EXECUTABLE}"))
+                (substitute* "openmp/runtime/test/lit.cfg"
+                  (("config\\.name =.*" orig)
+                   (string-append
+                    orig
+                    "\nconfig.environment['C_INCLUDE_PATH']"
+                    " = os.environ['C_INCLUDE_PATH']\n"
+                    "config.environment['CPLUS_INCLUDE_PATH']"
+                    " = os.environ['CPLUS_INCLUDE_PATH']\n")))))))))
+    (native-inputs
+     (modify-inputs (package-native-inputs libomp-20)
+       (replace "clang" clang-rocm)
+       (replace "llvm" llvm-rocm)))))
+
+(define-public clang-rocm-toolchain
+  (make-clang-toolchain clang-rocm libomp-rocm))
+
+(define-public offload-rocm
+  (package
+    (name "offload-rocm")
+    (version (package-version llvm-rocm))
+    (source (package-source llvm-rocm))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+         "-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld"
+         "-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "offload")))
+          (add-after 'chdir 'libffi-dynamic-link
+            (lambda _
+              (substitute* "plugins-nextgen/host/CMakeLists.txt"
+                (("if\\(FFI_STATIC.*") "if(FALSE)\n"))))
+          (add-after 'install 'install-license
+            (lambda _
+              (install-file "../LICENSE.TXT"
+                            (string-append #$output "/share/doc/"
+                                           #$name "-" #$version)))))
+      ;; XXX: Tests cannot be built with ROCm version 7.1.1:
+      ;; https://github.com/ROCm/llvm-project/blob/27682a16360e33e37c4f3cc6adf9a620733f8fe1/offload/CMakeLists.txt#L443
+      #:tests? #f))
+    (native-inputs
+     (list clang-rocm-toolchain
+           lld-wrapper-rocm
+           python))
+    (inputs
+     (list libffi
+           libomp-rocm
+           rocm-device-libs
+           rocr-runtime))
+    (home-page "https://github.com/ROCm/llvm-project/")
+    (synopsis "LLVM offloading library")
+    (description "This LLVM component provides tooling, runtimes and APIs for
+executing code on accelerators which may have a different architecture than
+the host.")
+    ;; Apache license 2.0 with LLVM exception
+    (license license:asl2.0)))
+
+(define-public rocm-toolchain
+  (package
+    (inherit clang-rocm-toolchain)
+    (name "rocm-toolchain")
+    (inputs
+     (modify-inputs (package-inputs clang-rocm-toolchain)
+       (append lld-wrapper-rocm
+               offload-rocm
+               rocr-runtime
+               rocm-device-libs)))
+    (arguments
+     (substitute-keyword-arguments (package-arguments clang-rocm-toolchain)
+       ((#:builder _)
+        #~(begin
+            (use-modules (ice-9 match)
+                         (guix build union))
+
+            (match %build-inputs
+              (((names . directories) ...)
+               (union-build #$output directories)))
+
+            (union-build #$output:debug
+                         (list #$(this-package-input "libc-debug")))
+            (union-build #$output:static
+                         (list #$(this-package-input "libc-static")))))))
+    (native-search-paths
+     (append (package-native-search-paths clang-rocm-toolchain)
+             (list (search-path-specification
+                     (variable "HIP_DEVICE_LIB_PATH")
+                     (files '("amdgcn/bitcode"))))))
+    (synopsis "Clang-based ROCm toolchain for C/C++ development")
+    (description
+     "This package provides a complete ROCm toolchain for C/C++ development to
+be installed in user profiles.  This includes Clang, as well as libc (headers
+and binaries, plus debugging symbols in the @code{debug} output), Binutils,
+the ROCm device libraries, and the ROCr runtime.")))
 
 
 

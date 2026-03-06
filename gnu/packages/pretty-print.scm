@@ -61,14 +61,14 @@
 (define-public a2ps
   (package
     (name "a2ps")
-    (version "4.15.7")
+    (version "4.15.8")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnu/a2ps/a2ps-"
                                   version ".tar.gz"))
               (sha256
                (base32
-                "1bxqzf5hlg666hli2grdlmf2dbggzrlg808wlx60p5gx19kkhpvi"))
+                "1yaksc57qx30ij6qx88pnan19ixdh7651crnnbksigzb6rd924wd"))
               (modules '((guix build utils)))
               (snippet
                ;; Remove timestamp from the installed 'README' file.
@@ -472,7 +472,7 @@ seen in a terminal.")
                          (invoke "make" "install-gui"
                                  (string-append "PREFIX=" gui))))))))
     (inputs (list lua boost perl qtbase-5))
-    (native-inputs (list pkg-config swig))
+    (native-inputs (list pkg-config swig-4.0))
     (home-page "http://www.andre-simon.de/doku/highlight/en/highlight.html")
     (synopsis "Convert code to documents with syntax highlighting")
     (description

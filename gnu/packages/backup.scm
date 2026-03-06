@@ -103,7 +103,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages rsync)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages time)
@@ -1190,7 +1190,7 @@ additional snapshots).")
 (define-public burp
   (package
     (name "burp")
-    (version "2.3.38")
+    (version "3.2.0")
     (source
      (origin
        (method git-fetch)
@@ -1198,21 +1198,23 @@ additional snapshots).")
              (url "https://github.com/grke/burp")
              (commit version)))
        (sha256
-        (base32 "0m0s6rrgxn3l6bad45vyhks6iz6bwvd0f3rzdsc7l28gar79wsj6"))
+        (base32 "0wxn59h6685swmr410l08k8baxsc0f2r6djixxddcbyxmlgap54d"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-before 'check 'extend-test-time-outs
-           ;; The defaults are far too low for busy boxes & spinning storage.
-           (lambda _
-             (substitute* (find-files "utest" "\\.c$")
-               (("(tcase_set_timeout\\(tc_core,)[ 0-9]*(\\);.*)$" _ prefix suffix)
-                (string-append prefix " 3600" suffix "\n")))
-             #t)))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'extend-test-time-outs
+            ;; The defaults are far too low for busy boxes & spinning storage.
+            (lambda _
+              (substitute* (find-files "utest" "\\.c$")
+                (("(tcase_set_timeout\\(tc_core,)[ 0-9]*(\\);.*)$" _ prefix suffix)
+                 (string-append prefix " 3600" suffix "\n"))))))))
     (inputs
      (list acl
+           libxcrypt ; it is needed to pass utest/server/test_auth.c:53 and
+                     ; utest/builders/build_asfd_mock.c:54
            librsync
            ncurses ; for the live status monitor
            openssl
@@ -1265,7 +1267,7 @@ compression parameters used by Gzip.")
 (define-public borgmatic
   (package
     (name "borgmatic")
-    (version "2.0.13")
+    (version "2.1.2")
     (source
      (origin
        ;; PyPI archive does not contain NEWS file needed for one test.
@@ -1276,7 +1278,7 @@ compression parameters used by Gzip.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "05w3j4knhsg4w0a0yrz8c7lvz3vp3nf95ddmql9i8mqknjqddm1v"))))
+         "0vrpl21n6hf3pj0di4n7s36jq64sx24c93j48cmbdgczs8jiwi36"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1325,7 +1327,7 @@ borgmatic is powered by borg.")
 (define-public vorta
   (package
     (name "vorta")
-    (version "0.11.1")
+    (version "0.11.3")
     ;; The test folder is not included in the PyPI archive.
     (source (origin
               (method git-fetch)
@@ -1335,7 +1337,7 @@ borgmatic is powered by borg.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "16r9ch80i6nfngah634id16fqnmn62ayh60j62zxn5cfivcn3wsq"))))
+                "0505id65lbbqj42lp4cvbw1q6v9qjhsnldr72ssv1kyir672j2pr"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1372,8 +1374,7 @@ borgmatic is powered by borg.")
            python-pytest-qt
            python-pytest-runner
            python-setuptools
-           python-setuptools-git
-           python-wheel))
+           python-setuptools-git))
     (inputs
      (list borg
            python-appdirs

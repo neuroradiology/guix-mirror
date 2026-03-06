@@ -133,47 +133,54 @@
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix build-system trivial)
-  #:use-module (guix deprecation)
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1))
 
 (define-public atf
   (package
     (name "atf")
-    (version "0.21")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/freebsd/atf")
-                    (commit (string-append name "-" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0jwzz6g9jdi5f8v10y0wf3hq73vxyv5qqhkh832ddsj36gn8rlcz"))
-              (patches (search-patches "atf-execute-with-shell.patch"))))
+    (version "0.23")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/freebsd/atf")
+              (commit (string-append name "-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "12hcvclzphgkhmp226abhn9nl2j5vcm7nfnqbs8232ws41x1gmw3"))))
     (build-system gnu-build-system)
     (arguments
-     (list #:configure-flags
-           #~(list (string-append "ATF_SHELL="
-                                  #$(this-package-input "bash-minimal")
-                                  "/bin/sh"))))
-    (native-inputs (list autoconf automake libtool))
-    (inputs (list bash-minimal))
+     (list
+      #:configure-flags
+      #~(list (string-append "ATF_SHELL="
+                             #$(this-package-input "bash-minimal")
+                             "/bin/sh"))))
+    (native-inputs
+     (list autoconf
+           automake
+           libtool))
+    (inputs
+     (list bash-minimal))
     (home-page "https://github.com/freebsd/atf")
     (synopsis "C/C++ Automated Testing Framework libraries")
-    (description "ATF, or Automated Testing Framework, is a collection of
-libraries to write test programs in C, C++ and POSIX shell.
+    (description
+     "@acronym{ATF, Automated Testing Framework}, is a collection of libraries
+to write test programs in C, C++ and POSIX shell.
 
-The ATF libraries offer a simple API.  The API is orthogonal through the
-various bindings, allowing developers to quickly learn how to write test
-programs in different languages.
+The ATF libraries offer a simple API orthogonal through the various bindings,
+allowing developers to quickly learn how to write test programs in different
+languages.
 
-ATF-based test programs offer a consistent end-user command-line interface to
-allow both humans and automation to run the tests.
+ATF-based test programs offer a consistent end-user command-line interface,
+allowing execution to both humans and automation.
 
-ATF-based test programs rely on an execution engine to be run and this
-execution engine is not shipped with ATF.  Kyua is the engine of choice.")
-    (license (list license:bsd-2 license:bsd-3))))
+ATF-based test programs rely on a third-party execution engine to be run,
+shipped separatedly.  @command{Kyua} is the engine of choice.")
+    (license
+     (list license:bsd-2
+           license:bsd-3))))
 
 (define-public pict
   (package
@@ -970,6 +977,19 @@ supports a very flexible form of test discovery.")
 has been designed to be fast, light and unintrusive.")
     (license license:expat)))
 
+(define-public doctest-next
+  (package
+    (inherit doctest)
+    (version "2.4.12")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference (url (package-home-page doctest))
+                                  (commit (string-append "v" version))))
+              (file-name (git-file-name (package-name doctest) version))
+              (sha256
+               (base32
+                "1bwywljm4lzgwl5mig0h4621z7lx3xz0lzhwq9ys71lxdh8ka6qp"))))))
+
 (define-public ftest
   ;; There aren't any releases and it looks more like a small side project.
   ;; It is included for completeness to run tests for package utfcpp.
@@ -1011,15 +1031,16 @@ has been designed to be fast, light and unintrusive.")
   (package
     (name "kyua")
     (version "0.14.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/freebsd/kyua")
-                    (commit (string-append name "-" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0w238ynhnjz7p2v8fbgxv35kl1x7a4vs86227qhb4gxncr75nsbl"))))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/freebsd/kyua")
+              (commit (string-append name "-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0w238ynhnjz7p2v8fbgxv35kl1x7a4vs86227qhb4gxncr75nsbl"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1053,15 +1074,30 @@ has been designed to be fast, light and unintrusive.")
               (substitute* "utils/Kyuafile"
                 ((".*atf_test_program.*stacktrace_test.*")
                  "")))))))
-    (native-inputs (list autoconf automake gdb-minimal libtool pkg-config))
-    (inputs (list atf lutok sqlite))
+    (native-inputs
+     (list autoconf
+           automake
+           gdb-minimal
+           libtool
+           pkg-config))
+    (inputs
+     (list atf
+           lutok
+           sqlite))
     (home-page "https://github.com/freebsd/kyua")
     (synopsis "Testing framework for infrastructure software")
-    (description "Kyua is a testing framework for infrastructure software.
-Kyua is lightweight and simple, and integrates well with various build systems
-and continuous integration frameworks.  Kyua features an expressive test suite
-definition language, a safe runtime engine for test suites and a powerful
-report generation engine.")
+    (description
+     "Kyua is a lightweight and simple testing framework for infrastructure
+software., integrating well with various build systems and continuous
+integration frameworks.
+
+Kyua features an expressive test suite definition language, a safe runtime
+engine for test suites and a powerful report generation engine.
+
+Kyua is able to execute test programs written with a plethora of testing
+libraries and languages.  The library of choice is @code{atf}, for which Kyua
+was originally designed, but simple, framework-less and @acronym{TAP, Test
+Anything Protocol} compliant programs can also be executed through Kyua.")
     (license license:bsd-3)))
 
 (define-public googletest
@@ -1296,7 +1332,7 @@ with the @code{klee} package.")
 (define-public klee
   (package
    (name "klee")
-   (version "3.1")
+   (version "3.2")
    (source
     (origin
      (method git-fetch)
@@ -1305,7 +1341,7 @@ with the @code{klee} package.")
            (commit (string-append "v" version))))
      (file-name (git-file-name name version))
      (sha256
-      (base32 "1nma6dqi8chjb97llsa8mzyskgsg4dx56lm8j514j5wmr8vkafz6"))))
+      (base32 "0rvvdbv0c6b2jhsdxhzcbm0smzndd4ibsg1bxwjw0mwkpk21yfph"))))
    (arguments
     (list
      #:strip-directories #~(list "bin") ;don't strip LLVM bitcode in /lib
@@ -1356,7 +1392,7 @@ with the @code{klee} package.")
              (string-append "-DKLEE_UCLIBC_PATH="
                             (search-input-file %build-inputs "/lib/klee/libc.a"))
              "-DENABLE_POSIX_RUNTIME=ON")))
-   (native-inputs (list clang-13 llvm-13 python-lit))
+   (native-inputs (list clang-16 llvm-16 python-lit))
    (inputs (list bash-minimal klee-uclibc gperftools sqlite z3 python python-tabulate))
    (build-system cmake-build-system)
    (supported-systems '("x86_64-linux"))
@@ -1522,11 +1558,6 @@ of your system under test with mock objects and make assertions about how they
 have been used.  This library is now part of Python (since Python 3.3),
 available via the @code{unittest.mock} module.")
     (license license:expat)))
-
-;; XXX: Deprecated on <2026-01-26>.
-;;; This package is unmaintained (see the note at the top of doc/index.rst).
-;;; Pynose is actively maintained successor of Nose tests runner.
-(define-deprecated-package python-nose python-pynose)
 
 (define-public python-nose2
   (package
@@ -2866,29 +2897,6 @@ a Pytest test execution.")
 mypy plugins.")
     (license license:expat)))
 
-(define-public python-pytest-mypy-testing
-  (package
-    (name "python-pytest-mypy-testing")
-    (version "0.2.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/davidfritzsche/pytest-mypy-testing")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "09m7cpk47hvpxylv5mwdlyhyafzikbkl70pvxgcb6ss24778w3l0"))))
-    (build-system pyproject-build-system)
-    (native-inputs (list python-flit-core))
-    (propagated-inputs (list python-mypy python-pytest))
-    (home-page "https://github.com/davidfritzsche/pytest-mypy-testing")
-    (synopsis "Pytest plugin to check mypy output")
-    (description "This package provides a pytest plugin to test that mypy
-produces a given output.  As mypy can be told to display the type of an
-expression this allows you to check mypys type interference.")
-    (license (list license:expat license:asl2.0))))
-
 (define-public python-pytest-perf
   (package
     (name "python-pytest-perf")
@@ -3418,13 +3426,13 @@ with a focus on working with embedded toolchains.")
                 (("\"date\"")
                  (format #f "~s" (search-input-file inputs "bin/date"))))))
 
-          #$@(if (target-64bit?)
-                 #~()
+          #$@(if (target-32bit?)
                  #~((add-after 'unpack 'apply-32bit-patch
                       (lambda _
                         (let ((patch #$(local-file
                                   (search-patch "libfaketime-32bit.patch"))))
-                          (invoke "patch" "--force" "-p1" "-i" patch))))))
+                          (invoke "patch" "--force" "-p1" "-i" patch)))))
+                 #~())
 
           (replace 'configure
             (lambda* (#:key outputs #:allow-other-keys)

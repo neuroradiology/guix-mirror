@@ -96,6 +96,7 @@
 ;;; Copyright © 2025 Gabriel Santos <gabrielsantosdesouza@disroot.org>
 ;;; Copyright © 2025 Aiden Isik <aidenisik+git@member.fsf.org>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -228,7 +229,7 @@
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages regex)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages shells)
   #:use-module (gnu packages sdl)
   #:use-module (gnu packages serialization)
@@ -764,6 +765,85 @@ Instead, it uses a special algorithm to choose the worst brick possible.
 Playing bastet can be a painful experience, especially if you usually make
 canyons and wait for the long I-shaped block to clear four rows at a time.")
     (license license:gpl3+)))
+
+(define-public go-codeberg-org-anaseto-gothic
+  (package
+    (name "go-codeberg-org-anaseto-gothic")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/anaseto/gothic")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "194vjskwkz6h51spk2661khmk5nrzrrwc6iwb8n0viqa8rr8z8cd"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "codeberg.org/anaseto/gothic"))
+    (propagated-inputs (list tcl tk))
+    (home-page "https://codeberg.org/anaseto/gothic")
+    (synopsis "Tcl/Tk Go bindings")
+    (description
+     "This package provides Tcl/Tk Go bindings, the API is a bit Tk-oriented.")
+    (license license:expat)))
+
+(define-public boohu
+  (package
+    (name "boohu")
+    (version "0.14.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/anaseto/boohu")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xh8b4fj2vd92ihh70rmmlq45ir0sb44g63blswfw96rb3jl3pk2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:import-path "codeberg.org/anaseto/boohu"))
+    (native-inputs (list go-codeberg-org-anaseto-gothic
+                         go-codeberg-org-anaseto-gruid
+                         go-github-com-gdamore-tcell-v2))
+    (home-page "https://anaseto.codeberg.page/games/boohu")
+    (synopsis "Break Out Of Hareka's Underground, a roguelike game")
+    (description
+     "@acronym{Boohu, Break Out Of Hareka's Underground} is a roguelike game
+mainly inspired from DCSS and its tavern, with some ideas from Brogue, but
+aiming for very short games, almost no character building, and a simplified
+inventory.
+
+@quotation
+Every year, the elders send someone to collect medicinal simella plants in the
+Underground.  This year, the honor fell upon you, and so here you
+are.  According to the elders, deep in the Underground, a magical monolith will
+lead you back to your village.  Along the way, you will collect simellas, as
+well as various items that will help you deal with monsters, which you may
+fight or flee@dots{}
+@end quotation")
+    (license license:expat)))
+
+(define-public boohu-tk
+  (package
+    (inherit boohu)
+    (name "boohu-tk")
+    (arguments
+     (substitute-keyword-arguments (package-arguments boohu)
+       ((#:tests? _ #t) #f)
+       ((#:build-flags _ #~())
+        #~(list "--tags=tk"))
+       ((#:phases _ #~%standard-phases)
+        #~(modify-phases %standard-phases
+            (add-after 'install 'fix-name-collision
+              (lambda _
+                (rename-file (string-append #$output "/bin/boohu")
+                             (string-append #$output "/bin/boohu-tk"))))))))))
 
 (define-public tetrinet
   (package
@@ -3364,12 +3444,67 @@ This variant includes a Vulkan renderer.
 To run, you must put your official game data, @code{Levels} and @code{Help} in
 @code{~/.local/share/Serious-Engine/{serioussam,serioussamse}/gamedata/}.}")))
 
+(define-public shamogu
+  (package
+    (name "shamogu")
+    (version "1.4.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/anaseto/shamogu")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1xl396gfca9y0q7qrr3ifcy4sahq1h6q013asnr3qkrj22jmrbyd"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:import-path "codeberg.org/anaseto/shamogu"))
+    (native-inputs (list go-codeberg-org-anaseto-gruid
+                         go-codeberg-org-anaseto-gruid-js
+                         go-codeberg-org-anaseto-gruid-sdl
+                         go-codeberg-org-anaseto-gruid-tcell
+                         go-github-com-gdamore-tcell-v2))
+    (home-page "https://anaseto.codeberg.page/games/shamogu/")
+    (synopsis "Roguelike game by Anaseto")
+    (description
+     "Shamogu is a coffee-break roguelike game with a focus on tactical
+movement and careful timing of totemic spirit invocation and comestible
+consumption.  Visibility and noise stealth mechanics also play an important
+role.
+
+@quotation
+All life in your mountain is being corrupted.  Beasts are losing their minds
+and becoming aggressive.  These disturbing events started to happen after a
+dungeon portal suddenly appeared at the top of the mountain.  As the guardian,
+you decide to explore that dungeon in order to find and destroy the source of
+corruption… You hope luck will be on your side!
+@end quotation")
+    (license license:isc)))
+
+(define-public shamogu-sdl
+  (package/inherit shamogu
+    (name "shamogu-sdl")
+    (arguments
+     (substitute-keyword-arguments (package-arguments shamogu)
+       ((#:tests? _ #t) #f)
+       ((#:build-flags _ #'()) #~(list "--tags=sdl"))
+       ((#:phases _ #~%standard-phases)
+        #~(modify-phases %standard-phases
+            (add-after 'install 'fix-name-collision
+              (lambda _
+                (rename-file (string-append #$output "/bin/shamogu")
+                             (string-append #$output "/bin/shamogu-sdl"))))))))
+    (native-inputs
+     (modify-inputs (package-native-inputs shamogu)
+       (prepend pkg-config)))))
+
 (define-public solarus
   (package
     (name "solarus")
-    ;; XXX: When updating this package, please also update hash in
-    ;; `solarus-quest-editor' below.
-    (version "1.6.5")
+    (version "2.0.3")
     (source
      (origin
        (method git-fetch)
@@ -3378,40 +3513,39 @@ To run, you must put your official game data, @code{Levels} and @code{Help} in
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ny9dgqphjv2l39rff2621hnrzpf8qin8vmnv7jdz20azjk4m8id"))))
+        (base32 "05a7mlb6xl7d93d34d3bdphb9xgbyp7h1358z6hdsrax8kh9zwl1"))))
     (build-system cmake-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'disable-failing-tests
-           ;; The following tests fail reporting a missing "/dev/dri"
-           ;; file.
-           (lambda _
-             (substitute* "tests/cmake/AddTestMaps.cmake"
-               ((".*1200_create_shader_from_source.*" all)
-                (string-append "#" all))
-               ((".*1210_shader_scaling_factor.*" all)
-                (string-append "#" all)))
-             #t))
-         (add-before 'check 'set-home
-           ;; Tests fail without setting the following environment
-           ;; variables.
-           (lambda _
-             (setenv "HOME" (getcwd))
-             (setenv "XDG_RUNTIME_DIR" (getcwd))
-             #t)))))
-    (native-inputs
-     (list pkg-config qttools-5))
-    (inputs
-     `(("glm" ,glm)
-       ("libmodplug" ,libmodplug)
-       ("libogg" ,libogg)
-       ("libvorbis" ,libvorbis)
-       ("luajit" ,luajit)
-       ("openal" ,openal)
-       ("physfs" ,physfs)
-       ("qtbase" ,qtbase-5)
-       ("sdl2" ,(sdl-union (list sdl2 sdl2-image sdl2-ttf)))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'disable-failing-tests
+            ;; The following tests fail reporting a missing "/dev/dri"
+            ;; file.
+            (lambda _
+              (substitute* "tests/cmake/AddTestMaps.cmake"
+                ((".*1200_create_shader_from_source.*" all)
+                 (string-append "#" all))
+                ((".*1210_shader_scaling_factor.*" all)
+                 (string-append "#" all)))))
+          (add-before 'check 'set-home
+            ;; Tests fail without setting the following environment
+            ;; variables.
+            (lambda _
+              (setenv "HOME" (getcwd))
+              (setenv "XDG_RUNTIME_DIR" (getcwd)))))))
+    (native-inputs (list pkg-config))
+    (inputs (list glm
+                  libmodplug
+                  libogg
+                  libvorbis
+                  luajit
+                  mesa
+                  openal
+                  physfs
+                  sdl2
+                  sdl2-image
+                  sdl2-ttf))
     (home-page "https://www.solarus-games.org/")
     (synopsis "Lightweight game engine for Action-RPGs")
     (description
@@ -3427,25 +3561,60 @@ in mind.")
   (package
     (inherit solarus)
     (name "solarus-quest-editor")
-    (version (package-version solarus))
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://gitlab.com/solarus-games/solarus-quest-editor")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1pvjgd4faxii5sskw1h55lw90hlbazhwni8nxyywzrmkjbq7irm0"))))
+       (inherit (package-source solarus))
+       (patches (search-patches
+                 "solarus-quest-editor-qlementine-reference.patch"))))
+    (build-system qt-build-system)
     (arguments
-     `(#:tests? #false))                ; no test suite
-    (inputs
-     (modify-inputs (package-inputs solarus)
-       (prepend solarus)))
+     (list
+      #:tests? #f ;no test suite
+      #:qtbase qtbase
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'chdir
+            (lambda _
+              (chdir "editor"))))))
+    (native-inputs (modify-inputs (package-inputs solarus)
+                     (prepend qttools qlementine)))
+    (inputs (modify-inputs (package-inputs solarus)
+              (prepend solarus)
+              (append qtbase qtsvg qtwayland)))
     (synopsis "Create and modify quests for the Solarus engine")
     (description
-     "Solarus Quest Editor is a graphical user interface to create and
-modify quests for the Solarus engine.")))
+     "Solarus Quest Editor is a graphical user interface to create and modify
+quests for the Solarus engine.")))
+
+(define-public solarus-launcher
+  (package
+    (inherit solarus)
+    (name "solarus-launcher")
+    (source
+     (origin
+       (inherit (package-source solarus))
+       (patches (search-patches
+                 "solarus-launcher-qlementine-and-qtappinstancemanager-reference.patch"))))
+    (build-system qt-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:qtbase qtbase
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'chdir
+            (lambda _
+              (chdir "launcher"))))))
+    (native-inputs (modify-inputs (package-inputs solarus)
+                     (prepend qlementine qlementine-icons qtappinstancemanager
+                              qttools)))
+    (inputs (modify-inputs (package-inputs solarus)
+              (prepend solarus)
+              (append qtbase qtsvg qtwayland)))
+    (synopsis "Game launcher and browser for Solarus")
+    (description
+     "Solarus Launcher is a game launcher and browser for Solarus.  It is
+written in C++ with QtWidgets.")))
 
 (define-public superfluous-returnz-data
   (package
@@ -4646,7 +4815,7 @@ Widgets, and allows users to create more.")
                                              "-" (package-version this-package)))
                      (invoke "python3" "run_tests.py" "-a")))))))
     (native-inputs
-     (list python swig xorg-server-for-tests))
+     (list python swig-4.0 xorg-server-for-tests))
     (inputs
      (list sdl2
            sdl2-image
@@ -4658,7 +4827,7 @@ Widgets, and allows users to create more.")
            libvorbis
            boost-1.83
            fifechan
-           swig
+           swig-4.0
            python))
     (propagated-inputs
      (list python-future))
@@ -5411,14 +5580,14 @@ world}, @uref{http://evolonline.org, Evol Online} and
 (define openttd-engine
   (package
     (name "openttd-engine")
-    (version "15.0")
+    (version "15.2")
     (source
      (origin (method url-fetch)
              (uri (string-append "https://cdn.openttd.org/openttd-releases/"
                                  version "/openttd-" version "-source.tar.xz"))
              (sha256
               (base32
-               "1h9m66n34053vzbz33k9n94cszq08rll6d8d185kcvr4pdsdflim"))))
+               "0xpzschcf562giqh3p8jj9gbi8chqrikdwgqqipabyn0nwbvd6nj"))))
     (build-system cmake-build-system)
     (inputs
      (list allegro
@@ -5652,7 +5821,7 @@ Transport Tycoon Deluxe.")
   (package
     (inherit openttd)
     (name "openttd-jgrpp")
-    (version "0.69.2")
+    (version "0.70.2")
     (source
      (origin
        (method git-fetch)
@@ -5661,7 +5830,7 @@ Transport Tycoon Deluxe.")
              (commit (string-append "jgrpp-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "142kxddx0pv8wi9ca4xfl3hv857k828bayi8n8nv0zrcjb9s3lqg"))))
+        (base32 "1jzzvribf2cqvjl9cympyx9qpplljvmhqrrlw7aq4ckzl92d87z3"))))
     (inputs (modify-inputs (package-inputs openttd)
               (append zstd harfbuzz)))
     (arguments
@@ -7724,7 +7893,7 @@ over 100 user-created campaigns.")
                                       sdl-image)))
        ("python" ,python-2)))
     (native-inputs
-     (list swig))
+     (list swig-4.0))
     (home-page "https://kiki.sourceforge.net/")
     (synopsis "3D puzzle game")
     (description "Kiki the nano bot is a 3D puzzle game.  It is basically a
@@ -7977,7 +8146,7 @@ fish.  The whole game is accompanied by quiet, comforting music.")
 (define-public crawl
   (package
     (name "crawl")
-    (version "0.33.1")
+    (version "0.34.0")
     (source
      (origin
        (method git-fetch)
@@ -7986,11 +8155,11 @@ fish.  The whole game is accompanied by quiet, comforting music.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03ws9xf397wwk9hq7gsc2pc4knh43avjr96g3q1lrm8hd8ndhyhr"))
+        (base32 "16fsvrzcndrplw8zcn6nh8459x8zl5xdnf9r9hzh4ll2a4w9dkcr"))
        (patches (search-patches "crawl-upgrade-saves.patch"))))
     (build-system gnu-build-system)
     (inputs
-     (list lua-5.1 ncurses sqlite zlib))
+     (list lua-5.4 ncurses sqlite zlib))
     (native-inputs
      (list bash-minimal
            bison
@@ -10630,8 +10799,8 @@ a fortress beyond the forbidden swamp.")
                        #:tests? tests? #:test-target "tests" args)
                 (invoke "tests/tests")))))))
     (native-inputs
-     (list (package-source googletest-1.12)
-           googletest-1.12
+     (list (package-source googletest-1.13)
+           googletest-1.13
            pkg-config))
     (inputs
      (list c-template-sort
@@ -10645,7 +10814,7 @@ a fortress beyond the forbidden swamp.")
            libvorbis
            libxrandr
            mesa
-           miniupnpc
+           miniupnpc-2.1
            openal
            pcg-cpp
            qtbase-5
@@ -11262,7 +11431,7 @@ and bring the war to your enemy.")
 (define-public harmonist
   (package
     (name "harmonist")
-    (version "0.6.1")
+    (version "1.0.2")
     (source
      (origin
        (method git-fetch)
@@ -11271,7 +11440,7 @@ and bring the war to your enemy.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03322qgy5n48cxmm57m3v4i35gbr31jvk1dvc9ah4wf4480xp0fi"))))
+        (base32 "12l0k7hcfvf675ckr3m4y3jnzh5aw5ghbzqznykxpi35vcrq8795"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -11283,7 +11452,7 @@ and bring the war to your enemy.")
            go-codeberg-org-anaseto-gruid-sdl
            go-codeberg-org-anaseto-gruid-tcell
            go-github-com-gdamore-tcell-v2))
-    (home-page "https://harmonist.tuxfamily.org/")
+    (home-page "https://anaseto.codeberg.page/games/harmonist/")
     (synopsis "Stealth coffee-break roguelike game")
     (description
      "Harmonist: Dayoriah Clan Infiltration is a stealth coffee-break
@@ -11300,7 +11469,14 @@ player adaptability for character progression.")
     (arguments
      (substitute-keyword-arguments (package-arguments harmonist)
        ((#:tests? _ #t) #f)
-       ((#:build-flags _ #'()) #~(list "--tags=sdl"))))
+       ((#:build-flags _ #'()) #~(list "--tags=sdl"))
+       ((#:phases _ #~%standard-phases)
+        #~(modify-phases %standard-phases
+            (add-after 'install 'fix-name-collision
+              (lambda _
+                (rename-file
+                 (string-append #$output "/bin/harmonist")
+                 (string-append #$output "/bin/harmonist-sdl"))))))))
     (native-inputs
      (modify-inputs (package-native-inputs harmonist)
        (prepend pkg-config)))))
@@ -11844,11 +12020,11 @@ etc.  You can also play games on FICS or against an engine.")
     (license license:gpl2+)))
 
 (define-public stockfish
-  (let ((big-network-revision "1c0000000000")
+  (let ((big-network-revision "c288c895ea92")
         (small-network-revision "37f18f62d772")) ; also update hashes below
     (package
       (name "stockfish")
-      (version "17.1")
+      (version "18")
       (source
        (origin
          (method git-fetch)
@@ -11857,7 +12033,7 @@ etc.  You can also play games on FICS or against an engine.")
                (commit (string-append "sf_" version))))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0f03iki7xmpfr8qd5nmddapi1rk2ng2grk4f29vp2gpjpxvkbjkk"))))
+          (base32 "0smqw4xpyv3ffhvlgm0wl1g2cyb7wf9jf3v0sshn4ylljxy39l97"))))
       (build-system gnu-build-system)
       (inputs
        `(("neural-network-big"
@@ -11867,7 +12043,7 @@ etc.  You can also play games on FICS or against an engine.")
                                  big-network-revision ".nnue"))
              (sha256
               (base32
-               "1bg2kaplx3w6c82jvl9wwh64bxvkqg835ncrk5i7v9h00000000w"))))
+               "19z48cxrxrspgvzmkix4lgr007rw5dmz7qwjj3m2ji4jxaawi262"))))
          ("neural-network-small"
           ,(origin
              (method url-fetch)

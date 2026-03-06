@@ -76,7 +76,7 @@
 ;;; Copyright © 2024 bigbug <bigbookofbug@proton.me>
 ;;; Copyright © 2024 dan <i@dan.games>
 ;;; Copyright © 2024 Wamm K. D. <jaft.r@outlook.com>
-;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024 Josep Bigorra <jjbigorra@gmail.com>
 ;;; Copyright © 2024 Jakob Kirsch <jakob.kirsch@web.de>
 ;;; Copyright © 2025 Tomáš Čech <sleep_walker@gnu.org>
@@ -88,6 +88,10 @@
 ;;; Copyright © 2025 Aleksandr Lebedev <alex.lebedev2003@icloud.com>
 ;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;; Copyright © 2026 Andy Tai <atai@atai.org>
+;;; Copyright © 2026 Spencer King <spencer.king@wustl.edu>
+;;; Copyright © 2026 Igorj Gorjaĉev <igor@goryachev.org>
+;;; Copyright © 2026 Nikita Mitasov <me@ch4og.com>
+;;; Copyright © 2026 Alissa Istleyeva <awth13@sdf.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -158,6 +162,8 @@
   #:use-module (gnu packages gperf)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages gnome)
+  #:use-module (gnu packages guile)
+  #:use-module (gnu packages guile-xyz)
   #:use-module (gnu packages haskell-check)
   #:use-module (gnu packages haskell-web)
   #:use-module (gnu packages haskell-xyz)
@@ -213,7 +219,7 @@
 (define-public bspwm
   (package
     (name "bspwm")
-    (version "0.9.10")
+    (version "0.9.12")
     (source
      (origin
        (method git-fetch)
@@ -222,7 +228,7 @@
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0qlv7b4c2mmjfd65y100d11x8iqyg5f6lfiws3cgmpjidhdygnxc"))))
+        (base32 "09arpajpgdh2yvadr8r1d81x5w1mrg84wl1a2b150ab00rc5wj5h"))))
     (build-system gnu-build-system)
     (inputs
      (list libxcb
@@ -248,7 +254,7 @@ the leaves of a full binary tree.")
 (define-public cage
   (package
     (name "cage")
-    (version "0.2.0")
+    (version "0.2.1")
     (source
      (origin
        (method git-fetch)
@@ -256,12 +262,12 @@ the leaves of a full binary tree.")
              (url "https://github.com/cage-kiosk/cage")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
-       (sha256 (base32 "0y7vqyvzphpzm0bnkrhs7qqbjpcb0sn0nlwif9y43l5kmp7ns8fr"))))
+       (sha256 (base32 "03ckl7kjv3w3ysilcvxgczbm5kksm50ayn1yq6hls84qbli23lrz"))))
     (build-system meson-build-system)
     (native-inputs (list pkg-config scdoc
                          ;; for wayland-scanner
                          wayland))
-    (inputs (list wayland wlroots-0.18 libxkbcommon))
+    (inputs (list wayland wlroots-0.19 libxkbcommon))
     (home-page "https://github.com/cage-kiosk/cage")
     (synopsis "Wayland kiosk")
     (description "This package provides a Wayland @dfn{kiosk}, which runs a
@@ -510,7 +516,7 @@ loginctl commands (lock/unlock/before-sleep) and inhibit.")
 (define-public hyprland
   (package
     (name "hyprland")
-    (version "0.53.3")
+    (version "0.54.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://github.com/hyprwm/Hyprland"
@@ -527,7 +533,7 @@ loginctl commands (lock/unlock/before-sleep) and inhibit.")
                               "subprojects"))))
               (sha256
                (base32
-                "07zfjdjc326zl057qwwb1zsysw1rc2ph5sj108h3r2lpr4ynbgvv"))))
+                "1bk959h36gpph4z0xf45vq2g2d1hb5hy6bs6mzzfna9dvpqzgi6x"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f                  ;No tests.
@@ -912,6 +918,37 @@ manager.")
 status line from their output.  The generated line is meant to be displayed by
 the i3 window manager through its i3bar component, as an alternative to
 i3status.")
+    (license license:gpl3+)))
+
+(define-public lavalauncher
+  (package
+    (name "lavalauncher")
+    (version "2.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.sr.ht/~leon_plickat/lavalauncher")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1hqlylvdmgivvxvsvxr3rx5mwl0p0hypdaqbfi16r6rxmdky31l6"))))
+    (build-system meson-build-system)
+    (native-inputs
+     (list pkg-config
+           scdoc))
+    (inputs
+     (list cairo
+           librsvg
+           libxkbcommon
+           wayland
+           wayland-protocols))
+    (home-page "https://sr.ht/~leon_plickat/lavalauncher/")
+    (synopsis "Dock-like launcher panel for Wayland desktops")
+    (description
+     "LavaLauncher is a simple launcher panel that displays a dynamically
+sized bar with user-defined buttons activating shell commands.  Features
+include multiple bars and touch screen compatibility.")
     (license license:gpl3+)))
 
 (define-public obconf
@@ -1897,31 +1934,30 @@ for wlroots-based Wayland compositors.")
              "awesome-" version ".tar.xz"))
        (sha256
         (base32 "0lqpw401mkkmp9wgbvrmm45bqq2j9357l4irwdqv6l1305pls9kq"))
-       (modules '((guix build utils)
-                  (srfi srfi-19)))
        (snippet
-        '(begin
-           ;; Remove non-reproducible timestamp and use the date of
-           ;; the source file instead.
-           (substitute* "common/version.c"
-             (("__DATE__ \" \" __TIME__")
-              (date->string
-               (time-utc->date
-                (make-time time-utc 0 (stat:mtime (stat "awesome.c"))))
-               "\"~c\"")))
-           #t))
+        #~(begin
+            (use-modules (guix build utils)
+                         (srfi srfi-19))
+            ;; Remove non-reproducible timestamp and use the date of
+            ;; the source file instead.
+            (substitute* "common/version.c"
+              (("__DATE__ \" \" __TIME__")
+               (date->string
+                (time-utc->date
+                 (make-time time-utc 0 (stat:mtime (stat "awesome.c"))))
+                "\"~c\"")))))
        (patches
         (search-patches "awesome-reproducible-png.patch"
                         "awesome-4.3-fno-common.patch"))))
     (build-system cmake-build-system)
     (native-inputs
-     (list asciidoc
-           docbook-xsl
+     (list docbook-xsl
            doxygen
            gperf
            imagemagick
            lua-ldoc
            pkg-config
+           ruby-asciidoctor
            xmlto))
     (inputs
      (list bash-minimal
@@ -1948,82 +1984,53 @@ for wlroots-based Wayland compositors.")
            xcb-util-xrm
            xcb-util-wm
            xterm))
+    (outputs '("out" "doc"))
     (arguments
-     `(#:modules ((guix build cmake-build-system)
+     (list
+      #:modules '((guix build cmake-build-system)
                   (guix build utils)
                   (ice-9 match))
-       ;; Let compression happen in our 'compress-documentation' phase
-       ;; so that '--no-name' is used, which removes timestamps from
-       ;; gzip output.
-       #:configure-flags
-       '("-DCOMPRESS_MANPAGES=off")
-       ;; Building awesome in its source directory is no longer
-       ;; supported.
-       #:out-of-source? #t
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'set-paths
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "lib/awful/completion.lua"
-               (("/usr/bin/env")
-                ""))
-             (substitute* '("lib/menubar/utils.lua" "awesomerc.lua")
-               (("(terminal = ).*$" _ p)
-                (string-append p "'" (assoc-ref inputs "xterm") "/bin/xterm'\n")))
-             ;; The build process needs to load Cairo dynamically.
-             (let* ((cairo (string-append (assoc-ref inputs "cairo") "/lib"))
-                    (lua-version ,(version-major+minor (package-version lua)))
-                    (lua-dependencies
-                     (filter (match-lambda
-                               ((label . _) (string-prefix? "lua-" label)))
-                             inputs))
-                    (lua-path
-                     (string-join
-                      (map (match-lambda
-                             ((_ . dir)
-                              (string-append
-                               dir "/share/lua/" lua-version "/?.lua;"
-                               dir "/share/lua/" lua-version "/?/?.lua")))
-                           lua-dependencies)
-                      ";"))
-                    (lua-cpath
-                     (string-join
-                      (map (match-lambda
-                             ((_ . dir)
-                              (string-append
-                               dir "/lib/lua/" lua-version "/?.so;"
-                               dir "/lib/lua/" lua-version "/?/?.so")))
-                           lua-dependencies)
-                      ";")))
-               (setenv "LD_LIBRARY_PATH" cairo)
-               (setenv "LUA_PATH" (string-append "?.lua;" lua-path))
-               (setenv "LUA_CPATH" lua-cpath)
-               (setenv "HOME" (getcwd))
-               (setenv "XDG_CACHE_HOME" (getcwd)))))
-         (replace 'check
-           (lambda _
-             ;; There aren't any tests, so just make sure the binary
-             ;; gets built and can be run successfully.
-             (invoke "../build/awesome" "-v")))
-         (add-after 'install 'patch-session-file
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (awesome (string-append out "/bin/awesome")))
-               (substitute* (string-append out "/share/xsessions/awesome.desktop")
-                 (("Exec=awesome") (string-append "Exec=" awesome))))))
-         (add-after 'install 'wrap
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((awesome (assoc-ref outputs "out"))
-                    (cairo (string-append (assoc-ref inputs "cairo") "/lib"))
-                    (lua-version ,(version-major+minor (package-version lua)))
-                    (lua-lgi (assoc-ref inputs "lua-lgi")))
-               (wrap-program (string-append awesome "/bin/awesome")
-                 `("LUA_PATH" ";" suffix
-                   (,(format #f "~a/share/lua/~a/?.lua" lua-lgi lua-version)))
-                 `("LUA_CPATH" ";" suffix
-                   (,(format #f "~a/lib/lua/~a/?.so" lua-lgi lua-version)))
-                 `("GI_TYPELIB_PATH" ":" prefix (,(getenv "GI_TYPELIB_PATH")))
-                 `("LD_LIBRARY_PATH" suffix (,cairo)))))))))
+      ;; Let compression happen in our 'compress-documentation' phase
+      ;; so that '--no-name' is used, which removes timestamps from
+      ;; gzip output.
+      #:configure-flags
+      #~(list (string-append "-DAWESOME_DOC_PATH=" #$output:doc)
+              "-DCOMPRESS_MANPAGES=off")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'set-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "lib/awful/completion.lua"
+                (("/usr/bin/env")
+                 ""))
+              (substitute* '("lib/menubar/utils.lua" "awesomerc.lua")
+                (("(terminal = ).*$" _ p)
+                 (string-append p "'" (assoc-ref inputs "xterm") "/bin/xterm'\n")))
+              ;; The build process needs to load Cairo dynamically.
+              (let* ((cairo (string-append (assoc-ref inputs "cairo") "/lib")))
+                (setenv "LD_LIBRARY_PATH" cairo)
+                (setenv "HOME" (getcwd))
+                (setenv "XDG_CACHE_HOME" (getcwd)))))
+          (replace 'check
+            (lambda _
+              ;; There aren't any tests, so just make sure the binary
+              ;; gets built and can be run successfully.
+              (invoke "../build/awesome" "-v")))
+          (add-after 'install 'patch-session-file
+            (lambda _
+              (substitute*
+                  (string-append #$output "/share/xsessions/awesome.desktop")
+                (("Exec=awesome")
+                 (string-append
+                  "Exec=" (string-append #$output "/bin/awesome"))))))
+          (add-after 'install 'wrap
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let* ((cairo (string-append (assoc-ref inputs "cairo") "/lib")))
+                (wrap-program (string-append #$output "/bin/awesome")
+                  `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH")))
+                  `("GUIX_LUA_CPATH" ";" prefix (,(getenv "GUIX_LUA_CPATH")))
+                  `("GI_TYPELIB_PATH" ":" prefix (,(getenv "GI_TYPELIB_PATH")))
+                  `("LD_LIBRARY_PATH" suffix (,cairo)))))))))
     (home-page "https://awesomewm.org/")
     (synopsis "Highly configurable window manager")
     (description
@@ -2360,6 +2367,60 @@ limited size and a few external dependencies.  It is configurable via
     ;;             LICENSE       LICENSE.dwm   LICENSE.tinywl
     (license (list license:gpl3+ license:expat license:cc0))))
 
+(define-public mangowc
+  (package
+    (name "mangowc")
+    (version "0.12.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/DreamMaoMao/mangowc")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "024vq3l8pwv4nxq0rnvpgdhy58fdq2k0zlca83s6nv4zzf0qxqvj"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list (string-append "-Dsysconfdir=" #$output "/etc"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'patch-meson
+            (lambda _
+              (substitute* "meson.build"
+                ;; Upstream ignores sysconfdir handling for NixOS.
+                ;; We also need to skip that sysconfdir edits.
+                (("is_nixos = false")
+                 "is_nixos = true")
+                ;; Unhardcode path.  Fixes loading default config.
+                (("'-DSYSCONFDIR=\\\"@0@\\\"'.format\\('/etc'\\)")
+                 "'-DSYSCONFDIR=\"@0@\"'.format(sysconfdir)")))))))
+    (native-inputs (list pkg-config wayland-protocols))
+    (inputs (list wayland
+                  libinput
+                  libdrm
+                  libxkbcommon
+                  pixman
+                  libdisplay-info
+                  libliftoff
+                  hwdata
+                  seatd
+                  pcre2
+                  libxcb
+                  xcb-util-wm
+                  wlroots
+                  scenefx))
+    (home-page "https://github.com/DreamMaoMao/mangowc")
+    (synopsis "Wayland compositor based on wlroots and scenefx")
+    (description
+     "MangoWC is a modern, lightweight, high-performance Wayland compositor
+built on dwl — crafted for speed, flexibility, and a customizable desktop experience.")
+    (license (list license:gpl3 ;mangowc itself, dwl
+                   license:expat ;dwm, sway, wlroots
+                   license:cc0)))) ;tinywl
+
 (define-public niri
   (package
    (name "niri")
@@ -2628,7 +2689,7 @@ Wayland compositor")
 modules for building a Wayland compositor.")
     (license license:expat)))  ; MIT license
 
-;; Allow packages refering to stable wlroots version, because
+;; Allow packages referring to stable wlroots version, because
 ;; wlroots updates are backward incompatible.
 (define-public wlroots-0.19 wlroots)
 
@@ -2688,7 +2749,7 @@ modules for building a Wayland compositor.")
 (define-public wl-mirror
   (package
     (name "wl-mirror")
-    (version "0.18.3")
+    (version "0.18.5")
     (source
      (origin
        (method git-fetch)
@@ -2697,7 +2758,7 @@ modules for building a Wayland compositor.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1acx42p74p1bz569l3whk1mw0s3ki229jz6072n0hc6yy5j84gy6"))))
+        (base32 "04psbw98aw1i56m3frl3ji0mcwinnxzwxvgc1m0v3929vycb8i19"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -3206,6 +3267,63 @@ core/thread.")
                   #$flags))))
       (synopsis "Waybar with experimental features"))))
 
+(define-public gubar
+  (package
+    (name "gubar")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://codeberg.org/trevarj/gubar")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1fdg9dvfyhmqsivgj262jczijfcpk8hqwbcs5q5nrxbw59a9wl96"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ; no tests
+      #:modules `(((guix build guile-build-system)
+                   #:select (target-guile-effective-version))
+                  (srfi srfi-26)
+                  ,@%default-gnu-imported-modules)
+      #:phases
+      (with-imported-modules `((guix build guile-build-system)
+                               ,@%default-gnu-imported-modules)
+        #~(modify-phases %standard-phases
+            (delete 'strip)
+            (add-before 'configure 'setenv
+              (lambda _
+                (setenv "GUILE_AUTO_COMPILE" "0")))
+            (add-after 'install 'wrap
+              (lambda* (#:key inputs #:allow-other-keys)
+                (let* ((version (target-guile-effective-version))
+                       (site-ccache (string-append "/lib/guile/" version
+                                                   "/site-ccache"))
+                       (site (string-append "/share/guile/site/" version))
+                       (bin (string-append #$output "/bin/")))
+                  (define (dep-path env path)
+                    (list env '= (map (cut string-append <> path)
+                                      (list #$output
+                                            #$(this-package-input
+                                               "guile-fibers")
+                                            #$(this-package-input
+                                               "guile-json")))))
+                  (wrap-program (string-append bin "gubar")
+                    (dep-path "GUILE_LOAD_PATH" site)
+                    (dep-path "GUILE_LOAD_COMPILED_PATH" site-ccache)))))))))
+    (native-inputs (list autoconf automake guile-3.0 pkg-config))
+    (inputs (list bash-minimal guile-fibers guile-json-4))
+    (home-page "https://codeberg.org/trevarj/gubar")
+    (synopsis "Swaybar generator written in Guile Scheme")
+    (description "gubar is a text generator for swaybar written and configured
+with Guile Scheme.  It provides an interface for defining status line blocks,
+runs block update commands concurrently, and displays the output of the update
+commands in the status line using swaybar-protocol.")
+    (license license:gpl3+)))
+
 (define-public wlr-randr
   (package
     (name "wlr-randr")
@@ -3298,7 +3416,7 @@ compositors that support the layer-shell protocol.")
 (define-public kanshi
   (package
     (name "kanshi")
-    (version "1.8.0")
+    (version "1.9.0")
     (source
      (origin
        (method git-fetch)
@@ -3307,7 +3425,7 @@ compositors that support the layer-shell protocol.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1aw43fdrrgywghy59ahfxwq0613ydkpl2j6p042c0iwqv1b6fhgp"))))
+        (base32 "032mca5sj3nk1dkyjrpr3w5xxm0ig7m3r0sq0s7pnlx0bhs35b0p"))))
     (build-system meson-build-system)
     (inputs (list libscfg libvarlink wayland))
     (native-inputs (append (if (%current-target-system)
@@ -4212,7 +4330,7 @@ shows a notification for the user on the screen.")
 (define-public cagebreak
   (package
     (name "cagebreak")
-    (version "2.3.1")
+    (version "3.1.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4221,7 +4339,7 @@ shows a notification for the user on the screen.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0firjpp7qw4kb2h1zh5pv5k0xf0jvx6x0r0s7j6y7dhlh5j0s00q"))))
+                "0w9xf3jcgrhk9yv02l384ap641l5kdskp2dq6n1kkw5775znsd00"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -4237,7 +4355,7 @@ shows a notification for the user on the screen.")
                 (("/etc/") (string-append #$output "/etc/"))
                 (("/usr/share/") (string-append #$output "/usr/share/"))))))))
     (native-inputs (list pkg-config scdoc))
-    (inputs (list libevdev pango wlroots-0.17))
+    (inputs (list libevdev pango wlroots-0.19))
     (home-page "https://github.com/project-repo/cagebreak")
     (synopsis "Tiling wayland compositor inspired by ratpoison")
     (description
@@ -4316,7 +4434,7 @@ read and write, and compatible with JSON.")
 (define-public labwc
   (package
     (name "labwc")
-    (version "0.9.3")
+    (version "0.9.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -4325,7 +4443,7 @@ read and write, and compatible with JSON.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1r3gbi0ayxps1bnvsdfjyq12q2isagbd49gryfdnb6a7zkbbbyqb"))))
+                "0h2bfk9wkj64n2j2m9jdzxziri15vbqaqm7264kj2fx0hd7f06rb"))))
     (build-system meson-build-system)
     (native-inputs
      (list pkg-config gettext-minimal scdoc))

@@ -957,20 +957,18 @@ options are given, the action applies to the focused window.")
 (define-public xeyes
   (package
     (name "xeyes")
-    (version "1.3.0")
+    (version "1.3.1")
     (source
      (origin
        (method url-fetch)
-       (uri (string-append "https://www.x.org/releases/individual/app/"
-                           name "-" version ".tar.xz"))
+       (uri (string-append "https://www.x.org/releases/individual/app/" name
+                           "-" version ".tar.xz"))
        (sha256
-        (base32 "08rhfp5xlmdbyxkvxhgjxdn6vwzrbrjyd7jkk8b7wi1kpw0ccl09"))))
+        (base32 "1akfjm5fxk3xp2s343r2jf38ryafsxd6n6rgybbmxb0sgdmxf22n"))))
     (build-system gnu-build-system)
-    (inputs
-      (list libxext libxi libxmu libxrender libxt))
-    (native-inputs
-     (list pkg-config))
-    (home-page "https://www.x.org/")    ; no dedicated Xeyes page exists
+    (inputs (list libxext libxi libxmu libxrender libxt))
+    (native-inputs (list pkg-config))
+    (home-page "https://www.x.org/") ;no dedicated Xeyes page exists
     (synopsis "Follow-the-mouse X demo")
     (description "Xeyes is a demo program for x.org.  It shows eyes
 following the mouse.")
@@ -1301,7 +1299,7 @@ selection's dimensions to stdout.")
 (define-public maim
   (package
     (name "maim")
-    (version "5.8.0")
+    (version "5.8.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1310,7 +1308,7 @@ selection's dimensions to stdout.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0n5fa0vf33wmw50fhxv5sj94rv1a0m9gbczlgnic2yyak546mmpy"))))
+                "028h6xcgj5zf5vwyln1d2wd7v7cxxzwxf79150ji0wrmxvgxbf3d"))))
     (build-system cmake-build-system)
     (arguments
      '(#:tests? #f))            ; no "check" target
@@ -2317,7 +2315,7 @@ connectivity of the X server running on a particular @code{DISPLAY}.")
                        (fixed-path (string-append #$output hard-path)))
                   ;; Make it relative
                   ;; Update hardcoded path to something
-                  ;; within the build enviroment.
+                  ;; within the build environment.
                   (substitute* "ulauncher/utils/environment.py"
                     ((hard-path)
                      fixed-path))
@@ -3011,7 +3009,7 @@ windows using Python.  The library relies on the @command{wmctrl} to do so.")
     (source (origin
               (method url-fetch)
               (uri (string-append
-                    "http://http.debian.net/debian/pool/main/p/python-xdo/"
+                    "http://deb.debian.org/debian/pool/main/p/python-xdo/"
                     "python-xdo_" version ".orig.tar.gz"))
               (sha256
                (base32
@@ -3486,7 +3484,7 @@ support such as Xfce.")
 (define-public xwallpaper
   (package
     (name "xwallpaper")
-    (version "0.7.3")
+    (version "0.7.6")
     (source
      (origin
        (method git-fetch)
@@ -3495,8 +3493,17 @@ support such as Xfce.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1rsv42cl0s149sbpdxz9yqqjip3si95jv3dglwzrcm7pjfg7519v"))))
+        (base32 "1hqc5z4qgfl8s2wzg1f9nq3ww2xg0vihdahhprjpmj9lgla50m7i"))))
     (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-cross-compile
+            (lambda _
+              (substitute* "autogen.sh"
+                (("pkg-config")
+                 #$(pkg-config-for-target))))))))
     (native-inputs
      (list autoconf automake pkg-config))
     (inputs
@@ -3860,7 +3867,7 @@ using @command{dmenu}.")
 (define-public fuzzel
   (package
     (name "fuzzel")
-    (version "1.13.1")
+    (version "1.14.0")
     (home-page "https://codeberg.org/dnkl/fuzzel")
     (source (origin
               (method git-fetch)
@@ -3868,7 +3875,7 @@ using @command{dmenu}.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "07cjm6nj995nwc88n0dq6g7rr80hchs2cqzh4mdbpiysnny8qvi5"))))
+                "1fx1y430iwdjzba1rb6m56k3phvjn8di5v7d6rnxdqvm30085vpl"))))
     (build-system meson-build-system)
     (arguments
      (list #:build-type "release"
@@ -4142,7 +4149,7 @@ recording / screenshots.
 
 hyprsunset also provides a gamma filter, which can be used to adjust perceived
 display brightness on monitors that do not support software control, or to
-reduce percieved brightness below the monitor's minimum.")
+reduce perceived brightness below the monitor's minimum.")
     (license license:bsd-3)))
 
 (define-public hyprlock

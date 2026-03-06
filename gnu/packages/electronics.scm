@@ -2,7 +2,7 @@
 ;;; Copyright © 2016, 2017, 2018 Theodoros Foradis <theodoros@foradis.org>
 ;;; Copyright © 2018–2021 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2019 Clément Lassieur <clement@lassieur.org>
-;;; Copyright © 2019 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2018-2019 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2021, 2023, 2024 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2021 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2022, 2023, 2025 Maxim Cournoyer <maxim@guixotic.coop>
@@ -26,9 +26,9 @@
 ;;; Copyright © 2021, 2022 Guillaume Le Vaillant <glv@posteo.net>
 ;;; Copyright © 2020, 2023 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2020 Vincent Legoll <vincent.legoll@gmail.com>
-;;; Copyright © 2018, 2019 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2025, 2026 Gabriel Wicki <gabriel@erlikon.ch>
 ;;; Copyright © 2026 Thomas Kramer <thomas@f-si.org>
+;;; Copyright © 2023 pinoaffe <pinoaffe@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -91,6 +91,7 @@
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gnome)
   #:use-module (gnu packages gperf)
+  #:use-module (gnu packages graph)
   #:use-module (gnu packages graphviz)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages image)
@@ -98,16 +99,22 @@
   #:use-module (gnu packages libedit)
   #:use-module (gnu packages libffi)
   #:use-module (gnu packages libftdi)
+  #:use-module (gnu packages logging)
   #:use-module (gnu packages libusb)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages llvm)
   #:use-module (gnu packages man)
+  #:use-module (gnu packages markup)
+  #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages m4)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages mpi)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages pretty-print)
+  #:use-module (gnu packages protobuf)
+  #:use-module (gnu packages regex)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
@@ -135,6 +142,8 @@
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages xml))
+
+(define delkw (@@ (guix utils) delkw))
 
 (define-public aacircuit
   ;; No release in PyPI or version tag on Git, use the latest commit.
@@ -486,7 +495,7 @@ hardware designs in Verilog.")
 (define-public gdstk
   (package
     (name "gdstk")
-    (version "0.9.62")
+    (version "1.0.0")
     (source
      (origin
        (method git-fetch)
@@ -494,7 +503,7 @@ hardware designs in Verilog.")
              (url "https://github.com/heitzmann/gdstk")
              (commit (string-append "v" version))))
        (sha256
-        (base32 "0q07g7h613yqszgs49vbnran3pz6yayc0hyisdnp4fi60cyzsz1l"))
+        (base32 "0if4i71gsx5p8hspmxhhdf1pj7ynkpdq74rybb1nbpjwg26fsd30"))
        (file-name (git-file-name name version))
        (snippet '(begin
                    ;; This snippet is also inherited by python-gdstk.
@@ -519,6 +528,7 @@ hardware designs in Verilog.")
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
                 (invoke "make" "examples")))))))
+    (native-inputs (list python-minimal-wrapper))
     (inputs (list clipper qhull zlib))
     (home-page "https://heitzmann.github.io/gdstk/")
     (synopsis "Library for creation and manipulation of GDSII files")
@@ -580,16 +590,17 @@ as well as pick-place files.")
 (define-public gnucap
   (package
     (name "gnucap")
-    (version "20171003")
+    (version "20240220")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append
-             "https://git.savannah.gnu.org/cgit/gnucap.git/snapshot/gnucap-"
-             version ".tar.gz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.git.savannah.gnu.org/git/gnucap.git")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
         (base32
-         "16m09xa685qhj5fqq3bcgakrwnb74xhf5f7rpqkkf9fg8plzbb1g"))))
+         "11l5h1zvyab8zms0c6v0i379q4i6m3hzyi8r0ccy9s88mhs254v9"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -597,13 +608,10 @@ as well as pick-place files.")
       #~(modify-phases %standard-phases
           (replace 'configure
             (lambda _
-              ;; Set correct rpath so that gnucap finds libgnucap.so.
-              (substitute* (list "apps/configure" "lib/configure"
-                                 "main/configure" "modelgen/configure")
-                (("LDFLAGS =")
-                 (string-append "LDFLAGS = -Wl,-rpath=" #$output "/lib")))
-              ;; gnucap uses a hand-written configure script that expects the
-              ;; --prefix argument to be the first argument passed to it.
+              (substitute* (list "lib/configure" "lib/Make1")
+                (("-ltermcap") ""))
+              (setenv "LDFLAGS"
+                      (string-append "-Wl,-rpath=" #$output "/lib"))
               (invoke "./configure" (string-append "--prefix=" #$output))))
           (replace 'check
             ;; Attention: As discussed, a failing test in gnucap does not mean
@@ -637,8 +645,8 @@ The engine is designed to do true mixed-mode simulation.")
   ;; The last release is more than 2 years old, and there are improvements in
   ;; the master branch, such as GTK 4 support: pick the latest commit that
   ;; passes their CI.
-  (let ((commit "bb978d9d667d569b9153ffa34007e300302907dc")
-        (revision "0"))
+  (let ((commit "36638f96434d189a1a633ee3a32158ad8bc7cd64")
+        (revision "1"))
     (package
       (name "gtkwave")
       ;; The version string can be found in meson.build.
@@ -651,7 +659,7 @@ The engine is designed to do true mixed-mode simulation.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1nv27cpz5937cb6bkhpw8w0ji6hm9xr8f0znvfwzfl1fwwypf23y"))))
+          (base32 "0yrgdw9f1wb5bzxmijb58l0p5dxpihzq3zk228hjdm625x0swp6g"))))
       (build-system meson-build-system)
       (arguments (list #:glib-or-gtk? #t))
       (native-inputs (list desktop-file-utils
@@ -661,7 +669,7 @@ The engine is designed to do true mixed-mode simulation.")
                            gperf
                            `(,gtk "bin")
                            pkg-config))
-      (inputs (list gtk gtk+ libfst))
+      (inputs (list gtk gtk+ json-glib libfst))
       (synopsis "Waveform viewer for FPGA simulator trace files")
       (description "This package is a waveform viewer for @acronym{FST, FPGA
 Simulator Trace} files.")
@@ -1050,6 +1058,135 @@ an embedded event driven algorithm.")
                    (license:non-copyleft "file:///COPYING") ;spice3 bsd-style
                    license:bsd-3 ;ciderlib
                    license:public-domain)))) ;xspice
+
+(define-public librepcb
+  (package
+    (name "librepcb")
+    (version "1.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/LibrePCB/LibrePCB")
+              (commit version)
+              (recursive? #t)))
+       (file-name (git-file-name name version))
+       (modules '((guix build utils)
+                  (ice-9 ftw)
+                  (srfi srfi-26)))
+       (snippet
+        #~(begin
+            ;; XXX: 'delete-all-but' is copied from the turbovnc package.
+            (define (delete-all-but directory . preserve)
+              (with-directory-excursion directory
+                (let* ((pred (negate (cut member <>
+                                          (cons* "." ".." preserve))))
+                       (items (scandir "." pred)))
+                  (for-each (cut delete-file-recursively <>) items))))
+            (delete-all-but "libs"
+                            "delaunay-triangulation"
+                            "dxflib"
+                            ;; "fontobene-qt"
+                            ;; "googletest"
+                            ;; "hoedown"
+                            "librepcb"
+                            ;; "muparser"
+                            "optional"
+                            "parseagle"
+                            ;; "polyclipping"
+                            ;; "quazip"
+                            "type_safe")))
+       (sha256
+        (base32 "1g3k2g2p5yy7zk971bg7qh4k38p30aydp27c5bfb02gn7djknz7w"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DUNBUNDLE_FONTOBENE_QT=ON"
+              "-DUNBUNDLE_GTEST=ON"
+              "-DUNBUNDLE_HOEDOWN=ON"
+              "-DUNBUNDLE_MUPARSER=ON"
+              "-DUNBUNDLE_POLYCLIPPING=ON"
+              "-DUNBUNDLE_QUAZIP=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (let ((test-include (list "*"))
+                      (test-exclude
+                       (list
+                        "ApplicationTest.testGetCacheDir"
+                        ;; These tests all fail when run by the build
+                        ;; process even though they pass when manually
+                        ;; run as a normal user.
+
+                        ;; TODO: verify that the failing tests don't
+                        ;; point to any actual underlying issues
+                        "SystemInfoTest.testGetUsername"
+                        "OrderPcbDialogTest.testAutoOpenBrowser"
+                        "DxfImportDialogTest.testLayerName"
+                        "DxfImportDialogTest.testCirclesAsDrills"
+                        "DxfImportDialogTest.testJoinTangentPolylines"
+                        "DxfImportDialogTest.testLineWidth"
+                        "DxfImportDialogTest.testScaleFactor"
+                        "DxfImportDialogTest.testPlacementPosition"
+                        "GraphicsExportDialogTest.testPageSize"
+                        "GraphicsExportDialogTest.testOrientation"
+                        "GraphicsExportDialogTest.testMargins"
+                        "GraphicsExportDialogTest.testShowPinNumbers"
+                        "GraphicsExportDialogTest.testRotate"
+                        "GraphicsExportDialogTest.testMirror"
+                        "GraphicsExportDialogTest.testScale"
+                        "GraphicsExportDialogTest.testPixmapDpi"
+                        "GraphicsExportDialogTest.testBlackWhite"
+                        "GraphicsExportDialogTest.testBackgroundColor"
+                        "GraphicsExportDialogTest.testMinLineWidth"
+                        "GraphicsExportDialogTest.testLayerColors"
+                        "GraphicsExportDialogTest.testOpenExportedFiles"
+                        "AddComponentDialogTest.testAddMore")))
+                  (setenv "QT_QPA_PLATFORM" "offscreen")
+                  (setenv "QT_QUICK_BACKEND" "software")
+                  (display "Running unittests...\n")
+                  (invoke "./tests/unittests/librepcb-unittests"
+                          (string-append
+                           "--gtest_filter="
+                           (string-join test-include ":")
+                           "-"
+                           (string-join test-exclude ":"))))))))))
+    (inputs
+     (list clipper
+           fontconfig
+           fontobene-qt
+           glu
+           hoedown
+           muparser
+           opencascade-occt
+           qtbase-5
+           qtdeclarative-5
+           qtquickcontrols2-5
+           qtsvg-5
+           quazip-5
+           zlib))
+    (native-inputs
+     (list googletest
+           pkg-config
+           python-minimal-wrapper
+           qttools-5
+           unzip))
+    (home-page "https://librepcb.org/")
+    (synopsis
+     "@acronym{EDA, Electronic Design Automation} suite for PCB development")
+    (description "LibrePCB is software to develop @acronym{PCB, Printed
+Circuit Boards}.  It features human readable file formats and complete project
+management with library, schematic and board editors.")
+    (license (list license:gpl3+
+                   license:boost1.0 ; libs/optional/tests/catch.hpp,
+                   license:expat ; libs/delaunay-triangulation,
+                                        ; libs/parseagle, libs/type_safe
+                   license:asl2.0 ; libs/parseagle
+                   license:cc0 ; libs/optional
+                   license:bsd-2)))) ; libs/optional/tests/catch.hpp
 
 (define librnd
   (package
@@ -1441,6 +1578,40 @@ help digital designers and project managers understand and improve testbench
 coverage.")
     (license license:isc)))
 
+(define-public netgen
+  (package
+    (name "netgen")
+    (version "1.5.316")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/RTimothyEdwards/netgen")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1923mynqw1wjhlcij639gdqrkifyb5lcks1x11gwpgp4gijwj3qb"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ; no tests
+      #:make-flags #~(list (string-append "CC=" #$(cc-for-target))
+                           (string-append "PREFIX=" #$output))
+      #:configure-flags
+      #~(list (string-append "--with-tcl=" #$(this-package-input "tcl"))
+              (string-append "--with-tk=" #$(this-package-input "tk")))))
+    (inputs (list libx11 libxt readline tcl tk))
+    (native-inputs (list python-minimal-wrapper))
+    (home-page "http://opencircuitdesign.com/netgen/")
+    (synopsis "Netlist system for @acronym{EDA, electronic design automation}")
+    (description
+     "@code{netgen} is a general purpose @acronym{LVS, layout versus
+schematic} management tool.  It compares netlists of SPICE or verilog netlists
+circuits. This is commonly used as a part of toolchains in a process called
+@acronym{LVS, layout versus schematic} with the intent to verify that the
+layout of a circuit corresponds to the desired netlists.")
+    (license license:gpl1)))
+    
 (define-public nextpnr
   (let ((commit "d8117e3cadaa4f4db606b64a465b7638b05dac68")
         (revision "1"))
@@ -1484,6 +1655,7 @@ coverage.")
       (build-system qt-build-system)
       (arguments
        (list
+        #:qtbase qtbase                   ;for Qt 6
         #:configure-flags
         #~(list "-DARCH=generic;ice40;ecp5;himbaechel"
                 "-DBUILD_GUI=ON"
@@ -1566,11 +1738,9 @@ coverage.")
              sanitizers-cmake
              yosys))
       (inputs
-       (list boost-1.88
+       (list boost
              eigen
              pybind11
-             qtbase-5
-             qtwayland-5
              qtimgui))
       (synopsis
        "Place-and-Route tool for @acronym{FPGA, Field Programmable Gate Array}")
@@ -1585,12 +1755,14 @@ Automation}, portable and vendor neutral FPGA place and route tool.")
     (name "nextpnr-cli")
     (build-system cmake-build-system)
     (arguments
-     (substitute-keyword-arguments (package-arguments nextpnr)
-       ((#:configure-flags flags '())
-        #~(delete! "-DBUILD_GUI=ON" #$flags))))
+     (delkw
+      #:qtbase
+      (substitute-keyword-arguments (package-arguments nextpnr)
+        ((#:configure-flags flags '())
+         #~(delete! "-DBUILD_GUI=ON" #$flags)))))
     (inputs
      (modify-inputs (package-inputs nextpnr)
-       (delete "qtbase-5" "qtwayland-5" "qtimgui")))
+       (delete "qtimgui")))
     (synopsis
      (string-append (package-synopsis nextpnr) " Cli only version."))))
 
@@ -1619,7 +1791,7 @@ Automation}, portable and vendor neutral FPGA place and route tool.")
 (define-public nvc
   (package
     (name "nvc")
-    (version "1.19.0")
+    (version "1.19.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1628,14 +1800,13 @@ Automation}, portable and vendor neutral FPGA place and route tool.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0a2q7lsjps1yrmpmr3j6sz4rx4jgdm79382xyn6c862qzs69impp"))))
+                "1wcniiphnzk81y9p093v6zqq9vd7qhw08639svacwmhd8a67yr6b"))))
     (build-system gnu-build-system)
     (arguments
      (list #:out-of-source? #t
            #:configure-flags
            #~(list "--enable-tcl"
                    "--enable-llvm"
-                   "--enable-verilog"
                    "--enable-vital"
                    "--enable-server"
                    "--with-ncurses"
@@ -1968,7 +2139,7 @@ The following features are currently available:
            (string-append "-DCUDD_DIR=" #$(this-package-input "cudd"))
            (string-append "-DBUILD_SHARED_LIBS=YES")
            "-B./build")))
-      (native-inputs (list bison flex swig))
+      (native-inputs (list bison flex swig-4.0))
       (inputs (list cudd eigen tcl tcllib zlib))
       (synopsis "Parallax Static Timing Analyzer")
       (description
@@ -1977,6 +2148,101 @@ executable it can be used to verify the timing of a design using standard file
 formats.")
       (home-page "https://github.com/parallaxsw/OpenSTA/")
       (license license:gpl3+))))
+
+(define-public openroad
+  (package
+    (name "openroad")
+    (version "26Q1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/The-OpenROAD-Project/OpenROAD")
+              (commit "e06ca0f5f2e641cd7b138a4d9b4fdd290359eca8")
+              ;; 26Q1 Uses:
+              ;; - forked, custom opensta: v2.2.0-1579-g9c9b5659
+              ;; - forked, custom (berkeley) abc: 20260104.1628-g4c756ffb8
+              (recursive? #t)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13x4kqi4j489k4sz56ws4aqhp60nff1i18z6hjd6xx8y7flaik0c"))))
+    (build-system qt-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DBUILD_GUI=ON"
+              "-DBUILD_PYTHON=ON"
+              "-DUSE_SYSTEM_ABC=OFF"     ;uses a custom fork
+              "-DUSE_SYSTEM_OPENSTA=OFF" ;uses a custom fork
+              "-DUSE_SYSTEM_BOOST=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'symlink-test-dir
+            (lambda _
+              (symlink "../build" "../source/build")))
+          (add-after 'unpack 'fix-boost-cmake
+            (lambda _
+              (substitute* (find-files "." "CMakeLists\\.txt")
+                (("set\\(Boost_USE_STATIC_LIBS ON\\)")
+                 "set(Boost_USE_STATIC_LIBS OFF)")
+                (("Boost_USE_STATIC_LIBS TRUE")
+                 "Boost_USE_STATIC_LIBS FALSE")
+                (("COMPONENTS serialization system thread")
+                 "COMPONENTS serialization thread")
+                (("COMPONENTS system thread")
+                 "COMPONENTS thread")
+                (("Boost::system")
+                 "")))))))
+    (native-inputs
+     (list bison
+           flex
+           googletest
+           pkg-config
+           swig-4.0))
+    (inputs
+     (list abseil-cpp
+           boost
+           cudd
+           eigen
+           glpk
+           gmp
+           lemon-graph
+           libomp
+           mpfr
+           or-tools
+           protobuf-6
+           python
+           re2-next
+           scip
+           spdlog
+           tcl
+           yaml-cpp
+           zlib))
+    (home-page "https://theopenroadproject.org/")
+    (synopsis "Collection of tools for semiconductor digital design")
+    (description
+     "OpenROAD is an @acronym{EDA, electronic design automation} toolkit for
+@acronym{RTL, Register Transfert Logic} to GDS design flows.  It provides all
+necessary steps from @acronym{VLSI, Very Large Scale of Integration} designs
+to implement integrated chip physical designs, from RTL design to synthesized
+Verilog and routed layout.  It includes tools for floorplanning, placement,
+clock tree synthesis, routing, parasitic extraction, and timing analysis.")
+    (license license:bsd-3)))
+
+(define-public openroad-cli
+  (package
+    (inherit openroad)
+    (name "openroad-cli")
+    (build-system cmake-build-system)
+    (arguments
+     (delkw
+      #:qtbase
+      (substitute-keyword-arguments (package-arguments openroad)
+        ((#:configure-flags flags '())
+         #~(cons* "-DBUILD_GUI=OFF"
+                  (delete! "-DBUILD_GUI=ON" #$flags))))))
+    (synopsis
+     "Collection of tools for semiconductor digital design, cli version.")))
 
 (define-public pulseview
   (package
@@ -2461,7 +2727,7 @@ SystemVerilog, and SystemC, with conversion between languages and to JSON.")
            ;; Yosys source for parsing tests.
            yosys-src-for-hdlconvertor-tests))
     (inputs
-     (list java-antlr4-runtime-cpp))
+     (list cpp-antlr4-runtime))
     (propagated-inputs
      (list python-hdlconvertorast))
     (home-page "https://github.com/Nic30/hdlConvertor")
@@ -2650,7 +2916,7 @@ form of AXI, AXI lite, and AXI stream modules.")
 (define-public python-edalize
   (package
     (name "python-edalize")
-    (version "0.6.3")
+    (version "0.6.5")
     (source
      (origin
        (method git-fetch)
@@ -2659,7 +2925,7 @@ form of AXI, AXI lite, and AXI stream modules.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ml6b17jp4vwjaw16v0agajzksig92q5qmk2psm51ck4q076lm3m"))))
+        (base32 "1drmc126a12zlynx8ps9iwghaqs058pqj2xpdysxnrj26hg3sp15"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -2674,9 +2940,9 @@ form of AXI, AXI lite, and AXI stream modules.")
                           "test_xcelium")
                     " and not "))))
     (native-inputs
-     (list python-pytest python-setuptools))
+     (list python-pytest python-setuptools python-setuptools-scm))
     (propagated-inputs
-     (list python-jinja2))
+     (list python-importlib-metadata python-jinja2))
     (home-page "https://github.com/olofk/edalize/")
     (synopsis "Python Library for interacting with EDA tools")
     (description
@@ -2688,6 +2954,66 @@ initialization files, IP description files etc).  Together with the files,
 perhaps a couple of Verilog `defines, some top-level parameters/generics or
 some tool-specific options are set.")
     (license license:bsd-2)))
+
+(define-public fusesoc
+  (package
+    (name "fusesoc")
+    (version "2.4.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/olofk/fusesoc/")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1sw0zl6hjlzp1a0agdl9yp901pih70ppzzss18l8f3jxs6q7jm1n"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; These tests require network access.
+      #~(list
+         "--deselect=tests/test_coremanager.py::test_export"
+         "--deselect=tests/test_libraries.py::test_library_add"
+         (string-append
+          "--deselect=tests/test_libraries.py::"
+          "test_library_update_with_initialize")
+         "--deselect=tests/test_libraries.py::test_library_update"
+         "--deselect=tests/test_provider.py::test_git_provider"
+         "--deselect=tests/test_provider.py::test_github_provider"
+         "--deselect=tests/test_signatures.py::test_signature_single_standalone"
+         (string-append
+          "--deselect=tests/test_usecases.py::"
+          "test_git_library_with_default_branch_is_added_and_updated")
+         (string-append
+          "--deselect=tests/test_usecases.py::"
+          "test_update_git_library_with_fixed_version")
+         "--deselect=tests/test_provider.py::test_url_provider")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'set-home-env
+            (lambda _
+              (setenv "HOME" "/tmp"))))))
+    (propagated-inputs
+     (list python-argcomplete
+           python-edalize
+           python-fastjsonschema
+           python-pyparsing
+           python-pyyaml
+           python-pyaml
+           python-simplesat))
+    (native-inputs
+     (list python-pytest python-setuptools python-setuptools-scm))
+    (home-page "https://fusesoc.net/")
+    (synopsis
+     "Package manager and build abstraction tool for HDL code")
+    (description
+     "Fusesoc allows management and reuse of @acronym{IP, Intellectual
+Property} cores.  It also aids for creating, building and simulating
+@acronym{Soc, System on Chip} solutions in @acronym{EDA, Electronic Design
+Automation}.")
+    (license license:bsd-3)))
 
 (define-public python-hdlmake
   (package
@@ -2913,7 +3239,7 @@ to enforce it.")
 (define-public python-vunit
   (package
     (name "python-vunit")
-    (version "5.0.0-dev.7") ;v4.7.0 dates back from 2 years ago.
+    (version "5.0.0-dev.8") ;v4.7.0 dates back from 2 years ago.
     (source
      (origin
        (method git-fetch)
@@ -2922,7 +3248,7 @@ to enforce it.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "12xkjc98913zyb271k9qfl86wdj2fsbcjl0lv1lb4492j5iqfcgj"))))
+        (base32 "0a1bz5jh28i59x63fkgqf333jb68bm2hjicg2zlahzyydr4y1wji"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -2965,8 +3291,7 @@ to enforce it.")
                    (scandir "."
                             (negate
                              (cut member <>
-                                  '("coverage"  ;unsupported feature in nvc
-                                    "data_types"  ;no run.py
+                                  '("data_types"  ;no run.py
                                     "docker_runall.sh"  ;not a test
                                     "vivado" ;requires external tool
                                     ;; Fails with nvc
@@ -3002,6 +3327,37 @@ automated testing of HDL code.")
     ;; According to 'LICENSE.rst', VUnit itself is under MPL but two
     ;; subdirectories are under ASL.
     (license (list license:mpl2.0 license:asl2.0))))
+
+(define-public qrouter
+  (package
+    (name "qrouter")
+    (version "1.4.90")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/RTimothyEdwards/qrouter")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1djqbli6bs0cqmcvrh3m9i94bncm3bvjs2iz5y7yszcagjq51wja"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:make-flags #~(list (string-append "CC=" #$(cc-for-target))
+                           (string-append "PREFIX=" #$output))
+      #:configure-flags
+      #~(list (string-append "--with-tcl=" #$(this-package-input "tcl"))
+              (string-append "--with-tk=" #$(this-package-input "tk")))))
+    (inputs (list libx11 libxt readline tcl tk))
+    (home-page "http://opencircuitdesign.com/qrouter/")
+    (synopsis "Visual @acronym{EDA, electronic design automation} router")
+    (description
+     "@code{qrouter} is an @acronym{ASIC, application specific integrated
+circuits}s tool intended for digital chip design.  It creates the detailed
+routes for layouts of digital circuits and generates metal layers and vias.")
+    (license license:gpl2)))
 
 (define-public qucsrflayout-cli
   (package
@@ -3479,7 +3835,7 @@ using different abstraction levels.")
           " -DUHDM_USE_HOST_GTEST=On")
          (string-append "PREFIX=" #$output))))
     (native-inputs
-     (list cmake-minimal googletest pkg-config python-wrapper swig))
+     (list cmake-minimal googletest pkg-config python-wrapper swig-4.0))
     (inputs
      (list capnproto openssl python-orderedmultidict zlib))
     (home-page "https://github.com/chipsalliance/UHDM/")
@@ -3558,7 +3914,7 @@ VPI Interface, Elaborator, Serialization, Visitor and Listener.")
               "-DTPL_ENABLE_BLAS=ON"
               "-DTPL_ENABLE_LAPACK=ON"
               "-DTPL_ENABLE_DLlib:BOOL=OFF")))
-    (native-inputs (list gfortran perl python-minimal-wrapper swig tcsh))
+    (native-inputs (list gfortran perl python-minimal-wrapper swig-4.0 tcsh))
     (inputs (list boost lapack openblas suitesparse-amd))
     (home-page "https://trilinos.github.io/")
     (synopsis "Engineering and scientific problems algorithms")
@@ -3606,7 +3962,7 @@ unique design feature of Trilinos is its focus on packages.")
 (define-public verilator
   (package
     (name "verilator")
-    (version "5.044")
+    (version "5.046")
     (source
      (origin
        (method git-fetch)
@@ -3615,7 +3971,7 @@ unique design feature of Trilinos is its focus on packages.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1x6c94phxjsl5d54rg6bf8ylswsq8729l6rhf2lf6rv770vxhy6g"))))
+        (base32 "1gr1qhxvl4856hnmnx46dqd2qp0jhdh959zm2qfmxzzh19np7xkm"))))
     (native-inputs
      (list autoconf
            automake
@@ -3627,7 +3983,8 @@ unique design feature of Trilinos is its focus on packages.")
            help2man
            python-distro
            python-minimal
-           which))
+           which
+           z3))
     (inputs
      (list perl python systemc))
     (build-system gnu-build-system)

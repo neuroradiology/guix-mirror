@@ -303,232 +303,6 @@ and uses the same efficient LLVM-based C/C++ @code{clang_delta} reduction
 tool.")
     (license license:ncsa)))
 
-(define-public american-fuzzy-lop
-  (let ((machine (match (or (%current-target-system)
-                            (%current-system))
-                   ("x86_64-linux"   "x86_64")
-                   ("i686-linux"     "i386")
-                   ("aarch64-linux"  "aarch64")
-                   ("armhf-linux"    "arm")
-                   ("mips64el-linux" "mips64el")
-                   ("powerpc-linux"  "ppc")
-                   ;; Prevent errors when querying this package on unsupported
-                   ;; platforms, e.g. when running "guix package --search="
-                   (_                "UNSUPPORTED"))))
-    (package
-      (name "american-fuzzy-lop")
-      (version "2.57b")             ;It seems all releases have the 'b' suffix
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/google/AFL")
-               (commit (string-append "v" version))))
-         (sha256
-          (base32 "0ks0s8iizp7mpc9mlpv126rsny0dkljfsw68689g9jiisjz2z530"))
-         (file-name (git-file-name name version))))
-      (build-system gnu-build-system)
-      (inputs
-       (list qemu-for-american-fuzzy-lop))
-      (arguments
-       `(#:make-flags (list (string-append "PREFIX=" (assoc-ref %outputs "out"))
-                            (string-append "DOC_PATH=$(PREFIX)/share/doc/"
-                                           ,name "-" ,version)
-                            "CC=gcc")
-         #:phases (modify-phases %standard-phases
-                    (add-after 'unpack 'make-git-checkout-writable
-                      (lambda _
-                        (for-each make-file-writable (find-files "."))
-                        #t))
-                    (delete 'configure)
-                    ,@(if (string=? (%current-system) (or "x86_64-linux"
-                                                          "i686-linux"))
-                        '()
-                        '((add-before 'build 'set-afl-flag
-                            (lambda _ (setenv "AFL_NO_X86" "1") #t))
-                          (add-after 'install 'remove-x86-programs
-                            (lambda* (#:key outputs #:allow-other-keys)
-                              (let* ((out (assoc-ref outputs "out"))
-                                     (bin (string-append out "/bin/")))
-                                (delete-file (string-append bin "afl-gcc"))
-                                (delete-file (string-append bin "afl-g++"))
-                                (delete-file (string-append bin "afl-clang"))
-                                (delete-file (string-append bin "afl-clang++")))
-                              #t))))
-                    (add-after
-                     ;; TODO: Build and install the afl-llvm tool.
-                     'install 'install-qemu
-                     (lambda* (#:key inputs outputs #:allow-other-keys)
-                       (let ((qemu (assoc-ref inputs "qemu"))
-                             (out  (assoc-ref outputs "out")))
-                         (symlink (string-append qemu "/bin/qemu-" ,machine)
-                                  (string-append out "/bin/afl-qemu-trace"))
-                         #t)))
-                    (delete 'check)))) ; tests are run during 'install phase
-      (home-page "https://lcamtuf.coredump.cx/afl/")
-      (synopsis "Security-oriented fuzzer")
-      (description
-       "American fuzzy lop is a security-oriented fuzzer that employs a novel
-type of compile-time instrumentation and genetic algorithms to automatically
-discover clean, interesting test cases that trigger new internal states in the
-targeted binary.  This substantially improves the functional coverage for the
-fuzzed code.  The compact synthesized corpora produced by the tool are also
-useful for seeding other, more labor- or resource-intensive testing regimes
-down the road.")
-      (license license:asl2.0))))
-
-(define-public qemu-for-american-fuzzy-lop
-  ;; afl only supports using a single afl-qemu-trace executable, so
-  ;; we only build qemu for the native target.
-  (let ((machine (match (or (%current-target-system)
-                            (%current-system))
-                   ("x86_64-linux"   "x86_64")
-                   ("i686-linux"     "i386")
-                   ("aarch64-linux"  "aarch64")
-                   ("armhf-linux"    "arm")
-                   ("mips64el-linux" "mips64el")
-                   ("powerpc-linux"  "ppc")
-                   ;; Prevent errors when querying this package on unsupported
-                   ;; platforms, e.g. when running "guix package --search="
-                   (_                "UNSUPPORTED"))))
-  (hidden-package
-   (package
-    (name "qemu")
-    (version "2.10.2")
-    (source (origin
-             (method url-fetch)
-             (uri (string-append "https://download.qemu.org/qemu-"
-                                 version ".tar.xz"))
-             (sha256
-              (base32
-               "17w21spvaxaidi2am5lpsln8yjpyp2zi3s3gc6nsxj5arlgamzgw"))
-             (patches
-              (search-patches "qemu-glibc-2.27.patch"
-                              "qemu-glibc-2.30.patch"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(;; Running tests in parallel can occasionally lead to failures, like:
-       ;; boot_sector_test: assertion failed (signature == SIGNATURE): (0x00000000 == 0x0000dead)
-       #:parallel-tests? #f
-       #:configure-flags
-       (list (string-append "--target-list=" ,machine "-linux-user"))
-       #:make-flags '("V=1")
-       #:phases
-       (modify-phases %standard-phases
-         (replace 'configure
-           (lambda* (#:key inputs outputs (configure-flags '())
-                           #:allow-other-keys)
-             ;; The `configure' script doesn't understand some of the
-             ;; GNU options.  Thus, add a new phase that's compatible.
-             (let ((out (assoc-ref outputs "out")))
-               (setenv "SHELL" (which "bash"))
-
-               ;; While we're at it, patch for tests.
-               (substitute* "tests/libqtest.c"
-                 (("/bin/sh") (which "sh")))
-
-               ;; The binaries need to be linked against -lrt.
-               (setenv "LDFLAGS" "-lrt")
-               (apply invoke
-                      `("./configure"
-                        ,(string-append "--cc=" (which "gcc"))
-                        ;; Some architectures insist on using HOST_CC
-                        ,(string-append "--host-cc=" (which "gcc"))
-                        "--disable-debug-info" ; save build space
-                        "--enable-virtfs"      ; just to be sure
-                        ,(string-append "--prefix=" out)
-                        ,(string-append "--sysconfdir=/etc")
-                        ,@configure-flags)))))
-         (add-after
-          'unpack 'apply-afl-patches
-          (lambda* (#:key inputs #:allow-other-keys)
-            (let* ((afl-src (assoc-ref inputs "afl-source"))
-                   (patch-dir "qemu_mode/patches"))
-              (copy-recursively (string-append afl-src "/"
-                                               patch-dir)
-                                patch-dir)
-              (install-file
-               (string-append patch-dir
-                              "/afl-qemu-cpu-inl.h")
-               ".")
-              (copy-file (string-append afl-src "/config.h")
-                         "./afl-config.h")
-              (install-file (string-append afl-src "/types.h")
-                            ".")
-              (substitute* "afl-qemu-cpu-inl.h"
-                (("\\.\\./\\.\\./config.h") "afl-config.h"))
-              (substitute* (string-append patch-dir
-                                          "/cpu-exec.diff")
-                (("\\.\\./patches/") ""))
-
-              ;; These were already applied to qemu-minimal-2.10.
-              (for-each (lambda (obsolete-patch)
-                          (delete-file (string-append
-                                        patch-dir "/"
-                                        obsolete-patch)))
-                        (list "configure.diff"
-                              "memfd.diff"))
-
-              (for-each (lambda (patch-file)
-                          (invoke "patch" "--force" "-p1"
-                                  "--input" patch-file))
-                        (find-files patch-dir
-                                    "\\.diff$"))
-              #t)))
-         (add-before 'check 'disable-unusable-tests
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (substitute* "tests/Makefile.include"
-               ;; Comment out the test-qga test, which needs /sys and
-               ;; fails within the build environment.
-               (("check-unit-.* tests/test-qga" all)
-                (string-append "# " all)))
-             (substitute* "tests/Makefile.include"
-               ;; Comment out the test-char test, which needs networking and
-               ;; fails within the build environment.
-               (("check-unit-.* tests/test-char" all)
-                (string-append "# " all)))
-             #t)))))
-    (native-inputs
-     `(("python-2" ,python-2) ; QEMU 2 needs Python 2
-       ("glib:bin" ,glib "bin")
-       ("perl" ,perl)
-       ("flex" ,flex)
-       ("bison" ,bison)
-       ("pkg-config" ,pkg-config)))
-    (inputs
-     `(("afl-source" ,(package-source american-fuzzy-lop))
-       ("alsa-lib" ,alsa-lib)
-       ("attr" ,attr)
-       ("glib" ,glib)
-       ("libaio" ,libaio)
-       ("libattr" ,attr)
-       ("libcap" ,libcap)
-       ("libjpeg" ,libjpeg-turbo)
-       ("libpng" ,libpng)
-       ("ncurses" ,ncurses)
-       ("pixman" ,pixman)
-       ("util-linux" ,util-linux)
-       ("zlib" ,zlib)))
-    (home-page "https://www.qemu.org")
-    (synopsis "Machine emulator and virtualizer (without GUI) for american fuzzy lop")
-    (description
-     "QEMU is a generic machine emulator and virtualizer.  This package
-of QEMU is used only by the american fuzzy lop package.
-
-When used as a machine emulator, QEMU can run OSes and programs made for one
-machine (e.g. an ARM board) on a different machine---e.g., your own PC.  By
-using dynamic translation, it achieves very good performance.
-
-When used as a virtualizer, QEMU achieves near native performances by
-executing the guest code directly on the host CPU.  QEMU supports
-virtualization when executing under the Xen hypervisor or using
-the KVM kernel module in Linux.  When using KVM, QEMU can virtualize x86,
-server and embedded PowerPC, and S390 guests.")
-    ;; Many files are GPLv2+, but some are GPLv2-only---e.g., `memory.c'.
-    (license license:gpl2)
-    ;; Several tests fail on MIPS.
-    (supported-systems (delete "mips64el-linux" %supported-systems))))))
-
 (define-public qemu-for-aflplusplus
   (let ((base qemu-minimal)
         (commit "60ebd5624c60589e276cf287516b925a9ee35b87")
@@ -607,97 +381,141 @@ server and embedded PowerPC, and S390 guests.")
        (synopsis "QEMU for AFL++")))))
 
 (define-public aflplusplus
-  (package
-    (inherit american-fuzzy-lop)
-    (name "aflplusplus")
-    (version "4.35c")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/AFLplusplus/AFLplusplus")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0mwamvyv2ckfxrrns4cnhx9gf2dn9jjgi9dc1qp3cwjasbghg5lg"))))
-    (arguments
-     (substitute-keyword-arguments (package-arguments american-fuzzy-lop)
-       ((#:make-flags _ ''())
-        #~(list (string-append "PREFIX=" #$output)
-                (string-append "DOC_PATH=" #$output "/share/doc/"
-                               #$(package-name this-package) "-"
-                               #$(package-version this-package))
-                (string-append "CC=" #$(cc-for-target))
-                (string-append "CXX=" #$(cxx-for-target))
-                (string-append "LLVM_CONFIG="
-                               (search-input-file %build-inputs "/bin/llvm-config"))
-                ;; Need to use LLD with the llvm_mode, because LTO in
-                ;; combination with binutils gold is currently broken.
-                ;;
-                ;; See: https://codeberg.org/guix/guix/issues/3307
-                (string-append "AFL_REAL_LD="
-                               (search-input-file %build-inputs "/bin/ld.lld"))
-                (string-append "CLANG_BIN="
-                               (search-input-file %build-inputs "/bin/clang"))
-                (string-append "CLANGPP_BIN="
-                               (search-input-file %build-inputs "/bin/clang++"))
-                "LLVM_LTO=1"
-                "AFL_CLANG_FLTO=-flto=full"))
-       ((#:phases phases '%standard-phases)
-        #~(modify-phases #$phases
-            ;; Ensure that the build fails early if LLVM support fails to
-            ;; compile, makes the build log much easier to understand.
-            (add-after 'unpack 'fatal-llvm-failure
-              (lambda* (#:key inputs #:allow-other-keys)
-                (substitute* "GNUmakefile"
-                  (("-\\$\\(MAKE\\) ..* -f GNUmakefile.llvm$" all)
-                   (substring all 1))))) ; remove the leading '-'
-            ;; GNUmakefile.llvm tries to find clang/clang++ relative to the
-            ;; --bindir reported by llvm-config, but since llvm and clang
-            ;; have different store paths on Guix, this doesn't work here.
-            (add-after 'unpack 'patch-clang-path
-              (lambda* (#:key inputs #:allow-other-keys)
-                (substitute* "GNUmakefile.llvm"
-                  (("^CC *= .*$")
-                   (string-append
-                     "override CC = "
-                     (search-input-file inputs "/bin/clang")
-                     "\n"))
-                  (("^CXX *= .*$")
-                   (string-append
-                     "override CXX = "
-                     (search-input-file inputs "/bin/clang++")
-                     "\n")))))
-            ;; For GCC plugins.
-            (add-after 'unpack 'patch-gcc-path
-              (lambda* (#:key inputs #:allow-other-keys)
-                (substitute* "src/afl-cc.c"
-                  (("alt_cc = \"gcc\";")
-                   (format #f "alt_cc = \"~a\";"
-                           (search-input-file inputs "bin/gcc")))
-                  (("alt_cxx = \"g\\+\\+\";")
-                   (format #f "alt_cxx = \"~a\";"
-                           (search-input-file inputs "bin/g++"))))))
-            (add-after 'build 'build-qasan
-              (lambda* (#:key parallel-build? make-flags #:allow-other-keys)
-                (apply invoke "make" "-C" "qemu_mode/libqasan"
-                       "-j" (number->string (if parallel-build?
-                                                (parallel-job-count)
-                                                "1"))
-                       make-flags)))
-            ;; afl-qemu-trace is a symbolic link to QEMU's binary.
-            ;; Substituting its source code with AFL++'s output path
-            ;; would result in a dependency cycle.
-            (add-after 'install-qemu 'wrap-qemu
-              (lambda _
-                (wrap-program (string-append #$output "/bin/afl-qemu-trace")
-                  `("AFL_PATH" = (,(string-append #$output "/lib/afl"))))))))))
-    ;; According to the Dockerfile, GCC 12 is producing compile errors for some
-    ;; targets, so explicitly use GCC 11 here.
-    (inputs (list llvm-20 clang-20 lld-20 gcc gmp python qemu-for-aflplusplus))
-    (native-inputs (list gcc))
-    (home-page "https://aflplus.plus/")
-    (description
+  ;; TODO: Merge the duplicate application of modify-phases,
+  ;; due to the previous inheritance from american-fuzzy-lop.
+  (let* ((machine (match (or (%current-target-system)
+                            (%current-system))
+                   ("x86_64-linux"   "x86_64")
+                   ("i686-linux"     "i386")
+                   ("aarch64-linux"  "aarch64")
+                   ("armhf-linux"    "arm")
+                   ("mips64el-linux" "mips64el")
+                   ("powerpc-linux"  "ppc")
+                   ;; Prevent errors when querying this package on unsupported
+                   ;; platforms, e.g. when running "guix package --search="
+                   (_                "UNSUPPORTED")))
+         (arguments-american-fuzzy-lop
+          `(#:make-flags '()
+            #:phases (modify-phases %standard-phases
+                       (add-after 'unpack 'make-git-checkout-writable
+                         (lambda _
+                           (for-each make-file-writable (find-files "."))
+                           #t))
+                       (delete 'configure)
+                       ,@(if (string=? (%current-system) (or "x86_64-linux"
+                                                             "i686-linux"))
+                           '()
+                           '((add-before 'build 'set-afl-flag
+                               (lambda _ (setenv "AFL_NO_X86" "1") #t))
+                             (add-after 'install 'remove-x86-programs
+                               (lambda* (#:key outputs #:allow-other-keys)
+                                 (let* ((out (assoc-ref outputs "out"))
+                                        (bin (string-append out "/bin/")))
+                                   (delete-file (string-append bin "afl-gcc"))
+                                   (delete-file (string-append bin "afl-g++"))
+                                   (delete-file (string-append bin "afl-clang"))
+                                   (delete-file (string-append bin "afl-clang++")))
+                                 #t))))
+                       (add-after
+                        ;; TODO: Build and install the afl-llvm tool.
+                        'install 'install-qemu
+                        (lambda* (#:key inputs outputs #:allow-other-keys)
+                          (let ((qemu (assoc-ref inputs "qemu"))
+                                (out  (assoc-ref outputs "out")))
+                            (symlink (string-append qemu "/bin/qemu-" ,machine)
+                                     (string-append out "/bin/afl-qemu-trace"))
+                            #t)))
+                       (delete 'check))))) ; tests are run during 'install phase
+    (package
+      (name "aflplusplus")
+      (version "4.35c")
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                      (url "https://github.com/AFLplusplus/AFLplusplus")
+                      (commit (string-append "v" version))))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "0mwamvyv2ckfxrrns4cnhx9gf2dn9jjgi9dc1qp3cwjasbghg5lg"))))
+      (build-system gnu-build-system)
+      (arguments
+       (substitute-keyword-arguments arguments-american-fuzzy-lop
+         ((#:make-flags _ ''())
+          #~(list (string-append "PREFIX=" #$output)
+                  (string-append "DOC_PATH=" #$output "/share/doc/"
+                                 #$(package-name this-package) "-"
+                                 #$(package-version this-package))
+                  (string-append "CC=" #$(cc-for-target))
+                  (string-append "CXX=" #$(cxx-for-target))
+                  (string-append "LLVM_CONFIG="
+                                 (search-input-file %build-inputs "/bin/llvm-config"))
+                  ;; Need to use LLD with the llvm_mode, because LTO in
+                  ;; combination with binutils gold is currently broken.
+                  ;;
+                  ;; See: https://codeberg.org/guix/guix/issues/3307
+                  (string-append "AFL_REAL_LD="
+                                 (search-input-file %build-inputs "/bin/ld.lld"))
+                  (string-append "CLANG_BIN="
+                                 (search-input-file %build-inputs "/bin/clang"))
+                  (string-append "CLANGPP_BIN="
+                                 (search-input-file %build-inputs "/bin/clang++"))
+                  "LLVM_LTO=1"
+                  "AFL_CLANG_FLTO=-flto=full"))
+         ((#:phases phases '%standard-phases)
+          #~(modify-phases #$phases
+              ;; Ensure that the build fails early if LLVM support fails to
+              ;; compile, makes the build log much easier to understand.
+              (add-after 'unpack 'fatal-llvm-failure
+                (lambda* (#:key inputs #:allow-other-keys)
+                  (substitute* "GNUmakefile"
+                    (("-\\$\\(MAKE\\) ..* -f GNUmakefile.llvm$" all)
+                     (substring all 1))))) ; remove the leading '-'
+              ;; GNUmakefile.llvm tries to find clang/clang++ relative to the
+              ;; --bindir reported by llvm-config, but since llvm and clang
+              ;; have different store paths on Guix, this doesn't work here.
+              (add-after 'unpack 'patch-clang-path
+                (lambda* (#:key inputs #:allow-other-keys)
+                  (substitute* "GNUmakefile.llvm"
+                    (("^CC *= .*$")
+                     (string-append
+                       "override CC = "
+                       (search-input-file inputs "/bin/clang")
+                       "\n"))
+                    (("^CXX *= .*$")
+                     (string-append
+                       "override CXX = "
+                       (search-input-file inputs "/bin/clang++")
+                       "\n")))))
+              ;; For GCC plugins.
+              (add-after 'unpack 'patch-gcc-path
+                (lambda* (#:key inputs #:allow-other-keys)
+                  (substitute* "src/afl-cc.c"
+                    (("alt_cc = \"gcc\";")
+                     (format #f "alt_cc = \"~a\";"
+                             (search-input-file inputs "bin/gcc")))
+                    (("alt_cxx = \"g\\+\\+\";")
+                     (format #f "alt_cxx = \"~a\";"
+                             (search-input-file inputs "bin/g++"))))))
+              (add-after 'build 'build-qasan
+                (lambda* (#:key parallel-build? make-flags #:allow-other-keys)
+                  (apply invoke "make" "-C" "qemu_mode/libqasan"
+                         "-j" (number->string (if parallel-build?
+                                                  (parallel-job-count)
+                                                  "1"))
+                         make-flags)))
+              ;; afl-qemu-trace is a symbolic link to QEMU's binary.
+              ;; Substituting its source code with AFL++'s output path
+              ;; would result in a dependency cycle.
+              (add-after 'install-qemu 'wrap-qemu
+                (lambda _
+                  (wrap-program (string-append #$output "/bin/afl-qemu-trace")
+                    `("AFL_PATH" = (,(string-append #$output "/lib/afl"))))))))))
+      (inputs (list llvm-20 clang-20 lld-20 gcc gmp python qemu-for-aflplusplus))
+      (native-inputs (list gcc))
+      (home-page "https://aflplus.plus/")
+      (synopsis "Security-oriented fuzzer")
+      (description
      "AFLplusplus is a security-oriented fuzzer that employs a novel type of
 compile-time instrumentation and genetic algorithms to automatically discover
 clean, interesting test cases that trigger new internal states in the targeted
@@ -709,7 +527,8 @@ It is a fork of American Fuzzy Lop fuzzer and features:
 @item A more recent qemu version.
 @item More algorithms like collision-free coverage, enhanced laf-intel &
 redqueen, AFLfast++ power schedules, MOpt mutators, unicorn_mode, etc.
-@end itemize")))
+@end itemize")
+      (license license:asl2.0))))
 
 (define-public backward-cpp
   (package

@@ -28,6 +28,7 @@
 ;;; Copyright © 2024 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2024 Luís Henriques <henrix@camandro.org>
 ;;; Copyright © 2024 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2026 Untrusem <mysticmoksh@riseup.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -74,6 +75,7 @@
   #:use-module (gnu packages readline)
   #:use-module (gnu packages rust)
   #:use-module (gnu packages scheme)
+  #:use-module (gnu packages sphinx)
   #:use-module (gnu packages terminals)
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages xdisorg)
@@ -131,7 +133,7 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
 (define-public fish
   (package
     (name "fish")
-    (version "4.3.3")
+    (version "4.5.0")
     (source
      (origin
        (method url-fetch)
@@ -139,7 +141,7 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
                            "releases/download/" version "/"
                            "fish-" version ".tar.xz"))
        (sha256
-        (base32 "0mvfp088ws2x012nh5gbhkszgaqdgr746acxpd361m614p9yg87b"))
+        (base32 "1vb45i480723lin9jabnqx9x3m77kipnkzi60844wqsby661y5c9"))
        ;; TODO: Unbundle corrosion.
        (patches (search-patches "corrosion-honor-CARGO_BUILD_TARGET.patch"))))
     (build-system cmake-build-system)
@@ -151,11 +153,10 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
             (cargo-inputs 'fish)))
     (native-inputs
      (append
-      (list doxygen
-            gettext-minimal             ;localization support
-            groff                       ;for 'fish --help'
+      (list gettext-minimal             ;localization support
             pkg-config
             procps                      ;for the test suite
+            ;; python-sphinx            ;for documentation TODO: cargo-xtask
             rust
             `(,rust "cargo"))
       (or (and=> (%current-target-system)
@@ -164,6 +165,8 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
     (arguments
      (list
       #:out-of-source? #f
+      #:configure-flags
+      #~(list (string-append "-DRust_CARGO_TARGET=" #$(cargo-triplet)))
       #:imported-modules
       (append %cargo-build-system-modules
               %cmake-build-system-modules)
@@ -194,12 +197,19 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
          (add-after 'unpack 'set-env
            (lambda _
              ;; some tests write to $HOME
-             (setenv "HOME" (getcwd))
-             #t))
+             (setenv "HOME" (getcwd))))
          (add-after 'unpack 'patch-tests
            (lambda* (#:key inputs native-inputs #:allow-other-keys)
-             (let ((coreutils (assoc-ref (or native-inputs inputs) "coreutils"))
-                   (bash (assoc-ref (or native-inputs inputs) "bash")))
+             (let* ((coreutils
+                     (dirname
+                      (dirname
+                       (search-input-file
+                        (or native-inputs inputs) "bin/pwd"))))
+                    (bash
+                     (dirname
+                      (dirname
+                       (search-input-file
+                        (or native-inputs inputs) "bin/bash")))))
                ;; This test sporadically fails in the build container
                ;; because of leftover zombie processes, which are not
                ;; reaped automatically:
@@ -242,18 +252,12 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
                          "    source /etc/fish/config.fish\n"
                          "end\n")
                         port)
-               (close-port port))
-             #t))
-         ;; Embed absolute paths.
-         (add-before 'install 'embed-absolute-paths
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "share/functions/__fish_print_help.fish"
-               (("nroff") (search-input-file inputs "bin/nroff")))))
+               (close-port port))))
          ;; Enable completions, functions and configurations in user's and
          ;; system's guix profiles by adding them to __extra_* variables.
-         (add-before 'install 'patch-fish-extra-paths
+         (add-before 'build 'patch-fish-extra-paths
            (lambda _
-             (let ((port (open-file "share/__fish_build_paths.fish" "a")))
+             (let ((port (open-file "share/__fish_build_paths.fish.in" "a")))
                (display
                 (string-append
                  "\n\n"
@@ -276,16 +280,15 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
                  " $__guix_profile_paths\"/share/fish/vendor_conf.d\""
                  " $__extra_confdir\n")
                 port)
-               (close-port port))
-             #t))
+               (close-port port))))
          (replace 'check
            (lambda* (#:rest args)
              (apply (assoc-ref gnu:%standard-phases 'check)
                     #:test-target "fish_run_tests" args)))
          ;; Use fish-foreign-env to source /etc/profile.
-         (add-before 'install 'source-etc-profile
+         (add-before 'build 'source-etc-profile
            (lambda* (#:key inputs #:allow-other-keys)
-             (let ((port (open-file "share/__fish_build_paths.fish" "a")))
+             (let ((port (open-file "share/__fish_build_paths.fish.in" "a")))
                (display
                 (string-append
                  "\n\n"
@@ -293,9 +296,10 @@ direct descendant of NetBSD's Almquist Shell (@command{ash}).")
                  "# Use fish-foreign-env to source /etc/profile.\n"
                  "if status is-login\n"
                  "    set fish_function_path "
-                 (assoc-ref inputs "fish-foreign-env") "/share/fish/functions"
+                 (dirname
+                  (search-input-file inputs "share/fish/functions/fenv.fish"))
                  " $__fish_datadir/functions\n"
-                 "    fenv source /etc/profile\n"
+                 "    [ -f /etc/profile ] && fenv source /etc/profile\n"
                  "    set -e fish_function_path\n"
                  "end\n")
                 port)
@@ -978,27 +982,26 @@ Shell (pdksh).")
     (license (list license:miros
                    license:isc))))              ; strlcpy.c
 
-(define-public oils
+(define-public oils-for-unix
   (package
-    (name "oils")
-    (version "0.22.0")
+    (name "oils-for-unix")
+    (version "0.37.0")
     (source
      (origin
        (method url-fetch)
-       (uri (string-append "https://www.oilshell.org/download/oils-for-unix-"
+       (uri (string-append "https://oils.pub/download/oils-for-unix-"
                            version ".tar.gz"))
        (sha256
-        (base32 "0pylgbxbnp683g51lcbmmd0y149jm7q7vh8g67yviagsa7clmmks"))))
+        (base32 "001hfkb6crmmziqvqraxjva0hnzjxn11y8xsskxvqgajl0h1vm7l"))))
     (build-system gnu-build-system)
     (arguments
      (list #:phases
            #~(modify-phases %standard-phases
                (replace 'configure
                  (lambda _
-                   (setenv "CC" #$(cc-for-target))
-                   (substitute* "configure"
-                     ((" cc ") " $CC "))
-                   (invoke "./configure" (string-append "--prefix=" #$output)
+                   (invoke "./configure"
+                           (string-append "--cxx-for-configure=" #$(cc-for-target))
+                           (string-append "--prefix=" #$output)
                            "--with-readline")))
                (replace 'build
                  (lambda _
@@ -1010,7 +1013,7 @@ Shell (pdksh).")
                (replace 'check
                  ;; The tests are not distributed in the tarballs but upstream
                  ;; recommends running this smoke test.
-                 ;; https://github.com/oilshell/oil/blob/release/0.22.0/INSTALL.txt#L30-L50
+                 ;; https://oils.pub/release/latest/doc/INSTALL.html#:~:text=Smoke%20Test
                  (lambda* (#:key tests? #:allow-other-keys)
                    (when tests?
                      (let ((osh "_bin/cxx-opt-sh/osh")
@@ -1022,7 +1025,7 @@ Shell (pdksh).")
                                      "json write ({x: 42})"))))))))
     (inputs
      (list readline))
-    (home-page "https://www.oilshell.org")
+    (home-page "https://oils.pub")
     (synopsis "Programming language and Bash-compatible Unix shell")
     (description "Oils is a programming language with automatic translation for
 Bash.  It includes OSH, a Unix/POSIX shell that runs unmodified Bash
@@ -1030,10 +1033,12 @@ scripts and YSH is a legacy-free shell, with structured data for Python and
 JavaScript users who avoid shell.")
     (license (list license:asl2.0))))
 
+;; This is renamed to maintain naming consistency with the Project Guidelines.
+(define-deprecated-package oils oils-for-unix)
+
 ;; Since release 0.16.0 the former Oil project has been renamed to Oils:
 ;; <https://www.oilshell.org/blog/2023/03/rename.html>.
-(define-deprecated-package oil
-  oils)
+(define-deprecated-package oil oils-for-unix)
 
 (define-public gash
   (package

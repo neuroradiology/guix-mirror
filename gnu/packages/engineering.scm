@@ -49,6 +49,7 @@
 ;;; Copyright © 2025 bdunahu <bdunahu@operationnull.com>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
+;;; Copyright © 2026 Spencer King <spencer.king@wustl.edu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -142,7 +143,6 @@
   #:use-module (gnu packages lisp)
   #:use-module (gnu packages m4)
   #:use-module (gnu packages man)
-  #:use-module (gnu packages markup)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages mpi)
@@ -171,7 +171,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages sagemath)
   #:use-module (gnu packages serialization)
@@ -1037,14 +1037,14 @@ user-level language.")
       ;; Mark as tunable to take advantage of SIMD code in Eigen.
       (properties '((tunable? . #t))))))
 
+;; TODO: Keep in sync with radare2.
 (define-public iaito
-  ;; Release versions are currently out of sync with radare2,
-  ;; use most recent commit.
-  (let ((commit "27cdc1793c2f5bf71c6f2ef5116f0bfb91edd730")
+  ;; Commit "Switch to use r2 6.1"
+  (let ((commit "5f44a3259bb91ac849749436b06fe2501a4d8a2a")
         (revision "1"))
     (package
       (name "iaito")
-      (version (git-version "6.0.4" revision commit))
+      (version (git-version "6.0.8" revision commit))
       (source (origin
                 (method git-fetch)
                 (uri (git-reference
@@ -1052,7 +1052,7 @@ user-level language.")
                        (commit commit)))
                 (sha256
                  (base32
-                  "0bwjxv73nsd06al2a40r5gvm99kzlq7f7q7ial9189awlnsbnwlw"))
+                  "0qg22hlra75sz1a2c6dhxfbq0dgiqm00d3xpsr30wz90nmz6dzf5"))
                 (file-name (git-file-name name version))))
       (build-system gnu-build-system)
       (arguments
@@ -1068,12 +1068,7 @@ user-level language.")
               (lambda _
                 (substitute* '("./src/lib_radare2.pri")
                   (("pkg-config --libs r_core" all)
-                   (string-append all " sdb")))))
-            (replace 'configure
-              (lambda _
-                ;; Does not recognize "--enable-fast-install".
-                (invoke "./configure"
-                        (string-append "--prefix=" #$output)))))))
+                   (string-append all " sdb"))))))))
       (inputs
        (list capstone
              libuv
@@ -1224,7 +1219,7 @@ Emacs).")
                          desktop-file-utils
                          gettext-minimal
                          pkg-config
-                         swig
+                         swig-4.0
                          unixodbc
                          zlib))
     (inputs (list bash-minimal
@@ -1838,7 +1833,7 @@ for scientific simulations.")
     (native-inputs
      `(("fortran" ,gfortran)
        ("pkg-config" ,pkg-config)
-       ("swig" ,swig)))
+       ("swig" ,swig-4.0)))
     (inputs
      `(("fftw" ,fftw)
        ("gsl" ,gsl)
@@ -1879,7 +1874,7 @@ fully-vectorial and three-dimensional methods.")
     (native-inputs
      (list gfortran
            pkg-config
-           swig))
+           swig-4.0))
     (inputs
      (list fftw
            gsl
@@ -1939,38 +1934,24 @@ language, ADMS transforms Verilog-AMS code into other target languages.")
 (define-public audmes
   (package
     (name "audmes")
-    (version "20220420")
+    (version "2025.04.05")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "mirror://sourceforge/audmes/audmes%20sources/"
-                           "audmes-source-" version ".zip"))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://git.code.sf.net/p/audmes/git")
+             (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0yxjq2p1ca2wy2idwrlxr3b4vbp0d9268jll90y7l55fbid8vkp2"))))
+        (base32 "0jndc6bx94k229rc98jbqzgk42bxx0dxa7h80wxzbkrl507qnhc3"))))
     (build-system cmake-build-system)
     (arguments
      (list
-      #:tests? #false                   ;there are none
-      #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'prepare-csv.h
-           (lambda* (#:key inputs #:allow-other-keys)
-             (mkdir "libfccp")
-             (install-file (search-input-file inputs "csv.h") "libfccp"))))))
+      #:tests? #f)) ;there are none
     (inputs
      (list alsa-lib pulseaudio wxwidgets))
     (native-inputs
-     (list unzip
-           (let ((commit "4ade42d5f8c454c6c57b3dce9c51c6dd02182a66"))
-             (origin
-               (method git-fetch)
-               (uri (git-reference
-                     (url "https://github.com/ben-strasser/fast-cpp-csv-parser")
-                     (commit commit)))
-               (file-name (git-file-name "csv.h" (git-version "0" "0" commit)))
-               (sha256
-                (base32
-                 "1y7ads97gkrjg1jc532n8gmjry0qhqxginw1gq7b4lk9s0pyl540"))))))
+     (list unzip libfccp))
     (home-page "https://sourceforge.net/projects/audmes/")
     (synopsis "Oscilloscope and spectrum analyzer using sound card")
     (description
@@ -2152,7 +2133,7 @@ bootloader in Espressif ESP8266 & ESP32 series chips.")
 (define-public radare2
   (package
     (name "radare2")
-    (version "6.0.7")
+    (version "6.1.0")                   ;keep in sync with iaito
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2160,7 +2141,7 @@ bootloader in Espressif ESP8266 & ESP32 series chips.")
                     (commit version)))
               (sha256
                (base32
-                "1nkqa8mkmvmbc3812gf5ayfmzyf0krjgc1695rpkphw3fsl76rgx"))
+                "0949q61l9c5b1f62ilvqs3lh4c98my7wkj43di2x7wrs4rz0qv1q"))
               (file-name (git-file-name name version))
               (patches
                (search-patches "radare2-fix-meson-build-to-use-sys-sdb.patch"
@@ -2429,119 +2410,6 @@ and a fallback for environments without libc for Zydis.")
      "ASCO brings circuit optimization capabilities to existing SPICE simulators using a
 high-performance parallel differential evolution (DE) optimization algorithm.")
     (license license:gpl2+)))
-
-(define-public librepcb
-  (package
-    (name "librepcb")
-    (version "1.2.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://download.librepcb.org/releases/"
-                           version "/librepcb-" version "-source.zip"))
-       (modules `((guix build utils)))
-       (snippet
-        ;; Delete libraries that we already have or don't need.
-        ;; TODO: try to unbundle more (see lib/).
-        `(begin
-           (let ((third-parties '("fontobene-qt"
-                                  "googletest"
-                                  "hoedown"
-                                  "muparser"
-                                  "polyclipping"
-                                  "quazip")))
-             (with-directory-excursion "libs"
-               (map (lambda (third-party)
-                      (delete-file-recursively third-party))
-                    third-parties)))))
-       (sha256
-        (base32 "0ag8k2ni9x175s77gmg29adap82rjfgf87j8hqjdm3wzmdss7sgn"))))
-    (build-system cmake-build-system)
-    (inputs
-     (list clipper
-           fontconfig
-           fontobene-qt
-           glu
-           hoedown
-           muparser
-           opencascade-occt
-           qtbase-5
-           qtdeclarative-5
-           qtquickcontrols2-5
-           qtsvg-5
-           quazip-5
-           zlib))
-    (native-inputs
-     (list googletest
-           pkg-config
-           qttools-5
-           unzip))
-    (arguments
-     `(#:configure-flags (list
-                          "-DUNBUNDLE_FONTOBENE_QT=ON"
-                          "-DUNBUNDLE_GTEST=ON"
-                          "-DUNBUNDLE_HOEDOWN=ON"
-                          "-DUNBUNDLE_MUPARSER=ON"
-                          "-DUNBUNDLE_POLYCLIPPING=ON"
-                          "-DUNBUNDLE_QUAZIP=ON")
-       #:phases (modify-phases %standard-phases
-                  (replace 'check
-                    (lambda* (#:key tests? #:allow-other-keys)
-                      (when tests?
-                        (let ((test-include (list "*"))
-                              (test-exclude
-                               (list
-                                "ApplicationTest.testGetCacheDir"
-                                ;; These tests all fail when run by the build
-                                ;; process even though they pass when manually
-                                ;; run as a normal user.
-
-                                ;; TODO: verify that the failing tests don't
-                                ;; point to any actual underlying issues
-                                "SystemInfoTest.testGetUsername"
-                                "OrderPcbDialogTest.testAutoOpenBrowser"
-                                "DxfImportDialogTest.testLayerName"
-                                "DxfImportDialogTest.testCirclesAsDrills"
-                                "DxfImportDialogTest.testJoinTangentPolylines"
-                                "DxfImportDialogTest.testLineWidth"
-                                "DxfImportDialogTest.testScaleFactor"
-                                "DxfImportDialogTest.testPlacementPosition"
-                                "GraphicsExportDialogTest.testPageSize"
-                                "GraphicsExportDialogTest.testOrientation"
-                                "GraphicsExportDialogTest.testMargins"
-                                "GraphicsExportDialogTest.testShowPinNumbers"
-                                "GraphicsExportDialogTest.testRotate"
-                                "GraphicsExportDialogTest.testMirror"
-                                "GraphicsExportDialogTest.testScale"
-                                "GraphicsExportDialogTest.testPixmapDpi"
-                                "GraphicsExportDialogTest.testBlackWhite"
-                                "GraphicsExportDialogTest.testBackgroundColor"
-                                "GraphicsExportDialogTest.testMinLineWidth"
-                                "GraphicsExportDialogTest.testLayerColors"
-                                "GraphicsExportDialogTest.testOpenExportedFiles"
-                                "AddComponentDialogTest.testAddMore")))
-                          (setenv "QT_QPA_PLATFORM" "offscreen")
-                          (setenv "QT_QUICK_BACKEND" "software")
-                          (display "Running unittests...\n")
-                          (invoke "./tests/unittests/librepcb-unittests"
-                                  (string-append
-                                   "--gtest_filter="
-                                   (string-join test-include ":")
-                                   "-"
-                                   (string-join test-exclude ":"))))))))))
-    (home-page "https://librepcb.org/")
-    (synopsis "Electronic Design Automation tool")
-    (description "LibrePCB is @dfn{Electronic Design Automation} (EDA)
-software to develop printed circuit boards.  It features human readable file
-formats and complete project management with library, schematic and board
-editors.")
-    (license (list license:gpl3+
-                   license:boost1.0 ; libs/optional/tests/catch.hpp,
-                   license:expat ; libs/delaunay-triangulation,
-                                 ; libs/parseagle, libs/type_safe
-                   license:asl2.0 ; libs/parseagle
-                   license:cc0 ; libs/optional
-                   license:bsd-2)))) ; libs/optional/tests/catch.hpp
 
 (define-public gpx
   (package
@@ -2883,7 +2751,7 @@ Newton-Raphson power flow solvers in the C++ library lightsim2grid, and the
 (define-public python-scikit-rf
   (package
     (name "python-scikit-rf")
-    (version "1.8.0")
+    (version "1.11.0")
     (source (origin
               (method git-fetch) ;PyPI misses some files required for tests
               (uri (git-reference
@@ -2891,7 +2759,7 @@ Newton-Raphson power flow solvers in the C++ library lightsim2grid, and the
                     (commit (string-append "v" version))))
               (sha256
                (base32
-                "0hzgqsj2jnbimb8klijak44bhm7f3lnxvppaddgq1zxr063sj0y1"))
+                "1zcrm41jinirc54s3g9h8d7lxxcmz536662ips12rmn0qgyxh6bp"))
               (file-name (git-file-name name version))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-numpy
@@ -3285,7 +3153,7 @@ dynamics is used by FreeCAD 1.0.0 for its new Assembly workbench.")
            graphviz
            qttools
            pkg-config
-           swig))
+           swig-4.0))
     (inputs
      (list bash-minimal
            boost-1.83
@@ -3332,7 +3200,7 @@ dynamics is used by FreeCAD 1.0.0 for its new Assembly workbench.")
            qtxmlpatterns-5
            sqlite
            onetbb                       ;same version as opencascade-occt
-           vtk
+           vtk-9.5
            xerces-c
            yaml-cpp
            zlib))
@@ -5122,7 +4990,7 @@ form, numpad.
 (define-public rizin
   (package
     (name "rizin")
-    (version "0.8.1")                   ;keep in sync with cutter
+    (version "0.8.2")                   ;keep in sync with cutter
     (source
      (origin
        (method url-fetch)
@@ -5131,7 +4999,7 @@ form, numpad.
              version "/rizin-src-v" version ".tar.xz"))
        (sha256
         (base32
-         "1hjf180q4ba0cs5ys7vwy5xs1k6195kransj8fn3dp6p4mjiwazg"))))
+         "159ddi96mlqdynixy3h831dip59gr2gnj85jgvrjyvz8p99clc0n"))))
     (build-system meson-build-system)
     (arguments
      (list

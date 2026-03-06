@@ -32,6 +32,7 @@
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system trivial)
   #:use-module (guix download)
+  #:use-module (guix git-download)
   #:use-module (guix gexp)
   #:use-module (guix packages)
   #:use-module (guix utils)
@@ -268,19 +269,17 @@ desktop and the mate-about program.")
 (define-public libmateweather
   (package
     (name "libmateweather")
-    (version "1.28.0")
+    (version "1.28.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "mirror://mate/"
-                           (version-major+minor version)
-                           "/"
-                           name
-                           "-"
-                           version
-                           ".tar.xz"))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mate-desktop/libmateweather")
+             (commit (string-append "v" version))
+             (recursive? #t)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1dfj68q3x9camd7h94pcwv8a5969cv5d4p979gcbk4xknpg76hsm"))))
+        (base32 "15ajz83na76lcnw9cy1m36f9xfzl1nywk9xwwjax1cklfz63vl0g"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -298,9 +297,16 @@ desktop and the mate-about program.")
                 (("exit 1")
                  "exit 0")))))))
     (native-inputs
-     (list dconf
+     (list autoconf
+           autoconf-archive
+           automake
+           dconf
            (list glib "bin")
            intltool
+           gtk-doc/stable
+           libtool
+           mate-common
+           which
            pkg-config))
     (inputs
      (list gtk+
@@ -977,7 +983,7 @@ hypertext navigation, and table-of-contents bookmarks.")
     (native-search-paths
      (list (search-path-specification
              (variable "CAJA_EXTENSION_DIRS")
-             (files (list "lib/caja/extensions-2.0/**")))))
+             (files (list "lib/caja/extensions-2.0")))))
     (home-page "https://mate-desktop.org/")
     (synopsis "File manager for the MATE desktop")
     (description
@@ -988,6 +994,67 @@ icons on the MATE desktop.  It works on local and remote file systems.")
     ;; There is a note about a TRADEMARKS_NOTICE file in COPYING which
     ;; does not exist. It is safe to assume that this is of no concern
     ;; for us.
+    (license license:gpl2+)))
+
+
+(define-public caja-actions
+  (package
+    (name "caja-actions")
+    (version "1.28.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mate-desktop/caja-actions")
+             (commit (string-append "v" version))
+             (recursive? #t)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1a21kz5796prdq88a3yjc8jnd6qv8jg5zji43m057ra46qjbjazf"))))
+    (build-system glib-or-gtk-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-caja-extdir="
+                             #$output "/lib/caja/extensions-2.0/"
+                             "--disable-static"
+                             "--enable-html-manuals"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'preconfigure
+            (lambda _
+              ;; Danish translations cause a segmentation
+              ;; fault at compile time. We are removing them
+              ;; for now.
+              (delete-file-recursively "docs/help/da"))))))
+    (native-inputs (list autoconf
+                         autoconf-archive
+                         automake
+                         gettext-minimal
+                         intltool
+                         libice
+                         libxml2
+                         libtool
+                         gobject-introspection
+                         gtk-doc/stable
+                         mate-common
+                         pkg-config
+                         yelp-tools
+                         which))
+    (inputs (list caja
+                  dbus
+                  dbus-glib
+                  gtk+
+                  (list glib "bin")
+                  libgtop
+                  libsm
+                  mate-desktop))
+    (home-page "https://mate-desktop.org/")
+    (synopsis "Execute commands from the caja popup menu")
+    (description
+     "This package is an extension for the MATE caja file manager
+it allows users to add arbitrary programs and launch them through the popup
+menu of selected files.")
     (license license:gpl2+)))
 
 (define-public caja-extensions

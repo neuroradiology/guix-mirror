@@ -24,6 +24,7 @@
 ;;; Copyright © 2023, 2024, 2025 Ian Eure <ian@retrospec.tv>
 ;;; Copyright © 2024 Remco van 't Veer <remco@remworks.net>
 ;;; Copyright © 2024 Ashvith Shetty <ashvithshetty10@gmail.com>
+;;; Copyright © 2025, 2026 Untrusem <mysticmoksh@riseup.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -124,14 +125,14 @@
   ;; ex:
   ;; tar xf /gnu/store/...-firefox-123.4.source.tar.xz -O \
   ;;     firefox-123.4/browser/locales/l10n-changesets.json | grep revision
-  (let ((commit "da03d1507bcec6952b788a21f3cfa95673b1da4c"))
+  (let ((commit "c316776e57fcf5c11054c115054b083ce0790ce7"))
     (origin
       (method git-fetch)
       (uri (git-reference
             (url "https://github.com/mozilla-l10n/firefox-l10n.git")
             (commit commit)))
       (file-name (git-file-name "firefox-l10n" commit))
-      (sha256 (base32 "1a37lzsl9pjhj436y0d630z5yxml395jqimfyag61z3gf9si2fyv")))))
+      (sha256 (base32 "19ph6rj4s5f1vdmkifk2n1lb2lnlps87miy49552x5czxy40wwh4")))))
 
 (define* (make-librewolf-source #:key version firefox-hash librewolf-hash l10n)
   (let* ((ff-src (firefox-source-origin
@@ -220,39 +221,40 @@
                      "media/libwebp"
                      "modules/zlib"))))))
 
+;; Needed for the .desktop.in file used in librewolf's 'install-desktop-entry
 (define librewolf-bsys6
-  (let ((commit "e0397b2b95aa14e1a83be460681ffbeb0b41ca3f"))
+  (let ((commit "274e39ee40592f8bc6ca5d4ee699ec74aeeab983"))
     (origin
       (method git-fetch)
       (uri (git-reference
              (url "https://codeberg.org/librewolf/bsys6.git")
              (commit commit)))
       (file-name (git-file-name "librewolf-bsys6" commit))
-      (sha256 (base32 "16b2z1b89y0lm9b9xrvvfa5j0av4ibmcgkksnnqxmn2qrz04awzw")))))
+      (sha256 (base32 "15a2j1r5xrxvb9vr55138canwaj44nswzsfjsvsjspwnirgrn91z")))))
 
-;;; Define the versions of rust needed to build firefox, trying to match
+;;; Define the versions of rust needed to build Firefox, trying to match
 ;;; upstream.  See table at [0], `Uses' column for the specific version.
 ;;; Using `rust' will likely lead to a newer version then listed in the table,
 ;;; but since in Guix only the latest packaged Rust is officially supported,
 ;;; it is a tradeoff worth making.
 ;;; 0: https://firefox-source-docs.mozilla.org/writing-rust-code/update-policy.html
-(define rust-librewolf rust)
+(define rust-librewolf rust-1.92)
 
 ;; Update this id with every update to its release date.
 ;; It's used for cache validation and therefore can lead to strange bugs.
 ;; ex: date '+%Y%m%d%H%M%S'
 ;; or: (format-time-string "%Y%m%d%H%M%S")
-(define %librewolf-build-id "20260207155122")
+(define %librewolf-build-id "20260228165433")
 
 (define-public librewolf
   (package
     (name "librewolf")
-    (version "147.0.3-2")
+    (version "148.0-1")
     (source
      (make-librewolf-source
       #:version version
-      #:firefox-hash "064w9nk928jydig31ph18k93ain152nabv6fgl3zz20sslb8m8xz"
-      #:librewolf-hash "06cl4i2cffkzmh5p3x68zay4m2shpzygywkssbzlh1rlsvwj8yqs"
+      #:firefox-hash "0vybaiiknrzk2zvg46w5sxb0i0m9rmy4msvpxklxpdr3182fb4zc"
+      #:librewolf-hash "02sraza4xy4cp559nlc51m1vwhi52l58i3zz2h95lwymyvc5hv17"
       #:l10n firefox-l10n))
     (build-system gnu-build-system)
     (arguments
@@ -675,18 +677,18 @@
      (list
       alsa-lib
       autoconf-2.13
-      `(,rust-librewolf "cargo")
-      clang-18
+      clang-21
       librewolf-bsys6
-      llvm-18
+      llvm-21
       m4
       nasm
       node-lts
       perl
       pkg-config
       python
-      rust-librewolf
       rust-cbindgen-0.29
+      rust-librewolf
+      `(,rust-librewolf "cargo")
       which
       yasm))
     (native-search-paths

@@ -6,7 +6,7 @@
 ;;; Copyright © 2020 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2020 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2020 Gabriel Arazas <foo.dogsquared@gmail.com>
-;;; Copyright © 2020-2025 Nicolas Goaziou <mail@nicolasgoaziou.fr>
+;;; Copyright © 2020-2026 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2020 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2021 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2021 Sharlatan Hellseher <sharlatanus@gmail.ccom>
@@ -21,7 +21,7 @@
 ;;; Copyright © 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2022 Mathieu Laparie <mlaparie@disr.it>
 ;;; Copyright © 2022 ( <paren@disroot.org>
-;;; Copyright © 2022 John Kehayias <john.kehayias@protonmail.com>
+;;; Copyright © 2022, 2025, 2026 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2022 Greg Hogan <code@greghogan.com>
 ;;; Copyright © 2023 Arnav Andrew Jose <arnav.jose@gmail.com>
 ;;; Copyright © 2023 Wilko Meyer <w@wmeyer.eu>
@@ -65,6 +65,7 @@
 
 (define-module (gnu packages rust-apps)
   #:use-module (guix build-system cargo)
+  #:use-module (guix build-system copy)
   #:use-module (guix build-system glib-or-gtk)
   #:use-module (guix build-system meson)
   #:use-module (guix build-system pyproject)
@@ -259,51 +260,42 @@ alternative zones.")
 (define-public bat
   (package
     (name "bat")
-    (version "0.24.0")
+    (version "0.26.1")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "bat" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "11nc2iv2qhd1bs16yijqq934864ybnmg485rny70scy26xb9xk4x"))
-       (modules '((guix build utils)))
-       (snippet
-        '(begin (substitute* "Cargo.toml"
-                  (("\"~([[:digit:]]+(\\.[[:digit:]]+)*)" _ version)
-                   (string-append "\"^" version)))))))
+        (base32 "028d7gqblrlwab6d7y46f5xm199nky9x9f4l2vz7m0mn9lbd0rng"))))
     (build-system cargo-build-system)
     (arguments
      (list
       #:install-source? #f
+      #:imported-modules (append %copy-build-system-modules
+                                 %cargo-build-system-modules)
+      #:modules '((guix build cargo-build-system)
+                  ((guix build copy-build-system) #:prefix copy:)
+                  (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'pre-build
             (lambda _
-              (setenv "BAT_ASSETS_GEN_DIR" "target")))
+              (setenv "BAT_ASSETS_GEN_DIR" (string-append (getcwd) "/target"))))
           (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (share (string-append out "/share"))
-                     (bash-completions-dir
-                      (string-append share "/bash-completion/completions"))
-                     (zsh-completions-dir
-                      (string-append share "/zsh/site-functions"))
-                     (fish-completions-dir
-                      (string-append share "/fish/vendor_completions.d"))
-                     (man1 (string-append share "/man/man1")))
-                (mkdir-p bash-completions-dir)
-                (mkdir-p zsh-completions-dir)
-                (mkdir-p fish-completions-dir)
-                (copy-file "target/assets/completions/bat.bash"
-                           (string-append bash-completions-dir "/bat"))
-                (copy-file "target/assets/completions/bat.zsh"
-                           (string-append zsh-completions-dir "/_bat"))
-                (install-file "target/assets/completions/bat.fish"
-                              fish-completions-dir)
-                (install-file "target/assets/manual/bat.1" man1)))))))
+            (lambda args
+              (apply (assoc-ref copy:%standard-phases 'install)
+                     #:install-plan
+                     '(("target/assets/completions/bat.bash"
+                        "share/bash-completion/completions/bat")
+                       ("target/assets/completions/bat.fish"
+                        "share/fish/vendor_completions.d/")
+                       ("target/assets/completions/bat.zsh"
+                        "share/zsh/site-functions/_bat")
+                       ("target/assets/manual/bat.1" "share/man/man1/"))
+                     args))))))
     (native-inputs (list pkg-config))
-    (inputs (cons* libgit2-1.7 oniguruma zlib (cargo-inputs 'bat)))
+    (inputs (cons* libgit2-1.9 oniguruma zlib (cargo-inputs 'bat)))
     (home-page "https://github.com/sharkdp/bat")
     (synopsis "@command{cat} clone with syntax highlighting and git integration")
     (description
@@ -315,68 +307,86 @@ paging.")
 (define-public bottom
   (package
     (name "bottom")
-    (version "0.10.2")
+    (version "0.12.3")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "bottom" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "0y9wjbzrmcvh0fvfr5cizzwzy6f18hagk970mljwhccrwdsbaapg"))))
+        (base32 "0vnm6l527pzlpk3jb6qai4jhs7l5c9d9vagxgzc6m7kws8srkqii"))))
     (build-system cargo-build-system)
     (arguments
-     `(#:install-source? #f
+     (list
+       #:install-source? #f
        #:cargo-test-flags
-       '("--"
-         "--skip=valid_config_tests::test_all_proc"
-         "--skip=valid_config_tests::test_basic"
-         "--skip=valid_config_tests::test_cpu_doughnut"
-         "--skip=valid_config_tests::test_empty"
-         "--skip=valid_config_tests::test_filtering"
-         "--skip=valid_config_tests::test_many_proc"
-         "--skip=valid_config_tests::test_styling_sanity_check"
-         "--skip=valid_config_tests::test_styling_sanity_check_2"
-         "--skip=valid_config_tests::test_theme")
+       '(list "--"
+              "--skip=valid_config_tests::test_all_proc"
+              "--skip=valid_config_tests::test_basic"
+              "--skip=valid_config_tests::test_cpu_doughnut"
+              "--skip=valid_config_tests::test_empty"
+              "--skip=valid_config_tests::test_filtering"
+              "--skip=valid_config_tests::test_many_proc"
+              "--skip=valid_config_tests::test_styling_sanity_check"
+              "--skip=valid_config_tests::test_styling_sanity_check_2"
+              "--skip=valid_config_tests::test_linux_only"
+              "--skip=valid_config_tests::test_new_default"
+              "--skip=valid_config_tests::test_proc_columns"
+              "--skip=valid_config_tests::test_theme")
+       #:imported-modules (append %copy-build-system-modules
+                                  %cargo-build-system-modules)
+       #:modules '((guix build cargo-build-system)
+                   ((guix build copy-build-system) #:prefix copy:)
+                   (guix build utils))
        #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'enable-building-completions
-           (lambda _
-             (setenv "BTM_GENERATE" "true")))
-         (add-after 'install 'install-extras
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (man1 (string-append share "/man/man1"))
-                    (bash-completions-dir
-                     (string-append out "/etc/bash_completion.d/"))
-                    (zsh-completions-dir
-                     (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                     (string-append share "/fish/vendor_completions.d"))
-                    (elvish-completions-dir
-                     (string-append share "/elvish/lib"))
-                    (nu-completions-dir
-                     (string-append share "/nushell/vendor/autoload")))
-               (install-file "target/tmp/bottom/manpage/btm.1" man1)
-               (install-file "target/tmp/bottom/completion/_btm"
-                             zsh-completions-dir)
-               (install-file "target/tmp/bottom/completion/btm.fish"
-                             fish-completions-dir)
-               (mkdir-p bash-completions-dir)
-               (copy-file "target/tmp/bottom/completion/btm.bash"
-                          (string-append bash-completions-dir "/btm"))
-               (mkdir-p elvish-completions-dir)
-               (copy-file "target/tmp/bottom/completion/btm.elv"
-                          (string-append elvish-completions-dir "/btm"))
-               (mkdir-p nu-completions-dir)
-               (copy-file "target/tmp/bottom/completion/btm.nu"
-                          (string-append nu-completions-dir "/btm"))))))))
+       #~(modify-phases %standard-phases
+           (add-after 'unpack 'enable-building-completions
+             (lambda _
+               (setenv "BTM_GENERATE" "true")))
+           (add-after 'install 'install-extras
+             (lambda args
+               (apply (assoc-ref copy:%standard-phases 'install)
+                      #:install-plan
+                      '(("target/tmp/bottom/completion/btm.bash"
+                         "share/bash-completion/completions/btm")
+                        ("target/tmp/bottom/completion/btm.elv"
+                         "share/elvish/lib/btm")
+                        ("target/tmp/bottom/completion/btm.fish"
+                         "share/fish/vendor_completions.d/")
+                        ("target/tmp/bottom/completion/btm.nu"
+                         "share/nushell/vendor/autoload/btm")
+                        ("target/tmp/bottom/completion/_btm"
+                         "share/zsh/site-functions/_btm")
+                        ("target/tmp/bottom/manpage/btm.1" "share/man/man1/"))
+                      args))))))
     (inputs (cargo-inputs 'bottom))
     (home-page "https://github.com/ClementTsang/bottom")
     (synopsis "Customizable graphical process/system monitor for the terminal")
     (description
      "This package provides a customizable graphical process/system monitor for
 the terminal.")
+    (license license:expat)))
+
+(define-public bwt
+  (package
+    (name "bwt")
+    (version "0.2.4")
+    (source
+     (origin
+       (method git-fetch)
+       ;; Use git as the crate-uri is missing the readme file.
+       (uri (git-reference
+              (url "https://github.com/bwt-dev/bwt")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1rrxwibl8n1br2xq3g7c7nvi5zv8pkz3wdp9dxyvxwkf43bnldsd"))))
+    (build-system cargo-build-system)
+    (inputs (cargo-inputs 'bwt))
+    (home-page "https://github.com/bwt-dev/bwt")
+    (synopsis "Lightweight wallet tracker and query engine for Bitcoin")
+    (description
+     "This package provides a lightweight wallet tracker and query engine for Bitcoin.")
     (license license:expat)))
 
 ;; Note: It has expat license.
@@ -454,14 +464,14 @@ the palette can be injected into.")
 (define-public cargo-audit
   (package
     (name "cargo-audit")
-    (version "0.21.2")
+    (version "0.22.0")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "cargo-audit" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "1a00yqpckkw86zh2hg7ra82c5fx0ird5766dyynimbvqiwg2ps0n"))))
+        (base32 "18akvsm5zlc8352phs8sifks1n9s1dp7q209slbfdb9d0zz3xa9i"))))
     (build-system cargo-build-system)
     (arguments (list #:install-source? #f))
     (inputs (cargo-inputs 'cargo-audit))
@@ -661,7 +671,7 @@ through tools like `gdb`.")
 (define-public codeberg-cli
   (package
     (name "codeberg-cli")
-    (version "0.5.4")
+    (version "0.5.5")
     (source
      (origin
        (method git-fetch)
@@ -670,7 +680,7 @@ through tools like `gdb`.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1rbbf0f2zcgn3mw31s3763sbx4bmbp12ab2zap9cj6l3jbs5zqm3"))))
+        (base32 "0xmbxaqagpscxzb4f4r819ik2nz638c0w7rgnf87pxpfhhpq0dfa"))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -711,6 +721,49 @@ through tools like `gdb`.")
     (description
      "This package provides CLI Tool for codeberg similar to gh and glab.")
     (license license:agpl3+)))
+
+(define-public codex-acp
+  (package
+    (name "codex-acp")
+    (version "0.9.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/zed-industries/codex-acp")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "190sq6s6jfz8dkj1y8305r7x6ln86qqr2j1bnfjci7f1x2wyzmsj"))
+       (patches (search-patches "codex-acp-0.9.2-remove-patch-sections.patch"
+                                "codex-acp-0.9.2-replace-result-flatten.patch"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:rust rust-1.88
+      #:install-source? #f
+      ;; Skip doctests (--doc) because rustdoc is unavailable for non-default
+      ;; Rust versions in Guix.
+      #:cargo-test-flags '(list "--lib" "--bins" "--tests")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-codex-deps
+            (lambda _
+              ;; Rewrite git dependencies to use vendored sources from rust-codex
+              (substitute* "Cargo.toml"
+                (("git = \"https://github.com/zed-industries/codex\", branch = \"acp\"")
+                 "version = \"0.0.0\"")))))))
+    (native-inputs (list pkg-config))
+    (inputs (cons* openssl sqlite `(,zstd "lib") (cargo-inputs 'codex-acp)))
+    (home-page "https://github.com/zed-industries/codex-acp")
+    (synopsis "ACP-compatible agent bridging Zed Codex with ACP clients")
+    (description
+     "This package provides an Agent Client Protocol (ACP) compatible agent
+that bridges the Zed Codex runtime with ACP clients over stdio.  It
+supports multiple LLM providers through configuration in
+@file{~/.codex/config.toml} and integrates with MCP servers for filesystem
+operations.")
+    (license license:asl2.0)))
 
 (define-public complgen
   (package
@@ -1189,28 +1242,58 @@ defaults for 80% of the use cases.")
 (define-public forgejo-cli
   (package
     (name "forgejo-cli")
-    (version "0.3.0")
+    (version "0.4.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url "https://codeberg.org/Cyborus/forgejo-cli")
+              (url "https://codeberg.org/forgejo-contrib/forgejo-cli/")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ad69r3fakiqlr9hxc2l020qdzicqb68v0sjhbwiisknbknd38zh"))))
+        (base32 "1xsqcq6fyhvc4q3f79745lmx1afan5a58d2w920j7hmnczpgz6hh"))))
     (build-system cargo-build-system)
     (arguments
-     (list #:install-source? #f))
-    (native-inputs (list pkg-config))
+     (list
+      #:install-source? #f
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-completions
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (setenv "HOME" (getcwd))
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/fj")
+                             (in-vicinity #$output "bin/fj"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary "completion" shell))))))
+               '(("bash"    . "share/bash-completion/completions/fj")
+                 ("elvish"  . "share/elvish/lib/fj")
+                 ("fish"    . "share/fish/vendor_completions.d/fj.fish")
+                 ("nushell" . "share/nushell/vendor/autoload/fj")
+                 ("zsh"     . "share/zsh/site-functions/_fj"))))))))
+    (native-inputs
+     (append
+       (if (%current-target-system)
+           (list this-package)
+           '())
+       (list pkg-config)))
     (inputs
      (cons* libgit2-1.9
             libssh2
-            oniguruma
             openssl
             zlib
             (cargo-inputs 'forgejo-cli)))
-    (home-page "https://codeberg.org/Cyborus/forgejo-cli/")
+    (home-page "https://codeberg.org/forgejo-contrib/forgejo-cli/")
     (synopsis "CLI tool for Forgejo")
     (description "This package provides a CLI tool for Forgejo.")
     (license (list license:asl2.0 license:expat))))
@@ -1218,74 +1301,62 @@ defaults for 80% of the use cases.")
 (define-public gitoxide
   (package
     (name "gitoxide")
-    (version "0.42.0")
+    (version "0.51.0")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "gitoxide" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "19nrari83270csawjiyc88dm6s0h7lk0x9p8clbg7y8wj08g6rag"))))
+        (base32 "11w522h0hgj45089f7nj7vymzy7lz40g22a2351hkazym2y7mmja"))))
     (build-system cargo-build-system)
     (arguments
-     `(#:features '("gix-features/zlib-stock")
-       #:install-source? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'install-extras
-           (lambda* (#:key native-inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (man1 (string-append share "/man/man1"))
-                    (bash-completions-dir
-                     (string-append out "/etc/bash_completion.d/"))
-                    (zsh-completions-dir
-                     (string-append share "/zsh/site-functions"))
-                    (fish-completions-dir
-                     (string-append share "/fish/vendor_completions.d"))
-                    (elvish-completions-dir
-                     (string-append share "/elvish/lib"))
-                    (gix (if ,(%current-target-system)
-                             (search-input-file native-inputs "/bin/gix")
-                             (string-append out "/bin/gix")))
-                    (ein (if ,(%current-target-system)
-                             (search-input-file native-inputs "/bin/ein")
-                             (string-append out "/bin/ein"))))
-               (for-each mkdir-p
-                         (list bash-completions-dir
-                               zsh-completions-dir
-                               fish-completions-dir
-                               elvish-completions-dir))
-               (with-output-to-file
-                 (string-append bash-completions-dir "/gix")
-                 (lambda _ (invoke gix "completions" "--shell" "bash")))
-               (with-output-to-file
-                 (string-append bash-completions-dir "/ein")
-                 (lambda _ (invoke ein "completions" "--shell" "bash")))
-               (with-output-to-file
-                 (string-append zsh-completions-dir "/_gix")
-                 (lambda _ (invoke gix "completions" "--shell" "zsh")))
-               (with-output-to-file
-                 (string-append zsh-completions-dir "/_ein")
-                 (lambda _ (invoke ein "completions" "--shell" "zsh")))
-               (with-output-to-file
-                 (string-append fish-completions-dir "/gix.fish")
-                 (lambda _ (invoke gix "completions" "--shell" "fish")))
-               (with-output-to-file
-                 (string-append fish-completions-dir "/ein.fish")
-                 (lambda _ (invoke ein "completions" "--shell" "fish")))
-               (with-output-to-file
-                 (string-append elvish-completions-dir "/gix")
-                 (lambda _ (invoke gix "completions" "--shell" "elvish")))
-               (with-output-to-file
-                 (string-append elvish-completions-dir "/ein")
-                 (lambda _ (invoke ein "completions" "--shell" "elvish")))))))))
+     (list
+      #:install-source? #f
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-extras
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/gix")
+                             (in-vicinity #$output "bin/gix"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary "completions" "--shell" shell))))))
+               '(("bash"   . "share/bash-completion/completions/gix")
+                 ("elvish" . "share/elvish/lib/gix")
+                 ("fish"   . "share/fish/vendor_completions.d/gix.fish")
+                 ("zsh"    . "share/zsh/site-functions/_gix")))
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/ein")
+                             (in-vicinity #$output "bin/ein"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary "completions" "--shell" shell))))))
+               '(("bash"   . "share/bash-completion/completions/ein")
+                 ("elvish" . "share/elvish/lib/ein")
+                 ("fish"   . "share/fish/vendor_completions.d/ein.fish")
+                 ("zsh"    . "share/zsh/site-functions/_ein"))))))))
     (native-inputs
      (append
        (if (%current-target-system)
            (list this-package)
            '())
-       (list cmake-minimal pkg-config)))
+       (list pkg-config)))
     (inputs (cons* curl openssl sqlite zlib (cargo-inputs 'gitoxide)))
     (home-page "https://github.com/GitoxideLabs/gitoxide")
     (synopsis "command-line application for interacting with git repositories")
@@ -1572,10 +1643,29 @@ bar.  It is also compatible with sway.")
     (description "This package provides a command-line JSON viewer.")
     (license license:expat)))
 
+(define-public jni
+  (package
+    (name "jni")
+    (version "0.21.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "jni" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "15wczfkr2r45slsljby12ymf2hij8wi5b104ghck9byjnwmsm1qs"))))
+    (build-system cargo-build-system)
+    (inputs (cargo-inputs 'jni))
+    (home-page "https://github.com/jni-rs/jni-rs")
+    (synopsis "Rust bindings to the Java Native Interface")
+    (description "This package provides Rust bindings to the @acronym{JNI, Java Native
+Interface}.")
+    (license (list license:expat license:asl2.0))))
+
 (define-public jujutsu
   (package
     (name "jujutsu")
-    (version "0.32.0")
+    (version "0.38.0")
     (source
      (origin
        (method git-fetch)
@@ -1584,16 +1674,54 @@ bar.  It is also compatible with sway.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0cib02kyzkfznzww2iz7wixphxradwhg8agr8hyi62alr37r8ljc"))))
+        (base32 "0c3fgxvvf7lj5p8s7fzx1mnxbiigplmgfqn49szj3z51m74d0xhm"))))
     (build-system cargo-build-system)
     (arguments
-     (list #:install-source? #f
-           #:cargo-install-paths ''("cli")))
+     (list
+      #:install-source? #f
+      #:cargo-install-paths ''("cli")
+      #:cargo-test-flags
+      ''("--"
+         "--skip=test_gerrit_upload::test_gerrit_upload_rejected_by_remote"
+         "--skip=test_git_push::test_git_push_rejected_by_remote"
+         "--skip=test_util_command::test_util_exec_sets_env")
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-completions
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              ;; See the upstream documentation for more information about
+              ;; building the standard or dynamic shell completions.
+              ;; https://docs.jj-vcs.dev/v0.38.0/install-and-setup/#dynamic
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/jj")
+                             (in-vicinity #$output "bin/jj"))))
+                    (setenv "COMPLETE" shell)
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary))))))
+               '(("bash"    . "share/bash-completion/completions/jj")
+                 ("elvish"  . "share/elvish/lib/jj")
+                 ("fish"    . "share/fish/vendor_completions.d/jj.fish")
+                 ;("nushell" . "share/nushell/vendor/autoload/jj")
+                 ("zsh"     . "share/zsh/site-functions/_jj"))))))))
     (native-inputs
-     (list pkg-config
-           ;; For tests.
-           git
-           openssh))
+     (append
+       (if (%current-target-system)
+           (list this-package)
+           '())
+       (list pkg-config
+             ;; For tests.
+             git-minimal
+             openssh)))
     (inputs (cons* zlib openssl libssh2 libgit2-1.9 (cargo-inputs 'jujutsu)))
     (home-page "https://github.com/jj-vcs/jj")
     (synopsis "Git-compatible distributed version control system")
@@ -1691,7 +1819,7 @@ with other physical backends.")
 (define-public kanata
   (package
     (name "kanata")
-    (version "1.8.1")
+    (version "1.11.0")
     (source
      (origin
        (method url-fetch)
@@ -1699,7 +1827,7 @@ with other physical backends.")
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
         (base32
-         "1632iaclw9qy6sswm2wqapa28px7rdxqchk8b1wwp6k2scysr2bs"))))
+         "13xv85bvrwkbnq596mdjynkv9kbhvm7k81k25sc6i1xw0wgb6vi5"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f))
@@ -1836,17 +1964,17 @@ on the terminal in a visually appealing way.")
 (define-public matugen
   (package
     (name "matugen")
-    (version "2.4.1")
+    (version "4.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "matugen" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "0rqljm689say9f1878x9x9v1ahaji52vqrnnm6nmkkilfsyfx550"))))
+        (base32 "0xn0i3vnwpxkxlccm8z7p4pmp2yrgvbmlpr18iffk694is9ik98r"))))
     (build-system cargo-build-system)
     (arguments
-     `(#:install-source? #f))
+     (list #:install-source? #f))
     (inputs (cargo-inputs 'matugen))
     (home-page "https://github.com/InioX/matugen")
     (synopsis "Generate themes using the 'Material You' palette")
@@ -1875,7 +2003,6 @@ specified image or color, easing the process of theme creation.")
                   (guix build utils))
       #:imported-modules `((guix build cargo-build-system)
                            (guix build cargo-utils)
-                           (guix build json)
                            ,@%pyproject-build-system-modules)
       #:install-source? #f
       #:cargo-test-flags
@@ -2630,7 +2757,7 @@ support, watch support (like @command{top}) and a tree view.")
         (base32 "0jdbxmn5h5nlr4bifx85gny309djv5djs9q78fa1d7sj0wdw2sys"))))
     (inputs (cargo-inputs 'rust-cbindgen-0.26))))
 
-(define-public rust-cbindgen rust-cbindgen-0.27)
+(define-public rust-cbindgen rust-cbindgen-0.29)
 
 (define-public rust-bindgen-cli
   (package
@@ -2679,7 +2806,8 @@ support, watch support (like @command{top}) and a tree view.")
                  (string-append share "/elvish/lib/bindgen")
                  (lambda _
                    (invoke bindgen "--generate-shell-completions" "elvish")))))))))
-    (inputs (cons* bash-minimal clang (cargo-inputs 'rust-bindgen-cli)))
+    ;; Ensure the same version for clang here, mesa's clang and llvm-for-mesa.
+    (inputs (cons* bash-minimal clang-18 (cargo-inputs 'rust-bindgen-cli)))
     (home-page "https://rust-lang.github.io/rust-bindgen/")
     (synopsis "Generate Rust FFI bindings to C and C++ libraries")
     (description "This package can be used to automatically generate Rust FFI
@@ -2687,10 +2815,52 @@ bindings to C and C++ libraries.  This package provides the @command{bindgen}
 command.")
     (license license:bsd-3)))
 
-(define-public rust-bindgen-cli-next
-  (package/inherit rust-bindgen-cli
-    (inputs (modify-inputs (package-inputs rust-bindgen-cli)
-              (replace "clang" clang-18)))))
+(define-public wasm-bindgen-cli
+  (package
+    (name "wasm-bindgen-cli")
+    (version "0.2.111")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/wasm-bindgen/wasm-bindgen")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "19r30f0gz56180qm8spanwb1pkg0x1k8f6mgvsjil4q4qqhfary8"))
+       (modules '((guix build utils)))
+       (snippet
+        '(begin
+           (substitute* "crates/webidl/Cargo.toml"
+             (("weedle = \\{ git = \"https://github.com/wasm-bindgen/weedle.git\", rev = \"e9e131229ba0477c34f09e136ed0a89a9fb1e448\" \\}")
+              "weedle = \"0.13.0\""))
+           ;; Remove examples and benchmarks from workspace; they have
+           ;; unneeded git dependencies (e.g. raytracer) or bundled blobs.
+           (substitute* "Cargo.toml"
+             ((".*\"examples/[^\"]*\",?") "")
+             ((".*\"benchmarks[^\"]*\",?") ""))
+           (delete-file-recursively "examples")
+           (delete-file-recursively "benchmarks")))))
+    (build-system cargo-build-system)
+    (arguments
+     `(#:install-source? #f
+       #:cargo-build-flags '("--release" "-p" "wasm-bindgen-cli")
+       #:phases
+       (modify-phases %standard-phases
+         (replace 'install
+           (lambda* (#:key outputs #:allow-other-keys)
+             (let ((bin (string-append (assoc-ref outputs "out") "/bin")))
+               (install-file "target/release/wasm-bindgen" bin)
+               (install-file "target/release/wasm-bindgen-test-runner" bin)
+               (install-file "target/release/wasm2es6js" bin)))))))
+    (inputs (cargo-inputs 'wasm-bindgen-cli))
+    (home-page "https://github.com/wasm-bindgen/wasm-bindgen/")
+    (synopsis "Generate JavaScript bindings for Rust WASM modules")
+    (description "This package provides the @command{wasm-bindgen} command,
+which generates JavaScript glue code for communicating between WebAssembly
+modules and JavaScript.")
+    ;; Choose either license at your option.
+    (license (list license:expat license:asl2.0))))
 
 (define-public sniffglue
   (package
@@ -2811,6 +2981,7 @@ diagnostics, autocompletion, documentation, and formatting.")
     (arguments
      (list
        #:install-source? #f
+       #:cargo-install-paths ''(".")
        #:features '(list "external-harfbuzz")
        #:cargo-test-flags '(list "--features" "external-harfbuzz")
        #:phases
@@ -2945,23 +3116,23 @@ blanks grouped by language.")
 (define-public typst
   (package
     (name "typst")
-    (version "0.14.0")
+    (version "0.14.2")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "typst-cli" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "0dzl7q637mhlkd026aknjk566hzkyr6ivg7qcwxivf1img24fvb3"))))
+        (base32 "176gnwxzs5ddwpsx6a1ayvwr4da0k14mqgd4z0vksy3fpfhrvy9h"))))
     (build-system cargo-build-system)
     (arguments
      (list
-      #:rust rust-1.88
       #:install-source? #f
+      #:imported-modules (append %copy-build-system-modules
+                                 %cargo-build-system-modules)
       #:modules '((guix build cargo-build-system)
-                  (guix build utils)
-                  (ice-9 match)
-                  (srfi srfi-26))
+                  ((guix build copy-build-system) #:prefix copy:)
+                  (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'set-version-string
@@ -2972,20 +3143,20 @@ blanks grouped by language.")
               (mkdir "artifacts")
               (setenv "GEN_ARTIFACTS" "artifacts")))
           (add-after 'install 'install-artifacts
-            (lambda _
-              (with-directory-excursion "artifacts"
-                (for-each (cut install-file <>
-                               (string-append #$output "/share/man/man1"))
-                          (find-files "." "\\.1$"))
-                (rename-file "typst.bash" "typst")
-                (map
-                 (match-lambda
-                   ((file . loc)
-                    (install-file file (string-append #$output "/share" loc))))
-                 '(("typst" . "/bash-completion/completions")
-                   ("_typst" . "/zsh/site-functions")
-                   ("typst.elv" . "/elvish/lib")
-                   ("typst.fish" . "/fish/vendor_completions.d")))))))))
+            (lambda args
+               (apply (assoc-ref copy:%standard-phases 'install)
+                      #:install-plan
+                      '(("artifacts/typst.bash"
+                         "share/bash-completion/completions/typst")
+                        ("artifacts/typst.elv"
+                         "share//elvish/lib/typst")
+                        ("artifacts/typst.fish"
+                         "share/fish/vendor_completions.d/")
+                        ("artifacts/_typst"
+                         "share/zsh/site-functions/")
+                        ("artifacts/" "share/man/man1/"
+                         #:include-regexp ("\\.1$")))
+                      args))))))
     (inputs (cons* openssl (cargo-inputs 'typst)))
     (native-search-paths
      (list (search-path-specification
@@ -3072,7 +3243,6 @@ configuration-free.")
     (build-system cargo-build-system)
     (arguments
      (list
-      #:rust rust-1.87
       #:install-source? #f
       #:cargo-install-paths ''("vhdl_ls")
       ;; Remove this line when ‘rustdoc’ is available in #:rust.
@@ -3276,21 +3446,21 @@ background agent taking care of maintaining the necessary state.")
 (define-public rust-cargo-c
   (package
     (name "rust-cargo-c")
-    (version "0.10.9+cargo-0.85.0")
+    (version "0.10.20+cargo-0.94.0")
     (source
       (origin
         (method url-fetch)
         (uri (crate-uri "cargo-c" version))
         (file-name (string-append name "-" version ".tar.gz"))
         (sha256
-         (base32 "1cxawccpssmpvv6a0sn8lkms5nd3gyh46g407bk2i8xyzyh87pvq"))))
+         (base32 "0q1198xlkcd50nxx722s18lpm6hacnvzqqacb0xdld8ll9z3m5ay"))))
     (build-system cargo-build-system)
     (arguments (list #:install-source? #f))
     (native-inputs
      (list pkg-config))
     (inputs
      (cons* curl
-            libgit2-1.8
+            libgit2-1.9
             libssh2
             openssl
             sqlite
@@ -3615,7 +3785,7 @@ window manager.")
 (define-public tealdeer
   (package
     (name "tealdeer")
-    (version "1.7.2")
+    (version "1.8.1")
     (source
      (origin
        ;; Completions aren't in the release tarball.
@@ -3626,43 +3796,46 @@ window manager.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0yy0cvbw3n16whnqqycr54w18kiv6jlc3v0pl0276zvn9mc7p4qr"))))
+         "1d3877y9g1v6gi8a326d6wfz7z52qkrl70zi5ry7ybh5q6jha6a3"))))
     (build-system cargo-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'install-completions
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out  (assoc-ref outputs "out"))
-                    (bash (string-append out "/etc/bash_completion.d/"))
-                    (fish (string-append out "/share/fish/vendor_completions.d/"))
-                    (zsh  (string-append out "/share/zsh/site-functions/")))
-               (mkdir-p bash)
-               (mkdir-p fish)
-               (mkdir-p zsh)
-               (copy-file "completion/bash_tealdeer"
-                          (string-append bash "tealdeer"))
-               (copy-file "completion/fish_tealdeer"
-                          (string-append fish "tealdeer.fish"))
-               (copy-file "completion/zsh_tealdeer"
-                          (string-append zsh "_tealdeer"))))))
+     (list
+       #:phases
+       #~(modify-phases %standard-phases
+           (add-after 'install 'install-completions
+             (lambda args
+               (apply (assoc-ref copy:%standard-phases 'install)
+                      #:install-plan
+                      '(("completion/bash_tealdeer"
+                         "share/bash-completion/completions/tealdeer")
+                        ("completion/fish_tealdeer"
+                         "share/fish/vendor_completions.d/tealdeer.fish")
+                        ("completion/zsh_tealdeer"
+                         "share/zsh/site-functions/_tealdeer"))
+                      args))))
        #:install-source? #f
+       #:imported-modules (append %copy-build-system-modules
+                                  %cargo-build-system-modules)
+       #:modules '((guix build cargo-build-system)
+                   ((guix build copy-build-system) #:prefix copy:)
+                   (guix build utils))
        #:cargo-test-flags
-       '("--"
-         ;; These tests go to the network
-         "--skip=test_quiet_old_cache"
-         "--skip=test_quiet_cache"
-         "--skip=test_quiet_failures"
-         "--skip=test_pager_flag_enable"
-         "--skip=test_markdown_rendering"
-         "--skip=test_spaces_find_command"
-         "--skip=test_autoupdate_cache"
-         "--skip=test_update_cache"
-         "--skip=test_create_cache_directory_path")))
+       '(list "--"
+              ;; These tests go to the network
+              "--skip=test_quiet_old_cache"
+              "--skip=test_quiet_cache"
+              "--skip=test_quiet_failures"
+              "--skip=test_pager_flag_enable"
+              "--skip=test_markdown_rendering"
+              "--skip=test_spaces_find_command"
+              "--skip=test_autoupdate_cache"
+              "--skip=test_update_language_arg"
+              "--skip=test_update_cache"
+              "--skip=test_create_cache_directory_path")))
     (native-inputs
      (list pkg-config))
     (inputs
-     (cons openssl (cargo-inputs 'tealdeer)))
+     (cargo-inputs 'tealdeer))
     (home-page "https://github.com/dbrgn/tealdeer/")
     (synopsis "Fetch and show tldr help pages for many CLI commands")
     (description
@@ -3930,45 +4103,41 @@ advanced keybindings, word-level diff highlighting, syntax highlighting for
 (define-public wallust
   (package
     (name "wallust")
-    (version "3.3.0")
+    (version "3.4.0")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "wallust" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "08k593k7ixddf5z98drhzg2a858gal15dc8ih3gpsszz5q73y2ly"))))
+        (base32 "1yh55l0pqmg0wciji6nlgvmpcfpi8kd7r3ay02gpi2vbhyhch3mx"))))
     (build-system cargo-build-system)
     (arguments
      (list
       #:features '(list "buildgen")
+      #:imported-modules (append %copy-build-system-modules
+                                 %cargo-build-system-modules)
+      #:modules '((guix build cargo-build-system)
+                  ((guix build copy-build-system) #:prefix copy:)
+                  (guix build utils))
       #:install-source? #f
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-extras
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((share (string-append #$output "/share"))
-                     (install-man (lambda (filename)
-                                    (install-file filename
-                                                  (string-append share
-                                                                 "/man/man"
-                                                                 (string-take-right
-                                                                  filename 1))))))
-                (mkdir-p (string-append #$output "/etc/bash_completion.d"))
-                (mkdir-p (string-append share "/elvish/lib"))
-                (copy-file "completions/wallust.bash"
-                           (string-append #$output
-                                          "/etc/bash_completion.d/wallust"))
-                (copy-file "completions/wallust.elv"
-                           (string-append share "/elvish/lib/wallust"))
-                (install-file "completions/wallust.fish"
-                              (string-append share
-                                             "/fish/vendor_completions.d/"))
-                (install-file "completions/_wallust"
-                              (string-append share "/zsh/site-functions/"))
-                (with-directory-excursion "man"
-                  (for-each install-man
-                            (find-files ".")))))))))
+            (lambda args
+              (apply (assoc-ref copy:%standard-phases 'install)
+                     #:install-plan
+                     '(("completions/wallust.bash"
+                        "share/bash-completion/completions/wallust")
+                       ("completions/wallust.elv"
+                        "share/elvish/lib/wallust")
+                       ("completions/wallust.fish"
+                        "share/fish/vendor_completions.d/")
+                       ("completions/_wallust"
+                        "share/zsh/site-functions/")
+                       ("man/" "share/man/man1/" #:include-regexp ("\\.1$"))
+                       ("man/" "share/man/man5/" #:include-regexp ("\\.5$")))
+                     args))))))
     (native-inputs (list pkg-config))
     (inputs (cons* libgit2-1.9 zlib (cargo-inputs 'wallust)))
     (home-page "https://explosion-mental.codeberg.page/wallust")
@@ -3996,8 +4165,7 @@ minimum contrast levels, and more.")
         (base32 "04czi8s6nflvp1n2p1fl2wk6jqi0gsi7j52m4dnr6hvzf1mcn91n"))))
     (build-system cargo-build-system)
     (arguments
-     (list #:rust rust-1.88
-           #:tests? #f         ;Tests require local instance of RabbitMQ broker.
+     (list #:tests? #f         ;Tests require local instance of RabbitMQ broker.
            #:install-source? #f))
     (inputs (cons* mimalloc openssl (cargo-inputs 'rabbitmqadmin)))
     (home-page "https://www.rabbitmq.com/docs/management-cli")
@@ -4028,7 +4196,7 @@ policies, and so on.
 (define-public radicle
   (package
     (name "radicle")
-    (version "1.3.0")
+    (version "1.6.1")
     (source
      (origin
        (method url-fetch/tarbomb)
@@ -4036,7 +4204,7 @@ policies, and so on.
              "https://files.radicle.xyz/releases/"
              version "/heartwood-" version ".tar.gz"))
        (sha256
-        (base32 "1rf18h8kjw4v1crnxppmrcyxkm28q3mzqk8xyngagg6mdfs0cijq"))
+        (base32 "0490gvb4h2cb8b2lz8k6sm1pmvfzc13c4kx208q2cqpip9bn7054"))
        (modules '((guix build utils)))
        (snippet
         '(begin
@@ -4094,7 +4262,7 @@ and users are in full control of their data and workflow.")
 (define-public rust-xremap
   (package
     (name "rust-xremap")
-    (version "0.10.10")
+    (version "0.10.17")
     (source
      (origin
        (method url-fetch)
@@ -4102,36 +4270,41 @@ and users are in full control of their data and workflow.")
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
         (base32
-         "00wi8xygkgj7niq4vky7jpg8yr02yrqlkvrhgnc6vbw87n7h5fmi"))))
+         "07hva0dy1d88bcrddm5jg54jlspf1cgbpxb1v9za6crk7bks3c9p"))))
     (build-system cargo-build-system)
     (arguments
-     `(#:features '()
-       #:install-source? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'install 'install-completions
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (share (string-append out "/share"))
-                    (xremap (string-append out "/bin/xremap")))
-               (mkdir-p (string-append out "/etc/bash_completion.d"))
-               (with-output-to-file
-                 (string-append out "/etc/bash_completion.d/xremap")
-                 (lambda _ (invoke xremap "--completions" "bash")))
-               (mkdir-p (string-append share "/fish/vendor_completions.d"))
-               (with-output-to-file
-                 (string-append share "/fish/vendor_completions.d/xremap.fish")
-                 (lambda _ (invoke xremap "--completions" "fish")))
-               (mkdir-p (string-append share "/zsh/site-functions"))
-               (with-output-to-file
-                 (string-append share "/zsh/site-functions/_xremap")
-                 (lambda _ (invoke xremap "--completions" "zsh")))
-               (mkdir-p (string-append share "/elvish/lib"))
-               (with-output-to-file
-                 (string-append share "/elvish/lib/xremap")
-                 (lambda _ (invoke xremap "--completions" "elvish")))))))))
+     (list
+      #:features '()
+      #:install-source? #f
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-completions
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/xremap")
+                             (in-vicinity #$output "bin/xremap"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary "--completions" shell))))))
+               '(("bash"   . "share/bash-completion/completions/xremap")
+                 ("elvish" . "share/elvish/lib/xremap")
+                 ("fish"   . "share/fish/vendor_completions.d/xremap.fish")
+                 ("zsh"    . "share/zsh/site-functions/_xremap"))))))))
     (inputs (cargo-inputs 'rust-xremap))
-    (home-page "https://github.com/k0kubun/xremap")
+    (native-inputs
+     (if (%current-target-system)
+         (list this-package)
+         '()))
+    (home-page "https://github.com/xremap/xremap")
     (synopsis "Dynamic key remapper for X and Wayland")
     (description "This package provides dynamic key remapper for X and Wayland.")
     (license license:expat)))
@@ -4144,6 +4317,14 @@ and users are in full control of their data and workflow.")
      (substitute-keyword-arguments (package-arguments rust-xremap)
        ((#:features _) '(list "gnome"))))))
 
+(define-public xremap-hyprland
+  (package
+    (inherit rust-xremap)
+    (name "xremap-hyprland")
+    (arguments
+     (substitute-keyword-arguments (package-arguments rust-xremap)
+       ((#:features _) '(list "hypr"))))))
+
 (define-public xremap-kde
   (package
     (inherit rust-xremap)
@@ -4152,6 +4333,14 @@ and users are in full control of their data and workflow.")
      (substitute-keyword-arguments (package-arguments rust-xremap)
        ((#:features _) '(list "kde"))))))
 
+(define-public xremap-niri
+  (package
+    (inherit rust-xremap)
+    (name "xremap-niri")
+    (arguments
+     (substitute-keyword-arguments (package-arguments rust-xremap)
+       ((#:features _) '(list "niri"))))))
+
 (define-public xremap-wlroots
   (package
     (inherit rust-xremap)
@@ -4159,14 +4348,6 @@ and users are in full control of their data and workflow.")
     (arguments
      (substitute-keyword-arguments (package-arguments rust-xremap)
        ((#:features _) '(list "wlroots"))))))
-
-(define-public xremap-hyprland
-  (package
-    (inherit rust-xremap)
-    (name "xremap-hyprland")
-    (arguments
-     (substitute-keyword-arguments (package-arguments rust-xremap)
-       ((#:features _) '(list "hyprland"))))))
 
 (define-deprecated-package xremap-sway
   xremap-wlroots)
@@ -4262,17 +4443,22 @@ It supports taxonomies, shortcodes, and live reloading.")
 (define-public zoxide
   (package
     (name "zoxide")
-    (version "0.9.8")
+    (version "0.9.9")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "zoxide" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "083mg0hlg5z16a1f6vrzwr11k1blq1mwr4djic9a28fkjarpvxn2"))))
+        (base32 "11yjqhjqmsmww9cdxwibwm0clzdz6lzrmvnk1w0lyv4vn3jpw62m"))))
     (build-system cargo-build-system)
     (arguments
      (list #:install-source? #f
+           #:imported-modules (append %copy-build-system-modules
+                                      %cargo-build-system-modules)
+           #:modules '((guix build cargo-build-system)
+                       ((guix build copy-build-system) #:prefix copy:)
+                       (guix build utils))
            #:phases
            #~(modify-phases %standard-phases
                (add-after 'unpack 'patch-references
@@ -4283,40 +4469,21 @@ It supports taxonomies, shortcodes, and live reloading.")
                      (("(zoxide = \")(zoxide)" _ prefix suffix)
                       (string-append prefix #$output "/bin/" suffix)))))
                (add-after 'install 'install-more
-                 (lambda _
-                   (let* ((out #$output)
-                          (share (string-append out "/share"))
-                          (man1 (string-append share "/man/man1"))
-                          (bash-completions-dir
-                           (string-append
-                            out "/share/bash-completion/completions"))
-                          (zsh-completions-dir
-                            (string-append share "/zsh/site-functions"))
-                          (fish-completions-dir
-                            (string-append share "/fish/vendor_completions.d"))
-                          (elvish-completions-dir
-                           (string-append share "/elvish/lib"))
-                          (nushell-completions-dir
-                           (string-append share "/nushell/vendor/autoload")))
-                     ;; The completions are generated in build.rs.
-                     (mkdir-p man1)
-                     (mkdir-p bash-completions-dir)
-                     (mkdir-p elvish-completions-dir)
-                     (mkdir-p nushell-completions-dir)
-                     (for-each (lambda (file)
-                                 (install-file file man1))
-                               (find-files "man/man1"))
-                     (copy-file "contrib/completions/zoxide.bash"
-                                (string-append bash-completions-dir "/zoxide"))
-                     (install-file "contrib/completions/zoxide.fish"
-                                   fish-completions-dir)
-                     (install-file "contrib/completions/_zoxide"
-                                   zsh-completions-dir)
-                     (copy-file "contrib/completions/zoxide.elv"
-                                (string-append elvish-completions-dir
-                                               "/zoxide"))
-                     (install-file "contrib/completions/zoxide.nu"
-                                   nushell-completions-dir)))))))
+                 (lambda args
+                   (apply (assoc-ref copy:%standard-phases 'install)
+                          #:install-plan
+                          '(("contrib/completions/zoxide.bash"
+                             "share/bash-completion/completions/zoxide")
+                            ("contrib/completions/zoxide.elv"
+                             "share/elvish/lib/zoxide")
+                            ("contrib/completions/zoxide.fish"
+                             "share/fish/vendor_completions.d/")
+                            ("contrib/completions/zoxide.nu"
+                             "share/nushell/vendor/autoload/zoxide")
+                            ("contrib/completions/_zoxide"
+                             "share/zsh/site-functions/")
+                            ("man/man1" "share/man/"))
+                          args))))))
     (inputs (cargo-inputs 'zoxide))
     (home-page "https://github.com/ajeetdsouza/zoxide/")
     (synopsis "Fast way to navigate your file system")

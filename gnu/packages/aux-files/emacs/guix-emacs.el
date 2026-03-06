@@ -38,25 +38,29 @@ Historically, this used to be the package name followed by \"-autoloads.el\".
 As of Emacs 29, the term \"loaddefs\" is preferred over \"autoloads\",
 but they function much in the same manner.")
 
-(defun guix-emacs-find-autoloads (directory)
-  "Return a list of files containing autoload definitions in DIRECTORY.
-The files in the list do not have extensions (.el, .elc)."
-  ;; `directory-files' doesn't honor group in regexp.
-  (delete-dups (mapcar #'file-name-sans-extension
-                       (directory-files directory 'full-name
-                                        guix-emacs-autoloads-regexp))))
-
 (defcustom guix-emacs-verbose nil
   "Set to true to provide verbose messages, such as when loading packages."
   :type 'boolean
   :group 'guix-emacs)
 
+(defun guix-emacs-find-autoloads (directory)
+  "Return a list of files containing autoload definitions in DIRECTORY.
+The files in the list do not have extensions (.el, .elc)."
+  ;; `directory-files' doesn't honor group in regexp.
+  (if (file-directory-p directory)
+      (delete-dups (mapcar #'file-name-sans-extension
+                           (directory-files directory 'full-name
+                                            guix-emacs-autoloads-regexp)))
+    (when guix-emacs-verbose
+      (message "Ignoring nonexistent load-path directory: %s" directory)
+      nil)))
+
 (defun guix-emacs--load-file-no-error (file)
-  "Load FILE, ignoring any errors"
+  "Load FILE, ignoring any errors."
   (load file 'noerror (not guix-emacs-verbose)))
 
-(defun guix-emacs--non-core-load-path ()
-  ;; Filter out core Elisp directories, which are already handled by Emacs.
+(defsubst guix-emacs--non-core-load-path ()
+  "Filter out core Elisp directories, which are already handled by Emacs."
   (seq-filter (lambda (dir)
                 (string-match-p "/share/emacs/site-lisp" dir))
               load-path))
@@ -107,7 +111,7 @@ found in `load-path' to discover newly installed packages."
 ;; If emacs built with tree-sitter, read the value of the environment variable
 ;; to make tree-sitter grammars available in emacs out-of-the-box.
 (with-eval-after-load 'treesit
-  (when-let ((grammar-path (getenv "TREE_SITTER_GRAMMAR_PATH")))
+  (when-let* ((grammar-path (getenv "TREE_SITTER_GRAMMAR_PATH")))
     (mapcar (lambda (x) (add-to-list 'treesit-extra-load-path x))
             (split-string grammar-path ":"))))
 

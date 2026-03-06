@@ -4,7 +4,7 @@
 ;;; Copyright © 2017, 2018 Björn Höfling <bjoern.hoefling@bjoernhoefling.de>
 ;;; Copyright © 2018–2021 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018, 2023-2025 Ricardo Wurmus <rekado@elephly.net>
-;;; Copyright © 2018, 2019 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2018, 2019, 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2018 Joshua Sierles, Nextjournal <joshua@nextjournal.com>
 ;;; Copyright © 2018, 2019, 2020, 2021 Julien Lepiller <julien@lepiller.eu>
 ;;; Copyright © 2019-2023, 2025 Guillaume Le Vaillant <glv@posteo.net>
@@ -136,6 +136,7 @@
   #:use-module (gnu packages photo)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages pretty-print)
+  #:use-module (gnu packages prometheus)
   #:use-module (gnu packages protobuf)
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages python)
@@ -349,7 +350,7 @@ subdivisions.")
        (sha256
         (base32 "1k1n256hhlh05gjcj64pqh08zlaz6962jkb6nk1aazsgg8p41zs0"))
        (modules '((guix build utils)))
-       ;; Remove bundeled H3 lib.
+       ;; Remove bundled H3 lib.
        (snippet #~(begin (delete-file-recursively "src/h3lib")))))
     (build-system pyproject-build-system)
     (arguments
@@ -892,7 +893,7 @@ OpenGeoSys")
 (define-public ogs-serial
   (package
     (name "ogs-serial")
-    (version "6.5.6")
+    (version "6.5.7")
     (source
      (origin
        (method git-fetch)
@@ -901,7 +902,9 @@ OpenGeoSys")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0dpj0m1hp7pn8j5avk4gip80ccx08ik3jw5bknz722d7i9hm78dz"))))
+        (base32 "1wflgkbcsa4sr8g63img0ld6h4jm1b7hjzsa2m4gsbzc6j7kd41w"))
+       ;; Remove patch on next release, likely 6.5.8
+       (patches (search-patches "ogs-6.5.7-netcdfconverter.patch"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -995,7 +998,7 @@ hydrology and waste deposition.")
 (define-public proj
   (package
     (name "proj")
-    (version "9.3.1")
+    (version "9.7.1")
     (source
      (origin
        (method url-fetch)
@@ -1003,7 +1006,7 @@ hydrology and waste deposition.")
                            version ".tar.gz"))
        (sha256
         (base32
-         "1g0hkpiablvhsmw0kn5frwgdir3q7avc45p6lc1zhhhzkv5ikydh"))))
+         "03r6mspfv22fs4x4jcgv25v9gsj5k6zy8incvyf94qf50g47s2bc"))))
     (build-system cmake-build-system)
     (native-inputs (list googletest pkg-config))
     (propagated-inputs (list curl libtiff sqlite)) ;required by proj.pc
@@ -1022,6 +1025,19 @@ lets developers use the functionality of Proj in their own software.")
                    license:asl2.0
                    ;; src/geodesic.*, src/tests/geodtest.cpp
                    license:x11))))
+
+(define-public proj-9.3
+  (package
+    (inherit proj)
+    (version "9.3.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "http://download.osgeo.org/proj/proj-"
+                           version ".tar.gz"))
+       (sha256
+        (base32
+         "1g0hkpiablvhsmw0kn5frwgdir3q7avc45p6lc1zhhhzkv5ikydh"))))))
 
 (define-public python-obspy
   (package
@@ -1177,7 +1193,7 @@ steps of converting to and from Python data types within Python.")
               ;; pyproj when running tests.
               (delete-file-recursively "pyproj"))))))
     (inputs
-     (list proj))
+     (list proj-9.3))
     (propagated-inputs
      (list python-certifi))
     (native-inputs
@@ -1520,13 +1536,11 @@ content models.")
     (license license:bsd-3)))
 
 (define-public mapnik
-  ;; There hasn't been a release since early 2021, and it fails to build with
-  ;; Boost 1.77+.
-  (let ((commit "81103491b467e17218140f50bc0bb9dc8c1f0317")
+  (let ((commit "cb1e226cc35eec86bb317816dc7942562f548aaa")
         (revision "0"))
     (package
       (name "mapnik")
-      (version (git-version "3.1.0" revision commit))
+      (version (git-version "4.2.1" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -1537,15 +1551,19 @@ content models.")
                (recursive? #t)))        ;for mapbox dependencies and test data
          (file-name (git-file-name name version))
          (sha256
-          (base32 "094nam57bdd5nak88qy33z2p3kjahk3vk2nk56m5jkcr5d3hlnx2"))))
-      (build-system qt-build-system)
+          (base32 "1zidqcv0qdphgxvvkyjl53wdrcj24gk963sc85nmhqhwv7ihql52"))))
+      (build-system cmake-build-system)
       (arguments
        (list
-        #:cmake cmake                   ;for FIND_PACKAGE_ARGS
         #:configure-flags
-        #~(list (string-append "-DCMAKE_CXX_FLAGS=-I"
+        #~(list "-DBUILD_DEMO_VIEWER=OFF"
+                "-DBUILD_DEMO_CPP=OFF"
+                (string-append "-DCMAKE_CXX_FLAGS=-I"
                                #$(this-package-native-input "catch2")
                                "/include/catch2"))
+        ;; The 'ogr' test fails for unknown reasons.  Mark it as expected to
+        ;; fail (see: https://github.com/mapnik/mapnik/issues/4329).
+        #:test-exclude "ogr"
         #:phases
         #~(modify-phases %standard-phases
             (add-after 'unpack 'use-system-catch2
@@ -1555,15 +1573,7 @@ content models.")
                    (string-append all "\n"
                                   "  FIND_PACKAGE_ARGS NAMES Catch2"))
                   (("^include.*Catch2_SOURCE_DIR.*contrib/Catch.cmake.*")
-                   "include(Catch)\n"))))
-            (add-after 'unpack 'disable-problematic-tests
-              (lambda _
-                ;; The 'ogr' test fails for unknown reasons.  Mark it as
-                ;; expected to fail (see:
-                ;; https://github.com/mapnik/mapnik/issues/4329).
-                (substitute* "test/unit/datasource/ogr.cpp"
-                  (("TEST_CASE\\(\"ogr\"" all)
-                   (string-append all ", \"[!shouldfail]\""))))))))
+                   "include(Catch)\n")))))))
       (native-inputs
        (list catch2
              pkg-config
@@ -1575,11 +1585,13 @@ content models.")
              gdal
              harfbuzz
              icu4c
+             libavif
              libjpeg-turbo
              libpng
              libtiff
              libwebp
              libxml2
+             openssl
              proj
              sqlite
              zlib))
@@ -1774,16 +1786,17 @@ vector data.")
            openjpeg
            pcre2
            postgresql ; libpq
-           proj
+           proj-9.3
            qhull
            shapelib
            sqlite
-           swig
+           swig-4.0
            zlib
            zstd))
     (native-inputs
      (list pkg-config
-           python))
+           python
+           python-setuptools))
     (propagated-inputs
      (list python-numpy))
     (home-page "https://gdal.org/")
@@ -2066,7 +2079,7 @@ extension.")
     (inputs
      (list udunits))
     (propagated-inputs
-     (list java-antlr4-runtime-python
+     (list python-antlr4-runtime
            python-cftime
            python-jinja2
            python-numpy))
@@ -2095,49 +2108,68 @@ Unidata/UCAR UDUNITS-2 library, and the cftime calendar functionality.")
               ;; TODO: Unbundle more when missing packages are available.
               (snippet #~(with-directory-excursion "vendor"
                            (for-each delete-file-recursively
-                                     '("github.com/aws"
+                                     '("github.com/BurntSushi"
+                                       "github.com/SAP"
+                                       "github.com/ajstarks"
+                                       "github.com/aws"
                                        "github.com/beorn7"
-                                       "github.com/BurntSushi"
-                                       "github.com/gofrs"
-                                       "github.com/golang/protobuf"
-                                       "github.com/google"
+                                       "github.com/dgryski"
                                        "github.com/go-test"
+                                       "github.com/gofrs"
+                                       "github.com/golang"
+                                       "github.com/google"
                                        "github.com/jmespath"
-                                       "github.com/mattn/go-sqlite3"
+                                       "github.com/mattn"
+                                       "github.com/prometheus"
+                                       "github.com/redis"
                                        "github.com/spf13"
-                                       "golang.org/x/crypto"
-                                       "golang.org/x/sys"
-                                       "golang.org/x/text"
-                                       "golang.org/x/tools"
-                                       "google.golang.org/protobuf"
-                                       "go.uber.org"))))))
+                                       "go.uber.org"
+                                       "golang.org/x"
+                                       "google.golang.org/protobuf"))))))
     (build-system go-build-system)
     (arguments
-     `(#:import-path "github.com/go-spatial/tegola/cmd/tegola"
-       #:unpack-path "github.com/go-spatial/tegola"
-       #:build-flags '(,(string-append "\
--ldflags=-X github.com/go-spatial/tegola/internal/build.Version=" version))
-       #:install-source? #f))
+     (list
+      #:install-source? #f
+      #:import-path "github.com/go-spatial/tegola/cmd/tegola"
+      #:unpack-path "github.com/go-spatial/tegola"
+      #:embed-files
+      #~(list "statscfg.json")
+      #:build-flags
+      #~(list (string-append "-ldflags="
+                             "-X github.com/go-spatial/tegola/internal/"
+                             "build.Version=" #$version))))
     (inputs
-     (list go-github-com-aws-aws-lambda-go
+     (list ;; go-cloud-google-com-go-storage
+           go-github-com-ajstarks-svgo
+           go-github-com-akrylysov-algnhsa
            go-github-com-aws-aws-sdk-go
-           go-github-com-beorn7-perks
+           ;; go-github-com-azure-azure-storage-blob-go
            go-github-com-burntsushi-toml
-           go-github-com-gofrs-uuid
-           go-github-com-golang-protobuf
-           go-github-com-google-uuid
+           go-github-com-dimfeld-httptreemux
+           go-github-com-gdey-tbltest
+           ;; go-github-com-go-spatial-cobra
+           ;; go-github-com-go-spatial-geom
+           go-github-com-go-spatial-proj
            go-github-com-go-test-deep
-           go-github-com-jmespath-go-jmespath
+           go-github-com-golang-protobuf
+           go-github-com-jackc-pgproto3-v2
+           go-github-com-jackc-pgtype
+           go-github-com-jackc-pgx-v4
            go-github-com-mattn-go-sqlite3
-           go-github-com-spf13-pflag
-           go-golang-org-x-crypto
-           go-golang-org-x-sys
-           go-golang-org-x-text
-           go-golang-org-x-tools
-           go-google-golang-org-protobuf
-           go-go-uber-org-atomic
-           go-go-uber-org-multierr
-           go-go-uber-org-zap))
+           go-github-com-mattn-goveralls
+           go-github-com-pborman-uuid
+           go-github-com-prometheus-client-golang
+           go-github-com-redis-go-redis-v9
+           go-github-com-sap-go-hdb
+           ;; go-github-com-theckman-goconstraint
+           go-go-uber-org-zap
+           ;; go-gopkg-in-go-playground-colors-v1
+
+           ;; XXX: Indirect dependencies, remove when all direct ones are
+           ;; packaged.
+           go-github-com-golang-groupcache ;go.opencensus.io/trace
+           go-github-com-spf13-pflag       ;github.com/go-spatial/cobra
+           go-golang-org-x-xerrors))       ;cloud.google.com/go
     (home-page "https://tegola.io")
     (synopsis "Vector tile server for maps")
     (description "Tegola is a free vector tile server written in Go.  Tegola
@@ -2196,7 +2228,7 @@ delivered to any client.")
               ;; no such file or directory
               "-skip" "TestStateFromTimestamp|TestFromPBF")
       #:test-subdirs
-      #~(list "../../...")  ;test the whole libary
+      #~(list "../../...")  ;test the whole library
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'remove-integration-tests
@@ -2403,24 +2435,33 @@ map, geocoding with Nominatim, or general analysis.")
 (define-public tippecanoe
   (package
     (name "tippecanoe")
-    (version "2.17.0")
+    (version "2.79.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/felt/tippecanoe")
-             (commit version)))
+              (url "https://github.com/felt/tippecanoe")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1q2snvsbs10l9pjydid3zxkidlha5hav8gvb0p731m2pwg3xw0qr"))))
+        (base32 "0jfzk9sy79hf6nw0xvz6l34g3fxdpqqag8x17gcmwfanw9wa6hd0"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases (delete 'configure))
-       #:test-target "test"
-       #:make-flags
-       (list (string-append "CC=" ,(cc-for-target))
-             (string-append "PREFIX=" (assoc-ref %outputs "out")))))
+     (list
+      ;; XXX: Tests are not stable, see:
+      ;; <https://github.com/felt/tippecanoe/issues/148>.
+      #:tests? #f
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)                            ;no configure script
+          (add-after 'unpack 'patch-bash
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (substitute* "Makefile"
+                (("/bin/bash")
+                 (search-input-file %build-inputs "/bin/bash"))))))))
     (inputs
      (list perl sqlite zlib))
     (home-page "https://github.com/mapbox/tippecanoe")
@@ -2629,7 +2670,7 @@ compression schemes used in UM files.")
 (define-public libmseed
   (package
     (name "libmseed")
-    (version "3.1.5")
+    (version "3.2.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2638,7 +2679,7 @@ compression schemes used in UM files.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1xswg62h8mqmgpkllyvj8zyw2sjks7pq2np820xca71ahc89aaiz"))))
+                "0k1c147rjzd8543la8436n0srvisim0zqvilm2xph55jchlz2lld"))))
     (build-system gnu-build-system)
     (arguments
      (list #:make-flags #~(list (string-append "CC=" #$(cc-for-target))
@@ -3668,7 +3709,7 @@ visualization.")
             "HPDF_PROJECTING_SQUARE_END")))))
     (build-system cmake-build-system)
     (native-inputs
-     (list pkg-config swig))
+     (list pkg-config swig-4.0))
     (inputs
      (list curl
            fftw
@@ -3951,7 +3992,7 @@ SET\\(PYQT5_SIP_DIR \"\\$\\{Python_SITEARCH\\}/PyQt5/bindings\"\\)")
            netcdf
            pdal
            postgresql
-           proj
+           proj-9.3
            protobuf
            python
            python-chardet

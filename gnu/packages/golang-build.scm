@@ -18,7 +18,7 @@
 ;;; Copyright © 2023 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2023 Timo Wilken <guix@twilken.net>
 ;;; Copyright © 2024 Hilton Chain <hako@ultrarare.space>
-;;; Copyright © 2024 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2024-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2024 Troy Figiel <troy@troyfigiel.com>
 ;;; Copyright © 2025 Patrick Norton <patrick.147.norton@gmail.com>
 ;;;
@@ -608,7 +608,7 @@ library.")
 (define-public go-github-com-yuin-goldmark
   (package
     (name "go-github-com-yuin-goldmark")
-    (version "1.7.13")
+    (version "1.7.16")
     (source
      (origin
        (method git-fetch)
@@ -617,7 +617,7 @@ library.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "183v5bzgwr7ibbj6srnaaq7n98xqifaswa0c01yf693p5l6q3q6m"))))
+        (base32 "1zgphfblr7340klbk97r2yhy19piw1ksfxkg15qxkrqql0r9daw5"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -700,7 +700,7 @@ toolchain.  The parts needed in the main Go repository are copied in.")
 (define-public go-golang-org-x-crypto
   (package
     (name "go-golang-org-x-crypto")
-    (version "0.43.0")
+    (version "0.48.0")
     (source
      (origin
        (method git-fetch)
@@ -709,7 +709,7 @@ toolchain.  The parts needed in the main Go repository are copied in.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1d49g86ndfzj40nrichhhsknn6lgl1gh8862dmgsx0l0885kik9i"))
+        (base32 "0ml7qabakjv3lcsv2pkc0h3092547z30pn8qwdiy7vf7hrssqa6g"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -732,7 +732,6 @@ toolchain.  The parts needed in the main Go repository are copied in.")
                             "chacha20poly1305/_asm"
                             "internal/poly1305/_asm"
                             "salsa20/salsa/_asm"
-                            "sha3/_asm"
                             "x509roots/fallback"))))))
     (build-system go-build-system)
     (arguments
@@ -996,7 +995,7 @@ compile does not support generics.")
 (define-public go-golang-org-x-mod
   (package
     (name "go-golang-org-x-mod")
-    (version "0.29.0")
+    (version "0.33.0")
     (source
      (origin
        (method git-fetch)
@@ -1005,7 +1004,7 @@ compile does not support generics.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1cc79540hc7yjwmqi6574808i3i3p0n8q49fp7vccb86qgms1rcc"))))
+        (base32 "0g1g82lzcrn11b33aw1gs8k3whf7l76kgzxr49126shbyq6dxaws"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1043,25 +1042,31 @@ loading algorithms.")
 (define-public go-golang-org-x-net
   (package
     (name "go-golang-org-x-net")
-    (version "0.46.0")
+    (version "0.50.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://go.googlesource.com/net")
-             (commit (string-append "v" version))))
+              (url "https://go.googlesource.com/net")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0zb45fmiwsi8nq56wfzk83q7ksqk8jaw8rlpnxv929c419gi8h0s"))))
+        (base32 "0azrbdpydjdjg63rj51blwjlqaplwbd5yi9dy4fyxd38wm36yyq3"))))
     (build-system go-build-system)
     (arguments
      (list
       #:skip-build? #t
       #:import-path "golang.org/x/net"
       #:test-flags
-      ;; Golang does not support "-race" on ARM, one test fails with error:
-      ;; ThreadSanitizer: unsupported VMA range.
-      #~(list #$@(if (target-arm?) '("-skip" "TestRace") '()))))
+      #~(list "-skip" (string-join
+                       ;; gotrack_test.go:24: did not see panic from check in
+                       ;; other goroutine
+                       (list "TestGoroutineLock"
+                             ;; Golang does not support "-race" on ARM, one
+                             ;; test fails with error: ThreadSanitizer:
+                             ;; unsupported VMA range.
+                             #$@(if (target-arm?) '("TestRace") '()))
+                       "|"))))
     (propagated-inputs
      (list go-golang-org-x-crypto
            go-golang-org-x-sys
@@ -1087,7 +1092,7 @@ loading algorithms.")
 (define-public go-golang-org-x-sync
   (package
     (name "go-golang-org-x-sync")
-    (version "0.17.0")
+    (version "0.19.0")
     (source
      (origin
        (method git-fetch)
@@ -1096,7 +1101,7 @@ loading algorithms.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0bga9sfiwqxs7g913p7b355hg30agw58h5f5k7rzgpsai37nbkik"))))
+        (base32 "0ykjzxskvy1jbvyp2svd766jiyv3m0rqg89ifg7flllrqbx5kd25"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1131,16 +1136,16 @@ cancellation for groups of goroutines working on subtasks of a common task
 (define-public go-golang-org-x-sys
   (package
     (name "go-golang-org-x-sys")
-    (version "0.37.0")
+    (version "0.40.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://go.googlesource.com/sys")
-             (commit (string-append "v" version))))
+              (url "https://go.googlesource.com/sys")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0cjq8n66i9cccigi204mkhqmrb9mdirxjxl0nk7c8s6w70fifbby"))))
+        (base32 "1rygxjhh29hjzr6jni6kxaib1c9d6mp2wvjngfzdpxxmm9rk9r3d"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1196,7 +1201,7 @@ low-level interaction with the operating system.")
     (name "go-golang-org-x-telemetry")
     ;; Beware: the updater gets this wrong.  Use the latest commit and its
     ;; matching date.
-    (version "0.0.0-20251009181524-91c411e14f39")
+    (version "0.0.0-20260209163413-e7419c687ee4")
     (source
      (origin
        (method git-fetch)
@@ -1205,7 +1210,7 @@ low-level interaction with the operating system.")
               (commit (go-version->git-ref version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0v5427r8il5bj9h86d7dy1k1g9jag9c7vmbq0kmrzhfn6l0c310c"))
+        (base32 "1wr4b40lwzpac2n9ipz5lmq6p973g5mr2im38dy3816lbg84rp38"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -1217,6 +1222,7 @@ low-level interaction with the operating system.")
     (build-system go-build-system)
     (arguments
      (list
+      #:import-path "golang.org/x/telemetry"
       #:test-flags
       #~(list "-skip" (string-join
                        ;; Tests fail with error: failed to download config
@@ -1241,8 +1247,7 @@ low-level interaction with the operating system.")
                              "TestRun_ModeHandling"
                              "TestRun_DebugLog"
                              "TestRun_Concurrent")
-                       "|"))
-      #:import-path "golang.org/x/telemetry"))
+                       "|"))))
     (propagated-inputs
      (list go-golang-org-x-mod
            go-golang-org-x-sync
@@ -1288,18 +1293,20 @@ telemetry uploads: GOOS, GOARCH, Go version, and per-program counters.")
 (define-public go-golang-org-x-term
   (package
     (name "go-golang-org-x-term")
-    (version "0.36.0")
+    (version "0.40.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://go.googlesource.com/term")
-             (commit (string-append "v" version))))
+              (url "https://go.googlesource.com/term")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "13xd1frw2jzqbd8743m5zhrq6asz9ar1maxd3cbk3rzybc9wx0p5"))))
+        (base32 "1x6m4cxk8h88gacxjc6vsaj585zwc8dzpgxwgbq6fwg6l1519vxn"))))
     (build-system go-build-system)
-    (arguments '(#:import-path "golang.org/x/term"))
+    (arguments
+     (list
+      #:import-path "golang.org/x/term"))
     (propagated-inputs
      (list go-golang-org-x-sys))
     (home-page "https://pkg.go.dev/golang.org/x/term")
@@ -1322,16 +1329,16 @@ terminals, as commonly found on Unix systems.")
 (define-public go-golang-org-x-text
   (package
     (name "go-golang-org-x-text")
-    (version "0.30.0")
+    (version "0.34.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://go.googlesource.com/text")
-             (commit (string-append "v" version))))
+              (url "https://go.googlesource.com/text")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0pgpfzk86wqf6k2fbrxa80pz1jx6y4dfr4dr26pwsw6j7l3s5pby"))))
+        (base32 "10qhscx7zdack9b5ynjiiyk2pl2c5jfamvwgjfhpnnhxgp6jr8rc"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1354,8 +1361,7 @@ terminals, as commonly found on Unix systems.")
            go-golang-org-x-tools-bootstrap))
     (synopsis "Supplemental Go text processing libraries")
     (description
-     "This package provides supplemental Go libraries for text
-processing.")
+     "This package provides supplemental Go libraries for text processing.")
     (license license:bsd-3)))
 
 (define-public go-golang-org-x-text-bootstrap
@@ -1397,7 +1403,7 @@ time.")
 (define-public go-golang-org-x-tools
   (package
     (name "go-golang-org-x-tools")
-    (version "0.37.0")
+    (version "0.42.0")
     (source
      (origin
        (method git-fetch)
@@ -1406,7 +1412,7 @@ time.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0l0srynl2cikmz089q5vqgifz6ll2ic1762fbfvak26vqbcx0knz"))
+        (base32 "0206hl6v7gy7cxwamjapa1zr2n3clj0vaqwyy6izcw18faga466i"))
        (modules '((guix build utils)))
        (snippet
         '(begin
@@ -1421,6 +1427,7 @@ time.")
      (list
       #:skip-build? #t
       #:import-path "golang.org/x/tools"
+      ;; TODO: About 200+ tests fail, try to enable more.
       #:test-subdirs
       #~(list "./blog/..."
               "./container/..."
@@ -1449,7 +1456,11 @@ time.")
                         ;; The ordering and paths tests fails because they
                         ;; can't find test packages (perhaps because we do not
                         ;; support Go modules).
-                        "TestOrdering" "TestPaths")
+                        "TestOrdering" "TestPaths"
+                        ;; /go/src/main/0.go:4:6: declared and not used:
+                        ;; unused.  Renamed 2 occurrences in 1 file in 1
+                        ;; package.
+                        "TestRewrites")
                        "|"))))
     (native-inputs
      (list gccgo-14
@@ -1458,7 +1469,8 @@ time.")
      (list go-github-com-yuin-goldmark
            go-golang-org-x-mod
            go-golang-org-x-net
-           go-golang-org-x-sync))
+           go-golang-org-x-sync
+           go-golang-org-x-telemetry))
     (home-page "https://go.googlesource.com/tools/")
     (synopsis "Tools that support the Go programming language")
     (description
@@ -1701,7 +1713,7 @@ values.")
 (define-public go-google-golang-org-protobuf
   (package
     (name "go-google-golang-org-protobuf")
-    (version "1.36.10")
+    (version "1.36.11")
     (source
      (origin
        (method git-fetch)
@@ -1710,13 +1722,15 @@ values.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1509n0gvzqq8mr2377lzg70hfzwrijv069z094rnghif9b0hh07g"))))
+        (base32 "02v902sl3g325id0670h5s6ixwsxb7i3yfmhyfq00wa3jxzkgv7g"))))
     (build-system go-build-system)
     (arguments
      (list
+      ;; TODO: Check if need/can generare *.go from proto files.
       #:skip-build? #t
       #:import-path "google.golang.org/protobuf"))
-    (propagated-inputs (list go-github-com-google-go-cmp))
+    (native-inputs
+     (list go-github-com-google-go-cmp))
     (home-page "https://google.golang.org/protobuf")
     (synopsis "Go library for Protocol Buffers")
     (description
@@ -1752,6 +1766,79 @@ improved and cleaner API.")
 ;;;
 ;;; Executables:
 ;;;
+
+(define-public go-tools
+  (package/inherit go-golang-org-x-tools
+    (name "go-tools")
+    (arguments
+     (list
+      #:tests? #f
+      #:install-source? #f
+      #:import-path "golang.org/x/tools"
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'build
+            (lambda* (#:key import-path #:allow-other-keys #:rest arguments)
+              (for-each
+               (lambda (cmd)
+                 (apply (assoc-ref %standard-phases 'build)
+                        `(,@arguments #:import-path
+                          ,(string-append import-path "/cmd/" cmd))))
+               (list "bisect" "bundle" "callgraph"
+                     "compilebench" "deadcode" "digraph" "eg" "file2fuzz"
+                     "fiximports" "go-contrib-init" "godex" "goimports"
+                     "gomvpkg" "gonew" "goyacc" "html2article"
+                     "present" "present2md" "signature-fuzzer/fuzz-driver"
+                     "signature-fuzzer/fuzz-runner" "splitdwarf" "ssadump"
+                     "stress" "stringer" "toolstash")))))))
+    (native-inputs
+     (package-propagated-inputs go-golang-org-x-tools))
+    (propagated-inputs '())
+    (inputs '())
+  (description
+   "This package provides a collection Go CLI tools to cover common
+development needs.
+
+@itemize
+@item bisect - fnds changes responsible for causing a failure.
+@item bundle - creates a single-source-file version of a source package
+suitable for inclusion in a particular target package
+@item callgraph - a tool for reporting the call graph of a Go program.
+@item compilebench - benchmarks the speed of the Go compiler
+@item deadcode - reports unreachable functions in Go programs
+@item digraph - performs queries over unlabelled directed graphs represented
+in text form
+@item eg - performs example-based refactoring
+@item file2fuzz - converts binary files, such as those used by go-fuzz, to the
+Go fuzzing corpus format
+@item fiximports - fixes import declarations to use the canonical import path
+for packages that have an \"import comment\" as defined by
+https://golang.org/s/go14customimport
+@item fuzz-driver - emits function-signature test code
+@item fuzz-runner - performs test runs using \"fuzz-driver\"
+@item go-contrib-init - helps new Go contributors get their development
+environment set up for the Go contribution process
+@item godex - prints (dumps) exported information of packages or selected
+package objects
+@item goimports - updates Go import lines, adding missing ones and removing
+unreferenced ones
+@item gomvpkg - moves go packages, updating import declarations
+@item gonew - starts a new Go module by copying a template module
+@item goyacc - version of yacc for Go
+@item html2article - takes an HTML file and outputs a corresponding article
+file in present format
+@item present - displays slide presentations and articles
+@item present2md - converts legacy-syntax present files to Markdown-syntax
+present files
+@item splitdwarf - uncompresses and copies the DWARF segment of a Mach-O
+executable into the \"dSYM\" file
+@item ssadump - displays and interprets the SSA form of Go programs
+@item stress - catches sporadic failures
+@item stringer - automates the creation of methods that satisfy the
+@code{fmt.Stringer} interface
+@item toolstash - provides a way to save, run, and restore a known good copy of
+the Go toolchain and to compare the object files generated by two toolchains
+@end itemize")))
 
 (define-public govulncheck
   (package

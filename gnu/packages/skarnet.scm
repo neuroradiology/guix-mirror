@@ -23,22 +23,25 @@
 (define-module (gnu packages skarnet)
   #:use-module (gnu packages)
   #:use-module (gnu packages bash)
+  #:use-module (guix gexp)
   #:use-module (guix licenses)
   #:use-module (guix packages)
   #:use-module (guix download)
+  #:use-module ((guix build utils)
+                #:select (search-input-file search-input-directory))
   #:use-module (guix build-system gnu))
 
 (define-public skalibs
   (package
     (name "skalibs")
-    (version "2.14.3.0")
+    (version "2.14.4.0")
     (source
      (origin
       (method url-fetch)
       (uri (string-append "https://skarnet.org/software/skalibs/skalibs-"
                           version ".tar.gz"))
       (sha256
-       (base32 "09y4cqq92n0cdmzx196bymlkvyf8n8iwdkkal4phd6xhr5caajm1"))))
+       (base32 "1980mr5rydimhixxkzkd60q1xchl9ji51zcjixrj1jcchihn4qhf"))))
     (build-system gnu-build-system)
     (arguments
      '(#:tests? #f                      ; no tests exist
@@ -66,36 +69,42 @@ and file system operations.  It is used by all skarnet.org software.")
 (define-public execline
   (package
     (name "execline")
-    (version "2.9.6.1")
+    (version "2.9.7.0")
     (source
      (origin
       (method url-fetch)
       (uri (string-append "https://skarnet.org/software/execline/execline-"
                           version ".tar.gz"))
       (sha256
-       (base32 "1jp5y3w2db9d7yp17pcsvny656z0w2rywn9s9fnb2kfyy9i9v4bn"))))
+       (base32 "01q2gm8rh65b0jvslzqznvq3q6zx3cbgk02lxbc7hh4rzh71djbk"))))
     (build-system gnu-build-system)
     (inputs (list bash-minimal skalibs))
     (arguments
-     '(#:configure-flags (list
-                          (string-append "--with-sysdeps="
-                                         (assoc-ref %build-inputs "skalibs")
-                                         "/lib/skalibs/sysdeps"))
-       #:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'patch
-                    (lambda _
-                      ;; This umask makes the symlinks in lib readable on
-                      ;; i586-gnu
-                      (substitute* "tools/install.sh"
-                        (("umask 077") "umask 033"))))
-                  (add-after
-                   'install 'post-install
-                   (lambda* (#:key inputs outputs #:allow-other-keys)
-                    (let* ((out (assoc-ref outputs "out"))
-                           (bin (string-append out "/bin")))
-                      (wrap-program (string-append bin "/execlineb")
-                        `("PATH" ":" prefix (,bin)))))))
-       #:tests? #f))                    ; no tests exist
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-sysdeps="
+                             (search-input-directory %build-inputs
+                                                     "/lib/skalibs/sysdeps"))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libskarnet.a"))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch
+            (lambda _
+              ;; This umask makes the symlinks in lib readable on
+              ;; i586-gnu
+              (substitute* "tools/install.sh"
+                (("umask 077")
+                 "umask 033"))))
+
+          (add-after 'install 'post-install
+            (lambda _
+              (let ((bin (string-append #$output "/bin")))
+                (wrap-program (string-append bin "/execlineb")
+                  `("PATH" ":" prefix
+                    (,bin)))))))
+      #:tests? #f)) ;no tests exist
     (home-page "https://skarnet.org/software/execline/")
     (license isc)
     (synopsis "Non-interactive shell-like language with minimal overhead")
@@ -111,29 +120,36 @@ complexity.")))
 (define-public s6
   (package
    (name "s6")
-   (version "2.13.1.0")
+   (version "2.13.2.0")
    (source
     (origin
      (method url-fetch)
      (uri (string-append "https://skarnet.org/software/s6/s6-"
                          version ".tar.gz"))
      (sha256
-      (base32 "0znfwb9yx12lyz5kaqylr4iy1ifnxc82vc670jpv0z4mab7i81mz"))))
+      (base32 "0icsz417mkld0v4bbgqwnj1nsyg2n2n32sa0j43bfsvi8a04n4f5"))))
    (build-system gnu-build-system)
    (inputs (list skalibs execline))
    (arguments
-    `(#:configure-flags (list
-                        (string-append "--with-sysdeps="
-                                       (assoc-ref %build-inputs "skalibs")
-                                       "/lib/skalibs/sysdeps"))
-      #:tests? #f                       ; no tests exist
-      #:phases
-      (modify-phases %standard-phases
-        (add-after 'install 'install-doc
-          (lambda* (#:key outputs #:allow-other-keys)
-            (let* ((out (assoc-ref outputs "out"))
-                   (doc (string-append out "/share/doc/s6-" ,version)))
-              (copy-recursively "doc" doc)))))))
+    (list
+     #:configure-flags
+     #~(list (string-append "--with-sysdeps="
+                            (search-input-directory %build-inputs
+                                                    "/lib/skalibs/sysdeps"))
+             (string-append "--with-lib="
+                            (dirname (search-input-file %build-inputs
+                                                        "/lib/libskarnet.a")))
+             (string-append "--with-lib="
+                            (dirname (search-input-file %build-inputs
+                                                        "/lib/libexecline.a"))))
+     #:tests? #f ;no tests exist
+     #:phases
+     #~(modify-phases %standard-phases
+         (add-after 'install 'install-doc
+           (lambda _
+             (copy-recursively "doc"
+                               (string-append #$output "/share/doc/s6-"
+                                              #$version)))))))
    (home-page "https://skarnet.org/software/s6")
    (license isc)
    (synopsis "Small suite of programs for process supervision")
@@ -148,23 +164,27 @@ functionality with a very small amount of code.")))
 
 (define-public s6-dns
   (package
-   (name "s6-dns")
-   (version "2.4.0.0")
-   (source
-    (origin
-     (method url-fetch)
-     (uri (string-append "https://skarnet.org/software/s6-dns/s6-dns-"
-                         version ".tar.gz"))
-     (sha256
-      (base32 "1r6yw796lmdnz62wwqzjfmx7b5xyc292l7nwd2v2bb22k2fb8yjd"))))
+    (name "s6-dns")
+    (version "2.4.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://skarnet.org/software/s6-dns/s6-dns-"
+                           version ".tar.gz"))
+       (sha256
+        (base32 "0aapjgk8fmc9iz1zz6573ybd16h03zgskbxaqilp99h9y4cqac5n"))))
     (build-system gnu-build-system)
     (inputs (list skalibs))
     (arguments
-     '(#:configure-flags (list
-                          (string-append "--with-sysdeps="
-                                         (assoc-ref %build-inputs "skalibs")
-                                         "/lib/skalibs/sysdeps"))
-       #:tests? #f))                    ; no tests exist
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-sysdeps="
+                             (search-input-directory %build-inputs
+                                                     "/lib/skalibs/sysdeps"))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libskarnet.a"))))
+      #:tests? #f)) ;no tests exist
     (home-page "https://skarnet.org/software/s6-dns")
     (license isc)
     (synopsis "Suite of DNS client programs")
@@ -174,23 +194,36 @@ as an alternative to the BIND, djbdns or other DNS clients.")))
 
 (define-public s6-networking
   (package
-   (name "s6-networking")
-   (version "2.7.0.4")
-   (source
-    (origin
-     (method url-fetch)
-     (uri (string-append "https://skarnet.org/software/s6-networking/"
-                         "s6-networking-" version ".tar.gz"))
-     (sha256
-      (base32 "0r89b6pq50rzdipqk0la96pyw5a68ni6i9fh175zcn2gh86bgg9i"))))
+    (name "s6-networking")
+    (version "2.7.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://skarnet.org/software/s6-networking/"
+                           "s6-networking-" version ".tar.gz"))
+       (sha256
+        (base32 "14k5l3wkriqzkykz2nqh15g0dgblrkjprihz9jfsa899wybk9cx7"))))
     (build-system gnu-build-system)
     (inputs (list skalibs execline s6 s6-dns))
     (arguments
-     '(#:configure-flags (list
-                          (string-append "--with-sysdeps="
-                                         (assoc-ref %build-inputs "skalibs")
-                                         "/lib/skalibs/sysdeps"))
-       #:tests? #f))                    ; no tests exist
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-sysdeps="
+                             (search-input-directory %build-inputs
+                                                     "/lib/skalibs/sysdeps"))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libskarnet.a")))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libs6dns.a")))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libexecline.a")))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libs6.a"))))
+      #:tests? #f)) ;no tests exist
     (home-page "https://skarnet.org/software/s6-networking")
     (license isc)
     (synopsis "Suite of network utilities for Unix systems")
@@ -202,23 +235,33 @@ clock synchronization.")))
 
 (define-public s6-rc
   (package
-   (name "s6-rc")
-   (version "0.5.5.0")
-   (source
-    (origin
-     (method url-fetch)
-     (uri (string-append "https://skarnet.org/software/s6-rc/s6-rc-"
-                         version ".tar.gz"))
-     (sha256
-      (base32 "00fzn9vxmspds8hspz9spg0am9k91cl2bysr1ai61smcsfwg3df3"))))
+    (name "s6-rc")
+    (version "0.5.6.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://skarnet.org/software/s6-rc/s6-rc-" version
+                           ".tar.gz"))
+       (sha256
+        (base32 "0vjqfjjv317x9qyamdfgzy3vchwrj0519yav56nrkng80ml7y9w1"))))
     (build-system gnu-build-system)
     (inputs (list skalibs execline s6))
     (arguments
-     '(#:configure-flags (list
-                          (string-append "--with-sysdeps="
-                                         (assoc-ref %build-inputs "skalibs")
-                                         "/lib/skalibs/sysdeps"))
-       #:tests? #f))                    ; no tests exist
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-sysdeps="
+                             (search-input-directory %build-inputs
+                                                     "/lib/skalibs/sysdeps"))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libskarnet.a")))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libexecline.a")))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libs6.a"))))
+      #:tests? #f)) ;no tests exist
     (home-page "https://skarnet.org/software/s6-rc")
     (license isc)
     (synopsis "Service manager for s6-based systems")
@@ -233,7 +276,7 @@ environment.")))
 (define-public s6-portable-utils
   (package
    (name "s6-portable-utils")
-   (version "2.3.0.4")
+   (version "2.3.1.0")
    (source
     (origin
      (method url-fetch)
@@ -241,15 +284,19 @@ environment.")))
            "https://skarnet.org/software/s6-portable-utils/s6-portable-utils-"
            version ".tar.gz"))
      (sha256
-      (base32 "023bj28ix7mmsdwfgjj9fh9slycd7zjfq7r4sczfz0cir2v8gvld"))))
+      (base32 "1yc05azffdisbchsk2if1jxaya5l7kkvascpk7a15i72gal4l904"))))
     (build-system gnu-build-system)
     (inputs (list skalibs))
     (arguments
-     '(#:configure-flags (list
-                          (string-append "--with-sysdeps="
-                                         (assoc-ref %build-inputs "skalibs")
-                                         "/lib/skalibs/sysdeps"))
-       #:tests? #f))                    ; no tests exist
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-sysdeps="
+                             (search-input-directory %build-inputs
+                                                     "/lib/skalibs/sysdeps"))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libskarnet.a"))))
+      #:tests? #f)) ;no tests exist
     (home-page "https://skarnet.org/software/s6-portable-utils")
     (license isc)
     (synopsis "Tiny command-line Unix utilities")
@@ -262,7 +309,7 @@ systems and other constrained environments, but they work everywhere.")))
 (define-public s6-linux-init
   (package
    (name "s6-linux-init")
-   (version "1.1.2.1")
+   (version "1.1.3.0")
    (source
     (origin
      (method url-fetch)
@@ -270,18 +317,26 @@ systems and other constrained environments, but they work everywhere.")))
            "https://skarnet.org/software/s6-linux-init/s6-linux-init-"
            version ".tar.gz"))
      (sha256
-      (base32 "0c35jr09d6jrnsbm2ijfcjnc94ylz0adf7bj52hlfzwv495027lp"))))
+      (base32 "1vdkhxafbns8yx7d8dnw995xirhzgn85155igvvk9hcsf5mmj6yi"))))
     (build-system gnu-build-system)
     (inputs
      (list execline s6 skalibs))
     (arguments
-     '(#:configure-flags
-       (list
-        "--disable-static"
-        (string-append "--with-sysdeps="
-                       (assoc-ref %build-inputs "skalibs")
-                       "/lib/skalibs/sysdeps"))
-       #:tests? #f))                    ; no tests exist
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-sysdeps="
+                             (search-input-directory %build-inputs
+                                                     "/lib/skalibs/sysdeps"))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libskarnet.a")))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libexecline.a")))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libs6.a"))))
+      #:tests? #f)) ;no tests exist
     (home-page "https://skarnet.org/software/s6-linux-init")
     (license isc)
     (synopsis "Minimalistic tools to create an s6-based init system on Linux")
@@ -297,7 +352,7 @@ all the details.")))
 (define-public s6-linux-utils
   (package
    (name "s6-linux-utils")
-   (version "2.6.2.1")
+   (version "2.6.3.0")
    (source
     (origin
      (method url-fetch)
@@ -305,15 +360,19 @@ all the details.")))
            "https://skarnet.org/software/s6-linux-utils/s6-linux-utils-"
            version ".tar.gz"))
      (sha256
-      (base32 "0d6jkyfp8d8ifs4dhicdidamvbdmk5r1qa3218jajv6kjir1cpwi"))))
+      (base32 "0f8782mwyk06x4nrblskphg4csz7icqlr6ls3zyfp69vqwv9q93y"))))
     (build-system gnu-build-system)
     (inputs (list skalibs))
     (arguments
-     '(#:configure-flags (list
-                          (string-append "--with-sysdeps="
-                                         (assoc-ref %build-inputs "skalibs")
-                                         "/lib/skalibs/sysdeps"))
-       #:tests? #f))                    ; no tests exist
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-sysdeps="
+                             (search-input-directory %build-inputs
+                                                     "/lib/skalibs/sysdeps"))
+              (string-append "--with-lib="
+                             (dirname (search-input-file %build-inputs
+                                                         "/lib/libskarnet.a"))))
+      #:tests? #f)) ;no tests exist
     (home-page "https://skarnet.org/software/s6-linux-utils")
     (license isc)
     (synopsis "Set of minimalistic Linux-specific system utilities")

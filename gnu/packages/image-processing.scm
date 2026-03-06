@@ -26,9 +26,10 @@
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright © 2025 Anderson Torres <anderson.torres.8519@gmail.com>
-;;; Copyright © 2025 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2025, 2026 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2025 dan <i@dan.games>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -92,6 +93,7 @@
   #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lua)
+  #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages mpi)
   #:use-module (gnu packages nss)
@@ -353,7 +355,7 @@ many popular formats.")
 (define-public vtk
   (package
     (name "vtk")
-    (version "9.3.1")
+    (version "9.6.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://vtk.org/files/release/"
@@ -361,7 +363,7 @@ many popular formats.")
                                   "/VTK-" version ".tar.gz"))
               (sha256
                (base32
-                "1f6ac40db7wkb3bfh31d71qc5gy44cw29r6v4cyxrlm09q4fqm43"))
+                "1wmq7cd6c60hp7xip08mjrwhwygna4vabfbqcn0xrbzsjh31hzfp"))
               (modules '((guix build utils)))
               (snippet
                '(begin
@@ -370,14 +372,10 @@ many popular formats.")
                      (delete-file-recursively
                       (string-append "ThirdParty/" dir "/vtk" dir)))
                    ;; pugixml depended upon unconditionally
-                   '("doubleconversion" "eigen" "expat" "freetype" "gl2ps"
-                     "glew" "hdf5" "jpeg" "jsoncpp" "libharu" "libproj"
+                   '("eigen" "expat" "freetype" "gl2ps"
+                     "hdf5" "jpeg" "jsoncpp" "libharu" "libproj"
                      "libxml2" "lz4" "netcdf" "ogg" "png" "sqlite" "theora"
-                     "tiff" "zlib"))
-                  (substitute* "IO/ExportPDF/vtkPDFContextDevice2D.cxx"
-                    (("\\bHPDF_UINT16 (noPen|dash|dot|denseDot|dashDot|dashDotDot)\\b"
-                      _ var)
-                     (string-append "HPDF_REAL " var)))))))
+                     "tiff" "zlib"))))))
     (properties `((release-monitoring-url . "https://vtk.org/download/")))
     (build-system cmake-build-system)
     (arguments
@@ -460,7 +458,7 @@ many popular formats.")
            libpng
            libtiff
            openmpi
-           proj
+           proj-9.3
            python
            ;("pugixml" ,pugixml)
            sqlite
@@ -485,6 +483,85 @@ triangulation.  VTK has an extensive information visualization framework, has
 a suite of 3D interaction widgets, supports parallel processing, and
 integrates with various databases on GUI toolkits such as Qt and Tk.")
     (license license:bsd-3)))
+
+(define-public vtk-9.5
+  (package
+    (inherit vtk)
+    (version "9.5.2")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://vtk.org/files/release/"
+                                  (version-major+minor version)
+                                  "/VTK-" version ".tar.gz"))
+              (sha256
+               (base32
+                "12f9cbazgxrm71r4fpdlxk0mlpgzim2i7vziv8177zvhsac4prnf"))
+              (modules '((guix build utils)))
+              (snippet
+               '(begin
+                  (for-each
+                   (lambda (dir)
+                     (delete-file-recursively
+                      (string-append "ThirdParty/" dir "/vtk" dir)))
+                   ;; pugixml depended upon unconditionally
+                   '("doubleconversion" "eigen" "expat" "freetype" "gl2ps"
+                     "hdf5" "jpeg" "jsoncpp" "libharu" "libproj"
+                     "libxml2" "lz4" "netcdf" "ogg" "png" "sqlite" "theora"
+                     "tiff" "zlib"))))))))
+
+(define-public vtk-9.4
+  (package
+    (inherit vtk)
+    (version "9.4.2")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://vtk.org/files/release/"
+                                  (version-major+minor version)
+                                  "/VTK-" version ".tar.gz"))
+              (sha256
+               (base32
+                "00kahpi53hld3ip3cfswdnvfg4llmabq0w2kzqq2mcbbm46qxj9n"))
+              (modules '((guix build utils)))
+              (snippet
+               '(begin
+                  (for-each
+                   (lambda (dir)
+                     (delete-file-recursively
+                      (string-append "ThirdParty/" dir "/vtk" dir)))
+                   ;; pugixml depended upon unconditionally
+                   '("doubleconversion" "eigen" "expat" "freetype" "gl2ps"
+                     "hdf5" "jpeg" "jsoncpp" "libharu" "libproj"
+                     "libxml2" "lz4" "netcdf" "ogg" "png" "sqlite" "theora"
+                     "tiff" "zlib"))))))))
+
+(define-public vtk-9.3
+  (package
+    (inherit vtk)
+    (version "9.3.1")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://vtk.org/files/release/"
+                                  (version-major+minor version)
+                                  "/VTK-" version ".tar.gz"))
+              (sha256
+               (base32
+                "1f6ac40db7wkb3bfh31d71qc5gy44cw29r6v4cyxrlm09q4fqm43"))
+              (modules '((guix build utils)))
+              (snippet
+               '(begin
+                  (for-each
+                   (lambda (dir)
+                     (delete-file-recursively
+                      (string-append "ThirdParty/" dir "/vtk" dir)))
+                   ;; pugixml depended upon unconditionally
+                   '("doubleconversion" "eigen" "expat" "freetype" "gl2ps"
+                     "glew" "hdf5" "jpeg" "jsoncpp" "libharu" "libproj"
+                     "libxml2" "lz4" "netcdf" "ogg" "png" "sqlite" "theora"
+                     "tiff" "zlib"))
+                  (substitute* "IO/ExportPDF/vtkPDFContextDevice2D.cxx"
+                    (("\\bHPDF_UINT16 (noPen|dash|dot|denseDot|dashDot|dashDotDot)\\b"
+                      _ var)
+                     (string-append "HPDF_REAL " var)))))))))
 
 (define-public vktdiff
   (package
@@ -515,193 +592,186 @@ different data arrays similar to those available in the numdiff software.")
 (define-public opencv
   (package
     (name "opencv")
-    (version "4.12.0")
+    (version "4.13.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                     (url "https://github.com/opencv/opencv")
                     (commit version)))
               (file-name (git-file-name name version))
-              (modules '((guix build utils)))
               (snippet
-               '(begin
-                  ;; Remove external libraries.  Almost all of them are
-                  ;; available in Guix.
-                  (with-directory-excursion "3rdparty"
-                    (for-each delete-file-recursively
-                              '("cpufeatures"
-                                "flatbuffers"
-                                "ffmpeg"
-                                "include"
-                                "ippicv"
-                                "ittnotify"
-                                "libjasper"
-                                "libjpeg"
-                                "libjpeg-turbo"
-                                "libpng"
-                                "libtiff"
-                                "libwebp"
-                                "openexr"
-                                "openjpeg"
-                                "protobuf"
-                                ;;"quirc"
-                                "tbb"
-                                "zlib")))
-
-                  ;; Delete any bundled .jar files.
-                  (for-each delete-file (find-files "." "\\.jar$"))))
+               #~(begin
+                   (use-modules (guix build utils)
+                                (ice-9 ftw)
+                                (srfi srfi-26))
+                   ;; Delete any bundled .jar files.
+                   (for-each delete-file (find-files "." "\\.jar$"))
+                   (define (delete-all-but directory . preserve)
+                     (with-directory-excursion directory
+                       (let* ((pred (negate (cut member <>
+                                                 (cons* "." ".." preserve))))
+                              (items (scandir "." pred)))
+                         (for-each (cut delete-file-recursively <>) items))))
+                   (delete-all-but "3rdparty"
+                                   "fastcv"     ;TODO: Unbundle these
+                                   "libspng"
+                                   "libtim-vx"
+                                   "orbbecsdk"
+                                   "quirc"
+                                   "zlib-ng")))
               (sha256
                (base32
-                "1n5qif1ispmdby1cmwf9f8isdx07phyhb19jsmgrw5bk3k23dcyy"))))
+                "15w4fqjqv5k1yw70jbjsnlgiky39mqpy05rvmm2fbyjrif4kbgkl"))))
     (build-system cmake-build-system)
     (arguments
-     `(#:parallel-tests? #f
-       #:configure-flags
-       (list "-DWITH_ADE=OFF"           ;we don't have a package for ade yet
-             "-DWITH_IPP=OFF"
-             "-DWITH_ITT=OFF"
-             "-DWITH_CAROTENE=OFF"      ; only visible on arm/aarch64
-             "-DENABLE_PRECOMPILED_HEADERS=OFF"
-             "-DOPENCV_GENERATE_PKGCONFIG=ON"
+     (list
+      #:parallel-tests? #f
+      #:configure-flags
+      #~(list "-DWITH_ADE=OFF"           ;we don't have a package for ade yet
+              "-DWITH_IPP=OFF"
+              "-DWITH_ITT=OFF"
+              "-DWITH_CAROTENE=OFF"      ; only visible on arm/aarch64
+              "-DENABLE_PRECOMPILED_HEADERS=OFF"
+              "-DOPENCV_GENERATE_PKGCONFIG=ON"
 
-             ;; CPU-Features:
-             ;; See cmake/OpenCVCompilerOptimizations.cmake
-             ;; (CPU_ALL_OPTIMIZATIONS) for a list of all optimizations
-             ;; BASELINE is the minimum optimization all CPUs must support
-             ;;
-             ;; DISPATCH is the list of optional dispatches.
-             "-DCPU_BASELINE=SSE2"
+              ;; CPU-Features:
+              ;; See cmake/OpenCVCompilerOptimizations.cmake
+              ;; (CPU_ALL_OPTIMIZATIONS) for a list of all optimizations
+              ;; BASELINE is the minimum optimization all CPUs must support
+              ;;
+              ;; DISPATCH is the list of optional dispatches.
+              "-DCPU_BASELINE=SSE2"
 
-             ;; Build Python bindings.
-             "-DBUILD_opencv_python3=ON"
+              ;; Build Python bindings.
+              "-DBUILD_opencv_python3=ON"
 
-             ,@(match (%current-system)
-                 ("x86_64-linux"
-                  '("-DCPU_DISPATCH=NEON;VFPV3;FP16;SSE;SSE2;SSE3;SSSE3;SSE4_1;SSE4_2;POPCNT;AVX;FP16;AVX2;FMA3;AVX_512F;AVX512_SKX"
-                    "-DCPU_DISPATCH_REQUIRE=SSE3,SSSE3,SSE4_1,SSE4_2,AVX,AVX2"))
-                 ("armhf-linux"
-                  '("-DCPU_BASELINE_DISABLE=NEON")) ; causes build failures
-                 ("aarch64-linux"
-                  '("-DCPU_BASELINE=NEON"
-                    "-DCPU_DISPATCH=NEON;VFPV3;FP16"))
-                 (_ '()))
+              #$@(match (%current-system)
+                   ("x86_64-linux"
+                    '("-DCPU_DISPATCH=NEON;VFPV3;FP16;SSE;SSE2;SSE3;SSSE3;SSE4_1;SSE4_2;POPCNT;AVX;FP16;AVX2;FMA3;AVX_512F;AVX512_SKX"
+                      "-DCPU_DISPATCH_REQUIRE=SSE3,SSSE3,SSE4_1,SSE4_2,AVX,AVX2"))
+                   ("armhf-linux"
+                    '("-DCPU_BASELINE_DISABLE=NEON")) ; causes build failures
+                   ("aarch64-linux"
+                    '("-DCPU_BASELINE=NEON"
+                      "-DCPU_DISPATCH=NEON;VFPV3;FP16"))
+                   (_ '()))
 
-             "-DBUILD_PERF_TESTS=OFF"
-             "-DBUILD_TESTS=ON"
+              "-DBUILD_PERF_TESTS=OFF"
+              "-DBUILD_TESTS=ON"
 
-             (string-append "-DOPENCV_EXTRA_MODULES_PATH=" (getcwd)
-                            "/opencv-contrib/modules")
+              (string-append "-DOPENCV_EXTRA_MODULES_PATH=" (getcwd)
+                             "/opencv-contrib/modules")
 
-             ;;Define test data:
-             (string-append "-DOPENCV_TEST_DATA_PATH=" (getcwd)
-                            "/opencv-extra/testdata")
+              ;;Define test data:
+              (string-append "-DOPENCV_TEST_DATA_PATH=" (getcwd)
+                             "/opencv-extra/testdata")
 
-             ;; Is ON by default and would try to rebuild 3rd-party protobuf,
-             ;; which we had removed, which would lead to an error:
-             "-DBUILD_PROTOBUF=OFF"
+              ;; Is ON by default and would try to rebuild 3rd-party protobuf,
+              ;; which we had removed, which would lead to an error:
+              "-DBUILD_PROTOBUF=OFF"
 
-             ;; OpenCV tries to use flatbuffers in 3rdparty which we removed
-             ;; so for now we don't buildfor  flatbuffer support
-             ;; TODO: make OpenCV use system flatbuffers which involves
-             ;; modifying CMake files
-             "-DWITH_FLATBUFFERS=OFF"
+              ;; OpenCV tries to use flatbuffers in 3rdparty which we removed
+              ;; so for now we don't buildfor  flatbuffer support
+              ;; TODO: make OpenCV use system flatbuffers which involves
+              ;; modifying CMake files
+              "-DWITH_FLATBUFFERS=OFF"
 
-             ;; Rebuild protobuf files, because we have a slightly different
-             ;; version than the included one. If we would not update, we
-             ;; would get a compile error later:
-             "-DPROTOBUF_UPDATE_FILES=ON"
+              ;; Rebuild protobuf files, because we have a slightly different
+              ;; version than the included one. If we would not update, we
+              ;; would get a compile error later:
+              "-DPROTOBUF_UPDATE_FILES=ON"
 
-             ;; For xfeatures2d.
-             "-DOPENCV_SKIP_FEATURES2D_DOWNLOADING=ON")
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'disable-broken-tests
-           (lambda _
-             ;; This test fails with "unknown file: Failure"
-             ;; But I couldn't figure out which file was missing:
-             (substitute* "../opencv-contrib/modules/face/test/test_face_align.cpp"
-               (("\\bcan_detect_landmarks\\b" all)
-                (string-append "DISABLED_" all)))
+              ;; For xfeatures2d.
+              "-DOPENCV_SKIP_FEATURES2D_DOWNLOADING=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'disable-broken-tests
+            (lambda _
+              ;; This test fails with "unknown file: Failure"
+              ;; But I couldn't figure out which file was missing:
+              (substitute* "../opencv-contrib/modules/face/test/test_face_align.cpp"
+                (("\\bcan_detect_landmarks\\b" all)
+                 (string-append "DISABLED_" all)))
 
-             ;; This all fails with a comparison between the expected 396 and
-             ;; the actual 440 in file size.
-             (substitute* "modules/imgcodecs/test/test_exr.impl.hpp"
-               (("\\breadWrite_32FC1\\b" all)
-                (string-append "DISABLED_" all)))
+              ;; This all fails with a comparison between the expected 396 and
+              ;; the actual 440 in file size.
+              (substitute* "modules/imgcodecs/test/test_exr.impl.hpp"
+                (("\\breadWrite_32FC1\\b" all)
+                 (string-append "DISABLED_" all)))
 
-             ;; These fail with protobuf parse errors that come from
-             ;; opencv-extra/alldata.
-             (substitute* "modules/dnn/test/test_layers.cpp"
-               (("\\b(Accum|DataAugmentation|Resample|Correlation|Interp)\\b" all)
-                (string-append "DISABLED_" all)))
+              ;; These fail with protobuf parse errors that come from
+              ;; opencv-extra/alldata.
+              (substitute* "modules/dnn/test/test_layers.cpp"
+                (("\\b(Accum|DataAugmentation|Resample|Correlation|Interp)\\b" all)
+                 (string-append "DISABLED_" all)))
 
-             ;; This test fails on x86-64, loosen the bounds.
-             ;; Expected: (max) < (0.1), actual: 0.2 vs 0.1
-             (substitute* "modules/photo/test/test_hdr.cpp"
+              ;; This test fails on x86-64, loosen the bounds.
+              ;; Expected: (max) < (0.1), actual: 0.2 vs 0.1
+              (substitute* "modules/photo/test/test_hdr.cpp"
                 (("0\\.1\\)") "0.222)"))
 
-             ,@(if (target-aarch64?)
-                 `(;; This test fails on aarch64, loosen the bounds.
-                   ;; Expected: (max) < (0.131), actual: 0.207148 vs 0.131
-                   (substitute* "modules/photo/test/test_hdr.cpp"
-                     (("0\\.131") "0.222"))
-                   ;; These tests hang forever on aarch64.
-                   (delete-file-recursively "modules/videoio/test/")
-                   ;; This test fails on aarch64 due to floating-point precision
-                   ;; differences with ARM NEON.
-                   ;; Expected: RMSE <= 0.34, actual: 0.407627
-                   (substitute* "../opencv-contrib/modules/optflow/test/test_OF_accuracy.cpp"
-                     (("\\bReferenceAccuracy\\b" all)
-                      (string-append "DISABLED_" all))))
-                 '())
+              #$@(if (target-aarch64?)
+                     `(;; This test fails on aarch64, loosen the bounds.
+                       ;; Expected: (max) < (0.131), actual: 0.207148 vs 0.131
+                       (substitute* "modules/photo/test/test_hdr.cpp"
+                         (("0\\.131") "0.222"))
+                       ;; These tests hang forever on aarch64.
+                       (delete-file-recursively "modules/videoio/test/")
+                       ;; This test fails on aarch64 due to floating-point precision
+                       ;; differences with ARM NEON.
+                       ;; Expected: RMSE <= 0.34, actual: 0.407627
+                       (substitute* "../opencv-contrib/modules/optflow/test/test_OF_accuracy.cpp"
+                         (("\\bReferenceAccuracy\\b" all)
+                          (string-append "DISABLED_" all))))
+                     '())
 
-             ,@(if (target-riscv64?)
-                 `(;; This test fails on riscv64, loosen the bounds.
-                   ;; Expected: (max) < (0.1), actual: 0.220829 vs 0.1
-                   (substitute* "modules/photo/test/test_hdr.cpp"
-                     (("0\\.1") "0.240"))
-                   ;; Expected equality of these values:
-                   ;;   ellipses.size()
-                   ;;     Which is: 668
-                   ;;   ellipses_size
-                   ;;     Which is: 2449
-                   (substitute* "../opencv-contrib/modules/ximgproc/test/test_fld.cpp"
-                     (("\\bManySmallCircles\\b" all)
-                      (string-append "DISABLED_" all))))
-                 '())))
-         (add-after 'unpack 'unpack-submodule-sources
-           (lambda* (#:key inputs #:allow-other-keys)
-             (mkdir "../opencv-extra")
-             (mkdir "../opencv-contrib")
-             (copy-recursively (assoc-ref inputs "opencv-extra")
-                               "../opencv-extra")
-             (copy-recursively (assoc-ref inputs "opencv-contrib")
-                               "../opencv-contrib")
+              #$@(if (target-riscv64?)
+                     `(;; This test fails on riscv64, loosen the bounds.
+                       ;; Expected: (max) < (0.1), actual: 0.220829 vs 0.1
+                       (substitute* "modules/photo/test/test_hdr.cpp"
+                         (("0\\.1") "0.240"))
+                       ;; Expected equality of these values:
+                       ;;   ellipses.size()
+                       ;;     Which is: 668
+                       ;;   ellipses_size
+                       ;;     Which is: 2449
+                       (substitute* "../opencv-contrib/modules/ximgproc/test/test_fld.cpp"
+                         (("\\bManySmallCircles\\b" all)
+                          (string-append "DISABLED_" all))))
+                     '())))
+          (add-after 'unpack 'unpack-submodule-sources
+            (lambda* (#:key inputs #:allow-other-keys)
+              (mkdir "../opencv-extra")
+              (mkdir "../opencv-contrib")
+              (copy-recursively (assoc-ref inputs "opencv-extra")
+                                "../opencv-extra")
+              (copy-recursively (assoc-ref inputs "opencv-contrib")
+                                "../opencv-contrib")
 
-             ;; Disable downloads of Boost and VGG descriptors as we include
-             ;; them in native inputs.
-             (substitute* "../opencv-contrib/modules/xfeatures2d/CMakeLists.txt"
-               (("download_(boost|vgg)_descriptors") "#"))
-             (copy-recursively (assoc-ref inputs "opencv-3rdparty-boost")
-                               "../downloads/xfeatures2d")
-             (for-each make-file-writable
-                       (find-files "../downloads/xfeatures2d" "."))
-             (copy-recursively (assoc-ref inputs "opencv-3rdparty-vgg")
-                               "../downloads/xfeatures2d")))
-         (add-after 'build 'do-not-install-3rdparty-file
-           (lambda _
-             (substitute* "cmake_install.cmake"
-               (("file\\(INSTALL .*3rdparty/include/opencl/LICENSE.txt.*")
-                ""))))
-         (add-before 'check 'start-xserver
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((xorg-server (assoc-ref inputs "xorg-server"))
-                   (disp ":1"))
-               (setenv "HOME" (getcwd))
-               (setenv "DISPLAY" disp)
-               ;; There must be a running X server and make check doesn't start one.
-               ;; Therefore we must do it.
-               (zero? (system (format #f "~a/bin/Xvfb ~a &" xorg-server disp)))))))))
+              ;; Disable downloads of Boost and VGG descriptors as we include
+              ;; them in native inputs.
+              (substitute* "../opencv-contrib/modules/xfeatures2d/CMakeLists.txt"
+                (("download_(boost|vgg)_descriptors") "#"))
+              (copy-recursively (assoc-ref inputs "opencv-3rdparty-boost")
+                                "../downloads/xfeatures2d")
+              (for-each make-file-writable
+                        (find-files "../downloads/xfeatures2d" "."))
+              (copy-recursively (assoc-ref inputs "opencv-3rdparty-vgg")
+                                "../downloads/xfeatures2d")))
+          (add-after 'build 'do-not-install-3rdparty-file
+            (lambda _
+              (substitute* "cmake_install.cmake"
+                (("file\\(INSTALL .*3rdparty/include/opencl/LICENSE.txt.*")
+                 ""))))
+          (add-before 'check 'start-xserver
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((xorg-server (assoc-ref inputs "xorg-server"))
+                    (disp ":1"))
+                (setenv "HOME" (getcwd))
+                (setenv "DISPLAY" disp)
+                ;; There must be a running X server and make check doesn't start one.
+                ;; Therefore we must do it.
+                (zero? (system (format #f "~a/bin/Xvfb ~a &" xorg-server disp)))))))))
     (native-inputs
      `(("pkg-config" ,pkg-config)
        ("xorg-server" ,xorg-server-for-tests) ;For running the tests
@@ -742,7 +812,7 @@ different data arrays similar to those available in the numdiff software.")
            (file-name (git-file-name "opencv_extra" version))
            (sha256
             (base32
-             "0awang2hl7z194rlnic38ry6fgxy8b7k2qqasinjqznxab4dkhvz"))))
+             "0jbph7zg4cczpnly9n2xarwk2l1gxlv3644avjny4rkr32kcggdg"))))
        ("opencv-contrib"
         ,(origin
            (method git-fetch)
@@ -751,9 +821,10 @@ different data arrays similar to those available in the numdiff software.")
            (file-name (git-file-name "opencv_contrib" version))
            (sha256
             (base32
-             "1ai1kanlq1wr3173q86yfj6r9h3kkvjx18cakjr31jkb25qyrmny"))))))
+             "121qkc7g9kwgkv094khxdqqm5bf7ykqplmaadgszcsgxa6ml517i"))))))
     (inputs
-     (list eigen
+     (list dlpack
+           eigen
            ffmpeg-4
            ;; TODO: add gstreamer
            gtk+
@@ -773,7 +844,7 @@ different data arrays similar to those available in the numdiff software.")
            protobuf
            python
            python-numpy
-           vtk
+           vtk-9.3
            zlib))
     ;; These three CVEs are not a problem of OpenCV, see:
     ;; https://github.com/opencv/opencv/issues/10998
@@ -857,14 +928,14 @@ due to its architecture which automatically parallelises the image workflows.")
 (define-public gmic
   (package
     (name "gmic")
-    (version "3.6.5")
+    (version "3.7.2")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://gmic.eu/files/source/gmic_"
                            version ".tar.gz"))
        (sha256
-        (base32 "16hncbj7isxcw5al3zf62n8iwpsvbnmfclihdbgq4fnwci6yb1q9"))))
+        (base32 "0bxkc4l8pychlkifxxm7qj4hj2fk67fc1wk46n9vp2y89p61hw2b"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -1469,7 +1540,7 @@ libraries designed for computer vision research and implementation.")
              git-minimal
              pkg-config
              python-numpy               ;for phase 'python-sanity-check
-             swig-next
+             swig-4.4
              which
              (origin
                (method git-fetch)
@@ -1677,7 +1748,7 @@ combine the information contained in both.")
            qtbase
            qtdeclarative
            qtwayland
-           vtk))
+           vtk-9.5))
     (native-inputs
      (list
       doxygen
@@ -1913,7 +1984,7 @@ and Scan Tailor Enhanced versions as well as including many more bug fixes.")
            python-pip
            python-setuptools
            python-wheel
-           swig-next
+           swig-4.4
            (origin
              (method url-fetch)
              (uri (string-append

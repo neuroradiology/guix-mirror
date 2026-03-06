@@ -14,7 +14,7 @@
 ;;; Copyright © 2018, 2019 Pierre Langlois <pierre.langlois@gmx.com>
 ;;; Copyright © 2019, 2020 Katherine Cox-Buday <cox.katherine.e@gmail.com>
 ;;; Copyright © 2019 Jesse Gildersleve <jessejohngildersleve@protonmail.com>
-;;; Copyright © 2019-2025 Guillaume Le Vaillant <glv@posteo.net>
+;;; Copyright © 2019-2026 Guillaume Le Vaillant <glv@posteo.net>
 ;;; Copyright © 2019 Brett Gilio <brettg@gnu.org>
 ;;; Copyright © 2020, 2024, 2025 Konrad Hinsen <konrad.hinsen@fastmail.net>
 ;;; Copyright © 2020 Dimakis Dimakakos <me@bendersteed.tech>
@@ -46,7 +46,7 @@
 ;;; Copyright © 2024 Nik Gaffney <nik@fo.am>
 ;;; Copyright © 2024 Grigory Shepelev <shegeley@gmail.com>
 ;;; Copyright © 2025 Junker <dk@junkeria.club>
-;;; Copyright © 2025 Simen Endsjø <contact@simendsjo.me>
+;;; Copyright © 2025,2026 Simen Endsjø <contact@simendsjo.me>
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 vga <v@vgz.li>
 ;;;
@@ -14736,26 +14736,27 @@ replacement, which is called @code{*let}).")
   (sbcl-package->clasp-package sbcl-defstar))
 
 (define-public sbcl-deploy
-  (let ((commit "9b20e64fe924b9e31832304d87a3a72c383dc6d8")
-        (revision "2"))
+  (let ((commit "5d57fcce38b6156be951f3fed9fbbdacf4ba2912")
+        (revision "3"))
     (package
       (name "sbcl-deploy")
-      (version (git-version "1.0.0" revision commit))
+      (version (git-version "3.0.0" revision commit))
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Shinmera/deploy")
-               (commit commit)))
+                (url "https://codeberg.org/shinmera/deploy")
+                (commit commit)))
          (file-name (git-file-name "deploy" version))
          (sha256
-          (base32 "07pfkibaridihg8lbq2czwa4iqifqk24n6rx7bfnv7i49p1ppja1"))))
+          (base32 "1f2sahr2k4d291hn7x7bcy4nxav4va3rrw2gcw122zsg97siqy8h"))))
       (build-system asdf-build-system/sbcl)
       (native-inputs
        (list sbcl-cl-mpg123 sbcl-cl-out123))
       (inputs
-       (list sbcl-cffi sbcl-documentation-utils sbcl-trivial-features))
-      (home-page "https://shinmera.github.io/deploy/")
+       (list sbcl-cffi sbcl-documentation-utils sbcl-pathname-utils
+             sbcl-trivial-features sbcl-sha3))
+      (home-page "https://codeberg.org/shinmera/deploy")
       (synopsis "Deployment tools for standalone Common Lisp application")
       (description
        "This is a system to help you easily and quickly deploy standalone
@@ -14770,8 +14771,8 @@ applications with foreign library dependencies that run some kind of GUI.")
   (sbcl-package->ecl-package sbcl-deploy))
 
 (define-public sbcl-depot
-  (let ((commit "73822d9f480cbad00971b45ee80117297a67fb53")
-        (revision "1"))
+  (let ((commit "6b46c7d85475bb3869589a73fa7dce8614e6f2f7")
+        (revision "2"))
     (package
       (name "sbcl-depot")
       (version (git-version "1.0.0" revision commit))
@@ -14779,10 +14780,10 @@ applications with foreign library dependencies that run some kind of GUI.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Shinmera/depot/")
+               (url "https://codeberg.org/shinmera/depot")
                (commit commit)))
          (sha256
-          (base32 "1v42pirdwbxy8l8i9a2jmbpri8a62vh0r4vm25xwaak0y4gr71va"))
+          (base32 "0ka6lan77phinhw66jbzl4xpngyfwk67rhzaxf4vv13f5ajdi2gb"))
          (file-name (git-file-name "depot" version))))
       (build-system asdf-build-system/sbcl)
       (inputs
@@ -14792,7 +14793,7 @@ applications with foreign library dependencies that run some kind of GUI.")
              sbcl-trivial-features
              sbcl-trivial-gray-streams
              sbcl-zippy))
-      ;; TODO: Some 6 tests fail, why?  See https://github.com/Shinmera/depot/issues/2.
+      ;; TODO: Some 6 tests fail, why?  See https://codeberg.org/shinmera/depot/issues/2.
       (arguments
        '(#:asd-systems '("depot"
                          "depot-in-memory"
@@ -14805,7 +14806,7 @@ that have several attributes, and a central data payload.  Most notably this
 includes the OS filesystem, but can also be used to address other
 filesystem-like things like archives, object stores, etc. in the same
 manner.")
-      (home-page "https://shinmera.github.io/depot/")
+      (home-page "https://codeberg.org/Shinmera/depot")
       (license license:zlib))))
 
 (define-public cl-depot
@@ -14956,24 +14957,25 @@ diffs, \"context\" format diffs, and \"vdelta\" format binary diffs.")
   (sbcl-package->clasp-package sbcl-diff))
 
 (define-public sbcl-dissect
-  (let ((commit "a70cabcd748cf7c041196efd711e2dcca2bbbb2c"))
+  (let ((commit "985fe01e7a14cef19c6b606c96858ad4096e2781")
+        (revision "3"))
     (package
       (name "sbcl-dissect")
-      (version (git-version "1.0.0" "2" commit))
+      (version (git-version "1.0.0" revision commit))
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Shinmera/dissect")
+               (url "https://codeberg.org/shinmera/dissect")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "1ym1zggwrj15l7y2mcz5l2gfk68prqxhdswffd9s5014pa6zyysr"))))
+           "0vrqlinlpjsvwcch6wrbygbyrksi45mrncdwk8vdhzdplhi22h49"))))
       (build-system asdf-build-system/sbcl)
       (inputs
        (list sbcl-cl-ppcre))
-      (home-page "https://shinmera.github.io/dissect/")
+      (home-page "https://shinmera.com/docs/dissect")
       (synopsis
        "Introspection library for the call stack and restarts")
       (description
@@ -15077,8 +15079,8 @@ Django with a syntax similar to Python Jinja2.")
   (sbcl-package->ecl-package sbcl-djula))
 
 (define-public sbcl-dns-client
-  (let ((commit "9f252e9c2bb61c57a6cd367e21ad366b0d3e87e0")
-        (revision "0"))
+  (let ((commit "5e861b2c98e6454895bc6ad4bd2f3e336ff711f5")
+        (revision "1"))
     (package
       (name "sbcl-dns-client")
       (version (git-version "1.0.0" revision commit))
@@ -15086,18 +15088,18 @@ Django with a syntax similar to Python Jinja2.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Shinmera/dns-client")
-               (commit commit)))
+                (url "https://codeberg.org/shinmera/dns-client")
+                (commit commit)))
          (file-name (git-file-name "cl-dns-client" version))
          (sha256
-          (base32 "1b6g2wvydwmv1k68favjyq4gfalfxfyl5i0hyh640wdaz2rfvi4n"))))
+          (base32 "1k3w52k9j9sbj4vh76lxk5944lpljs4ir1765inrd3fdspvxl0fl"))))
       (build-system asdf-build-system/sbcl)
       (arguments
        ;; No tests provided.
        `(#:tests? #f))
       (inputs
-       (list sbcl-documentation-utils sbcl-usocket))
-      (home-page "https://shinmera.github.io/dns-client/")
+       (list sbcl-punycode sbcl-documentation-utils sbcl-usocket))
+      (home-page "https://shinmera.com/docs/dns-client/")
       (synopsis "DNS protocol client for Common Lisp")
       (description
        "This package provides a pure-lisp implementation of a DNS client.  It can be
@@ -15142,8 +15144,8 @@ decoding functions for URLs.")
   (sbcl-package->ecl-package sbcl-do-urlencode))
 
 (define-public sbcl-documentation-utils
-  (let ((commit "98630dd5f7e36ae057fa09da3523f42ccb5d1f55")
-        (revision "0"))
+  (let ((commit "cd5b506c7aa555dea0cc0785f36256348c9e839d")
+        (revision "1"))
     (package
       (name "sbcl-documentation-utils")
       (version (git-version "1.2.0" revision commit))
@@ -15152,12 +15154,12 @@ decoding functions for URLs.")
          (method git-fetch)
          (uri
           (git-reference
-           (url "https://github.com/Shinmera/documentation-utils")
-           (commit commit)))
+            (url "https://codeberg.org/shinmera/documentation-utils")
+            (commit commit)))
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "098qhkqskmmrh4wix34mawf7p5c87yql28r51r75yjxj577k5idq"))))
+           "0x0ckmihz19mcd0lfbd9237ky881ifgrd9hv528qli7xnv0r1kz9"))))
       (build-system asdf-build-system/sbcl)
       (inputs
        (list sbcl-trivial-indent))
@@ -15165,7 +15167,7 @@ decoding functions for URLs.")
       (description
        "This is a small library to help you with managing the Common Lisp
 docstrings for your library.")
-      (home-page "https://shinmera.github.io/documentation-utils/")
+      (home-page "https://shinmera.com/docs/documentation-utils")
       (license license:zlib))))
 
 (define-public cl-documentation-utils
@@ -19497,6 +19499,46 @@ streams, output streams and io streams for any type of elements.")
       (home-page "https://codeberg.org/glv/cl-in-memory-streams")
       (license license:gpl3+))))
 
+(define-public sbcl-in-nomine
+  (let ((commit "24bb48d9397344ca9cc66180f828a4e805bfd9f2")
+        (revision "0"))
+    (package
+      (name "sbcl-in-nomine")
+      (version (git-version "0.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/phoe/in-nomine")
+               (commit commit)))
+         (file-name (git-file-name "cl-nomine" version))
+         (sha256
+          (base32 "09gksd6vf1k1mqzh30m2jkb70j53hclidyvy5nqx5838amhxqns4"))))
+      (build-system asdf-build-system/sbcl)
+      (native-inputs
+       (list sbcl-alexandria
+             sbcl-closer-mop
+             sbcl-fiveam
+             sbcl-introspect-environment
+             sbcl-lisp-namespace))
+      (inputs
+       (list sbcl-alexandria
+             sbcl-trivial-arguments))
+      (synopsis "Utility for creating, accessing, and managing custom namespaces
+in Common Lisp")
+      (description "Utility for creating, accessing, and managing custom
+namespaces in Common Lisp.  Originally started as a fork of LISP-NAMESPACE, it
+became its own piece of software that is somewhat backwards compatible with
+it.")
+      (home-page "https://github.com/phoe/in-nomine")
+      (license license:llgpl))))
+
+(define-public cl-in-nomine
+  (sbcl-package->cl-source-package sbcl-in-nomine))
+
+(define-public ecl-in-nomine
+  (sbcl-package->ecl-package sbcl-in-nomine))
+
 (define-public cl-in-memory-streams
   (sbcl-package->cl-source-package sbcl-in-memory-streams))
 
@@ -22250,6 +22292,34 @@ editor with Common Lisp.")
 (define-public ecl-magic-ed
   (sbcl-package->ecl-package sbcl-magic-ed))
 
+(define-public sbcl-magic-square
+  (package
+    (name "sbcl-magic-square")
+    (version "1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://codeberg.org/glv/cl-magic-square")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name "cl-magic-square" version))
+       (sha256
+        (base32 "1876l10gqdzjxf73h00gyn9j0li1d86pznkcczihpd0367drbpri"))))
+    (build-system asdf-build-system/sbcl)
+    (inputs
+     (list sbcl-simple-matrix))
+    (synopsis "Create magic squares in Common Lisp")
+    (description "This package provides a Common Lisp library to create
+magic squares of any size.")
+    (home-page "https://codeberg.org/glv/cl-magic-square")
+    (license license:gpl3+)))
+
+(define-public cl-magic-square
+  (sbcl-package->cl-source-package sbcl-magic-square))
+
+(define-public ecl-magic-square
+  (sbcl-package->ecl-package sbcl-magic-square))
+
 (define-public sbcl-magicffi
   (let ((commit "d88f2f280c31f639e4e05be75215d8a8dce6aef2"))
     (package
@@ -24015,8 +24085,8 @@ closures but adds conveniences such as introspectability.")
   (sbcl-package->ecl-package sbcl-named-closure))
 
 (define-public sbcl-named-readtables
-  (let ((commit "d5ff162ce02035ec7de1acc9721385f325e928c0")
-        (revision "4"))
+  (let ((commit "aa6dab55abff3cca26b976d9a105c2006ca0c3b6")
+        (revision "5"))
     (package
       (name "sbcl-named-readtables")
       (version (git-version "0.9" revision commit))
@@ -24027,14 +24097,24 @@ closures but adds conveniences such as introspectability.")
                (url "https://github.com/melisgl/named-readtables")
                (commit commit)))
          (sha256
-          (base32 "0gfgxywzbmavy0kpnxav11vz10qfzxwwrpgqaak9sgzg17g8x5yv"))
+          (base32 "0d9fp11ghpkjzc6ja89xm2lnh8xxxyb4w0z9k7ww1shnqvdy3jba"))
          (file-name (git-file-name "cl-named-readtables" version))))
       (build-system asdf-build-system/sbcl)
       ;; (native-inputs (list sbcl-try))
       ;; Tests disabled because of a circular dependency issue:
       ;;   try -> named-readtables -> mgl-pax -> try
       (arguments
-       (list #:tests? #f))
+       '(#:tests? #f
+         #:phases
+         (modify-phases %standard-phases
+           ;; We disable the documentations embedded in the core library to
+           ;; avoid adding additional dependencies.
+           (add-after 'unpack 'remove-doc
+             (lambda _
+               (substitute* "named-readtables.asd"
+                 (("\\:depends-on \\(\"mgl-pax-bootstrap\"\\)") "")
+                 (("\\(:file \"doc\"\\)") ""))
+               #t)))))
       (home-page "https://github.com/melisgl/named-readtables/")
       (synopsis "Library that creates a namespace for named readtables")
       (description
@@ -27067,6 +27147,39 @@ prompters.")
 (define-public ecl-prompter
   (sbcl-package->ecl-package sbcl-prompter))
 
+(define-public sbcl-punycode
+  (let ((commit "ac958bbd2fdf41a3e8ba506d04b87e4a0c250701")
+        (revision "0"))
+    (package
+      (name "sbcl-punycode")
+      (version (git-version "0.1.2" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://codeberg.org/shinmera/punycode")
+                (commit commit)))
+         (file-name (git-file-name "cl-punycode" version))
+         (sha256
+          (base32 "1hb3rv64dhp1mdw10llci1fl2xfg9am7469qay0w2yvyd9h5kbng"))))
+      (build-system asdf-build-system/sbcl)
+      (native-inputs (list sbcl-parachute))
+      (synopsis
+       "Common Lisp implementation of encoding and decoding of Punycode strings")
+      (description "This implements encoding and decoding of Punycode strings,
+specified in RFC 3492 and used for unicode characters in domain names.")
+      (home-page "https://codeberg.org/shinmera/punycode")
+      (license license:zlib))))
+
+(define-public cl-punycode
+  (sbcl-package->cl-source-package sbcl-punycode))
+
+(define-public ecl-punycode
+  (sbcl-package->ecl-package sbcl-punycode))
+
+(define-public clasp-punycode
+  (sbcl-package->clasp-package sbcl-punycode))
+
 (define-public sbcl-purgatory
   (let ((commit "3afd8f6bb4093ffb2f39ffdedf11278b3617fff9")
         (revision "1"))
@@ -27177,77 +27290,6 @@ values in other options.")
 
 (define-public clasp-py-configparser
   (sbcl-package->clasp-package sbcl-py-configparser))
-
-(define-public sbcl-py4cl
-  (let ((commit "2f2a008dd6162d4446803971292fe1b323fe0dd5")
-        (revision "2"))
-    (package
-      (name "sbcl-py4cl")
-      (version (git-version "0.0.0" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/bendudson/py4cl")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "1zx1kpfpd8mi1qaa7gr32mki6nvl6pqcs3437fvn4xa3yf7ybsha"))
-         (modules '((guix build utils)))))
-      (build-system asdf-build-system/sbcl)
-      (native-inputs
-       (list sbcl-clunit))
-      (inputs
-       (list python sbcl-trivial-garbage))
-      (propagated-inputs
-       (list ;; For multi-dimensional array support
-             python-numpy))
-      (arguments
-       '(#:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'fix-python3-path
-             (lambda* (#:key inputs #:allow-other-keys)
-               (substitute* "src/python-process.lisp"
-                 (("\\*python-command\\* \"python\"")
-                  (string-append "*python-command* "
-                                 "\""
-                                 (search-input-file inputs "/bin/python3")
-                                 "\"")))))
-           (add-after 'unpack 'replace-*base-directory*-var
-             (lambda* (#:key outputs #:allow-other-keys)
-               ;; In the ASD, the author makes an attempt to
-               ;; programmatically determine the location of the
-               ;; source-code so lisp can call into "py4cl.py". We can
-               ;; hard-code this since we know where this file will
-               ;; reside.
-               (substitute* "src/python-process.lisp"
-                 (("py4cl/config:\\*base-directory\\*")
-                  (string-append
-                   "\""
-                   (assoc-ref outputs "out")
-                   "/share/common-lisp/"
-                   (%lisp-type)
-                   "/py4cl/"
-                   "\""))))))))
-      (synopsis "Call python from Common Lisp")
-      (description
-       "Py4CL is a bridge between Common Lisp and Python, which enables Common
-Lisp to interact with Python code.  It uses streams to communicate with a
-separate python process, the approach taken by cl4py.  This is different to
-the CFFI approach used by burgled-batteries, but has the same goal.")
-      (home-page "https://github.com/bendudson/py4cl")
-      ;; MIT License
-      (license license:expat))))
-
-(define-public cl-py4cl
-  (sbcl-package->cl-source-package sbcl-py4cl))
-
-(define-public ecl-py4cl
-  (sbcl-package->ecl-package sbcl-py4cl))
-
-(define-public clasp-py4cl
-  (sbcl-package->clasp-package sbcl-py4cl))
 
 (define-public sbcl-pythonic-string-reader
   (let ((commit "47a70ba1e32362e03dad6ef8e6f36180b560f86a"))
@@ -29028,8 +29070,8 @@ data-frames.")
   (sbcl-package->ecl-package sbcl-select))
 
 (define-public sbcl-serapeum
-  (let ((commit "c08442a9757b7fa30ac345cb040e1642f97f6b78")
-        (revision "12"))
+  (let ((commit "71f35c994b6d84c83157e15365156271b2213ad7")
+        (revision "13"))
     (package
       (name "sbcl-serapeum")
       (version (git-version "0.0.0" revision commit))
@@ -29042,7 +29084,7 @@ data-frames.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1sabd048agvgv7bhbw126rci9hf45fk08zhghcv6an2h6xwmc3qv"))))
+          (base32 "1rmvl3ipw9dz0gxj5k86911fjpin7n6k8k1r6g1z94nd9rw4cgzy"))))
       (build-system asdf-build-system/sbcl)
       (inputs
        (list sbcl-alexandria
@@ -29152,6 +29194,37 @@ little slower than it could be.")
 
 (define-public clasp-sha1
   (sbcl-package->clasp-package sbcl-sha1))
+
+(define-public sbcl-sha3
+  (package
+    (name "sbcl-sha3")
+    (version "1.1.2")
+    (home-page "https://github.com/pmai/sha3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pmai/sha3")
+              (commit (string-append "release-" version))))
+       (file-name (git-file-name "cl-sha3" version))
+       (sha256
+        (base32 "0jl59js4n1gc08j2bcwf0d1gy82lf7g53b639dwh6b0milbqh7gz"))))
+    (build-system asdf-build-system/sbcl)
+    (synopsis "SHA-3 implementation for Common Lisp")
+    (description
+     "This library is an implementation of the Secure Hash Algorithm 3 (SHA-3),
+also known as Keccak.  The implementation is constrained to messages with an integral
+number of octets,i.e. sub-byte length messages are not supported.")
+    (license license:expat)))
+
+(define-public cl-sha3
+  (sbcl-package->cl-source-package sbcl-sha3))
+
+(define-public ecl-sha3
+  (sbcl-package->ecl-package sbcl-sha3))
+
+(define-public clasp-sha3
+  (sbcl-package->clasp-package sbcl-sha3))
 
 (define-public sbcl-shadow
   (let ((commit "b2031adbfba3579b48c9d39ad997e19b79b6852f")
@@ -29423,7 +29496,7 @@ running into parallelism problems when having to change directory.")
 (define-public sbcl-simple-matrix
   (package
     (name "sbcl-simple-matrix")
-    (version "3.13")
+    (version "3.15")
     (source
      (origin
        (method git-fetch)
@@ -29432,7 +29505,7 @@ running into parallelism problems when having to change directory.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "cl-simple-matrix" version))
        (sha256
-        (base32 "0a6lkig2vm63z3v1ng5b16wcn5np5b8zirkad7vf50rz3518qav9"))))
+        (base32 "1lpmqp1mcnzkpxi0zfsd4n85c6gr6d01hlf8yka8068kyypbhkvg"))))
     (build-system asdf-build-system/sbcl)
     (native-inputs (list sbcl-fiveam))
     (synopsis "Matrix library for Common Lisp")
@@ -30320,10 +30393,11 @@ particular game.")
 
 (define-public sbcl-spinneret
   ;; No release since 2019, no tags.
-  (let ((commit "d4398b5a344b5c59e497c9ee78fdbae7cc434f74"))
+  (let ((commit "fa70fca10d63f7e30bfd10cdeb3f70ab22841120")
+        (revision "7"))
     (package
       (name "sbcl-spinneret")
-      (version (git-version "3.0" "6" commit))
+      (version (git-version "3.0" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -30332,7 +30406,7 @@ particular game.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1mdd92gfxfdsd81fcd8fgz8z7dwsb0kcv7zyzdgnw8lavkib5zly"))))
+          (base32 "1dvd1v3ngqizh1zwgi2y0jbzvqhsfqyd53s3wcnz6np3wzkcx2lw"))))
       (build-system asdf-build-system/sbcl)
       (inputs
        (list sbcl-alexandria
@@ -30341,6 +30415,7 @@ particular game.")
              sbcl-cl-markdown
              sbcl-cl-ppcre
              sbcl-serapeum
+             sbcl-in-nomine
              sbcl-trivial-gray-streams))
       (native-inputs
        (list sbcl-fiveam))

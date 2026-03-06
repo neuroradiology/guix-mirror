@@ -11,7 +11,7 @@
 ;;; Copyright © 2019 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2020-2025 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2020 Pierre Langlois <pierre.langlois@gmx.com>
-;;; Copyright © 2020-2025 Vinicius Monego <monego@posteo.net>
+;;; Copyright © 2020-2026 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2021 Greg Hogan <code@greghogan.com>
 ;;; Copyright © 2021 Mădălin Ionel Patrașcu <madalinionel.patrascu@mdc-berlin.de>
 ;;; Copyright © 2021 Roel Janssen <roel@gnu.org>
@@ -29,7 +29,7 @@
 ;;; Copyright © 2022 jgart <jgart@dismail.de>
 ;;; Copyright © 2022 Sarah Morgensen <iskarian@mgsn.dev>
 ;;; Copyright © 2023, 2024 Troy Figiel <troy@troyfigiel.com>
-;;; Copyright © 2024-2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2024-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2024 Marco Baggio <marco.baggio@mdc-berlin.de>
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2024 Rick Huijzer <ikbenrickhuyzer@gmail.com>
@@ -58,6 +58,7 @@
 (define-module (gnu packages python-science)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (gnu packages)
+  #:use-module (gnu packages algebra)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bioinformatics)
   #:use-module (gnu packages boost)
@@ -71,15 +72,21 @@
   #:use-module (gnu packages databases)
   #:use-module (gnu packages digest)
   #:use-module (gnu packages duckdb)
+  #:use-module (gnu packages elf)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages geo)
+  #:use-module (gnu packages gl)
   #:use-module (gnu packages graphviz)
   #:use-module (gnu packages image)
   #:use-module (gnu packages image-processing)
+  #:use-module (gnu packages jemalloc)
   #:use-module (gnu packages jupyter)
   #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages mpi)
+  #:use-module (gnu packages networking)
+  #:use-module (gnu packages ninja)
+  #:use-module (gnu packages nss)
   #:use-module (gnu packages pcre)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -93,11 +100,14 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages rust-apps)
+  #:use-module (gnu packages serialization)
   #:use-module (gnu packages simulation)
   #:use-module (gnu packages sphinx)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages statistics)
+  #:use-module (gnu packages tbb)
   #:use-module (gnu packages time)
+  #:use-module (gnu packages tls)
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xml)
@@ -110,6 +120,7 @@
   #:use-module (guix utils)
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
+  #:use-module (guix build-system meson)
   #:use-module (guix build-system python)
   #:use-module (guix build-system pyproject))
 
@@ -551,13 +562,13 @@ higher scores.")
 (define-public python-boost-histogram
   (package
     (name "python-boost-histogram")
-    (version "1.5.2")
+    (version "1.7.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "boost_histogram" version))
        (sha256
-        (base32 "0p2f90p5jwlwrjz3hq2fzaifkmny33g2mpi89nnhi3w41f1jxr2i"))))
+        (base32 "06av8lxvvfafn4xbqakx2fbdcq0djbs7w6j4vn4ji8wgd39dglvf"))))
     (build-system pyproject-build-system)
     ;; This package bundles files from Boost::Histogram and doesn't provide
     ;; a way to use a system library.
@@ -672,6 +683,25 @@ combination with Matplotlib.  It offers several alternatives to commonly used
 colormaps, like chroma and rainforest for jet; sunburst for hot; neutral for
 binary; and fusion and redshift for coolwarm.")
     (license license:bsd-3)))
+
+(define-public python-cmcrameri
+  (package
+    (name "python-cmcrameri")
+    (version "1.9")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "cmcrameri" version))
+       (sha256
+        (base32 "0h3n6lngq5jnqywl3f6p554qbh95vk3vwdq18pnkzc1yynvzkyjn"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-matplotlib python-numpy python-packaging))
+    (native-inputs (list python-setuptools python-setuptools-scm))
+    (home-page "https://github.com/callumrollo/cmcrameri")
+    (synopsis "Perceptually uniform colormaps by Fabio Crameri")
+    (description "This package provides a Python wrapper around Fabio
+Crameri's perceptually uniform colormaps for scientific data visualization.")
+    (license license:expat)))
 
 (define-public python-cmocean
   (package
@@ -939,13 +969,13 @@ Features:
 (define-public python-decaylanguage
   (package
     (name "python-decaylanguage")
-    (version "0.18.6")
+    (version "0.20.2")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "decaylanguage" version))
        (sha256
-        (base32 "0kc9i9k51kg2zv8dwywpigiipxzmyxpzb101imjsvv1licip7b8v"))))
+        (base32 "1l867w7srvx0hwfys56469lzdkcs2awbwjpj573bjqv2ngdycmwb"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1296,15 +1326,18 @@ necessary for reproducing the experiments in the paper.")
 (define-public python-hepunits
   (package
     (name "python-hepunits")
-    (version "2.3.5")
+    (version "2.4.4")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "hepunits" version))
        (sha256
-        (base32 "1n1nf2rz2d86qzjmcwykbc16jzsqb45vs8lyksg98b3jd8nwsd4l"))))
+        (base32 "1sq597amy82wnw7q61i9q2ylmp1cpnwdg7jrzxmv6kryz8lyfihq"))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-hatch-vcs python-hatchling python-pytest))
+    (native-inputs (list python-hatch-vcs
+                         python-hatchling
+                         python-pint
+                         python-pytest))
     (home-page "https://github.com/scikit-hep/hepunits")
     (synopsis "Units and constants in the HEP system of units")
     (description "@code{hepunits} collects the most commonly used units and
@@ -1315,13 +1348,13 @@ originally defined by the CLHEP project.")
 (define-public python-hist
   (package
     (name "python-hist")
-    (version "2.8.1")
+    (version "2.10.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "hist" version))
        (sha256
-        (base32 "17cd46c0ixq18fr2kgzam09w1sr4qkd9l6nsjdbl4vggw80ck9vx"))))
+        (base32 "0bhv8bf7zizxf7nsps5hyfppjk1ry0z6pwrwhz44xmm6g6nfdj6y"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-boost-histogram
                              python-histoprint
@@ -1423,13 +1456,13 @@ Features:
 (define-public python-iminuit
   (package
     (name "python-iminuit")
-    (version "2.31.1")
+    (version "2.32.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "iminuit" version))
        (sha256
-        (base32 "066y0khk5bv56jv0p5bkkmya3rwijskz9yq9ch3jlgfqzzqh9q6m"))))
+        (base32 "1lpprnn6h1f065b4aay6cr2bk6s5h3fv3gfnbbkrp5b5hv8k8ax3"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:test-flags #~(list "-k" "not test_interactive_pyside6")))
@@ -2351,13 +2384,13 @@ numerical optimization package.")
 (define-public python-particle
   (package
     (name "python-particle")
-    (version "0.25.3")
+    (version "0.26.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "particle" version))
        (sha256
-        (base32 "0as50k5hinxszsm6lnghnmx2cyjy77c0i2gvzf2q64g2x5b7xkvq"))))
+        (base32 "1iwhfljihqlxacqxx9c782hp5mp54ks6fwzrirbdcmldmp89hxhh"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-attrs
                              python-hepunits
@@ -2666,6 +2699,40 @@ or as a TikZ file for use in LaTeX documents;
     (description "This package provides a Python interface to the QDLDL LDL
 factorization routine for quasi-definite linear system.")
     (license license:asl2.0)))
+
+(define-public python-quantities
+  (package
+    (name "python-quantities")
+    (version "0.16.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "quantities" version))
+       (sha256
+        (base32 "0dmzk17hd0c6lzjlipjpc52jdifknpvxq15javn19n3f9yvxxdpm"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "PY_IGNORE_IMPORTMISMATCH" "1"))))))
+    (native-inputs
+     (list python-pytest
+           python-setuptools
+           python-setuptools-scm))
+    (propagated-inputs
+     (list python-numpy))
+    (home-page "https://github.com/python-quantities/python-quantities")
+    (synopsis "Support for physical quantities with units, based on NumPy")
+    (description
+     "Quantities is designed to handle arithmetic and conversions of physical
+quantities, which have a magnitude, dimensionality specified by various units,
+and possibly an uncertainty.  It builds on the NumPy library and is designed
+to work with @code{numpy.ufuncs}, many of which are already supported.")
+    ;; OSI approved, BSD like, see doc/user/license.rst.
+    (license license:bsd-3)))
 
 (define-public python-qutip
   (package
@@ -4510,19 +4577,18 @@ docs dependency in support of other libraries.")
 (define-public python-unyt
   (package
     (name "python-unyt")
-    (version "3.0.4")
+    (version "3.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "unyt" version))
        (sha256
-        (base32 "04qjjv5zga7dh355ygsvkckfqi86nf03w6ckw5zm0120xw9p1shp"))))
+        (base32 "07g5rasgikp8a4x0cylz8xxzgh3536djdjppcadiqlhygyl845bp"))))
     (build-system pyproject-build-system)
-    ;; tests: 647 passed, 56 skipped, 2 xfailed
+    ;; tests: 764 passed, 37 skipped, 2 xfailed
     (native-inputs
-     (list python-pytest
-           python-setuptools
-           python-setuptools-scm))
+     (list python-flit-core
+           python-pytest))
     (propagated-inputs
      (list python-numpy
            python-packaging
@@ -4719,13 +4785,13 @@ tabular datasets.  This package provides the core modules of Vaex.")
 (define-public python-vector
   (package
     (name "python-vector")
-    (version "1.7.0")
+    (version "1.8.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "vector" version))
        (sha256
-        (base32 "0hnnld7yqxb1i6miqfac7nmd0fn7xbvq1w9akp278b1jaclyl1cb"))))
+        (base32 "19jc889z6jxfyyqya5c6sx0hps6j5zgj0shp6k552f264jg5xyaq"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -4761,7 +4827,7 @@ in a Python @code{for} loop.")
 (define-public python-vedo
   (package
     (name "python-vedo")
-    (version "2025.5.3")
+    (version "2025.5.4")
     (source
      (origin
        (method git-fetch)
@@ -4770,7 +4836,7 @@ in a Python @code{for} loop.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0hrqyvcxxbc1wz0cnafc8rvsi5mj19kck4b6pmddh25rlhdcr5qb"))))
+        (base32 "17lrx30pdag0d3d5a2cycfylsbhad4ywikza784h2fg95w77y1va"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -4783,7 +4849,7 @@ in a Python @code{for} loop.")
          (add-after 'unpack 'relax-requirements
            ;; vtk does not provide Python metadata.
            ;;
-           ;; ...checking requirements: ERROR: vedo==2025.5.3
+           ;; ...checking requirements: ERROR: vedo==2025.5.4
            ;; DistributionNotFound(Requirement.parse('vtk'), {'vedo'})
            (lambda _
              (substitute* "pyproject.toml"
@@ -5475,10 +5541,34 @@ structured and declarative manner.  It is inspired by the R package ggplot2
 and aims to provide a similar API and functionality in Python.")
     (license license:expat)))
 
+(define-public python-pytest-pyvista
+  (package
+    (name "python-pytest-pyvista")
+    (version "0.3.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "pytest_pyvista" version))
+       (sha256
+        (base32 "0hgk3a5wwymk3k7ih4lsmkd44dfnsd842zv5859izqxkw74j2xpn"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; No tests included in the PyPI tarball.
+      #:tests? #f))
+    (propagated-inputs (list python-numpy python-pillow python-pytest-8))
+    (native-inputs (list python-flit-core))
+    (home-page "https://github.com/pyvista/pytest-pyvista")
+    (synopsis "Pytest plugin for comparing PyVista plot images")
+    (description "This package provides a Pytest plugin that facilitates
+the comparison of images produced by PyVista, generating cached images from
+tests and comparing subsequent results against that cache.")
+    (license license:expat)))
+
 (define-public python-pyvista
   (package
     (name "python-pyvista")
-    (version "0.44.2")
+    (version "0.46.5")
     (source
      (origin
        (method git-fetch)
@@ -5487,7 +5577,7 @@ and aims to provide a similar API and functionality in Python.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0lnh4cvf6wld7hm293015d80ny0vnsk96ckfvc2crzd1b79ch1v5"))))
+        (base32 "0553bp4fhbar9z0ybjv1mw1jhb5rhrr4v6q2bzmia0ww0dn8fc69"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -5498,6 +5588,12 @@ and aims to provide a similar API and functionality in Python.")
               "--ignore=tests/examples/test_download_files.py"
               "--ignore=tests/examples/test_downloads.py"
               "--ignore=tests/plotting/test_texture.py"
+              ;; Tries to download data from GitHub at collection time.
+              "--ignore=tests/core/test_dataobject_filters.py"
+              ;; Tries to download data from GitHub at collection time.
+              "--ignore=tests/core/test_dataset_filters.py"
+              ;; Tries to download data from GitHub at collection time.
+              "--ignore=tests/plotting/test_plotter.py"
               "-k" (string-join
                     (list "not test_actor_texture"
                           "test_add_multiple"
@@ -5577,7 +5673,23 @@ and aims to provide a similar API and functionality in Python.")
                           "test_xdmf_reader"
                           ;; XXX: incompatible with Numpy@2
                           ;; Drop when updating along with vtk.
-                          "test_check_subdtype_changes_type")
+                          "test_check_subdtype_changes_type"
+                          ;; These tests try to download data from GitHub.
+                          "test_read_exodus"
+                          "test_nek5000_reader"
+                          "test_exodus_reader_ext"
+                          "test_exodus_reader_core"
+                          "test_exodus_blocks"
+                          "test_download_dataset_texture"
+                          "test_structured_grid_cast_to_explicit_structured_grid"
+                          "test_pad_image_multi_component_with_scalar"
+                          "test_pad_image_raises"
+                          "test_points_to_cells_and_cells_to_points_dimensions"
+                          ;; These tests download cow.vtp from GitHub.
+                          "test_meshio[cow_ugrid]"
+                          "test_meshio[points_only]"
+                          ;; Looks for pyproject.toml in installed package.
+                          "test_max_positional_args_matches_pyproject")
                     " and not "))
       #:phases
       #~(modify-phases %standard-phases
@@ -5585,7 +5697,7 @@ and aims to provide a similar API and functionality in Python.")
           (add-after 'unpack 'patch-pyproject
             (lambda _
               (substitute* "pyproject.toml"
-                (("'vtk<9\\.4\\.0'," all) (string-append "#" all)))))
+                (("'vtk[^']*'," all) (string-append "#" all)))))
           (add-after 'unpack 'fix-failing-tests
             (lambda _
               (substitute* "tests/plotting/test_plotting.py"
@@ -5599,20 +5711,32 @@ and aims to provide a similar API and functionality in Python.")
             (lambda _
               (setenv "HOME" "/tmp"))))))
     (native-inputs
-     (list python-ipython
-           python-pytest
+     (list nss-certs-for-test
+           python-aiohttp
+           python-ipython
+           python-mypy
+           python-pandas
+           python-pytest-8
+           python-pytest-cases
+           python-pytest-mock
+           python-pytest-pyvista
            python-scipy
            python-tqdm
-           python-trimesh))
+           python-trimesh
+           which
+           xorg-server-for-tests))
     (propagated-inputs
-     (list python-imageio
+     (list python-cmcrameri
+           python-cmocean
+           python-colorcet
+           python-imageio
            python-matplotlib
            python-meshio
            python-numpy
            python-pillow
            python-pooch
            python-scooby
-           vtk))
+           vtk-9.5))
     (home-page "https://docs.pyvista.org/")
     (synopsis "3D plotting and mesh analysis through VTK")
     (description
@@ -6487,6 +6611,42 @@ Python style, together with a fast and comfortable execution environment.")
            python-requests-mock
            python-setuptools
            python-wheel))))
+
+(define-public python-orsopy
+  (package
+    (name "python-orsopy")
+    (version "1.2.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "orsopy" version))
+       (sha256
+        (base32 "1fpp9h93p55sa4cfsix71ibj74fdrgh2kzmw2rg06ya8q0c4ndik"))))
+    (build-system python-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "pytest" "-vv"
+                        ;; These tests require network access.
+                        "--ignore=orsopy/slddb/tests/test_webapi.py"
+                        "--deselect=orsopy/fileio/tests/test_model_language.py::TestSubStack::test_resolve_layers"
+                        "--deselect=orsopy/fileio/tests/test_model_language.py::TestMaterial::test_density_lookup_elements"
+                        "--deselect=orsopy/fileio/tests/test_model_language.py::TestSampleModel::test_resolve_to_layers")))))))
+    (propagated-inputs
+     (list python-numpy python-pyyaml python-jsonschema python-h5py))
+    (native-inputs
+     (list python-pytest python-pint))
+    (home-page "https://github.com/reflectivity/orsopy")
+    (synopsis "Open Reflectometry Standards Organization Python tools")
+    (description
+     "This package provides Python tools for the Open Reflectometry Standards
+Organization (ORSO).  It includes utilities for working with reflectometry
+data files and the ORSO file format.")
+    (license license:expat)))
 
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances

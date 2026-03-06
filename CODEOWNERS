@@ -27,6 +27,14 @@ gnu/packages/bootstrap\.scm                        @guix/bootstrap
 gnu/packages/commencement\.scm                     @guix/bootstrap
 gnu/packages/mes\.scm                              @guix/bootstrap
 
+gnu/packages/assembly\.scm                         @guix/build-tools
+gnu/packages/autogen\.scm                          @guix/build-tools
+gnu/packages/autotools\.scm                        @guix/build-tools
+gnu/packages/bison\.scm                            @guix/build-tools
+gnu/packages/m4\.scm                               @guix/build-tools
+gnu/packages/oyacc\.scm                            @guix/build-tools
+gnu/packages/re2c\.scm                             @guix/build-tools
+
 gnu/build-system/cmake\.scm                        @guix/cpp
 gnu/build/cmake-build-system\.scm                  @guix/cpp
 gnu/packages/c\.scm                                @guix/cpp
@@ -134,6 +142,7 @@ guix/build-system/gnu\.scm                         @guix/core-packages
 
 gnu/packages/(.*-|)crypto\.scm$                    @guix/crypto
 gnu/packages/cryptsetup\.scm                       @guix/crypto
+gnu/packages/cybersecurity\.scm                    @guix/crypto
 gnu/packages/gnupg\.scm                            @guix/crypto
 gnu/packages/nettle\.scm                           @guix/crypto
 gnu/packages/password-utils\.scm                   @guix/crypto
@@ -233,6 +242,8 @@ gnu/packages/oneapi\.scm                           @guix/hpc
 gnu/packages/opencl\.scm                           @guix/hpc
 gnu/packages/parallel\.scm                         @guix/hpc
 gnu/packages/rocm\.scm                             @guix/hpc
+gnu/packages/rocm-tools\.scm                       @guix/hpc
+gnu/packages/rocm-libs\.scm                        @guix/hpc
 gnu/packages/sycl\.scm                             @guix/hpc
 gnu/packages/tbb\.scm                              @guix/hpc
 gnu/packages/vulkan\.scm                           @guix/hpc
@@ -288,6 +299,9 @@ gnu/packages/fcitx5\.scm                           @guix/localization
 gnu/packages/fonts\.scm                            @guix/localization
 gnu/packages/ibus\.scm                             @guix/localization
 
+gnu/packages/lua\.scm                              @guix/lua
+gnu/packages/luanti\.scm                           @guix/lua
+
 gnu/packages/lxqt\.scm                             @guix/lxqt
 
 gnu/packages/mate\.scm                             @guix/mate
@@ -309,6 +323,14 @@ guix/import/opam\.scm                              @guix/ocaml
 guix/scripts/import/opam\.scm                      @guix/ocaml
 tests/import/opam\.scm                             @guix/ocaml
 
+gnu/packages/perl(-.+|)\.scm$                      @guix/perl
+guix/build/perl-build-system\.scm                  @guix/perl
+guix/build/rakudo-build-system\.scm                @guix/perl
+guix/build-system/perl\.scm                        @guix/perl
+guix/build-system/rakudo\.scm                      @guix/perl
+guix/import/cpan\.scm                              @guix/perl
+guix/scripts/import/cpan\.scm                      @guix/perl
+
 gnu/packages/django\.scm                           @guix/python
 gnu/packages/jupyter\.scm                          @guix/python
 gnu/packages/python(-.+|)\.scm$                    @guix/python
@@ -321,6 +343,17 @@ guix/build-system/python\.scm                      @guix/python
 guix/import/pypi\.scm                              @guix/python
 guix/scripts/import/pypi\.scm                      @guix/python
 tests/import/pypi\.scm                             @guix/python
+
+gnu/ci\.scm                                        @guix/qa-packages
+gnu/packages/benchmark\.scm                        @guix/qa-packages
+gnu/packages/check\.scm                            @guix/qa-packages
+gnu/packages/ci\.scm                               @guix/qa-packages
+gnu/packages/code\.scm                             @guix/qa-packages
+gnu/packages/debug\.scm                            @guix/qa-packages
+gnu/packages/dezyne\.scm                           @guix/qa-packages
+gnu/packages/libunwind\.scm                        @guix/qa-packages
+gnu/services/ci\.scm                               @guix/qa-packages
+gnu/tests/ci\.scm                                  @guix/qa-packages
 
 gnu/packages/qt\.scm                               @guix/qt
 guix/build-system/qt\.scm                          @guix/qt
@@ -370,6 +403,7 @@ gnu/packages/graph\.scm                            @guix/science
 gnu/packages/lean\.scm                             @guix/science
 gnu/packages/maths\.scm                            @guix/science
 gnu/packages/medical\.scm                          @guix/science
+gnu/packages/physics\.scm                          @guix/science
 gnu/packages/sagemath\.scm                         @guix/science
 gnu/packages/statistics\.scm                       @guix/science
 
@@ -382,7 +416,7 @@ gnu/packages/antivirus\.scm                        @guix/sysadmin
 gnu/packages/apparmor\.scm                         @guix/sysadmin
 gnu/packages/authentication\.scm                   @guix/sysadmin
 gnu/packages/cluster\.scm                          @guix/sysadmin
-gnu/packages/configuration-management              @guix/sysadmin
+gnu/packages/configuration-management\.scm         @guix/sysadmin
 gnu/packages/databases\.scm                        @guix/sysadmin
 gnu/packages/distributed\.scm                      @guix/sysadmin
 gnu/packages/dns\.scm                              @guix/sysadmin
@@ -402,6 +436,25 @@ gnu/packages/task-runners\.scm                     @guix/sysadmin
 gnu/packages/terraform\.scm                        @guix/sysadmin
 gnu/packages/virtualization\.scm                   @guix/sysadmin
 gnu/packages/vnc\.scm                              @guix/sysadmin
+gnu/services/admin\.scm                            @guix/sysadmin
+gnu/services/authentication\.scm                   @guix/sysadmin
+gnu/services/databases\.scm                        @guix/sysadmin
+gnu/services/dns\.scm                              @guix/sysadmin
+gnu/services/high-availability\.scm                @guix/sysadmin
+gnu/services/kerberos\.scm                         @guix/sysadmin
+gnu/services/monitoring\.scm                       @guix/sysadmin
+gnu/services/nfs\.scm                              @guix/sysadmin
+gnu/services/samba\.scm                            @guix/sysadmin
+gnu/services/virtualization\.scm                   @guix/sysadmin
+gnu/services/vnc\.scm                              @guix/sysadmin
+gnu/tests/databases\.scm                           @guix/sysadmin
+gnu/tests/dns\.scm                                 @guix/sysadmin
+gnu/tests/high-availability\.scm                   @guix/sysadmin
+gnu/tests/monitoring\.scm                          @guix/sysadmin
+gnu/tests/nfs\.scm                                 @guix/sysadmin
+gnu/tests/samba\.scm                               @guix/sysadmin
+gnu/tests/virtualization\.scm                      @guix/sysadmin
+gnu/tests/vnc\.scm                                 @guix/sysadmin
 
 gnu/build/jami-service\.scm                        @guix/telephony
 gnu/packages/jami\.scm                             @guix/telephony

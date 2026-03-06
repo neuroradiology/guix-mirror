@@ -84,14 +84,14 @@
 (define-public ascii
   (package
     (name "ascii")
-    (version "3.30")
+    (version "3.31")
     (source (origin
               (method url-fetch)
               (uri (string-append "http://www.catb.org/~esr/ascii/"
                                   "ascii-" version ".tar.gz"))
               (sha256
                (base32
-                "0hr4k4mvnq4zpjxdjkvbbyzz7c1iwxhfal1hz0mdm1qv7sbxqbzd"))))
+                "0g0159sbw9a6arclhnza56ah8hz3wr16famvq4x1p4j6rigsg6ih"))))
     (build-system gnu-build-system)
     (arguments
      (list #:make-flags
@@ -298,7 +298,7 @@ press chosen keys, such as the UP and DOWN arrows, to cycle through matches.")
 (define-public zsh-syntax-highlighting
   (package
     (name "zsh-syntax-highlighting")
-    (version "0.7.1")
+    (version "0.8.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -307,36 +307,36 @@ press chosen keys, such as the UP and DOWN arrows, to cycle through matches.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "039g3n59drk818ylcyvkciv8k9mf739cv6v4vis1h9fv9whbcmwl"))))
+                "0f482llznpkdg3kv92mjq53djpi4023bdmq06lk1qh05gnp2qg46"))))
     (build-system gnu-build-system)
     (native-inputs
-     (list zsh))
+     (list zsh coreutils grep))
     (arguments
-     ;; FIXME: Tests fail when running test regexp
-     ;; there is no pcre module in the Guix zsh package
-     `(#:tests? #f
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         (add-after 'unpack 'patch-paths
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               (substitute* "Makefile"
-                 (("/usr/local") out)
-                 (("share/\\$\\(NAME\\)") "share/zsh/plugins/$(NAME)")))))
-         (add-after 'patch-paths 'make-writable
-           (lambda _
-             (for-each make-file-writable
-                       '("docs/highlighters.md"
-                         "README.md"))))
-         (add-before 'build 'add-all-md
-           (lambda _
-             (invoke "make" "all")))
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               (invoke "make" "test")
-               (invoke "make" "perf")))))))
+     ;; FIXME: Tests have expected failures (easy way to skip just those tests?)
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-after 'unpack 'patch-paths
+            (lambda _
+              (substitute* "Makefile"
+                (("/usr/local") #$output)
+                (("share/\\$\\(NAME\\)") "share/zsh/plugins/$(NAME)")
+                (("env -i") "env -i PATH=$$PATH"))))
+          (add-after 'patch-paths 'make-writable
+            (lambda _
+              (for-each make-file-writable
+                        '("docs/highlighters.md"
+                          "README.md"))))
+          (add-before 'build 'add-all-md
+            (lambda _
+              (invoke "make" "all")))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "make" "test" (string-append "ZSH=" #$zsh "/bin/zsh"))
+                (invoke "make" "perf" (string-append "ZSH=" #$zsh "/bin/zsh"))))))))
     (home-page "https://github.com/zsh-users/zsh-syntax-highlighting")
     (synopsis "Fish shell-like syntax highlighting for Zsh")
     (description
@@ -475,7 +475,7 @@ all of the regexes given on the command line in order.")
                              "TestRunnerRun"
                              "TestRunnerRunConfirm")
                        "|"))
-      #:test-subdirs #~(list "../../...")       ;test the whole libary
+      #:test-subdirs #~(list "../../...")       ;test the whole library
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'set-version
@@ -511,72 +511,61 @@ POSIX Shell}, @url{https://www.gnu.org/software/bash/, Bash}, and
 (define-public starship
   (package
     (name "starship")
-    (version "1.21.1")
+    (version "1.24.2")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "starship" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "1ikdy6jwlc36add55acxlba6f009dln9iyz368c1ndbfpgn4n42g"))))
+        (base32 "0q57nb66fww6c8kwfyl5dpv9c2gr721nbbqcpsrh9c6wd6c26339"))))
     (build-system cargo-build-system)
     (arguments
      (list
       #:install-source? #f
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-completions
-            (lambda* (#:key native-inputs outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (starship-bin
-                       (if #$(%current-target-system)
-                           (search-input-file native-inputs "/bin/starship")
-                           (string-append out "/bin/starship")))
-                     (share (string-append out "/share"))
-                     (bash-completion-dir
-                       (string-append out "/share/bash-completion/completions"))
-                     (zsh-completion-dir
-                       (string-append share "/zsh/site-functions/"))
-                     (fish-completion-dir
-                       (string-append share "/fish/vendor_completions.d/"))
-                     (elvish-completion-dir
-                       (string-append share "/elvish/lib")))
-                    ;; Make the directories
-                  (mkdir-p bash-completion-dir)
-                  (mkdir-p zsh-completion-dir)
-                  (mkdir-p fish-completion-dir)
-                  (mkdir-p elvish-completion-dir)
-                  ;; Use the built starship to generate the completions.
-                  (with-output-to-file
-                    (string-append bash-completion-dir "/starship")
-                    (lambda _ (invoke starship-bin "completions" "bash")))
-                  (with-output-to-file
-                    (string-append zsh-completion-dir "/_starship")
-                    (lambda _(invoke starship-bin "completions" "zsh")))
-                  (with-output-to-file
-                    (string-append fish-completion-dir "/starship.fish")
-                    (lambda _ (invoke starship-bin "completions" "fish")))
-                  (with-output-to-file
-                    (string-append elvish-completion-dir "/starship")
-                    (lambda _ (invoke starship-bin "completions" "elvish"))))))
-          ;; Some tests require a writable home directory
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/starship")
+                             (in-vicinity #$output "bin/starship"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary "completions" shell))))))
+               '(("bash"    . "share/bash-completion/completions/starship")
+                 ("elvish"  . "share/elvish/lib/starship")
+                 ("fish"    . "share/fish/vendor_completions.d/starship.fish")
+                 ("nushell" . "share/nushell/vendor/autoload/starship")
+                 ("zsh"     . "share/zsh/site-functions/_starship")))))
           (add-after 'unpack 'patch-test-shell
-            (lambda* (#:key inputs #:allow-other-keys)
-              ;; search through the rust files and then replace `/bin/sh'
-              ;; with the path to the `/bin/sh' in the drv inputs
+            (lambda* (#:key tests? inputs #:allow-other-keys)
+              ;; Search through the rust files and then replace `/bin/sh'
+              ;; with the full path for the tests.
               (let ((rust-files (find-files "." "\\.rs$")))
-                (for-each (lambda (file)
-                            (substitute* file
-                              (("/bin/sh")
-                               (search-input-file inputs "/bin/sh"))))
-                          rust-files))))
+                (when tests?
+                  (for-each (lambda (file)
+                              (substitute* file
+                                (("/bin/sh")
+                                 (search-input-file inputs "/bin/sh"))))
+                            rust-files)))))
+          ;; Some tests require a writable home directory
           ;; Set "HOME" to be located inside the cwd so it is writable
           ;; for tests checking for user-configs
           (add-before 'check 'set-test-env-vars
             (lambda _
               (setenv "HOME"
                       (string-append (getcwd) "/.test-home")))))))
-    (inputs (cons cmake-minimal (cargo-inputs 'starship)))
+    (inputs (cargo-inputs 'starship))
     (native-inputs
      (append
        (if (%current-target-system)
@@ -1077,7 +1066,7 @@ source ${GUIX_ENVIRONMENT:-$HOME/.guix-profile}/etc/profile.d/grc.sh
 (define-public liquidprompt
   (package
     (name "liquidprompt")
-    (version "2.1.2")
+    (version "2.2.1")
     (home-page "https://github.com/liquidprompt/liquidprompt")
     (source
      (origin
@@ -1087,15 +1076,14 @@ source ${GUIX_ENVIRONMENT:-$HOME/.guix-profile}/etc/profile.d/grc.sh
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ljlq97mh84d6g6r3abb254vrwrdan5v74b69fpd62d7p9ffnsgf"))))
+        (base32 "1xm3cb2dinn0zqqqya4qz2v8mp8hb6f1mckqvc6npdf8xlcwap35"))))
     (build-system copy-build-system)
     (arguments
      (list
-      #:install-plan #~'(("liquidpromptrc-dist" "etc/liquidpromptrc")
-                         ("example.bashrc" "share/liquidprompt/examples/")
-                         ("liquid.ps1" "share/liquidprompt/examples/")
+      #:install-plan #~'(("example.bashrc" "share/liquidprompt/examples/")
                          ("liquidprompt" "share/liquidprompt/")
                          ("contrib" "share/liquidprompt/")
+                         ("templates" "share/liquidprompt/")
                          ("themes" "share/liquidprompt/")
                          ("liquidprompt.plugin.zsh"
                           "share/zsh/plugins/liquidprompt/")
@@ -1118,7 +1106,16 @@ source ${GUIX_ENVIRONMENT:-$HOME/.guix-profile}/etc/profile.d/grc.sh
                                          (search-input-file
                                           inputs
                                           (string-append "bin/" command))
-                                         ending))))))))
+                                         ending)))))
+                   (add-after 'install 'install-generated-config
+                     (lambda* (#:key outputs #:allow-other-keys)
+                       (let* ((out (assoc-ref outputs "out"))
+                              (etc (string-append out "/etc"))
+                              (config (string-append etc "/liquidpromptrc")))
+                         (mkdir etc)
+                         (with-output-to-file config
+                           (lambda _
+                             (invoke "./tools/config-from-doc.sh")))))))))
     (inputs (list ncurses
                   coreutils
                   inetutils))
@@ -1174,16 +1171,51 @@ shell with fzf, enabling fuzzy finding and multi-selection.")
 (define-public pay-respects
   (package
     (name "pay-respects")
-    (version "0.7.9")
+    (version "0.7.12")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "pay-respects" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "0inwxkcqavzx30c3kgc6rjrahdavwfqdwaq2q1ccncivl1j0fjln"))))
+        (base32 "0nmh5kkjhsrmhwlb09wvg6chzpl7w7xq1qr1yy9gc202yrv6cnmk"))))
     (build-system cargo-build-system)
-    (arguments (list #:install-source? #f))
+    (arguments
+     (list
+       #:install-source? #f
+       #:modules
+       '((guix build cargo-build-system)
+         (guix build utils)
+         (ice-9 match))
+       #:phases
+       #~(modify-phases %standard-phases
+           (add-after 'install 'install-completions
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (for-each
+               (match-lambda
+                 ((shell . path)
+                  (mkdir-p (in-vicinity #$output (dirname path)))
+                  (let ((binary
+                         (if #$(%current-target-system)
+                             (search-input-file native-inputs "bin/pay-respects")
+                             (in-vicinity #$output "bin/pay-respects"))))
+                    (with-output-to-file (in-vicinity #$output path)
+                      (lambda _
+                        (invoke binary shell)))
+                    ;; The shell completions call the binary so we make sure
+                    ;; that we call the correct binary.
+                    (when #$(%current-target-system)
+                      (substitute* (in-vicinity #$output path)
+                        (((search-input-file native-inputs "bin/pay-respects"))
+                         (in-vicinity #$output "bin/pay-respects")))))))
+               '(("bash"    . "share/bash-completion/completions/pay-respects")
+                 ("fish"    . "share/fish/vendor_completions.d/pay-respects.fish")
+                 ("nushell" . "share/nushell/vendor/autoload/pay-respects")
+                 ("zsh"     . "share/zsh/site-functions/_pay-respects"))))))))
+    (native-inputs
+     (if (%current-target-system)
+         (list this-package)
+         '()))
     (inputs (cargo-inputs 'pay-respects))
     (home-page "https://codeberg.org/iff/pay-respects")
     (synopsis "Suggest correction for mistyped console commands")

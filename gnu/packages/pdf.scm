@@ -966,7 +966,7 @@ and based on PDF specification 1.7.")
      (list pkg-config
            python-3
            python-clang-13
-           swig-next))
+           swig-4.4))
     (arguments
      (list
       #:tests? #f                       ;no check target
@@ -1135,7 +1135,7 @@ Noto Sans, Space Mono and Ubuntu families.")
                          python-pylint
                          python-pytest
                          python-setuptools
-                         swig-next))
+                         swig-4.4))
     (home-page "https://github.com/pymupdf/PyMuPDF")
     (synopsis "Python bindings for the PDF toolkit and renderer MuPDF")
     (description "PyMuPDF is a set of Python bindings for MuPDF,
@@ -1726,52 +1726,6 @@ converter using the Poppler and Cairo libraries.")
 cropping, and transforming PDF files.")
     (license license:bsd-3)))
 
-(define-public python-pypdf2
-  (package
-    (name "python-pypdf2")
-    (version "1.26.0")
-    (source (origin
-              (method url-fetch)
-              (uri (pypi-uri "PyPDF2" version))
-              (sha256
-               (base32
-                "11a3aqljg4sawjijkvzhs3irpw0y67zivqpbjpm065ha5wpr13z2"))))
-    (build-system python-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after
-          'unpack 'patch-test-suite
-          (lambda _
-            ;; The text-file needs to be opened in binary mode for Python 3,
-            ;; so patch in the "b"
-            (substitute* "Tests/tests.py"
-              (("pdftext_file = open\\(.* 'crazyones.txt'\\), 'r" line)
-               (string-append line "b")))
-            #t))
-         (replace 'check
-           (lambda _
-             (invoke "python" "-m" "unittest" "Tests.tests"))))))
-    (home-page "http://mstamy2.github.com/PyPDF2")
-    (synopsis "Pure Python PDF toolkit")
-    (description "PyPDF2 is a pure Python PDF library capable of:
-
-@enumerate
-@item extracting document information (title, author, …)
-@item splitting documents page by page
-@item merging documents page by page
-@item cropping pages
-@item merging multiple pages into a single page
-@item encrypting and decrypting PDF files
-@end enumerate
-
-By being pure Python, it should run on any Python platform without any
-dependencies on external libraries.  It can also work entirely on
-@code{StringIO} objects rather than file streams, allowing for PDF
-manipulation in memory.  It is therefore a useful tool for websites that
-manage or manipulate PDFs.")
-    (license license:bsd-3)))
-
 (define-public pdfarranger
   (package
     (name "pdfarranger")
@@ -1919,59 +1873,69 @@ presentation.  The input files processed by pdfpc are PDF documents.")
     (license license:gpl3+)))
 
 (define-public paps
-  (package
-    (name "paps")
-    (version "0.7.1")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://github.com/dov/paps/releases/download/v"
-                           version "/paps-" version ".tar.gz"))
-       (sha256
-        (base32 "1z1w1fg2bvb8p92n1jlpqp3n9mq42szb2mqhh4xqmmnmfcdkpi9s"))))
-    (build-system gnu-build-system)
-    (inputs
-     (list pango))
-    (native-inputs
-     (list intltool pkg-config))
-    (home-page "https://github.com/dov/paps")
-    (synopsis "Pango to PostScript converter")
-    (description
-     "Paps reads a UTF-8 encoded file and generates a PostScript language
+  ;; Fails to build in lastest release.
+  (let ((commit "199b478ca3884df4c0786948aae09c7928c6498f")
+        (revision "0"))
+    (package
+      (name "paps")
+      (version (git-version "0.8.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/dov/paps")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1p0sa36h98jkq54hzqax7c97cxvx0f2sslrvccp3f1m6sp5f165k"))))
+      (build-system meson-build-system)
+      (inputs
+       (list libpaper pango))
+      (native-inputs
+       (list fmt gettext-minimal pkg-config))
+      (home-page "https://github.com/dov/paps")
+      (synopsis "Pango to PostScript converter")
+      (description
+       "Paps reads a UTF-8 encoded file and generates a PostScript language
 rendering of the file through the Pango Cairo back end.")
-    (license license:lgpl2.0+)))
+      (license license:lgpl2.0+))))
 
 (define-public stapler
-  (package
-    (name "stapler")
-    (version "1.0.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (pypi-uri "stapler" version))
-       (sha256
-        (base32
-         "0b2lbm3f79cdxcsagwhzihbzwahjabxqmbws0c8ki25gpdnygdd7"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags #~(list "staplelib/tests.py") ; from tox.ini
-      #:build-backend "poetry.core.masonry.api"
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-more-itertools-version-requirement
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; Tests require an version of the more-itertools module older
-                ;; than the one we have packaged.
-                (("more-itertools = \">=2.2,<6.0.0\"")
-                 "more-itertools = \">=2.2\"")))))))
-    (native-inputs (list python-poetry-core python-pytest python-setuptools))
-    (propagated-inputs
-     (list python-more-itertools python-pypdf2))
-    (home-page "https://github.com/hellerbarde/stapler")
-    (synopsis "PDF manipulation tool")
-    (description "Stapler is a pure Python alternative to PDFtk, a tool for
+  (let ((commit "23eb07270dd3362a78064e721474b17951daeb88")
+        (revision "0"))
+    (package
+      (name "stapler")
+      (version (git-version "1.1.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                ;; It's an fixed fork of
+                ;; <https://github.com/hellerbarde/stapler>.
+                (url "https://github.com/cvnb/stapler")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "1ph385gax9jzfia69y5vac4lk371bhvc4mf5l2ka2026ihdq6wbj"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:test-flags #~(list "staplelib/tests.py") ; from tox.ini
+        #:build-backend "poetry.core.masonry.api"
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-pypdf-version-requirement
+              (lambda _
+                (substitute* "pyproject.toml"
+                  (("pypdf = \"^4.2.0\"")
+                   "pypdf = \"^6.0.0\"")))))))
+      (native-inputs (list python-poetry-core python-pytest))
+      (propagated-inputs (list python-pypdf))
+      (home-page "https://github.com/cvnb/stapler")
+      (synopsis "PDF manipulation tool")
+      (description
+       "Stapler is a pure Python alternative to PDFtk, a tool for
 manipulating PDF documents from the command line.  It supports
 
 @itemize
@@ -1981,7 +1945,7 @@ manipulating PDF documents from the command line.  It supports
 @item displaying metadata in a PDF document
 @item displaying the mapping between logical and physical page numbers
 @end itemize")
-    (license license:bsd-3)))
+      (license license:bsd-3))))
 
 (define-public weasyprint
   (package

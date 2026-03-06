@@ -186,9 +186,9 @@ easy to use API.")
     (license license:expat)))
 
 (define-public argpp
-  ;; XXX: Does not release anymore.
-  (let ((commit "9e1d54f8ed20af0aa5857e6653ab605b2ab63d5c")
-        (revision "0"))
+  ;; No tagged releases; this is the master tip.
+  (let ((commit "b52420a843327361713b6242e47afaa6b6ab2a89")
+        (revision "1"))
     (package
       (name "argpp")
       (version (git-version "0.0.0" revision commit))
@@ -196,17 +196,18 @@ easy to use API.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/Grumbel/argpp")
-               (commit commit)))
+                (url "https://github.com/Grumbel/argpp")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1izn9xfplhnqi9vs4w28dixqd2vy0n1n3asaa1751grg30bw0xxs"))))
+          (base32 "07kmw7qz8l7qz572axpag7db4s97fl1mprblsrw238wdmvh9lvwc"))))
       (build-system cmake-build-system)
       (arguments
        (list
         #:configure-flags
         #~(list "-DBUILD_TESTS=ON")))
-      (native-inputs (list tinycmmc))
+      (native-inputs
+       (list tinycmmc))
       (home-page "https://github.com/Grumbel/argpp")
       (synopsis "Argument parser for C++")
       (description "This package provides a simple argument parser for C++.")
@@ -1123,7 +1124,7 @@ apps.")
 (define-public hyprwire
   (package
     (name "hyprwire")
-    (version "0.2.1")
+    (version "0.3.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1132,7 +1133,7 @@ apps.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0rzclhk42x9im9n6fz2bj98l9lb7jhl3vijvck4rj6yhb80kvli0"))))
+                "0jasbbsqqysp88vn75dl9kcx3mzvvdldbq9g2jdpd25j3w8wl7rx"))))
     (build-system cmake-build-system)
     (arguments (list #:tests? #f)) ; There are no tests
     (native-inputs (list pkg-config gcc-15))
@@ -2589,7 +2590,7 @@ of C++14 components that complements @code{std} and Boost.")
 (define-public poco
   (package
     (name "poco")
-    (version "1.13.3")
+    (version "1.15.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2598,7 +2599,7 @@ of C++14 components that complements @code{std} and Boost.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1b8w3s6j020r356s6j6ijpnvzjdby4qwwndhzhfjc3rm727m085g"))))
+                "0fzf46y7rga233nsg7d1jc6xa83i6qajxil6rak1z2z2bmhk5xa8"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -2606,6 +2607,10 @@ of C++14 components that complements @code{std} and Boost.")
                                 "-DENABLE_NETSSL=ON")
       #:phases
       #~(modify-phases %standard-phases
+          (add-before 'check 'check-setenv
+            (lambda _
+              (setenv "HOME" "/tmp")
+              (setenv "TMPDIR" "/tmp")))
           (add-after 'unpack 'disable-problematic-tests
             (lambda _
               (substitute* (list "Foundation/CMakeLists.txt" ; XXX: fails.
@@ -2728,6 +2733,34 @@ code will be mixed in with the actual programming logic.  This implementation
 provides a number of utilities to make coding with expected cleaner.")
     (home-page "https://tl.tartanllama.xyz/")
     (license license:cc0)))
+
+(define-public libfccp
+  ;; Header-only library without any official release versions available.
+  (let ((commit "4ade42d5f8c454c6c57b3dce9c51c6dd02182a66")
+        (revision "0"))
+    (package
+      (name "libfccp")
+      (version (git-version "0.0.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/ben-strasser/fast-cpp-csv-parser")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1y7ads97gkrjg1jc532n8gmjry0qhqxginw1gq7b4lk9s0pyl540"))))
+      (build-system copy-build-system)
+      (arguments
+       (list
+        #:install-plan
+        #~`(("csv.h" "include/libfccp/"))))
+      (synopsis "Fast header-only library for reading CSV files")
+      (description
+       "This is a small, easy-to-use and fast header-only library for reading
+comma separated value (CSV) files.")
+      (home-page "https://github.com/ben-strasser/fast-cpp-csv-parser")
+      (license license:bsd-3))))
 
 (define-public immer
   ;; Use latest commit to fix build with gcc 14.
@@ -4998,3 +5031,52 @@ and stable references (iterators are NOT stable) on insert.")
     (description "This package provides a single-header C++14 library for
 saving and loading C++ objects using a binary format.")
     (license license:expat)))
+
+(define-public libdivide
+  (package
+    (name "libdivide")
+    (version "5.2.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/ridiculousfish/libdivide")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "18gpi9z9kimidkijpbrbf9vxg9s2md3nhyx9yh3n17cdj6aabgq2"))))
+    (build-system cmake-build-system)
+    (home-page "https://libdivide.com/")
+    (synopsis "Header-only library for optimized integer division")
+    (description "This package provides a header-only C and C++ library for
+calculating integer division by using shift, add and multiply instructions.")
+    ;; dual licensed
+    (license (list license:zlib license:boost1.0))))
+
+(define-public functionalplus
+  (package
+    (name "functionalplus")
+    (version "0.2.27")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/Dobiasd/FunctionalPlus")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1my5npxj9fnm1lxpqnx5jpp7s278zjb9l06wdzjbg4f52z7rsm9f"))))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "test"))))))
+    (build-system cmake-build-system)
+    (native-inputs (list doctest-next))
+    (home-page "https://github.com/Dobiasd/FunctionalPlus")
+    (synopsis "Functional Programming Library for C++")
+    (description "@code{FunctionalPlus} is a header-only library for
+simplifying functional programming in C++.")
+    (license license:boost1.0)))

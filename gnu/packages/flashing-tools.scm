@@ -90,7 +90,7 @@
 (define-public flashrom
   (package
     (name "flashrom")
-    (version "1.6.0")
+    (version "1.7.0")
     (source
      (origin
        (method url-fetch)
@@ -99,7 +99,7 @@
              version ".tar.xz"))
        (sha256
         (base32
-         "08s4r7abcyk849zk840l3szgdmaxj0bx1281wy0zrdgrgncb77cb"))))
+         "0kxbydmskyw3kqa01k16k20qd0ny5i477pab6dygwzizhglsqa23"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -613,7 +613,7 @@ Unifinished Extensible Firmware Interface (UEFI) images.")
 (define-public openfpgaloader
   (package
     (name "openfpgaloader")
-    (version "1.0.0")
+    (version "1.1.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -622,7 +622,7 @@ Unifinished Extensible Firmware Interface (UEFI) images.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "00xr4dzd1mlc1k4rivh9ibmdlx6yizb016laad10dkhjqfz1ixhq"))))
+                "1jr9vx0r53h2wkmcyjkc5l90wvk4glinlkf42m00j7rp41bckfvp"))))
     (build-system cmake-build-system)
     (native-inputs
      (list pkg-config))

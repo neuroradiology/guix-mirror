@@ -841,12 +841,56 @@ Guix package is installed.")
 Pronouncing Dictionary data files.")
     (license license:gpl3+)))
 
+(define-public dict-jargon
+  (package
+    (name "dict-jargon")
+    (version "4.4.7")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "http://www.catb.org/~esr/jargon/oldversions/jarg"
+                           (string-delete #\. version) ".txt"))
+       (sha256
+        (base32 "098319mp4mjagx9bvr94jns16qcdh82xiyw7ipqx1blkn77w0xjm"))))
+    (build-system copy-build-system)
+    (native-inputs (list dictd libfaketime))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'unpack
+            (lambda* (#:key source #:allow-other-keys)
+              (with-input-from-file source
+                (lambda _
+                  (invoke "faketime"
+                          "1970-01-01 00:00:00"
+                          "dictfmt"
+                          "-j"
+                          "-s"
+                          (string-append "The Jargon File (version "
+                                         #$(package-version this-package) ")")
+                          "jargon")))
+              ;; dictzip includes the compressed file's mtime as part of the
+              ;; compressed file (also see freedict-tools-fix-determinism.patch)
+              (set-file-time "jargon.dict"
+                             (stat source))
+              (invoke "dictzip" "jargon.dict"))))
+      #:install-plan ''(("./jargon.dict.dz" "share/jargon/")
+                        ("./jargon.index" "share/jargon/"))))
+    (home-page "http://www.catb.org/jargon/")
+    (synopsis "Compendium of hacker slang")
+    (description
+     "The Jargon File is a comprehensive compendium of hacker slang, originating in
+the early days of computing history.  This package puts the Jargon File in a
+format compatible with dicod and similar programs.")
+    (license license:unlicense)))
+
 (define-public goldendict-ng
-  (let ((commit "2cfc27361d061103a164705e7f85dbdf6cd6056f")
+  (let ((commit "673d1b905e4844375125d6e0dda99342636662ac")
         (revision "0"))
     (package
       (name "goldendict-ng")
-      (version (git-version "25.10.0" revision commit))
+      (version (git-version "25.10.2" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -855,7 +899,7 @@ Pronouncing Dictionary data files.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0r3aykiwg1jxam72mn1yrgmndnbf0r6nz5l1brqyqbr4wq3ir0p2"))
+          (base32 "0g6l4652q6v208fqa2h4yi9db1wdzj3b5fpv8akg3xil999crz39"))
          (modules '((guix build utils)))
          (snippet #~(for-each delete-file-recursively
                               (list "thirdparty/eb"
@@ -897,11 +941,11 @@ Pronouncing Dictionary data files.")
       (synopsis "Advanced dictionary lookup program")
       (description "GoldenDict-ng is an advanced dictionary lookup program
 that supports many dictionary formats, such as MDX, DSL, StarDict, Zim, etc.,
-as well as special types of \"dictionaries\", such as external program,
-website, audio files.  Among ather features are full text search,
+as well as special types of \"dictionaries\", such as external programs,
+websites and audio files.  Among other features are full text search,
 Anki integration, transliteration for some languages, word stemming and
 spelling correction via Hunspell's morphology analysis, unicode case,
 diacritics, punctuation and whitespace folding.  It is forked from the
-original GoldenDict which was developed at http://goldendict.org/.")
+original GoldenDict which was developed at @url{http://goldendict.org/}.")
       (home-page "https://xiaoyifang.github.io/goldendict-ng/")
       (license license:gpl3+))))

@@ -36,7 +36,7 @@
 ;;; Copyright © 2023, 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2024 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2024 Timotej Lazar <timotej.lazar@araneo.si>
-;;; Copyright © 2024-2025 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2024-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2025 John Khoo <johnkhootf@gmail.com>
@@ -960,7 +960,7 @@ categories.")
     ;; - sample2.txt, sample4.txt are in the public domain, by Aristotle.
     ;; - sample6.txt is a forwarded email, copyright unknown.
     ;;   Guix does exclude sample6.txt.
-    ;; - japanese.txt is a Japanese unoffical translation of the
+    ;; - japanese.txt is a Japanese unofficial translation of the
     ;;   GNU General Public License, (c) by the Free Software Foundation.
     ;;   Guix excludes this file.
     (license (list license:gpl3+ license:public-domain))))
@@ -1500,7 +1500,7 @@ formats (e.g. Bibtex, RIS, etc.) using a common XML intermediate.")
 (define-public goawk
   (package
     (name "goawk")
-    (version "1.30.1")
+    (version "1.31.0")
     (source
      (origin
        (method git-fetch)
@@ -1509,7 +1509,7 @@ formats (e.g. Bibtex, RIS, etc.) using a common XML intermediate.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "18kbcmbxxl9yniz69hwnh2jyw93g3zws8ba02vvhjfwr4xqcm3fp"))))
+        (base32 "14nswcp1abg3g3xxsniwk17s2c6zxrlncizjzj2rl866hdpgmv1f"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1519,7 +1519,7 @@ formats (e.g. Bibtex, RIS, etc.) using a common XML intermediate.")
       #~(list "-vet=off" ;Go@1.24 forces vet, but tests are not ready yet.
               ;; XXX: The most of the tests passed but some of the group fails
               ;; to find additional commands or compare output of test data.
-              "-skip" "TestCommandLine|TestInterp")
+              "-skip" "TestCommandLine|TestInterp|TestExecute")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
@@ -1736,7 +1736,7 @@ of a Unix terminal to HTML code.")
       #:embed-files #~(list ".*\\.gob")
       #:import-path "github.com/errata-ai/vale/cmd/vale"
       #:unpack-path "github.com/errata-ai/vale"
-      ;; Disable tests requring network access: Get
+      ;; Disable tests requiring network access: Get
       ;; "https://raw.githubusercontent.com/errata-ai/styles/master/library.json":
       ;; dial tcp: lookup raw.githubusercontent.com on [::1]:53: read udp
       ;; [::1]:52621->[::1]:53: read: connection refused.
@@ -1747,7 +1747,7 @@ of a Unix terminal to HTML code.")
                              "TestSymlinkFixture")
                        "|"))
       #:test-subdirs
-      #~(list "../../...") ; test whole libary, starting from import-path
+      #~(list "../../...") ; test whole library, starting from import-path
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
@@ -1869,7 +1869,7 @@ JSON for post-processing
 (define-public miller
   (package
     (name "miller")
-    (version "6.15.0")
+    (version "6.17.0")
     (source
      (origin
        (method git-fetch)
@@ -1878,7 +1878,7 @@ JSON for post-processing
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "00k4gxlbdpnmy9r0qyfa72p7f29qbzzvxniilira3yj85k5rmrxg"))))
+        (base32 "065izww0f0qb80z95zvzpbr4mmcs8vrzgv10rjwfqyry9kzknpkb"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -1906,6 +1906,8 @@ JSON for post-processing
            go-golang-org-x-sys
            go-golang-org-x-term
            go-golang-org-x-text
+           go-gopkg-in-yaml-v3
+           go-pault-ag-go-debian
            python-wrapper
            ruby))
     (home-page "https://miller.readthedocs.io/")
@@ -1920,42 +1922,49 @@ conversion and pretty-printing.")
 (define-public ack
   (package
     (name "ack")
-    (version "3.7.0")
-    (source (origin
-              (method git-fetch)
-              (uri
-               (git-reference
-                (url "https://github.com/beyondgrep/ack3")
-                (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32 "0xrbgjj3nys4158nskd0npqf825xlrqa2x3fqcfz0nnxai2jzbck"))))
+    (version "3.9.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri
+        (git-reference
+          (url "https://github.com/beyondgrep/ack3")
+          (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1iisc7lw6qw3gg1411xnwh2rnc7vjz3nqsdk1cgc98mavn112rvv"))))
     (build-system perl-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-generated-file-shebangs 'patch-more-shebangs
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((perl (string-append
-                          (assoc-ref inputs "perl")
-                          "/bin/perl"))
-                   (site-perl
-                    (lambda (input)
-                      (format #false "~a/lib/perl5/site_perl/~a"
-                              input
-                              ,(package-version perl)))))
-               (substitute* "t/ack-type.t"
-                 (("/usr/bin/perl") perl)
-                 (("/usr/bin/env perl") perl))
-               (substitute* "ack"
-                 (("/bin/perl") ;; add @INC include directories to perl calls
-                  (string-append "/bin/perl -I "
-                                 (site-perl
-                                  (assoc-ref inputs "perl-file-next"))
-                                 " -I "
-                                 (site-perl
-                                  (assoc-ref outputs "out")))))))))))
-    (inputs (list perl-file-next))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'patch-generated-file-shebangs 'patch-more-shebangs
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((perl (string-append
+                           #$(this-package-input "perl")
+                           "/bin/perl"))
+                    (site-perl
+                     (lambda (input)
+                       (format #false "~a/lib/perl5/site_perl/~a"
+                               input
+                               #$(package-version perl)))))
+                (substitute* "t/ack-type.t"
+                  (("/usr/bin/perl") perl)
+                  (("/usr/bin/env perl") perl))
+                ;; Add @INC include directories to perl calls
+                (substitute* "ack"
+                  (("/bin/perl")
+                   (string-append "/bin/perl"
+                                  " -I "
+                                  (site-perl #$(this-package-input perl-file-next))
+                                  " -I "
+                                  (site-perl #$output))))))))))
+    (inputs
+     (list perl
+           perl-file-next))
+    (native-inputs
+     (list perl-io-pty
+           perl-yaml-pp))
     (home-page "https://beyondgrep.com/")
     (synopsis "Code-searching tool for programmers with large source trees")
     (description "ack is a tool for finding text inside files.  It is designed for
@@ -2007,7 +2016,7 @@ Expressions, and being faster to type than grep.")
 (define-public yq
   (package
     (name "yq")
-    (version "4.50.1")
+    (version "4.52.4")
     (source
      (origin
        (method git-fetch)
@@ -2016,7 +2025,7 @@ Expressions, and being faster to type than grep.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1jlnnvqq0f7bm0km2zccwfhga1rqrgyhmx5glvbrkpgjipmlx9fh"))))
+        (base32 "1gha586k0gscgq8jjx3nna70bc0xjy3b8d8gg62wgl9gra6ymfxx"))))
     (build-system go-build-system)
     (arguments
      (list

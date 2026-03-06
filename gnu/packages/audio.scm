@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2015-2025 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2015-2026 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2015 Taylan Ulrich Bayırlı/Kammer <taylanbayirli@gmail.com>
 ;;; Copyright © 2015, 2025 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2015 Alex Kost <alezost@gmail.com>
@@ -61,6 +61,7 @@
 ;;; Copyright © 2025 Evgenii Klimov <eugene.dev@lipklim.org>
 ;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;; Copyright © 2026 Noé Lopez <noelopez@free.fr>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1208,7 +1209,7 @@ PulseAudio clients, featuring:
 (define-public ardour
   (package
     (name "ardour")
-    (version "8.12")
+    (version "9.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1225,7 +1226,7 @@ PulseAudio clients, featuring:
 namespace ARDOUR { const char* revision = \"" version "\" ; const char* date = \"\"; }")))))
               (sha256
                (base32
-                "1cbsgdzhvnjwqgxbjk7ydcqaq6m87qm463ccwlvz1h6wkm1h3270"))
+                "00bramm8dq0ihr376n7l9rg0mjzxmzw6lxvsbsdlrdsimfwsy16p"))
               (file-name (git-file-name name version))))
     (build-system waf-build-system)
     (arguments
@@ -1233,7 +1234,6 @@ namespace ARDOUR { const char* revision = \"" version "\" ; const char* date = \
       #:configure-flags
       '(list "--optimize"
              "--no-phone-home"          ;don't contact ardour.org
-             "--no-ytk"                 ;don't use bundled GTK2
              "--freedesktop"            ;build .desktop file
              "--test"                   ;build unit tests
              "--use-external-libs")     ;use system libraries
@@ -3542,7 +3542,7 @@ together.")
        (method url-fetch)
        ;; Since the official link is dead,
        ;; we download the tarball from Debian or Internet Archive.
-       (uri (list (string-append "http://http.debian.net"
+       (uri (list (string-append "http://deb.debian.org"
                                  "/debian/pool/main/l/ladspa-sdk/ladspa-sdk_"
                                  version ".orig.tar.gz")
                   (string-append "https://web.archive.org/web/20140717172251/"
@@ -6846,7 +6846,7 @@ bluetooth profile.")
 (define-public libopenshot-audio
   (package
     (name "libopenshot-audio")
-    (version "0.4.0")
+    (version "0.5.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -6855,7 +6855,7 @@ bluetooth profile.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0m6a0g6y464ypcza1wfaik77x26lfdmkb5k735f7v8463r7qhd0m"))))
+                "16nn5bnl27s4hr7vmhmjvh6i6abz6484hwypib49j4vadgdayyhn"))))
     (build-system cmake-build-system)
     (inputs
      (list alsa-lib
@@ -7260,7 +7260,7 @@ default and preferred audio driver but also supports native drivers like ALSA.")
                      ;; yabridge-host-32.exe and yabridge-host-32.exe.so.  On
                      ;; 64bit system do not enable it since gcc does not
                      ;; support multilib.
-                     (if (not #$(target-64bit?)) "-Dbitbridge=true" '()))
+                     (if #$(target-32bit?) "-Dbitbridge=true" '()))
            #:phases
            #~(modify-phases %standard-phases
                (add-after 'unpack 'copy-vst3sdk
@@ -7640,6 +7640,20 @@ digital radio.")
     (home-page "https://www.rowetel.com/?page_id=452")
     (license license:lgpl2.1)))
 
+(define-public codec2-1
+  (package
+    (inherit codec2)
+    (version "1.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/drowe67/codec2")
+             (commit version)))
+       (file-name (git-file-name "codec2" version))
+       (sha256
+        (base32 "00rx0p8b01ycb6lgp859cp1x165zf65qpnm72ry5z0fcipi2klzb"))))))
+
 (define-public mbelib
   ;; No release since 2016, use commit directly.
   (let ((commit "9a04ed5c78176a9965f3d43f7aa1b1f5330e771f")
@@ -7651,8 +7665,8 @@ digital radio.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/szechyjs/mbelib")
-               (commit commit)))
+                (url "https://github.com/szechyjs/mbelib")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
           (base32 "0a7xmf87xnjzm5b437j2vnwv39x0ascja1j04c5wj6xs1529gw8h"))))

@@ -29,7 +29,7 @@
 ;;; Copyright © 2020, 2021 Lars-Dominik Braun <ldb@leibniz-psychology.org>
 ;;; Copyright © 2020 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2020 Antoine Côté <antoine.cote@posteo.net>
-;;; Copyright © 2020 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2020, 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2020 Magali Lemes <magalilemes00@gmail.com>
 ;;; Copyright © 2020-2023, 2025 Simon Tournier <zimon.toutoune@gmail.com>
 ;;; Copyright © 2020 Aniket Patil <aniket112.patil@gmail.com>
@@ -44,6 +44,7 @@
 ;;; Copyright © 2025 Jonas Freimuth <jonas.freimuth@posteo.de>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2026 Yarl Baudig <yarl-baudig@mailoo.org>
+;;; Copyright © 2026 Laurent Gatto <lgatto@protonmail.ch>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -204,13 +205,13 @@ and environmental data in the framework of Euclidean exploratory methods.")
 (define-public r-aer
   (package
     (name "r-aer")
-    (version "1.2-15")
+    (version "1.2-16")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "AER" version))
               (sha256
                (base32
-                "0i8zr3nsdiyhcs055y7k6hr6ir2lkcvymnrhkmgk2hx4xsrqlk5h"))))
+                "113h1vmzm4b4ghmsvgm2ip76mq4s57hdhb1sxzapdkpnggc7b11z"))))
     (properties `((upstream-name . "AER")))
     (build-system r-build-system)
     (propagated-inputs
@@ -449,13 +450,13 @@ package instead.")
 (define-public r-base64enc
   (package
     (name "r-base64enc")
-    (version "0.1-3")
+    (version "0.1-6")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "base64enc" version))
               (sha256
                (base32
-                "13b89fhg1nx7zds82a0biz847ixphg9byf5zl2cw9kab6s56v1bd"))))
+                "05h8vfnyf2j7yan7c1mj7rly5n1x1jc6xyh8j2ca57s0ywi9sziw"))))
     (build-system r-build-system)
     (home-page "https://www.rforge.net/base64enc")
     (synopsis "Tools for Base64 encoding")
@@ -536,14 +537,14 @@ designs, one-way designs, general ANOVA designs, and linear regression.")
 (define-public r-bbmisc
   (package
     (name "r-bbmisc")
-    (version "1.13")
+    (version "1.13.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "BBmisc" version))
        (sha256
         (base32
-         "01a43raxj374cg6khs14r0bxvfm8v1sp0p2ambp7npnizvwxqi8i"))))
+         "0ql1s0nhl0k50wivjl2s37hlm4wpw89v5rdqaxb7xd15z4jrnncg"))))
     (properties
      '((upstream-name . "BBmisc")
        (updater-extra-native-inputs . ("r-codetools"))))
@@ -1287,13 +1288,15 @@ Backends are modular such that any subset of backends is supported.")
 (define-public r-car
   (package
     (name "r-car")
-    (version "3.1-3")
+    (version "3.1-5")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "car" version))
        (sha256
-        (base32 "1gs9prinmxn4l6w8lyig3mzm1j2zfq3yhkznm1igd5ar74jc1wjr"))))
+        (base32 "1ywrijhfzfygsmchmpldl8a88xsd7dd5nix2x3zj7hf5yz7j7ar7"))))
+    ;; Avoid dependency cycle.
+    (properties '((updater-ignored-native-inputs . ("r-effects"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-abind
@@ -1318,13 +1321,13 @@ Applied regression, Second Edition, Sage, 2011.")
 (define-public r-cardata
   (package
     (name "r-cardata")
-    (version "3.0-5")
+    (version "3.0-6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "carData" version))
        (sha256
-        (base32 "06j52rpbqi6fj7chfjwjbwbr6slrbb7i3aygv66gnfiyndcp3rq2"))))
+        (base32 "0l9526sdbmm0rhhshxv9zxh9n8za5k73rpqwxk0mjnjynd05nkdi"))))
     (properties `((upstream-name . "carData")))
     (build-system r-build-system)
     (home-page "https://r-forge.r-project.org/projects/car/")
@@ -1370,13 +1373,13 @@ and creating new Analysis Results Data objects.")
 (define-public r-cardx
   (package
     (name "r-cardx")
-    (version "0.3.1")
+    (version "0.3.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "cardx" version))
        (sha256
-        (base32 "0pb33pbvksgmykc95v57c0f4f0m413b35yjrijmfv1dfhnjm8myc"))))
+        (base32 "107hi24vzpjqcn0g5dffcmxzvmkj6yh5m5x8ik1vij6rjw33kb6b"))))
     (properties
      '((upstream-name . "cardx")
        (updater-ignored-native-inputs . ("r-mixed"))))
@@ -1413,13 +1416,13 @@ visualizations, and written reports.")
 (define-public r-castor
   (package
     (name "r-castor")
-    (version "1.8.4")
+    (version "1.8.5")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "castor" version))
               (sha256
                (base32
-                "1wgjc065kagbp6xq2mch58ld8a2khh81ww27cd24wvrv34kd6xdf"))))
+                "1f7w7wp2n49g220zpyjd81dpl9kjr7g0nwbl68d8cg2h73vv7vnk"))))
     (properties `((upstream-name . "castor")))
     (build-system r-build-system)
     (propagated-inputs (list r-jsonlite r-matrix r-naturalsort r-rcpp
@@ -1566,19 +1569,26 @@ are included as well.")
 (define-public r-checkmate
   (package
     (name "r-checkmate")
-    (version "2.3.3")
+    (version "2.3.4")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "checkmate" version))
        (sha256
         (base32
-         "0zz5782c0n5xfby7h1dw4axm4iq305gd78wfyr0m2l453dq5rbzp"))))
+         "1jl5pm7c6601g5zafn6kmhhmh96g4bk6dzbdc5g5rn87xs6hdqcm"))))
+    ;; Avoid dependency cycle.
+    (properties '((updater-ignored-native-inputs . ("r-devtools"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-backports))
     (native-inputs
-     (list r-knitr r-testthat))
+     (list r-data-table
+           r-knitr
+           r-magrittr
+           r-r6
+           r-testthat
+           r-tibble))
     (home-page "https://github.com/mllg/checkmate")
     (synopsis "Fast and versatile argument checks")
     (description
@@ -1683,14 +1693,14 @@ vignettes or for sharing results via email.")
 (define-public r-clubsandwich
   (package
     (name "r-clubsandwich")
-    (version "0.6.1")
+    (version "0.6.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "clubSandwich" version))
        (sha256
         (base32
-         "0y2zq8n3phyxjkkrlhsjvf4sk0n75xh8ywis2hy2khmridhygb36"))))
+         "1pwpl1p941w7c08d7nscqlgakfjzz2wnfccbhy26xhnqb5bhjzc5"))))
     (properties `((upstream-name . "clubSandwich")))
     (build-system r-build-system)
     (propagated-inputs
@@ -1719,6 +1729,29 @@ distribution.  Methods are provided for a variety of fitted models, including
 @code{lme()} (from @code{nlme}), @code{robu()} (from @code{robumeta}), and
 @code{rma.uni()} and @code{rma.mv()} (from @code{metafor}).")
     (license license:gpl3)))
+
+(define-public r-colorramp2
+  (package
+    (name "r-colorramp2")
+    (version "0.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (cran-uri "colorRamp2" version))
+       (sha256
+        (base32 "0b4m30s9rkhb37lf2zr6zgnfvxdj3nhm0jp5b42fxgy2y5qd5q02"))))
+    (properties `((upstream-name . "colorRamp2")))
+    (build-system r-build-system)
+    (propagated-inputs (list r-colorspace))
+    (native-inputs (list r-knitr))
+    (home-page "https://github.com/jokergoo/colorRamp2")
+    (synopsis "Generate color mapping functions")
+    (description
+     "This package provides a color mapping is generated according to the
+break values and corresponding colors.  Other colors are generated by
+interpolating in a certain color space.  The functions were part of the
+circlize package.")
+    (license license:expat)))
 
 (define-public r-celestial
   (package
@@ -2048,13 +2081,13 @@ effectively deal with variable labels, attributes, and missing data.")
 (define-public r-collections
   (package
     (name "r-collections")
-    (version "0.3.9")
+    (version "0.3.11")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "collections" version))
        (sha256
-        (base32 "024xhgfzj3yc8kvzlq0gzsammbfa3v3v0x5rkfww3m6l28cf63r0"))))
+        (base32 "113mpj8bicyikdmf9y6lmfq2r6hb3lg9nsc9a8sb6qdivfvhvx3y"))))
     (properties `((upstream-name . "collections")))
     (build-system r-build-system)
     (native-inputs (list r-testthat))
@@ -2511,13 +2544,13 @@ through Simulated Annealing\" @url{doi:10.1145/3025453.3025912}.")
 (define-public r-data-table
   (package
     (name "r-data-table")
-    (version "1.18.0")
+    (version "1.18.2.1")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "data.table" version))
               (sha256
                (base32
-                "1nhwnqm96ajl0f9spxh9h9x16npwx47x7xzcamls7sa3zb6xlkdr"))))
+                "18hmp2if2ji6dzlwln8napslzsh9g2zmhipv7vr2zqmkhhx8jqvn"))))
     (properties
      `((upstream-name . "data.table")
        (updater-extra-native-inputs . ("r-r-utils" "tzdata-for-tests"))))
@@ -3214,13 +3247,13 @@ using the parallel package.")
 (define-public r-dplyr
   (package
     (name "r-dplyr")
-    (version "1.1.4")
+    (version "1.2.0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "dplyr" version))
               (sha256
                (base32
-                "1jsq8pj12bngy66xms486j8a65wxvyqs944q9rxkiaylsla08wyg"))))
+                "18xz87aahk15d64z0ny7czs435yrs7nh9dc6g4akkm2948pjjb58"))))
     (build-system r-build-system)
     (arguments
      (list
@@ -4405,14 +4438,14 @@ including:
 (define-public r-gdtools
   (package
     (name "r-gdtools")
-    (version "0.4.4")
+    (version "0.5.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "gdtools" version))
        (sha256
         (base32
-         "1lhy82lh8fr346pbxva4jhrzs5cqxxfm0j5fzsdqg9rvm8n064vd"))))
+         "15gklyln0260q1jbpx5n2kr472dv3ij3qw7298hciflf0q80isdf"))))
     (build-system r-build-system)
     (arguments
      (list
@@ -4422,7 +4455,7 @@ including:
          (add-after 'unpack 'set-HOME
            (lambda _ (setenv "HOME" "/tmp"))))))
     (native-inputs
-     (list pkg-config r-gfonts r-testthat))
+     (list pkg-config r-curl r-gfonts r-testthat))
     (inputs
      (list cairo fontconfig freetype zlib))
     (propagated-inputs
@@ -4513,6 +4546,27 @@ source font ProPublica.  Further new functionality includes lollipop charts,
 dumbbell charts, the ability to encircle points and coordinate-system-based
 text annotations.")
     (license license:agpl3)))
+
+(define-public r-ggamma
+  (package
+    (name "r-ggamma")
+    (version "1.0.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (cran-uri "ggamma" version))
+       (sha256
+        (base32 "05kdswyl04x9g6z94rgpm7p4c6maa2vr96xfrxfsq21bqjqknx6b"))))
+    (properties `((upstream-name . "ggamma")))
+    (build-system r-build-system)
+    (native-inputs (list r-flexsurv r-testthat))
+    (home-page "https://github.com/matheushjs/ggamma")
+    (synopsis "Generalized Gamma probability distribution")
+    (description
+     "This package provides density, distribution function, quantile function
+and random generation for the Generalized Gamma proposed in Stacy,
+E. W. (1962) <doi:10.1214/aoms/1177704481>.")
+    (license license:expat)))
 
 (define-public r-ggbeeswarm
   (package
@@ -4701,14 +4755,16 @@ samples) are easily visualized.")
 (define-public r-ggiraph
   (package
     (name "r-ggiraph")
-    (version "0.9.2")
+    (version "0.9.4")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "ggiraph" version))
        (sha256
-        (base32 "18mla18am3p2mpqac5zml2rz8pdns671x3jy1fr42ya0s6ck3zzg"))))
-    (properties `((upstream-name . "ggiraph")))
+        (base32 "1ixlqpbqdhkilsj60pw0hsr0x32wmdn97lzpsrl9xmrzyl95c34f"))))
+    (properties
+     '((upstream-name . "ggiraph")
+       (updater-extra-native-inputs . ("r-xml2"))))
     (build-system r-build-system)
     (inputs (list libpng zlib))
     (propagated-inputs (list r-cli
@@ -4724,7 +4780,7 @@ samples) are easily visualized.")
                              r-systemfonts
                              r-vctrs
                              r-xml2))
-    (native-inputs (list r-knitr pkg-config r-tinytest))
+    (native-inputs (list pkg-config r-knitr r-tinytest))
     (home-page "https://davidgohel.github.io/ggiraph/")
     (synopsis "Make ggplot2 graphics interactive")
     (description "Create interactive ggplot2 graphics using htmlwidgets.")
@@ -4733,13 +4789,13 @@ samples) are easily visualized.")
 (define-public r-ggplot2
   (package
     (name "r-ggplot2")
-    (version "4.0.1")
+    (version "4.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "ggplot2" version))
        (sha256
-        (base32 "1i0fbrxwm0s5187pi4r4b650mqz4f8bl51967c2alzm1x0ji05bp"))))
+        (base32 "04j42kpndcq8vra7dhyvj10l4i7420wblmp2avm72ai2k52j85dr"))))
     (properties
      '((updater-extra-native-inputs . ("r-mapproj"))))
     (build-system r-build-system)
@@ -4841,13 +4897,13 @@ plots.")
 (define-public r-ggstatsplot
   (package
     (name "r-ggstatsplot")
-    (version "0.13.4")
+    (version "0.13.5")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "ggstatsplot" version))
               (sha256
                (base32
-                "0mw71xlgbvmv6q1846dhpg4f1827cnb09ql8mfkahifg84n9cv00"))))
+                "0qw334m9zvnaxh65zdyhqppfk4zaxzzyr1gjsj4954a6yrzyj84a"))))
     (properties `((upstream-name . "ggstatsplot")))
     (build-system r-build-system)
     (propagated-inputs (list r-correlation
@@ -5657,14 +5713,14 @@ pronounceable identifiers.")
 (define-public r-irlba
   (package
     (name "r-irlba")
-    (version "2.3.5.1")
+    (version "2.3.7")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "irlba" version))
        (sha256
         (base32
-         "1ky5nlmyrnwz6121wwqd8p8r1ycnjkl5r290k4x2477rzs267zic"))))
+         "16b8yrpq9zpha9435vspkbvjh68am506941fihvxyhr4hf2d7b1k"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-matrix))
@@ -5734,6 +5790,29 @@ data.")
      "This package lets you interact with Google Sheets through the
 @url{https://developers.google.com/sheets/api,Sheets API v4}.  This package
 can read and write both the metadata and the cell data in a Sheet.")
+    (license license:expat)))
+
+(define-public r-nipals
+  (package
+    (name "r-nipals")
+    (version "1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (cran-uri "nipals" version))
+       (sha256
+        (base32 "1aasm7ifnlxwaywq0g7v5m2w6jl7kld08k9gn3vbsm43wnpp0ahw"))))
+    (properties `((upstream-name . "nipals")))
+    (build-system r-build-system)
+    (native-inputs (list r-knitr r-testthat))
+    (home-page "https://kwstat.github.io/nipals/")
+    (synopsis "Principal Components Analysis using NIPALS or weighted EMPCA")
+    (description
+     "This package provides Principal Components Analysis (PCA) of matrix
+using Non-linear Iterative Partial Least Squares (NIPALS) or weighted
+Expectation Maximization PCA (EMPCA) with Gram-Schmidt orthogonalization of
+the scores and loadings.  See Andrecut (2009)
+@url{doi:10.1089/cmb.2008.0221}.")
     (license license:expat)))
 
 (define-public r-pbapply
@@ -5814,14 +5893,14 @@ analysis} (PCA) by projection pursuit.")
 (define-public r-permute
   (package
    (name "r-permute")
-   (version "0.9-8")
+   (version "0.9-10")
    (source
     (origin
      (method url-fetch)
      (uri (cran-uri "permute" version))
      (sha256
       (base32
-       "0jz357f7794na0rz1aqjcyng1dlv2d34hy4mfip5r4j6c193ij7j"))))
+       "012i20dq3pjmmf4by85x9kpglw4xkfa0nr440fzazp7hs8h2n66w"))))
    (build-system r-build-system)
    (native-inputs (list r-knitr r-testthat))
    ;; Tests do not run correctly, but running them properly would entail a
@@ -5886,13 +5965,13 @@ options and registries, vignette, unit test and bibtex related utilities.")
 (define-public r-plotly
   (package
     (name "r-plotly")
-    (version "4.11.0")
+    (version "4.12.0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "plotly" version))
               (sha256
                (base32
-                "1cyf9c29jp6k3dizh96dx37dzr0rwwxv2lx15a3r0dcigv6hk45s"))
+                "1kvsf8rf1v6yz28aq91d3j0n4hb5pg0x2hnm27gcc2amwkbdpxpr"))
               (modules '((guix build utils)))
               (snippet
                '(with-directory-excursion "inst/htmlwidgets/lib/"
@@ -6602,13 +6681,13 @@ tablets.")
 (define-public r-runner
   (package
     (name "r-runner")
-    (version "0.4.5")
+    (version "0.4.6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "runner" version))
        (sha256
-        (base32 "0mhw4bxb079pb0c0f5xsb6cyfda9y1c3zxg9mlww50nd996sgp0x"))))
+        (base32 "0dalansi4xjvb5pylrhvcnk9i2b0nl29s5gyxiqplpzdb1crzzzs"))))
     (properties `((upstream-name . "runner")))
     (build-system r-build-system)
     (propagated-inputs (list r-rcpp))
@@ -7201,13 +7280,13 @@ for authoring journal articles and conference submissions.")
 (define-public r-rtk
   (package
     (name "r-rtk")
-    (version "0.2.6.1")
+    (version "0.2.7")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "rtk" version))
        (sha256
-        (base32 "1xafmp5y5p8fnsh16wj8n08x69v2hawnsvsy7g4dcz1i5xkhyc0m"))))
+        (base32 "02j3r9zkm4l8zp3qy9xi00isszmlja00yh2p8rmgbc5spi21ixcq"))))
     (properties `((upstream-name . "rtk")))
     (build-system r-build-system)
     (propagated-inputs (list r-rcpp zlib))
@@ -7846,14 +7925,14 @@ components, and rounding.")
 (define-public r-cluster
   (package
     (name "r-cluster")
-    (version "2.1.8.1")
+    (version "2.1.8.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "cluster" version))
        (sha256
         (base32
-         "0mqy8izwf6j5w09fphv15znh9h2kqy0b22yw5skxqzdi167bg5ab"))))
+         "118mnkykvr6irdi1bnasv0dk4gvjw6dyx81sncxqipmaifjrij2c"))))
     (properties
      '((updater-extra-native-inputs . ("r-matrix"))))
     (build-system r-build-system)
@@ -7946,13 +8025,13 @@ known as Dynamic Linear Models.")
 (define-public r-zcompositions
   (package
     (name "r-zcompositions")
-    (version "1.5.0-5")
+    (version "1.6.0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "zCompositions" version))
               (sha256
                (base32
-                "07wqk5kyz4kvrzwsxd2bclckmj7bmbjzwmm4a4c19j71ia3irrx5"))))
+                "1z3qsicc10djrmap8wicv9n1hwd88dg8mkhv9a9ak0p16v55c84i"))))
     (properties `((upstream-name . "zCompositions")))
     (build-system r-build-system)
     (propagated-inputs
@@ -8043,14 +8122,14 @@ are needed.")
 (define-public r-foreign
   (package
     (name "r-foreign")
-    (version "0.8-90")
+    (version "0.8-91")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "foreign" version))
        (sha256
         (base32
-         "15m1g7khwv73psrs194ip7zfc3s5qb020bbs48a902x50a07kihx"))))
+         "162jrspqclsnjj4xj267f5jkpnbw7j6m4n4y0vfafnbn0z3c5xpx"))))
     (build-system r-build-system)
     (home-page "https://cran.r-project.org/web/packages/foreign")
     (synopsis "Read data stored by other statistics software")
@@ -8152,13 +8231,13 @@ several estimations with intuitive design to cluster the standard-errors.")
 (define-public r-fpeek
   (package
     (name "r-fpeek")
-    (version "0.1.2")
+    (version "0.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "fpeek" version))
        (sha256
-        (base32 "0kv46g21ndxchg3q8ynq7hjjkh6i2zlc21axn5y1jjzigrw047ii"))))
+        (base32 "1lkx8sphzg68dmg8wmr5p8qq99p2q3mnaqmfpsfmjpxi86dvz86f"))))
     (properties `((upstream-name . "fpeek")))
     (build-system r-build-system)
     (propagated-inputs (list r-rcpp))
@@ -8463,13 +8542,13 @@ regression.")
 (define-public r-lattice
   (package
     (name "r-lattice")
-    (version "0.22-7")
+    (version "0.22-9")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "lattice" version))
               (sha256
                (base32
-                "1xzrpy30irlzf3dy6pz5jnbd8p82xgfy5kin5bai0179jlmsc3s0"))))
+                "1fm4zkgikjiicn4bkifbzpwdbndmm61nzr38yryglsaj5vnx8amp"))))
     (build-system r-build-system)
     (native-inputs (list r-mass))
     (home-page "https://lattice.r-forge.r-project.org/")
@@ -8795,14 +8874,14 @@ Rcpp.  Finally, the package provides an @code{ode} function to call from R.")
 (define-public r-lubridate
   (package
     (name "r-lubridate")
-    (version "1.9.4")
+    (version "1.9.5")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "lubridate" version))
        (sha256
         (base32
-         "1ha68ri36gcq573j7s71m284166qd1ywran62h9d88nn4gi7wjw6"))))
+         "1a40h89q09kb970ypynq2larwsrqih2jqmwwkr7msa1lb87d3i8b"))))
     (build-system r-build-system)
     (properties
      '((updater-extra-native-inputs . ("tzdata-for-tests"))))
@@ -9131,13 +9210,13 @@ integers.")
 (define-public r-orgmassspecr
   (package
     (name "r-orgmassspecr")
-    (version "0.5-3")
+    (version "0.5-4")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "OrgMassSpecR" version))
               (sha256
                (base32
-                "1dx9d8rb1dfqyhyc26zhfnxiv3rz2ikvs2mwqnsrq3lsjs9dvyc8"))))
+                "0v0vkidp134a7im43wjjqf2fcki19nxyz900hq24039syjpx1kv6"))))
     (properties `((upstream-name . "OrgMassSpecR")))
     (build-system r-build-system)
     (native-inputs (list r-knitr))
@@ -9981,13 +10060,13 @@ residuals and other information on the model.")
 (define-public r-plumber
   (package
     (name "r-plumber")
-    (version "1.3.2")
+    (version "1.3.3")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "plumber" version))
               (sha256
                (base32
-                "1maiya8iva4yiw0vznf9n8130l844a0mbv2xpdyjswdbfkappssa"))))
+                "14cw3pd5cbw8ka9907h2v56lvk2k6673n6zafl54yh1j9k446az7"))))
     (properties
      '((upstream-name . "plumber")
        (updater-extra-native-inputs
@@ -10262,13 +10341,13 @@ master-slave parallelisation or a coarse-grain islands approach.")
 (define-public r-gap
   (package
     (name "r-gap")
-    (version "1.6")
+    (version "1.9")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "gap" version))
        (sha256
-        (base32 "1pz0j3vglccrwm3p9lj6wbq58varb8b0xg5r97gmz8c3biprpzww"))))
+        (base32 "10jrqigma6xjcddp6qkmyikwbmvzvjivi2dcgczi82nf35dndjwj"))))
     (properties `((upstream-name . "gap")))
     (build-system r-build-system)
     (propagated-inputs (list r-dplyr r-gap-datasets r-ggplot2 r-plotly
@@ -11018,14 +11097,14 @@ mixture models.")
 (define-public r-mnormt
   (package
     (name "r-mnormt")
-    (version "2.1.1")
+    (version "2.1.2")
     (source
      (origin
        (method url-fetch)
         (uri (cran-uri "mnormt" version))
         (sha256
           (base32
-           "020ka48jsxm9l109ksvy2l17xcpm51avm0l971dgs2mgg01sgz4m"))))
+           "1ch919ysx600cc4g2xzh43yy9x6q0rk05nhfdz7lid7hgkhfjkv8"))))
     (build-system r-build-system)
     (native-inputs
      (list gfortran))
@@ -11795,13 +11874,13 @@ scraping tasks, inspired by libraries like @code{BeautifulSoup}.")
 (define-public r-secretbase
   (package
     (name "r-secretbase")
-    (version "1.1.1")
+    (version "1.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "secretbase" version))
        (sha256
-        (base32 "0mqjiqsqdmfy9wilns8vnjd53g7x9d2x60yp43jpg87h160i48b2"))))
+        (base32 "0pkgrwdsb7xknlmj03glkqbg62qq7fs8a04rvn0rx2zkgmhmffar"))))
     (properties `((upstream-name . "secretbase")))
     (build-system r-build-system)
     (arguments
@@ -13576,14 +13655,14 @@ Markdown documents.  More generally, icons can be inserted in any
 (define-public r-bslib
   (package
     (name "r-bslib")
-    (version "0.9.0")
+    (version "0.10.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "bslib" version))
        (sha256
         (base32
-         "01q9zy2dwhag0jl0dbhfhwbqj09ghd2wrkqihpv8acbazw3s3mxd"))
+         "1lsnbbm6adb2scqfa6zgz1py3mqkc8dhzb4f1fca96g2am4d5a5l"))
        (snippet
         '(for-each delete-file
                    '("inst/components/dist/components.min.js"
@@ -13667,6 +13746,10 @@ Markdown documents.  More generally, icons can be inserted in any
                   ((".*sidebar\\(\\) - sets `aria-expanded` correctly on collapse toggle.*" m)
                    (string-append m "skip('skip');\n"))
                   ((".*sidebar\\(\\) - warns if `max_height_mobile` used with `open != 'always'.*" m)
+                   (string-append m "skip('skip');\n")))
+                ;; This test requires r-shiny.
+                (substitute* "test-input-submit.R"
+                  ((".*input_submit_textarea\\(\\) markup snapshots.*" m)
                    (string-append m "skip('skip');\n")))))))))
     (propagated-inputs
      (list r-base64enc
@@ -14873,13 +14956,13 @@ work well on small screens.")
 (define-public r-minty
   (package
     (name "r-minty")
-    (version "0.0.5")
+    (version "0.0.6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "minty" version))
        (sha256
-        (base32 "0sr25z83v00hvq5c80jp70yialnay6c3fjykn1j8clr9s2z5ins7"))))
+        (base32 "1aazbvqm186b84n2f4cg3zzyiwksyi4sidh8iacyyzp9cidy1xpb"))))
     (properties
      '((upstream-name . "minty")
        (updater-extra-native-inputs . ("tzdata-for-tests"))))
@@ -15563,13 +15646,13 @@ initiative to bring PASSTEC 2000 functionalities to R.")
 (define-public r-partykit
   (package
    (name "r-partykit")
-   (version "1.2-24")
+   (version "1.2-25")
    (source (origin
              (method url-fetch)
              (uri (cran-uri "partykit" version))
              (sha256
               (base32
-               "1zy92iwhl9979mqa5bxz50k66vxysn07zd1z40z0y44g8msnph20"))))
+               "0848vb2sp70hl40sbp6x4bmpqda5c0v59v65iqvrml65saphbgbs"))))
    (properties
     '((updater-extra-native-inputs . ("r-mlbench")))) ;for tests
    (build-system r-build-system)
@@ -15583,13 +15666,11 @@ initiative to bring PASSTEC 2000 functionalities to R.")
           r-rpart
           r-survival))
    (native-inputs (list r-coin
+                        r-knitr
                         r-mlbench
                         r-party
-                        r-pmml
                         r-psychotools
-                        r-sandwich
-                        r-strucchange
-                        r-xml))
+                        r-strucchange))
    (home-page "https://partykit.R-Forge.R-project.org/partykit")
    (synopsis "Toolkit for recursive partytioning")
    (description
@@ -15732,14 +15813,14 @@ is configured appropriately so R can use them.")
 (define-public r-pkgload
   (package
     (name "r-pkgload")
-    (version "1.4.1")
+    (version "1.5.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "pkgload" version))
        (sha256
         (base32
-         "0xlrf0la6r8ms7fmr0wkbbgy535qj80nz3z70ywh8j8jbhb71wsi"))))
+         "1rlkk7zyn6k59albwhmg1zy724bcgk3cy7r1hbxrnjl1hfhqlki1"))))
     (properties
      ;; Avoid dependency cycle.
      '((updater-ignored-native-inputs . ("r-testthat"))))
@@ -16158,17 +16239,17 @@ where the bound function accepts additional arguments.")
 (define-public r-bindrcpp
   (package
     (name "r-bindrcpp")
-    (version "0.2.3")
+    (version "0.2.4")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "bindrcpp" version))
        (sha256
         (base32
-         "1yn9is89r76ay314s216whr0igych4r78kjz85amhwgfb9wawbb6"))))
+         "1jn3mhrc98w21kfp7wr2m9iqwzsrrzy9zgjfgkk6qrwwsz338f6j"))))
     (build-system r-build-system)
     (propagated-inputs
-     (list r-bindr r-plogr r-rcpp))
+     (list r-bindr r-rcpp))
     (native-inputs (list r-testthat))
     (home-page "https://github.com/krlmlr/bindrcpp")
     (synopsis "Rcpp interface to active bindings")
@@ -16536,13 +16617,13 @@ approach is used to estimate the lower cut-off for the scaling region.")
 (define-public r-ptw
   (package
     (name "r-ptw")
-    (version "1.9-16")
+    (version "1.9-17")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "ptw" version))
               (sha256
                (base32
-                "0rma3h9ksc5qigdvk5vappb4ipd4rpk64wckzcxvxspakr5w71vy"))))
+                "0n2mih54rwq2wnb1lb6mdnrp02l2mh0dpdrjwqppb6jy7ldz6prw"))))
     (properties `((upstream-name . "ptw")))
     (build-system r-build-system)
     (propagated-inputs (list r-rcppde))
@@ -17202,13 +17283,13 @@ multi-part to single-part geometries.")
 (define-public r-rmariadb
   (package
     (name "r-rmariadb")
-    (version "1.3.4")
+    (version "1.3.5")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "RMariaDB" version))
        (sha256
-        (base32 "157qkqv3a4p3dz4l0ah4h47wdsp8z8pm6magfgm63dg6xjsrkhgp"))))
+        (base32 "1c964p32dqcw1pi0pifp2myjpgxk6qxiy24bv096lcdw0m6xw97g"))))
     (properties
      `((upstream-name . "RMariaDB")
        (updater-extra-inputs . ("mariadb"))))
@@ -17221,7 +17302,6 @@ multi-part to single-part geometries.")
                              r-dbi
                              r-hms
                              r-lubridate
-                             r-plogr
                              r-rlang))
     (home-page "https://rmariadb.r-dbi.org")
     (synopsis "Database interface and MariaDB driver")
@@ -17923,13 +18003,13 @@ also supported.")
 (define-public r-littler
   (package
     (name "r-littler")
-    (version "0.3.21")
+    (version "0.3.22")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "littler" version))
               (sha256
                (base32
-                "11a0wrsrp0na5lwy33njskdgjlnzmm69aigqgb61xwvym6nfg2wy"))))
+                "1wbzjbwjpwvrdyamrvmv1v2msnidjr47yn93ks8pj0i6c4109v90"))))
     (properties
      `((upstream-name . "littler")
        (updater-extra-inputs . ("icu4c" "libdeflate" "zlib"))))
@@ -17960,14 +18040,14 @@ provides the R language without the environment.")
 (define-public r-fitdistrplus
   (package
     (name "r-fitdistrplus")
-    (version "1.2-4")
+    (version "1.2-6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "fitdistrplus" version))
        (sha256
         (base32
-         "13qjwfg8sqavqlwpswlcnyj6ndiiql65gna9wwwrffvsfh31nd5j"))))
+         "1399i66f09zbd4zl2fdps1dq5vyaw71ayz8qh3kp17r20dixkdz8"))))
     (build-system r-build-system)
     (arguments
      (list
@@ -17983,12 +18063,10 @@ provides the R language without the environment.")
      (list r-mass r-rlang r-survival))
     (native-inputs
      (list r-actuar
-           r-evd
            r-generalizedhyperbolic
            r-ggplot2
            r-knitr
            r-mc2d
-           r-npsurv
            r-rgenoud))
     (home-page "https://riskassessment.r-forge.r-project.org")
     (synopsis "Fitting a parametric distribution from data")
@@ -18222,15 +18300,16 @@ from knitr Rmarkdown.")
 (define-public r-kit
   (package
     (name "r-kit")
-    (version "0.0.20")
+    (version "0.0.21")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "kit" version))
        (sha256
-        (base32 "11sy1j6k20fxx7fbbdsaqzm9ax74m62534zqi6jafq643fnnzng6"))))
+        (base32 "1jjg8acsngv5m3v0ap24zg2q30xfrf16zf87fbcbf771hyxzzr5z"))))
     (properties `((upstream-name . "kit")))
     (build-system r-build-system)
+    (native-inputs (list r-knitr))
     (home-page "https://cran.r-project.org/package=kit")
     (synopsis "Data manipulation functions implemented in C")
     (description
@@ -18585,13 +18664,13 @@ methods.")
 (define-public r-timechange
   (package
     (name "r-timechange")
-    (version "0.3.0")
+    (version "0.4.0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "timechange" version))
               (sha256
                (base32
-                "1d26mr3avw6bpx786k223bnylzqr7z1h7rrjc38pi5db2iahnp6q"))))
+                "1srzyy3y2wgrrjn7nv0z08fg951y7ww00f6zgpzlqg4x6ffzzj3d"))))
     (properties `((upstream-name . "timechange")))
     (build-system r-build-system)
     (arguments
@@ -18622,14 +18701,14 @@ included in this package.")
 (define-public r-timedate
   (package
     (name "r-timedate")
-    (version "4051.111")
+    (version "4052.112")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "timeDate" version))
        (sha256
         (base32
-         "1m91j2n2mgv8kndbb2zw6mlqmlr7dzlh8y79x53yvzwy0kv175gv"))))
+         "0ij61q798x1kfd6dn38vxrwy6r6nzjk13rr1nxy9gpwz9wlqwnvz"))))
     (properties
      '((upstream-name . "timeDate")
        (updater-extra-native-inputs . ("r-runit" "tzdata-for-tests"))))
@@ -18802,14 +18881,14 @@ to access PostgreSQL database systems.")
 (define-public r-rpostgres
   (package
     (name "r-rpostgres")
-    (version "1.4.8")
+    (version "1.4.9")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "RPostgres" version))
        (sha256
         (base32
-         "19382zfy9mqxkw3iksmcsiknrffkxpr6c2pcykf96x9qxsd84v0c"))))
+         "1zl3a6svgw1fwgacyn85qianf46wm07g3ywc4bkgp6n6hh6db1zn"))))
     (properties
      '((upstream-name . "RPostgres")
        (updater-extra-inputs . ("postgresql"))))
@@ -18822,7 +18901,6 @@ to access PostgreSQL database systems.")
            r-dbi
            r-hms
            r-lubridate
-           r-plogr
            r-withr))
     (native-inputs
      (list pkg-config
@@ -18841,14 +18919,14 @@ interface to @code{PostgreSQL}, a relational database.")
 (define-public r-linprog
   (package
     (name "r-linprog")
-    (version "0.9-4")
+    (version "0.9-6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "linprog" version))
        (sha256
         (base32
-         "1d34m2nyk7m6j2dci69bhy5mlw479xax1517j7f14pq7vhpsm9l1"))))
+         "1q23d9ixdxw1x4v8chd69f7iax2wsf1l5z8mywd5yycmgchkhpcf"))))
     (build-system r-build-system)
     (propagated-inputs (list r-lpsolve))
     (home-page "https://linprog.r-forge.r-project.org/")
@@ -19044,14 +19122,14 @@ problems as well as resampling based estimators of prediction error.")
 (define-public r-psych
   (package
     (name "r-psych")
-    (version "2.5.6")
+    (version "2.6.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "psych" version))
        (sha256
         (base32
-         "042i67n1dad1kzznfh1rzkp2bg9x9n9ky2rbnbd7vgp6yh7fpmyf"))))
+         "1y0ikq75dfw7sy96j6xjfm46r8998bhmbzgvxxdp1ahvy0k9cqnh"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-gparotation r-lattice r-mnormt r-nlme))
@@ -19175,14 +19253,14 @@ by base R methods related to model fitting.")
 (define-public r-broom
   (package
     (name "r-broom")
-    (version "1.0.11")
+    (version "1.0.12")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "broom" version))
        (sha256
         (base32
-         "1rhpgcs5kx44krl3qrj6d71bbpmxkhb5j9gcsl633z64xjk9rdkd"))))
+         "16zpw2p2c7lgrhlrnqj3wpc3lwxpr9af05alsgs05m1r1p687i19"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-backports
@@ -19459,13 +19537,13 @@ functions for:
 (define-public r-statsexpressions
   (package
     (name "r-statsexpressions")
-    (version "1.7.2")
+    (version "1.7.3")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "statsExpressions" version))
               (sha256
                (base32
-                "0nv8w7pqm834l47svymyqrlnyrkr3mllny6zwcy7sfnhh2smq248"))))
+                "09fnpnwh2gj7vjinkcw4h50x4j3icprzv5p34blw1fn8j9rwxmb5"))))
     (properties `((upstream-name . "statsExpressions")))
     (build-system r-build-system)
     (propagated-inputs (list r-afex
@@ -21133,14 +21211,14 @@ estimated from a given sample.")
 (define-public r-vctrs
   (package
     (name "r-vctrs")
-    (version "0.7.0")
+    (version "0.7.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "vctrs" version))
        (sha256
         (base32
-         "0828yb5w1680f0a41cy98s4la65hvzhin1sigmpkfyb3fsfg645w"))))
+         "1h0p2gpngqqbp6l0h2r5cz31q593bixz9hh8qn5w1azzzjfm34rg"))))
     (properties
      ;; We can't have r-knitr among the inputs here, because r-vctrs ends up
      ;; being an eventual input to r-knitr.
@@ -21258,14 +21336,14 @@ their own grammars and easily expose them in R packages.")
 (define-public r-uuid
   (package
     (name "r-uuid")
-    (version "1.2-1")
+    (version "1.2-2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "uuid" version))
        (sha256
         (base32
-         "15jbzj0i4qphakbi8s9yk55lm8z9s2vhgp5bj77sfvkx7mrlj3pr"))))
+         "0pq2x6xiw5dq24kni4bp2z9pxgcxrwn0jcvbbq4iayqd323kpdxi"))))
     (build-system r-build-system)
     (home-page "https://www.rforge.net/uuid")
     (synopsis "Tools for generating and handling of UUIDs")
@@ -21457,13 +21535,13 @@ explored with minimal deviation from the common work patterns of
 (define-public r-nanonext
   (package
     (name "r-nanonext")
-    (version "1.7.2")
+    (version "1.8.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "nanonext" version))
        (sha256
-        (base32 "1l9iagy89g5r8c1wyvm3x5al0m83nhij5490r7lnh6cphswixjvf"))))
+        (base32 "11pjl8mlnnw4mkhbq98c8dlz9sp2wqizdvk5w0mwgvqs2aq10czz"))))
     (properties
      '((upstream-name . "nanonext")
        (updater-extra-inputs . ("mbedtls-lts" "nng"))))
@@ -21567,13 +21645,13 @@ of prediction methods available in @code{caret}.")
 (define-public r-ncdfcf
   (package
     (name "r-ncdfcf")
-    (version "0.7.0")
+    (version "0.8.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "ncdfCF" version))
        (sha256
-        (base32 "0ynl6lsxhk7rwd9hplahl2lx4ysvgpdl1mikh3vrjm4i4jmdalym"))))
+        (base32 "0jmglc547kkzqabl8pc38y5iampcmd6bgs3qlw52am40zzilgfsd"))))
     (properties `((upstream-name . "ncdfCF")))
     (build-system r-build-system)
     (propagated-inputs (list r-abind r-cftime r-r6 r-rnetcdf r-stringr))
@@ -21624,14 +21702,14 @@ all return data frames.")
 (define-public r-network
   (package
     (name "r-network")
-    (version "1.19.0")
+    (version "1.20.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "network" version))
        (sha256
         (base32
-         "04i02ld1wq5qij2q7sx7k1kmpz1gb2xkwbqhhvriwh8nzc3s04px"))))
+         "07w5xj629zy204cs0ndqsapsmwf7cv5487yz3y9mc3sfbfz5dnam"))))
     (build-system r-build-system)
     (properties
      '((updater-ignored-native-inputs . ("r-sna"))))
@@ -21873,17 +21951,17 @@ Bioconductor, Posit/tidyverse, and the wider R community.")
 (define-public r-stabs
   (package
     (name "r-stabs")
-    (version "0.6-4")
+    (version "0.7-1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "stabs" version))
        (sha256
         (base32
-         "1nf1yg14cgxrs4np1yghpzw1nczaslfv3rvf3918wrlzg0vp6l7q"))))
+         "0sz1y14rw5g1rpqs5y094vjiaq40z0sbzv9kdv71bfjsm48bqhw2"))))
     (build-system r-build-system)
     (native-inputs
-     (list r-knitr r-testthat))
+     (list r-knitr))
     (home-page "https://github.com/hofnerb/stabs")
     (synopsis "Stability selection with error control")
     (description
@@ -22885,14 +22963,14 @@ creation and manipulation of WAVE audio files.")
 (define-public r-np
   (package
     (name "r-np")
-    (version "0.60-18")
+    (version "0.60-19")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "np" version))
        (sha256
         (base32
-         "16ragidbi560fvkl4pwn8wxsbcj40hp03bxqhx811cicmk0m875j"))))
+         "19piagg14yhhz25yinsyssjavqym3jfnfqrnvg9j41nyxkif8ga3"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-boot r-cubature r-quadprog r-quantreg))
@@ -23247,14 +23325,14 @@ retrieve random integers, randomized sequences and random strings.")
 (define-public r-randomizr
   (package
     (name "r-randomizr")
-    (version "1.0.0")
+    (version "1.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "randomizr" version))
        (sha256
         (base32
-         "0r7yawh4dnxawinnlz09f57kgdwa08rpwxq3y35jam3x2q48qijn"))))
+         "0948pnmn2hpwk85x9hqh5fnmzrq8kn24pilsrnjd876aszyzf1ka"))))
     (properties `((upstream-name . "randomizr")))
     (build-system r-build-system)
     (native-inputs
@@ -23671,14 +23749,14 @@ functions.")
 (define-public r-sqldf
   (package
     (name "r-sqldf")
-    (version "0.4-11")
+    (version "0.4-12")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "sqldf" version))
        (sha256
         (base32
-         "0q12vsb53p2wchgp8wfz5bk08wfnm0jxjrakclj4jyy6x3a7ksff"))))
+         "1ypvjlnf816kihwvldsyqv7kvdasq91zhgdwl874gx7579xyqk4m"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-chron r-dbi r-gsubfn r-proto r-rsqlite))
@@ -24085,13 +24163,13 @@ and @code{format_iso_8601} formats a date in ISO 8601 format.")
 (define-public r-adbcdrivermanager
   (package
     (name "r-adbcdrivermanager")
-    (version "0.21.0")
+    (version "0.22.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "adbcdrivermanager" version))
        (sha256
-        (base32 "15iwwlrs5xc3fil4bi57pf919hwdaphgk9y6xh3ibjh5rjqa69p9"))))
+        (base32 "06h38691y96kl5bcwsddvxysablsyn4j8cr6n9sja7alzsfzzjry"))))
     (properties `((upstream-name . "adbcdrivermanager")))
     (build-system r-build-system)
     (propagated-inputs (list r-nanoarrow))
@@ -24206,13 +24284,13 @@ Files, Fine-tunes, Moderations, and legacy Engines endpoints.")
 (define-public r-operator-tools
   (package
     (name "r-operator-tools")
-    (version "1.6.3")
+    (version "1.6.3.1")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "operator.tools" version))
               (sha256
                (base32
-                "1v4dg7xhz24dnp0zxn815x1405ig64ibii6y40la1gvmzcc41dz5"))))
+                "1jdyj7fx475nmmzyrhpnvzq0a4i865qa8fzi3hv2c04288xim0gg"))))
     (properties `((upstream-name . "operator.tools")))
     (build-system r-build-system)
     (arguments
@@ -24224,7 +24302,7 @@ Files, Fine-tunes, Moderations, and legacy Engines endpoints.")
            (lambda _
              (substitute* "tests/testthat/test-operators.R"
                (("is_true\\(\\)") "expect_true")))))))
-    (native-inputs (list r-testthat))
+    (native-inputs (list r-magrittr r-testthat))
     (home-page "https://github.com/decisionpatterns/operator.tools")
     (synopsis "Utilities for working with R's operators")
     (description
@@ -24788,14 +24866,14 @@ finance, conversion from and to JSON, and many other applications.")
 (define-public r-dtplyr
   (package
     (name "r-dtplyr")
-    (version "1.3.2")
+    (version "1.3.3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "dtplyr" version))
        (sha256
         (base32
-         "0vi1ha0jkx7s9zbhrvyvxjb3v0cswhjhl96zrw1mskmdrgih6q3n"))))
+         "125i6sszsy0z456dq5zqs1kwkkdn1cydi24grkm0q6jmvmqhdkyb"))))
     (properties `((upstream-name . "dtplyr")))
     (build-system r-build-system)
     (propagated-inputs
@@ -24977,14 +25055,14 @@ those searches and pull data into their R sessions.")
 (define-public r-renv
   (package
     (name "r-renv")
-    (version "1.1.6")
+    (version "1.1.7")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "renv" version))
        (sha256
         (base32
-         "004nhp2hq8wrjvs0pjgsgqqxrd55ibg6hps6kiiknpvz6mj82x0g"))))
+         "0abx05s58lfrzl0g0zz1162xl5p3nahfi6cmlb5mr7zxjbyqx0cd"))))
     (properties `((upstream-name . "renv")))
     (build-system r-build-system)
     ;; Tests attempt to install packages.
@@ -25159,14 +25237,14 @@ Python to R they are converted back to R types.")
 (define-public r-bibtex
   (package
     (name "r-bibtex")
-    (version "0.5.1")
+    (version "0.5.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "bibtex" version))
        (sha256
         (base32
-         "1l9y945qmpla68rx6dnaxc83vmvkw26cw4zzfgfsvi36wsja1hgk"))))
+         "07x9lbn02c0xp4chpplihy5hkaq6hb30gqv7r84h303hhdq0kqx8"))))
     (build-system r-build-system)
     (propagated-inputs (list r-backports))
     (native-inputs (list r-testthat))
@@ -25179,13 +25257,13 @@ file.")
 (define-public r-billboarder
   (package
     (name "r-billboarder")
-    (version "0.5.0")
+    (version "0.5.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "billboarder" version))
        (sha256
-        (base32 "07piczkr5chsxrpkmqx533nxjaw0sgrqzd7xs2779jk8184vr36a"))
+        (base32 "07vphpa63kk1sfwnzd6sfjrlidaada7g4c0kngsv833nk3dwa8rl"))
        (snippet
         '(delete-file "inst/htmlwidgets/lib/billboard/billboard.pkgd.min.js"))))
     (properties `((upstream-name . "billboarder")))
@@ -25764,14 +25842,14 @@ hierarchical models using Markov Chain Monte Carlo (MCMC) simulation.")
 (define-public r-rbibutils
   (package
     (name "r-rbibutils")
-    (version "2.4")
+    (version "2.4.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "rbibutils" version))
        (sha256
         (base32
-         "0ni1yg09zq8l8n38lnafpdbn4fa9fc3k7mlw5jfpk35wz8l7lzh0"))))
+         "0clgkh94hhb7p2fm26pisyhbbch4i6x2jjd563gzyd8g1a93scfs"))))
     (properties `((upstream-name . "rbibutils")))
     (build-system r-build-system)
     (native-inputs (list r-devtools r-pkgload r-testthat))
@@ -25833,14 +25911,14 @@ provided.")
 (define-public r-rdpack
   (package
     (name "r-rdpack")
-    (version "2.6.4")
+    (version "2.6.6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "Rdpack" version))
        (sha256
         (base32
-         "04wmy10iykmvfpmlysh4dfh5khsddl4pv2g1y30xbssysizn8l81"))))
+         "1nyba4k42inaigdygligpins2vn6g6g21fh8vffcfbjspli9vqdl"))))
     (properties `((upstream-name . "Rdpack")))
     (build-system r-build-system)
     ;; FIXME It's unclear why the tests fail.
@@ -25913,14 +25991,14 @@ to help insert or delete content at a specific location in the document.")
 (define-public r-profilemodel
   (package
     (name "r-profilemodel")
-    (version "0.6.1")
+    (version "0.6.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "profileModel" version))
        (sha256
         (base32
-         "01m5nb8cmq0aq555pxk2a99182si65hhmn68yn9nal2j3zl2bp4i"))))
+         "1h9arw96l4lsmasn1hkp3y1w0a8r2wzndxpi6bbrpgjyifpvkc52"))))
     (properties `((upstream-name . "profileModel")))
     (build-system r-build-system)
     (home-page "https://github.com/ikosmidis/profileModel")
@@ -26140,14 +26218,14 @@ Decomposition in R (Beaton et al 2014) <doi:10.1016/j.csda.2013.11.006>.")
 (define-public r-insight
   (package
     (name "r-insight")
-    (version "1.4.4")
+    (version "1.4.6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "insight" version))
        (sha256
         (base32
-         "15fqc8xz0j86p61qf60w7bz7ivndlanpkjnwld4mvwsy6fvg093m"))))
+         "0c4jyz57m850lf1cmwhqm39cks6vkxq1mlbm48hji4zngql2alx5"))))
     (build-system r-build-system)
     (arguments
      (list #:phases
@@ -26618,14 +26696,14 @@ and automatically generate usage notices.")
 (define-public r-hash
   (package
     (name "r-hash")
-    (version "2.2.6.3")
+    (version "2.2.6.4")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "hash" version))
        (sha256
         (base32
-         "044ifii4gpinzi9vbv5aw0da956ccslxg34xmx24njf6x5dhn0wa"))))
+         "0ylvkwn2m6w9whgpp3zn7r529jm5n0a7rsrb3dplkiij52d78y6x"))))
     (build-system r-build-system)
     (native-inputs (list r-testthat))
     (home-page "https://cran.r-project.org/web/packages/hash/")
@@ -26762,13 +26840,13 @@ splice site positions.")
 (define-public r-reformulas
   (package
     (name "r-reformulas")
-    (version "0.4.3.1")
+    (version "0.4.4")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "reformulas" version))
        (sha256
-        (base32 "0yiaa77kij1vl0s38znlg9w3p7jd2qafl58ppgqs1r5js0v5k82b"))))
+        (base32 "1xz255apcwzhmy4mq1x70icppkgqfl0ih43mz2p2b4z1nigdhxka"))))
     (properties
      '((upstream-name . "reformulas")))
     (build-system r-build-system)
@@ -26781,7 +26859,7 @@ splice site positions.")
              ;; These tests require r-lme4, creating a dependency cycle.
              (delete-file "inst/tinytest/test_mkReTrms.R"))))))
     (propagated-inputs (list r-matrix r-rdpack))
-    (native-inputs (list r-testthat r-tinytest))
+    (native-inputs (list r-tinytest))
     (home-page "https://github.com/bbolker/reformulas")
     (synopsis "Machinery for processing random effect formulas")
     (description
@@ -26857,13 +26935,13 @@ cross-validation.")
 (define-public r-blavaan
   (package
     (name "r-blavaan")
-    (version "0.5-9")
+    (version "0.5-10")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "blavaan" version))
        (sha256
-        (base32 "0knpd7r7bmi2yl9wkd2fssvv7kiflmxff37cd7qm9kqm1m0izrcn"))))
+        (base32 "1mg97jf64prwyzafmwna7lz4xzjy3i0q88xbz8vj3l2yy3w14il3"))))
     (properties `((upstream-name . "blavaan")))
     (build-system r-build-system)
     (arguments
@@ -28960,13 +29038,13 @@ estimation problem.")
 (define-public r-quickjsr
   (package
     (name "r-quickjsr")
-    (version "1.8.1")
+    (version "1.9.0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "QuickJSR" version))
               (sha256
                (base32
-                "03sy8gm4va5kv0r3cgq9igm9hfcy4043jcdxrn8rjrbd043z2k6x"))))
+                "0j0bppiz5sw08pijbqmg47n42pqjh9iwafjmqd83hfqw7dvvl75q"))))
     (properties `((upstream-name . "QuickJSR")))
     (build-system r-build-system)
     (native-inputs (list r-knitr r-tinytest))
@@ -29685,14 +29763,14 @@ ROPE percentage and pd).")
 (define-public r-performance
   (package
     (name "r-performance")
-    (version "0.15.3")
+    (version "0.16.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "performance" version))
        (sha256
         (base32
-         "13qhprgz0z3262z1xr6763jmv0sgn5b887m3f66s19cz0fzljwl6"))))
+         "0zch88i79rwspjrx85v7r16chdywhlpigb4x8i87lsg731ri2ssk"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-bayestestr r-datawizard r-insight))
@@ -30369,14 +30447,14 @@ ways.")
 (define-public r-summarytools
   (package
     (name "r-summarytools")
-    (version "1.1.4")
+    (version "1.1.5")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "summarytools" version))
        (sha256
         (base32
-         "0xp80mh6y5n3rq0bci6kvfd2maf378k9ghldhf8ap7f6c8s0w9r3"))))
+         "107dagb6yr2ihyd2a7413kq5i3mswi75d402lqsdaqyj5l6bwza5"))))
     (build-system r-build-system)
     ;; TODO
     ;; inst/includes/scripts/bootstrap.min.js
@@ -30390,7 +30468,6 @@ ways.")
            r-magick
            r-matrixstats
            r-pander
-           r-pryr
            r-rapportools
            r-tibble
            r-tidyr))
@@ -30523,16 +30600,17 @@ clusters, number of variables, number of noisy variables.")
 (define-public r-tweedie
   (package
     (name "r-tweedie")
-    (version "2.3.5")
+    (version "3.0.12")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "tweedie" version))
        (sha256
         (base32
-         "0ghwggdx6d391m7nay9n5li2xjqh3kmw416xx130sy2sxrgp8g4q"))))
+         "1p945mw8q9ika9205xjjdcjy6ki0a6iw7d5cgmx707g5b2nj93zk"))))
     (build-system r-build-system)
-    (native-inputs (list gfortran))
+    (propagated-inputs (list r-statmod))
+    (native-inputs (list gfortran r-knitr r-testthat))
     (home-page "https://cran.r-project.org/web/packages/tweedie/")
     (synopsis "Evaluation of Tweedie exponential family models")
     (description
@@ -30825,13 +30903,13 @@ address a bug.")
 (define-public r-rcppalgos
   (package
     (name "r-rcppalgos")
-    (version "2.9.3")
+    (version "2.9.5")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "RcppAlgos" version))
               (sha256
                (base32
-                "17qaadi0xlcgwhim3bjjyk3g946xyqpbi0wljnv2k4lqarbkvsfd"))))
+                "1q29h9nlzl844rlr3mch5dkbcd716s239r335i4y1lwhqls65sgk"))))
     (properties `((upstream-name . "RcppAlgos")))
     (build-system r-build-system)
     (inputs (list gmp))
@@ -31040,14 +31118,14 @@ Bioconductor packages.")
 (define-public r-rgl
   (package
     (name "r-rgl")
-    (version "1.3.31")
+    (version "1.3.34")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "rgl" version))
        (sha256
         (base32
-         "1m60bzcnyh52msxdf3snwmfzjin1gh0cd28wrr2hhfaihwsk9xbn"))
+         "1ny8xp64424795ns84kw8akz27dkfdw8sidx2jd4x9bgkixd2h7y"))
        (snippet
         '(delete-file "inst/htmlwidgets/lib/CanvasMatrix/CanvasMatrix.min.js"))))
     ;; For OpenGL and X11 support
@@ -31202,14 +31280,14 @@ of the network with visualization options.")
 (define-public r-misc3d
   (package
     (name "r-misc3d")
-    (version "0.9-1")
+    (version "0.9-2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "misc3d" version))
        (sha256
         (base32
-         "0r9x57s63kx9f6dgam2nhbziq8nrs9wd8pk7g76hds2kw46vnyx0"))))
+         "16cv493xa4vc7akivqn66kx882k1z9n20r3nc9529y6y901ipggs"))))
     (build-system r-build-system)
     (home-page "https://cran.r-project.org/web/packages/misc3d/")
     (synopsis "Miscellaneous 3D Plots")
@@ -32146,13 +32224,13 @@ only sparse real matrices in Matrix package format are supported.")
 (define-public r-sparsevctrs
   (package
     (name "r-sparsevctrs")
-    (version "0.3.5")
+    (version "0.3.6")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "sparsevctrs" version))
        (sha256
-        (base32 "1k52rshbqalssccga2jn082djhni9ijlszgyr5wzlz8jkr426s61"))))
+        (base32 "1v0a4ir7ak54hpplppjyq5iw53azjn7cg13p1g8kf6a7nyrkr4dm"))))
     (properties `((upstream-name . "sparsevctrs")))
     (build-system r-build-system)
     (propagated-inputs (list r-cli r-rlang r-vctrs))
@@ -32518,18 +32596,17 @@ handle.")
 (define-public r-tfmpvalue
   (package
     (name "r-tfmpvalue")
-    (version "0.0.9")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "TFMPvalue" version))
        (sha256
         (base32
-         "1rsxqvq1nkyhwmhm7mf7rd02rvh7xinnhqbqic6q9vicbvkmdnxr"))))
+         "11yf94jq32piwxj5cvj6map6vhz01vyn0lr74ns64343i1q0m1wg"))))
     (properties `((upstream-name . "TFMPvalue")))
     (build-system r-build-system)
     (propagated-inputs (list r-rcpp))
-    (native-inputs (list r-testthat))
     (home-page "https://github.com/ge11232002/TFMPvalue")
     (synopsis "P-value computation for position weight matrices")
     (description
@@ -32545,13 +32622,13 @@ Touzet and Varre (2007).")
 (define-public r-rnaturalearth
   (package
     (name "r-rnaturalearth")
-    (version "1.1.0")
+    (version "1.2.0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "rnaturalearth" version))
               (sha256
                (base32
-                "0ql6f3w5wyychxfx9vff0nsl76d9l1rapa28in70fsij3qkvjj8a"))))
+                "1bw7l9zwqxw4i35hzprxr00w1rwzsx9sfjcz3li4r1d74f6mzain"))))
     (properties `((upstream-name . "rnaturalearth")))
     (build-system r-build-system)
     (propagated-inputs (list r-cli r-httr r-jsonlite r-sf r-terra))
@@ -32587,13 +32664,13 @@ accompanying package @code{rnaturalearth}.")
 (define-public r-rncl
   (package
     (name "r-rncl")
-    (version "0.8.8")
+    (version "0.8.9")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "rncl" version))
               (sha256
                (base32
-                "0bqdgvp2zw6kkq6zah6rv6jlx3n8h9qrgbvjw91wyc91f2xfpqw5"))))
+                "0297042xmg3n1bdxf3pz1qpawhw1n7qmia577a74j400wv5a0r4f"))))
     (properties
      '((updater-extra-native-inputs . ("r-ape"))))
     (build-system r-build-system)
@@ -32946,14 +33023,14 @@ be imported and then exported via the @code{gridSVG} package.")
 (define-public r-kohonen
   (package
     (name "r-kohonen")
-    (version "3.0.12")
+    (version "3.0.13")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "kohonen" version))
        (sha256
         (base32
-         "188cxw2fvpfr3dyi8g52igcyc8d5jffyn6rhc84dja52da8lp520"))))
+         "0l53y2d9n2ilccmriaiarvf1mdhx81phbxqarbk7vqrs6gcb0v85"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-rcpp))
@@ -33247,14 +33324,14 @@ and manipulating sets of ontological terms.")
 (define-public r-gargle
   (package
     (name "r-gargle")
-    (version "1.6.0")
+    (version "1.6.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "gargle" version))
        (sha256
         (base32
-         "1rpndbdpsmshhgz6p7rqqqrw7im4y8ijx47izy17g4ddq8ikz8z4"))))
+         "0p0fhllvlzhir0iwcc9zsicx98d1mxa4c8jgdpdxk2j4bq7ccwhc"))))
     (properties
      ;; Avoid dependency cycles.
      '((updater-ignored-native-inputs
@@ -33379,14 +33456,14 @@ arrows complementing the ones in the grid package, and more.")
 (define-public r-gmp
   (package
     (name "r-gmp")
-    (version "0.7-5")
+    (version "0.7-5.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "gmp" version))
        (sha256
         (base32
-         "0y6f2fdpydjcf1iz75xnjln3gzwpc1njls0n9y923naczfdazkgm"))))
+         "0sfv7fg7vkmrkmlg3ap5fqxh7xcnxqz5vnjamj5i996p7wvxhmkf"))))
     (properties
      '((updater-extra-inputs . ("gmp"))))
     (build-system r-build-system)
@@ -34574,14 +34651,14 @@ subsetting.")
 (define-public r-globals
   (package
     (name "r-globals")
-    (version "0.18.0")
+    (version "0.19.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "globals" version))
        (sha256
         (base32
-         "1v4zxncggjbmzv30dv50z7c5x0jrhf7mq8z7z6bmkk1qzypvv8wg"))))
+         "1cqkzidj446fwk1hh07vbzdxrs9k258lnpqgi74mbf6ygdr5ywmn"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-codetools))
@@ -34806,14 +34883,14 @@ heuristics.")
 (define-public r-dorng
   (package
     (name "r-dorng")
-    (version "1.8.6.2")
+    (version "1.8.6.3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "doRNG" version))
        (sha256
         (base32
-         "133ymnyjwjkpjbijf20h25wky2y6zq3fz58dc926m3yg23nbm0v6"))))
+         "0l8x4pzb8154l4kicc67xny7xjmvnf81g4j91zkf4a9mdy0b2pbs"))))
     (properties
      '((upstream-name . "doRNG")
        (updater-extra-native-inputs . ("r-doparallel"))))
@@ -35720,13 +35797,13 @@ several formats and MIME types.")
 (define-public r-irace
   (package
     (name "r-irace")
-    (version "4.3")
+    (version "4.4.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "irace" version))
        (sha256
-        (base32 "1xrfadyc4jyawlnlv2m73pbjnql8q6azm62cdmgwaqc6yp6j2n2c"))))
+        (base32 "1mf5dsrsw1jmjs86bm1flcbmxd8gh77xqc1ambrm36z9pzziw65s"))))
     (properties `((upstream-name . "irace")))
     (build-system r-build-system)
     (propagated-inputs (list r-codetools
@@ -36026,17 +36103,26 @@ whole genome approach to detecting significant QTL in linkage maps.")
 (define-public r-bedr
   (package
     (name "r-bedr")
-    (version "1.1.3")
+    (version "1.1.5")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "bedr" version))
        (sha256
         (base32
-         "1mxscr02n81jcwmw4rzmixwvcipjv018gdaqigyvis0p7y0iras7"))))
+         "1r4zd7fg7z8bvc06dry9avqnym2kyi3pr1i3zfyglc5has5wg3f0"))))
     (build-system r-build-system)
-    ;; FIXME Tests fail with: could not find function "context"
-    (arguments (list #:tests? #false))
+    (arguments
+     (list
+      #:phases
+      '(modify-phases %standard-phases
+         (add-after 'unpack 'skip-bad-tests
+           (lambda _
+             ;; FIXME This test fails with: object 'a.b.overlap.sorted' not
+             ;; found.
+             (substitute* "tests/testthat/test-in.region.R"
+               ((".*check in.region.*" m)
+                (string-append m "skip('skip');\n"))))))))
     (propagated-inputs
      (list r-data-table
            r-r-utils
@@ -36491,16 +36577,17 @@ illustrate point pattern analysis techniques.")
 (define-public r-learnbayes
   (package
     (name "r-learnbayes")
-    (version "2.15.1")
+    (version "2.15.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "LearnBayes" version))
        (sha256
         (base32
-         "0ch54v2zz2yyyk0lvn5rfikdmyz1qh9j1wk3585wl8v58mc0h4cv"))))
+         "14nic4l33cksd239xsnvrbfwrsvf3vf161mzafkvf9mlcj64bqvs"))))
     (properties `((upstream-name . "LearnBayes")))
     (build-system r-build-system)
+    (propagated-inputs (list r-coda r-lattice r-survival))
     (home-page "https://cran.r-project.org/web/packages/LearnBayes")
     (synopsis "Functions for learning Bayesian inference")
     (description
@@ -36640,7 +36727,7 @@ information about geometries.")
            openssh
            openssl
            pcre2
-           proj
+           proj-9.3
            sqlite
            zlib))
     (propagated-inputs
@@ -37558,14 +37645,14 @@ the corresponding outputs (tables and graphs).")
 (define-public r-rjava
   (package
     (name "r-rjava")
-    (version "1.0-11")
+    (version "1.0-14")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "rJava" version))
        (sha256
         (base32
-         "05v4k0vzv1yx80b5dgmp6l7q3w64cr3k5a29hvggg1ixapswr84y"))))
+         "0mf3r25vgfv2jcgr748l57b3qb954wfjg4i9q8z7nvl4s8jf7jdr"))))
     (properties `((upstream-name . "rJava")))
     (build-system r-build-system)
     (arguments
@@ -37886,14 +37973,14 @@ emitter (@url{http://pyyaml.org/wiki/LibYAML}) for R.")
 (define-public r-yulab-utils
   (package
     (name "r-yulab-utils")
-    (version "0.2.3")
+    (version "0.2.4")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "yulab.utils" version))
        (sha256
         (base32
-         "1bvwbsh9m0jgcgpwg2migypflqg0d0j4ly0madjnzxpvlw1a9chi"))))
+         "10bv812pxcdly1ggq0czfypqn2kq6jpfmh03sjpx30bybzbmaw23"))))
     (properties `((upstream-name . "yulab.utils")))
     (build-system r-build-system)
     (propagated-inputs
@@ -38235,14 +38322,14 @@ kernels, including: gkmSVM, kmer-SVM, mismatch kernel and wildcard kernel.")
 (define-public r-varselrf
   (package
     (name "r-varselrf")
-    (version "0.7-8")
+    (version "0.7-9")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "varSelRF" version))
        (sha256
         (base32
-         "0h49rl1j13yfh97rsfsyh9s2c4wajny4rzms2qw77d0cavxqg53i"))))
+         "0v2zakm5k85wkvsn3hw2l7rfw6ascr1kq7xz71hikif7j06f18h5"))))
     (properties `((upstream-name . "varSelRF")))
     (build-system r-build-system)
     (propagated-inputs
@@ -38386,19 +38473,19 @@ graphics using Vega.")
 (define-public r-gbm
   (package
     (name "r-gbm")
-    (version "2.2.2")
+    (version "2.2.3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "gbm" version))
        (sha256
         (base32
-         "1x64a0cq9ys49i3z4df0grk506n55i7yj1ljysf9g60cq6xd56h2"))))
+         "048bcr1lg59348iq7v005q6bwp36ah0zhsr5j5slqwy8qjscjkrs"))))
     (build-system r-build-system)
     (propagated-inputs
      (list r-lattice r-survival))
     (native-inputs
-     (list r-knitr r-runit))
+     (list r-knitr r-tinytest))
     (home-page "https://github.com/gbm-developers/gbm")
     (synopsis "Generalized boosted regression models")
     (description
@@ -38765,14 +38852,14 @@ interface for editing @code{ggplot2} theme elements.")
 (define-public r-flexdashboard
   (package
     (name "r-flexdashboard")
-    (version "0.6.2")
+    (version "0.6.3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "flexdashboard" version))
        (sha256
         (base32
-         "0zxyrfp1inv19palaba81pxlq0nz655hcliynvh995a58cvg6c5n"))
+         "0s0h66prg6176s53wwxj9cmxi9qwcfnmkxnlx18i17gkif85ijff"))
        ;; Delete bundled minified JavaScript files
        (snippet
         '(for-each delete-file
@@ -39061,14 +39148,14 @@ colored by the number of neighboring points.  This is useful to visualize the
 (define-public r-arrow
   (package
     (name "r-arrow")
-    (version "22.0.0.1")
+    (version "23.0.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "arrow" version))
        (sha256
         (base32
-         "1rff00prwaiyjwl8sw1dcpy0k4zrn4b6j157r4cvp6pw58blc5jb"))))
+         "1c3lcv24w538yrs6w59zdl5f9xwjysjljq7f6vr6rs4q3v3fvd61"))))
     (properties
      `((upstream-name . "arrow")
        (updater-ignored-native-inputs . ("r-duckdb"))
@@ -39617,14 +39704,14 @@ formatting intent.")
 (define-public r-scrime
   (package
     (name "r-scrime")
-    (version "1.3.5")
+    (version "1.3.7")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "scrime" version))
        (sha256
         (base32
-         "0y2mh9fsffjf3i15bafpasa17z99c1s75r8g6h4hgcwfgpjx75sx"))))
+         "0yyshji71nhgw84b24kvlmlpgaji0aqqw5v68b3iv526k0k9l8vx"))))
     (build-system r-build-system)
     (home-page "https://cran.r-project.org/web/packages/scrime/")
     (synopsis "Analysis of high-dimensional categorical data such as SNP data")
@@ -41153,7 +41240,7 @@ emphasize hidden group structures in networks or focus on specific nodes.")
            gdal
            geos
            pcre2
-           proj
+           proj-9.3
            sqlite
            onetbb
            zlib))
@@ -41403,13 +41490,13 @@ programming problems.")
 (define-public r-desolve
   (package
     (name "r-desolve")
-    (version "1.40")
+    (version "1.41")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "deSolve" version))
        (sha256
-        (base32 "1vq0yli1pkk3z92x1jgm4z19zwwhnwqdxvj4k2dmcnw7nrmsw2cc"))))
+        (base32 "0wn3q4h88bh6xqk1ig0f4iz76qc074v1j86wbm28dvkpihx73p6h"))))
     (properties `((upstream-name . "deSolve")))
     (build-system r-build-system)
     (native-inputs
@@ -43910,16 +43997,20 @@ communities\" by MS Johnson (1926) @url{doi:10.2307/1373575}.")
 (define-public r-expint
   (package
     (name "r-expint")
-    (version "0.2-0")
+    (version "0.2-1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "expint" version))
        (sha256
         (base32
-         "0gkmk98j5irz6x7vs17yv36b2mld0rr35lc7r8qzg30vx4hwzpww"))))
-    (properties `((upstream-name . "expint")))
+         "1nlz4ifj1z3yh5znh06syjzj2pg27iw6995ccn6msal2xbydz18j"))))
+    (properties
+     '((upstream-name . "expint")
+       ;; For vignettes.
+       (updater-extra-native-inputs . ("r-gsl" "r-pracma"))))
     (build-system r-build-system)
+    (native-inputs (list r-gsl r-pracma))
     (home-page "https://gitlab.com/vigou3/expint")
     (synopsis "Exponential integral and incomplete Gamma function")
     (description
@@ -44049,14 +44140,14 @@ simple, modern C++ library for image processing.")
 (define-public r-acuityview
   (package
     (name "r-acuityview")
-    (version "0.1")
+    (version "1.1.1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "AcuityView" version))
        (sha256
         (base32
-         "0f0iclmnwdc8ixiiai4svk4x1g3pjy7dhm3cm58fv6ckx12d3d2l"))))
+         "0qa5bdfpi1fdp3r7z0gawq7h5jwf1fjg20zs9xwj4d8z6dzpka6v"))))
     (properties `((upstream-name . "AcuityView")))
     (build-system r-build-system)
     (propagated-inputs
@@ -48351,13 +48442,13 @@ tree manipulations and analyses that are valuable for phylogenetic research.")
 (define-public r-kmer
   (package
     (name "r-kmer")
-    (version "1.1.2")
+    (version "1.1.3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "kmer" version))
        (sha256
-        (base32 "0jimn9r0abglwxdl1zqz0lxa99cmj6haydkxjzqfbpx9by80wnww"))))
+        (base32 "0ydcl27208pqg93shcj994i779lil5wh48vfmvxqpxd2kv59xas6"))))
     (properties `((upstream-name . "kmer")))
     (build-system r-build-system)
     (propagated-inputs
@@ -48523,14 +48614,14 @@ bibliographic data) and PubMed.")
 (define-public r-semver
   (package
     (name "r-semver")
-    (version "0.2.0")
+    (version "0.2.1")
     (source
       (origin
         (method url-fetch)
         (uri (cran-uri "semver" version))
         (sha256
           (base32
-            "10wpkyms2cix3bsin2q0qhkbl445pwwpa5gm2s4jjw1989namkxy"))))
+            "0bgyqbgfkcxc0390yv3b8qj7bl4nms5bn7gi2s74wzix5qr0xgca"))))
     (properties `((upstream-name . "semver")))
     (build-system r-build-system)
     (propagated-inputs
@@ -48910,13 +49001,13 @@ diagonals.  This package allows you to compute the tensor product of arrays.")
 (define-public r-spatstat-explore
   (package
     (name "r-spatstat-explore")
-    (version "3.6-0")
+    (version "3.7-0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "spatstat.explore" version))
               (sha256
                (base32
-                "0wbvwi7x68ak7z3m24c2ninnzwciw0hrr6jqi3zf4hpcxi7fym1k"))))
+                "0gx2bf9l536svy611kdl7jcf4wzpv7ihg04d8hp9a2bw030ajz95"))))
     (properties `((upstream-name . "spatstat.explore")))
     (build-system r-build-system)
     (propagated-inputs
@@ -48951,13 +49042,13 @@ Kolmogorov-Smirnov, ANOVA) are also supported.")
 (define-public r-spatstat-model
   (package
     (name "r-spatstat-model")
-    (version "3.5-0")
+    (version "3.6-1")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "spatstat.model" version))
               (sha256
                (base32
-                "0hkrr5lbm6s57ykwdkd6yixl00k56nwpdr0a1hdh3im67xnxcsv6"))))
+                "003rllpsfgv3xdgvkxzmfnyqscgp8hma2azixajva0akszfyancy"))))
     (properties `((upstream-name . "spatstat.model")))
     (build-system r-build-system)
     (propagated-inputs
@@ -49087,14 +49178,14 @@ package.")
 (define-public r-spatstat-geom
   (package
     (name "r-spatstat-geom")
-    (version "3.6-1")
+    (version "3.7-0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "spatstat.geom" version))
        (sha256
         (base32
-         "0pfkwhrgvpsjx8560mzdsm2qq2ipq60vl1nib8ri2lqpm7k4i8pv"))))
+         "1rymp5w3p0cg74dhgss16gmc22c1d2c2zhw42kga998k0snv4xak"))))
     (properties `((upstream-name . "spatstat.geom")))
     (build-system r-build-system)
     (propagated-inputs
@@ -49111,14 +49202,14 @@ for the geometry of linear networks.")
 (define-public r-spatstat-linnet
   (package
     (name "r-spatstat-linnet")
-    (version "3.4-0")
+    (version "3.4-1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "spatstat.linnet" version))
        (sha256
         (base32
-         "18s3msk5zs5dq1z43dv40zz8avnaabcjpx2c9v8przhxik4a0wlx"))))
+         "1mxh37157gsw2xm1pdc5r7sav3qnsdibgh01jii9bgqg1dmaslgw"))))
     (properties
      `((upstream-name . "spatstat.linnet")))
     (build-system r-build-system)
@@ -49142,13 +49233,13 @@ for spatial data on a linear network.")
 (define-public r-spatstat-random
   (package
     (name "r-spatstat-random")
-    (version "3.4-3")
+    (version "3.4-4")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "spatstat.random" version))
        (sha256
-        (base32 "1v8dlw1xqfl8nsxq4mia9b4mdmqah7cy5ard9m7cfvl24gkkzjrl"))))
+        (base32 "1aq3rch3rpw9v9p9ymigcy8a0hmp1wxwzcyz5yn0nxnswci1d3p7"))))
     (properties `((upstream-name . "spatstat.random")))
     (build-system r-build-system)
     (propagated-inputs (list r-spatstat-data r-spatstat-geom r-spatstat-univar
@@ -49171,14 +49262,14 @@ sampler).")
 (define-public r-spatstat
   (package
     (name "r-spatstat")
-    (version "3.5-0")
+    (version "3.5-1")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "spatstat" version))
        (sha256
         (base32
-         "19158ylw2gxbk5yhls3f9a65bfghgyczmdcg9panlja3n02bafbi"))))
+         "0s9lhqcr289nqfbwrpzf2fx7v1z4wvxrd59vdqcbal12bcv1w3cb"))))
     (properties `((upstream-name . "spatstat")))
     (build-system r-build-system)
     (propagated-inputs
@@ -49234,14 +49325,14 @@ for linear mixed models (AIREML).")
 (define-public r-cpp11
   (package
     (name "r-cpp11")
-    (version "0.5.2")
+    (version "0.5.3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "cpp11" version))
        (sha256
         (base32
-         "06q9mx12d7ppayxfa15sn63yfnhjwn2d1y8im3kq56srkmzw12hf"))))
+         "0d8jsfvg0gz38ypsjcyqaw2l3fpxmv77iqzv0kp2427fg9yp5mbd"))))
     (properties
      `((upstream-name . "cpp11")
        (updater-ignored-native-inputs
@@ -49534,13 +49625,13 @@ Environmental Data}.")
 (define-public r-nanoarrow
   (package
     (name "r-nanoarrow")
-    (version "0.7.0-2")
+    (version "0.7.0-3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "nanoarrow" version))
        (sha256
-        (base32 "0bxzxvql46p6fdh5fm6bs5wfd9dxcjzf6x15iqrlmp6lycs0426c"))))
+        (base32 "0v63c6nfayawa910fgdnxwhccgh9yxyp21rl7i9ppm4ckwfnjjpd"))))
     (properties `((upstream-name . "nanoarrow")))
     (build-system r-build-system)
     (native-inputs (list pkg-config
@@ -50510,14 +50601,14 @@ pipeline friendly so that data processing with lists can be chained.")
 (define-public r-rsample
   (package
     (name "r-rsample")
-    (version "1.3.1")
+    (version "1.3.2")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "rsample" version))
        (sha256
         (base32
-         "0c34y1qi25q5idp19iba8p5vw86p35p40gb7xv3hka2h0gczncbb"))))
+         "1wif439ifma51vmk8p8ad5i24yy75j4wap73nzpdpx0zys5sl2kn"))))
     (properties `((upstream-name . "rsample")))
     (build-system r-build-system)
     (propagated-inputs
@@ -52098,13 +52189,13 @@ Services (AWS) Simple Storage Service (S3) REST API.")
 (define-public r-lgr
   (package
     (name "r-lgr")
-    (version "0.5.0")
+    (version "0.5.2")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "lgr" version))
               (sha256
                (base32
-                "1h0bg3f7hmf9ichv5dsy16ncb1z8nihzhvg5bfz1001ix9csb1f2"))))
+                "0wr2i7lxssayk0q17nqv614afmzqwvdkm601m2ycpqdk550y6ja6"))))
     (build-system r-build-system)
     (arguments
      (list
@@ -52120,6 +52211,7 @@ Services (AWS) Simple Storage Service (S3) REST API.")
      (list r-crayon
            r-data-table
            r-future
+           r-future-apply
            r-glue
            r-jsonlite
            r-knitr
@@ -52262,20 +52354,19 @@ customization by the user.")
 (define-public r-mlr3cluster
   (package
     (name "r-mlr3cluster")
-    (version "0.1.12")
+    (version "0.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "mlr3cluster" version))
        (sha256
-        (base32 "0fcjzzywzqsfcc5khcwjcb042cpbr9057f0y97schsip4xh9xakm"))))
+        (base32 "1fzr33bx2zq1f36ib125sah9d478pv26vvc0jfcbn9hvfv146n17"))))
     (properties
      '((upstream-name . "mlr3cluster")
        (updater-extra-native-inputs . ("r-vctrs"))))
     (build-system r-build-system)
     (propagated-inputs (list r-backports
                              r-checkmate
-                             r-clue
                              r-cluster
                              r-data-table
                              r-fpc
@@ -53110,13 +53201,13 @@ chunks.")
 (define-public r-highs
   (package
     (name "r-highs")
-    (version "1.12.0-1")
+    (version "1.12.0-3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "highs" version))
        (sha256
-        (base32 "1vhb2wy4z56yj5sxgadnb9vxcfj100zsdbilvxq44yvy9v77hxml"))))
+        (base32 "126z6wgpg3ly4ikk4374bba5xjdv6r9alf962kvcqxn3fr96hq5x"))))
     (properties
      '((upstream-name . "highs")
        (updater-extra-native-inputs . ("cmake-minimal" "which"))
@@ -53831,14 +53922,14 @@ parallel programming style, which is intended for batch parallel execution.")
 (define-public r-pdftools
   (package
     (name "r-pdftools")
-    (version "3.6.0")
+    (version "3.7.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "pdftools" version))
        (sha256
         (base32
-         "1i11yhrzdn7dkkzla687np552vy86ifwgj18nfxvzbdakdkafaa5"))))
+         "03bfrzwi456id1fxzxgbn2a2xgb1b11p4l434j1yjqvc11hfzxq7"))))
     (properties
      '((upstream-name . "pdftools")
        (updater-extra-inputs . ("poppler"))))
@@ -54303,14 +54394,14 @@ quantitative real-time polymerase chain reaction (qPCR).")
 (define-public r-textplot
   (package
     (name "r-textplot")
-    (version "0.2.2")
+    (version "0.2.3")
     (source
       (origin
         (method url-fetch)
         (uri (cran-uri "textplot" version))
         (sha256
           (base32
-            "1ag2h365zsx0fxbl05s2yfhf1q13p40akvbqg4qwsb5ynh2a56bf"))))
+            "0cgbh9m79w19zisz88zw82jmnihfqd4pp1jzjl45zs01ma6v2d7x"))))
     (properties `((upstream-name . "textplot")))
     (build-system r-build-system)
     (propagated-inputs
@@ -54433,17 +54524,30 @@ Kogalur and Eiran Z. Gorodeski and Andy J. Minn and Michael S. Lauer (2010)
 (define-public r-randomforestsrc
   (package
     (name "r-randomforestsrc")
-    (version "2.9.3")
+    (version "3.5.0")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "randomForestSRC" version))
        (sha256
         (base32
-         "05ifvj49jv0n5p6k46milpgj9r10sc5aw23fypyyibdgwpwvwixw"))))
+         "1kjpjkjm81pqm4j185nv66qwlqc9f94s2s5dsgn5mkp7az377d1k"))))
     (properties
      `((upstream-name . "randomForestSRC")))
     (build-system r-build-system)
+    (arguments
+     (list
+      #:phases
+      '(modify-phases %standard-phases
+         ;; DiagrammeR cannot be built from source yet.
+         (add-after 'unpack 'remove-diagrammer
+           (lambda _
+             (substitute* "DESCRIPTION"
+               ((", DiagrammeR") ""))
+             (substitute* "NAMESPACE"
+               (("importFrom\\(\"DiagrammeR\".*") "")
+               (("^ +\"create_node_df\".*") "")))))))
+    (propagated-inputs (list r-data-tree))
     (home-page "https://cran.r-project.org/web/packages/randomForestSRC/")
     (synopsis "Random forests for survival, regression, and classification")
     (description
@@ -54661,34 +54765,18 @@ time zone manipulations.")
 (define-public r-vroom
   (package
     (name "r-vroom")
-    (version "1.6.7")
+    (version "1.7.0")
     (source
-      (origin
-        (method url-fetch)
-        (uri (cran-uri "vroom" version))
-        (sha256
-          (base32
-            "1jknbkxjcbqk5831zpjqswb8dmrwbi1nw0vh1n9fmh4bdsvynb16"))))
+     (origin
+       (method url-fetch)
+       (uri (cran-uri "vroom" version))
+       (sha256
+        (base32
+         "1z2hg6fswpglkr34f0hcvsxzwqwi7mvhssl1ql3shhkky97w4jb7"))))
     (properties
      '((upstream-name . "vroom")
        (updater-extra-native-inputs . ("tzdata-for-tests"))))
     (build-system r-build-system)
-    (arguments
-     (list
-      #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'disable-failing-test
-           (lambda _
-             ;; This test produces an unexpected warning.
-             (substitute* "tests/testthat/test-vroom.R"
-               (("expect_warning\\(expect_equal\\(as.data.frame\\(x\\), y\\), NA\\)") ""))))
-         (add-before 'check 'set-timezone
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; Two tests would fail without this.
-             (setenv "TZ" "UTC+1")
-             (setenv "TZDIR"
-                     (search-input-directory inputs
-                                             "share/zoneinfo")))))))
     (propagated-inputs
      (list r-bit64
            r-cli
@@ -54706,13 +54794,12 @@ time zone manipulations.")
            r-withr))
     (native-inputs (list r-knitr r-spelling r-testthat tzdata-for-tests))
     (home-page "https://vroom.r-lib.org")
-    (synopsis
-      "Read and Write Rectangular Text Data")
+    (synopsis "Read and write rectangular text data")
     (description
-      "This package reads and writes data files like @acronym{CSV},
-@acronym{TSV} and @acronym{FWF}.  When reading it uses a quick initial indexing
-step, then reads the values lazily, so only the data you actually use needs to
-be read.  The writer formats the data in parallel and writes to disk
+     "This package reads and writes data files like @acronym{CSV},
+@acronym{TSV} and @acronym{FWF}.  When reading it uses a quick initial
+indexing step, then reads the values lazily, so only the data you actually use
+needs to be read.  The writer formats the data in parallel and writes to disk
 asynchronously from formatting.")
     (license license:expat)))
 
@@ -55056,13 +55143,13 @@ object to and from disk.")
 (define-public r-qs2
   (package
     (name "r-qs2")
-    (version "0.1.6")
+    (version "0.1.7")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "qs2" version))
        (sha256
-        (base32 "1pismis1ma48yvhx0v732nx8czfnm9i8q4wnwd9y5mf8sdivgjgb"))))
+        (base32 "1s7y5i81fg7pxzjhfvnwgwrdssbm5jczljmq7pngmgccyqlm4gwa"))))
     (properties `((upstream-name . "qs2")))
     (build-system r-build-system)
     (propagated-inputs (list r-rcpp r-rcppparallel r-stringfish))
@@ -56407,14 +56494,16 @@ for testing and developing your own models.")
 (define-public r-misctools
   (package
     (name "r-misctools")
-    (version "0.6-28")
+    (version "0.6-30")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "miscTools" version))
        (sha256
-        (base32 "089vb57ynqzqa9ppalqfgn0n5wazfjng2kc7z4wgb2ll40hjyk5x"))))
-    (properties `((upstream-name . "miscTools")))
+        (base32 "0ggxzr3q7ir765iwnr450s54ymx5frkx7kp1h9qb3bnp5bxx47cn"))))
+    (properties
+     '((upstream-name . "miscTools")
+       (updater-extra-native-inputs . ("r-ecdat"))))
     (build-system r-build-system)
     (propagated-inputs (list r-digest))
     (native-inputs (list r-ecdat))
@@ -56727,14 +56816,14 @@ most common form of color blindness.")
 (define-public r-viridislite
   (package
     (name "r-viridislite")
-    (version "0.4.2")
+    (version "0.4.3")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "viridisLite" version))
        (sha256
         (base32
-         "18g1rk24kr47jl01r70vvni2146fl9xxpjcvjp6d5k6y64fi2gw9"))))
+         "1x8y29g0dh1gxzc4hiagq6svlx7wr6xzzd0z61vdqd32wsyyjfs3"))))
     (properties `((upstream-name . "viridisLite")))
     (build-system r-build-system)
     (native-inputs (list r-testthat))
@@ -56893,19 +56982,16 @@ analyses.")
 (define-public r-mathjaxr
   (package
     (name "r-mathjaxr")
-    (version "1.8-0")
+    (version "2.0-0")
     (source (origin
               (method url-fetch)
               (uri (cran-uri "mathjaxr" version))
               (sha256
                (base32
-                "0d0h686zdif2khjwnib9l7fwpy0l3zg5bixhyxa5diq13k2rf8gb"))
+                "1hsxhpxqw1lk00k187k9icn9k401fq8mzkn8g9s4bgq21m0prpsy"))
               (modules '((guix build utils)))
               (snippet
-               '(begin
-                  (delete-file-recursively "src/mathjax/es5/input")
-                  (delete-file-recursively "src/mathjax/es5/output")
-                  (delete-file "src/mathjax/es5/tex-chtml-full.js")))))
+               '(delete-file-recursively "inst/doc/mathjax"))))
     (properties `((upstream-name . "mathjaxr")))
     (build-system r-build-system)
     (arguments
@@ -56916,16 +57002,8 @@ analyses.")
            (lambda* (#:key inputs #:allow-other-keys)
              (symlink
               (search-input-directory
-               inputs "/share/javascript/mathjax/es5/output")
-              "src/mathjax/es5/output")
-             (symlink
-              (search-input-directory
-               inputs "/share/javascript/mathjax/es5/input")
-              "src/mathjax/es5/input")
-             (symlink
-              (search-input-file
-               inputs "/share/javascript/mathjax/es5/tex-chtml-full.js")
-              "src/mathjax/es5/tex-chtml-full.js"))))))
+               inputs "/share/javascript/mathjax")
+              "inst/doc/mathjax"))))))
     (inputs
      (list js-mathjax-for-r-mathjaxr))
     (home-page "https://github.com/wviechtb/mathjaxr")
@@ -56992,17 +57070,18 @@ matching or aggregation, retrieving coordinates, print, summary, etc.")
 (define-public r-tesseract
   (package
     (name "r-tesseract")
-    (version "5.2.4")
+    (version "5.2.5")
     (source
      (origin
        (method url-fetch)
        (uri (cran-uri "tesseract" version))
        (sha256
-        (base32 "1sv8gs5zvqgxhr0y2y584szdj581xw0vla7hqg6wq2143qakbdla"))))
-    (properties `((upstream-name . "tesseract")))
+        (base32 "1ax632rx09xr3a7w8v0qv7z7vpn8qgsalg81jr0iyyhkjxaa1vyy"))))
+    (properties
+     '((upstream-name . "tesseract")
+       (updater-extra-inputs . ("tesseract-ocr"))))
     (build-system r-build-system)
-    (inputs (list tesseract-ocr
-                  zlib))
+    (inputs (list tesseract-ocr zlib))
     (propagated-inputs (list r-curl
                              r-digest
                              r-pdftools
@@ -57012,11 +57091,12 @@ matching or aggregation, retrieving coordinates, print, summary, etc.")
                          r-knitr
                          r-spelling))
     (home-page "https://github.com/ropensci/tesseract")
-    (synopsis "Open Source OCR Engine")
+    (synopsis "Optical character recognition (OCR) engine")
     (description
-     "Bindings to @code{tesseract}: an optical character recognition (OCR) engine
-that supports over 100 languages.  The engine is highly configurable in order
-to tune the detection algorithms and obtain the best possible results.")
+     "This package provides bindings to @code{tesseract}: an @dfn{optical
+character recognition} (OCR) engine that supports over 100 languages.  The
+engine is highly configurable in order to tune the detection algorithms and
+obtain the best possible results.")
     (license license:asl2.0)))
 
 (define-public r-gstat

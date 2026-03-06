@@ -399,9 +399,10 @@ console.")
             (sha256
              (base32
               "0qrpqgiw678kcdvjl6hm9wi223m6igngppkvws3q86lmkwrhg039"))))
-   (build-system cmake-build-system)
-   (arguments ; no test suite
-    '(#:tests? #f))
+   (build-system qt-build-system)
+   (arguments
+    (list #:qtbase qtbase
+          #:tests? #f)) ; no test suite
    (native-inputs
     (list extra-cmake-modules
           pkg-config))
@@ -409,10 +410,11 @@ console.")
     (list enet
           libarchive
           sdl2
+          wayland
           qtbase
           qtmultimedia
           qtsvg
-          wayland
+          qtwayland
           (list zstd "lib")))
    (home-page "https://melonds.kuribo64.net")
    (synopsis "Nintendo DS emulator")
@@ -595,7 +597,7 @@ It aims to support Nintendo DSi and 3DS as well.")
              mbedtls-lts
              mgba-for-dolphin
              mesa
-             miniupnpc
+             miniupnpc-2.1
              minizip-ng
              openal
              pugixml
@@ -737,7 +739,7 @@ turbo speed, networked multiplayer, and graphical enhancements.")
              curl
              enet
              eudev
-             fmt
+             fmt-9
              font-wqy-microhei
              freetype
              glew
@@ -754,7 +756,7 @@ turbo speed, networked multiplayer, and graphical enhancements.")
              lzo
              mbedtls-lts
              mesa
-             miniupnpc
+             miniupnpc-2.1
              minizip-ng-compat
              openal
              pugixml
@@ -3896,9 +3898,10 @@ find_package(VulkanHeaders REQUIRED)"))
 target_link_libraries\\(PCSX2_FLAGS INTERFACE vulkan-headers\\)") ""))
             (substitute* "pcsx2/Host/AudioStream.cpp"
               (("SoundTouch.h") "soundtouch/SoundTouch.h"))))))
-    (build-system cmake-build-system)
+    (build-system qt-build-system)
     (arguments
      (list
+      #:qtbase qtbase
       #:configure-flags
       #~(list "-DCMAKE_C_COMPILER=clang"
               "-DCMAKE_CXX_COMPILER=clang++"
@@ -3946,6 +3949,7 @@ target_link_libraries\\(PCSX2_FLAGS INTERFACE vulkan-headers\\)") ""))
                   qtdeclarative
                   qtsvg
                   qttools
+                  qtwayland
                   rapidjson
                   sdl3
                   shaderc
@@ -3996,9 +4000,10 @@ your PC, with many additional features and benefits.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "0dwrfjs9b3ldwyn68nmyf0qip4hm1w8c3picdl3zk7z76j7rrhal"))))
-    (build-system cmake-build-system)
+    (build-system qt-build-system)
     (arguments
      (list
+      #:qtbase qtbase
       #:configure-flags
       #~(list
          ;; -fexceptions is needed to compile part of yaml-cpp.
@@ -4087,7 +4092,7 @@ your PC, with many additional features and benefits.")
             libusb-next
             llvm-18
             mesa
-            miniupnpc-next
+            miniupnpc
             openal
             opencv
             pugixml-next
@@ -4095,6 +4100,7 @@ your PC, with many additional features and benefits.")
             qtbase
             qtmultimedia
             qtsvg
+            qtwayland
             rtmidi
             sdl3
             spirv-tools
@@ -4708,158 +4714,6 @@ emulator framework based on QEMU.")
        (sha256
         (base32 "0mlfs8qfi0clyncfkbxp6in0cpl747510i6bqymwid43xcirbikz"))))))
 
-(define-public ppsspp
-  (package
-    (name "ppsspp")
-    (version "1.14.4")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/hrydgard/ppsspp")
-             (commit (string-append "v" version))))
-       (sha256
-        (base32 "1l80zs1khph4a3g3hnh91awafmyy6wdcayb81xnflkzmpv3bwq8i"))
-       (file-name (git-file-name name version))
-       (patches
-        (search-patches "ppsspp-disable-upgrade-and-gold.patch"))
-       (modules '((guix build utils)))
-       (snippet
-        `(begin
-           ;; The following is quite a heavy-handed way of unbundling PPSSPP.
-           ;; There are still a number of external sources, that we don't
-           ;; remove here.  Some may be packaged, others are not.
-           ;; First, we patch existing sources to include the right headers.
-           (substitute* (append (find-files "Common" ".*\\.(h|cpp)")
-                                (find-files "Core" ".*\\.(h|cpp)")
-                                (find-files "GPU" ".*\\.(h|cpp)")
-                                (find-files "SDL" ".*\\.(h|cpp)")
-                                (find-files "UI" ".*\\.(h|cpp)"))
-             ;; These headers are all hard-coded in the original source.
-             (("ext/cityhash/") "")
-             (("ext/glslang/glslang/") "glslang/")
-             (("ext/glslang/") "glslang/")
-             (("ext/miniupnp/") "")
-             (("ext/SPIRV-Cross/") "spirv_cross/")
-             (("ext/vulkan/") "vulkan/")
-             (("ext/xxhash.h") "xxhash.h")
-             ;; These definitions do not actually exist in the Vulkan headers,
-             ;; but PPSSPP defines them in ext/vulkan.
-             (("VK_FORMAT_BEGIN_RANGE") "VK_FORMAT_UNDEFINED")
-             (("VK_FORMAT_END_RANGE") "VK_FORMAT_ASTC_12x12_SRGB_BLOCK"))
-           ;; Next, we patch CMakeLists.
-           (substitute* "CMakeLists.txt"
-             ;; Drop unnecessary includes and targets.
-             (("include_directories\\(ext/glslang\\)") "")
-             (("target_include_directories\\(.*ext/xxhash\\)") "")
-             (("target_include_directories\\(.*ext/cityhash\\)") "")
-             (("set_target_properties\\(cityhash .*\\)") "")
-             ;; Fix linking to GLEW.
-             (("TARGET Ext::GLEW") "true")
-             (("target_link_libraries\\(native Ext::GLEW\\)")
-              "find_package(GLEW)\ntarget_link_libraries(native GLEW::GLEW)")
-             (("Ext::Snappy") "snappy")
-             ;; Don't search for cityhash/xxhash, we already have them.
-             (("add_library\\((city|xx)hash STATIC") "if()\nendif(")
-             (("ext/xxhash\\.[ch]") "")
-             (("ext/cityhash/.*\\.(cpp|h)") "")
-             (("if\\(USE_MINIUPNPC\\)" all)
-              (string-append all "
-find_package(miniupnpc)
-target_link_libraries(${CoreLibName} miniupnpc ${LDLIBS})
-elseif(FALSE)"))
-             ;; Link all of spirv-cross.
-             (("spirv-cross-glsl" all)
-              (string-append all
-                             " spirv-cross-core spirv-cross-cpp"
-                             " spirv-cross-reflect spirv-cross-util")))
-           (substitute* "ext/CMakeLists.txt"
-             (("add_subdirectory\\(glew.*") "")
-             (("add_subdirectory\\(glslang.*") "")
-             (("add_subdirectory\\(snappy.*") "")
-             (("add_subdirectory\\(SPIRV-Cross-build.*") "")
-             (("add_subdirectory\\(zstd.*") ""))
-           ;; Finally, we can delete the bundled sources.
-           (for-each delete-file-recursively
-                     '("ext/cmake"
-                       "ext/glew"
-                       "ext/glslang" "ext/glslang-build"
-                       "ext/miniupnp" "ext/miniupnp-build"
-                       "ext/native"
-                       "ext/snappy"
-                       "ext/SPIRV-Cross" "ext/SPIRV-Cross-build"
-                       "ext/vulkan"
-                       "ext/xxhash.c"
-                       "ext/xxhash.h"
-                       "ext/zlib"
-                       "ext/zstd"))
-           ;; Since we are not including git as an input, PPSSPP is confused
-           ;; about its version.  Let's fix that here.
-           (substitute* "git-version.cmake"
-             (("unknown") ,version))))))
-    (build-system cmake-build-system)
-    (native-inputs (list pkg-config python))
-    (inputs (list bash
-                  cityhash
-                  ffmpeg-4
-                  glew
-                  glslang
-                  libpng
-                  libzip
-                  mesa
-                  miniupnpc
-                  sdl2
-                  snappy
-                  spirv-cross
-                  vulkan-headers
-                  vulkan-loader
-                  xxhash
-                  zlib
-                  `(,zstd "lib")))
-    (arguments
-     (list
-      #:out-of-source? #f
-      #:configure-flags #~(list "-DARMIPS_USE_STD_FILESYSTEM=ON" ; from armips
-                                "-DUSE_DISCORD=OFF"
-                                "-DUSE_SYSTEM_FFMPEG=ON"
-                                "-DUSE_SYSTEM_LIBZIP=ON"
-                                "-DUSE_SYSTEM_ZSTD=ON"
-                                ;; for testing
-                                "-DUNITTEST=ON" "-DHEADLESS=ON")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'add-external-sources
-            (lambda* (#:key inputs #:allow-other-keys)
-              ;; TODO: unbundle armips.
-              (copy-recursively #$(package-source armips) "ext/armips")))
-          (replace 'install
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (let* ((out (assoc-ref outputs "out"))
-                     (bin/ppsspp (string-append out "/bin/ppsspp"))
-                     (share (string-append out "/share/ppsspp")))
-                (copy-recursively "icons/hicolor"
-                                  (string-append out "/share/icons/hicolor"))
-                (install-file "PPSSPPSDL" share)
-                (copy-recursively "assets" (string-append share "/assets"))
-
-                (make-desktop-entry-file
-                 (string-append out "/share/applications/ppsspp.desktop")
-                 #:name "PPSSPP"
-                 #:exec (string-append share "/PPSSPPSDL")
-                 #:icon "ppsspp")
-                (mkdir-p (string-append out "/bin"))
-                (with-output-to-file bin/ppsspp
-                  (lambda ()
-                    (format #t "#!~a~%exec ~a/PPSSPPSDL \"$@\""
-                            (search-input-file inputs "/bin/bash") share)))
-                (chmod bin/ppsspp #o755)))))))
-    (home-page "https://www.ppsspp.org/")
-    (synopsis "PSP emulator")
-    (description
-     "PPSSPP is a ``high-level'' emulator simulating the PSP operating
-system.")
-    (license license:gpl2+)))
-
 (define-public exomizer
   (package
     (name "exomizer")
@@ -4981,7 +4835,7 @@ on a Commodore C64, C128 etc.")
                     libcdio
                     libzip
                     lua
-                    miniupnpc
+                    miniupnpc-2.1
                     pulseaudio
                     sdl2
                     spirv-tools
@@ -5335,12 +5189,14 @@ information.  Useful for cross-architecture tools (such as @code{python-pyvex}).
        (snippet #~(map delete-file-recursively
                        (list "output/lua5.1.dll" "output/lua51.dll"
                              "src/drivers/win" "fceux-server" "vc")))))
-    (build-system cmake-build-system)
+    (build-system qt-build-system)
     (arguments
      (list
       ;; No test suite.
       #:tests? #f))
     (inputs (list qtbase-5
+                  qtsvg-5
+                  qtwayland-5
                   zlib
                   minizip
                   sdl2

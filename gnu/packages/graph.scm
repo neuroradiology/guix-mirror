@@ -13,6 +13,8 @@
 ;;; Copyright © 2023 David Elsing <david.elsing@posteo.net>
 ;;; Copyright © 2025 Mark Walker <mark.damon.walker@gmail.com>
 ;;; Copyright © 2025 Tiago de Paula Peixoto <tiago@skewed.de>
+;;; Copyright © 2026 Luca Alloatti <luca-guix@f-si.org>
+;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -556,8 +558,10 @@ intuitive way.")
     (build-system cmake-build-system)
     (arguments
      (list #:configure-flags
-           #~'("-DFAISS_ENABLE_GPU=OFF"     ; thanks, but no thanks, CUDA.
-               "-DFAISS_ENABLE_PYTHON=OFF")))
+           #~'("-DFAISS_ENABLE_C_API=ON"
+               "-DFAISS_ENABLE_GPU=OFF"     ; thanks, but no thanks, CUDA.
+               "-DFAISS_ENABLE_PYTHON=OFF"
+               "-DBUILD_SHARED_LIBS=ON")))
     (inputs
      (list openblas))
     (native-inputs
@@ -570,81 +574,147 @@ vectors of any size, up to ones that possibly do not fit in RAM.  It also
 contains supporting code for evaluation and parameter tuning.")
     (license license:bsd-3)))
 
+(define-public faiss-for-go-faiss
+  (let ((commit "608356b7c9630e891ff87cc49cc7bb460c3870d3")
+        (revision "0"))
+    (package
+      (inherit faiss)
+      (name "faiss-for-go-faiss")
+      (version (git-version "1.11.0" revision commit))
+      (source
+       (origin
+         (inherit (package-source faiss))
+         (uri (git-reference
+                (url "https://github.com/blevesearch/faiss")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0m0hyqn9db0xdbvan0lin7xf11dl4xdpjwwpagw01hl4z72w3al0"))))
+      (arguments
+       (substitute-keyword-arguments (package-arguments faiss)
+         ((#:configure-flags flags '())
+          ;; Add -fpermissive to suppress errors about non-conforming code.
+          #~(cons "-DCMAKE_CXX_FLAGS=-fpermissive"
+                  #$flags))
+         ((#:test-exclude test-exclude #f)
+          "Threading.openmp|IVF.list_context")
+         ((#:phases phases #~%standard-phases)
+          #~(modify-phases #$phases
+              (add-after 'unpack 'fix-bugs
+                (lambda _
+                  ;; Add include directory to target.
+                  (substitute* "c_api/CMakeLists.txt"
+                    (("add_library\\(faiss_c [^\n]*" line)
+                     (string-append line "\n"
+                                    "target_include_directories(faiss_c PRIVATE ${CMAKE_SOURCE_DIR})\n")))
+                  ;; Do not assign using initializer list.
+                  (substitute* "tests/test_hamming.cpp"
+                    (("\\{na, k, ids_ham_knn.data[^\n]*" all)
+                     (string-append "faiss::int_maxheap_array_t" all)))))))))
+    (description "This package provides an alternative build of Faiss.")
+    (license (list license:bsd-3       ;faiss code
+                   license:expat)))))  ;blevesearch fork
+
 (define-public python-faiss
   (package (inherit faiss)
     (name "python-faiss")
     (build-system cmake-build-system)
     (arguments
      (list
-      #:imported-modules `(,@%cmake-build-system-modules
-                           (guix build gremlin)
-                           (guix build python-build-system))
+      #:imported-modules (append %cmake-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cmake-build-system)
-                  ((guix build python-build-system) #:prefix python:)
-                  (guix build utils)
-                  (guix build gremlin)
-                  (ice-9 match)
-                  (srfi srfi-1)
-                  (srfi srfi-26))
+                  ((guix build pyproject-build-system) #:prefix py:)
+                  (guix build utils))
       #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'chdir
-            (lambda _ (chdir "faiss/python")))
-          (add-before 'install 'python-build
-            (lambda _
-              ((assoc-ref python:%standard-phases 'build)
-               #:use-setuptools? #t)))
-          (replace 'install
-            (lambda args
-              (apply
-               (assoc-ref python:%standard-phases 'install)
-               #:use-setuptools? #t
-               #:configure-flags ''()
-               args)
-              (for-each
-               delete-file
-               (find-files #$output
-                           "_*faiss_example_external_module\\.(so|py)$"))))
-          ;; Move check phase after 'install.
-          (delete 'check)
-          (add-after 'install 'check
-            (lambda* (#:key inputs outputs tests? #:allow-other-keys)
-              (if tests?
-                  (with-directory-excursion "../../tests"
-                    (let* ((version #$(version-major+minor
-                                       (package-version
-                                        (this-package-input "python-wrapper"))))
-                           (destination (string-append "/lib/python" version
-                                                       "/site-packages/")))
-                      (setenv
-                       "PYTHONPATH"
-                       (string-join
-                        (filter
-                         directory-exists?
-                         (map (match-lambda
-                                ((name . directory)
-                                 (string-append directory destination)))
-                              (append outputs inputs)))
-                        ":")))
-                    (for-each
-                     (lambda (file)
-                       (invoke "python" file))
-                     (remove (cut member <> '(;; External module removed
-                                              "./external_module_test.py"
-                                              ;; Avoid torch dependency
-                                              "./torch_test_contrib.py"
-                                              "./torch_test_neural_net.py"))
-                             (find-files "." "\\.py$"))))
-                  (format #t "test suite not run~%")))))))
+      (with-extensions (list (pyproject-guile-json))
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'chdir
+              (lambda _
+                (chdir "faiss/python")))
+            (add-before 'install 'python-build
+              (assoc-ref py:%standard-phases 'build))
+            (replace 'install
+              (assoc-ref py:%standard-phases 'install))
+            (add-after 'install 'cleanup
+              (lambda _
+                (let ((external "_*faiss_example_external_module\\.(so|py)$"))
+                  (for-each delete-file (find-files #$output external)))))
+            ;; Move check phase after 'install.
+            (delete 'check)
+            (add-after 'install 'check
+              (lambda* (#:key inputs outputs tests? #:allow-other-keys)
+                (if tests?
+                    (with-directory-excursion "../../tests"
+                      (setenv "PYTHONPATH"
+                              (string-append (py:site-packages inputs outputs)
+                                             ":" (getenv "GUIX_PYTHONPATH")))
+                      (let ((ignored '(;; External module removed
+                                       "./external_module_test.py"
+                                       ;; Avoid torch dependency
+                                       "./torch_test_contrib.py"
+                                       "./torch_test_neural_net.py")))
+                        (for-each
+                         (lambda (file)
+                           (invoke "python" file))
+                         (find-files "." (lambda (file stat)
+                                           (and (string-suffix? ".py" file)
+                                                (not (member file ignored))))))))
+                    (format #t "test suite not run~%"))))))))
     (native-inputs
      (list python-scipy))
     (inputs
-     (list faiss openblas python-wrapper swig))
+     (list faiss openblas python-wrapper swig-4.0))
     (propagated-inputs
      (list python-numpy))
     (description "Faiss is a library for efficient similarity search and
 clustering of dense vectors.  This package provides Python bindings to the
 Faiss library.")))
+
+(define-public lemon-graph
+  (package
+    (name "lemon-graph")
+    (version "1.3.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             ;; Copy of http://lemon.cs.elte.hu/pub
+             (url "https://github.com/The-OpenROAD-Project/lemon-graph")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0j4vwyghlcsyzbr3f8fm99zdl5zr25d2799ahbq0z9057brgm7r0"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DLEMON_ENABLE_COIN=OFF"
+              "-DLEMON_ENABLE_GLPK=OFF"
+              "-DLEMON_ENABLE_ILOG=OFF"
+              "-DLEMON_ENABLE_SOPLEX=OFF")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-tests
+            (lambda _
+              ;; Fix missing import in source code of tests.
+              (substitute* "test/maps_test.cc"
+                (("distance")
+                 "std::distance"))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "make" "check")))))))
+    (native-inputs (list python-minimal-wrapper))
+    (home-page "https://lemon.cs.elte.hu/trac/lemon")
+    (synopsis "C++ library of optimized algorithms and data structures")
+    (description
+     "@acronym{LEMON, Library for Efficient Modeling and Optimization in
+Networks} is a C++ template library providing efficient implementations of
+common data structures and algorithms with focus on combinatorial optimization
+tasks connected mainly with graphs and networks.  This is the OpenROAD
+Project's fork with C++20 compatibility fixes.")
+    (license license:boost1.0)))
 
 (define-public libleidenalg
   (package

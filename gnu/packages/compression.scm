@@ -88,6 +88,7 @@
   #:use-module (gnu packages curl)
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages file)
+  #:use-module (gnu packages gcc)
   #:use-module (gnu packages gettext)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gnome)
@@ -1474,7 +1475,7 @@ for most inputs, but the resulting compressed files are anywhere from 20% to
 (define-public 7zip
   (package
     (name "7zip")
-    (version "25.01")
+    (version "26.00")
     (source
      (origin
        (method git-fetch)
@@ -1482,7 +1483,7 @@ for most inputs, but the resulting compressed files are anywhere from 20% to
               (url "https://github.com/ip7z/7zip")
               (commit version)))
        (sha256
-        (base32 "01jg1fkc2zsdngv3ag3pwq4x8i5x01hjxsk30n78ffwiv2ps4rmq"))
+        (base32 "1fvgl9qp2pl5c0jmvgbdx6qig3qd80mhxvml42yby8y412x65sh7"))
        (file-name (git-file-name name version))
        (modules '((guix build utils)
                   (ice-9 regex)))
@@ -3071,7 +3072,7 @@ compression and decompression speed compared to Deflate using Zlib.")
     (version "1.0")
     (source (origin
               (method url-fetch)
-              (uri (string-append "http://oldhome.schmorp.de/marc/data/"
+              (uri (string-append "https://oldhome.schmorp.de/marc/data/"
                                   "fcrackzip-" version ".tar.gz"))
               (sha256
                (base32
@@ -3079,16 +3080,19 @@ compression and decompression speed compared to Deflate using Zlib.")
     (build-system gnu-build-system)
     (arguments
      (list
+      #:make-flags
+      #~(list "CFLAGS=-Wno-error=implicit-int")
       #:phases
-      '(modify-phases %standard-phases
-         (add-after 'unpack 'fix-reference-to-unzip
-           (lambda _
-             (substitute* "main.c"
-               (("\"unzip")
-                (string-append "\"" (which "unzip")))))))))
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-reference-to-unzip
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "main.c"
+                (("\"unzip")
+                 (string-append "\""
+                                (search-input-file inputs "/bin/unzip")))))))))
     (inputs
      (list perl unzip))
-    (home-page "http://oldhome.schmorp.de/marc/fcrackzip.html")
+    (home-page "https://oldhome.schmorp.de/marc/fcrackzip.html")
     (synopsis "Zip password cracker")
     (description "Fcrackzip is a Zip file password cracker.")
     (license license:gpl2+)))
@@ -3171,3 +3175,39 @@ exported by the zlib library.")
         ;; The changes break the examples.
         `(cons "-DBUILD_EXAMPLES=OFF" ,flags))))
     (properties '((hidden? . #t)))))
+
+(define-public cmix
+  (package
+    (name "cmix")
+    (version "21")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/byronknoll/cmix")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1alivia1hnhxa7z8vkqammacyhj8zfqwk7hjahj5nkfq28v2ddb4"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (delete 'check) ;No tests
+          (replace 'install
+            (lambda _
+              (install-file "cmix"
+                            (string-append #$output "/bin")))))
+      #:make-flags
+      #~(list (string-append "CXX=" #$(cxx-for-target))
+              ;; Linker fails when you use CC=cc-for-target
+              (string-append "CC=" #$(cxx-for-target)))))
+    (native-inputs (list clang))
+    (synopsis "Lossless data-compression program optimized for file size")
+    (description
+     "Cmix is a lossless data compression program aimed at optimizing compression
+ratio at the cost of high CPU/memory usage.")
+    (home-page "https://github.com/byronknoll/cmix")
+    (license license:gpl3)))

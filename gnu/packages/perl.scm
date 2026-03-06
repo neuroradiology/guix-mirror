@@ -42,6 +42,7 @@
 ;;; Copyright © 2023 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2020, 2023 Tim Gesthuizen <tim.gesthuizen@yahoo.de>
 ;;; Copyright © 2025 Gabriel Santos <gabrielsantosdesouza@disroot.org>
+;;; Copyright © 2026 Robin Templeton <robin@guixotic.coop>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -4875,6 +4876,26 @@ an ordered list of file system elements separated by a platform-standard
 separator.")
     (license (package-license perl))))
 
+(define-public perl-enum
+  (package
+    (name "perl-enum")
+    (version "1.12")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://cpan/authors/id/N/NE/NEILB/enum-" version
+                           ".tar.gz"))
+       (sha256
+        (base32 "1aby8k8xfyzxjiwbrh2iqcpad4lz90grmsf50a5yv21qrn8si9v9"))))
+    (build-system perl-build-system)
+    (home-page "https://metacpan.org/release/enum")
+    (synopsis "C-style enumerated types and bitmask flags in Perl")
+    (description "This module is used to define a set of constants with
+ordered numeric values, similar to enumeration types in the C programming
+language.  It also supports bit-mask constants, where the value assigned to
+each constant has exactly one bit set.")
+    (license license:perl-license)))
+
 (define-public perl-error
   (package
     (name "perl-error")
@@ -7214,6 +7235,27 @@ and busy().")
     (description
      "@code{IO::Pager} can be used to locate an available pager and use it to
 display output if a TTY is in use.")
+    (license (package-license perl))))
+
+(define-public perl-io-pty
+  (package
+    (name "perl-io-pty")
+    (version "1.20")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://cpan/authors/id/T/TO/TODDR/"
+                           "IO-Tty-" version ".tar.gz"))
+       (sha256
+        (base32
+         "1brhszk5p92khn9jjpxpas8ydlcyza6vicmrkhl96f32hpy0jlxi"))))
+    (build-system perl-build-system)
+    (synopsis "Pseudo TTY object class")
+    (description
+     "@code{IO::Pty} provides an interface to allow the creation of a
+pseudo tty.  @code{IO::Pty} inherits from @code{IO::Handle} and so
+provides all the methods defined by the @code{IO::Handle} package.")
+    (home-page "https://metacpan.org/dist/IO-Tty")
     (license (package-license perl))))
 
 (define-public perl-io-string
@@ -10033,15 +10075,15 @@ subroutine, which you can call with a value to be tested against.")
 (define-public perl-number-format
   (package
     (name "perl-number-format")
-    (version "1.75")
+    (version "1.76")
     (source (origin
               (method url-fetch)
               (uri (string-append
-                    "mirror://cpan/authors/id/W/WR/WRW/Number-Format-"
+                    "mirror://cpan/authors/id/R/RJ/RJBS/Number-Format-"
                     version ".tar.gz"))
               (sha256
                (base32
-                "1wspw9fybik76jq9w1n1gmvfixd4wvlrq6ni8kyn85s62v5mkml2"))))
+                "1mj4vnay2w6skpjclakvkxssxzmazksjcskcf22shd9n6vmn000f"))))
     (build-system perl-build-system)
     (home-page "https://metacpan.org/release/Number-Format")
     (synopsis "Convert numbers to strings with pretty formatting")
@@ -12015,6 +12057,26 @@ a particular way.  It was inspired by
 routines.  It supports named or positional formatting, custom conversions,
 fixed string interpolation, and simple width-matching.")
     (license license:gpl2)))
+
+(define-public perl-string-interpolate
+  (package
+    (name "perl-string-interpolate")
+    (version "0.33")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "mirror://cpan/authors/id/N/NE/NEILB/String-Interpolate-" version
+             ".tar.gz"))
+       (sha256
+        (base32 "04y454qmhhmlqj3xxq0xinin8p1gcfh76vd9vbvimlq7i69x0zm8"))))
+    (build-system perl-build-system)
+    (propagated-inputs (list perl-padwalker perl-safe-hole))
+    (home-page "https://metacpan.org/release/String-Interpolate")
+    (synopsis "Wrapper for the built-in Perl interpolation engine")
+    (description "This module provides an interface for invoking the Perl
+string interpolation engine on a string contained in a scalar variable.")
+    (license license:perl-license)))
 
 (define-public perl-string-rewriteprefix
   (package
@@ -14446,6 +14508,31 @@ on the YAML 1.0 specification.")
 best YAML support to date.")
     (license license:perl-license)))
 
+(define-public perl-yaml-pp
+  (package
+    (name "perl-yaml-pp")
+    (version "0.39.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "mirror://cpan/authors/id/T/TI/TINITA/"
+             "YAML-PP-v" version ".tar.gz"))
+       (sha256
+        (base32 "0n4z2kmjjhn9k1n3m7kpckrfzkky46zlqyw2a2zdqxqjg1jkrx9j"))))
+    (build-system perl-build-system)
+    ;; Required for tests
+    (native-inputs
+     (list perl-test-deep
+           perl-test-warn
+           perl-tie-ixhash))
+    (synopsis "YAML 1.2 processor")
+    (description
+     "@code{YAML::PP} is a modular YAML processor.  It aims to support YAML
+1.2 and YAML 1.1.")
+    (home-page "https://metacpan.org/dist/YAML-PP")
+    (license (package-license perl))))
+
 (define-public perl-yaml-tiny
   (package
     (name "perl-yaml-tiny")
@@ -15014,7 +15101,7 @@ libtime-parsedate-perl_2015.103-2_copyright"))))
      (origin
        (method url-fetch)
        (uri (string-append
-             "http://http.debian.net/debian/pool/main/libt/"
+             "http://deb.debian.org/debian/pool/main/libt/"
              "libtime-period-perl/libtime-period-perl_"
              version ".orig.tar.gz"))
        (sha256

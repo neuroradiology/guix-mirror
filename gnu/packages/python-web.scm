@@ -88,6 +88,7 @@
 ;;; Copyright © 2025, 2026 Allan Adair <allan@adair.no>
 ;;; Copyright © 2025 Aaron Covrig <aaron.covrig.us@ieee.org>
 ;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
+;;; Copyright © 2026 mst <mstenek@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -218,6 +219,48 @@ Constrained Application Protocol}, http://coap.space/}.  It facilitates
 writing applications that talk to network enabled embedded
 @acronym{IoT,Internet of Things} devices.")
     (license license:expat)))
+
+(define-public python-alpaca-py
+  (package
+    (name "python-alpaca-py")
+    (version "0.43.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/alpacahq/alpaca-py")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0majn27r2s2z5nbqvkpmw04kswhj9xkmvmm0rkvb3fga9lwwivlb"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-version
+            (lambda _
+              (setenv "POETRY_DYNAMIC_VERSIONING_BYPASS"
+                      #$(version-major+minor+point version)))))))
+    (native-inputs
+     (list python-poetry-core
+           python-poetry-dynamic-versioning
+           python-pytest
+           python-pytest-asyncio
+           python-requests-mock))
+    (propagated-inputs
+     (list python-msgpack
+           python-pandas
+           python-pydantic
+           python-requests
+           python-sseclient-py
+           python-websockets))
+    (home-page "https://alpaca.markets/sdks/python/")
+    (synopsis "Alpaca API official Python SDK")
+    (description
+     "Alpaca-py provides an interface to REST, WebSocket and SSE endpoints
+that allow interaction with the @url{https://alpaca.markets/, Alpaca} API.")
+    (license license:asl2.0)))
 
 (define-public python-anaconda-client
   (package
@@ -1146,21 +1189,19 @@ formats (PDF/XML/CSV).")
 (define-public python-globus-sdk
   (package
     (name "python-globus-sdk")
-    (version "3.56.0")
+    (version "4.4.0")
     (source
      (origin
-       (method git-fetch)               ;no tests in PyPI archive
+       (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/globus/globus-sdk-python")
-             (commit version)))
+              (url "https://github.com/globus/globus-sdk-python")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "11nljda2ir4gna4xa5vkj5nzxnjwadkh97qplkk9nrj44szphnzw"))))
+        (base32 "1d0zw9dkpdhsf9zdg3nk6b55gqwzc3v2rj76nj7999hjmq8350vh"))))
     (build-system pyproject-build-system)
     (arguments
      (list
-      #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count))))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
@@ -1169,10 +1210,8 @@ formats (PDF/XML/CSV).")
      (list python-flaky
            python-pytest
            python-pytest-randomly
-           python-pytest-xdist
            python-responses
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (propagated-inputs
      (list python-cryptography
            python-importlib-resources
@@ -2649,7 +2688,7 @@ routes using HTTP Digest Authentication.")
 (define-public python-aws-sam-translator
   (package
     (name "python-aws-sam-translator")
-    (version "1.99.0")
+    (version "1.107.0")
     (source
      (origin
        (method git-fetch)               ; no tests in PyPI release
@@ -2658,7 +2697,7 @@ routes using HTTP Digest Authentication.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1k9a8r0kfjsrxk5z4yhipcynr2sqcl7lpc1xmdblxk76cqvsmkb3"))))
+        (base32 "0bx9ha9k6zx6gl1hsgm6cpq4xrfn604v2g1d5dh2d5zq0463gwfq"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -2678,10 +2717,10 @@ routes using HTTP Digest Authentication.")
               (setenv "AWS_DEFAULT_REGION" "eu-west-3"))))))
     (native-inputs
      (list python-pytest
-           python-setuptools
            python-pytest-xdist
            python-parameterized
-           python-pyyaml))
+           python-pyyaml
+           python-setuptools))
     (propagated-inputs
      (list python-boto3
            python-jsonschema
@@ -5344,7 +5383,7 @@ RFC6455, regardless of your programming paradigm.")
 (define-public hypercorn
   (package
     (name "hypercorn")
-    (version "0.17.3")
+    (version "0.18.0")
     (source
      (origin
        (method git-fetch) ;PyPI does not have tests
@@ -5353,7 +5392,7 @@ RFC6455, regardless of your programming paradigm.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "13v6cy4frvnddv9zak06a4lmwxp121hjyfrlapxfmb7m3i8qrm02"))))
+        (base32 "0jdi05n5isxn0rysq242p198lz03gbwsnizzb9yp6rxr7ajapns4"))))
     (build-system pyproject-build-system)
     ;; Propagate because Hypercorn also exposes functionality over a module.
     (propagated-inputs (list python-h11
@@ -5363,6 +5402,7 @@ RFC6455, regardless of your programming paradigm.")
                              python-wsproto))
     (native-inputs (list nss-certs-for-test
                          python-httpx
+                         python-pdm-backend
                          python-poetry-core
                          python-pytest
                          python-pytest-asyncio
@@ -5489,7 +5529,7 @@ connection to each user.")
            python-setuptools))))
 
 ;; XXX: Deprecated on <2026-01-23>.
-(define-deprecated/public-alias python-tornado-6 python-tornado)
+(define-deprecated-package python-tornado-6 python-tornado)
 
 (define-public python-tornado-http-auth
   (package
@@ -13087,6 +13127,32 @@ SendGrid Web API v3 endpoints, including the new v3 /mail/send.")
     (description
      "This package provides SSE plugin for Starlette.")
     (license license:bsd-3)))
+
+(define-public python-sseclient-py
+  (package
+    (name "python-sseclient-py")
+    (version "1.9.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mpetazzoni/sseclient")
+              (commit (string-append "sseclient-py-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1yi2v8z89mygsr1vzyc4r3j7flr3jrh6a6kzqfdh86i5a5j5v280"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-hatchling python-pytest))
+    (arguments
+     (list
+      #:test-backend #~'unittest
+      #:test-flags #~'("discover" "--verbose" "tests")))
+    (home-page "https://github.com/mpetazzoni/sseclient")
+    (synopsis "Pure-Python Server Side Events (SSE) client")
+    (description
+     "This package provides a Python client for SSE event sources that
+seamlessly integrates with @code{urllib3} and @code{requests}.")
+    (license license:asl2.0)))
 
 (define-public python-starlette
   (package

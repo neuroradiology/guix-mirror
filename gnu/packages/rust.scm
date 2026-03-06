@@ -4,20 +4,21 @@
 ;;; Copyright © 2016 Nikita <nikita@n0.is>
 ;;; Copyright © 2017 Ben Woodcroft <donttrustben@gmail.com>
 ;;; Copyright © 2017, 2018 Nikolai Merinov <nikolai.merinov@member.fsf.org>
-;;; Copyright © 2017, 2019-2025 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2017, 2019-2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2018, 2019 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2018 Danny Milosavljevic <dannym+a@scratchpost.org>
 ;;; Copyright © 2019 Ivan Petkov <ivanppetkov@gmail.com>
 ;;; Copyright © 2020, 2021 Jakub Kądziołka <kuba@kadziolka.net>
 ;;; Copyright © 2020 Pierre Langlois <pierre.langlois@gmx.com>
 ;;; Copyright © 2020 Matthew James Kraai <kraai@ftbfs.org>
-;;; Copyright © 2021 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2021, 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2021 (unmatched parenthesis <paren@disroot.org>
 ;;; Copyright © 2022 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2022 Jim Newsome <jnewsome@torproject.org>
 ;;; Copyright © 2022 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2023 Fries <fries1234@protonmail.com>
 ;;; Copyright © 2023 Herman Rimm <herman_rimm@protonmail.com>
+;;; Copyright © 2026 Untrusem <mysticmoksh@riseup.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -56,6 +57,7 @@
   #:use-module (gnu packages python)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages tls)
+  #:use-module (gnu packages version-control)
   #:use-module (gnu packages web)
   #:use-module (gnu packages)
   #:use-module (guix build-system cargo)
@@ -322,13 +324,15 @@
                                         (lookup-platform-by-target-or-system
                                           (or (%current-target-system)
                                               (%current-system)))) "/lib")))
-               (mkdir-p (dirname rustc))
-               (copy-file "run_rustc/output/prefix/bin/rustc_binary" rustc)
-               (wrap-program rustc
-                 `("LD_LIBRARY_PATH" = (,system-lib-prefix)))
-               (mkdir-p lib)
-               (copy-recursively "run_rustc/output/prefix/lib" lib)
-               (install-file "run_rustc/output/prefix/bin/cargo" cargo-bin)))))))
+               (with-directory-excursion "run_rustc/output/prefix"
+                 (mkdir-p (dirname rustc))
+                 (copy-file "bin/rustc_binary" rustc)
+
+                 (wrap-program rustc
+                   `("LD_LIBRARY_PATH" = (,system-lib-prefix)))
+                 (mkdir-p lib)
+                 (copy-recursively "lib" lib)
+                 (install-file "bin/cargo" cargo-bin))))))))
     (synopsis "Compiler for the Rust programming language")
     (description "Rust is a systems programming language that provides memory
 safety and thread safety guarantees.")
@@ -506,13 +510,19 @@ safety and thread safety guarantees.")
                                         (lookup-platform-by-target-or-system
                                          (or (%current-target-system)
                                              (%current-system)))) "/lib")))
-                (mkdir-p (dirname rustc))
-                (copy-file "run_rustc/output/prefix/bin/rustc_binary" rustc)
-                (wrap-program rustc
-                  `("LD_LIBRARY_PATH" = (,system-lib-prefix)))
-                (mkdir-p lib)
-                (copy-recursively "run_rustc/output/prefix/lib" lib)
-                (install-file "run_rustc/output/prefix/bin/cargo" cargo-bin)))))))
+                (with-directory-excursion "run_rustc/output/prefix"
+                  ;; The .rmeta files of the bootstrap compiler are not meant
+                  ;; to be installed.
+                  (for-each delete-file (find-files "." "\\.rmeta$"))
+
+                  (mkdir-p (dirname rustc))
+                  (copy-file "bin/rustc_binary" rustc)
+
+                  (wrap-program rustc
+                    `("LD_LIBRARY_PATH" = (,system-lib-prefix)))
+                  (mkdir-p lib)
+                  (copy-recursively "lib" lib)
+                  (install-file "bin/cargo" cargo-bin))))))))
     (synopsis "Compiler for the Rust programming language")
     (description "Rust is a systems programming language that provides memory
 safety and thread safety guarantees.")
@@ -639,18 +649,30 @@ ar = \"" binutils "/bin/ar" "\"
                     (cargo-out (assoc-ref outputs "cargo"))
                     (build (string-append "build/"
                                           ,(platform-rust-target
-                                             (lookup-platform-by-target-or-system
-                                               (or (%current-target-system)
-                                                   (%current-system)))))))
+                                            (lookup-platform-by-target-or-system
+                                             (or (%current-target-system)
+                                                 (%current-system)))))))
                ;; Manually do the installation instead of calling './x.py
                ;; install', as that is slow and needlessly rebuilds some
                ;; things.
-               (install-file (string-append build "/stage1/bin/rustc")
-                             (string-append out "/bin"))
-               (copy-recursively (string-append build "/stage1/lib")
-                                 (string-append out "/lib"))
-               (install-file (string-append build "/stage1-tools-bin/cargo")
-                             (string-append cargo-out "/bin")))))
+
+               ;; TODO: Try reverting to use "./x.py install rustc std cargo"
+               ;; for Rust 1.91 and newer, which should no longer rebuild
+               ;; things unnecessarily.
+               (with-directory-excursion build
+                 (install-file "stage1/bin/rustc" (string-append out "/bin"))
+                 (install-file "stage1-tools-bin/cargo"
+                               (string-append cargo-out "/bin"))
+                 ;; Clean up some extraneous library files.  The .rmeta files
+                 ;; of the bootstrap compiler are not meant to be installed.
+                 (for-each delete-file (find-files "stage1/lib" "\\.rmeta$"))
+                 ;; This librustc_driver binary is internal and not supposed
+                 ;; to be installed.  It started causing issues with the build
+                 ;; around Rust 1.89.
+                 (for-each delete-file
+                           (find-files "stage1/lib/rustlib"
+                                       "^librustc_driver.*\\.so$"))
+                 (copy-recursively "stage1/lib" (string-append out "/lib"))))))
          (add-after 'install 'delete-install-logs
            (lambda* (#:key outputs #:allow-other-keys)
              (for-each (lambda (f)
@@ -681,7 +703,7 @@ ar = \"" binutils "/bin/ar" "\"
        ("openssl" ,openssl)))
     ;; rustc invokes gcc, so we need to set its search paths accordingly.
     (native-search-paths
-      %gcc-search-paths)
+     %gcc-search-paths)
     ;; Limit this to systems where the final rust compiler builds successfully.
     (supported-systems '("x86_64-linux" "aarch64-linux" "riscv64-linux"))
     (synopsis "Compiler for the Rust programming language")
@@ -1079,7 +1101,8 @@ safety and thread safety guarantees.")
          (package-arguments base-rust))))))
 
 (define-public rust-1.75
-  (let ((base-rust (rust-bootstrapped-package rust-1.74 "1.75.0"
+  (let ((base-rust (rust-bootstrapped-package
+                    rust-1.74 "1.75.0"
                     "1260mf3066ki6y55pvr35lnf54am6z96a3ap3hniwd4xpi2rywsv")))
     (package
       (inherit base-rust)
@@ -1096,7 +1119,37 @@ safety and thread safety guarantees.")
                    (lambda _
                      (mkdir-p "/tmp/bin")
                      (symlink (which "gcc") "/tmp/bin/cc")
-                     (setenv "PATH" (string-append "/tmp/bin:" (getenv "PATH"))))))))
+                     (setenv "PATH" (string-append "/tmp/bin:" (getenv "PATH")))))
+                 (replace 'install
+                   (lambda* (#:key outputs #:allow-other-keys)
+                     (let* ((out (assoc-ref outputs "out"))
+                            (cargo-out (assoc-ref outputs "cargo"))
+                            (build (string-append "build/"
+                                                  ,(platform-rust-target
+                                                    (lookup-platform-by-target-or-system
+                                                     (or (%current-target-system)
+                                                         (%current-system)))))))
+                       ;; Manually do the installation instead of calling './x.py
+                       ;; install', as that is slow and needlessly rebuilds some
+                       ;; things.
+
+                       ;; TODO: Try reverting to use "./x.py install rustc std cargo"
+                       ;; for Rust 1.91 and newer, which should no longer rebuild
+                       ;; things unnecessarily.
+                       (with-directory-excursion build
+                         (install-file "stage1/bin/rustc" (string-append out "/bin"))
+                         (install-file "stage1-tools-bin/cargo"
+                                       (string-append cargo-out "/bin"))
+                         ;; Clean up some extraneous library files.  The .rmeta files
+                         ;; of the bootstrap compiler are not meant to be installed.
+                         (for-each delete-file (find-files "stage1/lib" "\\.rmeta$"))
+                         ;; This librustc_driver binary is internal and not supposed
+                         ;; to be installed.  It started causing issues with the build
+                         ;; around Rust 1.89.
+                         (for-each delete-file
+                                   (find-files "stage1/lib/rustlib"
+                                               "^librustc_driver.*\\.so$"))
+                         (copy-recursively "stage1/lib" (string-append out "/lib")))))))))
            (package-arguments base-rust)))
       (native-inputs
        (if (supported-package? rust-bootstrap-1.74)
@@ -1322,7 +1375,8 @@ safety and thread safety guarantees.")
 
 (define-public rust-1.86
   (let ((base-rust
-         (rust-bootstrapped-package rust-1.85 "1.86.0"
+         (rust-bootstrapped-package
+          rust-1.85 "1.86.0"
           "107d3vbmwhn4b71gzr1kv31jwwyld7dxj9yj8jh00ygndll2fah2")))
     (package
       (inherit base-rust)
@@ -1395,6 +1449,11 @@ safety and thread safety guarantees.")
           `(modify-phases ,phases
              (replace 'build
                ;; Just building stage 1 no longer builds cargo.
+
+               ;; TODO: Try reverting to use "./x.py install rustc std cargo"
+               ;; when Rust 1.91 comes out, which should no longer rebuild
+               ;; things unnecessarily. If this works, the 'post-install'
+               ;; phase carried from earlier should no longer be necessary.
                (lambda* (#:key parallel-build? #:allow-other-keys)
                  (let ((job-spec (string-append
                                    "-j" (if parallel-build?
@@ -1406,7 +1465,8 @@ safety and thread safety guarantees.")
 
 (define-public rust-1.88
   (let ((base-rust
-         (rust-bootstrapped-package rust-1.87 "1.88.0"
+         (rust-bootstrapped-package
+          rust-1.87 "1.88.0"
           "1gngrxjfqiyybyamzn8s4rfbhk7jss1vrmnijg8y72l46i2595rs")))
     (package
       (inherit base-rust)
@@ -1436,6 +1496,337 @@ safety and thread safety guarantees.")
                (("features = \\[\"fs\"" all)
                 (string-append all ", \"use-libc\""))))))))))
 
+(define-public rust-1.89
+  (let ((base-rust
+         (rust-bootstrapped-package
+          rust-1.88 "1.89.0"
+          "0395ax8d138ch65fzm1y9xf2s4661am5k3yj3cav16fx83sgjxi5")))
+    (package
+      (inherit base-rust)
+      (source
+       (origin
+         (inherit (package-source base-rust))
+         (snippet
+          '(begin
+             (for-each delete-file-recursively
+                       '("src/llvm-project"
+                         "vendor/curl-sys-0.4.79+curl-8.12.0/curl"
+                         "vendor/curl-sys-0.4.80+curl-8.12.1/curl"
+                         "vendor/curl-sys-0.4.82+curl-8.14.1/curl"
+                         "vendor/jemalloc-sys-0.5.3+5.3.0-patched/jemalloc"
+                         "vendor/jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/libffi-sys-3.3.1/libffi"
+                         "vendor/libz-sys-1.1.21/src/zlib"
+                         "vendor/libz-sys-1.1.22/src/zlib"
+                         "vendor/libmimalloc-sys-0.1.42/c_src/mimalloc"
+                         "vendor/openssl-src-111.28.2+1.1.1w/openssl"
+                         "vendor/openssl-src-300.5.0+3.5.0/openssl"
+                         "vendor/tikv-jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/tikv-jemalloc-sys-0.6.0+5.3.0-1-\
+ge13ca993e8ccb9ba9847cc330696e02839f328f7/jemalloc"))
+             ;; Remove vendored dynamically linked libraries.
+             ;; find . -not -type d -executable -exec file {} \+ | grep ELF
+             ;; Also remove the bundled (mostly Windows) libraries.
+             (for-each delete-file
+                       (find-files "vendor" "\\.(a|dll|exe|lib)$"))
+             ;; Use the packaged nghttp2.
+             (for-each
+              (lambda (ver)
+                (let ((vendored-dir
+                       (format #f "vendor/libnghttp2-sys-~a/nghttp2" ver))
+                      (build-rs
+                       (format #f "vendor/libnghttp2-sys-~a/build.rs" ver)))
+                  (delete-file-recursively vendored-dir)
+                  (delete-file build-rs)
+                  (call-with-output-file build-rs
+                    (lambda (port)
+                      (format port "fn main() {~@
+                         println!(\"cargo:rustc-link-lib=nghttp2\");~@
+                         }~%")))))
+              '("0.1.11+1.64.0"))
+             ;; Adjust vendored dependency to explicitly use rustix with libc
+             ;; backend.
+             (substitute* '("vendor/tempfile-3.14.0/Cargo.toml"
+                            "vendor/tempfile-3.16.0/Cargo.toml"
+                            "vendor/tempfile-3.19.0/Cargo.toml"
+                            "vendor/tempfile-3.19.1/Cargo.toml"
+                            "vendor/tempfile-3.20.0/Cargo.toml")
+               (("features = \\[\"fs\"" all)
+                (string-append all ", \"use-libc\"")))))))
+      (inputs
+       (modify-inputs (package-inputs base-rust)
+         (prepend curl `(,nghttp2 "lib") libffi))))))
+
+(define-public rust-1.90
+  (let ((base-rust
+         (rust-bootstrapped-package
+          rust-1.89 "1.90.0"
+          "0zlv3ybd8za07brxwj4n03cma1snnpvbqj0h0wg3bmafpaf9z6kr")))
+    (package
+      (inherit base-rust)
+      (source
+       (origin
+         (inherit (package-source base-rust))
+         (snippet
+          '(begin
+             (for-each delete-file-recursively
+                       '("src/llvm-project"
+                         "vendor/curl-sys-0.4.79+curl-8.12.0/curl"
+                         "vendor/curl-sys-0.4.82+curl-8.14.1/curl"
+                         "vendor/jemalloc-sys-0.5.3+5.3.0-patched/jemalloc"
+                         "vendor/jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/libffi-sys-3.3.2/libffi"
+                         "vendor/libz-sys-1.1.21/src/zlib"
+                         "vendor/libz-sys-1.1.22/src/zlib"
+                         "vendor/libmimalloc-sys-0.1.42/c_src/mimalloc"
+                         "vendor/openssl-src-111.28.2+1.1.1w/openssl"
+                         "vendor/openssl-src-300.5.0+3.5.0/openssl"
+                         "vendor/tikv-jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/tikv-jemalloc-sys-0.6.0+5.3.0-1-\
+ge13ca993e8ccb9ba9847cc330696e02839f328f7/jemalloc"))
+             ;; Remove vendored dynamically linked libraries.
+             ;; find . -not -type d -executable -exec file {} \+ | grep ELF
+             ;; Also remove the bundled (mostly Windows) libraries.
+             (for-each delete-file
+                       (find-files "vendor" "\\.(a|dll|exe|lib)$"))
+             ;; Use the packaged nghttp2.
+             (for-each
+              (lambda (ver)
+                (let ((vendored-dir
+                       (format #f "vendor/libnghttp2-sys-~a/nghttp2" ver))
+                      (build-rs
+                       (format #f "vendor/libnghttp2-sys-~a/build.rs" ver)))
+                  (delete-file-recursively vendored-dir)
+                  (delete-file build-rs)
+                  (call-with-output-file build-rs
+                    (lambda (port)
+                      (format port "fn main() {~@
+                         println!(\"cargo:rustc-link-lib=nghttp2\");~@
+                         }~%")))))
+              '("0.1.11+1.64.0"))
+             ;; Adjust vendored dependency to explicitly use rustix with libc
+             ;; backend.
+             (substitute* '("vendor/tempfile-3.14.0/Cargo.toml"
+                            "vendor/tempfile-3.16.0/Cargo.toml"
+                            "vendor/tempfile-3.19.0/Cargo.toml"
+                            "vendor/tempfile-3.19.1/Cargo.toml"
+                            "vendor/tempfile-3.20.0/Cargo.toml")
+               (("features = \\[\"fs\"" all)
+                (string-append all ", \"use-libc\"")))))))
+      (inputs
+       (modify-inputs (package-inputs base-rust)
+         (replace "llvm" llvm-21))))))
+
+(define-public rust-1.91
+  (let ((base-rust
+         (rust-bootstrapped-package
+          rust-1.90 "1.91.0"
+          "12iysk87bmhlcdcbr939y8cdfcx0an4z9ixjlbq16c3ma60m4zrj")))
+    (package
+      (inherit base-rust)
+      (source
+       (origin
+         (inherit (package-source base-rust))
+         (snippet
+          '(begin
+             (for-each delete-file-recursively
+                       '("src/llvm-project"
+                         "vendor/curl-sys-0.4.79+curl-8.12.0/curl"
+                         "vendor/curl-sys-0.4.83+curl-8.15.0/curl"
+                         "vendor/jemalloc-sys-0.5.3+5.3.0-patched/jemalloc"
+                         "vendor/jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/libffi-sys-3.3.2/libffi"
+                         "vendor/libz-sys-1.1.21/src/zlib"
+                         "vendor/libz-sys-1.1.22/src/zlib"
+                         "vendor/libmimalloc-sys-0.1.42/c_src/mimalloc"
+                         "vendor/openssl-src-111.28.2+1.1.1w/openssl"
+                         "vendor/openssl-src-300.5.0+3.5.0/openssl"
+                         "vendor/openssl-src-300.5.2+3.5.2/openssl"
+                         "vendor/tikv-jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/tikv-jemalloc-sys-0.6.0+5.3.0-1-\
+ge13ca993e8ccb9ba9847cc330696e02839f328f7/jemalloc"))
+             ;; Remove vendored dynamically linked libraries.
+             ;; find . -not -type d -executable -exec file {} \+ | grep ELF
+             ;; Also remove the bundled (mostly Windows) libraries.
+             (for-each delete-file
+                       (find-files "vendor" "\\.(a|dll|exe|lib)$"))
+             ;; Use the packaged nghttp2.
+             (for-each
+              (lambda (ver)
+                (let ((vendored-dir
+                       (format #f "vendor/libnghttp2-sys-~a/nghttp2" ver))
+                      (build-rs
+                       (format #f "vendor/libnghttp2-sys-~a/build.rs" ver)))
+                  (delete-file-recursively vendored-dir)
+                  (delete-file build-rs)
+                  (call-with-output-file build-rs
+                    (lambda (port)
+                      (format port "fn main() {~@
+                         println!(\"cargo:rustc-link-lib=nghttp2\");~@
+                         }~%")))))
+              '("0.1.11+1.64.0"))
+             ;; Adjust vendored dependency to explicitly use rustix with libc
+             ;; backend.
+             (substitute* '("vendor/tempfile-3.14.0/Cargo.toml"
+                            "vendor/tempfile-3.16.0/Cargo.toml"
+                            "vendor/tempfile-3.19.1/Cargo.toml"
+                            "vendor/tempfile-3.20.0/Cargo.toml"
+                            "vendor/tempfile-3.21.0/Cargo.toml")
+               (("features = \\[\"fs\"" all)
+                (string-append all ", \"use-libc\"")))))))
+      (arguments
+       (substitute-keyword-arguments (package-arguments base-rust)
+         ((#:phases phases)
+          `(modify-phases ,phases
+             ;; Adjust the stack size so we don't error out on some machines.
+             #;
+             (add-before 'build 'set-stack-size
+               (lambda _
+                 (setenv "RUST_MIN_STACK" "16777216")))
+             (replace 'install
+               ;; Rust 1.91+ outputs to stage2 instead of stage1.
+               ;; Cannot use './x.py install' as it runs generate-copyright
+               ;; which fails due to patched cargo checksums.
+               (lambda* (#:key outputs #:allow-other-keys)
+                 (let* ((out (assoc-ref outputs "out"))
+                        (cargo-out (assoc-ref outputs "cargo"))
+                        (build (string-append "build/"
+                                 ,(platform-rust-target
+                                    (lookup-platform-by-target-or-system
+                                     (or (%current-target-system)
+                                         (%current-system)))))))
+                   (with-directory-excursion build
+                     (install-file "stage2/bin/rustc"
+                                   (string-append out "/bin"))
+                     (install-file "stage2-tools-bin/cargo"
+                                   (string-append cargo-out "/bin"))
+                     (for-each delete-file
+                               (find-files "stage2/lib" "\\.rmeta$"))
+                     (for-each delete-file
+                               (find-files "stage2/lib/rustlib"
+                                           "^librustc_driver.*\\.so$"))
+                     (copy-recursively "stage2/lib"
+                                       (string-append out "/lib")))))))))))))
+
+(define-public rust-1.92
+  (let ((base-rust
+         (rust-bootstrapped-package
+          rust-1.91 "1.92.0"
+          "1f6305lkp4vwj132fq232mfxdcxg0d5vymc2fpf5y9vybjkjq3cy")))
+    (package
+      (inherit base-rust)
+      (source
+       (origin
+         (inherit (package-source base-rust))
+         (snippet
+          '(begin
+             (for-each delete-file-recursively
+                       '("src/llvm-project"
+                         "vendor/curl-sys-0.4.79+curl-8.12.0/curl"
+                         "vendor/curl-sys-0.4.83+curl-8.15.0/curl"
+                         "vendor/jemalloc-sys-0.5.3+5.3.0-patched/jemalloc"
+                         "vendor/jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/libffi-sys-4.0.0/libffi"
+                         "vendor/libz-sys-1.1.21/src/zlib"
+                         "vendor/libz-sys-1.1.22/src/zlib"
+                         "vendor/libmimalloc-sys-0.1.44/c_src/mimalloc"
+                         "vendor/openssl-src-111.28.2+1.1.1w/openssl"
+                         "vendor/openssl-src-300.5.0+3.5.0/openssl"
+                         "vendor/openssl-src-300.5.3+3.5.4/openssl"
+                         "vendor/tikv-jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/tikv-jemalloc-sys-0.6.0+5.3.0-1-\
+ge13ca993e8ccb9ba9847cc330696e02839f328f7/jemalloc"))
+             ;; Remove vendored dynamically linked libraries.
+             ;; find . -not -type d -executable -exec file {} \+ | grep ELF
+             ;; Also remove the bundled (mostly Windows) libraries.
+             (for-each delete-file
+                       (find-files "vendor" "\\.(a|dll|exe|lib)$"))
+             ;; Use the packaged nghttp2.
+             (for-each
+              (lambda (ver)
+                (let ((vendored-dir
+                       (format #f "vendor/libnghttp2-sys-~a/nghttp2" ver))
+                      (build-rs
+                       (format #f "vendor/libnghttp2-sys-~a/build.rs" ver)))
+                  (delete-file-recursively vendored-dir)
+                  (delete-file build-rs)
+                  (call-with-output-file build-rs
+                    (lambda (port)
+                      (format port "fn main() {~@
+                           println!(\"cargo:rustc-link-lib=nghttp2\");~@
+                           }~%")))))
+              '("0.1.11+1.64.0"))
+             ;; Adjust vendored dependency to explicitly use rustix with libc
+             ;; backend.
+             (substitute* '("vendor/tempfile-3.14.0/Cargo.toml"
+                            "vendor/tempfile-3.16.0/Cargo.toml"
+                            "vendor/tempfile-3.19.1/Cargo.toml"
+                            "vendor/tempfile-3.20.0/Cargo.toml"
+                            "vendor/tempfile-3.21.0/Cargo.toml"
+                            "vendor/tempfile-3.23.0/Cargo.toml")
+               (("features = \\[\"fs\"" all)
+                (string-append all ", \"use-libc\""))))))))))
+
+(define-public rust-1.93
+  (let ((base-rust
+         (rust-bootstrapped-package
+          rust-1.92 "1.93.0"
+          "01d7a1mvyvqmq9khyw5cbnwyngzgb4pxpdwhqgzl669j7kc2n4b9")))
+    (package
+      (inherit base-rust)
+      (source
+       (origin
+         (inherit (package-source base-rust))
+         (snippet
+          '(begin
+             (for-each delete-file-recursively
+                       '("src/llvm-project"
+                         "vendor/curl-sys-0.4.79+curl-8.12.0/curl"
+                         "vendor/curl-sys-0.4.83+curl-8.15.0/curl"
+                         "vendor/curl-sys-0.4.84+curl-8.17.0/curl"
+                         "vendor/jemalloc-sys-0.5.3+5.3.0-patched/jemalloc"
+                         "vendor/jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/libffi-sys-4.0.0/libffi"
+                         "vendor/libz-sys-1.1.21/src/zlib"
+                         "vendor/libz-sys-1.1.23/src/zlib"
+                         "vendor/libmimalloc-sys-0.1.44/c_src/mimalloc"
+                         "vendor/openssl-src-111.28.2+1.1.1w/openssl"
+                         "vendor/openssl-src-300.5.0+3.5.0/openssl"
+                         "vendor/openssl-src-300.5.4+3.5.4/openssl"
+                         "vendor/tikv-jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
+                         "vendor/tikv-jemalloc-sys-0.6.1+5.3.0-1-\
+ge13ca993e8ccb9ba9847cc330696e02839f328f7/jemalloc"))
+             ;; Remove vendored dynamically linked libraries.
+             ;; find . -not -type d -executable -exec file {} \+ | grep ELF
+             ;; Also remove the bundled (mostly Windows) libraries.
+             (for-each delete-file
+                       (find-files "vendor" "\\.(a|dll|exe|lib)$"))
+             ;; Use the packaged nghttp2.
+             (for-each
+              (lambda (ver)
+                (let ((vendored-dir
+                       (format #f "vendor/libnghttp2-sys-~a/nghttp2" ver))
+                      (build-rs
+                       (format #f "vendor/libnghttp2-sys-~a/build.rs" ver)))
+                  (delete-file-recursively vendored-dir)
+                  (delete-file build-rs)
+                  (call-with-output-file build-rs
+                    (lambda (port)
+                      (format port "fn main() {~@
+                         println!(\"cargo:rustc-link-lib=nghttp2\");~@
+                         }~%")))))
+              '("0.1.11+1.64.0"))
+             ;; Adjust vendored dependency to explicitly use rustix with libc
+             ;; backend.
+             (substitute* '("vendor/tempfile-3.14.0/Cargo.toml"
+                            "vendor/tempfile-3.16.0/Cargo.toml"
+                            "vendor/tempfile-3.19.1/Cargo.toml"
+                            "vendor/tempfile-3.20.0/Cargo.toml"
+                            "vendor/tempfile-3.21.0/Cargo.toml"
+                            "vendor/tempfile-3.23.0/Cargo.toml")
+               (("features = \\[\"fs\"" all)
+                (string-append all ", \"use-libc\""))))))))))
+
 (define (make-ignore-test-list strs)
   "Function to make creating a list to ignore tests a bit easier."
   (map (lambda (str)
@@ -1450,135 +1841,37 @@ safety and thread safety guarantees.")
 ;;; Here we take the latest included Rust, make it public, and re-enable tests
 ;;; and extra components such as rustfmt.
 (define-public rust
-  (let ((base-rust rust-1.85))
+  (let ((base-rust rust-1.93))
     (package
       (inherit base-rust)
       (properties (append
                     (alist-delete 'hidden? (package-properties base-rust))
                     ;; Keep in sync with the llvm used to build rust.
-                    (clang-compiler-cpu-architectures "19")))
+                    (clang-compiler-cpu-architectures "21")))
       (outputs (cons* "rust-src" "tools" (package-outputs base-rust)))
-      (source
-       (origin
-         (inherit (package-source base-rust))
-         (snippet
-          '(begin
-             (for-each delete-file-recursively
-                       '("src/llvm-project"
-                         "vendor/jemalloc-sys-0.3.2/jemalloc"
-                         "vendor/jemalloc-sys-0.5.3+5.3.0-patched/jemalloc"
-                         "vendor/openssl-src-111.17.0+1.1.1m/openssl"
-                         "vendor/openssl-src-111.28.2+1.1.1w/openssl"
-                         "vendor/tikv-jemalloc-sys-0.5.4+5.3.0-patched/jemalloc"
-                         "vendor/tikv-jemalloc-sys-0.6.0+5.3.0-1-ge13ca993e8ccb9ba9847cc330696e02839f328f7/jemalloc"
-                         ;; These are referenced by the cargo output
-                         ;; so we unbundle them.
-                         "vendor/curl-sys-0.4.52+curl-7.81.0/curl"
-                         "vendor/curl-sys-0.4.74+curl-8.9.0/curl"
-                         "vendor/curl-sys-0.4.78+curl-8.11.0/curl"
-                         "vendor/libffi-sys-2.3.0/libffi"
-                         "vendor/libz-sys-1.1.3/src/zlib"
-                         "vendor/libz-sys-1.1.20/src/zlib"))
-             ;; Use the packaged nghttp2
-             (for-each
-              (lambda (ver)
-                (let ((vendored-dir (format #f "vendor/libnghttp2-sys-~a/nghttp2" ver))
-                      (build-rs (format #f "vendor/libnghttp2-sys-~a/build.rs" ver)))
-                  (delete-file-recursively vendored-dir)
-                  (delete-file build-rs)
-                  (with-output-to-file build-rs
-                    (lambda _
-                      (format #t "fn main() {~@
-                         println!(\"cargo:rustc-link-lib=nghttp2\");~@
-                         }~%")))))
-              '("0.1.10+1.61.0"
-                "0.1.7+1.45.0"))
-             ;; Remove vendored dynamically linked libraries.
-             ;; find . -not -type d -executable -exec file {} \+ | grep ELF
-             ;; Also remove the bundled (mostly Windows) libraries.
-             (for-each delete-file
-                       (find-files "vendor" "\\.(a|dll|exe|lib)$"))
-             ;; Adjust vendored dependency to explicitly use rustix with libc backend.
-             (for-each
-              (lambda (ver)
-                (let ((f (format #f "vendor/tempfile-~a/Cargo.toml" ver)))
-                  (substitute* f
-                    (("features = \\[\"fs\"" all)
-                     (string-append all ", \"use-libc\"")))))
-              '("3.3.0"
-                "3.4.0"
-                "3.10.1"
-                "3.14.0"))))))
       (arguments
        (substitute-keyword-arguments
          (strip-keyword-arguments '(#:tests?)
-           (package-arguments base-rust))
+                                  (package-arguments base-rust))
+         ((#:disallowed-references _ '())
+          (list (this-package-native-input "rustc-bootstrap")
+                ;; Refer to cargo-bootstrap as #$rustc-bootstrap:cargo.
+                (gexp-input (this-package-native-input "rustc-bootstrap")
+                            "cargo")))
+         ((#:modules modules)
+          (cons '(srfi srfi-26) modules))
          ((#:phases phases)
           `(modify-phases ,phases
-             (add-after 'unpack 'relax-gdb-auto-load-safe-path
-               ;; Allow GDB to load binaries from any location, otherwise the
-               ;; gdbinfo tests fail.  This is only useful when testing with a
-               ;; GDB version newer than 8.2.
-               (lambda _
-                 (setenv "HOME" (getcwd))
-                 (with-output-to-file (string-append (getenv "HOME") "/.gdbinit")
-                   (lambda _
-                     (format #t "set auto-load safe-path /~%")))
-                 ;; Do not launch gdb with '-nx' which causes it to not execute
-                 ;; any init file.
-                 (substitute* "src/tools/compiletest/src/runtest.rs"
-                   (("\"-nx\".as_ref\\(\\), ")
-                    ""))))
              (add-after 'unpack 'disable-tests-requiring-git
                (lambda _
-                 (substitute* "src/tools/cargo/tests/testsuite/git.rs"
-                   ,@(make-ignore-test-list
-                      '("fn fetch_downloads_with_git2_first_"
-                        "fn corrupted_checkout_with_cli")))
-                 (substitute* "src/tools/cargo/tests/testsuite/build.rs"
-                   ,@(make-ignore-test-list
-                      '("fn build_with_symlink_to_path_dependency_with_build_script_in_git")))
                  (substitute* "src/tools/cargo/tests/testsuite/publish_lockfile.rs"
                    ,@(make-ignore-test-list
                       '("fn note_resolve_changes")))))
-             (add-after 'unpack 'disable-tests-requiring-mercurial
-               (lambda _
-                 (with-directory-excursion "src/tools/cargo/tests/testsuite/cargo_init"
-                   (substitute* '("mercurial_autodetect/mod.rs"
-                                  "simple_hg_ignore_exists/mod.rs")
-                     ,@(make-ignore-test-list
-                        '("fn case"))))))
              (add-after 'unpack 'disable-tests-using-cargo-publish
                (lambda _
-                 (with-directory-excursion "src/tools/cargo/tests/testsuite"
-                   (substitute* "alt_registry.rs"
-                     ,@(make-ignore-test-list
-                        '("fn warn_for_unused_fields")))
-                   (substitute* '("cargo_add/locked_unchanged/mod.rs"
-                                  "cargo_add/lockfile_updated/mod.rs"
-                                  "cargo_remove/update_lock_file/mod.rs")
-                     ,@(make-ignore-test-list
-                        '("fn case")))
-                   (substitute* "git_shallow.rs"
-                     ,@(make-ignore-test-list
-                        '("fn gitoxide_clones_git_dependency_with_shallow_protocol_and_git2_is_used_for_followup_fetches"
-                          "fn gitoxide_clones_registry_with_shallow_protocol_and_aborts_and_updates_again"
-                          "fn gitoxide_clones_registry_with_shallow_protocol_and_follow_up_fetch_maintains_shallowness"
-                          "fn gitoxide_clones_registry_with_shallow_protocol_and_follow_up_with_git2_fetch"
-                          "fn gitoxide_clones_registry_without_shallow_protocol_and_follow_up_fetch_uses_shallowness"
-                          "fn gitoxide_shallow_clone_followed_by_non_shallow_update"
-                          "fn gitoxide_clones_shallow_two_revs_same_deps"
-                          "fn gitoxide_git_dependencies_switch_from_branch_to_rev"
-                          "fn shallow_deps_work_with_revisions_and_branches_mixed_on_same_dependency")))
-                   (substitute* "install.rs"
-                     ,@(make-ignore-test-list
-                        '("fn failed_install_retains_temp_directory")))
-                   (substitute* "offline.rs"
-                     ,@(make-ignore-test-list
-                        '("fn gitoxide_cargo_compile_offline_with_cached_git_dep_shallow_dep")))
-                   (substitute* "patch.rs"
-                     ,@(make-ignore-test-list
-                        '("fn gitoxide_clones_shallow_old_git_patch"))))))
+                 (substitute* "src/tools/cargo/tests/testsuite/install.rs"
+                   ,@(make-ignore-test-list
+                      '("fn failed_install_retains_temp_directory")))))
              ,@(if (target-riscv64?)
                    ;; Keep this phase separate so it can be adjusted without needing
                    ;; to adjust the skipped tests on other architectures.
@@ -1604,87 +1897,19 @@ safety and thread safety guarantees.")
                              ,@(make-ignore-test-list
                                 '("fn test_missing_tests")))))))
                    `())
-             ,@(if (target-aarch64?)
-                   ;; Keep this phase separate so it can be adjusted without needing
-                   ;; to adjust the skipped tests on other architectures.
-                   `((add-after 'unpack 'disable-tests-broken-on-aarch64
-                       (lambda _
-                         (with-directory-excursion "src/tools/cargo/tests/testsuite"
-                           (substitute* "build_script_extra_link_arg.rs"
-                             ,@(make-ignore-test-list
-                                '("fn build_script_extra_link_arg_bin_single")))
-                           (substitute* "build_script.rs"
-                             ,@(make-ignore-test-list
-                                '("fn env_test")))
-                           (substitute* "cache_lock.rs"
-                             ,@(make-ignore-test-list
-                                '("fn download_then_mutate")))
-                           (substitute* "collisions.rs"
-                             ,@(make-ignore-test-list
-                                '("fn collision_doc_profile_split")))
-                           (substitute* "concurrent.rs"
-                             ,@(make-ignore-test-list
-                                '("fn no_deadlock_with_git_dependencies")))
-                           (substitute* "features2.rs"
-                             ,@(make-ignore-test-list
-                                '("fn dep_with_optional_host_deps_activated"))))
-                         (with-directory-excursion "src/tools/clippy/tests"
-                           ;; `"vectorcall"` is not a supported ABI for the current target
-                           (delete-file "ui/missing_const_for_fn/could_be_const.rs")
-                           (substitute* "missing-test-files.rs"
-                             ,@(make-ignore-test-list
-                                '("fn test_missing_tests")))))))
-                   `())
-             (add-after 'unpack 'disable-tests-requiring-crates.io
+             (add-after 'unpack 'skip-unupdated-clippy-tests
                (lambda _
-                 (with-directory-excursion "src/tools/cargo/tests/testsuite"
-                   (substitute* "install.rs"
-                     ,@(make-ignore-test-list
-                        '("fn install_global_cargo_config")))
-                   (substitute* '("cargo_add/normalize_name_path_existing/mod.rs"
-                                  "cargo_info/within_ws_with_alternative_registry/mod.rs")
-                     ,@(make-ignore-test-list
-                        '("fn case")))
-                   (substitute* "package.rs"
-                     ,@(make-ignore-test-list
-                        '("fn workspace_with_local_deps_index_mismatch"))))))
-             (add-after 'unpack 'disable-miscellaneous-broken-tests
+                 (with-directory-excursion "src/tools/clippy/tests/ui"
+                   (delete-file "cognitive_complexity.rs")
+                   (delete-file "cognitive_complexity.stderr"))))
+             (add-after 'unpack 'disable-tests-requiring-network-access
                (lambda _
-                 (substitute* "src/tools/cargo/tests/testsuite/check_cfg.rs"
-                   ;; These apparently get confused by the fact that
-                   ;; we're building in a directory containing the
-                   ;; string "rustc"
-                   ,@(make-ignore-test-list
-                      '("fn config_fingerprint"
-                        "fn features_fingerprint")))
                  (substitute* "src/tools/cargo/tests/testsuite/git_auth.rs"
-                   ;; This checks for a specific networking error message
-                   ;; that's different from the one we see in the builder
                    ,@(make-ignore-test-list
-                      '("fn net_err_suggests_fetch_with_cli")))))
-             (add-after 'unpack 'patch-command-exec-tests
-               ;; This test suite includes some tests that the stdlib's
-               ;; `Command` execution properly handles in situations where
-               ;; the environment or PATH variable are empty, but this fails
-               ;; since we don't have `echo` available at its usual FHS
-               ;; location.
-               (lambda _
-                 (substitute* "tests/ui/command/command-exec.rs"
-                   (("Command::new\\(\"echo\"\\)")
-                    (format #f "Command::new(~s)" (which "echo"))))))
-             (add-after 'unpack 'patch-command-uid-gid-test
-               (lambda _
-                 (substitute* "tests/ui/command/command-uid-gid.rs"
-                   (("/bin/sh") (which "sh"))
-                   (("/bin/ls") (which "ls")))))
-             (add-after 'unpack 'skip-shebang-tests
-               ;; This test make sure that the parser behaves properly when a
-               ;; source file starts with a shebang. Unfortunately, the
-               ;; patch-shebangs phase changes the meaning of these edge-cases.
-               ;; We skip the test since it's drastically unlikely Guix's
-               ;; packaging will introduce a bug here.
-               (lambda _
-                 (delete-file "tests/ui/parser/shebang/sneaky-attrib.rs")))
+                      '("fn net_err_suggests_fetch_with_cli")))
+                 (substitute* "src/tools/cargo/tests/testsuite/package.rs"
+                   ,@(make-ignore-test-list
+                      '("fn publish_to_crates_io_warns")))))
              (add-after 'unpack 'patch-process-tests
                (lambda* (#:key inputs #:allow-other-keys)
                  (let ((bash (assoc-ref inputs "bash")))
@@ -1695,7 +1920,7 @@ safety and thread safety guarantees.")
                      ;; The three tests which are known to fail upstream on QEMU
                      ;; emulation on aarch64 and riscv64 also fail on x86_64 in
                      ;; Guix's build system.  Skip them on all builds.
-                     (substitute* "sys/pal/unix/process/process_common/tests.rs"
+                     (substitute* "sys/process/unix/common/tests.rs"
                        ;; We can't use make-ignore-test-list because we will get
                        ;; build errors due to the double [ignore] block.
                        (("target_arch = \"arm\"" arm)
@@ -1728,9 +1953,33 @@ safety and thread safety guarantees.")
                (lambda* (#:key inputs #:allow-other-keys)
                  (mkdir-p "src/llvm-project/compiler-rt")
                  (copy-recursively
-                   (string-append (assoc-ref inputs "clang-source")
-                                  "/compiler-rt")
-                   "src/llvm-project/compiler-rt")))
+                  (string-append (assoc-ref inputs "clang-source")
+                                 "/compiler-rt")
+                  "src/llvm-project/compiler-rt")))
+             (add-after 'unpack 'unpack-libunwind
+               (lambda* (#:key inputs #:allow-other-keys)
+                 (mkdir-p "src/llvm-project/libunwind")
+                 (copy-recursively
+                  (string-append (assoc-ref inputs "clang-source")
+                                 "/libunwind")
+                  "src/llvm-project/libunwind")))
+             (replace 'patch-cargo-checksums
+               (lambda _
+                 (substitute*
+                   (append '("Cargo.lock"
+                             "src/bootstrap/Cargo.lock")
+                           (find-files "compiler" "Cargo.lock")
+                           (find-files "library" "Cargo.lock")
+                           (find-files "src/doc" "Cargo.lock")
+                           (remove
+                             ;; Don't mess with the lock files in the Cargo
+                             ;; testsuite; it messes up the tests.
+                             (cut string-contains <>
+                                  "cargo/tests/testsuite")
+                             (find-files "src/tools" "Cargo.lock")))
+                   (("(checksum = )\".*\"" all name)
+                    (string-append name "\"" ,%cargo-reference-hash "\"")))
+                 (generate-all-checksums "vendor")))
              (add-after 'configure 'enable-profiling
                (lambda _
                  (substitute* "config.toml"
@@ -1755,9 +2004,7 @@ safety and thread safety guarantees.")
                            "src/tools/cargo"
                            "src/tools/clippy"
                            "src/tools/rust-analyzer"
-                           "src/tools/rustfmt"
-                           ;; Needed by rust-analyzer and editor plugins
-                           "src/tools/rust-analyzer/crates/proc-macro-srv-cli"))))
+                           "src/tools/rustfmt"))))
              (replace 'check
                ;; Phase overridden to also test more tools.
                (lambda* (#:key tests? parallel-build? #:allow-other-keys)
@@ -1776,15 +2023,6 @@ safety and thread safety guarantees.")
                ;; Phase overridden to also install more tools.
                (lambda* (#:key outputs #:allow-other-keys)
                  (invoke "./x.py" "install")
-                 ;; This one doesn't have an install target so
-                 ;; we need to install manually.
-                 (install-file (string-append
-                                 "build/"
-                                 ,(platform-rust-target
-                                    (lookup-platform-by-system
-                                      (%current-system)))
-                                 "/stage1-tools-bin/rust-analyzer-proc-macro-srv")
-                               (string-append (assoc-ref outputs "out") "/libexec"))
                  (substitute* "config.toml"
                    ;; Adjust the prefix to the 'cargo' output.
                    (("prefix = \"[^\"]*\"")
@@ -1827,6 +2065,15 @@ safety and thread safety guarantees.")
                  ;; on Guix and it retains a reference to the host's bash.
                  (substitute* "src/tools/rust-installer/install-template.sh"
                    (("install_uninstaller \"") "# install_uninstaller \""))))
+             (add-after 'install-rust-src 'dont-reference-previous-cargo-version
+               (lambda* (#:key outputs #:allow-other-keys)
+                 (with-directory-excursion
+                   (string-append (assoc-ref outputs "rust-src")
+                                  "/lib/rustlib/src/rust/src/tools/")
+                   (substitute* (find-files "." "\\.rs$")
+                     (("#!.*/bin/cargo")
+                      (string-append "#!" (assoc-ref outputs "cargo")
+                                     "/bin/cargo"))))))
              (add-after 'install-rust-src 'wrap-rust-analyzer
                (lambda* (#:key outputs #:allow-other-keys)
                  (let ((bin (string-append (assoc-ref outputs "tools") "/bin")))
@@ -1842,18 +2089,16 @@ exec -a \"$0\" \"~a\" \"$@\""
                                               "/lib/rustlib/src/rust/library")
                                (string-append bin "/.rust-analyzer-real"))))
                    (chmod (string-append bin "/rust-analyzer") #o755))))))))
-      (inputs
-       (modify-inputs (package-inputs base-rust)
-                      (prepend curl libffi `(,nghttp2 "lib") zlib)))
       (native-inputs (cons*
                       ;; Keep in sync with the llvm used to build rust.
-                      `("clang-source" ,(package-source clang-runtime-19))
+                      `("clang-source" ,(package-source clang-runtime-21))
                       ;; Add test inputs.
                       `("gdb" ,gdb/pinned)
+                      `("git-minimal" ,git-minimal/pinned)
                       `("procps" ,procps)
                       (package-native-inputs base-rust)))
       (native-search-paths
-       (cons
+       (cons*
          ;; For HTTPS access, Cargo reads from a single-file certificate
          ;; specified with $CARGO_HTTP_CAINFO. See
          ;; https://doc.rust-lang.org/cargo/reference/environment-variables.html
@@ -1862,6 +2107,11 @@ exec -a \"$0\" \"~a\" \"$@\""
           (file-type 'regular)
           (separator #f)              ;single entry
           (files '("etc/ssl/certs/ca-certificates.crt")))
+         ;; Make the sources discoverable not just when wrapped.
+         (search-path-specification
+          (variable "RUST_SRC_PATH")
+          (separator #f)              ;single entry
+          (files '("lib/rustlib/src/rust/library")))
          ;; rustc invokes gcc, so we need to set its search paths accordingly.
          %gcc-search-paths)))))
 
@@ -1912,17 +2162,7 @@ exec -a \"$0\" \"~a\" \"$@\""
                                        (delete
                                          (string-append mingw "/include")
                                          (string-split (getenv "CPLUS_INCLUDE_PATH") #\:))
-                                       ":")))
-                           ;; When building a rust-sysroot this crate is only used for
-                           ;; the rust-installer.
-                           (substitute* '("vendor/num_cpus-1.13.0/src/linux.rs"
-                                          "vendor/num_cpus-1.13.1/src/linux.rs"
-                                          "vendor/num_cpus-1.16.0/src/linux.rs")
-                             (("\\.ceil\\(\\)") ""))
-                           ;; gcc doesn't recognize this flag.
-                           (substitute*
-                               "compiler/rustc_target/src/spec/base/windows_gnullvm.rs"
-                             ((", \"--unwindlib=none\"") "")))))
+                                       ":"))))))
                      `())
               (replace 'set-env
                 (lambda* (#:key inputs #:allow-other-keys)
@@ -2009,6 +2249,7 @@ ar = \"" (search-input-file inputs (string-append "/bin/" #$(ar-for-target targe
                   (invoke "./x.py" "install" "library/std")))
               (delete 'enable-profiling)
               (delete 'install-rust-src)
+              (delete 'dont-reference-previous-cargo-version)
               (delete 'wrap-rust-analyzer)
               (delete 'wrap-rustc)))))
       (inputs

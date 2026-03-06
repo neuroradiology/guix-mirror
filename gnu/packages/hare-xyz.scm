@@ -1,6 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2025 Lilah Tascheter <lilah@lunabee.space>
 ;;; Copyright © 2025 jgart <jgart@dismail.de>
+;;; Copyright © 2026 Nemin <bergengocia@protonmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -18,9 +19,11 @@
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (gnu packages hare-xyz)
+  #:use-module (gnu packages build-tools)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gnome)
   #:use-module (gnu packages gtk)
+  #:use-module (gnu packages hare-apps)
   #:use-module (guix build-system hare)
   #:use-module (guix download)
   #:use-module (guix gexp)
@@ -51,7 +54,7 @@
 (define-public hare-ev
   (package
     (name "hare-ev")
-    (version "0.25.2.0")
+    (version "0.26.0.0")
     (source
      (origin
        (method git-fetch)
@@ -60,7 +63,7 @@
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ak9anvzg2qfdsvxpcszshimw5cqbm52zfq7kwx7z0yf6qi6zm0f"))))
+        (base32 "1rw6s1jnv9j7wi521pimv17hwmj5ay0vl5f8z54sdqw51z1ss5qa"))))
     (build-system hare-build-system)
     (supported-systems %hare-supported-systems)
     (home-page "https://sr.ht/~sircmpwn/hare-ev")
@@ -71,7 +74,7 @@
 (define-public hare-json
   (package
     (name "hare-json")
-    (version "0.25.2.0")
+    (version "0.26.0.0")
     (source
      (origin
        (method git-fetch)
@@ -80,7 +83,7 @@
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1dkvjkxap4vm5lc04y22mdk7mn8ainljak6wc4bhjf0zq6la2w0v"))))
+        (base32 "1qzxp3lj7wxqyf67aw8jddmldcbrnjal42znwk6arhc5078za15w"))))
     (build-system hare-build-system)
     (supported-systems %hare-supported-systems)
     (home-page "https://sr.ht/~sircmpwn/hare-json")
@@ -91,7 +94,7 @@
 (define-public hare-lex
   (package
     (name "hare-lex")
-    (version "0.25.2.3")
+    (version "0.26.0.0")
     (source
      (origin
        (method git-fetch)
@@ -100,9 +103,27 @@
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "06jlkb1q8ybr6yx56c6ikxv5ywz44k04dpwxcc796cnpzpkgqlyf"))))
+        (base32 "1ps7byn8kdkfj8drxlmpc8dqzfbrvkpjqz7af4k2cmmg7k0y0rkl"))))
+    (native-inputs (list haredo))
     (build-system hare-build-system)
     (supported-systems %hare-supported-systems)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'build)
+          (delete 'check)
+          (add-before 'install 'substitute-vars
+            (lambda _
+              (substitute* "./install.do"
+                (("PREFIX=.*") (format #f "PREFIX=\"~a\"~%" #$output))
+                (("SRCDIR=.*") (format #f "SRCDIR=\"~a/share/hare\"~%" #$output))
+                (("HARESRCDIR=.*") (format #f "HARESRC=\"~a/share/hare\"~%" #$output))
+                (("THIRDPARTYDIR=.*") (format #f "THIRDPARTYDIR=\"~a/share/hare\"~%" #$output)))))
+          (replace 'install
+            (lambda _
+              (setenv "PREFIX" #$output)
+              (invoke "haredo" "install"))))))
     (home-page "https://git.sr.ht/~stacyharper/hare-lex")
     (synopsis "General purpose lexical tokenization machinery for Hare")
     (description "This module provides a general purpose lexer machine for Hare.")
@@ -154,7 +175,7 @@ format with one directive per line.")
 (define-public hare-ssh
   (package
     (name "hare-ssh")
-    (version "0.25.2")
+    (version "0.26.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -163,7 +184,7 @@ format with one directive per line.")
               (file-name (git-file-name name version))
               (sha256
                 (base32
-                  "1293xpyl3masbwq6qsamiqpbv241fkc622bdsa7vcb5q89if8hgn"))))
+                  "1y7c7j60p393yiba3nq8yzlkx5gb1996gq9s32n3467zdvrdihws"))))
     (build-system hare-build-system)
     (supported-systems %hare-supported-systems)
     (home-page "https://sr.ht/~sircmpwn/hare-ssh")
@@ -175,7 +196,7 @@ and agent protocols in pure Hare.")
 (define-public hare-template
   (package
     (name "hare-template")
-    (version "0.25.2.5")
+    (version "0.26.0.0")
     (source
      (origin
        (method git-fetch)
@@ -184,10 +205,30 @@ and agent protocols in pure Hare.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0mfg3ijfmii7vag1cgvr0n76hd7cic6vdf37gd05c5ilnb31ial6"))))
+        (base32 "06flrjrzjhf8rh3h4y73nv9lnqhkj0j7yw60qv7k9zajpsbnrkn4"))))
     (build-system hare-build-system)
-    (inputs (list hare-lex))
+    (native-inputs (list haredo))
+    (propagated-inputs (list hare-lex))
     (supported-systems %hare-supported-systems)
+    (arguments
+     (list
+      #:modules '((ice-9 match)
+                  (guix build hare-build-system)
+                  (guix build utils))
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'substitute-vars
+            (lambda _
+              (substitute* "./install.do"
+                (("PREFIX=.*") (format #f "PREFIX=\"~a\"~%" #$output))
+                (("SRCDIR=.*") (format #f "SRCDIR=\"~a/share/hare\"~%" #$output))
+                (("HARESRCDIR=.*") (format #f "HARESRC=\"~a/share/hare\"~%" #$output))
+                (("THIRDPARTYDIR=.*") (format #f "THIRDPARTYDIR=\"~a/share/hare\"~%" #$output)))))
+          (replace 'build
+            (lambda _ (invoke "haredo" "hare-gentmpl")))
+          (replace 'install
+            (lambda _ (invoke "haredo" "install"))))))
     (home-page "https://git.sr.ht/~stacyharper/hare-template")
     (synopsis "Templating tool and library for Hare")
     (description "This package aims to offer a good and simple templating

@@ -81,6 +81,7 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages base)
   #:use-module (gnu packages boost)
+  #:use-module (gnu packages check)
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages code)
   #:use-module (gnu packages compression)
@@ -182,7 +183,6 @@ extensions over the standard utility.")
       (build-system go-build-system)
       (arguments
        (list
-        #:go go-1.23
         #:install-source? #f
         #:import-path "github.com/zyedidia/micro/v2/cmd/micro"
         #:unpack-path "github.com/zyedidia/micro/v2"
@@ -207,7 +207,8 @@ extensions over the standard utility.")
             (add-before 'build 'go-generate
               (lambda _
                 (invoke "go" "generate" "-v" "-x"
-                        "github.com/zyedidia/micro/v2/runtime"))))))
+                        "github.com/zyedidia/micro/v2/runtime"))))
+        #:test-flags #~(list "-vet=off")))
       (inputs (list go-github-com-blang-semver
                     go-github-com-dustin-go-humanize
                     go-github-com-go-errors-errors
@@ -369,16 +370,10 @@ intuitive, while also taking advantage of the capabilities of modern terminals."
          (delete 'check)                ; the tests need a wrapped vis
          (add-after 'install 'wrap-binary
            (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (lpeg (assoc-ref inputs "lua-lpeg"))
-                    (lua-version ,(version-major+minor (package-version lua)))
-                    (LUA_PATH (string-append lpeg "/share/lua/"
-                                             lua-version "/?.lua"))
-                    (LUA_CPATH (string-append lpeg "/lib/lua/"
-                                              lua-version "/?.so")))
+             (let* ((out (assoc-ref outputs "out")))
                (wrap-program (string-append out "/bin/vis")
-                 `("LUA_PATH" ":" prefix (,LUA_PATH))
-                 `("LUA_CPATH" ":" prefix (,LUA_CPATH)))
+                 `("GUIX_LUA_PATH" ":" prefix (,(getenv "GUIX_LUA_PATH")))
+                 `("GUIX_LUA_CPATH" ":" prefix (,(getenv "GUIX_LUA_CPATH"))))
                #t)))
          (add-after 'wrap-binary 'check
            (assoc-ref %standard-phases 'check))
@@ -450,6 +445,11 @@ based command language.")
          (delete 'configure))))            ; no configure script
     (native-inputs (list pkg-config))
     (inputs (list perl))
+    (native-search-paths
+     (list (search-path-specification
+            (variable "KAKOUNE_RUNTIME")
+            (separator #f)
+            (files (list "share/kak")))))
     (synopsis "Vim-inspired code editor")
     (description
      "Kakoune is a code editor heavily inspired by Vim, as such most of its
@@ -501,7 +501,9 @@ Rust.")
              (commit (string-append "v" version))))
        (sha256
         (base32 "0hj5in5h7pj72m4ag80ing513fh65q8xlsf341qzm3vmxm3y3jgd"))
-       (file-name (git-file-name name version))))
+       (file-name (git-file-name name version))
+       (snippet
+        #~(begin (delete-file "dist/parinfer_rust.wasm")))))
     (build-system cargo-build-system)
     (arguments
      `(#:install-source? #f
@@ -546,7 +548,9 @@ can load dynamic libraries.")
              (commit (string-append "v" version))))
        (sha256
         (base32 "1gay4m6hd893p5m3fayfdqxncg8cg9kw60w5qm8z14p9nxyqb0i5"))
-       (file-name (git-file-name name version))))
+       (file-name (git-file-name name version))
+       (snippet
+        #~(begin (delete-file "dist/parinfer_rust.wasm")))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -566,6 +570,38 @@ itself an implementation of Shaun Lebron’s Parinfer.  This builds a shared
 library intended to be loaded by the @command{emacs-parinfer-rust-mode} Emacs
 plugin, though a standalone binary is built also.")
     (license license:isc)))
+
+(define-public rassumfrassum
+  (package
+    (name "rassumfrassum")
+    (version "0.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/joaotavora/rassumfrassum")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1jjfx0a4qp2mdvr8ripf44r056fa4spmmhdpvpli89bl5711lm0l"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "./test/run-all.sh")))))))
+    (native-inputs
+     (list python-setuptools))
+    (home-page "https://github.com/joaotavora/rassumfrassum")
+    (synopsis "LSP/JSON-RPC multiplexer")
+    (description
+     "Rassumfrassum is a LSP/JSONRPC multiplexer that allows one LSP client
+(Emacs' @code{eglot}, Neovim, etc.) to connect to multiple language servers
+seamlessly.")
+    (license license:gpl3+)))
 
 (define-public featherpad
   (package
@@ -1253,14 +1289,14 @@ Octave.  TeXmacs is completely extensible via Guile.")
 (define-public moe
   (package
     (name "moe")
-    (version "1.15")
+    (version "1.16")
     (source
      (origin
       (method url-fetch)
       (uri (string-append "mirror://gnu/moe/moe-"
                           version ".tar.lz"))
       (sha256
-       (base32 "0rhakw6qpnhj98cqq9mv7z3yjhwj1nk9gq54bja4fc6fk6qciy21"))))
+       (base32 "0s582w56y8936ix808klv2ss9d8v04kc3y57q2zawwljj5wcs9ac"))))
     (build-system gnu-build-system)
     (native-inputs (list lzip))
     (inputs (list ncurses))
@@ -1412,7 +1448,7 @@ The basic features of Text Pieces are:
 @item Base64 encoding and decoding
 @item SHA-1, SHA-2 and MD5 checksums
 @item Prettify and minify JSON
-@item Covert JSON to YAML and vice versa
+@item Convert JSON to YAML and vice versa
 @item Count lines, symbols and words
 @item Escape and unescape string, URL and HTML
 @item Remove leading and trailing whitespaces

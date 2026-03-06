@@ -19,6 +19,7 @@
 ;;; Copyright © 2025 Rutherther <rutherther@ditigal.xyz>
 ;;; Copyright © 2025 Jordan Moore <lockbox@struct.foo>
 ;;; Copyright © 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2025 Laura Kirsch <laurakirsch240406@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -105,7 +106,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
-  #:use-module (gnu packages ruby-check)
+  #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages sdl)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sphinx)
@@ -129,6 +130,37 @@
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix build-system qt))
+
+(define-public acarsdec
+  (package
+    (name "acarsdec")
+    (version "4.4.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/f00b4r0/acarsdec")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1wxb6gldhn11ans36hxw8n0v610v2fyq5m9p1n6d2fpwhn7m93ks"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f                 ;no tests
+      #:build-type "Release"))
+    (native-inputs
+     (list pkg-config))
+    (inputs
+     (list libacars
+           rtl-sdr alsa-lib))
+    (home-page "https://github.com/TLeconte/acarsdec")
+    (synopsis "ACARS SDR decoder")
+    (description
+     "Acarsdec is a multi-channels acars decoder with built-in rtl_sdr,
+airspy front end or sdrplay device.  Since 3.0, it comes with acarsserv to
+store received acars messages.")
+    (license license:gpl2)))
 
 (define-public libfec
   ;; Use commit to get compilation fixes that are not in a release yet.
@@ -508,7 +540,7 @@ with this package.  E.g.: @code{(udev-rules-service 'airspyhf airspyhf)}")
         (base32 "19f2x0pkxvf9figa0pl6xqlcz8fblvqb19mcnj632p0l8vk6qdv2"))))
     (build-system cmake-build-system)
     (native-inputs
-     (list python swig))
+     (list python swig-4.0))
     (native-search-paths
      (list (search-path-specification
             (variable "SOAPY_SDR_PLUGIN_PATH")
@@ -1636,7 +1668,7 @@ E.g.: @code{(udev-rules-service 'bladerf bladerf)}.")
            libtool
            pkg-config
            python-wrapper
-           swig))
+           swig-4.0))
     (inputs
      (list gd
            libusb
@@ -2943,7 +2975,7 @@ voice formats.")
 (define-public sdrangel
   (package
     (name "sdrangel")
-    (version "7.22.4")
+    (version "7.23.2")
     (source
      (origin
        (method git-fetch)
@@ -2952,7 +2984,7 @@ voice formats.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "11vg1y2w0mf2md59i5nw1rc8dspmjn5abv8w5xrlzjkabia3dfzv"))))
+        (base32 "1jib6jy1bvyb1kzplqx8fn3cbzr2jn7p65y09x8bjpsbg29rnjnp"))))
     (build-system qt-build-system)
     (native-inputs
      (list doxygen graphviz pkg-config))
@@ -2964,7 +2996,7 @@ voice formats.")
            bladerf
            boost
            cm256cc
-           codec2
+           codec2-1
            dsdcc
            faad2
            ffmpeg
@@ -2981,67 +3013,71 @@ voice formats.")
            opencv
            opus
            pulseaudio
-           qtbase-5
-           qtcharts-5
-           qtdeclarative-5
-           qtgamepad-5
-           qtgraphicaleffects
-           qtlocation-5
-           qtmultimedia-5
-           qtquickcontrols2-5
-           qtserialport-5
-           qtspeech-5
-           qtsvg-5
-           qtwayland-5
-           qtwebchannel-5
-           qtwebengine-5
-           qtwebsockets-5
+           qtbase
+           qtcharts
+           qtdeclarative
+           qtlocation
+           qtmultimedia
+           qtpositioning
+           qtserialport
+           qtspeech
+           qtscxml
+           qtsvg
+           qtwayland
+           qtwebengine
+           qtwebsockets
            rtl-sdr
            serialdv
            soapysdr
            sgp4
            zlib))
     (arguments
-     `(#:tests? #f  ; No test suite.
-       #:configure-flags
-       ,#~(list (string-append "-DAPT_DIR="
-                               #$(this-package-input "aptdec"))
-                (string-append "-DDAB_DIR="
-                               #$(this-package-input "libdab"))
-                (string-append "-DDSDCC_DIR="
-                               #$(this-package-input "dsdcc"))
-                (string-append "-DMBE_DIR="
-                               #$(this-package-input "mbelib"))
-                (string-append "-DSERIALDV_DIR="
-                               #$(this-package-input "serialdv"))
-                (string-append "-DSGP4_DIR="
-                               #$(this-package-input "sgp4"))
-                (string-append "-DSOAPYSDR_DIR="
-                               #$(this-package-input "soapysdr"))
-                (string-append "-DIIO_DIR="
-                               #$(this-package-input "libiio")))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'fix-unrecognized-compiler-option
-           (lambda _
-             (substitute* "cmake/Modules/CompilerOptions.cmake"
-               (("-Wno-inconsistent-missing-override")
-                "-fpermissive"))))
-         (add-after 'unpack 'fix-CPU-extension-detection
-           ;; ‘Fix’ in the static sense.  TODO: Make this -tune'able.
-           (lambda _
-             (substitute* "CMakeLists.txt"
-               (("set\\(ARCH_OPT \"native\"")
-                "set(ARCH_OPT \"\""))
-             (let ((file "cmake/Modules/DetectArchitecture.cmake"))
-               ;; Disable all build-time CPU extension detection…
-               (substitute* file
-                 (("detect_extensions\\(.*") ""))
-               (when ,(target-x86-64?)
-                 ;; …but force extensions that are guaranteed to be available.
-                 (substitute* file
-                   ((".*cmake_pop_check_state" eof)
-                    (string-append "force_ext_available(SSE2)\n" eof))))))))))
+     (list
+      #:tests? #f ;No test suite.
+      #:qtbase qtbase
+      #:configure-flags
+      #~(list (string-append "-DAPT_DIR="
+                             #$(this-package-input "aptdec"))
+              (string-append "-DDAB_DIR="
+                             #$(this-package-input "libdab"))
+              (string-append "-DDSDCC_DIR="
+                             #$(this-package-input "dsdcc"))
+              (string-append "-DMBE_DIR="
+                             #$(this-package-input "mbelib"))
+              (string-append "-DSERIALDV_DIR="
+                             #$(this-package-input "serialdv"))
+              (string-append "-DSGP4_DIR="
+                             #$(this-package-input "sgp4"))
+              (string-append "-DSOAPYSDR_DIR="
+                             #$(this-package-input "soapysdr"))
+              (string-append "-DIIO_DIR="
+                             #$(this-package-input "libiio"))
+              "-DENABLE_QT6=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-unrecognized-compiler-option
+            (lambda _
+              (substitute* "cmake/Modules/CompilerOptions.cmake"
+                (("-Wno-inconsistent-missing-override")
+                 "-fpermissive"))))
+          (add-after 'unpack 'fix-CPU-extension-detection
+            ;; ‘Fix’ in the static sense.  TODO: Make this -tune'able.
+            (lambda _
+              (substitute* "CMakeLists.txt"
+                (("set\\(ARCH_OPT \"native\"")
+                 "set(ARCH_OPT \"\""))
+              (let ((file "cmake/Modules/DetectArchitecture.cmake"))
+                ;; Disable all build-time CPU extension detection…
+                (substitute* file
+                  (("detect_extensions\\(.*") ""))
+                #$@(if (target-x86-64?)
+                       ;; …but force extensions that are guaranteed to be
+                       ;; available.
+                       #~((substitute* file
+                            ((".*cmake_pop_check_state" eof)
+                             (string-append "force_ext_available(SSE2)\n"
+                                            eof))))
+                       #~())))))))
     (home-page "https://github.com/f4exb/sdrangel/wiki")
     (synopsis "Software defined radio")
     (description

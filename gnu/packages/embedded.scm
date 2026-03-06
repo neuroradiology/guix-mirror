@@ -962,7 +962,7 @@ SEGGER J-Link and compatible devices.")
                    ;; XXX All but 1 SSL tests fail (tries connecting to Google
                    ;; servers).
                    (delete-file "tests/ssl.test")))
-               #$@(if (not (target-64bit?))
+               #$@(if (target-32bit?)
                       #~((add-after 'unpack 'delete-failing-tests/32bit
                            (lambda _
                              (delete-file "tests/file.test"))))
@@ -1549,7 +1549,7 @@ part of this module.")
     (inputs
      (list libftdi python))
     (native-inputs
-     (list pkg-config swig which))
+     (list pkg-config swig-4.0 which))
     (arguments
      `(#:tests? #f ; No tests exist.
        #:parallel-build? #f  ; Would be buggy.
@@ -1885,6 +1885,15 @@ and more.")
               (("#define CONFIG_PATH .*")
                (string-append "#define CONFIG_PATH \"" (assoc-ref inputs "config")
                               "/ebusd-2.1.x/\"\n")))))
+         ;; If we don't set GIT_REVISION, then the build system will include the
+         ;; current date in the version string, making the build unreproducible.
+         ;;
+         ;; See:
+         ;;   * https://codeberg.org/guix/guix/issues/6638
+         ;;   * https://github.com/john30/ebusd/blob/v22.4/configure.ac#L159-L163
+         (add-after 'unpack 'set-version-info
+           (lambda _
+             (setenv "GIT_REVISION" ,version)))
          (add-after 'install 'install-config
            (lambda* (#:key inputs outputs #:allow-other-keys)
              (let ((config-destination

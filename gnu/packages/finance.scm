@@ -25,10 +25,10 @@
 ;;; Copyright © 2021 ZmnSCPxj jxPCSnmZ <ZmnSCPxj@protonmail.com>
 ;;; Copyright © 2021 François J <francois-oss@avalenn.eu>
 ;;; Copyright © 2021 Foo Chuan Wei <chuanwei.foo@hotmail.com>
-;;; Copyright © 2021 John Kehayias <john.kehayias@protonmail.com>
+;;; Copyright © 2021, 2026 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2022 Kyle Meyer <kyle@kyleam.com>
 ;;; Copyright © 2022 Aleksandr Vityazev <avityazev@posteo.org>
-;;; Copyright © 2022, 2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2022, 2025-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2022 Philip McGrath <philip@philipmcgrath.com>
 ;;; Copyright © 2022 Collin J. Doering <collin@rekahsoft.ca>
 ;;; Copyright © 2023 dan <i@dan.games>
@@ -41,6 +41,7 @@
 ;;; Copyright © 2024 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025-2026 Hennadii Stepanov <hebasto@gmail.com>
 ;;; Copyright © 2025 James Smith <jsubuntuxp@disroot.org>
+;;; Copyright © 2026 Robin Templeton <robin@guixotic.coop>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -63,6 +64,7 @@
   #:use-module (guix download)
   #:use-module (guix git-download)
   #:use-module (guix build-system gnu)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system emacs)
@@ -97,6 +99,7 @@
   #:use-module (gnu packages emacs-xyz)
   #:use-module (gnu packages dbm)
   #:use-module (gnu packages flex)
+  #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages gettext)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gnome)
@@ -127,6 +130,7 @@
   #:use-module (gnu packages networking)
   #:use-module (gnu packages ninja)
   #:use-module (gnu packages nss)
+  #:use-module (gnu packages perl)
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages popt)
@@ -140,6 +144,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages readline)
+  #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sphinx)
@@ -645,6 +650,49 @@ It's not clear at the moment whether one day it will be possible to
 do so.")
     (license license:agpl3+)))
 
+(define-public libbwt-jni
+  (package
+    (name "libbwt-jni")
+    (version "0.2.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/bwt-dev/libbwt-jni")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1xbb8ad6rlpg972rnf7fipgzz6ry7yzbnxacgisqpkcjnw768zy5"))
+              (snippet
+               '(begin
+                  (use-modules (guix build utils))
+                  (delete-file-recursively "bwt")
+                  (substitute* "Cargo.toml"
+                    (("path = \"./bwt\"")
+                     "version = \"0.2.4\""))))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-lib
+            (lambda _
+              (install-file "target/release/libbwt_jni.so"
+                            (string-append #$output "/lib")))))))
+    (inputs (cons (package-source bwt)
+                  (cargo-inputs 'libbwt-jni)))
+    (home-page "https://github.com/bwt-dev/libbwt-jni")
+    (synopsis "Java Native Interface bindings for Bitcoin Wallet Tracker")
+    (description "Libbwt-jni is Java Native Interface bindings for Bitcoin
+Wallet Tracker, a lightweight personal indexer for Bitcoin wallets.
+Libbwt-jni allows you to programmatically manage bwt's Electrum RPC and HTTP
+API servers.  It can be used as a compatibility layer for easily upgrading
+Electrum-backed wallets to support a Bitcoin Core full node backend (by
+running the Electrum server in the wallet), or for shipping software that
+integrates bwt's HTTP API as an all-in-one package.")
+    (license license:expat)))
+
 (define-public python-electrum-ecc
   (package
     (name "python-electrum-ecc")
@@ -860,7 +908,7 @@ blockchain.")
   ;; the system's dynamically linked library.
   (package
     (name "monero")
-    (version "0.18.4.5")
+    (version "0.18.4.6")
     (source
      (origin
        (method git-fetch)
@@ -878,7 +926,7 @@ blockchain.")
             delete-file-recursively
             '("external/miniupnp" "external/rapidjson"))))
        (sha256
-        (base32 "1lf3rss9y34g51hxqny8vcp8hayv0r3lsndxl85gciqxgb0ls7dz"))))
+        (base32 "0s03rwa1pfxxrj03f170sr6yd5v2wpqdfzam7gas1s71gg6v6ap6"))))
     (build-system cmake-build-system)
     (native-inputs
      (list doxygen
@@ -895,7 +943,7 @@ blockchain.")
            libsodium
            libunwind
            libusb
-           miniupnpc
+           miniupnpc-2.1
            openssl
            protobuf
            rapidjson
@@ -965,7 +1013,7 @@ the Monero command line client and daemon.")
 (define-public monero-gui
   (package
     (name "monero-gui")
-    (version "0.18.4.5")
+    (version "0.18.4.6")
     (source
      (origin
        (method git-fetch)
@@ -981,7 +1029,7 @@ the Monero command line client and daemon.")
            ;; See the 'extract-monero-sources' phase.
            (delete-file-recursively "monero")))
        (sha256
-        (base32 "02qlm0caqscq5ms4gd3ckipsq90gvhjprqdcnpcxwdp3fa16749i"))))
+        (base32 "0l2ris97ibl2smyd4dyav5d81ky22nyv21qhzmmxsbgz3ds7d1mx"))))
     (build-system qt-build-system)
     (native-inputs
      `(,@(package-native-inputs monero)
@@ -2162,19 +2210,14 @@ from account statements and other documents and for managing documents.")
 (define-public fava
   (package
     (name "fava")
-    (version "1.30.7")
+    (version "1.30.12")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "fava" version))
        (sha256
-        (base32 "1d2p5dbj6a855qq3jkl6k01prlhvazlm7ws33a7323a6r6amiykk"))))
+        (base32 "0ic1vvirxqspamnidbrra9b9qgv8ilcpga7ympf0arn36mb191vw"))))
     (build-system pyproject-build-system)
-    (arguments (list #:test-flags
-                     ;; There are some small differences in the expected
-                     ;; output for this test (see:
-                     ;; <https://github.com/beancount/fava/issues/2153>).
-                     #~(list "-k" "not options-/long-example/api/options")))
     (propagated-inputs
      (list beancount
            beanquery
@@ -2188,17 +2231,36 @@ from account statements and other documents and for managing documents.")
            python-markdown2
            python-ply
            python-simplejson
+           python-typing-extensions
            python-watchfiles
            python-werkzeug))
     (native-inputs
      (list python-babel
            python-pytest
-           python-setuptools
-           python-wheel))
+           python-setuptools))
     (home-page "https://beancount.github.io/fava/")
     (synopsis "Web interface for the accounting tool Beancount")
     (description "Fava is a web interface for the double-entry bookkeeping
 software Beancount with a focus on features and usability.")
+    (license license:expat)))
+
+(define-public fava-envelope-airmail
+  (package
+    (name "fava-envelope-airmail")
+    (version "2026.2.9")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "fava_envelope_airmail" version))
+       (sha256
+        (base32 "18kdic6rg9qizam6cgd2ljpapwiqh2dc3s6wsaz46kjc1yhhwjqy"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list fava))
+    (native-inputs (list python-pdm-backend))
+    (home-page "https://github.com/stenius/fava-envelope-airmail")
+    (synopsis "Envelope budgeting for Fava/Beancount")
+    (description "Envelope budgeting for Fava/Beancount with stats, scheduled
+transactions, and color-coded UI.")
     (license license:expat)))
 
 (define-public emacs-beancount
@@ -2226,6 +2288,60 @@ software Beancount with a focus on features and usability.")
       (description
        "Emacs-beancount is an Emacs mode for the Beancount accounting tool.")
       (license license:gpl3+))))
+
+(define-public ledger2beancount
+  (package
+    (name "ledger2beancount")
+    (version "2.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/beancount/ledger2beancount")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0mklxlfba3b6yhqkh6178pwlp4gn3zibjdirq8077m6ab3g0zcnq"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      ''(("bin/ledger2beancount" "bin/")
+         ("bin/ledger2beancount-ledger-config" "bin/")
+         ("docs/ledger2beancount.1" "share/man/man1/")
+         ("docs/ledger2beancount.5" "share/man/man5/")
+         ("ledger2beancount.yaml" "share/doc/"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'install 'build-man-pages
+            (lambda _
+              (invoke "make" "man")))
+          (add-after 'install 'wrap
+            (lambda _
+              (for-each
+               (lambda (program)
+                 (wrap-program (format #f "~A/~A" #$output program)
+                   `("PERL5LIB" = (,(getenv "PERL5LIB")))))
+               (list "bin/ledger2beancount"
+                     "bin/ledger2beancount-ledger-config")))))))
+    (native-inputs (list scdoc))
+    (inputs
+     (list bash-minimal
+           perl
+           perl-date-calc
+           perl-datetime-format-strptime
+           perl-enum
+           perl-file-basedir
+           perl-getopt-long-descriptive
+           perl-list-moreutils
+           perl-regexp-common
+           perl-string-interpolate
+           perl-yaml-libyaml))
+    (home-page "https://github.com/beancount/ledger2beancount")
+    (synopsis "Ledger to Beancount converter")
+    (description "@code{ledger2beancount} automatically converts Ledger-based
+textual ledgers to Beancount files.")
+    (license license:gpl3+)))
 
 (define-public hledger-web
   (package
@@ -2353,17 +2469,17 @@ interactive controls.  This package provides a GTK+ graphical user interface
 (define-public python-ta-lib
   (package
     (name "python-ta-lib")
-    (version "0.6.4")
+    (version "0.6.8")
     (source
      (origin
        ;; Git repo contains Make rules to regenerate precompiled files
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/TA-Lib/ta-lib-python")
-             (commit (string-append "TA_Lib-" version))))
+             (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "12qzk7naflcmlm7shsnxl4hg6cc0xh4937p0jv8y89c3fgx71cv8"))))
+        (base32 "0rkb6hjwzhi7smsdndfvw9lgnyfmjsv8ca660dilgsfv8m7by23y"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -2380,6 +2496,7 @@ interactive controls.  This package provides a GTK+ graphical user interface
     (propagated-inputs (list python-numpy))
     (native-inputs (list python-cython
                          python-pandas
+                         python-pypa-build ; to satisfy requirements_dev.txt
                          python-pytest
                          python-setuptools
                          python-wheel))

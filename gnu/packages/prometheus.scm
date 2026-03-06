@@ -320,23 +320,16 @@ and inhibition of alerts.")
 (define-public go-github-com-prometheus-client-golang
   (package
     (name "go-github-com-prometheus-client-golang")
-    (version "1.22.0")
+    (version "1.23.2")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/prometheus/client_golang")
-             (commit (string-append "v" version))))
+              (url "https://github.com/prometheus/client_golang")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "08japwfsl7wlw6z8dkfdrhpgxr2w6frbinn96ksn0izab2h9s5gd"))
-       (modules '((guix build utils)))
-       (snippet
-        #~(begin
-            ;; Submodules with their own go.mod files and packaged separately:
-            ;;
-            ;; - .bingo - fake module
-            (delete-file-recursively ".bingo")))))
+        (base32 "054hdlyjkyna1xx39apl7srzvjsyirnn1ihbaqarxbygdrz3zrx1"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -347,13 +340,27 @@ and inhibition of alerts.")
       #:tests? (target-64bit?)
       #:import-path "github.com/prometheus/client_golang"
       #:test-flags
-      #~(list "-skip" (string-append
-                       ;; Test fails with Assertion error.
-                       "TestHandler"
-                       ;; Test fails on aarch64-linux system.
-                       #$@(if (not (target-x86-64?))
-                              '("|TestProcessCollector")
-                              '())))
+      #~(list "-skip"
+              (string-join
+               (list
+                ;; go_collector_latest_test.go:131: found unexpected metric
+                ;; go_godebug_non_default_behavior_httpcookiemaxnum_events_total
+                "TestGoCollector_ExposedMetrics"
+                ;; Tests fail with message: found new runtime/metrics
+                ;; metric
+                ;; /godebug/non-default-behavior/httpcookiemaxnum:events
+                ;; a new Go version may have been detected, please run go
+                ;; run gen_go_collector_metrics_set.go go1.X where X is
+                ;; the Go version you are currently using
+                "TestExpectedRuntimeMetrics"
+                ;; Assertions are not equal to compare strings.
+                "TestGoCollectorAllowList/allow_all"
+                "TestGoCollectorAllowList/allow_debug"
+                ;; Test fails on aarch64-linux system.
+                #$@(if (not (target-x86-64?))
+                       '("TestProcessCollector")
+                       '()))
+               "|"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'remove-examples-and-tutorials
@@ -363,10 +370,12 @@ and inhibition of alerts.")
                           (list "api/prometheus/v1/example_test.go"
                                 "examples"
                                 "tutorials"))))))))
+    (native-inputs
+     (list go-github-com-google-go-cmp
+           go-go-uber-org-goleak))
     (propagated-inputs
      (list go-github-com-beorn7-perks
            go-github-com-cespare-xxhash-v2
-           go-github-com-google-go-cmp
            go-github-com-json-iterator-go
            go-github-com-klauspost-compress
            go-github-com-kylelemons-godebug
@@ -385,19 +394,20 @@ Prometheus metrics.")
 (define-public go-github-com-prometheus-client-model
   (package
     (name "go-github-com-prometheus-client-model")
-    (version "0.6.1")
+    (version "0.6.2")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/prometheus/client_model")
-             (commit (string-append "v" version))))
+              (url "https://github.com/prometheus/client_model")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0g1q2szzwp4rwkvayi2mnq2nwj6hj4ja7j43vwyi1iaz6d9z505c"))))
+        (base32 "1r0magjb44ckin8mrp6shihbl7lvsswfry4hr9yr6d12zzm638db"))))
     (build-system go-build-system)
     (arguments
      (list
+      ;; TODO: Check if need/can generare *.go from proto files, see Makefile.
       #:skip-build? #t
       #:import-path "github.com/prometheus/client_model"))
     (propagated-inputs
@@ -411,16 +421,16 @@ Prometheus metrics.")
 (define-public go-github-com-prometheus-common
   (package
     (name "go-github-com-prometheus-common")
-    (version "0.63.0")
+    (version "0.67.5")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/prometheus/common")
-             (commit (string-append "v" version))))
+              (url "https://github.com/prometheus/common")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0jf6wqx16zipp2dyjd6n4fdkp5i1hh4ranjcm5iph5rdvcry06m3"))
+        (base32 "0bkv73aq8ryaybvya1x5i2gvl5iffiysw5viagcrvak7ffrb09wp"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -455,18 +465,20 @@ Prometheus metrics.")
          "./route/..."
          "./server/...")))
     (native-inputs
-     (list go-github-com-stretchr-testify))
+     (list go-github-com-google-go-cmp
+           go-github-com-stretchr-testify))
     (propagated-inputs
      (list go-github-com-alecthomas-kingpin-v2
-           go-github-com-google-go-cmp
+           go-github-com-golang-jwt-jwt-v5
+           go-github-com-google-uuid
            go-github-com-julienschmidt-httprouter
            go-github-com-munnerz-goautoneg
            go-github-com-mwitkow-go-conntrack
            go-github-com-prometheus-client-model
+           go-go-yaml-in-yaml-v2
            go-golang-org-x-net
            go-golang-org-x-oauth2
-           go-google-golang-org-protobuf
-           go-gopkg-in-yaml-v2))
+           go-google-golang-org-protobuf))
     (home-page "https://github.com/prometheus/common")
     (synopsis "Shared Prometheus Golang components")
     (description
@@ -622,16 +634,16 @@ an internal library for both Prometheus and Open Telemetry,")
 (define-public go-github-com-prometheus-procfs
   (package
     (name "go-github-com-prometheus-procfs")
-    (version "0.16.1")
+    (version "0.19.2")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/prometheus/procfs")
-             (commit (string-append "v" version))))
+              (url "https://github.com/prometheus/procfs")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0k2x2kqghr34ggc888ldaj0crx6zvxclr3c3r6n3nhznjwx0p79f"))))
+        (base32 "1szpgj5w4bbrrjy7whpmaz0l05zkrzscg6nwkph8fajfq78aalvg"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -651,9 +663,10 @@ an internal library for both Prometheus and Open Telemetry,")
             (lambda* (#:key tests? import-path #:allow-other-keys)
               (with-directory-excursion (string-append "src/" import-path)
                 (delete-file-recursively "testdata")))))))
+    (native-inputs
+     (list go-github-com-google-go-cmp))
     (propagated-inputs
-     (list go-github-com-google-go-cmp
-           go-golang-org-x-sync
+     (list go-golang-org-x-sync
            go-golang-org-x-sys))
     (synopsis "Go library for reading @file{/proc}")
     (home-page "https://github.com/prometheus/procfs")

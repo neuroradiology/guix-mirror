@@ -1,9 +1,9 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2017 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2020 Danny Milosavljevic <dannym@scratchpost.org>
-;;; Copyright © 2021 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2021, 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2021 Efraim Flashner <efraim@flashner.co.il>
-;;; Copyright © 2022 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2022-2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2024 Troy Figiel <troy@troyfigiel.com>
 ;;; Copyright © 2025 Patrick Norton <patrick.147.norton@gmail.com>
 ;;;
@@ -33,6 +33,7 @@
   #:use-module (gnu packages compression)
   #:use-module (gnu packages golang-build)
   #:use-module (gnu packages golang-check)
+  #:use-module (gnu packages golang-crypto)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages pkg-config))
 
@@ -42,6 +43,87 @@
 ;;;
 ;;; Code:
 
+(define-public go-github-com-a1ex3-zstd-seekable-format-go-pkg
+  (let ((commit "eb2f95f46725437a64063e005a54e20c95b774c6")
+        (revision "0"))
+    (package
+      (name "go-github-com-a1ex3-zstd-seekable-format-go-pkg")
+      (version (git-version "0.0.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/a1ex3/zstd-seekable-format-go")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "13bads7hxqf3c5rszhyib6km4bq6zslayzg2787czn3avbnh8g6f"))))
+      (build-system go-build-system)
+      (arguments
+       (list
+        #:skip-build? #t
+        #:import-path "github.com/a1ex3/zstd-seekable-format-go"))
+      (native-inputs
+       (list go-github-com-klauspost-compress
+             go-github-com-stretchr-testify))
+      (propagated-inputs
+       (list go-github-com-cespare-xxhash-v2
+             go-github-com-google-btree
+             go-golang-org-x-sync))
+      (home-page "https://github.com/a1ex3/zstd-seekable-format-go")
+      (synopsis "Seekable ZSTD compression format implemented in Golang")
+      (description
+       "This packages provides a seekable ZSTD compression format implemented in
+Golang.  It is a random access reader (using uncompressed file offsets) for
+ZSTD-compressed streams.  This can be used for creating transparent
+compression layers.  Coupled with Content Defined Chunking (CDC) it can also
+be used as a robust de-duplication layer.  It is an alternative fork of
+@url{https://github.com/SaveTheRbtz/zstd-seekable-format-go}.")
+      (license license:expat))))
+
+(define-public go-github-com-anchore-go-lzo
+  (package
+    (name "go-github-com-anchore-go-lzo")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/anchore/go-lzo")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1d8vi92s4h9spi3jsh6d4gri4g8qjpaa51f2b2sir6r32imymi68"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/anchore/go-lzo"
+      #:test-flags
+      ;; XXX: reader_utils_test.go:119: using native LZO
+      ;; validator...
+      ;; reader_test.go:95: compressed file
+      ;; testdata/cache/short-repeated.cpp.lzo using method cpp: 400 -> 39
+      ;; bytes reader_utils_test.go:147: lzo-wrapper decompression failed:
+      ;; signal: aborted Stderr: malloc(): invalid size (unsorted)
+      #~(list "-skip" (string-join
+                       (list "Test_Decompression_Fixed/short-repeated"
+                             "Test_Decompression_Fixed/long-repeated"
+                             "Test_Decompression_Fixed/zeros")
+                       "|"))))
+    (propagated-inputs
+     (list lzo))
+    (home-page "https://github.com/anchore/go-lzo")
+    (synopsis "LZO1X decompression library written in Go")
+    (description
+     "This package provides an implementation of the LZO1X decompression
+algorithm in Go.  The implementation is derived from the
+@url{https://docs.kernel.org/staging/lzo.html, Linux kernel documentation for
+the LZO stream format} and the @url{https://github.com/AxioDL/lzokay,
+implementation from lzokay project} (MIT licensed).  It includes a
+@code{Reader} for streaming decompressed data and a standalone
+@code{Decompress} function for use with byte slices.")
+    (license license:expat)))
+
 (define-public go-github-com-andybalholm-brotli
   (package
     (name "go-github-com-andybalholm-brotli")
@@ -67,6 +149,45 @@ It was translated from the reference implementation
 the @code{c2go} tool at
 @url{https://github.com/andybalholm/c2go,https://github.com/andybalholm/c2go}.")
     (license license:expat)))
+
+(define-public go-github-com-bodgit-sevenzip
+  (package
+    (name "go-github-com-bodgit-sevenzip")
+    (version "1.6.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/bodgit/sevenzip")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0hjams64h6i3in3w35ip5d4n0diza5ara58k82y4cb59micv4qqd"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/bodgit/sevenzip"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-andybalholm-brotli
+           go-github-com-bodgit-plumbing
+           go-github-com-bodgit-windows               ;fails to build without
+           go-github-com-hashicorp-golang-lru-v2
+           go-github-com-klauspost-compress
+           go-github-com-pierrec-lz4-v4
+           go-github-com-spf13-afero
+           go-github-com-ulikunitz-xz
+           go-go4-org
+           go-golang-org-x-sync
+           go-golang-org-x-text))
+    (home-page "https://github.com/bodgit/sevenzip")
+    (synopsis "Golang library for dealing with 7-zip archives")
+    (description
+     "Package sevenzip provides read access to 7-zip archives inspired by std
+@code{archive/zip}.  It is implemented in pure Go without external libraries
+or binaries needed.")
+    (license license:bsd-3)))
 
 (define-public go-github-com-buengese-sgzip
   (package
@@ -159,7 +280,7 @@ to @url{https://pkg.go.dev/io/fs#FS, fs.FS}, but for tar files.")
 (define-public go-github-com-datadog-zstd
   (package
     (name "go-github-com-datadog-zstd")
-    (version "1.5.6")
+    (version "1.5.7")
     (source
      (origin
        (method git-fetch)
@@ -168,19 +289,19 @@ to @url{https://pkg.go.dev/io/fs#FS, fs.FS}, but for tar files.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0hri68jd5yh9kxy4bj2b4rfi7jz74zl20d4hk7rwcwykpgk90qid"))))
+        (base32 "0hm1blyymf1zhgid8f65s2bdd2qz4wiicpnxrv1b18xc8q7fv8hs"))))
     (build-system go-build-system)
     (arguments
      (list
-      ;; These flags need to be applied in the final application as well to
-      ;; build with system's libzstd,
+      ;; XXX: These flags need to be applied in the final application as well
+      ;; to build with system's libzstd.  Keep all inputs as propagated as
+      ;; well.
       #:build-flags #~(list "-tags" "external_libzstd")
       #:test-flags #~(list "-tags" "external_libzstd")
       #:import-path "github.com/DataDog/zstd"))
-    (native-inputs
-     (list pkg-config))
-    (inputs
-     (list (list zstd "lib")))
+    (propagated-inputs
+     (list pkg-config
+           (list zstd "lib")))
     (home-page "https://github.com/DataDog/zstd")
     (synopsis "Zstd Golang wrapper")
     (description
@@ -418,6 +539,107 @@ Supported archive formats:
 @end itemize")
     (license license:expat)))
 
+(define-public go-github-com-mholt-archives
+  (package
+    (name "go-github-com-mholt-archives")
+    (version "0.1.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mholt/archives")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bir5v306nxkxgr7kdpbnknaw03iqnpgbw26qzs2d2jmy0ahf8jq"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/mholt/archives"
+      #:test-flags
+      #~(list "-skip"
+              (string-join
+               (list "TestBrotli_Fuzzy_Both/ascii_107"
+                     "TestBrotli_Fuzzy_Both/ascii_231"
+                     "TestBrotli_Fuzzy_Both/ascii_25"
+                     "TestBrotli_Fuzzy_Both/ascii_284"
+                     "TestBrotli_Fuzzy_Both/ascii_310"
+                     "TestBrotli_Fuzzy_Both/ascii_341"
+                     "TestBrotli_Fuzzy_Both/ascii_351"
+                     "TestBrotli_Match_SmallStreams/empty_stream_uncompressed"
+                     "TestBrotli_Match_Stream/uncompressed_yaml"
+                     "TestIdentifyCanAssessSmallOrNoContent/should_.*_stream")
+               "|"))))
+    (propagated-inputs
+     (list go-github-com-andybalholm-brotli
+           go-github-com-bodgit-sevenzip
+           go-github-com-dsnet-compress
+           go-github-com-klauspost-compress
+           go-github-com-klauspost-pgzip
+           go-github-com-mikelolasagasti-xz
+           go-github-com-minio-minlz
+           go-github-com-nwaples-rardecode-v2
+           go-github-com-pierrec-lz4-v4
+           go-github-com-sorairolake-lzip-go
+           go-github-com-starry-s-zip
+           go-github-com-ulikunitz-xz
+           go-golang-org-x-text))
+    (home-page "https://github.com/mholt/archives")
+    (synopsis "Multi type library to work with archives for Go")
+    (description
+     "This package provides a multi-format Go library for working with
+archives and compression formats with a unified API and as virtual file
+systems compatible with @url{https://pkg.go.dev/io/fs, @code{ io/fs}}.")
+    (license license:expat)))
+
+(define-public go-github-com-mikelolasagasti-xz
+  (package
+    (name "go-github-com-mikelolasagasti-xz")
+    (version "1.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mikelolasagasti/xz")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1qh5cms6ggihz302dbxjb6g4z1pnkbll564zwg2838ykbh3hlny2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/mikelolasagasti/xz"))
+    (home-page "https://github.com/mikelolasagasti/xz")
+    (synopsis "Native Go XZ decompression package")
+    (description "Package xz implements XZ decompression natively in Go.")
+    (license license:bsd-0)))
+
+(define-public go-github-com-minio-minlz
+  (package
+    (name "go-github-com-minio-minlz")
+    (version "1.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/minio/minlz")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0m493zr2810p0zscpwnl0yp8nh8y9rkgahhgpz9k6aqi9nwwvmyz"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/minio/minlz"))
+    (propagated-inputs
+     (list go-github-com-klauspost-compress))
+    (home-page "https://github.com/minio/minlz")
+    (synopsis "LZ77 compressor")
+    (description
+     "@code{MinLZ} is a LZ77-type compressor with a fixed byte-aligned
+encoding, in the similar class to Snappy and LZ4.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-moby-go-archive
   (package
     (name "go-github-com-moby-go-archive")
@@ -557,6 +779,38 @@ LZ4 data blocks.  The implementation is based on the reference C
            go-github-com-pierrec-cmdflag
            go-github-com-schollz-progressbar-v3))))
 
+(define-public go-github-com-roaringbitmap-roaring
+  (package
+    (name "go-github-com-roaringbitmap-roaring")
+    (version "2.14.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/RoaringBitmap/roaring")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0qs11vr7bnsabrzhfz0fdphjsvv7xbp11d4ixd6qhbg5bvkzikyc"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/RoaringBitmap/roaring"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-bits-and-blooms-bitset
+           go-github-com-google-uuid
+           go-github-com-mschoch-smat))
+    (home-page "https://github.com/RoaringBitmap/roaring")
+    (synopsis "Roaring bitmaps in Go")
+    (description
+     "This package is an implementation of Roaring bitmaps as described at
+@url{https://roaringbitmap.org/about/} in Go.  Roaring bitmaps are fast
+compressed bitmap data structures (also called bitset).  They are ideally
+suited to represent sets of integers over relatively small ranges.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-saracen-fastzip
   (package
     (name "go-github-com-saracen-fastzip")
@@ -629,6 +883,62 @@ for compression and decompression
 format's \"Extra Fields\".  The intention is to eventually support and provide
 a low-level API for the majority of PKWARE's and Info-ZIP's extra fields.")
     (license license:expat)))
+
+(define-public go-github-com-sorairolake-lzip-go
+  (package
+    (name "go-github-com-sorairolake-lzip-go")
+    (version "0.3.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/sorairolake/lzip-go")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1d5lxwfg3diij77892bl07n2530263703kps6rirfyjx27z9dzcr"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/sorairolake/lzip-go"))
+    (native-inputs
+     (list go-github-com-google-go-cmdtest))
+    (propagated-inputs
+     (list go-github-com-ulikunitz-xz))
+    (home-page "https://github.com/sorairolake/lzip-go")
+    (synopsis "Pure Go implementation for reading and writing lzip")
+    (description
+     "Package lzip implements the
+@url{https://www.nongnu.org/lzip/manual/lzip_manual.html#File-format, lzip
+compressed format} and supports reading and writing of lzip compressed
+streams.")
+    (license (list license:asl2.0 license:expat))))
+
+(define-public go-github-com-starry-s-zip
+  (package
+    (name "go-github-com-starry-s-zip")
+    (version "0.2.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/STARRY-S/zip")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1n3ynxx6dmwvgfwfv0il3s8m40wdssip400rp20rb23vq6kk4fsr"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/STARRY-S/zip"
+      ;; updater_test.go:260: open /var/tmp/test-0-846075180.iso: no such file
+      ;; or directory
+      #:test-flags #~(list "-skip" "TestUpdaterOverwriteZip64")))
+    (home-page "https://github.com/STARRY-S/zip")
+    (synopsis "Go zip library")
+    (description
+     "Package zip provides support for reading and writing ZIP archives.")
+    (license license:bsd-3)))
 
 (define-public go-github-com-ulikunitz-xz
   (package
