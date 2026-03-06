@@ -514,7 +514,6 @@ trace data.")
         #:configure-flags
         ;; By default, the package is compiled with -O2 -g
         #~(list "--enable-shared" "--disable-static" "--disable-silent-rules"
-                ; -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion"
                 (string-append "--with-mpi="
                                #$(this-package-input "openmpi"))
                 (string-append "--with-papi="
@@ -556,7 +555,6 @@ trace data.")
         ("elfutils:bin" ,elfutils "bin")
         ("libpfm4" ,libpfm4)
         ("libunwind" ,libunwind)
-        ("papi" ,papi)
         ("libiberty" ,libiberty)
         ("libxml2" ,libxml2)
         ("zlib" ,zlib)
@@ -564,7 +562,13 @@ trace data.")
     (native-inputs
       (list gfortran
             gawk))
-    (home-page "")
-    (synopsis "")
-    (description "")
+    (propagated-inputs
+      ;; Expose papi to the user environment since it is needed at runtime.
+      (list papi))
+    (home-page "https://tools.bsc.es/extrae")
+    (synopsis "Extrae is the package devoted to generate Paraver trace-files for
+a post-mortem analysis")
+    (description "Extrae is a tool that uses different interposition mechanisms
+to inject probes into the target application so as to gather information
+regarding the application performance.")
     (license license:lgpl2.1)))
