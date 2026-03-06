@@ -311,6 +311,61 @@ considered a fork, since changes are regularly synchronized from the upstream
 LuaJIT project.  This package also enables the Lua 5.2 compat mode needed by
 some projects.")))
 
+(define (make-lua-rewriter lua-package old-prefix new-prefix)
+  "Define a procedure that replaces lua inputs with LUA-PACKAGE. This only
+operates on packages with a name starting with OLD-PREFIX, which is rewritten
+to NEW-PREFIX."
+  (define (transform package)
+    (cond
+     ((eq? package lua)
+      lua-package)
+
+     ((string-prefix? old-prefix (package-name package))
+      (package/inherit package
+        (location (package-location package))
+        (name (string-append new-prefix
+                             (substring (package-name package)
+                                        (string-length old-prefix))))))
+
+     (else package)))
+
+  (define (cut? package)
+    (or (eq? package lua)
+        (eq? package lua-package)))
+
+  (package-mapping transform cut?))
+
+(define package-with-lua-5.5 (make-lua-rewriter lua-5.5 "lua-" "lua5.5-"))
+(define package-with-lua-5.4 (make-lua-rewriter lua-5.4 "lua-" "lua5.4-"))
+(define package-with-lua-5.3 (make-lua-rewriter lua-5.3 "lua-" "lua5.3-"))
+(define package-with-lua-5.2 (make-lua-rewriter lua-5.2 "lua-" "lua5.2-"))
+(define package-with-lua-5.1 (make-lua-rewriter lua-5.1 "lua-" "lua5.1-"))
+
+(define-syntax define-public-lua-variant
+  (syntax-rules (lua-5.5 lua-5.4 lua-5.3 lua-5.2 lua-5.1)
+    "Helper to define a single variant for PACKAGE, called NEW-PACKAGE, for the
+specified lua version.  We explicitly match the lua package name as a symbol,
+so we can pick the rewriting function to rewrite package names appropriately."
+    ((_ package (lua-5.5 new-package))
+     (define-public new-package (package-with-lua-5.5 package)))
+    ((_ package (lua-5.4 new-package))
+     (define-public new-package (package-with-lua-5.4 package)))
+    ((_ package (lua-5.3 new-package))
+     (define-public new-package (package-with-lua-5.3 package)))
+    ((_ package (lua-5.2 new-package))
+     (define-public new-package (package-with-lua-5.2 package)))
+    ((_ package (lua-5.1 new-package))
+     (define-public new-package (package-with-lua-5.1 package)))))
+
+(define-syntax-rule (define-public-lua-variants package (lua-version new-package) ...)
+  "Define variants of PACKAGE for each LUA-VERSION, naming the corresponding
+package NEW-PACKAGE."
+  (begin (define-public-lua-variant package (lua-version new-package)) ...))
+
+(define-syntax-rule (this-lua-version)
+  "Return the major+minor version string of the current package's lua input."
+  (version-major+minor (package-version (this-package-input "lua"))))
+
 (define (make-lua-expat name lua)
   (package
     (name name)
