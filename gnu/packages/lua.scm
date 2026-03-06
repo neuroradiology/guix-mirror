@@ -408,9 +408,9 @@ package NEW-PACKAGE."
   (lua-5.2 lua5.2-expat)
   (lua-5.1 lua5.1-expat))
 
-(define (make-lua-socket name lua)
+(define-public lua-socket
   (package
-    (name name)
+    (name "lua-socket")
     (version "3.1.0")
     (source (origin
               (method git-fetch)
@@ -423,24 +423,21 @@ package NEW-PACKAGE."
                 "13hyf9cvny0kxwyg08929kkl31w74j66fj6zg1myyjr9nh5b795h"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:make-flags
-       (let ((out (assoc-ref %outputs "out"))
-             (lua-version ,(version-major+minor (package-version lua))))
-         (list (string-append "INSTALL_TOP=" out)
-               (string-append "LUAV?=" lua-version)))
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         (delete 'check)
-         (add-after 'install 'check
-           (lambda _
-             (let ((out (assoc-ref %outputs "out"))
-                   (lua-version ,(version-major+minor (package-version lua))))
-               (setenv "LUA_PATH"  (string-append out "/share/lua/" lua-version "/?.lua;;"))
-               (setenv "LUA_CPATH" (string-append out "/lib/lua/" lua-version "/?.so;;"))
-               (when (zero? (primitive-fork))
-                 (invoke "lua" "test/testsrvr.lua"))
-               (invoke "lua" "test/testclnt.lua")))))))
+     (list #:make-flags
+           #~(let ((lua-version #$(this-lua-version)))
+               (list (string-append "INSTALL_TOP=" #$output)
+                     (string-append "LUAV?=" lua-version)))
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure)
+               (delete 'check)
+               (add-after 'install 'check
+                 (lambda _
+                   (setenv "LUA_PATH"  (string-append #$output "/share/lua/" #$(this-lua-version) "/?.lua;;"))
+                   (setenv "LUA_CPATH" (string-append #$output "/lib/lua/" #$(this-lua-version) "/?.so;;"))
+                   (when (zero? (primitive-fork))
+                     (invoke "lua" "test/testsrvr.lua"))
+                   (invoke "lua" "test/testclnt.lua"))))))
     (inputs
      (list lua))
     (home-page "https://lunarmodules.github.io/luasocket/")
@@ -459,11 +456,12 @@ with one) and LTN12 (filters, sinks, sources and pumps) modules can be very
 handy.")
     (license license:expat)))
 
-(define-public lua5.1-socket
-  (make-lua-socket "lua5.1-socket" lua-5.1))
-
-(define-public lua5.2-socket
-  (make-lua-socket "lua5.2-socket" lua-5.2))
+(define-public-lua-variants lua-socket
+  (lua-5.5 lua5.5-socket)
+  (lua-5.4 lua5.4-socket)
+  (lua-5.3 lua5.3-socket)
+  (lua-5.2 lua5.2-socket)
+  (lua-5.1 lua5.1-socket))
 
 (define-public lua-filesystem
   (package
