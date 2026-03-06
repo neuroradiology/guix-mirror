@@ -549,44 +549,46 @@ compiler for the D programming language.")
   (package
     (inherit dmd-bootstrap)
     (arguments
-     (substitute-keyword-arguments
-         (strip-keyword-arguments
-          '(#:tests?)                   ;reinstate tests
-          (package-arguments dmd-bootstrap))
-       ((#:disallowed-references  _ ''())
+     (substitute-keyword-arguments (strip-keyword-arguments '(#:tests?) ;reinstate tests
+                                                            (package-arguments
+                                                             dmd-bootstrap))
+       ((#:disallowed-references _
+         ''())
         (list dmd-bootstrap))
-       ((#:modules _ ''())
+       ((#:modules _
+         ''())
         '((guix build gnu-build-system)
           (guix build utils)
-          (srfi srfi-1)))               ;for fold
-       ((#:make-flags flags ''())
-        #~(fold delete #$flags '("DFLAGS=-L--allow-multiple-definition"
-                                 "HOST_DMD=gdmd"
-                                 "SHARED=0")))
-       ((#:phases phases '%standard-phases)
+          (srfi srfi-1))) ;for fold
+       ((#:make-flags flags
+         ''())
+        #~(fold delete
+                #$flags
+                '("DFLAGS=-L--allow-multiple-definition" "HOST_DMD=gdmd"
+                  "SHARED=0")))
+       ((#:phases phases
+         '%standard-phases)
         #~(modify-phases #$phases
             (add-after 'patch-dmd.conf 'rewrite-references-to-bootstrap
               ;; DMD keeps references to include files used to build a
               ;; binary.  Rewrite those of dmd-bootstrap to itself, to reduce
               ;; its closure size.
-              (lambda* (#:key native-inputs inputs outputs
-                        #:allow-other-keys)
+              (lambda* (#:key native-inputs inputs outputs #:allow-other-keys)
                 (let ((dmd (search-input-file outputs "bin/dmd"))
-                      (dmd-bootstrap (dirname
-                                      (dirname
-                                       (search-input-file
-                                        (or native-inputs inputs)
-                                        "bin/dmd")))))
+                      (dmd-bootstrap (dirname (dirname (search-input-file (or
+                                                                           native-inputs
+                                                                           inputs)
+                                                        "bin/dmd")))))
                   ;; XXX: Use sed, as replace-store-references wouldn't
                   ;; replace the references, while substitute* throws an
                   ;; error.
                   (invoke "sed" "-i"
-                          (format #f "s,~a,~a,g" dmd-bootstrap #$output)
-                          dmd))))))))
+                          (format #f "s,~a,~a,g" dmd-bootstrap
+                                  #$output) dmd))))))))
     (native-inputs (modify-inputs (package-native-inputs dmd-bootstrap)
                      (replace "gdmd" dmd-bootstrap)))
-    (properties
-     (alist-delete 'hidden? (package-properties dmd-bootstrap)))))
+    (properties (alist-delete 'hidden?
+                              (package-properties dmd-bootstrap)))))
 
 (define-public dub
   (package
