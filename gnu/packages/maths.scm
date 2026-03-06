@@ -3969,8 +3969,6 @@ September 2004}")
               "--with-mpi=0"
               "--with-openmp=1"
               "--with-openblas=1"
-              (string-append "--with-openblas-dir="
-                             #$(this-package-input "openblas"))
               "--with-superlu=1"
               "--with-debugging=0")
       #:make-flags
@@ -3982,7 +3980,7 @@ September 2004}")
           (replace 'configure
             ;; PETSc's configure script is actually a python script, so we can't
             ;; run it with bash.
-            (lambda* (#:key outputs (configure-flags '())
+            (lambda* (#:key inputs outputs (configure-flags '())
                       #:allow-other-keys)
               (let* ((prefix (assoc-ref outputs "out"))
                      (flags `(,(string-append "--prefix=" prefix)
@@ -3991,6 +3989,19 @@ September 2004}")
                 (substitute* "config/gmakegen.py"
                   (("join\\(srcs\\[lang\\]\\)")
                    "join(sorted(srcs[lang]))"))
+
+                ;; XXX: Adding '--with-openblas-dir=$(this-package-input
+                ;; "openblas")' to #:configure-flags is cleaner, but it
+                ;; exhibits <https://issues.guix.gnu.org/50335> down the road
+                ;; when using transformations.  This snippet works around it.
+                (substitute* "config/BuildSystem/config/packages/OpenBLAS.py"
+                  (("os.path.join\\('/usr','local'\\)")
+                   (string-append "'"
+                                  (dirname
+                                   (dirname
+                                    (search-input-file inputs
+                                                       "lib/libopenblas.so")))
+                                  "'")))
 
                 (format #t "build directory: ~s~%" (getcwd))
                 (format #t "configure flags: ~s~%" flags)
