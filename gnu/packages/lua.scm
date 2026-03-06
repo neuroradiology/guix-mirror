@@ -366,9 +366,9 @@ package NEW-PACKAGE."
   "Return the major+minor version string of the current package's lua input."
   (version-major+minor (package-version (this-package-input "lua"))))
 
-(define (make-lua-expat name lua)
+(define-public lua-expat
   (package
-    (name name)
+    (name "lua-expat")
     (version "1.5.2")
     (source (origin
               (method git-fetch)
@@ -380,30 +380,33 @@ package NEW-PACKAGE."
                 "03wb1rr739qh9xvvi762kpiw5bs99m2plypq5caaan3qacm73rry"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:make-flags
-       (let ((out (assoc-ref %outputs "out"))
-             (lua-version ,(version-major+minor (package-version lua))))
-         (list ,(string-append "CC=" (cc-for-target))
-               (string-append "LUA_LDIR=" out "/share/lua/" lua-version)
-               (string-append "LUA_CDIR=" out "/lib/lua/" lua-version)))
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         ;; The tests now use the busted test framework, which we don't
-         ;; have packaged at the moment.
-         (delete 'check))))
+     (list #:make-flags
+           #~(list (string-append "CC=" #$(cc-for-target))
+                   (string-append "LUA_LDIR=" #$output
+                                  "/share/lua/" #$(this-lua-version))
+                   (string-append "LUA_CDIR=" #$output
+                                  "/lib/lua/" #$(this-lua-version)))
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure)
+               ;; The tests now use the busted test framework, which we don't
+               ;; have packaged at the moment.
+               (delete 'check))))
     (inputs
      (list lua expat))
+    (native-inputs
+     (list lua-penlight))
     (home-page "https://lunarmodules.github.io/luaexpat/")
     (synopsis "SAX XML parser based on the Expat library")
     (description "LuaExpat is a SAX XML parser based on the Expat library.")
     (license (package-license lua-5.1))))
 
-(define-public lua5.1-expat
-  (make-lua-expat "lua5.1-expat" lua-5.1))
-
-(define-public lua5.2-expat
-  (make-lua-expat "lua5.2-expat" lua-5.2))
+(define-public-lua-variants lua-expat
+  (lua-5.5 lua5.5-expat)
+  (lua-5.4 lua5.4-expat)
+  (lua-5.3 lua5.3-expat)
+  (lua-5.2 lua5.2-expat)
+  (lua-5.1 lua5.1-expat))
 
 (define (make-lua-socket name lua)
   (package
