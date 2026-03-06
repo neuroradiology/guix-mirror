@@ -76,6 +76,7 @@
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages pretty-print)
   #:use-module (gnu packages python)
+  #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages web)
@@ -112,7 +113,7 @@
 (define dbus
   (package
     (name "dbus")
-    (version "1.15.8")
+    (version "1.16.2")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -120,21 +121,18 @@
                     version ".tar.xz"))
               (sha256
                (base32
-                "016j3rqc8m62bg0h7z4rpvbvm5bg0hbjrld733f0aby8drz5kz44"))
+                "1qmppvb4nf23nvdr1hnywl43ab4ckblrqzn0nb77pzkan6ja38hb"))
               (patches (search-patches "dbus-helper-search-path.patch"))))
-    (build-system gnu-build-system)
+    (build-system meson-build-system)
     (arguments
      (list
       #:configure-flags
       #~(list
          ;; Install the system bus socket under /var.
-         "--localstatedir=/var"
+         "-Dlocalstatedir=/var"
 
          ;; Install the session bus socket under /tmp.
-         "--with-session-socket-dir=/tmp"
-
-         ;; Build shared libraries only.
-         "--disable-static"
+         "-Dsession_socket_dir=/tmp"
 
          ;; Use /etc/dbus-1 for system-wide config.
          ;; Look for configuration file under
@@ -144,7 +142,7 @@
          ;; regardless of what '--config-file' was
          ;; passed to 'dbus-daemon' on the command line;
          ;; see <https://bugs.freedesktop.org/show_bug.cgi?id=92458>.
-         "--sysconfdir=/etc")
+         "-Dsysconfdir=/etc")
       #:phases
       #~(modify-phases %standard-phases
           #$@(if (target-hurd?)
@@ -157,23 +155,25 @@
           (replace 'install
             (lambda _
               ;; Don't try to create /var and /etc.
-              (invoke "make"
-                      "localstatedir=/tmp/dummy"
-                      "sysconfdir=/tmp/dummy"
-                      "install"))))))
+              (invoke "meson"
+                      "install"
+                      "--destdir=/tmp/dummy")
+              (copy-recursively (string-append "/tmp/dummy/" #$output)
+                                #$output)
+              (mkdir-p (string-append #$output:doc "/share"))
+              (rename-file (string-append #$output "/share/doc")
+                           (string-append #$output:doc "/share/doc")))))))
     (native-inputs
      ;; Some dependencies are required to generate the documentation.  Also,
-     ;; quoting NEWS for 1.15.8: “Autotools-generated files are no longer
+     ;; quoting NEWS for 1.16.2: “Autotools-generated files are no longer
      ;; included in the tarball release.”
-     (list autoconf
-           autoconf-archive
-           automake
-           docbook-xml-4.4
+     (list docbook-xml-4.4
            docbook-xsl
            doxygen
            libtool
            libxslt
            which
+           python
            xmlto
            yelp-tools
            pkg-config))
@@ -243,7 +243,7 @@ shared NFS home directories.")
     (name "dbus-verbose")
     (arguments (substitute-keyword-arguments (package-arguments dbus)
                  ((#:configure-flags flags '())
-                  #~(cons "--enable-verbose-mode" #$flags))))
+                  #~(cons "-Dverbose_mode=true" #$flags))))
     (synopsis "D-Bus with verbose mode enabled for debugging")
     (description "This variant D-Bus package is built with verbose mode, which
 eases debugging of D-Bus services by printing various debug information when
@@ -253,7 +253,7 @@ information, refer to the @samp{dbus-daemon(1)} man page.")))
 (define glib-minimal
   (package
     (name "glib")
-    (version "2.83.3")
+    (version "2.86.0")
     (source
      (origin
        (method url-fetch)
@@ -262,7 +262,7 @@ information, refer to the @samp{dbus-daemon(1)} man page.")))
                        name "/" (string-take version 4) "/"
                        name "-" version ".tar.xz"))
        (sha256
-        (base32 "139jpar5f5qjxkf3knvqq1kgdxgsrxqqmybw4yaaagrfpcc57inh"))
+        (base32 "0v8db3mgmlg413abicqbfh1jw3k5zqyiczqyzpbb1krpsxr9jwxm"))
        (patches
         (search-patches "glib-appinfo-watch.patch"
                         "glib-skip-failing-test.patch"))
@@ -305,9 +305,6 @@ information, refer to the @samp{dbus-daemon(1)} man page.")))
                  (string-append first " = " second "0")))))
           (add-after 'unpack 'disable-failing-tests
             (lambda _
-              (substitute* "gio/tests/meson.build"
-                ((".*'testfilemonitor'.*") ;marked as flaky
-                 ""))
               (with-directory-excursion "glib/tests"
                 (substitute* '("unix.c" "utils.c")
                   (("[ \t]*g_test_add_func.*;") "")))
@@ -485,11 +482,10 @@ information, refer to the @samp{dbus-daemon(1)} man page.")))
               ;; We don't patch "bindir" to point to "$bin/bin", because that
               ;; would create a reference cycle between the "out" and "bin"
               ;; outputs.
-              (substitute*
-                  (list (search-input-file outputs "lib/pkgconfig/gio-2.0.pc")
-                        (search-input-file outputs "lib/pkgconfig/glib-2.0.pc")
-                        (search-input-file outputs
-                                           "lib/pkgconfig/girepository-2.0.pc"))
+              (substitute* (map (lambda (f) (search-input-file outputs f))
+                                (list "lib/pkgconfig/gio-2.0.pc"
+                                      "lib/pkgconfig/glib-2.0.pc"
+                                      "lib/pkgconfig/girepository-2.0.pc"))
                 (("^bindir=.*")
                  "")
                 (("=\\$\\{bindir\\}/")
@@ -619,14 +615,14 @@ be used when cross-compiling."
 (define gobject-introspection-minimal
   (package
     (name "gobject-introspection")
-    (version "1.82.0")
+    (version "1.86.0")
     (source (origin
              (method url-fetch)
              (uri (string-append "mirror://gnome/sources/"
                    "gobject-introspection/" (version-major+minor version)
                    "/gobject-introspection-" version ".tar.xz"))
              (sha256
-              (base32 "029gr80q8749dhcpmf5x1w48adinihb634qyqimz4js210clqnhg"))
+              (base32 "1bmrq0cksa7x5ldds22a9gfkk41i7ch2wp7rrwmc7bfyrqzil3cj"))
              (patches (search-patches
                        "gobject-introspection-cc.patch"
                        "gobject-introspection-girepository.patch"
@@ -643,6 +639,12 @@ be used when cross-compiling."
                  ;; as discussed here: https://issues.guix.gnu.org/50201#60.
                  "-Dbuild_introspection_data=false"))
              '())
+       #:modules
+       ((guix build meson-build-system)
+        (guix build utils)
+        (ice-9 match)
+        (srfi srfi-1)
+        (srfi srfi-26))
        #:phases
        ,#~
        (modify-phases %standard-phases
@@ -659,6 +661,33 @@ be used when cross-compiling."
              (substitute* "tools/g-ir-tool-template.in"
                (("#!@PYTHON_CMD@")
                 (string-append "#!" (which "python3"))))))
+         ;; Copy the site-packages procedure rather than importing them to
+         ;; maintain pyproject/glib-or-gtk build-systems'independence.
+         (add-after 'install 'wrap
+           (lambda* (#:key inputs outputs #:allow-other-keys)
+             (define (search-input-directories pred dir)
+               (filter pred
+                       (map (match-lambda
+                              ((name . directory)
+                               (string-append directory "/" dir)))
+                            inputs)))
+             (let* ((version #$(version-major+minor
+                                (package-version
+                                 (this-package-input "python"))))
+                    (site-path (string-append "lib/python" version
+                                              "/site-packages"))
+                    ;; Remove meson, but keep the rest.
+                    (pred (lambda (dir)
+                            (and (directory-exists? dir)
+                                 (string-contains dir "python-"))))
+                    (paths (search-input-directories pred site-path)))
+               (for-each
+                (cute wrap-program <>
+                      `("GUIX_PYTHONPATH" ":" prefix
+                        (,(string-join paths ":"))))
+                ;; These require access to python-setuptools site-packages.
+                (list (search-input-file outputs "/bin/g-ir-annotation-tool")
+                      (search-input-file outputs "/bin/g-ir-scanner"))))))
          #$@(if (%current-target-system)
                ;; Meson gives python extensions an incorrect name, see
                ;; <https://github.com/mesonbuild/meson/issues/7049>.
@@ -670,20 +699,22 @@ be used when cross-compiling."
                                           "/_giscanner"))))
                 #~()))))
     (native-inputs
-     `(,@(if (%current-target-system)
-           `(("python" ,python))
-           '())
-       ("glib" ,glib-minimal "bin")
-       ("pkg-config" ,pkg-config)
-       ("bison" ,bison)
-       ("flex" ,flex)))
+     (cons*
+      bison
+      flex
+      (list glib-minimal "bin")
+      pkg-config
+      (if (%current-target-system)
+          (list python)
+          (list))))
     (inputs
      (list python zlib))
     (propagated-inputs
      (list glib-minimal
            ;; In practice, GIR users will need libffi when using
            ;; gobject-introspection.
-           libffi))
+           libffi
+           python-setuptools-bootstrap))
     (native-search-paths
      (list
       (search-path-specification
@@ -712,7 +743,9 @@ provide bindings to call into the C library.")
          (replace "glib" glib)))
       (propagated-inputs
        (modify-inputs (package-propagated-inputs base)
-         (replace "glib" glib))))))
+         (replace "glib" glib)
+         ;; Note: The label stays the same despite the name change.
+         (replace "python-setuptools-bootstrap" python-setuptools))))))
 
 (define intltool
   (package
@@ -970,7 +1003,7 @@ libraries.")
 (define glibmm
   (package
     (name "glibmm")
-    (version "2.82.0")
+    (version "2.86.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/glibmm/"
@@ -978,7 +1011,7 @@ libraries.")
                                   "/glibmm-" version ".tar.xz"))
               (sha256
                (base32
-                "1dlwm6gmhnz1p84vkn86algdb6b2y439iymqcxf62wvj67zlqs1q"))))
+                "09kq13ab45764mw2zp1ncwikci2nmnwzskkpj29nfv84vbvfkh1r"))))
     (build-system meson-build-system)
     (outputs '("out" "doc"))
     (arguments
@@ -1054,54 +1087,45 @@ useful for C++.")
 (define-public python-pygobject
   (package
     (name "python-pygobject")
-    (version "3.50.0")
+    (version "3.54.3")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://gnome/sources/pygobject/"
                            (version-major+minor version)
-                           "/pygobject-" version ".tar.xz"))
+                           "/pygobject-" version ".tar.gz"))
        (sha256
         (base32
-         "04i28xrb9fxkmn9j2mmsl0lbmk9blgjcl8hnxrbx90d8nmsnx0wd"))
-       (modules '((guix build utils)))
-       (snippet
-        ;; We disable these tests in a snippet so that they are inherited
-        ;; by the Python 2 variant which is built differently.
-        #~(with-directory-excursion "tests"
-            ;; FIXME: These tests require Gdk and/or Gtk 4.
-            (for-each delete-file
-                      '("test_atoms.py" "test_overrides_gtk.py"
-                        "test_overrides_gdk.py"))))))
+         "1rxsj85xl73a14vz7s30sy8lx9sswd2j2hgj3i4mcz8g989hknm8"))))
     (build-system meson-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                ;; The default 90 seconds can be too low on slower machines.
-                (invoke "meson" "test" "--timeout-multiplier" "5")))))))
-    (native-inputs
-     (list `(,glib "bin")
-           pkg-config
-           python-pytest
-           python-wrapper)) ; For patching shebangs
-    (inputs
-     (list python python-pycairo gobject-introspection))
-    (propagated-inputs
-     ;; pygobject-3.0.pc refers to all these.
-     (list glib libffi))
+    ;; The tests require mutter, which would introduce a circular dependency.
+    (arguments (list #:tests? #f))
+    (native-inputs (list `(,glib "bin") pkg-config))
+    (inputs (list python python-pycairo gobject-introspection))
+    (propagated-inputs (list glib libffi)) ;required in pygobject-3.0.pc
     ;; For finding typelib files, since gobject-introscpetion isn't propagated.
     (native-search-paths (package-native-search-paths gobject-introspection))
-    (home-page "https://live.gnome.org/PyGObject")
+    (home-page "https://pygobject.gnome.org/")
     (synopsis "Python bindings for GObject")
     (description
      "Python bindings for GLib, GObject, and GIO.")
     (properties
      '((upstream-name . "pygobject")))
     (license license:lgpl2.1+)))
+
+(define-public python-pygobject-3.50
+  (package
+    (inherit python-pygobject)
+    (version "3.50.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://gnome/sources/pygobject/"
+                           (version-major+minor version)
+                           "/pygobject-" version ".tar.gz"))
+       (sha256
+        (base32
+         "1zx7jz9s1qnn52k3kzbz5ykffr9pm3c8hvpwzm4vcz5pm9hbirpc"))))))
 
 (define-public perl-glib
   (package
@@ -1454,7 +1478,7 @@ other API remains the same.")
 (define-public template-glib
   (package
     (name "template-glib")
-    (version "3.36.2")
+    (version "3.36.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1462,7 +1486,7 @@ other API remains the same.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0j4rc4jvxk5pzmx5831s90m9g4cfyp10hxd1ndiyg34806jg6800"))))
+                "03pj3p78rsgnz4f1bmbzym4b03nvp8py298fwpd0f3pr5idv6a6m"))))
     (build-system meson-build-system)
     (arguments
      (list #:configure-flags #~'("-D" "gtk_doc=true")))
@@ -1564,7 +1588,7 @@ new DBus session for testing.")
 (define-public libdex
   (package
     (name "libdex")
-    (version "0.8.1")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
@@ -1572,7 +1596,7 @@ new DBus session for testing.")
                            (version-major+minor version) "/"
                            name "-" version ".tar.xz"))
        (sha256
-        (base32 "183qsc46n0pf3whlamfrbckbsxzfnmj54hvhdxpvvaj37snpam4m"))))
+        (base32 "0pbz41dpp1mw1gkzw598p4qahsvnaqijwhhh5vhi8vkrndfmr3vv"))))
     (build-system meson-build-system)
     (arguments
      (list #:configure-flags #~'("-D" "docs=true")))

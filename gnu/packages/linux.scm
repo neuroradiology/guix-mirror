@@ -530,22 +530,22 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
 ;; The current "stable" kernels. That is, the most recently released major
 ;; versions that are still supported upstream.
 
-(define-public linux-libre-6.19-version "6.19.3")
+(define-public linux-libre-6.19-version "6.19.5")
 (define-public linux-libre-6.19-gnu-revision "gnu")
 (define deblob-scripts-6.19
   (linux-libre-deblob-scripts
    linux-libre-6.19-version
    linux-libre-6.19-gnu-revision
-   (base32 "1n39w2lzzxqgfm10y5324bas4x827l34kpvdz64ng5ngp1cspdzw")
-   (base32 "1780cj1bpf6c6cwkbg1p5b9b4kipkxb0rjljlm96drch8ikxl2k8")))
+   (base32 "0zl5352xsv12xkqrfygp5kd8nvjq718pg5iaz64y675abymacp8v")
+   (base32 "1awsjh9qs5inrwj34kzkrfvvysdaka6dnbilpn1ai66r6dqc2810")))
 (define-public linux-libre-6.19-pristine-source
   (let ((version linux-libre-6.19-version)
-        (hash (base32 "1glf369wfr66lmv9wmijin6idlfgijfsh0gx2qly7gpwmml4jiqf")))
+        (hash (base32 "1yig0i2q7vn7p8g4lmkviddxi62mzhp0fv2hx3057qq9qz40bblm")))
    (make-linux-libre-source version
                             (%upstream-linux-source version hash)
                             deblob-scripts-6.19)))
 
-(define-public linux-libre-6.18-version "6.18.13")
+(define-public linux-libre-6.18-version "6.18.15")
 (define-public linux-libre-6.18-gnu-revision "gnu")
 (define deblob-scripts-6.18
   (linux-libre-deblob-scripts
@@ -555,7 +555,7 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
    (base32 "1xdz33lshw1xs6a5qiwhvxzdh2a0acll1zdyk2mnn9d4579a4gn1")))
 (define-public linux-libre-6.18-pristine-source
   (let ((version linux-libre-6.18-version)
-        (hash (base32 "0zv8qml075jpk2i58cxp61hm3yb74mpkbkjg15n87riqzmakqb7d")))
+        (hash (base32 "0w7iy9mx1b42q4qz6y9rvny7nmvpwq0mf6b9vv84w4y4qcb64wbw")))
    (make-linux-libre-source version
                             (%upstream-linux-source version hash)
                             deblob-scripts-6.18)))
@@ -639,21 +639,6 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
                             (%upstream-linux-source version hash)
                             deblob-scripts-5.10)))
 
-(define-public linux-libre-5.4-version "5.4.302")
-(define-public linux-libre-5.4-gnu-revision "gnu1")
-(define deblob-scripts-5.4
-  (linux-libre-deblob-scripts
-   linux-libre-5.4-version
-   linux-libre-5.4-gnu-revision
-   (base32 "168ysrpcbfhm6s71l9w8ibjq2frjmiaixc2wbsq86gx2zw6zyb5p")
-   (base32 "0l7pwhgw9laxfypcpqlz411x3hybcw2269abh3lpcw96bgv5m1k2")))
-(define-public linux-libre-5.4-pristine-source
-  (let ((version linux-libre-5.4-version)
-        (hash (base32 "0ga2q6lf6xvb7pb6kn2prgywsvsavb4kwygsn37xd91ay43k4smf")))
-   (make-linux-libre-source version
-                            (%upstream-linux-source version hash)
-                            deblob-scripts-5.4)))
-
 (define %boot-logo-patch
   ;; Linux-Libre boot logo featuring Freedo and a gnu.
   (origin
@@ -719,15 +704,6 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
   (source-with-patches linux-libre-5.10-pristine-source
                        (list %boot-logo-patch
                              %linux-libre-arm-export-__sync_icache_dcache-patch)))
-
-(define-public linux-libre-5.4-source
-  (source-with-patches linux-libre-5.4-pristine-source
-                       (list %boot-logo-patch
-                             %linux-libre-arm-export-__sync_icache_dcache-patch
-                             ;; Pinebook Pro patch from linux-next,
-                             ;; can be dropped for linux-libre 5.7
-                             (search-patch
-                              "linux-libre-support-for-Pinebook-Pro.patch"))))
 
 
 ;;;
@@ -848,11 +824,6 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
                              linux-libre-5.10-gnu-revision
                              linux-libre-5.10-source))
 
-(define-public linux-libre-headers-5.4
-  (make-linux-libre-headers* linux-libre-5.4-version
-                             linux-libre-5.4-gnu-revision
-                             linux-libre-5.4-source))
-
 ;; The following package is used in the early bootstrap, and thus must be kept
 ;; stable and with minimal build requirements.
 (define-public linux-libre-headers-6.12.17
@@ -863,7 +834,7 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
 ;; linux-libre-headers-latest points to the latest headers package
 ;; and should be used as a dependency for packages that depend on
 ;; the headers.
-(define-public linux-libre-headers-latest linux-libre-headers-6.18)
+(define-public linux-libre-headers-latest linux-libre-headers-6.19)
 
 
 ;;;
@@ -1252,23 +1223,15 @@ Linux kernel.  It has been modified to remove all non-free binary blobs.")
                        "aarch64-linux" "powerpc64le-linux" "riscv64-linux")
                      #:configuration-file kernel-config))
 
-(define-public linux-libre-5.4
-  (make-linux-libre* linux-libre-5.4-version
-                     linux-libre-5.4-gnu-revision
-                     linux-libre-5.4-source
-                     '("x86_64-linux" "i686-linux" "armhf-linux"
-                       "aarch64-linux" "powerpc64le-linux" "riscv64-linux")
-                     #:configuration-file kernel-config))
-
 ;; Linux-Libre-LTS points to the *newest* released long-term support version of
 ;; Linux-Libre.
 ;; Reference: <https://www.kernel.org/category/releases.html>
 
-(define-public linux-libre-lts-version         linux-libre-6.12-version)
-(define-public linux-libre-lts-gnu-revision    linux-libre-6.12-gnu-revision)
-(define-public linux-libre-lts-pristine-source linux-libre-6.12-pristine-source)
-(define-public linux-libre-lts-source          linux-libre-6.12-source)
-(define-public linux-libre-lts                 linux-libre-6.12)
+(define-public linux-libre-lts-version         linux-libre-6.18-version)
+(define-public linux-libre-lts-gnu-revision    linux-libre-6.18-gnu-revision)
+(define-public linux-libre-lts-pristine-source linux-libre-6.18-pristine-source)
+(define-public linux-libre-lts-source          linux-libre-6.18-source)
+(define-public linux-libre-lts                 linux-libre-6.18)
 
 
 ;;;
@@ -1319,19 +1282,6 @@ Linux kernel.  It has been modified to remove all non-free binary blobs.")
                       `(;; needed to fix the RTC on rockchip platforms
                         ("CONFIG_RTC_DRV_RK808" . #t))
                       (default-extra-linux-options linux-libre-5.10-version))))
-
-(define-public linux-libre-arm-generic-5.4
-  (make-linux-libre* linux-libre-5.4-version
-                     linux-libre-5.4-gnu-revision
-                     linux-libre-5.4-source
-                     '("armhf-linux")
-                     #:defconfig "multi_v7_defconfig"
-                     #:extra-version "arm-generic"
-                     #:extra-options
-                     (append
-                      `(;; needed to fix the RTC on rockchip platforms
-                        ("CONFIG_RTC_DRV_RK808" . #t))
-                      (default-extra-linux-options linux-libre-5.4-version))))
 
 (define-public linux-libre-arm-omap2plus
   (make-linux-libre* linux-libre-version
@@ -1432,19 +1382,6 @@ Linux kernel.  It has been modified to remove all non-free binary blobs.")
                         ("CONFIG_CHARGER_GPIO" . m)
                         ("CONFIG_SND_SOC_ES8316" . m))
                       (default-extra-linux-options linux-libre-5.10-version))))
-
-(define-public linux-libre-arm64-generic-5.4
-  (make-linux-libre* linux-libre-5.4-version
-                     linux-libre-5.4-gnu-revision
-                     linux-libre-5.4-source
-                     '("aarch64-linux")
-                     #:defconfig "defconfig"
-                     #:extra-version "arm64-generic"
-                     #:extra-options
-                     (append
-                      `(;; needed to fix the RTC on rockchip platforms
-                        ("CONFIG_RTC_DRV_RK808" . #t))
-                      (default-extra-linux-options linux-libre-5.4-version))))
 
 (define-public linux-libre-arm64-honeycomb
   ;; Kernel for use on the HoneyComb LX2 boards:

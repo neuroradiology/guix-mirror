@@ -7,7 +7,7 @@
 ;;; Copyright © 2020, 2023-2025 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2022 Brendan Tildesley <mail@brendan.scot>
 ;;; Copyright © 2022 Petr Hodina <phodina@protonmail.com>
-;;; Copyright © 2023, 2025 Sughosha <sughosha@disroot.org>
+;;; Copyright © 2023, 2025, 2026 Sughosha <sughosha@disroot.org>
 ;;; Copyright © 2024 Raven Hallsby <karl@hallsby.com>
 ;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;;
@@ -311,14 +311,14 @@ Breeze is the default theme for the KDE Plasma desktop.")
 (define-public calindori
   (package
     (name "calindori")
-    (version "25.08.3")
+    (version "25.12.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kde/stable/release-service/" version
                                   "/src/calindori-" version ".tar.xz"))
               (sha256
                (base32
-                "1g6cwryjmk5fc54a5mi5d4zabnappw7md75fm2x3cp9wxykabg5p"))))
+                "079y4ganmvglxlfzvq6wpxn53k5rz3mcchm65qbfcdbwch9nqj34"))))
     (build-system qt-build-system)
     (native-inputs (list extra-cmake-modules python-minimal))
     (inputs (list kconfig
@@ -1839,18 +1839,20 @@ for xdg-desktop-portal that is using Qt/KF5.")
     (arguments
      (list #:builder #~(begin
                          (mkdir #$output))))
-    ;; TODO: cleanup, check what is no need
-    (propagated-inputs (list aurorae
+    (propagated-inputs (list appmenu-gtk-module
+                             aurorae
                              baloo
                              bluedevil
+                             bolt ;for plasma-thunderbolt
                              breeze
                              breeze-gtk
                              breeze-icons ;default mouse icon
+                             colord
                              discover
+                             fwupd
                              kactivitymanagerd
                              kdeclarative ;required by sddm breeze theme
                              kde-cli-tools
-                             kdecoration
                              kde-gtk-config
                              kded
                              kdeplasma-addons
@@ -1858,7 +1860,10 @@ for xdg-desktop-portal that is using Qt/KF5.")
                              kglobalacceld
                              kiconthemes ;required by sddm breeze theme
                              kinfocenter
+                             kio
+                             kio-extras
                              kmenuedit
+                             knighttime
                              krdp
                              kscreen
                              kscreenlocker
@@ -1885,6 +1890,7 @@ for xdg-desktop-portal that is using Qt/KF5.")
                              plasma-nm
                              plasma-pa
                              plasma-systemmonitor
+                             plasma-thunderbolt
                              plasma-vault
                              plasma-welcome
                              plasma-workspace
@@ -1921,7 +1927,6 @@ for xdg-desktop-portal that is using Qt/KF5.")
                                '(gnu packages kde-systemtools))
                               'partitionmanager)
                              spectacle))
-    ;; plasma-thunderbolt ;waiting for bolt
     (synopsis "The KDE Plasma desktop environment")
     (home-page "https://kde.org/plasma-desktop/")
     (description
@@ -2605,6 +2610,46 @@ PulseAudio.")
     (description "This package provides contacts application which allows
 adding, modifying and removing contacts.")
     (license license:lgpl2.0+)))
+
+(define-public plasma-thunderbolt
+  (package
+    (name "plasma-thunderbolt")
+    (version "6.5.5")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "mirror://kde/stable/plasma/"
+                                  version "/" name "-"
+                                  version ".tar.xz"))
+              (sha256
+               (base32
+                "0ac66xxkzvw6k9dy39klxfnxkgx47qzpqhy2dj49khyi2ckq0yzg"))))
+    (build-system qt-build-system)
+    (arguments
+     (list #:qtbase qtbase
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'check 'check-setup
+                 (lambda _
+                   (setenv "HOME" (getcwd))))
+               (replace 'check
+                 (lambda* (#:key tests? test-exclude #:allow-other-keys)
+                   (when tests?
+                     (invoke "dbus-launch" "ctest" "--output-on-failure"
+                             "-E" test-exclude)))))))
+    (native-inputs
+     (list dbus extra-cmake-modules))
+    (inputs
+     (list bolt
+           kcmutils
+           kcoreaddons
+           kdbusaddons
+           ki18n
+           knotifications))
+    (home-page "https://invent.kde.org/plasma/plasma-thunderbolt")
+    (synopsis "Plasma integration for controlling Thunderbolt devices")
+    (description "This package provides a Plasma Sytem Settings module and a
+KDED module to handle authorization of Thunderbolt devices.")
+    (license license:gpl3+)))
 
 (define-public plasma-vault
   (package

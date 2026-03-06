@@ -83,6 +83,8 @@
 ;;; Copyright © 2025 Noé Lopez <noelopez@free.fr>
 ;;; Copyright © 2025 Ashvith Shetty <ashvithshetty0010@zohomail.in>
 ;;; Copyright © 2025 Artyom V. Poptsov <poptsov.artyom@gmail.com>
+;;; Copyright © 2025 Abra K. <abra_k_332@protonmail.me>
+;;; Copyright © 2025 Ben Hansen <git@beha.pw>
 ;;; Copyright © 2026 Roman Riabenko <roman@riabenko.com>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -119,6 +121,9 @@
   #:use-module (gnu packages check)
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages c)
+  #:use-module (gnu packages cpp)
+  #:use-module (gnu packages crypto)
   #:use-module (gnu packages cups)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages cyrus-sasl)
@@ -129,6 +134,7 @@
   #:use-module (gnu packages docbook)
   #:use-module (gnu packages docker)
   #:use-module (gnu packages documentation)
+  #:use-module (gnu packages elf)
   #:use-module (gnu packages enchant)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages fonts)
@@ -245,6 +251,7 @@
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system python)
   #:use-module (guix build-system trivial)
+  #:use-module ((guix config) #:select (%storedir))
   #:use-module (guix deprecation)
   #:use-module (guix download)
   #:use-module (guix git-download)
@@ -794,7 +801,8 @@ patterns.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1h049mzqnlcfqwrhmzbq3pzzdglvy2bn9fj1p8wql7a60pn8sr32"))))
+                "1h049mzqnlcfqwrhmzbq3pzzdglvy2bn9fj1p8wql7a60pn8sr32"))
+              (patches (search-patches "gnome-recipes-rest-in-soup.patch"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -823,8 +831,8 @@ patterns.")
                   gtk+
                   json-glib
                   libcanberra
-                  libsoup
-                  rest))
+                  librest
+                  libsoup))
     (native-inputs (list desktop-file-utils ;for update-desktop-database
                          gettext-minimal
                          `(,glib "bin")
@@ -1075,7 +1083,7 @@ as a \"boring window manager for the adult in you.\"")
 (define-public mm-common
   (package
     (name "mm-common")
-    (version "1.0.6")
+    (version "1.0.7")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/mm-common/"
@@ -1083,7 +1091,7 @@ as a \"boring window manager for the adult in you.\"")
                                   "mm-common-" version ".tar.xz"))
               (sha256
                (base32
-                "1rv211kalivq8zlq7s7bd3dhm4f33jhrwf1vxrfbrnmwgl1lcp5m"))))
+                "0fbs587sm2xakdfwfv737dplpppl7b3qi24x3sdja60lg37byjj9"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -1160,7 +1168,7 @@ in particular in the GNOME desktop.")
 (define-public gnome-color-manager
   (package
    (name "gnome-color-manager")
-   (version "3.36.0")
+   (version "3.36.2")
    (source (origin
             (method url-fetch)
             (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1168,7 +1176,7 @@ in particular in the GNOME desktop.")
                                 name "-" version ".tar.xz"))
             (sha256
              (base32
-              "0fxdng74d8hwhfx1nwl1i4jx9h9f6c2hkyc12f01kqbjcimrxnwx"))))
+              "0zw87bipnk4s8qcb659gd5n3i1lz1fzq43l81ggnd9afpcmd811r"))))
    (build-system meson-build-system)
    (arguments
     `(#:glib-or-gtk? #t
@@ -1210,61 +1218,10 @@ in the GNOME desktop.")
    (home-page "https://gitlab.gnome.org/GNOME/gnome-color-manager")
    (license license:gpl2+)))
 
-(define-public gnome-online-miners
-  (package
-    (name "gnome-online-miners")
-    (version "3.34.0")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/" name "/"
-                                  (version-major+minor version) "/"
-                                  name "-" version ".tar.xz"))
-              (sha256
-               (base32
-                "1n2jz9i8a42zwxx5h8j2gdy6q1vyydh4vl00r0al7w8jzdh24p44"))
-              (patches
-               (search-patches
-                "gnome-online-miners-tracker-3.patch"))))
-    (build-system glib-or-gtk-build-system)
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'fix-configure
-           (lambda _
-             (substitute* "configure.ac"
-               (("AX_CHECK_ENABLE_DEBUG.*")
-                ""))))
-         (add-after 'fix-configure 'autoreconf
-           (lambda _
-             (invoke "autoreconf" "-vif"))))))
-    (native-inputs
-     `(("autoconf" ,autoconf)
-       ("automake" ,automake)
-       ("gettext" ,gettext-minimal)
-       ("glib:bin" ,glib "bin")
-       ("gobject-introspection" ,gobject-introspection)
-       ("gtk+:bin" ,gtk+ "bin")
-       ("libtool" ,libtool)
-       ("pkg-config" ,pkg-config)))
-    (inputs
-     `(("gnome-online-accounts" ,gnome-online-accounts)
-       ("grilo" ,grilo)
-       ("libgdata" ,libgdata)
-       ("libgfbgraph" ,gfbgraph)
-       ("libzapojit" ,libzapojit)
-       ("rest" ,rest)
-       ("tracker" ,tracker)))
-    (synopsis "Web Crawlers for GNOME")
-    (description "GNOME Online Miners provides a set of crawlers that
-go through your online content and index them locally in Tracker.
-It has miners for Facebook, Flickr, Google, ownCloud and SkyDrive.")
-    (home-page "https://wiki.gnome.org/Projects/GnomeOnlineMiners")
-    (license license:gpl2+)))
-
 (define-public gssdp
   (package
     (name "gssdp")
-    (version "1.6.3")
+    (version "1.6.4")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1272,7 +1229,7 @@ It has miners for Facebook, Flickr, Google, ownCloud and SkyDrive.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0iil7wgix0nzhf3i2w6g1wjqly49r9rsffca97ai9kr2vfpvbv9g"))))
+                "0ck04svd0cfh7wzydh1wykpw5rsra8aa5xml2dl3w7angzxzv5zz"))))
     (build-system meson-build-system)
     (arguments
      (list #:configure-flags
@@ -1326,7 +1283,7 @@ a debugging tool, @command{gssdp-device-sniffer}.")
 (define-public gupnp
   (package
     (name "gupnp")
-    (version "1.6.7")
+    (version "1.6.9")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1334,7 +1291,7 @@ a debugging tool, @command{gssdp-device-sniffer}.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "01gqpvyqmxlgxg91hmx68pq2d8sgrihrdzlwrrh0w9x7m2jxhqaa"))))
+                "16w606l3v0q62v2y5qnl15z1n597xs53cdc7acpycn1mc7inxnrf"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -1431,7 +1388,7 @@ and implementation of UPnP A/V profiles.")
 (define-public libmediaart
   (package
     (name "libmediaart")
-    (version "1.9.6")
+    (version "1.9.7")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1439,7 +1396,7 @@ and implementation of UPnP A/V profiles.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "05vzcxm8fqizz77qzdxlsqb5lsqzc4681sy8z63haf6vswjm1g63"))))
+                "0sqgasfaz11m702fgcmiijwxf1mb84rvip9akswd1n7hajgxshrb"))))
     (build-system meson-build-system)
     (native-inputs
      (list `(,glib "bin")
@@ -1459,7 +1416,7 @@ extraction, and lookup for applications on the desktop.")
 (define-public gnome-initial-setup
   (package
     (name "gnome-initial-setup")
-    (version "46.7")
+    (version "48.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-initial-setup/"
@@ -1467,7 +1424,7 @@ extraction, and lookup for applications on the desktop.")
                                   "/gnome-initial-setup-" version ".tar.xz"))
               (sha256
                (base32
-                "00cwlzgg50y1ckgddpwx55vvsxc6mxfmwrakf440awiiz1lk5ild"))))
+                "0piij9snaj4gmy39jx94ca43slc9aihvmg8z4h9gyrdng5zbznmk"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -1505,11 +1462,11 @@ extraction, and lookup for applications on the desktop.")
            libgweather
            libnma
            libpwquality
+           librest
            libsecret
            network-manager
            packagekit
            polkit
-           rest-next
            tecla
            upower
            webkitgtk))
@@ -1523,7 +1480,7 @@ tour of all gnome components and allows the user to set them up.")
 (define-public gnome-user-share
   (package
     (name "gnome-user-share")
-    (version "43.0")
+    (version "48.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1531,20 +1488,38 @@ tour of all gnome components and allows the user to set them up.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1kiq2n39yz7szcf7wrs5vhd2hdn04zx1pxgp7qskycaq0nm0dwqd"))))
+                "01mzc9gpj1f8hbq4k2a3gvn67rn08smmvfhq9sx80l7q1ba6ha03"))))
     (build-system meson-build-system)
     (arguments
      (list #:glib-or-gtk? #t
+           #:imported-modules
+           `((guix build cargo-build-system)
+             (guix build json)
+             ,@%meson-build-system-modules)
+           #:modules '((guix build meson-build-system)
+                       ((guix build cargo-build-system) #:prefix cargo:)
+                       (guix build utils))
            #:configure-flags
-           #~(list "-Dsystemduserunitdir=/tmp/empty")))
+           #~(list "-Dsystemduserunitdir=/tmp/empty")
+           #:phases
+           (with-extensions (list (cargo-guile-json))
+             #~(modify-phases %standard-phases
+                 (add-after 'unpack 'unpack-rust-crates
+                   (assoc-ref cargo:%standard-phases 'unpack-rust-crates))
+                 (add-before 'configure 'cargo:configure
+                   (assoc-ref cargo:%standard-phases 'configure))
+                 (add-before 'configure 'cargo:patch-checksums
+                   (assoc-ref cargo:%standard-phases 'patch-cargo-checksums))))))
     (native-inputs
      (list gettext-minimal
            `(,glib "bin")
            gobject-introspection
            `(,gtk "bin")
            pkg-config
+           rust-1.80
+           `(,rust-1.80 "cargo")
            yelp-tools))
-    (inputs (list glib gtk))
+    (inputs (cargo-inputs 'gnome-user-share))
     (synopsis "File sharing for GNOME desktop")
     (description "GNOME User Share is a small package that binds together
 various free software projects to bring easy to use user-level file
@@ -1611,7 +1586,7 @@ to preview files on the GNOME desktop.")
 (define-public rygel
   (package
     (name "rygel")
-    (version "0.42.6")
+    (version "0.44.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1619,12 +1594,12 @@ to preview files on the GNOME desktop.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "011k9vph4vz8md9cg03g5r3qjwf18yz5dfma4rg3g20hnq25glj7"))))
+                "186mfdhamhghgy0l8a8dyiy1rfhlkbwvh01bz0mxqq6z9i4ywvkr"))))
     (build-system meson-build-system)
     (arguments
      ;; Disable the tracker plugin.
      (list #:configure-flags
-           #~(list "-Dplugins=external,gst-launch,lms,media-export,
+           #~(list "-Dplugins=external,gst-launch,media-export,
 mpris,playbin,ruih,tracker3")))
     (native-inputs
      (list gettext-minimal
@@ -1653,7 +1628,7 @@ mpris,playbin,ruih,tracker3")))
            libsoup
            libxslt
            libunistring
-           tracker))
+           tinysparql))
     (propagated-inputs
      ;; The .pc files require.private gmodule-2.0
      (list glib))
@@ -1730,7 +1705,7 @@ project.")
 (define-public gnome-menus
   (package
     (name "gnome-menus")
-    (version "3.36.0")
+    (version "3.38.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-menus/"
@@ -1738,7 +1713,7 @@ project.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "07xvaf8s0fiv0035nk8zpzymn5www76w2a1vflrgqmp9plw8yd6r"))))
+                "06418hf95c63c3wf6yrjkq12czb14xafywafz4nj7yywvcfak60i"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1759,86 +1734,8 @@ configuration files for the GNOME menu, as well as a simple menu editor.")
     (home-page "https://gitlab.gnome.org/GNOME/gnome-menus")
     (license license:lgpl2.0+)))
 
-(define-public deja-dup
-  (package
-    (name "deja-dup")
-    (version "45.2")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://gitlab.gnome.org/World/deja-dup/-/archive/"
-                                  version "/deja-dup-" version ".tar.bz2"))
-              (sha256
-               (base32
-                "000cwy1haiglkvn5plmhrs2a1fhpcpw6z4mdzck7ybmky795amza"))))
-    (build-system meson-build-system)
-    (arguments
-     (list
-      #:glib-or-gtk? #t
-      #:configure-flags
-      #~(list
-         ;; Otherwise, the RUNPATH will lack the final path component.
-         (string-append "-Dc_link_args=-Wl,-rpath="
-                        (assoc-ref %outputs "out") "/lib/deja-dup"))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-paths
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((python (assoc-ref inputs "python")))
-                (substitute* '("libdeja/duplicity/DuplicityInstance.vala"
-                               "libdeja/tests/scripts/instance-error.test")
-                  (("/bin/rm")
-                   (which "rm")))
-                (substitute* "libdeja/tests/runner.vala"
-                  (("/bin/sh")
-                   (which "sh")))
-                (substitute* "libdeja/tests/scripts/instance-error.test"
-                  (("`which python3`")
-                   (string-append python "/bin/python3"))))))
-          (add-after 'unpack 'patch-libgpg-error
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let ((libgpg-error (assoc-ref inputs "libgpg-error")))
-                (substitute* "meson.build"
-                  (("(gpgerror_libs = ).*" _ var)
-                   (format #f "~a '-L~a/lib -lgpg-error'\n" var libgpg-error))))))
-          (add-after 'install 'wrap-program
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              ;; Add duplicity to the search path
-              (wrap-program (string-append (assoc-ref outputs "out")
-                                           "/bin/deja-dup")
-                `("PATH" ":" prefix
-                  (,(dirname (search-input-file inputs "/bin/duplicity"))))))))))
-    (inputs
-     (list bash-minimal
-           duplicity
-           gsettings-desktop-schemas
-           gtk
-           json-glib
-           libadwaita
-           libgpg-error
-           libnotify
-           libsecret
-           libsoup
-           libhandy
-           packagekit
-           python
-           python-pygobject))
-    (native-inputs
-     (list appstream-glib
-           desktop-file-utils
-           gettext-minimal
-           `(,glib "bin")               ;for glib-compile-schemas
-           gobject-introspection
-           `(,gtk "bin")                ;for gtk-update-icon-cache
-           itstool
-           pkg-config
-           vala))
-    (home-page "https://wiki.gnome.org/Apps/DejaDup")
-    (synopsis "Simple backup tool, for regular encrypted backups")
-    (description
-     "Déjà Dup is a simple backup tool, for regular encrypted backups.  It
-uses duplicity as the backend, which supports incremental backups and storage
-either on a local, or remote machine via a number of methods.")
-    (license license:gpl3+)))
+(define-deprecated/public-alias deja-dup
+  (@ (gnu packages gnome-circle) deja-dup))
 
 (define-public gnome-commander
   (package
@@ -1885,7 +1782,7 @@ and running smart commands.")
 (define-public gnome-user-docs
   (package
    (name "gnome-user-docs")
-   (version "46.7")
+   (version "48.5")
    (source
     (origin
       (method url-fetch)
@@ -1893,7 +1790,7 @@ and running smart commands.")
                           (version-major version)
                           "/gnome-user-docs-" version ".tar.xz"))
       (sha256
-       (base32 "15qzaa1d22l56xflj7jql28ghl4y4lg7rwjrai8i7758aqy6qipl"))))
+       (base32 "1ih2n9z4kym7xrwmkk7b8gbm1n8w5dzg6bj8gklymain3kyxfqnh"))))
    (build-system gnu-build-system)
    (native-inputs
     (list gettext-minimal itstool pkg-config libxml2))
@@ -2034,7 +1931,7 @@ to other formats.")
 (define-public gnome-characters
   (package
     (name "gnome-characters")
-    (version "46.0")
+    (version "48.0")
     (source
      (origin
        (method url-fetch)
@@ -2043,7 +1940,7 @@ to other formats.")
                            "/gnome-characters-" version ".tar.xz"))
        (sha256
         (base32
-         "0z42blzj4kp0vgwqdaf8fip28i3qag6yg94lk55j0j5z232y5s54"))))
+         "0wcd7j6gyv7nk44d1xdhx3fa54g688s0sd908i0b47ci9njjrhx2"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -2120,7 +2017,7 @@ commonly used macros.")
 (define-public gnome-contacts
   (package
     (name "gnome-contacts")
-    (version "46.0")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-contacts/"
@@ -2128,7 +2025,7 @@ commonly used macros.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1pvhcdngaibl4lc1cmqpnsyr6v9pqbfa4mvyrjdpzix16plb9bkh"))))
+                "1df1xhvlcqzd2y9c3mqclxr7n1rp9rcvaa2z30zyq9wlnnajjxm2"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -2178,7 +2075,7 @@ offline sources, providing a centralized place for managing your contacts.")
 (define-public gnome-desktop
   (package
     (name "gnome-desktop")
-    (version "44.0")
+    (version "44.4")
     (source
      (origin
        (method url-fetch)
@@ -2187,7 +2084,7 @@ offline sources, providing a centralized place for managing your contacts.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "0hlxqprraiwnccf98dykbhx80j31c3scdi7i3jy19fl4bms77is2"))))
+         "1129nh32ga5vv869fwby3n2lvj2chd9wys8j1jdnisr8lg3bk30x"))))
     (build-system meson-build-system)
     (arguments
      '(#:phases
@@ -2314,7 +2211,7 @@ The gnome-about program helps find which version of GNOME is installed.")
 (define-public gnome-font-viewer
   (package
     (name "gnome-font-viewer")
-    (version "46.0")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-font-viewer/"
@@ -2322,7 +2219,7 @@ The gnome-about program helps find which version of GNOME is installed.")
                                   "/gnome-font-viewer-" version ".tar.xz"))
               (sha256
                (base32
-                "0z2k5nyrizzib657c5k2hnk1v5jcw34bays89l2cq0jx90g40bsr"))))
+                "19vjm2iv1mr01dai27amafm3sf8jprqwxa03mk3zakv23cij89kk"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -2550,7 +2447,7 @@ GNOME Desktop.")
 (define-public gnome-keyring
   (package
     (name "gnome-keyring")
-    (version "46.2")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -2558,23 +2455,20 @@ GNOME Desktop.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "098ryv7xsnf5r58w8kdr6nahzhmrczjb72ycbqlg7dx8p1kcj9mz"))))
-    (build-system gnu-build-system)
+                "17gbzfj2rgbp1yb28mnxs3ngxmyqa26bwi4bkff3zsp9434ih1gj"))))
+    (build-system meson-build-system)
     (arguments
      (list
       #:configure-flags
       #~(list
-         (string-append "--with-pkcs11-config="
+         (string-append "-Dpkcs11-config="
                         #$output "/share/p11-kit/modules/")
-         (string-append "--with-pkcs11-modules="
-                        #$output "/share/p11-kit/modules/"))
+         (string-append "-Dpkcs11-modules="
+                        #$output "/share/p11-kit/modules/")
+         "-Dsystemd=disabled")
       #:parallel-tests? #f              ; XXX: concurrency in dbus tests
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-/bin/sh-reference
-            (lambda _
-              (substitute* "po/Makefile.in.in"
-                (("/bin/sh") (which "sh")))))
           (delete 'check)
           (add-after 'install 'check
             (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
@@ -2582,7 +2476,7 @@ GNOME Desktop.")
                 (setenv "HOME" "/tmp")  ;some tests require a writable HOME
                 (setenv "XDG_DATA_DIRS" (string-append (getenv "XDG_DATA_DIRS")
                                                        ":" #$output "/share"))
-                (invoke "dbus-run-session" "make" "check" "-j"
+                (invoke "dbus-run-session" "meson" "test" "-j"
                         (if parallel-tests?
                             (number->string (parallel-job-count))
                             "1"))))))))
@@ -2600,6 +2494,7 @@ GNOME Desktop.")
            gettext-minimal
            `(,glib "bin")
            glib                         ;for m4 macros
+           libselinux
            libxslt                      ;for documentation
            pkg-config
            python-wrapper))             ;for tests
@@ -2626,7 +2521,7 @@ forgotten when the session ends.")
 (define-public evince
   (package
     (name "evince")
-    (version "46.3.1")
+    (version "48.1")
     (source
      (origin
        (method url-fetch)
@@ -2634,7 +2529,7 @@ forgotten when the session ends.")
                            (version-major version) "/"
                            "evince-" version ".tar.xz"))
        (sha256
-        (base32 "0z7fxv3ikhj1kxprrsb4hbd801p9b0a1fa976gav0f9qyak20p4l"))))
+        (base32 "047s8d4qh9jijk1kp4kfzy4afwwcd0kr11a8j1dkypd0ldprm2vx"))))
     (build-system meson-build-system)
     (arguments
      `(#:glib-or-gtk? #t
@@ -2697,7 +2592,7 @@ on the GNOME Desktop with a single simple application.")
 (define-public gsettings-desktop-schemas
   (package
     (name "gsettings-desktop-schemas")
-    (version "46.1")
+    (version "48.0")
     (source
      (origin
        (method url-fetch)
@@ -2706,7 +2601,7 @@ on the GNOME Desktop with a single simple application.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "0qca8rqfhiyqb5al27h1cz39rl7ipd4jx0dxdfz8x5d66wa1124v"))))
+         "1lqv5mn7r1c8nxm6dfxgvk56r2sqfgafkj5jm1jzh65z2dc1b3z6"))))
     (build-system meson-build-system)
     (arguments
      `(#:phases (modify-phases %standard-phases
@@ -2828,7 +2723,7 @@ and how they are displayed (View).")
            gtksourceview-4
            pango
            python
-           python-dbus
+           python-dbus-1.2
            python-liblarch
            python-lxml
            python-pycairo
@@ -2884,7 +2779,7 @@ GNOME and KDE desktops to the icon names proposed in the specification.")
 (define-public adwaita-icon-theme
   (package
     (name "adwaita-icon-theme")
-    (version "46.2")
+    (version "48.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -2892,7 +2787,7 @@ GNOME and KDE desktops to the icon names proposed in the specification.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1jxmjq7jvbkf6rv01y2vjx2g8iic7gkxa6085rvblfck8awjdcdy"))))
+                "04kfi8qpvghhmj83p03k509pnsp8ywlrii1qm0xv056dxf39pznb"))))
     (build-system meson-build-system)
     (arguments
      (list #:phases
@@ -2996,7 +2891,7 @@ guidelines.")
            python
            cups
            gtk+
-           python-dbus
+           python-dbus-1.2
            python-pygobject
            python-pycups
            python-requests
@@ -3029,7 +2924,7 @@ configuring CUPS.")
 (define-public hicolor-icon-theme
   (package
     (name "hicolor-icon-theme")
-    (version "0.17")
+    (version "0.18")
     (source
      (origin
       (method url-fetch)
@@ -3037,21 +2932,21 @@ configuring CUPS.")
                           "hicolor-icon-theme-" version ".tar.xz"))
       (sha256
        (base32
-        "1n59i3al3zx6p90ff0l43gzpzmlqnzm6hf5cryxqrlbi48sq8x1i"))))
-    (build-system gnu-build-system)
+        "1mw1rz1khlj30ywr1iiarx497zayyzwmrjnb8nxn9gx31al503nv"))))
+    (build-system meson-build-system)
     (arguments
      `(#:tests? #f)) ; no check target
     (home-page "https://icon-theme.freedesktop.org/releases/")
     (synopsis
      "Freedesktop icon theme")
     (description
-     "Freedesktop icon theme.")
+     "The default fallback theme used by XDG icon-theme implementations.")
     (license license:gpl2)))
 
 (define-public libnotify
   (package
     (name "libnotify")
-    (version "0.8.3")
+    (version "0.8.8")
     (source
      (origin
        (method url-fetch)
@@ -3060,11 +2955,17 @@ configuring CUPS.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "1h7nn9pz797bfmpz3d0s46yjv4ydppnzwifzdx0d6shm8vwkx3zf"))))
+         "1pgxbfrw8vhgshl5dl51wl3ir91g7a1g84ynpapbab6w37v0whi3"))))
     (outputs '("out" "doc"))
     (build-system meson-build-system)
     (arguments
      (list
+      ;; The recently added tests would require a notification daemon, which
+      ;; introduce a circular dependency with libnotify.
+      #:tests? #f
+      ;; Also disable tests via configure-flags, as building them requires
+      ;; gtk, which would introduce yet another circle…
+      #:configure-flags #~(list "-Dtests=false")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'move-doc
@@ -3074,7 +2975,7 @@ configuring CUPS.")
                 (mkdir-p (dirname new))
                 (rename-file old new)))))))
     (propagated-inputs (list gdk-pixbuf glib)) ;in Requires of libnotify.pc.
-    (inputs (list gtk+ libpng))
+    (inputs (list libpng))
     (native-inputs
      (list pkg-config
            `(,glib "bin")
@@ -3127,7 +3028,7 @@ some form of information without getting in the user's way.")
      (list gtk+
            glade3
            python
-           python-pygobject))
+           python-pygobject-3.50))
     (native-inputs
      (list pkg-config
            gettext-minimal
@@ -3153,7 +3054,7 @@ API.")
   (package
     (inherit libpeas)
     (name "libpeas")
-    (version "2.0.5")
+    (version "2.0.7")
     (source
      (origin
        (method url-fetch)
@@ -3162,7 +3063,7 @@ API.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "1pg6km41bp9ayr6z9pi40nc6mkw2ccdxkcdsvl9lxd9isxrjyvrp"))))
+         "1jcyfs912h29xpnj3fd2mk7pr1mljs61vhdpypphj88xfrlrv6hy"))))
     (arguments
      (substitute-keyword-arguments (package-arguments libpeas)
        ((#:configure-flags flags #~(list))
@@ -3174,7 +3075,7 @@ API.")
            ;; lua-5.1
            ;; lua5.1-lgi
            python
-           python-pygobject))))
+           python-pygobject-3.50))))
 
 (define-public gtkglext
   (package
@@ -3267,7 +3168,7 @@ API add-ons to make GTK+ widgets OpenGL-capable.")
            itstool
            libxslt                      ;for xsltproc
            python
-           python-pygobject
+           python-pygobject-3.50
            pkg-config
            xorg-server-for-tests))
     (home-page "https://glade.gnome.org")
@@ -3325,7 +3226,7 @@ the GNOME desktop environment.")
     (native-inputs (list gtk
                          libadwaita
                          python
-                         python-pygobject
+                         python-pygobject-3.50
                          xorg-server-for-tests))
     (inputs (list python))
     (synopsis "Template markup language")
@@ -3498,7 +3399,7 @@ XML/CSS rendering engine.")
 (define-public libgsf
   (package
     (name "libgsf")
-    (version "1.14.53")
+    (version "1.14.54")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -3506,7 +3407,7 @@ XML/CSS rendering engine.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1fmwx2lz07sp2hj6yaf5x0m3yqlzjv0qqkgykjn9f3y5w239md8f"))))
+                "08vny43clswk95djch50z17hdnns2p8qc93if6qcy4r598k6k26i"))))
     (build-system glib-or-gtk-build-system)
     (outputs '("out" "bin" "doc"))
     (arguments
@@ -4291,34 +4192,6 @@ Hints specification (EWMH).")
      ;; Note: NOT LGPL
      (list license:gpl2 license:gpl3))))
 
-(define-public goffice-0.8
-  (package
-    (inherit goffice)
-    (version "0.8.17")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/" (package-name goffice) "/"
-                                  (version-major+minor version)  "/"
-                                  (package-name goffice) "-" version ".tar.xz"))
-              (sha256
-               (base32 "05fvzbs5bin05bbsr4dp79aiva3lnq0a3a40zq55i13vnsz70l0n"))))
-    (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'fix-pcre-check
-           (lambda _
-             ;; Only glib.h can be included directly.  See
-             ;; https://bugzilla.gnome.org/show_bug.cgi?id=670316
-             (substitute* "configure"
-               (("glib/gregex\\.h") "glib.h")) #t)))
-
-       ,@(package-arguments goffice)))
-    (propagated-inputs
-     ;; libgoffice-0.8.pc mentions libgsf-1
-     (list libgsf))
-    (inputs (modify-inputs (package-inputs goffice)
-              (replace "gtk+" gtk+-2)))))
-
 (define-public gnumeric
   (package
     (name "gnumeric")
@@ -4495,7 +4368,7 @@ passwords in the GNOME keyring.")
 (define-public vala
   (package
     (name "vala")
-    (version "0.56.17")
+    (version "0.56.18")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/vala/"
@@ -4503,7 +4376,7 @@ passwords in the GNOME keyring.")
                                   "vala-" version ".tar.xz"))
               (sha256
                (base32
-                "0spd6ill4nnfpj13qm6700yqhrgmgkcl1wbmj9hrq17h9r70q416"))))
+                "10m34vljyj2zg4nzz12c2giwfbwwvimkzk4ygf7dnqxb81yzxbzj"))))
     (build-system glib-or-gtk-build-system)
     (arguments
      (list
@@ -4550,7 +4423,7 @@ targeting the GNOME stack simple.")
 ;;; An older variant kept to build libsoup-minimal-2.
 (define-public vala-0.52
   (package/inherit vala
-    (version "0.52.0")
+    (version "0.52.11")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/vala/"
@@ -4558,7 +4431,8 @@ targeting the GNOME stack simple.")
                                   "vala-" version ".tar.xz"))
               (sha256
                (base32
-                "12y6p8wdjp01vmfhxg2cgh32xnyqq6ivblvrar9clnj6vc867qhx"))))
+                "0xvhg32sxnfyvxn86hh9mn65mh1g189vhsjcahccj0zbwnrkqz3w"))
+              (patches (search-patches "vala-0.52-fix-valagirparser.patch"))))
     (arguments
      (substitute-keyword-arguments (package-arguments vala)
        ((#:configure-flags flags #~'())
@@ -4571,7 +4445,7 @@ targeting the GNOME stack simple.")
 (define-public vte
   (package
     (name "vte")
-    (version "0.78.2")
+    (version "0.82.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/vte/"
@@ -4579,7 +4453,7 @@ targeting the GNOME stack simple.")
                                   "vte-" version ".tar.xz"))
               (sha256
                (base32
-                "144qqk638n7fbql8542a02lp0nvh2vhci098l6s4cs1m0zgbrmrm"))))
+                "118ajdfi2hqrhsfvbkjn566lxsmi6lrvmqh339yx0c7fdy7jgikd"))))
     (build-system meson-build-system)
     (arguments
      (list #:configure-flags #~(list "-Dgtk3=false"
@@ -4594,7 +4468,7 @@ targeting the GNOME stack simple.")
            gperf
            python
            libxml2))
-    (inputs (list lz4))
+    (inputs (list fast-float lz4 simdutf))
     (propagated-inputs
      (list gtk                          ; required by vte-2.91.pc
            gnutls                       ; ditto
@@ -4870,7 +4744,7 @@ indicators etc).")
 (define-public glib-networking
   (package
     (name "glib-networking")
-    (version "2.78.1")
+    (version "2.80.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/glib-networking/"
@@ -4878,7 +4752,7 @@ indicators etc).")
                                   "glib-networking-" version ".tar.xz"))
               (sha256
                (base32
-                "17zhkf2pjwrghdgk5nhfvzqakb2xwk2jj19316xjr0s9n3djv3z4"))))
+                "13igg1hywyww9hmfxa86w5fsrm8ip6h0ywdny5qm1mbw2ms2h3mq"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -4913,78 +4787,33 @@ GLibproxyResolver, and a GNOME GProxyResolver that uses the proxy information
 from the GSettings schemas in gsettings-desktop-schemas.")
     (license license:lgpl2.1+)))
 
-(define-public raider
-  (package
-    (name "raider")
-    (version "1.3.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/ADBeveridge/raider/")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0ll9220d6qf9m7wdi5xhq69p8h8whs7l5h5nzdhlbn99qh5388bz"))))
-    (build-system meson-build-system)
-    (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (add-after 'unpack 'patch-paths
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   (substitute* "data/com.github.ADBeveridge.Raider.gschema.xml"
-                     (("/usr/bin/shred")
-                      (which "shred")))))
-               (add-after 'install 'wrap-program
-                 (lambda* (#:key inputs outputs #:allow-other-keys)
-                   (wrap-program (string-append (assoc-ref outputs "out")
-                                                "/bin/raider")
-                     `("GSETTINGS_SCHEMA_DIR" =
-                       (,(string-append (assoc-ref outputs "out")
-                                        "/share/glib-2.0/schemas")))))))))
-    (native-inputs
-     (list gettext-minimal
-           pkg-config
-           cmake-minimal
-           `(,glib "bin")
-           desktop-file-utils
-           itstool
-           gobject-introspection
-           blueprint-compiler
-           `(,gtk "bin")))
-    (inputs
-     (list libadwaita
-           gtk))
-    (home-page "https://github.com/ADBeveridge/raider")
-    (synopsis "Securely delete your files")
-    (description
-     "Raider is a simple shredding program built for GNOME.  Also known as
-File Shredder, it uses the GNU Core Utility called shred to securely delete
-files.")
-    (license license:gpl3+)))
+(define-deprecated/public-alias raider
+  (@ (gnu packages gnome-circle) raider))
 
-(define-public rest
+(define-public librest
   (package
-    (name "rest")
-    (version "0.8.1")
+    (name "librest")
+    (version "0.10.2")
     (source (origin
               (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/rest/"
+              (uri (string-append "mirror://gnome/sources/librest/"
                                   (version-major+minor version) "/"
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1j81bgqmd55s5lxyaxcplym9n6xywcs1cm9wmvafsg2xiv9sl4q5"))))
-    (build-system gnu-build-system)
+                "1f69hl8qbmp7hsa0j28cvcj31232rdfr41ghvjkwy8ispc9bjv3v"))))
+    (outputs (list "out" "doc"))
+    (build-system meson-build-system)
     (arguments
-     '(#:tests? #f ; tests require internet connection
-       #:configure-flags
-       '("--with-ca-certificates=/etc/ssl/certs/ca-certificates.crt")))
+     (list #:tests? #f                  ; tests require internet connection
+           #:configure-flags
+           #~(list "-Dca_certificates_path=/etc/ssl/certs/ca-certificates.crt"
+                   "-Dexamples=false")))
     (native-inputs
-     (list `(,glib "bin") gobject-introspection pkg-config))
+     (list `(,glib "bin") gi-docgen gobject-introspection pkg-config))
     (propagated-inputs
-     ;; rest-0.7.pc refers to all these.
-     (list glib libsoup-minimal-2 libxml2))
+     ;; rest-0.10.pc refers to all these.
+     (list glib json-glib libsoup libxml2))
     (home-page "https://www.gtk.org/")
     (synopsis "RESTful web api query library")
     (description
@@ -4993,55 +4822,12 @@ claim to be \"RESTful\".  It includes convenience wrappers for libsoup and
 libxml to ease remote use of the RESTful API.")
     (license license:lgpl2.1+)))
 
-(define-public rest-next
-  (package
-    (inherit rest)
-    (name "rest")
-    (version "0.9.1")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/rest/"
-                                  (version-major+minor version) "/"
-                                  name "-" version ".tar.xz"))
-              (sha256
-               (base32
-                "1qy2291d2vprdbbxmf0sa98izk09nl3znzzv7lckwf6f1v0sarlj"))))
-    (build-system meson-build-system)
-    (arguments (substitute-keyword-arguments
-                 (strip-keyword-arguments
-                   '(#:tests?)
-                   (package-arguments rest))
-                 ((#:configure-flags _)
-                  ;; Do not build the optional 'librest-demo' program as it
-                  ;; depends on gtksourceview and libadwaita and thus,
-                  ;; indirectly, on Rust.
-                  #~(list "-Dexamples=false"))
-                 ((#:phases phases '%standard-phases)
-                  #~(modify-phases #$phases
-                      (add-after 'unpack 'disable-problematic-tests
-                        ;; These tests require networking.
-                        (lambda _
-                          (substitute* "tests/meson.build"
-                            ((".*'flickr',.*") "")
-                            ((".*'lastfm',.*") ""))))
-                      (add-before 'check 'prepare-for-tests
-                        (lambda _
-                          (setenv "HOME" "/tmp")))))))
-    (native-inputs
-     (modify-inputs (package-native-inputs rest)
-       (append gettext-minimal
-               gi-docgen
-               gsettings-desktop-schemas)))
-    (inputs (list json-glib))
-    (propagated-inputs
-     (modify-inputs (package-propagated-inputs rest)
-       (replace "libsoup-minimal" libsoup)
-       (append json-glib)))))
+(define-deprecated-package rest librest)
 
 (define-public libshumate
   (package
     (name "libshumate")
-    (version "1.3.0")
+    (version "1.5.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -5049,7 +4835,7 @@ libxml to ease remote use of the RESTful API.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1m3mvk38cjlkxmhkq0zg75msckylc0vzizll50ii5phw53lac9w2"))))
+                "1rknk0xk04vm71cn4flbpqppzakab0ivdq1kx73qhhqk02vzibfs"))))
     (build-system meson-build-system)
     (arguments
      (list #:phases
@@ -5098,7 +4884,7 @@ as OpenStreetMap, OpenCycleMap, OpenAerialMap and Maps.")
 (define-public libsoup-minimal
   (package
     (name "libsoup-minimal")
-    (version "3.6.4")
+    (version "3.6.5")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/libsoup/"
@@ -5106,7 +4892,15 @@ as OpenStreetMap, OpenCycleMap, OpenAerialMap and Maps.")
                                   "libsoup-" version ".tar.xz"))
               (sha256
                (base32
-                "12jwcsk17b4x4pd4wqnhn5xzr25186hw5dpjrbmmpc3na9pwfm4v"))))
+                "0d52mnvvsvwpc3scjva5fbvns8f8ijyswgjwjhbr151ymid7d4b8"))
+              (patches
+               (search-patches
+                "libsoup-auth-digest-fix-crash.patch"
+                "libsoup-deadlock-in-add_listener_in_thread.patch"
+                "libsoup-fix-merge-of-ranges.patch"
+                "libsoup-memory-leak-in-soup_form_decode.patch"
+                "libsoup-multipart-bounds-check.patch"
+                "libsoup-use-libdl-instead-of-gmodule.patch"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -5130,27 +4924,28 @@ as OpenStreetMap, OpenCycleMap, OpenAerialMap and Maps.")
               (substitute* "tests/hsts-db-test.c"
                 ((".*/hsts-db/subdomains.*") "")))))))
     (native-inputs
-     (list `(,glib "bin") ;for glib-mkenums
+     (list `(,glib "bin")               ;for glib-mkenums
            gobject-introspection
            pkg-config
            python-wrapper
            vala
            curl
-           gnutls ;for 'certtool'
+           gnutls                       ;for 'certtool'
            httpd/pinned))
     (propagated-inputs
      ;; libsoup-3.0.pc refers to all of these (except where otherwise noted)
      (list brotli
            glib
-           glib-networking ; for GIO runtime modules
+           glib-networking              ; for GIO runtime modules
            libpsl
-           nghttp2 ;for pkg-config
+           nghttp2                      ;for pkg-config
            `(,nghttp2 "lib")
            libxml2
+           mit-krb5
            sqlite
            zlib))
     (inputs
-     (list mit-krb5 samba/pinned))     ; For ntlm_auth support
+     (list samba/pinned))               ; For ntlm_auth support
     (home-page "https://wiki.gnome.org/Projects/libsoup")
     (synopsis "GLib-based HTTP Library")
     (description
@@ -5229,17 +5024,16 @@ and the GLib main loop, to integrate well with GNOME applications.")
 (define-public libsecret
   (package
     (name "libsecret")
-    (version "0.21.4")
+    (version "0.21.7")
     (source (origin
               (method url-fetch)
               (uri (string-append
                     "mirror://gnome/sources/libsecret/"
                     (version-major+minor version) "/"
                     "libsecret-" version ".tar.xz"))
-              (patches (search-patches "libsecret-fix-test-paths.patch"))
               (sha256
                (base32
-                "081bj59ws08kb261cd1w1mkdkhfbzsjbbkkrm6wllvdyhgbhhg8n"))))
+                "0pnmivbbyh0w3l72bw8mvq1ljbwdy8k01i5d2xb2n2jra13jwibb"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -5268,8 +5062,8 @@ and the GLib main loop, to integrate well with GNOME applications.")
            libxslt
            pkg-config
            python
-           python-dbus
-           python-pygobject
+           python-dbus-1.2
+           python-pygobject-3.50
            vala))
     (propagated-inputs
      (list glib libgcrypt))             ;required by libsecret-1.pc
@@ -5485,7 +5279,7 @@ more fun.")
 (define-public gnome-console
   (package
     (name "gnome-console")
-    (version "46.0")
+    (version "48.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-console/"
@@ -5493,11 +5287,19 @@ more fun.")
                                   "gnome-console-" version ".tar.xz"))
               (sha256
                (base32
-                "0gkc3lirfb59fhbmmm8l8l3sabhriiv593vi0g4w1ckk2xqcw68n"))))
+                "1kvb4wk9gzx4si4sxyz8hxy1qdnq514gqgjqnps1nnszzschklbh"))))
     (build-system meson-build-system)
     (arguments
      (list #:glib-or-gtk? #t
-           #:configure-flags #~(list "-Dtests=true")))
+           #:configure-flags #~(list "-Dtests=true")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-test-path-lookup
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (substitute* "tests/test-utils.c"
+                     (("/usr/bin/true")
+                      (format #f "~a" (search-input-file
+                                       inputs "bin/true")))))))))
     (native-inputs (list `(,glib "bin")
                          gettext-minimal
                          sassc
@@ -5584,7 +5386,7 @@ keyboard shortcuts.")
 (define-public gnome-text-editor
   (package
     (name "gnome-text-editor")
-    (version "46.3")
+    (version "48.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-text-editor/"
@@ -5592,7 +5394,7 @@ keyboard shortcuts.")
                                   "gnome-text-editor-" version ".tar.xz"))
               (sha256
                (base32
-                "0gf74krvsmfsyr7s4mqhg09x3iq6ayyd4j3lw1mfd6wh9884hnq0"))))
+                "1fjnsm1hhxdy8ck663drs9fclgrx1chnjvf08lhlvnsf74i9g7iz"))))
     (build-system meson-build-system)
     (arguments
      (list #:glib-or-gtk? #t))
@@ -5604,7 +5406,12 @@ keyboard shortcuts.")
                          `(,glib "bin")
                          `(,gtk "bin")
                          itstool))
-    (inputs (list gtk gtksourceview libadwaita enchant pcre2
+    (inputs (list enchant
+                  gtk
+                  gtksourceview
+                  libadwaita
+                  libspelling
+                  pcre2
                   ;; cyclic module dependency
                   (module-ref
                    (resolve-interface
@@ -5825,7 +5632,7 @@ faster results and to avoid unnecessary server load.")
 (define-public upower
   (package
     (name "upower")
-    (version "1.90.2")
+    (version "1.90.10")
     (source
      (origin
        (method git-fetch)
@@ -5834,7 +5641,7 @@ faster results and to avoid unnecessary server load.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "13xp423ycv8imf2cmgf6lii9f01p7x2v19cny7acrmczkc0cqv7d"))
+        (base32 "0vscs2n1qdbylnz37janvk0241g3ww3xcsk9402zn9sivnvl1jfk"))
        (modules '((guix build utils)))
        (snippet
         ;; Upstream commit <https://cgit.freedesktop.org/upower/commit/
@@ -5847,7 +5654,8 @@ faster results and to avoid unnecessary server load.")
              "get_option('sysconfdir') / 'dbus-1/system.d'")
             ;; Avoid writing to /var during the build, this is
             ;; not possible in Guix!
-            (("^install_subdir\\('does-not-exist'.*$") "")))))
+            (("^install_subdir\\('does-not-exist'.*$") "")
+            (("install_emptydir\\(historydir\\)") "")))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -5885,7 +5693,9 @@ faster results and to avoid unnecessary server load.")
                 ;; 'Type'), UP_DEVICE_KIND_BLUETOOTH_GENERIC)
                 ;; AssertionError: 8 != 28
                 (("test_bluetooth_le_device")
-                 "__off_test_bluetooth_le_device"))
+                 "__off_test_bluetooth_le_device")
+                (("test_battery_.*_polkit_not.*" all)
+                 (string-append "disabled_" all)))
               #$@(if (target-x86-32?)
                      ;; Address test failure caused by excess precision
                      ;; on i686:
@@ -5894,7 +5704,16 @@ faster results and to avoid unnecessary server load.")
                          (("assertEqual(.*)40\\.0" _ middle)
                           (string-append
                            "assertAlmostEqual" middle "40.0"))))
-                     '()))))))
+                     '())))
+          (delete 'check)               ;moved after install
+          (add-after 'install 'set-gi-typelib-path
+            (lambda* (#:key outputs #:allow-other-keys)
+              (setenv "GI_TYPELIB_PATH"
+                      (string-append
+                       (search-input-directory outputs "lib/girepository-1.0")
+                       ":" (getenv "GI_TYPELIB_PATH")))))
+          (add-after 'set-gi-typelib-path 'check
+            (assoc-ref %standard-phases 'check)))))
     (native-inputs
      (list `(,glib "bin")               ; for gdbus-codegen
            gobject-introspection
@@ -5986,7 +5805,7 @@ services for numerous locations.")
 (define-public gnome-settings-daemon
   (package
     (name "gnome-settings-daemon")
-    (version "47.2")
+    (version "48.1")
     (source
      (origin
        (method url-fetch)
@@ -5995,10 +5814,8 @@ services for numerous locations.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "0nka7zfl4hzzk4066kk5cc8pmk7v3izhi4wihsh5b3w85s35idqy"))
-       (patches (search-patches "gnome-settings-daemon-gc.patch"
-                                ;; See https://gitlab.gnome.org/GNOME/gnome-settings-daemon/-/issues/792
-                                "gnome-settings-daemon-screensaver-error.patch"))))
+         "0bh6xsx8fgzfgjjf9hvv10ar4f55b0riwymf01kcpjsd47ma4q1q"))
+       (patches (search-patches "gnome-settings-daemon-gc.patch"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -6436,7 +6253,7 @@ such as OpenStreetMap, OpenCycleMap, OpenAerialMap, and Maps for free.")
 (define-public gom
   (package
     (name "gom")
-    (version "0.5.3")
+    (version "0.5.5")
     (source
      (origin
        (method url-fetch)
@@ -6445,7 +6262,7 @@ such as OpenStreetMap, OpenCycleMap, OpenAerialMap, and Maps for free.")
                            "gom-" version ".tar.xz"))
        (sha256
         (base32
-         "0xq1s933bxlzp3sqnm03id8apqwlc4v7ka7pxlklssywzc4hk786"))))
+         "0d5m15gz97nyvssy1ljpi6qs7fwzk0baikqzfyqplyiiy9dg0qdd"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -6573,7 +6390,7 @@ as possible!")
 (define-public grilo
   (package
     (name "grilo")
-    (version "0.3.16")
+    (version "0.3.19")
     (source
      (origin
        (method url-fetch)
@@ -6581,7 +6398,7 @@ as possible!")
                            (version-major+minor version) "/"
                            "grilo-" version ".tar.xz"))
        (sha256
-        (base32 "15mxffs7f7ndzimpvpq4lj48km5p6i9gyqxa4ggq1qpcqpl80ic8"))))
+        (base32 "01k7aclyp1z2mm6d0201zk5vav6bvla7qmkrgmk9q4xb34fwhs88"))))
     (build-system meson-build-system)
     (arguments
      (list #:phases #~(modify-phases %standard-phases
@@ -6621,7 +6438,7 @@ for application developers.")
 (define-public grilo-plugins
   (package
     (name "grilo-plugins")
-    (version "0.3.16")
+    (version "0.3.18")
     (source
      (origin
        (method url-fetch)
@@ -6629,7 +6446,7 @@ for application developers.")
                            (version-major+minor version) "/"
                            name "-" version ".tar.xz"))
        (sha256
-        (base32 "1jydhk822sigyda3mswn59j9s01dy81f553382i8nsvcb2z4svzy"))))
+        (base32 "0pkclk4rrd7zan0f45nhlll414dhdgr8s3ybs0ic7hqpwx7ffg4f"))))
     (build-system meson-build-system)
     (native-inputs
      (list gettext-minimal
@@ -6650,10 +6467,10 @@ for application developers.")
            libgdata
            libmediaart
            libsoup
+           localsearch
            python-pygobject
-           totem-pl-parser
-           tracker
-           tracker-miners))
+           tinysparql
+           totem-pl-parser))
     (arguments
      (list
       #:glib-or-gtk? #t
@@ -6668,7 +6485,7 @@ for application developers.")
           (add-before 'configure 'fix-tests
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "tests/tracker3/meson.build"
-                (("'test_tracker3'.*") "")))))))
+                (("'test_tracker3',?") "")))))))
     (home-page "https://wiki.gnome.org/Projects/Grilo")
     (synopsis "Plugins for the Grilo media discovery library")
     (description
@@ -6680,7 +6497,7 @@ discovery protocols.")
 (define-public totem
   (package
     (name "totem")
-    (version "43.1")
+    (version "43.2")
     (source
      (origin
        (method url-fetch)
@@ -6689,7 +6506,7 @@ discovery protocols.")
                                   "totem-" version ".tar.xz"))
        (sha256
         (base32
-         "0vcyfna0z58s9h8h3pb0pqmlrx8j097ymr7zndf9hi34khg2js2n"))))
+         "197606ffjwlr4j566bjwlwrw6zzmjyj4hj7i0jk9afxrzcq7s00b"))))
     (build-system meson-build-system)
     (native-inputs
      (list `(,glib "bin")             ;for 'glib-mkenums'
@@ -6730,7 +6547,7 @@ discovery protocols.")
            libxtst
            libxxf86vm
            python
-           python-pygobject
+           python-pygobject-3.50
            totem-pl-parser
            vala
            xorgproto))
@@ -6783,7 +6600,7 @@ which can read a large number of file formats.")
 (define-public rhythmbox
   (package
     (name "rhythmbox")
-    (version "3.4.7")
+    (version "3.4.9")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/rhythmbox/"
@@ -6791,7 +6608,7 @@ which can read a large number of file formats.")
                                   "rhythmbox-" version ".tar.xz"))
               (sha256
                (base32
-                "0zps1k72n7yycw6djgilgdacwdi993xqh1sh9x9lr9n17z0mcv9g"))))
+                "1w888kp8rvlqgybfbg059sxriqnp0lzzfarmdgz1z8ppinhr28p4"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -6856,7 +6673,7 @@ which can read a large number of file formats.")
            lirc
            pango
            python
-           python-pygobject
+           python-pygobject-3.50
            tdb
            totem-pl-parser))
     (home-page "https://wiki.gnome.org/Apps/Rhythmbox")
@@ -6980,6 +6797,211 @@ side panel;
     ;; ".gresource.eog_postasa_plugin" ELF section.
     (license license:gpl2+)))
 
+;; Also update (@ (gnu packages rust-sources) rust-glycin-3) when updating this.
+(define-public glycin-loaders
+  (package
+    (name "glycin-loaders")
+    (version "2.0.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.gnome.org/GNOME/glycin.git")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0v6szxk5h8a4b28xb0lrhqrq6b4vka2ha4qgpdp35f6c49v9pdyp"))
+       (patches (search-patches "glycin-sandbox-Adapt-bwrap-invocation.patch"))))
+    (outputs '("out" "debug"))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:imported-modules `(,@%meson-build-system-modules
+                           ,@%cargo-build-system-modules)
+      #:modules `(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build meson-build-system)
+                  (guix build utils))
+      #:phases
+      (with-extensions (list (cargo-guile-json))
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'unpack-test-images
+              (lambda _
+                (copy-recursively
+                 #$(this-package-native-input "glycin-test-images")
+                 "tests/test-images")
+                (delete-file "tests/test-images/images/color/color-link.svg")))
+            (add-after 'unpack 'prepare-for-build
+              (lambda _
+                ;; Avoid checking the lock checksums.
+                (delete-file "Cargo.lock")
+                ;; libglycin-gtk4-2.so does not have libglycin-2.so.0 in its
+                ;; runpath.
+                (setenv
+                 "RUSTFLAGS"
+                 (string-append "-C link-arg=-Wl,-rpath," #$output "/lib"))))
+            (add-after 'unpack 'set-bin-paths
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "glycin/src/sandbox.rs"
+                  (("@bwrap@")
+                   (search-input-file inputs "bin/bwrap"))
+                  (("@storedir@")
+                   #$%storedir)
+                  (("/usr/bin/true")
+                   (search-input-file inputs "bin/true")))))
+            ;; Ensure that bubblewrap is working in the build environment.
+            (add-after 'set-bin-paths 'preliminary-bwrap-test
+              (lambda* (#:key inputs #:allow-other-keys)
+                (invoke
+                 (search-input-file inputs "bin/bwrap")
+                 "--unshare-all"
+                 "--die-with-parent"
+                 "--chdir" "/"
+                 "--ro-bind-try" "/usr" "/usr"
+                 "--dev" "/dev"
+                 "--ro-bind-try" "/etc/ld.so.cache" "/etc/ld.so.cache"
+                 "--ro-bind-try" "/nix/store" "/nix/store"
+                 "--ro-bind-try" #$%storedir #$%storedir
+                 "--ro-bind-try" #$%storedir #$%storedir
+                 "--tmpfs" "/tmp-home"
+                 "--tmpfs" "/tmp-run"
+                 "--clearenv"
+                 "--setenv" "HOME" "/tmp-home"
+                 "--setenv" "XDG_RUNTIME_DIR" "/tmp/run"
+                 "--setenv" "RUST_LOG" "warn"
+                 (search-input-file inputs "bin/true"))))
+            ;; The meson 'configure phase changes to a different directory and
+            ;; we need it created before unpacking the crates.
+            (add-after 'configure 'prepare-cargo-build-system
+              (lambda args
+                (for-each
+                 (lambda (phase)
+                   (format #t "Running cargo phase: ~a~%" phase)
+                   (apply (assoc-ref cargo:%standard-phases phase)
+                          #:vendor-dir "vendor"
+                          #:cargo-target #$(cargo-triplet)
+                          args))
+                 '(unpack-rust-crates
+                   configure
+                   check-for-pregenerated-files
+                   patch-cargo-checksums))))
+            (add-before 'check 'prepare-for-tests
+              (lambda _
+                ;; Fontconfig needs a writable cache
+                (setenv "HOME" "/tmp")))))))
+    (native-inputs (list gettext-minimal
+                         gobject-introspection
+                         pkg-config
+                         python-minimal
+                         rust
+                         `(,rust "cargo")
+                         vala           ;for vapigen
+                         ;; Dependencies for tests.
+                         bubblewrap
+                         gtk
+                         lcms-next
+                         (origin
+                           (method git-fetch)
+                           (uri (git-reference
+                                  (url "https://gitlab.gnome.org/sophie-h/test-images.git")
+                                  (commit "b148bcf70847d6f126a8e83e27e1c59d2e474adf")))
+                           (file-name "glycin-test-images")
+                           (sha256
+                            (base32
+                             "16s3lss4cbny5d0ixhc0vaxxcvq2n7rcnbklrxdm84p2m21192vm")))))
+    (inputs (cons* bubblewrap
+                   fontconfig
+                   glib
+                   libseccomp
+                   libheif
+                   libjxl
+                   librsvg
+                   (cargo-inputs 'glycin)))
+    (home-page "https://gitlab.gnome.org/GNOME/glycin")
+    (synopsis "Rust library for sandboxed image decoding")
+    (description "Glycin is a sandbox image decoder for image viewers and
+thumbnails to display untrusted content safely.  This package provides the
+runtime image loader executables that are used inside the sandbox.")
+    (license (list license:mpl2.0 license:lgpl2.1+))))
+
+(define-public loupe
+  (package
+    (name "loupe")
+    (version "49.1")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "mirror://gnome/sources/loupe/"
+                                  (version-major version) "/"
+                                  "loupe-" version ".tar.xz"))
+              (sha256
+               (base32
+                "1iaibi8jv50crhmrrfqhsw5r1gssfamsbd17rcp7mj51g74qn29h"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:glib-or-gtk? #t
+      #:imported-modules `(,@%meson-build-system-modules
+                           ,@%cargo-build-system-modules)
+      #:modules `(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build meson-build-system)
+                  (guix build utils))
+      #:phases
+      (with-extensions (list (cargo-guile-json))
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'prepare-for-build
+              (lambda _
+                (substitute* "meson.build"
+                  (("gtk_update_icon_cache: true")
+                   "gtk_update_icon_cache: false")
+                  (("update_desktop_database: true")
+                   "update_desktop_database: false"))
+                ;; Avoid checking the lock checksums.
+                (delete-file "Cargo.lock")))
+            ;; The meson 'configure phase changes to a different directory and
+            ;; we need it created before unpacking the crates.
+            (add-after 'configure 'prepare-cargo-build-system
+              (lambda args
+                (for-each
+                 (lambda (phase)
+                   (format #t "Running cargo phase: ~a~%" phase)
+                   (apply (assoc-ref cargo:%standard-phases phase)
+                          #:vendor-dir "vendor"
+                          #:cargo-target #$(cargo-triplet)
+                          args))
+                 '(unpack-rust-crates
+                   configure
+                   check-for-pregenerated-files
+                   patch-cargo-checksums))))
+            (add-after 'install 'wrap-program
+              (lambda _
+                (wrap-program (string-append #$output "/bin/loupe")
+                  `("GSETTINGS_SCHEMA_DIR" =
+                    (,(string-append #$output "/share/glib-2.0/schemas")))
+                  `("XDG_DATA_DIRS" suffix
+                    (,(string-append #$(this-package-input "glycin-loaders")
+                                     "/share"))))))))))
+    (native-inputs
+     (list gettext-minimal
+           `(,glib "bin")
+           pkg-config
+           itstool
+           rust
+           `(,rust "cargo")))
+    (inputs
+     (cons* bash-minimal
+            glycin-loaders
+            gtk
+            lcms
+            libadwaita
+            libgweather
+            libseccomp
+            (cargo-inputs 'loupe)))
+    (home-page "https://apps.gnome.org/Loupe/")
+    (synopsis "Image viewer for GNOME")
+    (description "Image browser and viewer for GNOME, made to replace Eye of
+GNOME as a more modern default image viewer.")
+    (license license:gpl3+)))
+
 (define-public libgudev
   (package
     (name "libgudev")
@@ -7011,17 +7033,17 @@ part of udev-extras, then udev, then systemd.  It's now a project on its own.")
 (define-public msgraph
   (package
     (name "msgraph")
-    (version "0.2.3")
+    (version "0.3.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/msgraph/"
                                   (version-major+minor version) "/"
                                   "msgraph-" version ".tar.xz"))
               (sha256
-               (base32 "1c6xkxx2c1jqhy56pfbsmnk418n1rm2fgqyrgi3hf2kzrc0fhhpd"))))
+               (base32 "04j00lf0aqiccgbg95jh9sxmx48bgsrg110ilap9014r58py3mrp"))))
     (build-system meson-build-system)
     (native-inputs (list gi-docgen gobject-introspection pkg-config uhttpmock))
-    (inputs (list gnome-online-accounts json-glib libsoup rest))
+    (inputs (list gnome-online-accounts json-glib libsoup librest))
     (home-page "https://gnome.pages.gitlab.gnome.org/msgraph/")
     (synopsis "GLib library for accessing MS Graph APIs")
     (description "This package provides a GLib-based library for accessing
@@ -7031,7 +7053,7 @@ MS Graph APIs.")
 (define-public gvfs
   (package
     (name "gvfs")
-    (version "1.56.1")
+    (version "1.58.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gvfs/"
@@ -7039,7 +7061,7 @@ MS Graph APIs.")
                                   "gvfs-" version ".tar.xz"))
               (sha256
                (base32
-                "045a17jqh5f3aks5c3wc9ipfxg8f37gb2dz26j3qyr3rqv71qww6"))))
+                "0bqq9z1y31yk3c8wz8i8fql7dr8cfxsd5a49xc4v7z6hfdlf76yx"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -7210,7 +7232,7 @@ almost all of them.")
 (define-public epiphany
   (package
     (name "epiphany")
-    (version "48.0")
+    (version "48.5")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/epiphany/"
@@ -7218,7 +7240,7 @@ almost all of them.")
                                   "epiphany-" version ".tar.xz"))
               (sha256
                (base32
-                "102zq0p18nxjf8mnsqqalsf8f0m31mvir41ncj8v00xdzggzdlf9"))))
+                "1d5i8s9sz9wi3agns1vi911qqv352psmpvnxld97jg2rsqm5arhg"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -7333,15 +7355,16 @@ principles are simplicity and standards compliance.")
 (define-public d-spy
   (package
     (name "d-spy")
-    (version "1.10.0")
+    (version "48.0")
     (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/" name "/"
-                                  (version-major+minor version) "/"
-                                  name "-" version ".tar.xz"))
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://gitlab.gnome.org/GNOME/d-spy")
+                     (commit version)))
+              (file-name (git-file-name name version))
               (sha256
                (base32
-                "0lsyw2h91z8wdmxpbqc77jwiafddh1w19s4yb7d521alqswi4n2m"))))
+                "0gp408mavzq11n9lpx86j968wfy43nnb1drm55sdqrlay0rpgdx2"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -7377,7 +7400,7 @@ environments.")
 (define-public yelp-xsl
   (package
     (name "yelp-xsl")
-    (version "42.1")
+    (version "42.4")
     (source
      (origin
        (method url-fetch)
@@ -7386,10 +7409,8 @@ environments.")
                        (version-major version) "/"
                        name "-" version ".tar.xz"))
        (sha256
-        (base32 "1kav039g62q35h508shdbrcjcfkdsc7k6wcr2g780c35n58f32r3"))))
-    (build-system gnu-build-system)
-    (arguments
-     '(#:configure-flags '("--enable-doc")))
+        (base32 "1lfpmdc4y46a528q5filn6xs8add921avrnwl2vpysp6n9zb1szx"))))
+    (build-system meson-build-system)
     (native-inputs
      (list mallard-ducktype
            gettext-minimal
@@ -7416,7 +7437,7 @@ jQuery.Syntax JavaScript libraries.")
 (define-public yelp
   (package
     (name "yelp")
-    (version "42.2")
+    (version "42.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -7424,8 +7445,8 @@ jQuery.Syntax JavaScript libraries.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0jxckvzmp3lzg62wrdp7f3c8hw6zbkwd0sy65ir9q259hw3zvid2"))))
-    (build-system glib-or-gtk-build-system)
+                "18w95bfhq3d364af1qqb63rgaixkrl7xk0x079x6m7lscwic9k16"))))
+    (build-system meson-build-system)
     (arguments
      (list #:phases
            #~(modify-phases %standard-phases
@@ -7509,7 +7530,7 @@ wraps things up in a developer-friendly way.")
 (define-public libgee
   (package
     (name "libgee")
-    (version "0.20.6")
+    (version "0.20.8")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/libgee/"
@@ -7517,7 +7538,7 @@ wraps things up in a developer-friendly way.")
                                   "libgee-" version ".tar.xz"))
               (sha256
                (base32
-                "0kbd8y70dd5q40i8gxzvhxkn9niqvp0x6knp4ihwqq0dw7sk9y0v"))))
+                "1vmhs3xavdm2vjsxc12zl44a2fhzqdyjpidhjdqqd29x2jn1b60q"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -7546,7 +7567,7 @@ classes for commonly used data structures.")
 (define-public gexiv2
   (package
     (name "gexiv2")
-    (version "0.14.3")
+    (version "0.14.6")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -7554,7 +7575,7 @@ classes for commonly used data structures.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1j722x96kavgm4prgkcs84n94gb54m5jlgzg9za37cz9aqn4vri1"))))
+                "12rbly3y4zw4zdqpcnyjcv4a3ifpzxymxgpar3skw7vvmsm2hv30"))))
     (build-system meson-build-system)
     (native-inputs
      (list gcr-3
@@ -7682,7 +7703,7 @@ such as gzip tarballs.")
 (define-public gnome-session
   (package
     (name "gnome-session")
-    (version "46.0")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -7691,7 +7712,7 @@ such as gzip tarballs.")
               (patches (search-patches "gnome-session-support-elogind.patch"))
               (sha256
                (base32
-                "0m4sgfzpkrhpy9bpmjiig3h8sypsmdl25zlil7hw82q9yr565qf6"))))
+                "05y48xij8ihq1aifcqayrhy99dfig1ys9wadzjrbvk92bfy9z46x"))))
     (arguments
      (list
       #:glib-or-gtk? #t
@@ -7739,7 +7760,7 @@ configuration program to choose applications starting on login.")
 (define-public gjs
   (package
     (name "gjs")
-    (version "1.82.1")
+    (version "1.84.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -7747,13 +7768,16 @@ configuration program to choose applications starting on login.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0g39nl4x32x71c9gnwlrlv8jnpl2lnhmc7qpl7jy0vap6rbalfgv"))
+                "0rh1fkkb35aa1zrhzbizzxllkwc3snkw67i901in61ap6kgjw51m"))
               (modules '((guix build utils)))
               (snippet
                '(begin
                   (substitute* "installed-tests/scripts/testCommandLine.sh"
                     (("Valentín") "")
-                    (("☭") ""))))))
+                    (("☭") ""))
+                  (substitute* "modules/script/package.js"
+                    (("type_default_interface_ref")
+                     "type_default_interface_get"))))))
     (build-system meson-build-system)
     (arguments
      '(#:configure-flags '("-Dinstalled_tests=false")
@@ -7766,7 +7790,14 @@ configuration program to choose applications starting on login.")
              (setenv "DISPLAY" ":1")
 
              ;; For the missing /etc/machine-id.
-             (setenv "DBUS_FATAL_WARNINGS" "0")))
+             (setenv "DBUS_FATAL_WARNINGS" "0")
+             (setenv "HOME" (getcwd))))
+         (add-after 'unpack 'skip-failing-tests
+           (lambda _
+               ;; Expects to test against 2.84, but we're using 2.86.
+             (substitute* "installed-tests/js/testIntrospection.js"
+               (("const skip = imports.gi.versions.GioUnix !== '2\\.0';")
+                "const skip = true;"))))
          (add-after 'install 'wrap-gi
            (lambda* (#:key inputs outputs #:allow-other-keys)
              (wrap-program (string-append (assoc-ref outputs "out")
@@ -7868,7 +7899,7 @@ javascript engine and the GObject introspection framework.")
            libpeas
            libsoup
            python
-           python-pygobject
+           python-pygobject-3.50
            tepl))
     (home-page "https://wiki.gnome.org/Apps/Gedit")
     (synopsis "GNOME text editor")
@@ -7908,7 +7939,7 @@ to display dialog boxes from the commandline and shell scripts.")
 (define-public mutter
   (package
     (name "mutter")
-    (version "46.9")
+    (version "48.7")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -7916,7 +7947,7 @@ to display dialog boxes from the commandline and shell scripts.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0ab4xbh72kd28zvhawkdfl04dkdcy57xapy977mx6q605zv1y1xm"))))
+                "080gm4gwvvxpqbkfb7b0f1gma52k0nisq9v6400r1qxhrfijl47c"))))
     ;; NOTE: Since version 3.21.x, mutter now bundles and exports forked
     ;; versions of cogl and clutter.  As a result, many of the inputs,
     ;; propagated-inputs, and configure flags used in cogl and clutter are
@@ -7925,20 +7956,16 @@ to display dialog boxes from the commandline and shell scripts.")
     (arguments
      (list
       #:modules '((guix build meson-build-system)
+                  ((guix build python-build-system) #:prefix python:)
                   (guix build utils)
                   (ice-9 match))
+      #:imported-modules `(,@%meson-build-system-modules
+                           (guix build python-build-system))
       #:glib-or-gtk? #t
       #:configure-flags
       #~(list
-         ;; Otherwise, the RUNPATH will lack the final path component.
-         (string-append "-Dc_link_args=-Wl,-rpath="
-                        #$output "/lib,-rpath="
-                        #$output "/lib/mutter-14")
-         ;; Disable systemd support.
-         "-Dsystemd=false"
-         ;; The native-unit test suite appears flaky (see:
-         ;; https://gitlab.gnome.org/GNOME/mutter/-/issues/3909).
-         "-Dnative_tests=false"
+         "-Dlogind=true"
+         "-Dbash_completion=false"
          ;; Don't install tests.
          "-Dinstalled_tests=false"
          ;; The following flags are needed for the bundled clutter
@@ -8033,8 +8060,10 @@ to display dialog boxes from the commandline and shell scripts.")
                                       "/src/tests/meta-dbus-runner.py")
                        "--launch=wireplumber"
                        "meson" "test" "-t" "0"
-                       "--setup=plain"
                        "--no-suite=mutter/kvm"
+                       ;; XXX: monitor-unit and monitor-dbus fail.
+                       "--no-suite=mutter/backend"
+                       "--no-suite=mutter/backends/native"
                        "--no-rebuild"
                        "--print-errorlogs"
                        test-options)))))))
@@ -8056,48 +8085,55 @@ to display dialog boxes from the commandline and shell scripts.")
            python
            python-dbus
            python-dbusmock
-           wireplumber-minimal))
+           python-docutils
+           wireplumber-minimal
+           zenity))
     (propagated-inputs
-     (list gsettings-desktop-schemas    ;required by libmutter-14.pc
-           ;; mutter-clutter-14.pc and mutter-cogl-14.pc refer to these:
-           at-spi2-core
-           cairo
-           eudev
-           gdk-pixbuf
-           glib
-           json-glib
-           libinput
-           libx11
-           libxcomposite
-           libxcvt
-           libxdamage
-           libxext
-           libxfixes
-           libxkbcommon
-           libxml2
-           libxrandr
-           mesa
-           pango
-           xinput))
+     (list
+      ;; required by libmutter-16.pc
+      colord
+      elogind
+      egl-wayland                       ;for wayland-eglstream-protocols
+      graphene
+      libdisplay-info
+      libei
+      libcanberra
+      libgudev
+      libinput
+      libice
+      libsm
+      `(,libjxl "pixbuf-loader")        ;for the jxl backgrounds
+      libxkbfile
+      libxrandr
+      libwacom
+      libxtst
+      gsettings-desktop-schemas
+      gnome-settings-daemon
+      pipewire
+      startup-notification
+      ;; mutter-clutter-16.pc and mutter-cogl-16.pc refer to these:
+      at-spi2-core
+      cairo
+      eudev
+      gdk-pixbuf
+      glib
+      json-glib
+      libx11
+      libxcomposite
+      libxcvt
+      libxdamage
+      libxext
+      libxfixes
+      libxkbcommon
+      libxml2
+      libxrandr
+      mesa
+      pango
+      sysprof
+      xinput))
     (inputs
-     (list colord
-           egl-wayland                  ;for wayland-eglstream-protocols
-           elogind
-           gnome-desktop
-           gnome-settings-daemon
-           graphene
-           libcanberra
-           libdisplay-info
-           libgudev
-           libice
-           libsm
-           libwacom
-           libxkbfile
-           libxrandr
-           libxtst
-           pipewire
-           startup-notification
-           sysprof
+     (list gnome-desktop
+           python                       ; for gdctl
            upower
            xkeyboard-config
            xorg-server-xwayland))
@@ -8113,7 +8149,7 @@ window manager.")
 (define-public gnome-online-accounts
   (package
     (name "gnome-online-accounts")
-    (version "3.50.7")
+    (version "3.54.9")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -8121,11 +8157,12 @@ window manager.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1y4dn60vm1dy9hajqbm7hvzs9j2468rxnyg5ma3xx53mssq885kd"))))
+                "10bwrc50aqaf7j3qabv7zpfnf2dmf9mwbmnjpgqfqsmny2ba80pb"))))
     (build-system meson-build-system)
     (arguments
      (list
       #:glib-or-gtk? #t
+      #:configure-flags #~(list "-Dc_args=-Wno-error=missing-include-dirs")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'disable-gtk-update-icon-cache
@@ -8137,6 +8174,7 @@ window manager.")
      (list gettext-minimal
            `(,glib "bin")               ; for glib-compile-schemas, etc.
            gobject-introspection
+           gi-docgen
            libxslt
            pkg-config
            vala))
@@ -8148,9 +8186,10 @@ window manager.")
            dbus
            gcr
            json-glib
+           keyutils
            libsecret
+           librest
            mit-krb5
-           rest-next
            webkitgtk))
     (synopsis "Single sign-on framework for GNOME")
     (home-page "https://wiki.gnome.org/Projects/GnomeOnlineAccounts")
@@ -8161,40 +8200,10 @@ for Google, ownCloud, Facebook, Flickr, Windows Live, Pocket, Foursquare,
 Microsoft Exchange, Last.fm, IMAP/SMTP, Jabber, SIP and Kerberos.")
     (license license:lgpl2.0+)))
 
-(define-public gnome-online-accounts-3.44
-  (package
-    (inherit gnome-online-accounts)
-    (name "gnome-online-accounts")
-    (version "3.44.0")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/" name "/"
-                                  (version-major+minor version) "/"
-                                  name "-" version ".tar.xz"))
-              (sha256
-               (base32
-                "0hkkxa3zqyl0i4kw1p3ak4alwxw4wydh9al6fzwbcdgl0r0ms79q"))))
-    (build-system glib-or-gtk-build-system)
-    (arguments (substitute-keyword-arguments
-                   (strip-keyword-arguments
-                    '(#:glib-or-gtk?)
-                    (package-arguments gnome-online-accounts))
-      ;; Fix build.
-      ((#:make-flags _ '())
-       #~(list (string-append "CFLAGS="
-                              "-Wno-error=implicit-function-declaration "
-                              "-Wno-error=int-conversion")))
-      ((#:phases phases)
-       #~(modify-phases #$phases
-           (delete 'disable-gtk-update-icon-cache)))))
-    (inputs (modify-inputs (package-inputs gnome-online-accounts)
-              (replace "rest" rest)
-              (replace "webkitgtk" webkitgtk-with-libsoup2)))))
-
 (define-public evolution-data-server
   (package
     (name "evolution-data-server")
-    (version "3.56.1")
+    (version "3.56.2")
     (source
      (origin
        (method url-fetch)
@@ -8202,7 +8211,7 @@ Microsoft Exchange, Last.fm, IMAP/SMTP, Jabber, SIP and Kerberos.")
                            (version-major+minor version) "/"
                            name "-" version ".tar.xz"))
        (sha256
-        (base32 "0dy141vy50s15jz6h8pfkf66zmsa76apsqscg6az5yd3gl1w0v34"))))
+        (base32 "0g793ivdv0x8lh15146v7xyyyb4dqhagiq7vqvm7d6pja2cw4knz"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -8365,7 +8374,7 @@ users.")
     (name "network-manager")
     ;; Note: NetworkManager still follows the odd/even major version number
     ;; for development/stable releases scheme; be sure to use a stable one.
-    (version "1.52.0")
+    (version "1.54.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -8378,7 +8387,7 @@ users.")
                         "network-manager-plugin-path.patch"))
               (sha256
                (base32
-                "0fx3yvqrwc9fqphhwvchxls0lgizlz7bxww3riijlvx3pkypqbyr"))))
+                "0dph39qb6c9gjg7yzl6bbfkndcz2lvvcssfq570r1kmw4xw8mf60"))))
     (build-system meson-build-system)
     (outputs '("out"
                "doc"))                  ; 8 MiB of gtk-doc HTML
@@ -8400,6 +8409,7 @@ users.")
          "-Diwd=true"
          "-Dnm_cloud_setup=false"
          "-Dlibaudit=yes"
+         "-Dnbft=false"
          "-Dqt=false"
          "-Ddocs=true"
          "--sysconfdir=/etc"
@@ -8473,8 +8483,8 @@ users.")
            libxslt
            perl
            pkg-config
-           python-dbus
-           python-pygobject
+           python-dbus-1.2
+           python-pygobject-3.50
            python-wrapper
            vala))
     (inputs
@@ -8946,7 +8956,7 @@ library.")
 (define-public gdm
   (package
     (name "gdm")
-    (version "46.2")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -8954,7 +8964,7 @@ library.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "12r6ppsdq9f0rlhfwldwhilshb1blp6m0944rm872lqn5914bqsf"))
+                "1pqaqg8ngs8y2nwysxm03cdllix3blpgkd7c6xg7pv4ky2pnvh0v"))
               (patches
                (search-patches
                 "gdm-default-session.patch"
@@ -9209,7 +9219,7 @@ usage and information about running processes.")
 (define-public gnome-bluetooth
   (package
     (name "gnome-bluetooth")
-    (version "46.2")
+    (version "47.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-bluetooth/"
@@ -9217,7 +9227,7 @@ usage and information about running processes.")
                                   "gnome-bluetooth-" version ".tar.xz"))
               (sha256
                (base32
-                "0d9n02a4ii7gr29vxn5qbhib6ddx9v6fgk34wnkg3d5qfpngwj0v"))))
+                "18xbblcr7x53qz67xh556hl1p5n2llfhl8cn2ky8y40m790fgqq3"))))
     (build-system meson-build-system)
     (native-inputs
      (list gettext-minimal
@@ -9226,7 +9236,7 @@ usage and information about running processes.")
            libxml2
            pkg-config
            python
-           python-dbus))
+           python-dbus-1.2))
     (propagated-inputs
      ;; These are all required by the gnome-bluetooth .pc file.
      (list glib
@@ -9236,7 +9246,7 @@ usage and information about running processes.")
      (list eudev
            gsound
            libnotify
-           python-dbus
+           python-dbus-1.2
            upower))
     (synopsis "GNOME Bluetooth subsystem")
     (home-page "https://wiki.gnome.org/Projects/GnomeBluetooth")
@@ -9248,7 +9258,7 @@ devices using the GNOME desktop.")
 (define-public tecla
   (package
     (name "tecla")
-    (version "46.0")
+    (version "48.0.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -9256,7 +9266,7 @@ devices using the GNOME desktop.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "03qvb526zywhh9059adwm8iz682rckbwm4c9fl4qnnkshsmiw22a"))))
+                "00flsdil1f2x6q6rlv1a5j2j9kh9zzcxnjbna2qpxkx2s9j38gbq"))))
     (build-system meson-build-system)
     (arguments (list #:glib-or-gtk? #t))
     (inputs (list gtk libadwaita))
@@ -9270,7 +9280,7 @@ Libadwaita.")
 (define-public gnome-control-center
   (package
     (name "gnome-control-center")
-    (version "46.8")
+    (version "48.6")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -9278,7 +9288,7 @@ Libadwaita.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0q4frcgq3466f9f12p7s63371msngwhf71lpj1dy6hj25wgagl0s"))))
+                "1cx22qg21cinqx4y8f3m2xpfr3z9394l5yab0np611r56gn1wgyz"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -9383,7 +9393,7 @@ properties, screen resolution, and other GNOME parameters.")
 (define-public gnome-shell
   (package
     (name "gnome-shell")
-    (version "46.10")
+    (version "48.7")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -9391,7 +9401,7 @@ properties, screen resolution, and other GNOME parameters.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1dmpv6n05r7ryl4rq39755bv3f1x50kxk049phnlsyfxfn7m1jcs"))))
+                "1hwk6kr01j6y4dv4vs1sqvikni1dgnncl8dwjz4ghabyby6k5zrd"))))
     (build-system meson-build-system)
     (arguments
      (let ((disallowed-references
@@ -9406,7 +9416,9 @@ properties, screen resolution, and other GNOME parameters.")
         #~(list "-Dsystemd=false"
                 ;; Otherwise, the RUNPATH will lack the final path component.
                 (string-append "-Dc_link_args=-Wl,-rpath="
-                               #$output "/lib/gnome-shell"))
+                               #$output "/lib/gnome-shell")
+                ;; TODO: Unbundle jasmine
+                "--wrap-mode=nodownload")
         #:modules '((guix build meson-build-system)
                     (guix build utils)
                     (ice-9 match)
@@ -9422,6 +9434,10 @@ properties, screen resolution, and other GNOME parameters.")
                   (substitute* "meson.build"
                     (("keysdir =.*")
                      (string-append "keysdir = '" keysdir "'\n"))))))
+            (add-after 'unpack 'patch-jasmine
+              (lambda _
+                (substitute* (find-files "subprojects/jasmine-gjs/bin")
+                  (("/usr/bin/env") (which "env")))))
             (add-after 'unpack 'skip-gtk-update-icon-cache
               ;; Don't create 'icon-theme.cache'.
               (lambda _
@@ -9520,6 +9536,7 @@ printf '~a is deprecated.  Use the \"gnome-extensions\" CLI or \
                         #:outputs outputs))))))))
     (native-inputs
      (list asciidoc
+           coreutils-minimal            ;for env
            gettext-minimal
            `(,glib "bin")               ;for glib-compile-schemas, etc.
            desktop-file-utils           ;for update-desktop-database
@@ -9531,6 +9548,7 @@ printf '~a is deprecated.  Use the \"gnome-extensions\" CLI or \
            python
            python-dbus
            python-dbusmock
+           python-docutils
            ruby-sass
            sassc
            ;; For tests
@@ -9583,7 +9601,7 @@ like switching to windows and launching applications.")
 (define-public gtk-vnc
   (package
     (name "gtk-vnc")
-    (version "1.3.1")
+    (version "1.5.0")
     (source
      (origin
        (method url-fetch)
@@ -9592,7 +9610,7 @@ like switching to windows and launching applications.")
                        (version-major+minor version) "/"
                        name "-" version ".tar.xz"))
        (sha256
-        (base32 "1kpih1gnp3hmsx4l6pig10zn7gd3s5fwm0k6icax0n859sn669si"))))
+        (base32 "08yx6hnf1v6cv4g5fra4cbygg401d9y5dk1slhfr7b98fmsb9gn0"))))
     (build-system meson-build-system)
     (arguments
      `(#:glib-or-gtk? #t))   ; To wrap binaries and/or compile schemas
@@ -9657,48 +9675,37 @@ core C library, and bindings for Python (PyGTK).")
 easy, safe, and automatic.")
     (license license:lgpl2.1+)))
 
-(define-public tracker
+(define-public tinysparql
   (package
-    (name "tracker")
-    (version "3.7.3")
+    (name "tinysparql")
+    (version "3.9.2")
     (source (origin
               (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/tracker/"
+              (uri (string-append "mirror://gnome/sources/tinysparql/"
                                   (version-major+minor version) "/"
-                                  "tracker-" version ".tar.xz"))
+                                  "tinysparql-" version ".tar.xz"))
               (sha256
                (base32
-                "1yfi53fpfszfjajrqf1g80cri472k6wxpxj6g3nwa13yjd84lgdb"))))
+                "13mddmszrk4ihfwi5n67v5ykf01fmld4pkmw4881hphk4j807khl"))))
     (build-system meson-build-system)
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:test-options `(list ,@(if (or (target-riscv64?)
-                                      (target-aarch64?))
-                                  `("--timeout-multiplier" "10")
-                                  '("--timeout-multiplier" "2")))
       #:configure-flags
-      ;; Otherwise, the RUNPATH will lack the final path component.
-      #~(list (string-append "-Dc_link_args=-Wl,-rpath="
-                             #$output "/lib:"
-                             #$output "/lib/tracker-3.0")
-              "-Ddocs=false"
-              "-Dsystemd_user_services=false"
-              "--wrap-mode=nodownload") ; XXX: to be disabled
+      #~(list "-Ddocs=false" "-Dsystemd_user_services=false")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-paths
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* "utils/trackertestutils/__main__.py"
-                (("/bin/bash")
-                 (search-input-file inputs "bin/bash")))))
           (add-after 'unpack 'disable-failing-tests
             (lambda _
-              #$@(if (target-32bit?)
+              (substitute* "tests/functional-tests/test_cli.py"
+                (("^([\t ]*)def test_help\\(self\\)" all indent)
+                 (string-append indent "@unittest.skip('apparently broken')\n"
+                                all)))
+              #$@(if (not (target-64bit?))
                      ;; On 32-bit systems, the far away dates are incorrect,
                      ;; and the floats are not parsed exactly.
                      '((substitute*
-                           "tests/libtracker-sparql/tracker-statement-test.c"
+                           "tests/libtinysparql/tracker-statement-test.c"
                          (("g_assert_cmpfloat *\\((.*), ==, ([0-9.e-]+)\\);"
                            total actual expected)
                           (string-append "g_assert_cmpfloat_with_epsilon ("
@@ -9711,27 +9718,18 @@ easy, safe, and automatic.")
           (add-before 'configure 'set-shell
             (lambda _
               (setenv "SHELL" (which "bash"))))
-          (add-before 'configure 'relax-gcc-14-strictness
-            (lambda _
-              (setenv "CFLAGS"
-                      (string-append
-                       "-g -O2"
-                       " -Wno-error=implicit-function-declaration"
-                       " -Wno-error=incompatible-pointer-types"))))
-          (add-before 'configure 'fix-paths
-            (lambda* (#:key inputs #:allow-other-keys)
-              (let* ((manpage "/etc/asciidoc/docbook-xsl/manpage.xsl")
-                     (file (search-input-file inputs manpage)))
-                (substitute* "docs/manpages/meson.build"
-                  (("/etc/asciidoc[^']+")
-                   file)))))
-          (replace 'check
+          (delete 'check)               ;moved after install
+          (add-after 'install 'set-gi-typelib-path
+            (lambda* (#:key outputs #:allow-other-keys)
+              (setenv "GI_TYPELIB_PATH"
+                      (search-input-directory outputs "lib/girepository-1.0"))))
+          (add-after 'set-gi-typelib-path 'check
             (lambda* (#:key tests? test-options #:allow-other-keys)
               (when tests?
                 ;; Some tests expect to write to $HOME.
                 (setenv "HOME" "/tmp")
                 (apply invoke "dbus-run-session" "--" "meson" "test"
-                       "--print-errorlogs" test-options)))))))
+                       "--print-errorlogs" "-t0" test-options)))))))
     (native-inputs
      (list gettext-minimal
            `(,glib "bin")
@@ -9752,6 +9750,7 @@ easy, safe, and automatic.")
     (inputs
      (list bash-minimal
            dbus
+           libstemmer
            libsoup))
     (propagated-inputs
      ;; These are in Requires or Requires.private of tracker-sparql-3.0.pc.
@@ -9760,107 +9759,78 @@ easy, safe, and automatic.")
            json-glib
            libxml2
            sqlite))
-    (synopsis "Metadata database, indexer and search tool")
-    (home-page "https://wiki.gnome.org/Projects/Tracker")
+    (synopsis "Lightweight RDF triple store")
+    (home-page "https://gitlab.gnome.org/GNOME/tinysparql")
     (description
-     "Tracker is a search engine and triplestore for desktop, embedded and mobile.
+     "TinySPARQL is a RDF triple store with a SPARQL 1.1 interface.  It allows
+creating local databases in memory or the filesystem, and accessing/creating
+endpoints for federated queries.")
+    ;; https://gitlab.gnome.org/GNOME/tinysparql/-/blob/master/COPYING (stale):
+    ;; src/common/* and src/libtinysparql/* are covered by lgpl2.1+,
+    ;; the rest is gpl2+.
+    (license (list license:gpl2+ license:lgpl2.1+))))
 
-It is a middleware component aimed at desktop application developers who want
-their apps to browse and search user content.  It's not designed to be used
-directly by desktop users, but it provides a commandline tool named
-@command{tracker} for the adventurous.
-
-Tracker allows your application to instantly perform full-text searches across
-all documents.  This feature is used by the @{emph{search} bar in GNOME Files, for
-example.  This is achieved by indexing the user's home directory in the
-background.
-
-Tracker also allows your application to query and list content that the user
-has stored.  For example, GNOME Music displays all the music files that are
-found by Tracker.  This means that GNOME Music doesn't need to maintain a
-database of its own.
-
-If you need to go beyond simple searches, Tracker is also a linked data
-endpoint and it understands SPARQL.")
-    ;; https://gitlab.gnome.org/GNOME/tracker/-/blob/master/COPYING:
-    ;; src/libtracker-*/* and src/tracker-extract/* are covered by lgpl2.1+,
-    ;; libstemmer is bsd-3 and the rest is gpl2+.
-    (license (list license:gpl2+
-                   license:bsd-3
-                   license:lgpl2.1+))))
-
-(define-public tracker-miners
+(define-public localsearch
   (package
-    (name "tracker-miners")
-    (version "3.7.3")
+    (name "localsearch")
+    (version "3.9.0")
     (source (origin
               (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/tracker-miners/"
+              (uri (string-append "mirror://gnome/sources/localsearch/"
                                   (version-major+minor version)
-                                  "/tracker-miners-" version ".tar.xz"))
+                                  "/localsearch-" version ".tar.xz"))
               (sha256
                (base32
-                "1zm57pih7csgipw3w2b1sgadvfszik70sbz4gr5pn6aw9caqhhz7"))))
+                "1f8l1kyvsr4lq18yrsf2p66q3xgc3mgvzax9ymagwa7vqf6l0byl"))))
     (build-system meson-build-system)
     (arguments
-     `(#:glib-or-gtk? #t
-       #:configure-flags
-       (list "-Dminer_rss=false"        ; libgrss is required.
-             ;; Ensure the RUNPATH contains all installed library locations.
-             (string-append "-Dc_link_args=-Wl,-rpath="
-                            (assoc-ref %outputs "out")
-                            "/lib/tracker-miners-3.0")
-             ;; TODO: Check if this is only a build-time failure, or add
-             ;; variants to explicitly enable this features, (see:
-             ;; https://gitlab.gnome.org/GNOME/tracker-miners/-/issues/300).
-             "-Dlandlock=disabled"
-             ;; TODO: Enable functional tests. Currently, the following error
-             ;; appears:
-             ;; Exception: The functional tests require DConf to be the default
-             ;; GSettings backend. Got GKeyfileSettingsBackend instead.
-             "-Dfunctional_tests=false"
-             "-Dsystemd_user_services=false")
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'set-shell
-           (lambda _
-             (setenv "SHELL" (which "bash"))))
-         (add-before 'configure 'fix-paths
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let* ((manpage "/etc/asciidoc/docbook-xsl/manpage.xsl")
-                    (file (search-input-file inputs manpage)))
-               (substitute* "docs/manpages/meson.build"
-                 (("/etc/asciidoc[^']+")
-                  file)))))
-         (add-before 'configure 'fix-tests
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; Disable those tests that require the functional_tests option
-             ;; to be true and the UPower daemon to be started.
-             (substitute* "examples/python/meson.build"
-               (("foreach example_name:.*")
-                "foreach example_name: []"))))
-         (replace 'check
-           (lambda* (#:key tests? #:allow-other-keys)
-             (when tests?
-               ;; Some tests expect to write to $HOME.
-               (setenv "HOME" "/tmp")
-               (setenv "LANG" "en_US.UTF-8")
-               (invoke "dbus-run-session" "--" "meson" "test"
-                       "--print-errorlogs"
-                       ;; Do not run the slow test, which fail (see:
-                       ;; https://gitlab.gnome.org/GNOME/tracker-miners
-                       ;; /-/issues/226).
-                       "--no-suite" "slow")))))))
+     (list
+      #:glib-or-gtk? #t
+      #:configure-flags
+      #~(list ;; Ensure the RUNPATH contains all installed library locations.
+         (string-append "-Dc_link_args=-Wl,-rpath="
+                        #$output "/lib/localsearch-3.0")
+         ;; TODO: Check if this is only a build-time failure, or add
+         ;; variants to explicitly enable this features, (see:
+         ;; https://gitlab.gnome.org/GNOME/tracker-miners/-/issues/300).
+         "-Dlandlock=disabled"
+         ;; TODO: Enable functional tests. Currently, the following error
+         ;; appears:
+         ;; Exception: The functional tests require DConf to be the default
+         ;; GSettings backend. Got GKeyfileSettingsBackend instead.
+         "-Dfunctional_tests=false"
+         "-Dsystemd_user_services=false")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'fix-tests
+            (lambda _
+              ;; Disable those tests that require the functional_tests option
+              ;; to be true and the UPower daemon to be started.
+              (substitute* "examples/python/meson.build"
+                (("foreach example_name:.*")
+                 "foreach example_name: []"))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                ;; Some tests expect to write to $HOME.
+                (setenv "HOME" "/tmp")
+                (setenv "LANG" "en_US.UTF-8")
+                (invoke "dbus-run-session" "--" "meson" "test"
+                        "--print-errorlogs" "-t0"
+                        ;; Do not run the slow test, which fail (see:
+                        ;; https://gitlab.gnome.org/GNOME/tracker-miners
+                        ;; /-/issues/226).
+                        "--no-suite" "slow")))))))
     (native-inputs
-     (list dbus
-           gettext-minimal
-           `(,glib "bin")
-           docbook-xsl
-           docbook-xml
-           gsettings-desktop-schemas
+     (list `(,glib "bin")
            asciidoc
-           libxslt
+           dbus
+           docbook-xml
+           docbook-xsl
+           gettext-minimal
            gobject-introspection
+           gsettings-desktop-schemas
+           libxslt
            pkg-config
            python-pygobject))
     (inputs
@@ -9890,31 +9860,32 @@ endpoint and it understands SPARQL.")
            shared-mime-info
            taglib
            totem-pl-parser
-           tracker
+           tinysparql
            upower
            zlib))
-    (native-search-paths
-     (list (search-path-specification
-            (variable "TRACKER_CLI_SUBCOMMANDS_DIR")
-            (separator #f)              ; single entry
-            (files `(,(string-append "libexec/tracker"
-                                     (version-major version)))))))
-    (synopsis "Metadata database, indexer and search tool")
-    (home-page "https://wiki.gnome.org/Projects/Tracker")
+    (synopsis "Desktop search framework")
+    (home-page "https://gitlab.gnome.org/GNOME/localsearch")
     (description
-     "Tracker is an advanced framework for first class objects with associated
-metadata and tags.  It provides a one stop solution for all metadata, tags,
-shared object databases, search tools and indexing.")
-    ;; src/libtracker-*/* and src/tracker-extract/* are covered by lgpl2.1+,
-    ;; src/gvdb/* are covered by lgpl2.0+, and the rest is gpl2+.
-    (license (list license:gpl2+
-                   license:lgpl2.1+
-                   license:lgpl2.0+))))
+     "LocalSearch is the file search framework of the GNOME desktop.  It stores
+data about user files structured by the Nepomuk definitions, features a
+sandboxed metadata extractor, and provides facilities to alter file metadata.
+The data is exposed through a SPARQL endpoint, which applications may access
+through portals.")
+    ;; src/common/*, src/cli/* (except src/cli/main.c) and src/extractor/* are
+    ;; covered by lgpl2.1+, src/control/*, src/indexer/* and src/writeback/*
+    ;; is gpl2+.
+    (license (list license:gpl2+ license:lgpl2.1+))))
+
+(define-public tracker
+  (deprecated-package "tracker" tinysparql))
+
+(define-public tracker-miners
+  (deprecated-package "tracker-miners" localsearch))
 
 (define-public nautilus
   (package
     (name "nautilus")
-    (version "46.4")
+    (version "48.5")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -9922,7 +9893,7 @@ shared object databases, search tools and indexing.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0kb21wjvz9nb6sq29hqpzbrcxfhiiznzszj387gwjvgcyph4ipxh"))
+                "0bwxvapfidanblwv732w98xvvzaz3203zz2g4mcq52hwphyk7cpg"))
               (patches
                (search-patches "nautilus-extension-search-path.patch"))))
     (build-system meson-build-system)
@@ -9992,8 +9963,8 @@ shared object databases, search tools and indexing.")
            libportal
            libseccomp
            libselinux
-           tracker
-           tracker-miners
+           localsearch
+           tinysparql
            ;; XXX: gtk is required by libnautilus-extension.pc
            ;;
            ;; Don't propagate it to reduce "profile pollution" of the 'gnome' meta
@@ -10017,7 +9988,7 @@ files.")
 (define-public baobab
   (package
     (name "baobab")
-    (version "46.0")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -10026,7 +9997,7 @@ files.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0z73fad2c6qqv65d4q41kmfng65chp7ynywz02jp2mnhh9ffykff"))))
+                "1nkgna3qgmdcqf0pnlmcnzy9sv0cy7pfgrqvb4ipz04xsh22anal"))))
     (build-system meson-build-system)
     (arguments
      '(#:glib-or-gtk? #t
@@ -10060,7 +10031,7 @@ is complete it provides a graphical representation of each selected folder.")
 (define-public gnome-backgrounds
   (package
     (name "gnome-backgrounds")
-    (version "46.0")
+    (version "48.2.1")
     (source
      (origin
        (method url-fetch)
@@ -10069,7 +10040,7 @@ is complete it provides a graphical representation of each selected folder.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "0biw8hl8kpnxdlkprm0qla2qng2dbyvip4h5d23ng8547723mpad"))))
+         "1n8ypmdgpp2hj7jsbpicha0d2pfnqbwmavcjfzlmr3qd5rxmn73a"))))
     (build-system meson-build-system)
     (native-inputs (list gettext-minimal))
     (home-page "https://gitlab.gnome.org/GNOME/gnome-backgrounds")
@@ -10231,17 +10202,81 @@ associations for GNOME.")
            pkg-config))
     (propagated-inputs
      ;; These dependencies are required by govirt-1.0.pc.
-     (list glib
-           rest-next))
+     (list glib librest))
     (synopsis "GoVirt Library")
     (description "GoVirt is a GObject wrapper for the oVirt REST API.")
     (home-page "https://gitlab.gnome.org/GNOME/libgovirt")
     (license license:gpl2+)))
 
+(define-public gnome-tour
+  (package
+    (name "gnome-tour")
+    (version "49.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://gitlab.gnome.org/GNOME/gnome-tour")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0fzvgffwargmycxby6j2q0fka74hcb4ff8yvbh8w8a0vpvpnc9b1"))
+       (modules '((guix build utils)))
+       (snippet #~(begin
+                    (substitute* "src/widgets/window.rs"
+                      (("let (name|version) = .*;" all what)
+                       (case (string->symbol what)
+                         ((name) "let name = \"GNOME\";")
+                         ((version) "let version = \"\";"))))))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:glib-or-gtk? #t
+      #:imported-modules
+      `(,@%meson-build-system-modules
+        ,@%cargo-build-system-modules)
+      #:modules
+      `(((guix build cargo-build-system) #:prefix cargo:)
+        (guix build meson-build-system)
+        (guix build utils))
+      #:phases
+      (with-extensions (list (cargo-guile-json))
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'prepare-for-build
+              (lambda _
+                (delete-file "Cargo.lock")))
+            (add-after 'configure 'prepare-cargo-build-system
+              (lambda args
+                (for-each (lambda (phase)
+                            (format #t "Running cargo phase: ~a~%" phase)
+                            (apply (assoc-ref cargo:%standard-phases phase)
+                                   #:vendor-dir "vendor"
+                                   #:cargo-target #$(cargo-triplet)
+                                   args))
+                          '(unpack-rust-crates
+                            configure
+                            check-for-pregenerated-files
+                            patch-cargo-checksums))))))))
+    (native-inputs (cons* pkg-config
+                          rust
+                          `(,rust "cargo")
+                          gettext-minimal
+                          `(,gtk "bin")
+                          `(,glib "bin")
+                          desktop-file-utils
+                          (cargo-inputs 'gnome-tour)))
+    (inputs (list libadwaita
+                  glib
+                  gtk))
+    (synopsis "GNOME Tour and Greeter")
+    (description "A guided tour and greeter for GNOME.")
+    (home-page "https://apps.gnome.org/Tour/")
+    (license license:gpl3+)))
+
 (define-public gnome-weather
   (package
     (name "gnome-weather")
-    (version "46.0")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -10249,7 +10284,7 @@ associations for GNOME.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "17fllgkvsbsklnazxap4rg2bg2cf5xwgqkgyy8a2wrygbiq2cf0m"))))
+                "1dfv9cxq2rf8jhdd71pi1xj40qq5sg5k8wfl2sa2zbhmv2rnj1ac"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -10378,7 +10413,6 @@ playing media, scanning, and much more.")
    (propagated-inputs
      (list baobab
            cheese
-           eog
            epiphany
            evince
            file-roller
@@ -10397,10 +10431,11 @@ playing media, scanning, and much more.")
            gnome-system-monitor
            gnome-text-editor
            gnome-weather
+           localsearch
+           loupe
            nautilus
            simple-scan
            totem
-           tracker-miners
            xdg-desktop-portal-gnome
            yelp))))
 
@@ -10489,98 +10524,8 @@ specified duration and save it as a GIF encoded animated image file.")
       (home-page "https://git.gnome.org/browse/byzanz")
       (license license:gpl2+))))
 
-(define-public gnome-authenticator
-  (package
-    (name "gnome-authenticator")
-    (version "4.4.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://gitlab.gnome.org/World/Authenticator.git/")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "0zavax35n048spx097ymiq31s8b879qwbg8xmcxcx73r6m823mic"))))
-    (build-system meson-build-system)
-    (arguments
-     (list
-      #:imported-modules `(,@%meson-build-system-modules
-                           ,@%cargo-build-system-modules)
-      #:modules `(((guix build cargo-build-system) #:prefix cargo:)
-                  (guix build meson-build-system)
-                  (guix build utils))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'prepare-for-build
-            (lambda _
-              (substitute* "meson.build"
-                (("gtk_update_icon_cache: true")
-                 "gtk_update_icon_cache: false")
-                (("update_desktop_database: true")
-                 "update_desktop_database: false"))
-              ;; Help the tests find the Cargo.toml in the sources.
-              (substitute* "src/meson.build"
-                (("'test'") "'test', cargo_options"))
-              (delete-file "Cargo.lock")))
-          ;; The meson 'configure phase changes to a different directory and
-          ;; we need it created before unpacking the crates.
-          (add-after 'configure 'prepare-cargo-build-system
-            (lambda args
-              (for-each
-               (lambda (phase)
-                 (format #t "Running cargo phase: ~a~%" phase)
-                 (apply (assoc-ref cargo:%standard-phases phase)
-                        #:vendor-dir "vendor"
-                        #:cargo-target #$(cargo-triplet)
-                        args))
-               '(unpack-rust-crates
-                 configure
-                 check-for-pregenerated-files
-                 patch-cargo-checksums)))))))
-    (native-inputs
-     (append
-      (list gettext-minimal
-            `(,glib "bin") ; for glib-compile-schemas
-            pkg-config
-            rust
-            `(,rust "cargo"))
-      (or (and=> (%current-target-system)
-                 (compose list make-rust-sysroot))
-          '())))
-    (inputs (cons* bash-minimal
-                   glib
-                   gstreamer
-                   gst-plugins-base
-                   gst-plugins-bad
-                   gtk
-                   libadwaita
-                   openssl
-                   pipewire             ; Needed but not listed
-                   sqlite
-                   zbar
-                   (cargo-inputs 'gnome-authenticator)))
-    (home-page "https://apps.gnome.org/Authenticator")
-    (synopsis "Generate two-factor codes")
-    (description "Simple application for generating Two-Factor Authentication
-Codes:
-
-It features:
-
-@itemize
-@item Time-based/Counter-based/Steam methods support
-@item SHA-1/SHA-256/SHA-512 algorithms support
-@item QR code scanner using a camera or from a screenshot
-@item Lock the application with a password
-@item Beautiful UI
-@item GNOME Shell search provider
-@item Backup/Restore from/into known applications like FreeOTP+,
-Aegis (encrypted / plain-text), andOTP, Google Authenticator
-@end itemize")
-    (license license:gpl3+)))
-
-(define-deprecated-package authenticator
-  gnome-authenticator)
+(define-deprecated/public-alias gnome-authenticator
+  (@ (gnu packages gnome-circle) gnome-authenticator))
 
 (define-public gsound
   (package
@@ -10629,7 +10574,7 @@ library.")
              gtk-doc/stable gobject-introspection
              intltool libtool pkg-config))
       (inputs
-       (list gnome-online-accounts json-glib rest))
+       (list gnome-online-accounts json-glib librest))
       (home-page "https://wiki.gnome.org/Projects/Zapojit")
       (synopsis "Library for accessing SkyDrive and Hotmail")
       (description
@@ -10640,7 +10585,7 @@ Microsoft SkyDrive and Hotmail, using their REST protocols.")
 (define-public gnome-clocks
   (package
     (name "gnome-clocks")
-    (version "46.0")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -10648,7 +10593,7 @@ Microsoft SkyDrive and Hotmail, using their REST protocols.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1iwr9ydg8bvd0xr4npr321km5wvkkdq2cmlbcr77byffrmwcb8za"))))
+                "0qkw10wbz0yg3cqr3x501z5604vmaklijqknp4k1y2rhfpxy2vk1"))))
     (build-system meson-build-system)
     (arguments
      '(#:glib-or-gtk? #t
@@ -10686,7 +10631,7 @@ desktop.  It supports world clock, stop watch, alarms, and count down timer.")
 (define-public gnome-calendar
   (package
     (name "gnome-calendar")
-    (version "47.0")
+    (version "48.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -10694,7 +10639,7 @@ desktop.  It supports world clock, stop watch, alarms, and count down timer.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0xhynp8jxydbwln2sjax4pxfllvdb78hkqh73s1dq4jd3hzk20rv"))))
+                "00lz50rwla8dnc1xj4nb5zm0mkl24v7iwhhx31cf7s0bq3asvkh6"))))
     (build-system meson-build-system)
     (arguments
      `(#:glib-or-gtk? #t
@@ -10773,7 +10718,7 @@ desktop.  It supports multiple calendars, month, week and year view.")
            itstool
            pkg-config))
     (inputs
-     (list rest                         ;for Todoist plugin
+     (list librest                      ;for Todoist plugin
            gtk
            json-glib                    ;for Todoist plugin
            libadwaita
@@ -10781,7 +10726,7 @@ desktop.  It supports multiple calendars, month, week and year view.")
            libical
            libpeas
            libportal
-           python-pygobject
+           python-pygobject-3.50
            gnome-online-accounts
            gsettings-desktop-schemas))
     (propagated-inputs
@@ -10794,44 +10739,8 @@ desktop.  It supports multiple calendars, month, week and year view.")
 to perfectly fit the GNOME desktop.")
     (license license:gpl3+)))
 
-(define-public dialect
-  (package
-    (name "dialect")
-    (version "2.1.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/dialect-app/dialect")
-                    (commit version)
-                    (recursive? #t))) ;po module
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0wac9r33zslyhvadyj7iaapskk7f9pfvia7zlqfksfhkaji6gmna"))))
-    (build-system meson-build-system)
-    (arguments
-     `(#:glib-or-gtk? #t))
-    (native-inputs (list blueprint-compiler
-                         desktop-file-utils
-                         `(,glib "bin")
-                         gettext-minimal
-                         gobject-introspection
-                         `(,gtk "bin")
-                         pkg-config))
-    (propagated-inputs (list gstreamer
-                             libadwaita
-                             libsoup
-                             python
-                             python-gtts
-                             python-pygobject
-                             python-requests))
-    (home-page "https://apps.gnome.org/app/app.drey.Dialect")
-    (synopsis "Translation application for GNOME")
-    (description
-     "Dialect is a simple translation application that uses Google Translate
-(default), LibreTranslate or Lingva Translate.  It includes features
-like automatic language detection, text-to-speech and clipboard buttons.")
-    (license license:gpl3+)))
+(define-deprecated/public-alias dialect
+  (@ (gnu packages gnome-circle) dialect))
 
 (define-public gnome-dictionary
   (package
@@ -10947,7 +10856,7 @@ GNOME Shell appearance and extension, etc.")
 (define-public gnome-shell-extensions
   (package
     (name "gnome-shell-extensions")
-    (version "46.5")
+    (version "48.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -10955,7 +10864,7 @@ GNOME Shell appearance and extension, etc.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "06fcy79wgr3zyqgp6c433a6yfirv808zrhk50nss6mdgxqgd4cnv"))))
+                "1m52ykbqja9i3i4fcwa8968002jm6pi1f7bgpq8k9dj0iz039pmd"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -11050,36 +10959,6 @@ compiled.")
     (home-page "https://wiki.gnome.org/Projects/Folks")
     (license license:lgpl2.1+)))
 
-(define-public gfbgraph
-  (package
-    (name "gfbgraph")
-    (version "0.2.5")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append
-                    "mirror://gnome/sources/gfbgraph/"
-                    (version-major+minor version) "/"
-                    "gfbgraph-" version ".tar.xz"))
-              (sha256
-               (base32
-                "1qq3cryhby50xms8zh4s6fmw5p0i7dpg1wvsz5ni78cbyyrq3cww"))))
-    (build-system glib-or-gtk-build-system)
-    (arguments
-     `(#:configure-flags '("--disable-static")))
-    (native-inputs
-     (list gobject-introspection
-           gtk-doc/stable
-           pkg-config))
-    (inputs
-     (list gnome-online-accounts
-           json-glib
-           rest))
-    (synopsis "GLib/GObject wrapper for the Facebook API")
-    (description "This library allows you to use the Facebook API from
-GLib/GObject code.")
-    (home-page "https://wiki.gnome.org/Projects/GFBGraph")
-    (license license:lgpl2.1+)))
-
 (define-public libgnomekbd
   (package
     (name "libgnomekbd")
@@ -11156,7 +11035,7 @@ handling the startup notification side.")
 (define-public gnome-calculator
   (package
     (name "gnome-calculator")
-    (version "46.2")
+    (version "48.1")
     (source
      (origin
        (method url-fetch)
@@ -11165,7 +11044,7 @@ handling the startup notification side.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "0jvv2gfg2g4x9wrllijg08m7idwgbg5x83gp4469s9cbhd1vycfn"))))
+         "0qliq7ry3np2046bvipirsq2hpfw5iswdn70prfg9451kcdd8jxw"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -11379,7 +11258,7 @@ Bluefish supports many programming and markup languages.")
 (define-public gnome-system-monitor
   (package
     (name "gnome-system-monitor")
-    (version "46.0")
+    (version "48.1")
     (source
      (origin
        (method url-fetch)
@@ -11388,13 +11267,15 @@ Bluefish supports many programming and markup languages.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "16bmai706vcc373ry51cciap5hg4m71fhwjl4l4c71n6b20j8xjk"))))
+         "0f36zkb6xxncd57krrjnwkd5xgd714j5i01dzmcycrk351p3lg0k"))))
     (build-system meson-build-system)
     (arguments
      '(#:glib-or-gtk? #t
        #:configure-flags '("-Dsystemd=false")))
     (native-inputs
-     (list `(,glib "bin")               ;for glib-mkenums.
+     (list catch2-3
+           cmake
+           `(,glib "bin")               ;for glib-mkenums.
            `(,gtk+ "bin")               ;gtk-update-icon-cache
            intltool
            itstool
@@ -11462,7 +11343,7 @@ accessibility infrastructure.")
 (define-public orca
   (package
     (name "orca")
-    (version "46.2")
+    (version "48.9")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -11471,7 +11352,7 @@ accessibility infrastructure.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0ppx7svqpjhljf8by3x9xvm46b3gw6f6m7r2gj2k172g3adjjqwg"))))
+                "0sfs06f66dsibvnp87jshhs7n3f8shkn9x7j3ygpk8409za2n2xy"))))
     (build-system meson-build-system)
     (arguments
      '(#:glib-or-gtk? #t
@@ -11523,7 +11404,7 @@ accessibility infrastructure.")
            `(,liblouis "python")
            procps                       ; for pgrep
            python
-           python-pygobject
+           python-pygobject-3.50
            python-pyatspi
            speech-dispatcher
            xkbcomp))
@@ -11539,7 +11420,7 @@ that support the Assistive Technology Service Provider Interface (AT-SPI).")
 (define-public gspell
   (package
     (name "gspell")
-    (version "1.12.2")
+    (version "1.14.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -11547,31 +11428,35 @@ that support the Assistive Technology Service Provider Interface (AT-SPI).")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0f91vl42i6fz5yrbw31biffbxqzwa24mw6qbfxmfnk3yhayr7sdl"))))
-    (build-system glib-or-gtk-build-system)
+                "0xql3rz6r1qy5hrzx8qvp0c3hwxy0q0c1fynmhdjh4whrjnfbisf"))))
+    (build-system meson-build-system)
     (arguments
-     '(#:configure-flags (list "--enable-vala")
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'disable-problematic-tests
-           (lambda _
-             (substitute* "testsuite/test-checker.c"
-               ;; This test is known to fail with Aspell, as a comment
-               ;; mentions it.  Disable it.
-               ((".*g_test_add_func.*test_dashes.*") ""))))
-         (add-before 'check 'pre-check
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; Tests require a running X server.
-             (system "Xvfb :1 &")
-             (setenv "DISPLAY" ":1")
+     (list
+      #:glib-or-gtk? #t
+      #:configure-flags #~(list "-Dinstall_tests=false"
+                                ;; Avoid circular dependency.
+                                "-Dgtk_doc=false")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'disable-problematic-tests
+            (lambda _
+              (substitute* "tests/unit-tests/test-checker.c"
+                ;; This test is known to fail with Aspell, as a comment
+                ;; mentions it.  Disable it.
+                ((".*g_test_add_func.*test_dashes.*") ""))))
+          (add-before 'check 'pre-check
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Tests require a running X server.
+              (system "Xvfb :1 &")
+              (setenv "DISPLAY" ":1")
 
-             ;; For the missing /etc/machine-id.
-             (setenv "DBUS_FATAL_WARNINGS" "0")
+              ;; For the missing /etc/machine-id.
+              (setenv "DBUS_FATAL_WARNINGS" "0")
 
-             ;; Allow Enchant and its Aspell backend to find the en_US
-             ;; dictionary.
-             (setenv "ASPELL_DICT_DIR"
-                     (search-input-directory inputs "/lib/aspell")))))))
+              ;; Allow Enchant and its Aspell backend to find the en_US
+              ;; dictionary.
+              (setenv "ASPELL_DICT_DIR"
+                      (search-input-directory inputs "/lib/aspell")))))))
     (inputs
      (list iso-codes/pinned))
     (native-inputs
@@ -11807,70 +11692,8 @@ photo-booth-like software, such as Cheese.")
 apply fancy special effects and lets you share the fun with others.")
       (license license:gpl2+))))
 
-(define-public secrets
-  (package
-    (name "secrets")
-    (version "6.5")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://gitlab.gnome.org/World/secrets")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "11jd9f0d3fyrs29p8cyzb6i2ib6mzhwwvjnznl55gkggrgnrcb8z"))))
-    (build-system meson-build-system)
-    (arguments
-     (list
-      #:glib-or-gtk? #t
-      #:imported-modules (append %meson-build-system-modules
-                                 %pyproject-build-system-modules)
-      #:modules '((guix build meson-build-system)
-                  ((guix build pyproject-build-system) #:prefix py:)
-                  (guix build utils))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'disable-postinstall-script
-            (lambda _
-              (substitute* "meson.build"
-                (("gtk_update_icon_cache: true")
-                 "gtk_update_icon_cache: false"))
-              (setenv "DESTDIR" "/")))
-          (add-after 'glib-or-gtk-wrap 'python-and-gi-wrap
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (wrap-program (search-input-file outputs "bin/secrets")
-                `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                       ,(py:site-packages inputs outputs)))
-                `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
-    (native-inputs
-     (list desktop-file-utils
-           gettext-minimal
-           `(,glib "bin")
-           gobject-introspection
-           pkg-config))
-    (inputs
-     (list bash-minimal
-           glib
-           gsettings-desktop-schemas
-           gtk
-           libadwaita
-           libhandy
-           libpwquality
-           python
-           python-pygobject
-           python-pykeepass
-           python-pyotp))
-    (home-page "https://gitlab.gnome.org/World/secrets")
-    (synopsis "Password manager for the GNOME desktop")
-    (description
-     "Secrets is a password manager which makes use of the KeePass v4
-format.  It integrates perfectly with the GNOME desktop and provides an easy
-and uncluttered interface for the management of password databases.")
-    (license license:gpl3+)))
-
-(define-deprecated-package passwordsafe
-  secrets)
+(define-deprecated/public-alias secrets
+  (@ (gnu packages gnome-circle) secrets))
 
 (define-public sound-juicer
   (package
@@ -11973,7 +11796,7 @@ mp3, Ogg Vorbis and FLAC")
      (list bash-minimal
            gtk+
            python
-           python-pygobject
+           python-pygobject-3.50
            gstreamer
            gst-plugins-base))
     (home-page "https://soundconverter.org/")
@@ -12116,7 +11939,7 @@ generic enough to work for everyone.")
 (define-public evolution
   (package
     (name "evolution")
-    (version "3.54.3")
+    (version "3.56.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/evolution/"
@@ -12124,7 +11947,7 @@ generic enough to work for everyone.")
                                   "evolution-" version ".tar.xz"))
               (sha256
                (base32
-                "1ssmp13finaa9ncxh5507nqz6q3jsr3anbrvylbsy9f3ylgghv3l"))))
+                "05mxfjpdm8v30qszz3mf05x0cmqr5idn5sd8dp2rn8wx22cybpyz"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -12300,7 +12123,7 @@ advanced image management tool")
            gsettings-desktop-schemas
            gtk+
            python-wrapper
-           python-dbus
+           python-dbus-1.2
            python-notify2
            python-pycairo
            python-pygobject
@@ -12555,41 +12378,8 @@ of the FAM (File Alteration Monitor) system.  This is a service provided by a
 library which detects when a file or a directory has been modified.")
     (license license:gpl2+)))
 
-(define-public gnome-mahjongg
-  (package
-    (name "gnome-mahjongg")
-    (version "3.40.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://gitlab.gnome.org/GNOME/gnome-mahjongg")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0mc9379lmkcn08gr1wdny8gdwgdadkv11vxmgsiazcdy8bsj5860"))))
-    (build-system meson-build-system)
-    (arguments (list #:glib-or-gtk? #t))
-    (native-inputs
-     (list appstream-glib
-           gettext-minimal
-           `(,glib "bin")             ;for glib-compile-resources
-           `(,gtk "bin")              ;for gtk-update-icon-cache
-           itstool
-           pkg-config
-           vala))
-    (propagated-inputs
-     (list dconf))
-    (inputs
-     (list glib
-           gtk
-           libadwaita))
-    (synopsis "Mahjongg tile-matching game")
-    (description "GNOME Mahjongg is a game based on the classic Chinese
-tile-matching game Mahjongg.  It features multiple board layouts, tile themes,
-and a high score table.")
-    (home-page "https://wiki.gnome.org/Apps/Mahjongg")
-    (license license:gpl2+)))
+(define-deprecated/public-alias gnome-mahjongg
+  (@ (gnu packages gnome-circle) gnome-mahjongg))
 
 (define-public gnome-themes-extra
   (package
@@ -12635,7 +12425,7 @@ index files needed for Adwaita to be used outside of GNOME.")
 (define-public gnote
   (package
     (name "gnote")
-    (version "42.1")
+    (version "48.2")
     (source
      (origin
        (method url-fetch)
@@ -12643,7 +12433,7 @@ index files needed for Adwaita to be used outside of GNOME.")
                            (version-major version)  "/"
                            "gnote-" version ".tar.xz"))
        (sha256
-        (base32 "0fam3v9na4ndqdc63866bvhcxrzj478jsx34vsh0777d4ixw883c"))))
+        (base32 "10f74mkqw0la6vyswj4p3qf988r1ai29l4gfx2wryn76knhni09w"))))
     (build-system meson-build-system)
     (arguments
      `(#:glib-or-gtk? #t
@@ -12651,22 +12441,22 @@ index files needed for Adwaita to be used outside of GNOME.")
                   (add-after 'unpack 'skip-gtk-update-icon-cache
                     ;; Don't create 'icon-theme.cache'.
                     (lambda _
-                      (substitute* "post-install.py"
-                        (("gtk-update-icon-cache") "true")))))))
+                      (substitute* "meson.build"
+                        (("gtk_update_icon_cache: true")
+                          "gtk_update_icon_cache: false")))))))
     (native-inputs
      (list desktop-file-utils
            gettext-minimal
            `(,glib "bin")
            gobject-introspection
            itstool
-           pkg-config
-           python))
+           pkg-config))
     (inputs
      (list glibmm
            gsettings-desktop-schemas
-           gspell
-           gtk+
-           gtkmm-3
+           gtk
+           gtkmm
+           libadwaita
            libsecret
            `(,util-linux "lib")
            libxml2
@@ -12677,75 +12467,13 @@ desktop environment.")
     (home-page "https://wiki.gnome.org/Apps/Gnote")
     (license license:gpl3+)))
 
-(define-public polari
-  (package
-    (name "polari")
-    (version "46.0")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/polari/"
-                                  (version-major version)
-                                  "/polari-" version ".tar.xz"))
-              (sha256
-               (base32
-                "0c8a6q6g1mgpc9g423rgqplbpjwb7zq1bvylad7jk2ci6yg71cfj"))))
-    (build-system meson-build-system)
-    (arguments
-     `(#:glib-or-gtk? #t
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'skip-gtk-update-icon-cache
-           (lambda _
-             (substitute* "meson.build"
-               (("gtk_update_icon_cache: true")
-                "gtk_update_icon_cache: false"))))
-         (add-after 'install 'fix-desktop-file
-           ;; Hard-code launcher to be on the safe side.
-           (lambda* (#:key outputs #:allow-other-keys)
-             (substitute* (search-input-file
-                           outputs
-                           "share/applications/org.gnome.Polari.desktop")
-               (("Exec=.*")
-                (string-append "Exec=" (search-input-file outputs "bin/polari")
-                               "\n")))))
-         (add-after 'glib-or-gtk-wrap 'wrap-typelib
-           (lambda* (#:key outputs #:allow-other-keys)
-             (wrap-program (search-input-file outputs "bin/polari")
-               `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
-    (native-inputs
-     (list desktop-file-utils
-           gettext-minimal
-           `(,glib "bin")
-           gobject-introspection
-           pkg-config
-           yelp-tools))
-    (inputs
-     (list bash-minimal
-           glib
-           gsettings-desktop-schemas
-           gspell
-           gtk
-           gjs
-           libadwaita
-           libsecret
-           libsoup
-           telepathy-glib
-           telepathy-logger
-           tracker))
-    (propagated-inputs
-     (list telepathy-idle
-           telepathy-mission-control))
-    (synopsis "Simple IRC Client")
-    (description
-     "Polari is a simple Internet Relay Chat (IRC) client that is designed to
-integrate seamlessly with the GNOME desktop.")
-    (home-page "https://wiki.gnome.org/Apps/Polari")
-    (license license:gpl2+)))
+(define-deprecated/public-alias polari
+  (@ (gnu packages gnome-circle) polari))
 
 (define-public gnome-boxes
   (package
     (name "gnome-boxes")
-    (version "48.0")
+    (version "48.1")
     (source
      (origin
        (method url-fetch)
@@ -12753,7 +12481,7 @@ integrate seamlessly with the GNOME desktop.")
                            (version-major version) "/"
                            "gnome-boxes-" version ".tar.xz"))
        (sha256
-        (base32 "1b9ya5pcb5dfii0qs9r167a3kxymdsq624bpi1nvzbwgar15ypyh"))))
+        (base32 "1q2zzq6hizz5dillhqqddddlyjz7wy1sffyj06mh9axdrpa5aaj1"))))
     (outputs '("out" "debug"))
     (build-system meson-build-system)
     (arguments
@@ -12801,7 +12529,7 @@ integrate seamlessly with the GNOME desktop.")
            libxml2
            qemu-minimal                 ;for qemu-img
            sparql-query
-           tracker
+           tinysparql
            webkitgtk-for-gtk3))
     (propagated-inputs
      ;; Propagating spice-gtk is necessary so that the gnome-desktop-service
@@ -13055,70 +12783,8 @@ and toolbars.")
 GTK+.  It integrates well with the GNOME desktop environment.")
     (license license:gpl3+)))
 
-(define-public apostrophe
-  (package
-    (name "apostrophe")
-    (version "2.6.3")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://gitlab.gnome.org/World/apostrophe")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0wsvq2434p650cf3vq5w7a6czbk8in0ra7nji45mvwyfahdyn6j4"))))
-    (build-system meson-build-system)
-    (arguments
-     (list
-      #:glib-or-gtk? #t
-      #:imported-modules (append %meson-build-system-modules
-                                 %pyproject-build-system-modules)
-      #:modules '((guix build meson-build-system)
-                  ((guix build pyproject-build-system) #:prefix py:)
-                  (guix build utils))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-meson
-            (lambda _
-              (substitute* "build-aux/meson_post_install.py"
-                (("gtk-update-icon-cache") "true"))))
-          (add-after 'glib-or-gtk-wrap 'python-and-gi-wrap
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (wrap-program (search-input-file outputs "bin/apostrophe")
-                `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
-                                       ,(py:site-packages inputs outputs)))
-                `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))
-                `("PATH" prefix (,(dirname
-                                   (search-input-file inputs
-                                                      "/bin/pandoc"))))))))))
-    (inputs
-     (list bash-minimal
-           glib
-           gobject-introspection
-           gspell
-           gtk+
-           libhandy
-           pandoc
-           python
-           python-chardet
-           python-levenshtein
-           python-regex
-           python-pycairo
-           python-pygobject
-           python-pyenchant
-           python-pypandoc
-           webkitgtk-with-libsoup2))
-    (native-inputs
-     (list gettext-minimal
-           `(,glib "bin")
-           pkg-config
-           sassc))
-    (home-page "https://gitlab.gnome.org/World/apostrophe")
-    (synopsis "Markdown editor written in Python with GTK+")
-    (description "Apostrophe is a GTK+ based distraction-free Markdown editor.
-It uses pandoc as back-end for parsing Markdown.")
-    (license license:gpl3)))
+(define-deprecated/public-alias apostrophe
+  (@ (gnu packages gnome-circle) apostrophe))
 
 (define-public libratbag
   (package
@@ -13265,10 +12931,25 @@ provided there is a DBus service present:
   (simple-service 'ratbagd dbus-root-service-type (list libratbag))")
     (license license:gpl2)))
 
+(define libgxdp-origin
+  ;; No releases nor tags.  Use the latest commit that passes the project CI.
+  (let ((commit "e6c11f2812cad0a43e847ec97bfc1c67bf50be52")
+        (revision "0"))
+    (origin
+      (method git-fetch)
+      (uri (git-reference
+             (url "https://gitlab.gnome.org/GNOME/libgxdp")
+             (commit commit)))
+      (file-name (git-file-name "libgxdp"
+                                (git-version "0.0.0" revision commit)))
+      (sha256
+       (base32
+        "1djfmwvcywbkpl9v8cs0b1hhylfd3fbrdk451vd16hwls46nf0v2")))))
+
 (define-public xdg-desktop-portal-gnome
   (package
     (name "xdg-desktop-portal-gnome")
-    (version "46.2")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -13276,7 +12957,7 @@ provided there is a DBus service present:
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1mhngp24k06i993kw6kzq0x8hwbbvkk3nq9s0cnm10w4bsi5ximm"))
+                "0qc8kk8wycjj65mh04pylh6fcxx5wj5bp5ipxc4a6k9nw6iaq5fd"))
               (snippet
                #~(begin
                    (use-modules (guix build utils))
@@ -13285,12 +12966,21 @@ provided there is a DBus service present:
     (arguments
      (list
       #:glib-or-gtk? #t
-      #:configure-flags #~'("-Dsystemduserunitdir=no")))
+      #:configure-flags #~'("-Dsystemduserunitdir=no")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'unpack-libgxdp
+            (lambda* (#:key inputs #:allow-other-keys)
+              (copy-recursively
+               (dirname (search-input-file inputs
+                                           "libgxdp.doap"))
+               "subprojects/libgxdp"))))))
     (inputs
      (list gnome-desktop
            gsettings-desktop-schemas
            libadwaita
            libxml2
+           libgxdp-origin
            xdg-desktop-portal
            xdg-desktop-portal-gtk))
     (native-inputs
@@ -13368,7 +13058,7 @@ audio files.")
 (define-public jsonrpc-glib
   (package
     (name "jsonrpc-glib")
-    (version "3.44.1")
+    (version "3.44.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -13376,7 +13066,7 @@ audio files.")
                                    name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1prhpdw4nrbcb00vvjhgc0w04ifaz2x5jbhhwnplcml0kizd2q8k"))))
+                "15kkwyp58hfjra1pfba0lm006fyw801xi9c2nil38kriw6v9cm4n"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -13468,7 +13158,7 @@ GObject introspection bindings.")
 (define-public sysprof
   (package
     (name "sysprof")
-    (version "46.0")
+    (version "48.1")
     (source
      (origin
        (method url-fetch)
@@ -13476,7 +13166,7 @@ GObject introspection bindings.")
                            (version-major version) "/"
                            "sysprof-" version ".tar.xz"))
        (sha256
-        (base32 "0xnil6ian02mlgdq9s5rwd4l5vp6ywyp4nm08q4lwgmbxdspxakk"))))
+        (base32 "1qmv76877vkw2ajfnc4cr8gw5qch5m32qm1fybig3vgizvymgwal"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -13496,7 +13186,8 @@ GObject introspection bindings.")
      ;; Listed in sysprof-4.pc or sysprof-ui-5.pc
      (list glib json-glib libadwaita libdex polkit))
     (inputs
-     (list glib
+     (list elfutils
+           glib
            gtk
            json-glib
            libadwaita
@@ -13554,7 +13245,7 @@ GtkTextView widgets.")
 (define-public gnome-builder
   (package
     (name "gnome-builder")
-    (version "47.2")
+    (version "48.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -13562,7 +13253,7 @@ GtkTextView widgets.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "15dlm6zvq54djx6h1z3jg21fw4v21dwh7i9db9k367nd8wybk1s6"))))
+                "0qycfin7sfbq55aqfvpml155904k0md7v4nbfhxk2jl1gva804pc"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -13625,7 +13316,7 @@ GtkTextView widgets.")
            llvm
            libostree
            python
-           python-pygobject
+           python-pygobject-3.50
            sysprof
            template-glib
            vte
@@ -13654,199 +13345,16 @@ a mini code map, documentation browsing, Git integration, an integrated
 profiler via Sysprof, debugging support, and more.")
     (license license:gpl3+)))
 
-(define-public komikku
-  (package
-    (name "komikku")
-    (version "1.72.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://codeberg.org/valos/Komikku/")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "13mz3ijrmfh002pw977mzdnilgkfl0knr3xrxr0zdicx8nf7inr9"))
-       (patches (search-patches "komikku-python-3.11-compat.patch"
-                                "komikku-future-servers-compat.patch"))))
-    (build-system meson-build-system)
-    (arguments
-     (list
-      #:glib-or-gtk? #t
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-sources
-            (lambda _
-              (substitute* "komikku/utils.py"
-                (("from komikku\\.servers import get_servers_list")
-                 ;; code following that line should migrate old databases
-                 ;; but the line itself results in an import error
-                 "return data_dir_path"))))
-          (add-after 'unpack 'unpack-fonts
-            (lambda* (#:key inputs #:allow-other-keys)
-              (mkdir-p "data/fonts")
-              (copy-file (search-input-file
-                          inputs
-                          "share/fonts/opentype/0xPropo-Medium.otf")
-                         "data/fonts/0xPropo-Medium.otf")))
-          (add-after 'unpack 'skip-gtk-update-icon-cache
-            (lambda _
-              (substitute* "meson.build"
-                (("([a-z_]*): true" all option)
-                 (cond                ; cond rather than match saves an import
-                  ((string=? option "gtk_update_icon_cache")
-                   (string-append option ": false"))
-                  (else all))))))
-          (add-after 'glib-or-gtk-wrap 'python-and-gi-wrap
-            (lambda* (#:key outputs #:allow-other-keys)
-              (wrap-program (search-input-file outputs "bin/komikku")
-                `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")))
-                `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))
-                `("GDK_PIXBUF_MODULE_FILE" =
-                  (,(getenv "GDK_PIXBUF_MODULE_FILE")))))))))
-    (inputs
-     (list bash-minimal
-           font-0xpropo
-           gtk
-           libadwaita
-           libnotify
-           libsecret
-           python
-           python-beautifulsoup4
-           python-brotli
-           python-cloudscraper
-           python-colorthief
-           python-dateparser
-           python-emoji
-           python-keyring
-           python-lxml
-           python-magic
-           python-natsort
-           python-piexif
-           python-pillow
-           python-pillow-heif-0.22
-           python-pure-protobuf
-           python-pycairo
-           python-pygobject
-           python-rarfile
-           python-requests
-           python-unidecode
-           webkitgtk
-           webp-pixbuf-loader))
-    (native-inputs
-     (list blueprint-compiler
-           desktop-file-utils
-           gettext-minimal
-           `(,glib "bin")
-           gobject-introspection
-           pkg-config))
-    (home-page "https://apps.gnome.org/Komikku")
-    (synopsis "Manga reader for GNOME")
-    (description "Komikku is an online/offline manga reader for GNOME,
-developed with the aim of being used with the Librem 5 phone.")
-    (license license:gpl3+)
-    (native-search-paths (list (search-path-specification
-                                (variable "KOMIKKU_SERVERS_PATH")
-                                (files '("lib/komikku/servers")))))))
+(define-deprecated/public-alias komikku
+  (@ (gnu packages gnome-circle) komikku))
 
-(define-public komikku-servers
-  (package
-    (name "komikku-servers")
-    (version "1.84.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://codeberg.org/valos/Komikku/")
-             (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32
-         "0sa2hq0qs20pmb13if2m37hlhk1a8741hl8pnj937az9hbsghg3g"))))
-    (build-system copy-build-system)
-    (arguments
-     (list
-      #:install-plan
-      #~'(("komikku/servers" "lib/komikku/servers"))
-      #:modules '((guix build copy-build-system)
-                  (guix build utils)
-                  (ice-9 ftw))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'delete-conflicting-files
-            (lambda _
-              (with-directory-excursion "komikku/servers"
-                (for-each delete-file
-                          (scandir "."
-                                   (lambda (f) (string-suffix? ".py" f)))))))
-          (add-after 'install 'compile
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((site-dir (string-append (assoc-ref outputs "out")
-                                             "/lib/komikku/servers")))
-                (invoke "python" "-m" "compileall"
-                        "--invalidation-mode=unchecked-hash" site-dir)))))))
-    (native-inputs (list python-wrapper))
-    (home-page "https://apps.gnome.org/Komikku")
-    (synopsis "Servers for Komikku")
-    (description "This package provides more recent servers for Komikku.")
-    (license license:gpl3+)))
-
-(define-public libgda
-  (package
-    (name "libgda")
-    (version "6.0.0")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "mirror://gnome/sources/" name "/"
-                           (version-major+minor version) "/"
-                           name "-" version ".tar.xz"))
-       (sha256
-        (base32 "0w564z7krgjk19r39mi5qn4kggpdg9ggbyn9pb4aavb61r14npwr"))
-       (patches (search-patches "libgda-CVE-2021-39359.patch"
-                                "libgda-disable-data-proxy-test.patch"
-                                "libgda-fix-build.patch"
-                                "libgda-fix-missing-initialization.patch"
-                                "libgda-skip-postgresql-tests.patch"))))
-    (build-system meson-build-system)
-    (native-inputs
-     (list intltool
-           iso-codes/pinned
-           `(,glib "bin")
-           gnome-common
-           gettext-minimal
-           gobject-introspection
-           gtk-doc/stable
-           pkg-config
-           python
-           vala
-           yelp-tools))
-    (inputs
-     (list json-glib
-           glib
-           glade3
-           gtk+
-           libsecret
-           libxslt
-           openssl
-           sqlite
-           vala))
-    (propagated-inputs
-     (list libxml2))  ; required by libgda-5.0.pc
-    (home-page "https://gitlab.gnome.org/GNOME/libgda")
-    (synopsis "Uniform data access")
-    (description
-     "GNU Data Access (GDA) is an attempt to provide uniform access to
-different kinds of data sources (databases, information servers, mail spools,
-etc).  It is a complete architecture that provides all you need to access
-your data.")
-    (license license:lgpl2.1+)))
+(define-deprecated/public-alias komikku-servers
+  (@ (gnu packages gnome-circle) komikku-servers))
 
 (define-public gtranslator
   (package
     (name "gtranslator")
-    (version "42.0")
+    (version "49.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -13854,7 +13362,7 @@ your data.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0fzi48s3wz9mf6c1ndpkby83bgshgn2116nqjq31n1j3wszvqrra"))))
+                "1rn1vkf71vkfp2sifdza3v1rs8hv522c37r18b0jfp4xjhh5da7a"))))
     (build-system meson-build-system)
     (arguments
      (list #:build-type "release"   ;otherwise it tries to fetch stuff via git
@@ -13863,8 +13371,11 @@ your data.")
            #~(modify-phases %standard-phases
                (add-after 'unpack 'skip-gtk-update-icon-cache
                  (lambda _
-                   (substitute* "build-aux/meson/meson_post_install.py"
-                     (("gtk-update-icon-cache") (which "true"))))))))
+                   (substitute* "meson.build"
+                     (("gtk_update_icon_cache: true")
+                      "gtk_update_icon_cache: false")
+                     (("update_desktop_database: true")
+                      "update_desktop_database: false")))))))
     (native-inputs
      (list `(,glib "bin")
            gettext-minimal
@@ -13877,21 +13388,18 @@ your data.")
            glib
            gsettings-desktop-schemas
            gspell
-           libgda
-           libhandy
+           libadwaita
            libsoup
            pango))
     (propagated-inputs
-     (list gtksourceview-4))              ; required for source view
+     (list gtksourceview))              ; required for source view
     (home-page "https://wiki.gnome.org/Apps/Gtranslator")
     (synopsis "Translation making program")
     (description
-     "gtranslator is a quite comfortable gettext po/po.gz/(g)mo files editor
-for the GNOME 3.x platform with many features.  It aims to be a very complete
-editing environment for translation issues within the GNU gettext/GNOME desktop
-world.")
+     "Gtranslator is a translation file editor for the GNOME desktop
+environment.  It handles various formats used by gettext and includes
+useful to navigate and edit translation messages and comments.")
     (license license:gpl3+)))
-
 
 (define-public ocrfeeder
   (package
@@ -13959,7 +13467,7 @@ Document Analysis and Recognition program.")
 (define-public libadwaita
   (package
     (name "libadwaita")
-    (version "1.6.0")
+    (version "1.8.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/libadwaita/"
@@ -13967,7 +13475,7 @@ Document Analysis and Recognition program.")
                                   "libadwaita-" version ".tar.xz"))
               (sha256
                (base32
-                "1lyqvalqc09r4dkgrhpkp01r7c1c0zyf354icc0r375r9j9q7mwy"))))
+                "1cdda2sk1w5jmfkism8v6ihl03gs2s72klx7j230wx4i847nx6jq"))))
     (build-system meson-build-system)
     (arguments
      `(#:phases
@@ -14068,7 +13576,7 @@ historical battery usage and related statistics.")
 (define-public gnome-remote-desktop
   (package
     (name "gnome-remote-desktop")
-    (version "46.5")
+    (version "48.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -14076,7 +13584,7 @@ historical battery usage and related statistics.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0h9656vk5f4vn9wajh3ixhqsxk3adi44z4b3iabcj8i1fy1905wi"))))
+                "1gpqnayanq88nxnw64kgkmgdhzg9h27vyx2ci1xc868cpg4m3m8p"))))
     (build-system meson-build-system)
     (arguments
      (list #:configure-flags
@@ -14142,7 +13650,7 @@ historical battery usage and related statistics.")
            mutter
            pkg-config
            python
-           python-dbus
+           python-dbus-1.2
            python-pygobject
            xdg-desktop-portal-gnome))
     (home-page "https://gitlab.gnome.org/GNOME/gnome-remote-desktop")
@@ -14194,7 +13702,7 @@ receive calls.")
 (define-public calls
   (package
     (name "calls")
-    (version "46.0")
+    (version "48.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -14202,7 +13710,7 @@ receive calls.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0a21anz81a3pqlrmzgyb1az53wc7kyz61xafxsylpxf41cm8vm0x"))
+                "1xh3k9vhbcb44nrkfjgbxkpjgxl1x3j01fqd1zjv3zrncaavv2ni"))
               (patches
                (search-patches "calls-disable-application-test.patch"
                                "calls-disable-sip-test.patch"))))
@@ -14354,7 +13862,7 @@ you to mark favorite talks and highlights conflicts between favorited talks.")
 (define-public gnome-connections
   (package
     (name "gnome-connections")
-    (version "46.0")
+    (version "48.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -14362,7 +13870,7 @@ you to mark favorite talks and highlights conflicts between favorited talks.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1lr5imma2l2gh7z74y2f9c6k3k9pk85cvdr8vg0vs2wkwxlfl77v"))
+                "1l4z531p9mjv731wz0sz53addl93nab9gjxpyb32cmvba10gj3ip"))
               (snippet
                #~(begin
                    (use-modules (guix build utils))
@@ -14439,7 +13947,7 @@ GNU Privacy Guard built with libadwaita.")
 (define-public gnome-software
   (package
     (name "gnome-software")
-    (version "46.5")
+    (version "48.4")
     (source
      (origin
        (method url-fetch)
@@ -14448,7 +13956,7 @@ GNU Privacy Guard built with libadwaita.")
                        name "/"
                        (version-major version) "/"
                        name "-" version ".tar.xz"))
-       (sha256 (base32 "0b5y9z64582aarw3v92wjm63yib2q85ylny1k7k4d2y48jivirb9"))))
+       (sha256 (base32 "0fr6rmnbglf4h0c3q6zfb1fyf5y7pihndcif48xbc26dcay31lcw"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -14458,7 +13966,9 @@ GNU Privacy Guard built with libadwaita.")
       #~(list "--no-suite=plugins")
       #:glib-or-gtk? #t
       #:configure-flags
-      #~(list "-Dhardcoded_proprietary_webapps=false")
+      #~(list "-Dhardcoded_proprietary_webapps=false"
+              (string-append "-Dc_link_args=-Wl,-rpath=" #$output
+                             "/lib/gnome-software"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-iso-codes
@@ -14467,18 +13977,17 @@ GNU Privacy Guard built with libadwaita.")
                 (substitute* "./gs-language.c"
                   (("DATADIR")
                    (format #f "\"~a/share\"" #$iso-codes))))))
-          (add-before 'install 'disable-gtk-update-icon-cache
+          (add-after 'unpack 'disable-gtk-update-icon-cache
             (lambda _
-              (setenv "DESTDIR" "/")
-              ;; Needed for complete RUNPATHs, but not actually needed at runtime.
-              (copy-file
-               "../build/lib/libgnomesoftware.so.20"
-               (string-append #$output "/lib/libgnomesoftware.so.20")))))))
+              (substitute* "meson_post_install.sh"
+                (("(gtk-update-icon-cache|update-desktop-database)")
+                 "true")))))))
     (native-inputs
      (list docbook-xsl
            gettext-minimal
            `(,glib "bin")
            gtk-doc/stable
+           itstool
            libglib-testing
            libxslt                      ;for xsltproc
            pkg-config

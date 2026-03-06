@@ -59,11 +59,14 @@
   #:use-module (gnu packages compression)
   #:use-module (gnu packages)
   #:use-module (gnu packages autotools)
+  #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages build-tools)
   #:use-module (gnu packages check)
+  #:use-module (gnu packages certs)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages dns)
+  #:use-module (gnu packages docbook)
   #:use-module (gnu packages gawk)
   #:use-module (gnu packages gettext)
   #:use-module (gnu packages guile)
@@ -87,7 +90,7 @@
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages time)
   #:use-module (gnu packages version-control)
-  #:use-module (gnu packages base)
+  #:use-module (gnu packages xml)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35))
@@ -147,51 +150,52 @@ in intelligent transportation networks.")
 (define-public p11-kit
   (package
     (name "p11-kit")
-    (version "0.24.1")
+    (version "0.25.5")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "https://github.com/p11-glue/p11-kit/releases/"
                            "download/" version "/p11-kit-" version ".tar.xz"))
        (sha256
-        (base32 "1y5fm9gwhkh902r26p90qf1g2h1ziqrk4hgf9i9sxm2wzlz7ignq"))))
+        (base32 "1rcq2578aq3ag288qnvdmj4a2wbihncndbr6iw0vxcfda1jail04"))))
     (build-system gnu-build-system)
     (native-inputs
-     (append (list pkg-config)
-             (if (target-hurd?)
-                 (list autoconf automake gettext-minimal libtool)
-                 '())))
+     (list nss-certs                    ;default certificates
+           pkg-config
+           python-minimal))             ;to generate some headers
     (inputs
      (append (list libffi libtasn1)
              (if (target-hurd?)
                  (list libbsd)
                  '())))
     (arguments
-     (list #:configure-flags
-           ;; Use the default certificates so that users such as flatpak
-           ;; find them.  See <https://issues.guix.gnu.org/49957>.
-           #~'("--with-trust-paths=/etc/ssl/certs/ca-certificates.crt")
-           #:phases #~(modify-phases %standard-phases
-                        #$@(if (target-hurd?)
-                               #~((add-after 'unpack 'apply-hurd-patch
-                                    (lambda* (#:key inputs #:allow-other-keys)
-                                      (define patch
-                                        #$(local-file
-                                           (search-patch "p11-kit-hurd.patch")))
-                                      (invoke "patch" "-p1" "--batch" "-i"
-                                              patch)))
-                                  (replace 'bootstrap
-                                    (lambda _
-                                      (invoke "autoreconf" "-fiv"))))
-                               #~())
-                        (add-before 'check 'prepare-tests
-                          (lambda _
-                            ;; "test-runtime" expects XDG_RUNTIME_DIR to be set up
-                            ;; and looks for .cache and other directories (only).
-                            ;; For simplicity just drop it since it is irrelevant
-                            ;; in the build container.
-                            (substitute* "Makefile"
-                              (("test-runtime\\$\\(EXEEXT\\)") "")))))))
+     (list
+      #:configure-flags
+      #~(list (string-append
+               "--with-trust-paths="
+               (string-join
+                '("/etc/ssl/certs/ca-certificates.crt" ;debian, gentoo, etc.
+                  "/etc/pki/tls/certs/ca-bundle.crt"   ;fedora, centos
+                  "/var/lib/ca-certificates/ca-bundle.pem"
+                  ;; It's not enough to point directly to the nss-certs'
+                  ;; etc/ssl/certs directory; we must ensure the .pem
+                  ;; certificates from a directory are found under the
+                  ;; anchors/ subdirectory to be trusted (see:
+                  ;; https://p11-glue.github.io/p11-glue/p11-kit/
+                  ;; manual/trust-module.html#trust-files).
+                  #$(file-union
+                     "nss-certs"
+                     `(("anchors"
+                        ,(file-append (this-package-native-input "nss-certs")
+                                      "/etc/ssl/certs")))))
+                ":")))))
+    (native-search-paths
+     (list (search-path-specification
+            (variable "P11_MODULE_PATH")
+            (files (list "share/p11-kit/modules"))
+            ;; Helas, this only currently support a single PATH entry.  It'll
+            ;; thus only work in profiles, not in the build environment.
+            (separator #f))))
     (home-page "https://p11-glue.github.io/p11-glue/p11-kit.html")
     (synopsis "PKCS#11 library")
     (description
@@ -205,7 +209,7 @@ living in the same process.")
 (define-public gnutls
   (package
     (name "gnutls")
-    (version "3.8.3")
+    (version "3.8.9")
     (source (origin
               (method url-fetch)
               ;; Note: Releases are no longer on ftp.gnu.org since the
@@ -213,10 +217,10 @@ living in the same process.")
               (uri (string-append "mirror://gnupg/gnutls/v"
                                   (version-major+minor version)
                                   "/gnutls-" version ".tar.xz"))
-              (patches (search-patches "gnutls-skip-trust-store-test.patch"))
+              (patches (search-patches "gnutls-no-which.patch"))
               (sha256
                (base32
-                "0ghpyhhfa3nsraph6dws50jb3dc8g2cfl7dizdnyrm179fawakzp"))))
+                "1v9090cbajf02cw01idfbp0cgmgjn5091ff1b96hqryi0bc17qb9"))))
     (build-system gnu-build-system)
     (arguments
      (list #:tests? (not (or (%current-target-system)
@@ -230,37 +234,19 @@ living in the same process.")
                      (this-package-native-input "socat")))
 
            #:configure-flags
-           #~(cons*
-              ;; GnuTLS doesn't consult any environment variables to specify
-              ;; the location of the system-wide trust store.  Instead it has a
-              ;; configure-time option.  Unless specified, its configure script
-              ;; attempts to auto-detect the location by looking for common
-              ;; places in the file system, none of which are present in our
-              ;; chroot build environment.  If not found, then no default trust
-              ;; store is used, so each program has to provide its own
-              ;; fallback, and users have to configure each program
-              ;; independently.  This seems suboptimal.
-              "--with-default-trust-store-dir=/etc/ssl/certs"
-
-              (let ((system #$(or (%current-target-system)
-                                  (%current-system))))
-                (if (string-prefix? "mips64el" system)
-                    (list
-                     ;; FIXME: Temporarily disable p11-kit support since it is
-                     ;; not working on mips64el.
-                     "--without-p11-kit")
-                    '())))
-
+           #~(list
+              ;; dlopen (the default otherwise) doesn't work reliably on Guix
+              ;; due to its non-FHS nature and the lack of a global
+              ;; ld.so.cache file.
+              "--with-zlib=link"
+              "--with-zstd=link"
+              ;; Configure GnuTLS to use the p11-kit trust module by default,
+              ;; which is more flexible and knows to look at locations we've
+              ;; configured it to, on top of allowing users to configure it
+              ;; further.
+              "--with-default-trust-store-pkcs11=pkcs11:")
            #:phases
            #~(modify-phases %standard-phases
-               ;; fastopen.sh fails to connect to the server in the builder
-               ;; environment (see:
-               ;; https://gitlab.com/gnutls/gnutls/-/issues/1095).
-               (add-after 'unpack 'disable-failing-tests
-                 (lambda _
-                   (substitute* "tests/fastopen.sh"
-                     (("^unset RETCODE")
-                      "exit 77\n"))))   ;skip
                #$@(if (target-ppc32?)
                       ;; https://gitlab.com/gnutls/gnutls/-/issues/1354
                       ;; Extend the test timeout from the default of 20 * 1000
@@ -282,7 +268,8 @@ living in the same process.")
                "debug"
                "doc"))                  ;4.1 MiB of man pages
     (native-inputs
-     (append (list pkg-config texinfo which
+     (append (list pkg-config
+                   texinfo
                    util-linux)          ;one test needs 'setsid'
              (if (target-hurd?)
                  '()
@@ -290,15 +277,10 @@ living in the same process.")
                        iproute          ;for 'ss'
                        socat            ;several tests rely on it
                        datefudge))))    ;tests rely on 'datefudge'
-    (inputs (list libunistring))
+    (inputs (list libunistring zlib))
     (propagated-inputs
      ;; These are all in the 'Requires.private' field of gnutls.pc.
-     (append (list libtasn1 libidn2 nettle zlib)
-             (let ((system (or (%current-target-system)
-                               (%current-system))))
-               (if (string-prefix? "mips64el" system)
-                   '()
-                   (list p11-kit)))))
+     (list libtasn1 libidn2 p11-kit nettle zlib `(,zstd "lib")))
     (home-page "https://gnutls.org")
     (synopsis "Transport layer security library")
     (description
@@ -469,7 +451,6 @@ OpenSSL for TARGET."
     (native-inputs (list perl))
     (arguments
      (list
-      #:parallel-tests? #f
       #:make-flags
       ;; 'test_ssl_new.t' in 1.1.1n and 3.0.3 fails due to an expired
       ;; certificate: <https://github.com/openssl/openssl/issues/18441>.  Skip
@@ -514,12 +495,10 @@ OpenSSL for TARGET."
                "shared"                 ;build shared libraries
                "--libdir=lib"
 
-               ;; The default for this catch-all directory is
-               ;; PREFIX/ssl.  Change that to something more
-               ;; conventional.
+               ;; The default for this catch-all directory is PREFIX/ssl.
+               ;; Change that to something more conventional.
                (string-append "--openssldir=" #$output
-                              "/share/openssl-"
-                              #$(package-version this-package))
+                              "/share/openssl")
 
                (string-append "--prefix=" #$output)
                (string-append "-Wl,-rpath," (string-append #$output "/lib"))
@@ -563,8 +542,7 @@ OpenSSL for TARGET."
               ;; Perl scripts.  Remove them to avoid retaining a reference on
               ;; Perl.
               (delete-file-recursively
-               (string-append #$output "/share/openssl-"
-                              #$(package-version this-package) "/misc")))))))
+               (string-append #$output "/share/openssl/misc")))))))
     (native-search-paths
      (list $SSL_CERT_DIR $SSL_CERT_FILE))
     (synopsis "SSL/TLS implementation")

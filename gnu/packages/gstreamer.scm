@@ -338,14 +338,14 @@ another.")
 (define-public orc
   (package
     (name "orc")
-    (version "0.4.40")
+    (version "0.4.41")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://gstreamer.freedesktop.org/data/src/"
                                   "orc/orc-" version ".tar.xz"))
               (sha256
                (base32
-                "1avlxyn8nvpml5lzdqpa0zq7vnrqj731y1h5jvyl2z7vipkvxhiz"))))
+                "18kz8sc8vh0rzk0n221zc8km9pp9gdcjsr04phwwv2ajcm7zs6yb"))))
     (build-system meson-build-system)
     (arguments
      `(#:phases
@@ -859,7 +859,6 @@ model to base your own plug-in on, here it is.")
       (list bluez
             bzip2
             cairo
-            ;; ccextractor
             chromaprint
             curl
             directfb
@@ -919,13 +918,12 @@ model to base your own plug-in on, here it is.")
             neon
             nettle
             openal
-            ;; opencv
+            ;; opencv ;would increase the closure size by ca. 430MB
             openexr
             openh264
             openjpeg
-            ;; openni2
             opensles
-            openssl-1.1
+            openssl
             opus
             orc
             pango
@@ -948,8 +946,7 @@ model to base your own plug-in on, here it is.")
             webrtc-audio-processing
             wildmidi
             wpebackend-fdo
-            zbar-minimal
-            zxing-cpp-1.2)))
+            zbar-minimal)))
     (home-page "https://gstreamer.freedesktop.org/")
     (synopsis "Plugins for the GStreamer multimedia library")
     (description
@@ -1168,11 +1165,13 @@ RTSP connections and messages.")
                (py:site-packages %build-inputs %outputs) "/gi/overrides"))))
     (native-inputs
      (list pkg-config python))
+    ;; XXX: Move back to propagated-inputs once we no longer need to use
+    ;; the old 3.50 version.
+    (inputs (list python-pygobject-3.50))
     (propagated-inputs
      (list gst-plugins-base
            gst-plugins-bad              ; for gst-analytics
-           gst-rtsp-server
-           python-pygobject))
+           gst-rtsp-server))
     (home-page "https://gstreamer.freedesktop.org/")
     (synopsis "GStreamer GObject Introspection overrides for Python")
     (description

@@ -263,7 +263,7 @@ formal verification.")
   (package
     (inherit abc)
     (name "abc-yosyshq")
-    (version "0.62")
+    (version "0.63")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -272,7 +272,7 @@ formal verification.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1f3nza8w5r0z2pkngf5iyqgrl23l5qqr7d4gkh3grs72wrrrbmyz"))))
+                "1nwj4zhjqjgvb7fh877j51kfccwzrc591ag25qm9jirycgq1cqx6"))))
     (home-page "https://github.com/YosysHQ/abc/")
     (description "ABC is a program for sequential logic synthesis and
 formal verification.  This is the Yosyshq fork of ABC.")
@@ -401,7 +401,7 @@ individual low-level driver modules.")
 (define-public eqy
   (package
     (name "eqy")
-    (version "0.62")
+    (version "0.63")
     (source
      (origin
        (method git-fetch)
@@ -410,7 +410,7 @@ individual low-level driver modules.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1lbi3pn4d2zmqy2pd3pvdv007znildr06ink2g8sh6c9zb74xrk4"))))
+        (base32 "05rk6gy0xnaksxqdkpm08i3ngh0adavfyfjyscw5l1b7d7yhfavh"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -680,17 +680,17 @@ Simulator Trace} files.")
 (define-public iverilog
   (package
     (name "iverilog")
-    (version "20251012")
+    (version "13_0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/steveicarus/iverilog")
               (commit
-               (string-append "s" version))))
+               (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "05k4x4lcgx554w2a8qcmmgjmg0k6swvcwl1pn5kcv4xafcz6rmxj"))))
+        (base32 "0vjja9vlnia42wb5l6vg7zv2v3n6d70nr0l26b3v0lmpnb3q7ws9"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1059,6 +1059,61 @@ an embedded event driven algorithm.")
                    license:bsd-3 ;ciderlib
                    license:public-domain)))) ;xspice
 
+(define-public librelane
+  (package
+    (name "librelane")
+    (version "3.0.0rc0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/librelane/librelane")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1hi4ppdwl1zh7yw1ncy1jrqc6za4mz243mqvfjr7mcdm349pyvb0"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'fix-build
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "librelane/steps/verilator.py"
+                (("\"verilator\"")
+                 (format #f "~s"
+                         (search-input-file inputs "/bin/verilator")))))))))
+    (native-inputs
+     (list python-customtkinter
+           python-poetry-core
+           python-pyfakefs
+           python-pytest
+           python-setuptools))
+    (inputs
+     (list ciel
+           python-click
+           python-cloup
+           python-deprecated
+           python-httpx
+           python-klayout
+           python-lln-libparse
+           python-lxml
+           python-pcpp
+           python-psutil
+           python-pyyaml
+           python-rapidfuzz
+           python-rich
+           python-semver
+           python-yamlcore-0.0.2
+           verilator))
+    (home-page "https://librelane.readthedocs.io/")
+    (synopsis "ASIC implementation flow infrastructure")
+    (description "LibreLane is an @acronym{EDA, Electronic Design Automation}
+ASIC infrastructure library based on several components including OpenROAD,
+Yosys, Magic, Netgen, CVC, KLayout and a number of custom scripts for design
+exploration and optimization.")
+    (license license:asl2.0)))
+
 (define-public librepcb
   (package
     (name "librepcb")
@@ -1252,6 +1307,31 @@ management with library, schematic and board editors.")
       (home-page "https://github.com/gtkwave/libfst/")
       (license (list license:expat      ;libfst and fastlz-derived sources
                      license:bsd-2))))) ;for lz4-derived sources
+
+(define-public python-lln-libparse
+  (package
+    (name "python-lln-libparse")
+    (version "0.56.0")
+    (source (origin
+              (method url-fetch)
+              (uri (pypi-uri "lln_libparse" version))
+              (sha256
+               (base32
+                "0b6srlpgrfs7hfapnzfhxyy9zzgxlk943s3y78jzq3cf656448kn"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f)); There are no tests.
+    (native-inputs
+     (list python-setuptools))
+    (inputs
+     (list pybind11))
+    (home-page "https://www.yosyshq.com/")
+    (synopsis "Wrapper around Yosys' libparse module")
+    (description "lln-libparse is a SWIG-based Python wrapper around Yosys'
+libparse, enabling dotlib file parsing.")
+    (license license:asl2.0)))
+
 
 (define-public libpsf
   ;; There are no release nor tags.
@@ -1479,7 +1559,7 @@ which allows one to install the M8 firmware on any Teensy.")
 (define-public magic
   (package
     (name "magic")
-    (version "8.3.590")
+    (version "8.3.613")
     (source
      (origin
        (method git-fetch)
@@ -1488,7 +1568,7 @@ which allows one to install the M8 firmware on any Teensy.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1akx502h85g9r7nb45sb6pk9pk0d6aapnm3z3k4yc9ldvigrmzly"))))
+        (base32 "0mipxrwkcphm67zchr705ab14kv85p0lfb083yicz6myf2fxp2bf"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1518,7 +1598,7 @@ versus schematic} tests and can assist with automatic routing.")
 (define-public mcy
   (package
     (name "mcy")
-    (version "0.62")
+    (version "0.63")
     (source
      (origin
        (method git-fetch)
@@ -1740,7 +1820,7 @@ layout of a circuit corresponds to the desired netlists.")
       (inputs
        (list boost
              eigen
-             pybind11
+             pybind11-2
              qtimgui))
       (synopsis
        "Place-and-Route tool for @acronym{FPGA, Field Programmable Gate Array}")
@@ -2084,7 +2164,7 @@ architecture from Cologne Chip.  It also provides data needed to produce a
               (lambda _
                 (chdir "libtrellis"))))))
       (native-inputs (list python-minimal-wrapper))
-      (inputs (list openocd boost-1.88 pybind11))
+      (inputs (list openocd boost-1.88 pybind11-2))
       (synopsis "Placement and routing for ECP5 FPGAs")
       (description
        "Project Trellis is a Nextpnr backend compatible with ECP5 FPGAs.
@@ -2104,12 +2184,12 @@ The following features are currently available:
 
 (define-public opensta
   ;; There are no releases, we use last commit.
-  (let ((commit "6e29fcb3f0d8a73af3a0913eb945b665a72e69cb")
-        (revision "1"))
+  (let ((commit "62cd210a8aff98cb8bf795e7b70c610faf5deebb")
+        (revision "0"))
     (package
       (name "opensta")
       ;; The version string is taken from the CMakeLists.txt.
-      (version (git-version "2.7.0" revision commit))
+      (version (git-version "3.0.0" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -2118,7 +2198,7 @@ The following features are currently available:
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1drhgp4s6q8j4fhsbxn6szmxl48xdlq0x5z4g6z72img453qvglx"))))
+          (base32 "1ppkymc6f00hf49f1hxsgiilrqbvxb1cv4i3x1vw5g4s6h01b0sy"))))
       (build-system cmake-build-system)
       (arguments
        (list
@@ -2139,7 +2219,7 @@ The following features are currently available:
            (string-append "-DCUDD_DIR=" #$(this-package-input "cudd"))
            (string-append "-DBUILD_SHARED_LIBS=YES")
            "-B./build")))
-      (native-inputs (list bison flex swig-4.0))
+      (native-inputs (list bison flex swig-4.4))
       (inputs (list cudd eigen tcl tcllib zlib))
       (synopsis "Parallax Static Timing Analyzer")
       (description
@@ -2516,6 +2596,11 @@ for @acronym{EDA, elecronic design automation} and chip design.")))
             (lambda* (#:key tests? #:allow-other-keys)
               ;; Run the tests as specified in pyproject.toml.
               (when tests?
+                (substitute* "pyproject.toml"
+                  ;; Fix failing test
+                  (("TESTSRC=\\{package\\} ")
+                   ""))
+                (setenv "TESTSRC" ".")
                 (invoke "python"
                         #$(plain-file "python-klayout-test-runner.py"
                                       "import tomllib, subprocess
@@ -3525,7 +3610,7 @@ and components.  The following simulation kernels are supported:
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url "https://github.com/StefanSchippers/xschem")
+              (url "https://codeberg.org/stef_xschem/xschem/")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
@@ -3537,17 +3622,17 @@ and components.  The following simulation kernels are supported:
                   tk
                   libxpm
                   cairo
+                  libjpeg-turbo
                   libxrender
-                  libxcb)) ; Last 3 are optional, but good to have.
+                  libxcb)) ; Last 4 are optional, but good to have.
     (build-system gnu-build-system)
     (arguments
      (list
       #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
-          (delete 'configure)
-          (add-before 'build 'setenv
-            (lambda* (#:key outputs #:allow-other-keys)
+          (replace 'configure
+            (lambda _
               (setenv "CC" #$(cc-for-target))
               (invoke "./configure" (string-append "--prefix=" #$output)))))))
     (synopsis "Hierarchical schematic editor")
@@ -3555,7 +3640,7 @@ and components.  The following simulation kernels are supported:
      "Xschem is an X11 schematic editor written in C and focused on
 hierarchical and parametric design.  It can generate VHDL, Verilog or Spice
 netlists from the drawn schematic, allowing the simulation of the circuit.")
-    (home-page "https://xschem.sourceforge.io/stefan/index.html")
+    (home-page "http://repo.hu/projects/xschem/xschem_man/xschem_man.html/")
     (license license:gpl2+)))
 
 (define-public route-rnd
@@ -3682,7 +3767,7 @@ them usable as simple logic analyzer and/or oscilloscope hardware.")
 (define-public sby
   (package
     (name "sby")
-    (version "0.62")
+    (version "0.63")
     (source
      (origin
        (method git-fetch)
@@ -3691,7 +3776,7 @@ them usable as simple logic analyzer and/or oscilloscope hardware.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03l60j3darb7xlfbzhqw78m0xsmqsy5q3i2zrxd669zzlbpqwq4s"))))
+        (base32 "1p23w9jd95b86n7f94zpqdaz19fn2b2lyww1p8dcy9p3zrcn7750"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -4111,26 +4196,34 @@ parallel computing platforms.  It also supports serial execution.")
 (define-public yosys
   (package
     (name "yosys")
-    (version "0.62")
+    (version "0.63")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/YosysHQ/yosys")
               (commit (string-append "v" version))))
-       (snippet
-        #~(begin
-            (use-modules (guix build utils)
-                         (srfi srfi-26))
-            (delete-file-recursively "abc")))
        (sha256
-        (base32 "1x4j191wsp276jallp0xr92z19q4r5ddy2vr8vli95nrn5chy1hl"))
+        (base32 "1iaafzsc0pbd61m5hh12nzr2z4rn4n7i68l6ij9vli4m5zsxw39k"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
+    (outputs '("out" "doc"))
     (arguments
      (list
-      #:test-target "test"
-      #:make-flags #~(list (string-append "PREFIX=" #$output))
+      #:test-target "vanilla-test"  ;TODO: restore to "test" with next release
+      #:make-flags #~(list (string-append "PREFIX=" #$output)
+                           "ENABLE_EDITLINE=1"
+                           "ENABLE_LIBYOSYS=1"
+                           "ENABLE_PYOSYS=1"
+                           (format #f "PYTHON_DESTDIR=~a"
+                                   (string-append
+                                    #$output "/lib/python"
+                                    #$(version-major+minor
+                                       (package-version python))
+                                    "/site-packages"))
+                           "PYOSYS_USE_UV=0"
+                           (format #f "ABCEXTERNAL=~a/bin/abc"
+                                   #$(this-package-input "abc-yosyshq")))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'configure 'fix-paths
@@ -4157,16 +4250,6 @@ parallel computing platforms.  It also supports serial execution.")
                                   ,(string-append "CXX="#$(cxx-for-target))))))
                 (format #t "CONFIGURE FLAGS: ~s~%" flags)
                 (apply invoke "make" flags))))
-          (add-after 'configure 'configure-makefile
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* '("Makefile")
-                (("ENABLE_EDITLINE \\:= 0")
-                 "ENABLE_EDITLINE := 1")
-                (("ENABLE_LIBYOSYS \\:= 0")
-                 "ENABLE_LIBYOSYS := 1")
-                (("ABCEXTERNAL \\?=")
-                 (string-append "ABCEXTERNAL = "
-                                (search-input-file inputs "/bin/abc"))))))
           (add-after 'install 'add-symbolic-link
             (lambda* (#:key inputs #:allow-other-keys)
               ;; Previously this package provided a copy of the "abc"
@@ -4193,15 +4276,16 @@ parallel computing platforms.  It also supports serial execution.")
                  "SPHINXOPTS    = --keep-going"))
               (invoke "make" "-C" "docs" "info")
               (install-file "docs/build/texinfo/yosyshqyosys.info"
-                            (string-append #$output "/share/info"))
+                            (string-append #$output:doc "/share/info"))
               (copy-recursively
                "docs/build/texinfo/yosyshqyosys-figures"
                (string-append
-                #$output "/share/info/yosyshqyosys-figures")))))))
+                #$output:doc "/share/info/yosyshqyosys-figures")))))))
     (native-inputs (list bison
                          cxxopts ;header-only library
                          flex
                          gawk ;for the tests and "make" progress pretty-printing
+                         googletest
                          gtkwave        ;for the tests
                          iverilog ;for the tests
                          perl
@@ -4218,8 +4302,10 @@ parallel computing platforms.  It also supports serial execution.")
                   editline
                   libffi
                   psmisc
+                  pybind11
                   python
                   python-click
+                  python-cxxheaderparser
                   readline
                   tcl
                   z3

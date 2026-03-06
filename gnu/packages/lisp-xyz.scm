@@ -6967,8 +6967,8 @@ common of which is probably Active Directory.")
   (sbcl-package->ecl-package sbcl-cl-gss))
 
 (define-public sbcl-cl-gtk4
-  (let ((commit "c05d3ec6849e9319c6655f6d77dda086064dd295")
-        (revision "2"))
+  (let ((commit "b3e69daf2f96e69881b053046bbe8544a54e087f")
+        (revision "3"))
     (package
       (name "sbcl-cl-gtk4")
       (version (git-version "1.0.0" revision commit))
@@ -6980,7 +6980,7 @@ common of which is probably Active Directory.")
                (commit commit)))
          (file-name (git-file-name "cl-gtk4" version))
          (sha256
-          (base32 "05r1zw9jhhliflkbamw96gp585xc1cz7dx28sz67mki34mc19s8v"))))
+          (base32 "17fk4sr5pfydr977a8mni9l5ir425fxs48sdh1xk9d6brp2p3d7m"))))
       (build-system asdf-build-system/sbcl)
       (arguments
        '(#:asd-systems '("cl-gtk4" "cl-gdk4")))
@@ -9311,6 +9311,9 @@ using bindings to the portaudio library.")
               (url "https://github.com/xFA25E/cl-posix-mqueue")
               (commit version)))
        (file-name (git-file-name "cl-posix-mqueue" version))
+       ;; This patch has not yet been merged upstream, ref
+       ;; https://github.com/xFA25E/cl-posix-mqueue/pull/4
+       (patches (search-patches "sbcl-cl-posix-mqueue-mqattr-size.patch"))
        (sha256
         (base32 "1c6002yqliqqwsnn08bx9n9ap7nx8ypjxnvhp65g01fqdcx7bpq7"))))
     (build-system asdf-build-system/sbcl)
@@ -13947,19 +13950,20 @@ JavaScript code.")
   (sbcl-package->clasp-package sbcl-css-lite))
 
 (define-public sbcl-ctype
-  (let ((commit "6eb84dfbf1d41f251cc0c09f6e69a2b9415fd3d6"))
+  (let ((commit "d9a77273cf2bdfd98c6a5f920b04c5909b674c17")
+        (revision "5"))
     (package
       (name "sbcl-ctype")
-      (version (git-version "0.0.0" "4" commit))
+      (version (git-version "0.0.0" revision commit))
       (source
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/s-expressionists/ctype")
-               (commit commit)))
+                (url "https://github.com/s-expressionists/ctype")
+                (commit commit)))
          (file-name (git-file-name "cl-ctype" version))
          (sha256
-          (base32 "0sn81ax3imgbkgrd8yjrqknyl2sf36mrylbbdyxvpkyx9nyp80v6"))))
+          (base32 "1l1qz49584l8kss3l1lp5k2brw4xs4xqxhnjzq9fnnwbmy8253nq"))))
       (build-system asdf-build-system/sbcl)
       (inputs
        (list sbcl-alexandria))
@@ -33367,8 +33371,8 @@ correctly.")
   (sbcl-package->ecl-package sbcl-trivialib-type-unify))
 
 (define-public sbcl-trucler
-  (let ((commit "d40ff965520cbccf4980b7e7e3122912a11f24ad")
-        (revision "1"))
+  (let ((commit "39d4ba1a44f6998a961ed19b9cd8d19ea48d43ba")
+        (revision "2"))
     (package
       (name "sbcl-trucler")
       (version (git-version "0.0.0" revision commit))
@@ -33380,7 +33384,7 @@ correctly.")
                (commit commit)))
          (file-name (git-file-name "cl-trucler" commit))
          (sha256
-          (base32 "0a0zi7q88j31n0b17yfxb66xjvvridgqr4vr6z3pgnm9wha990a6"))))
+          (base32 "16cxx9pgpn3bkrmazc4lqhmaf20c0rhp1vaj78ms8ldwfqqrgznr"))))
       (build-system asdf-build-system/sbcl)
       (inputs
        (list sbcl-acclimation))
@@ -33403,7 +33407,11 @@ optimization policies.")
   (sbcl-package->cl-source-package sbcl-trucler))
 
 (define-public ecl-trucler
-  (sbcl-package->ecl-package sbcl-trucler))
+  (package
+    (inherit (sbcl-package->ecl-package sbcl-trucler))
+    (arguments
+     ;; https://github.com/s-expressionists/Trucler/issues/14
+     (list #:tests? #f))))
 
 (define-public sbcl-type-i
   (let ((commit "d34440ab4ebf5a46a58deccb35950b15670e3667")

@@ -500,7 +500,7 @@ topology functions.")
 (define-public gnome-maps
   (package
     (name "gnome-maps")
-    (version "46.12")
+    (version "49.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -508,7 +508,7 @@ topology functions.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "09af1kk63h4ks6kv3sixfmjxkfy0qbi2iym6q5ahcsfjp12d3qc4"))))
+                "1pxx50cig25dz0ab5xkbppnibb4zcv3r3vy31dkn6ncf24vykj5z"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -552,7 +552,6 @@ topology functions.")
            evolution-data-server
            geoclue
            geocode-glib
-           gfbgraph
            gjs
            glib
            glib-networking
@@ -562,12 +561,12 @@ topology functions.")
            libadwaita
            libgee
            libgweather
+           librest
            librsvg
            libsecret
            libshumate
            libsoup
            libxml2
-           rest-next
            webkitgtk-for-gtk3))
     (synopsis "Graphical map viewer and wayfinding program")
     (description "GNOME Maps is a graphical map viewer.  It uses map data from
@@ -941,7 +940,7 @@ OpenGeoSys")
     (native-inputs
      (list git
            ninja
-           pybind11))
+           pybind11-2))
     (inputs
      (list boost
            eigen
@@ -2611,7 +2610,7 @@ volunteers.")
 (define-public libspatialindex
   (package
     (name "libspatialindex")
-    (version "1.9.3")
+    (version "2.0.0")
     (source
      (origin
        (method url-fetch)
@@ -2620,8 +2619,7 @@ volunteers.")
                            version ".tar.bz2"))
        (sha256
         (base32
-         "02n5vjcyk04w0djidyp21hfbxfpbbara8ifd9nml6158rwqr8lja"))))
-    (arguments (list #:tests? #f))
+         "19g9h9dnb2zwmjinkg2z0gfgsjncmw8ipaqib03n6sj0mpf3z7ll"))))
     (build-system cmake-build-system)
     (home-page "https://libspatialindex.org")
     (synopsis "Spatial indexing library")

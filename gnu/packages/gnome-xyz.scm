@@ -562,7 +562,7 @@ provides the @command{g4music} command.")
            python-numpy
            python-pycairo
            python-pyglm
-           python-pygobject
+           python-pygobject-3.50
            python-pyopengl))
     (native-inputs
      (list python-pytest python-setuptools))
@@ -635,7 +635,7 @@ copy, move, delete, or edit your files.")
 (define-public gnome-shell-extension-unite-shell
   (package
     (name "gnome-shell-extension-unite-shell")
-    (version "82")
+    (version "84")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -644,7 +644,7 @@ copy, move, delete, or edit your files.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0kghsaq8p38r7ya0kd2ggcwjpq4f3gszrfk5x11ji2m91cfk9sh9"))))
+                "190ssviniqfqy1852lk0kvh57nv6066bgkz817gw3h57zbw6r9k5"))))
     (build-system copy-build-system)
     (native-inputs (list `(,glib "bin") gettext-minimal))
     (inputs (list xprop))
@@ -673,7 +673,7 @@ Ubuntu Unity Shell.")
 (define-public gnome-shell-extension-appindicator
   (package
     (name "gnome-shell-extension-appindicator")
-    (version "59")
+    (version "61")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -682,7 +682,7 @@ Ubuntu Unity Shell.")
                     (commit (string-append "v" version))))
               (sha256
                (base32
-                "1k1h9haj0qgcv9hm3hw2nz7ppznp9zrpg922mhrfa6nj97carmqh"))
+                "0id44b4wgscqqdc2b4bq0nmaaspwyn7wxjv926rd0dx8sc31vjya"))
               (file-name (git-file-name name version))))
     (build-system meson-build-system)
     (native-inputs (list jq gettext-minimal
@@ -697,7 +697,7 @@ GNOME Shell.")
 (define-public gnome-shell-extension-clipboard-indicator
   (package
     (name "gnome-shell-extension-clipboard-indicator")
-    (version "65")
+    (version "69")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -709,7 +709,7 @@ GNOME Shell.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1p10qnrjrlcyw270k87xwx92kp2cmn8vp4vsk59y13v6k9yaq4q8"))
+                "11hc0nf0zp8b8dg7lmihdwxvzh1ji7jvpvg6xh2i0pwqiwzdayqa"))
               (modules '((guix build utils)))
               (snippet
                ;; Remove pre-compiled settings schemas and translations from
@@ -743,7 +743,7 @@ that caches clipboard history.")
 (define-public gnome-shell-extension-customize-ibus
   (package
     (name "gnome-shell-extension-customize-ibus")
-    (version "90")
+    (version "92")
     (source
      (origin
        (method git-fetch)
@@ -752,7 +752,7 @@ that caches clipboard history.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1i7cw9kgp99b9awb2vfpxkwqdln4bfbf3qya19xnmzw16f5igbmn"))))
+        (base32 "0ijl4vvmc91bczyzh7sdix5732aw5a07k62hsy4z62lrjnpw7jb1"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -778,7 +778,7 @@ behavior, system tray and input source indicator for IBus.")
 (define-public gnome-shell-extension-dash-to-dock
   (package
     (name "gnome-shell-extension-dash-to-dock")
-    (version "99")
+    (version "102")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -787,7 +787,7 @@ behavior, system tray and input source indicator for IBus.")
                                            version))))
               (sha256
                (base32
-                "0hjmqd2xd33chxq7b7753m87by7z2mvr5njvs5wvshhg70kwwmxj"))
+                "0gzqmbalybyivhnlhhwvqd33x47f73368gnd85qiql7x4x0lfl98"))
               (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -818,7 +818,7 @@ faster window switching.")
 (define-public gnome-shell-extension-gsconnect
   (package
     (name "gnome-shell-extension-gsconnect")
-    (version "58")
+    (version "71")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -828,7 +828,7 @@ faster window switching.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0jzpik0i03wpnxxmmhmn86vimpzvjmdkx76casi9sd7pwwdvi73f"))))
+                "0i6zrvb40h0af96md7jb4y3f2c1g37h5qp649xk68gp6gwn1401s"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -933,7 +933,7 @@ control.")
 (define-public gnome-shell-extension-just-perfection
   (package
     (name "gnome-shell-extension-just-perfection")
-    (version "30.0")
+    (version "35.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -942,14 +942,15 @@ control.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1y7m4y8zx7l6vl2f8w9nxac21x48ajcs5gf07r1k34adnf7wh8p2"))))
+                "0cphqwlg2vgnd0qkm6d5ihnlrnrckby5aakfvwi3bqk3fy9q65np"))))
     (build-system copy-build-system)
     (arguments
      (list
       #:install-plan
       #~'(("src"
            "share/gnome-shell/extensions/just-perfection-desktop@just-perfection"
-           #:include-regexp ("\\.css$" "\\.compiled$" "\\.js(on)?$" "\\.ui$"))
+           #:include-regexp ("stylesheet\\.css$"
+                             "\\.js(on)?$" "\\.compiled$" "\\.gresource$"))
           ("locale"
            "share/gnome-shell/extensions/just-perfection-desktop@just-perfection/"))
       #:phases
@@ -964,6 +965,9 @@ control.")
           (add-before 'install 'build
             (lambda _
               (invoke "glib-compile-schemas" "src/schemas")
+              (invoke "glib-compile-resources" "src/data/resources.gresource.xml"
+                      "--sourcedir=src/data"
+                      "--target=src/resources.gresource")
               (for-each
                (lambda (file)
                  (let* ((base (basename file))
@@ -985,7 +989,7 @@ certain elements or change animation speeds.")
 (define-public gnome-shell-extension-dash-to-panel
   (package
     (name "gnome-shell-extension-dash-to-panel")
-    (version "64")
+    (version "72")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -993,7 +997,7 @@ certain elements or change animation speeds.")
                     (commit (string-append "v" version))))
               (sha256
                (base32
-                "0dgp15qr9s9h9wam0a994sqd8rdab36wii6j6rai3s5p8bw8gsfn"))
+                "0iazjsjdfgni1rb56xzki170lb4868m2g8hypm6h2sxhvd7ps3jj"))
               (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -1066,7 +1070,7 @@ It uses ES6 syntax and claims to be more actively maintained than others.")
 (define-public gnome-shell-extension-paperwm
   (package
     (name "gnome-shell-extension-paperwm")
-    (version "47.1.0")                  ; still compatible with GNOME 46
+    (version "49.0.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1075,7 +1079,7 @@ It uses ES6 syntax and claims to be more actively maintained than others.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0vgrkda38va1pwrzf5bkkmfbpm2i61487x86zky2f02wimxl9i7m"))
+                "12maipa07pywm8yjf01lxllqb06byw5xkm0g9v1gzvakdrr42c0a"))
               (snippet
                '(begin (delete-file "schemas/gschemas.compiled")))))
     (build-system copy-build-system)
@@ -1103,7 +1107,7 @@ notebooks and tiling window managers.")
 (define-public gnome-shell-extension-night-theme-switcher
   (package
     (name "gnome-shell-extension-night-theme-switcher")
-    (version "78")
+    (version "79")
     (source
      (origin
        (method git-fetch)
@@ -1112,7 +1116,7 @@ notebooks and tiling window managers.")
               "https://gitlab.com/rmnvgr/nightthemeswitcher-gnome-shell-extension")
              (commit version)))
        (sha256
-        (base32 "13rqql22q3pv6dp3lmms7xbqna6h6x13gmd337fcqzc0k952xckc"))
+        (base32 "1xjg9pg1rlrmnfpf64y1g1cx0i7032zn08z9khlam40587rd6rp0"))
        (file-name (git-file-name name version))))
     (build-system meson-build-system)
     (native-inputs (list pkg-config (list glib "bin")))
@@ -1186,7 +1190,7 @@ copies you now want to paste.")
 (define-public gnome-shell-extension-v-shell
   (package
     (name "gnome-shell-extension-v-shell")
-    (version "47.1")
+    (version "49.6.1")
     (source
      (origin
        (method git-fetch)
@@ -1195,7 +1199,7 @@ copies you now want to paste.")
              (commit (string-append "v" version))))
        (sha256
         (base32
-         "0c2hl7wi83aacl5w09h5daph06zwiv63vn9za2v63az1i8333sgi"))
+         "1mlmk4k3mwaa1xjbnzchasxw7s8ll2vp2zv68lgjgfdc0mim9q87"))
        (file-name (git-file-name name version))))
     (build-system copy-build-system)
     (arguments
@@ -1219,13 +1223,10 @@ copies you now want to paste.")
 shell, including panels, corners, workspaces.")
     (license license:gpl3)))
 
-(define-deprecated-package gnome-shell-extension-vertical-overview
-  gnome-shell-extension-v-shell)
-
 (define-public gnome-shell-extension-burn-my-windows
   (package
     (name "gnome-shell-extension-burn-my-windows")
-    (version "44")
+    (version "47")
     (source
      (origin
        (method git-fetch)
@@ -1234,7 +1235,7 @@ shell, including panels, corners, workspaces.")
              (commit (string-append "v" version))))
        (sha256
         (base32
-         "1br4hv0xnb9q30p844z360f37xzk6xflfq27i8ipbxpk6bd12ik6"))
+         "12vk6nglq1qzqwzjr8mlafkls4dljsridiscyl3a9j51k29xwdid"))
        (file-name (git-file-name name version))))
     (build-system copy-build-system)
     (arguments
@@ -1265,7 +1266,7 @@ animation of closing windowed applications.")
 (define-public gnome-shell-extension-blur-my-shell
   (package
     (name "gnome-shell-extension-blur-my-shell")
-    (version "67")
+    (version "70")
     (source
      (origin
        (method git-fetch)
@@ -1275,7 +1276,7 @@ animation of closing windowed applications.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0zxz71iq8wzv7swfp4an8vwf8r4sswb6gi85cwh5afyc4mj5fn2r"))))
+         "11qd3z57w0fkhlhbqm2rpmwwg9bl4dvdbs2v7xp3psjfi5z9gsmq"))))
     (build-system copy-build-system)
     (arguments
      '(#:install-plan
@@ -1302,42 +1303,49 @@ GNOME Shell, including the top panel, dash and overview.")
     (license license:gpl3)))
 
 (define-public gnome-shell-extension-radio
-  (package
-    (name "gnome-shell-extension-radio")
-    (version "22")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url
-                     "https://github.com/hslbck/gnome-shell-extension-radio")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1f1cjch60yv39lsngj9xrlyzc4f1gcaydm5xc5kc0rqi48f83d1f"))))
-    (build-system copy-build-system)
-    (arguments
-     (list
-      #:install-plan #~'(("radio@hslbck.gmail.com"
-                          "/share/gnome-shell/extensions/"))
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-before 'install 'glib-compile-schemas
-            (lambda _
-              (invoke "glib-compile-schemas"
-                      "radio@hslbck.gmail.com/schemas"))))))
-    (native-inputs (list `(,glib "bin")))
-    (home-page "https://github.com/hslbck/gnome-shell-extension-radio")
-    (synopsis "Internet radio for GNOME Shell")
-    (description "This extension implements an internet radio player
+  (let ((commit "860e55b9e704eb3dde43e6bbeccec5748242498e")
+        (revision "0"))
+    (package
+      (name "gnome-shell-extension-radio")
+      (version (git-version "24" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url
+                        "https://github.com/hslbck/gnome-shell-extension-radio")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "196lgy4jkxyqbbpd8iz1d6ldvpabdmz34c0bxb5rmwrrmjhnn1w3"))))
+      (build-system copy-build-system)
+      (arguments
+       (list
+        #:install-plan #~'(("radio@hslbck.gmail.com"
+                            "/share/gnome-shell/extensions/"))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-metadata
+              (lambda _
+                (substitute* "radio@hslbck.gmail.com/metadata.json"
+                  (("shell-version.*47\"" all)
+                   (string-append all ", \"48\"")))))
+            (add-before 'install 'glib-compile-schemas
+              (lambda _
+                (invoke "glib-compile-schemas"
+                        "radio@hslbck.gmail.com/schemas"))))))
+      (native-inputs (list `(,glib "bin")))
+      (home-page "https://github.com/hslbck/gnome-shell-extension-radio")
+      (synopsis "Internet radio for GNOME Shell")
+      (description "This extension implements an internet radio player
 directly inside GNOME Shell.  It can manage stations and play streams.")
-    (license license:gpl3+)))
+      (license license:gpl3+))))
 
 
 (define-public gnome-shell-extension-vitals
   (package
     (name "gnome-shell-extension-vitals")
-    (version "69.0.0")
+    (version "72.0.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1346,7 +1354,7 @@ directly inside GNOME Shell.  It can manage stations and play streams.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1d587hh4l2v4skbvispy77lvkrj0c3wwkbvgxqya3dphmvc8pn27"))
+                "0ikiq2vmmsjr13788xhmbqid1im19gnp86xxqx1q047v6kikvjy4"))
               (modules '((guix build utils)))
               (snippet '(begin
                           (delete-file "schemas/gschemas.compiled")
@@ -1392,15 +1400,15 @@ bar of the GNOME Shell.")
 (define-public gnome-shell-extension-weather-oclock
   (package
     (name "gnome-shell-extension-weather-oclock")
-    (version "46.2")
+    (version "49.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                      (url "https://github.com/CleoMenezesJr/weather-oclock")
-                     (commit version)))
+                     (commit (string-append "v" version))))
               (sha256
                (base32
-                "0misr6cs17636yak82fx6gx48qqsj8glccsxxkh96adrihbhni48"))
+                "0p8wv3gsz2398ddk7c3v0rsafx86q7m5lhg0vj4knrml7nl1mshp"))
               (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
@@ -1413,6 +1421,7 @@ bar of the GNOME Shell.")
       #~(modify-phases %standard-phases
           (delete 'bootstrap)
           (delete 'configure))))
+    (native-inputs (list `(,glib "bin")))
     (synopsis "GNOME Shell extension to show the weather next the clock")
     (description "Weather O'Clock is an extension that adds the current weather
  next to the clock on the top bar of the GNOME Shell.")

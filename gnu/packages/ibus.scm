@@ -15,6 +15,7 @@
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2024 Charles <charles@charje.net>
 ;;; Copyright © 2025 Kurome <hunt31999@gmail.com>
+;;; Copyright © 2025 Daniel Khodabakhsh <d@niel.khodabakh.sh>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -88,20 +89,20 @@
 (define-public ibus-minimal
   (package
     (name "ibus")
-    (version "1.5.29")
+    (version "1.5.32")
     (source (origin
-              (method url-fetch)
-              (uri (string-append "https://github.com/ibus/ibus/"
-                                  "releases/download/"
-                                  version "/ibus-" version ".tar.gz"))
-              (sha256
-               (base32
-                "0vjybn3xq5sz616fdy21f5c4b4ajrj4wmfnbjqz6584xw887yiaa"))))
+      (method git-fetch)
+      (uri (git-reference
+        (url "https://github.com/ibus/ibus")
+        (commit version)))
+      (file-name (git-file-name name version))
+      (sha256 (base32 "1rn2xpzi6x57n01rjin4a2h8yy1wdmvadgnglw0p6bdnc31q17a6"))))
     (build-system glib-or-gtk-build-system)
     (outputs '("out" "doc"))
     (arguments
      (list
       #:configure-flags #~(list "--disable-gtk2"
+                                "--disable-gtk4"
                                 "--enable-gtk-doc"
                                 "--enable-memconf"
                                 (string-append
@@ -135,7 +136,17 @@
                 (substitute* '("ibus-share.c" "ibus-compose.c"
                                "ibus-keypress.c")
                   (("[ \t]*return g_test_run \\(\\);") "")))))
-          (add-after 'unpack 'patch-python-target-directories
+          (add-before 'configure 'disable-dconf-update
+            (lambda _
+              (substitute* "data/dconf/Makefile.in"
+                (("dconf update") "echo dconf update"))))
+          (add-after 'unpack 'fix-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "ui/gtk3/xkblayout.vala"
+                (("\"(setxkbmap|xmodmap)\"" _ prog)
+                 (format #f "~s" (search-input-file
+                                  inputs (string-append "bin/" prog)))))))
+          (add-before 'configure 'patch-python-target-directories
             (lambda _
               (let ((root (string-append #$output
                                          "/lib/python"
@@ -144,30 +155,9 @@
                                          "/site-packages")))
                 (substitute* "configure"
                   (("(py2?overridesdir)=.*" _ var)
-                   (string-append var "=" root "/gi/overrides/"))
+                   (string-append var "=" root "/gi/overrides/\n"))
                   (("(pkgpython2dir=).*" _ var)
-                   (string-append var root "/ibus"))))))
-          (add-before 'configure 'disable-dconf-update
-            (lambda _
-              (substitute* "data/dconf/Makefile.in"
-                (("dconf update") "echo dconf update"))))
-          (add-after 'unpack 'delete-generated-files
-            (lambda _
-              (for-each (lambda (file)
-                          (let ((c (string-append (string-drop-right file 4) "c")))
-                            (when (file-exists? c)
-                              (format #t "deleting ~a\n" c)
-                              (delete-file c))))
-                        (find-files "." "\\.vala"))))
-          (add-after 'unpack 'fix-paths
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* "src/ibusenginesimple.c"
-                (("/usr/share/X11/locale")
-                 (search-input-directory inputs "share/X11/locale")))
-              (substitute* "ui/gtk3/xkblayout.vala"
-                (("\"(setxkbmap|xmodmap)\"" _ prog)
-                 (format #f "~s" (search-input-file
-                                  inputs (string-append "bin/" prog)))))))
+                   (string-append var root "/ibus\n"))))))
           (add-before 'check 'pre-check
             (lambda _
               ;; Tests write to $HOME.
@@ -214,13 +204,16 @@
            wayland
            xmodmap))
     (native-inputs
-     (list docbook-xml-4.1.2
+     (list autoconf
+           automake
+           docbook-xml-4.1.2
            `(,glib "bin")               ;for glib-genmarshal
            gettext-minimal
            gnome-common
            gobject-introspection        ;for g-ir-compiler
            `(,gtk+ "bin")
            gtk-doc/stable
+           libtool
            perl
            pkg-config
            python-wrapper
@@ -245,9 +238,8 @@ may also simplify input method development.")
     (arguments
      (substitute-keyword-arguments (package-arguments ibus-minimal)
        ((#:configure-flags flags)
-        #~(cons* "--enable-gtk4"
-                 "--enable-python-library"
-                 #$flags))
+        #~(cons* "--enable-python-library"
+                 (delete "--disable-gtk4" #$flags)))
        ((#:phases phases '%standard-phases)
         #~(modify-phases #$phases
             (add-after 'unpack 'disable-registry-cache
@@ -276,8 +268,8 @@ may also simplify input method development.")
               (prepend gtk
                        pango
                        python
-                       python-dbus
-                       python-pygobject)))
+                       python-dbus-1.2
+                       python-pygobject-3.50)))
     (native-search-paths
      (cons (search-path-specification
             (variable "GUIX_GTK3_IM_MODULE_FILE")
@@ -1028,7 +1020,7 @@ hanja dictionary and small hangul character classification.")
                (add-before 'check 'pre-check
                  (lambda _
                    (setenv "HOME" (getcwd))))))) ; tests write to $HOME
-    (native-inputs (list (list glib "bin") pkg-config))
+    (native-inputs (list (list glib "bin") gobject-introspection pkg-config))
     (inputs (list glib gtk+ ibus python python-pygobject))
     (native-search-paths
      (list (search-path-specification

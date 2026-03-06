@@ -39,7 +39,7 @@
 ;;; Copyright © 2023 Jaeme Sifat <jaeme@runbox.com>
 ;;; Copyright © 2024 Suhail <suhail@bayesians.ca>
 ;;; Copyright © 2024 Clément Lassieur <clement@lassieur.org>
-;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2024 Ashvith Shetty <ashvithshetty10@gmail.com>
 ;;; Copyright © 2024, 2025-2026 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2025 Roman Scherer <roman@burningswell.com>
@@ -66,6 +66,7 @@
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
+  #:use-module (guix build-system copy)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system glib-or-gtk)
   #:use-module (guix build-system go)
@@ -241,15 +242,43 @@ managers.")
 (define-public asciinema
   (package
     (name "asciinema")
-    (version "3.0.1")
+    (version "3.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (crate-uri "asciinema" version))
        (file-name (string-append name "-" version ".tar.gz"))
        (sha256
-        (base32 "1w64inic9z2fb0vwi0a2q8i31d4jsr6n71dg1ixhmmvkdpv7gb1j"))))
+        (base32 "19pszccw536g0ryd4z33ni1lx9a20hi47g9x4xwmg1v4plpr5szr"))))
     (build-system cargo-build-system)
+    (arguments
+     (list
+       #:imported-modules (append %copy-build-system-modules
+                                  %cargo-build-system-modules)
+       #:modules '((guix build cargo-build-system)
+                   ((guix build copy-build-system) #:prefix copy:)
+                   (guix build utils))
+       #:install-source? #f
+       #:phases
+       #~(modify-phases %standard-phases
+           (add-after 'unpack 'set-asset-out-dir
+             (lambda _
+               (setenv "ASCIINEMA_GEN_DIR" "target/assets")))
+           (add-after 'install 'install-more
+             (lambda args
+               (apply (assoc-ref copy:%standard-phases 'install)
+                      #:install-plan
+                      '(("target/assets/man" "share/man/man1"
+                         #:include-regexp ("\\.1$"))
+                        ("target/assets/completion/asciinema.bash"
+                         "share/bash-completion/completions/asciinema")
+                        ("target/assets/completion/asciinema.elv"
+                         "share/elvish/lib/asciinema")
+                        ("target/assets/completion/asciinema.fish"
+                         "share/fish/vendor_completions.d")
+                        ("target/assets/completion/_asciinema"
+                         "share/zsh/site-functions"))
+                      args))))))
     (native-inputs (list python-minimal)) ;needed for tests
     (inputs (cargo-inputs 'asciinema))
     (home-page "https://asciinema.org")
@@ -871,7 +900,7 @@ eye-candy, customizable, and reasonably lightweight.")
 (define-public foot
   (package
     (name "foot")
-    (version "1.25.0")
+    (version "1.26.0")
     (home-page "https://codeberg.org/dnkl/foot")
     (source
      (origin
@@ -881,7 +910,7 @@ eye-candy, customizable, and reasonably lightweight.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1vfqg52hf2yi0zrg01lcgq1q4vi99d0mgf6vmff1510nv4hv1d5k"))))
+        (base32 "04pbw6v05n8s32mjgjxxzzixzxhcx850fnah14wjhjsx0nnqsway"))))
     (build-system meson-build-system)
     (arguments
      (list

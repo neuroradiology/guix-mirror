@@ -10,6 +10,7 @@ gnu/packages/machine-learning\.scm                 @guix/ai
 
 gnu/packages/audio\.scm                            @guix/audio
 gnu/packages/fluidplug\.scm                        @guix/audio
+gnu/packages/music\.scm                            @guix/audio
 gnu/packages/xiph\.scm                             @guix/audio
 
 gnu/packages/elixir(-.+|)\.scm$                    @guix/beam
@@ -194,6 +195,7 @@ gnu/packages/glib\.scm                             @guix/gnome
 gnu/packages/gstreamer\.scm                        @guix/gnome
 gnu/packages/gtk\.scm                              @guix/gnome
 gnu/packages/gnome\.scm                            @guix/gnome
+gnu/packages/gnome-circle\.scm                     @guix/gnome
 gnu/packages/gnome-xyz\.scm                        @guix/gnome
 gnu/packages/webkit\.scm                           @guix/gnome
 gnu/services/desktop\.scm                          @guix/gnome

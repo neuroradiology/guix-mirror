@@ -3232,7 +3232,7 @@ MIDI files, based on libsmf.")
 (define-public frescobaldi
   (package
     (name "frescobaldi")
-    (version "4.0.4")
+    (version "4.0.5")
     (source
      (origin
        (method git-fetch)
@@ -3241,7 +3241,7 @@ MIDI files, based on libsmf.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "03ygnq7x37hnw68nkw0175m0b4ngkhgigf85pjw0sx0dbkwh4i17"))))
+        (base32 "01pkj0drz2cmn907m15871f5rvgkp30ajy6cydxpisyklpq2qlm7"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -3631,12 +3631,13 @@ can connect to any JACK port and record the output into a stereo WAV file.")
                 (("libasound.so.2")
                  (search-input-file inputs "/lib/libasound.so.2"))))))))
     (native-inputs
-     (list pkg-config
+     (list gobject-introspection
+           pkg-config
            python-setuptools))
     (inputs
      (list alsa-lib
            gtk+
-           python-dbus-python
+           python-dbus
            python-pygobject
            python-pyudev
            python-pyxdg))
@@ -4517,46 +4518,49 @@ with a number of bugfixes and changes to improve IT playback.")
         (base32 "0dd2kryizwrzndbwafpbddf9w2ghw9gfmb8nyss5hll70b1dx59f"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'add-sigc++-includes
-           (lambda* (#:key inputs #:allow-other-keys)
-             (let ((sig (search-input-directory inputs "include/sigc++-2.0"))
-                   (xml (search-input-directory inputs "include/libxml2"))
-                   (cwd (getcwd)))
-               (setenv "CPATH"
-                       (string-append sig ":"
-                                      sig "../../lib/sigc++-2.0/include:"
-                                      xml ":"
-                                      cwd "/libs/pbd:"
-                                      cwd "/libs/midi++:"
-                                      (or (getenv "CPATH") ""))))
-             (substitute* '("src/control_osc.hpp"
-                            "src/gui/app_frame.hpp"
-                            "src/gui/config_panel.hpp"
-                            "src/gui/keys_panel.hpp"
-                            "src/gui/latency_panel.hpp"
-                            "src/gui/main_panel.hpp"
-                            "src/gui/midi_bind_panel.hpp"
-                            "src/gui/prefs_dialog.hpp")
-               (("sigc\\+\\+/object.h")
-                "sigc++/sigc++.h"))
-             (substitute* '("src/engine.cpp"
-                            "src/gui/latency_panel.cpp"
-                            "src/gui/looper_panel.cpp"
-                            "src/gui/main_panel.cpp")
-               (("(\\(| )bind " _ pre)
-                (string-append pre "sigc::bind ")))
-             #t))
-         (add-after 'unpack 'fix-xpm-warnings
-           (lambda _
-             (substitute* (find-files "." "\\.xpm$")
-               (("static char") "static const char"))
-             #t)))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'add-sigc++-includes
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((sig (search-input-directory inputs "include/sigc++-2.0"))
+                    (xml (search-input-directory inputs "include/libxml2"))
+                    (cwd (getcwd)))
+                (setenv "CPATH"
+                        (string-append sig ":"
+                                       sig "../../lib/sigc++-2.0/include:"
+                                       xml ":"
+                                       cwd "/libs/pbd:"
+                                       cwd "/libs/midi++:"
+                                       (or (getenv "CPATH") ""))))
+              (substitute* '("src/control_osc.hpp"
+                             "src/gui/app_frame.hpp"
+                             "src/gui/config_panel.hpp"
+                             "src/gui/keys_panel.hpp"
+                             "src/gui/latency_panel.hpp"
+                             "src/gui/main_panel.hpp"
+                             "src/gui/midi_bind_panel.hpp"
+                             "src/gui/prefs_dialog.hpp")
+                (("sigc\\+\\+/object.h")
+                 "sigc++/sigc++.h"))
+              (substitute* '("src/engine.cpp"
+                             "src/gui/latency_panel.cpp"
+                             "src/gui/looper_panel.cpp"
+                             "src/gui/main_panel.cpp")
+                (("(\\(| )bind " _ pre)
+                 (string-append pre "sigc::bind ")))))
+          (add-after 'unpack 'fix-xpm-warnings
+            (lambda _
+              (substitute* (find-files "." "\\.xpm$")
+                (("static char") "static const char"))))
+          (add-after 'unpack 'fix-deprecated-functions
+            (lambda _
+              (substitute* (find-files "src/gui" "\\.cpp$")
+                (("^.*SetVirtualSizeHints.*$" ) "")))))))
     (inputs
      (list jack-1
            alsa-lib
-           wxwidgets-gtk2-3.0
+           wxwidgets
            libsndfile
            libsamplerate
            liblo
@@ -4644,7 +4648,7 @@ standard MIDI file with the csvmidi program.")
            jack-2
            python
            `(,python "tk")
-           python-dbus
+           python-dbus-1.2
            python-decorator
            python-pyinotify
            python-pyliblo
@@ -7710,7 +7714,7 @@ It is provided as an LV2 plugin and as a standalone Jack application.")
            dbus
            jack-1
            python
-           python-dbus))
+           python-dbus-1.2))
     (native-inputs
      (list pkg-config))
     (synopsis "ALSA sequencer to JACK MIDI bridging")
@@ -7939,7 +7943,7 @@ streaming audio server.")
            libsoup-minimal
            python
            python-cheetah
-           python-dbus
+           python-dbus-1.2
            python-feedparser
            python-gst
            python-iniconfig

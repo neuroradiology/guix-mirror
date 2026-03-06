@@ -1827,7 +1827,7 @@ plugins are provided.")
                             (string-append #$output "/share/applications/")))))))
     (inputs
      (list python
-           python-dbus
+           python-dbus-1.2
            python-jack-client
            python-pyqt-6
            python-requests))
@@ -3286,7 +3286,7 @@ synchronous execution of all clients, and low latency operation.")
            expat
            libsamplerate
            opus
-           python-dbus
+           python-dbus-1.2
            readline))
     (native-inputs
      (list pkg-config))
@@ -4904,7 +4904,18 @@ general purpose DVD/HD-DVD/Blu-ray disc dumper.")
                                   version
                                   ".tar.gz"))
               (sha256 (base32
-                       "074zj8ydp05yy1hjcglfv3hkvj4cm50f9nralka1992pm6yf8yvy"))))
+                       "074zj8ydp05yy1hjcglfv3hkvj4cm50f9nralka1992pm6yf8yvy"))
+              (snippet
+               #~(begin
+                   (use-modules (ice-9 textual-ports))
+                   (let* ((sndlibextra.c "src/sndlibextra.c")
+                          (sndlibextra.c-original
+                           (call-with-input-file sndlibextra.c
+                             get-string-all)))
+                     (call-with-output-file sndlibextra.c
+                       (lambda (port)
+                         (display "#include <stdlib.h>\n" port)
+                         (display sndlibextra.c-original port))))))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf automake pkg-config libtool))
@@ -8097,7 +8108,7 @@ and DSD streams.")
 (define-public qpwgraph
   (package
     (name "qpwgraph")
-    (version "0.9.8")
+    (version "0.9.9")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -8106,7 +8117,7 @@ and DSD streams.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1d45qzjiixjmzjpaa04qvnz69bpf6dhlcq56zrgps507rr413fbx"))))
+                "03001pvcbvr206k00751232gm50x1icf086z8c5hiakl2ym79gwl"))))
     (build-system cmake-build-system)
     (arguments
      (list #:tests? #f))                ; no tests

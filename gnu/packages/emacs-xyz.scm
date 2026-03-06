@@ -162,7 +162,7 @@
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright @ 2025 Andrew Wong <wongandj@icloud.com>
 ;;; Copyright @ 2025 Nik Gaffney <nik@fo.am>
-;;; Copyright © 2025 Untrusem <mysticmoksh@riseup.net>
+;;; Copyright © 2025, 2026 Untrusem <mysticmoksh@riseup.net>
 ;;; Copyright © 2025 case_lambda <case_lambda@disroot.org>
 ;;; Copyright © 2026 Kenny Ballou <kb@devnulllabs.io>
 ;;;
@@ -232,6 +232,7 @@
   #:use-module (gnu packages haskell)
   #:use-module (gnu packages haskell-apps)
   #:use-module (gnu packages ibus)
+  #:use-module (gnu packages image-processing)
   #:use-module (gnu packages java)
   #:use-module (gnu packages julia-xyz)
   #:use-module (gnu packages ncurses)
@@ -2776,6 +2777,33 @@ versions of a topic branch.")
 diffs.")
       (license license:expat))))
 
+(define-public emacs-conflict-buttons
+  ;; No releases
+  (let ((commit "22af851d6a0cdd226ef7ba0db54fa096c8ddf235")
+        (revision "0"))
+  (package
+    (name "emacs-conflict-buttons")
+    (version (git-version "0.1.0" revision commit))
+    (source
+     (origin
+      (method git-fetch)
+       (uri (git-reference
+             (url "https://git.andros.dev/andros/conflict-buttons.el/")
+             (commit commit)))
+       (sha256
+        (base32 "04lhpl1fb6ncg2li07szk4yw7ix9xp657q5f72gcm1yxa1fynvnx"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:tests? #f)) ;; no tests
+    (home-page "https://git.andros.dev/andros/conflict-buttons.el/")
+    (synopsis "Clickable inline buttons for merge conflict resolution in Emacs")
+    (description
+     "This package displays clickable buttons directly above conflict markers
+while editing files with git merge conflicts, allowing you to resolve conflicts
+with a single click instead of remembering keyboard shortcuts.")
+    (license license:gpl3+))))
+
 (define-public emacs-malyon
   (package
     (name "emacs-malyon")
@@ -3168,6 +3196,33 @@ inspired by Plan 9 Acme and the Sam text editor.")
        "Catppuccin is a soothing pastel theme for Emacs.  It provides
 different color palettes, such as @samp{frappe}, @samp{macchiato}, or
 @samp{latte}.")
+      (license license:expat))))
+
+(define-public emacs-modus-catppuccin-themes
+  ;; No tagged release.  No "Version" keyword either.
+  (let ((commit "2f412c2ff9dee7a37fdb8921be4fcb3b84a8a577")
+        (revision "0"))
+    (package
+      (name "emacs-modus-catppuccin-themes")
+      (version (git-version "0.0.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/xuchengpeng/catppuccin-themes")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0m01rdcmwk15nxvmcb82srj37hw6pmpgmfld798makga1mwkqlyx"))))
+      (build-system emacs-build-system)
+      (arguments (list #:tests? #f))    ;no tests
+      (propagated-inputs
+       (list emacs-modus-themes))
+      (home-page "https://github.com/xuchengpeng/catppuccin-themes")
+      (synopsis "Catppuccin themes for Emacs built on top of Modus themes")
+      (description "A set of pastel color schemes for Emacs based on the
+Catppuccin theme and built on top of the Modus themes, with palettes like
+@samp{frappe}, @samp{macchiato}, or @samp{latte}.")
       (license license:expat))))
 
 (define-public emacs-theme-magic
@@ -25244,7 +25299,31 @@ or @code{treemacs}, but leveraging @code{Dired} to do the job of display.")
               (let ((el-files (find-files "./extensions" ".*\\.el$")))
                 (for-each (lambda (f)
                             (rename-file f (basename f)))
-                          el-files)))))))
+                          el-files))))
+          (add-after 'unpack 'set-external-programs
+            (lambda* (#:key inputs #:allow-other-keys)
+              (emacs-substitute-variables "dirvish-widgets.el"
+                ("dirvish-7z-program"
+                 (search-input-file inputs "/bin/7z"))
+                ("dirvish-fc-query-program"
+                 (search-input-file inputs "/bin/fc-query"))
+                ("dirvish-ffmpegthumbnailer-program"
+                 (search-input-file inputs "/bin/ffmpegthumbnailer"))
+                ("dirvish-mediainfo-program"
+                 (search-input-file inputs "/bin/mediainfo"))
+                ("dirvish-pdfinfo-program"
+                 (search-input-file inputs "/bin/pdfinfo"))
+                ("dirvish-pdftoppm-program"
+                 (search-input-file inputs "/bin/pdftoppm"))
+                ("dirvish-vipsthumbnail-program"
+                 (search-input-file inputs "/bin/vipsthumbnail"))))))))
+    (inputs
+     (list 7zip
+           ffmpegthumbnailer
+           fontconfig
+           mediainfo
+           poppler
+           vips))
     (propagated-inputs (list emacs-compat))
     (home-page "https://github.com/alexluigit/dirvish")
     (synopsis "Improved version of the Emacs package Dired")

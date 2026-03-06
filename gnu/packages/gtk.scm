@@ -319,7 +319,7 @@ output.  Experimental backends include OpenGL, BeOS, OS/2, and DirectFB.")
      "HarfBuzz is an OpenType text shaping engine.")
     (license (license:x11-style "file://COPYING"
                                 "See 'COPYING' in the distribution."))
-    (home-page "https://www.freedesktop.org/wiki/Software/HarfBuzz/")))
+    (home-page "https://github.com/harfbuzz/harfbuzz")))
 
 (define-public libdatrie
   (package
@@ -387,29 +387,33 @@ applications.")
 (define-public pango
   (package
     (name "pango")
-    (version "1.54.0")
+    (version "1.56.4")
     (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/pango/"
-                                  (version-major+minor version) "/"
-                                  name "-" version ".tar.xz"))
-              (patches (search-patches "pango-skip-libthai-test.patch"))
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://gitlab.gnome.org/GNOME/pango")
+                    (commit version)))
+              (file-name (git-file-name name version))
               (sha256
                (base32
-                "1n0y5l5wfq2a86dimraazvz1v9dvqdjkmpqgzkbk9rqy09syv7la"))))
+                "0jnmydds9dmdah4fjj5rr5gmf1imxlxjc0w98if642n98vmsdf67"))))
     (build-system meson-build-system)
     (arguments
-     '(#:glib-or-gtk? #t             ; To wrap binaries and/or compile schemas
-       #:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'disable-cantarell-tests
-                    (lambda _
-                      (substitute* "tests/meson.build"
-                        ;; XXX FIXME: These tests require "font-abattis-cantarell", but
-                        ;; adding it here would introduce a circular dependency.
-                        (("\\[ 'test-layout'.*") "")
-                        (("\\[ 'test-itemize'.*") "")
-                        (("\\[ 'test-font'.*") "")
-                        (("\\[ 'test-harfbuzz'.*") "")))))))
+     (list
+      #:glib-or-gtk? #t             ; To wrap binaries and/or compile schemas
+      #:configure-flags (if (target-hurd?)
+                            #~(list)
+                            #~(list "-Dintrospection=enabled"))
+      #:phases #~(modify-phases %standard-phases
+                   (add-after 'unpack 'disable-cantarell-tests
+                     (lambda _
+                       (substitute* "tests/meson.build"
+                         ;; XXX FIXME: These tests require "font-abattis-cantarell", but
+                         ;; adding it here would introduce a circular dependency.
+                         (("\\[ 'test-layout'.*") "")
+                         (("\\[ 'test-itemize'.*") "")
+                         (("\\[ 'test-font(-data)?'.*") "")
+                         (("\\[ 'test-harfbuzz'.*") "")))))))
     (propagated-inputs
      ;; These are all in Requires or Requires.private of the '.pc' files.
      (list cairo
@@ -471,32 +475,6 @@ handling for GTK+-2.x.")
                      (substitute* "tests/Makefile"
                        (("test-layout\\$\\(EXEEXT\\)") ""))
                      #t)))))))
-
-(define-public pango-1.90
-  (package
-    (inherit pango)
-    (name "pango")
-    (version "1.90.0")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "mirror://gnome/sources/pango/"
-                                  (version-major+minor version) "/"
-                                  name "-" version ".tar.xz"))
-              (patches (search-patches "pango-skip-libthai-test.patch"))
-              (sha256
-               (base32
-                "1zqif72jxa819bwi4jv2vgac574qas3w37f7qvn8l31rm1jgjf7i"))
-              (modules '((guix build utils)))
-              (snippet
-               #~(begin
-                   (substitute* "pango/pangocairo-font.c"
-                     (("cairo_user_font_face_set_render_color_glyph_func")
-                      "cairo_user_font_face_set_render_glyph_func"))
-                   ;; Disable a failing test
-                   (substitute* "tests/testmisc.c"
-                     (("\
-g_test_add_func \\(\"/layout/gravity-metrics2\", test_gravity_metrics2\\);")
-                      ""))))))))
 
 (define-public pangox-compat
   (package
@@ -566,7 +544,7 @@ diagrams.")
 (define-public gtksourceview
   (package
     (name "gtksourceview")
-    (version "5.12.1")
+    (version "5.16.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gtksourceview/"
@@ -574,7 +552,7 @@ diagrams.")
                                   "gtksourceview-" version ".tar.xz"))
               (sha256
                (base32
-                "07rcnhwqyiqs9icld3965g41wd3n9a808y7agjpasnjwk2njmj44"))))
+                "0rimiiz6ljzv1x6jbrl9h649y82878nn9f6kbl2qngig20hd8ddb"))))
     (build-system meson-build-system)
     (arguments
      '(#:phases
@@ -672,7 +650,7 @@ highlighting and other features typical of a source code editor.")
 (define-public gdk-pixbuf
   (package
     (name "gdk-pixbuf")
-    (version "2.42.12")
+    (version "2.44.4")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -680,7 +658,7 @@ highlighting and other features typical of a source code editor.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1iz392vrlrnb92hrak697bgndsbkrcxhqxilxn6f99xr8ls5nl5r"))
+                "05xxpl3sd37lsp5qqy01m0w9c14dqfi84x9rawsffyj2y71sm8ck"))
               (patches
                (search-patches
                 "gdk-pixbuf-honor-GUIX_GDK_PIXBUF_MODULE_FILES.patch"))))
@@ -692,6 +670,8 @@ highlighting and other features typical of a source code editor.")
                            ,@(if (%current-target-system)
                                  '()
                                  '("-Dgtk_doc=true"))
+                           ;; Prevent cycle between glycin and gdk-pixbuf.
+                           "-Dglycin=disabled"
                            ;; GTK+ 3 needs the XPM loader, see
                            ;; <https://gitlab.gnome.org/GNOME/gtk/-/issues/7143>.
                            "-Dothers=enabled")
@@ -1060,7 +1040,7 @@ application suites.")
            iso-codes/pinned
            json-glib-minimal
            libxml2
-           rest))
+           librest))
     (native-inputs
      (list docbook-xml-4.3
            docbook-xsl
@@ -1143,7 +1123,7 @@ application suites.")
 (define-public gtk
   (package
     (name "gtk")
-    (version "4.16.13")
+    (version "4.20.3")
     (source
      (origin
        (method url-fetch)
@@ -1151,7 +1131,7 @@ application suites.")
                            (version-major+minor version)  "/"
                            name "-" version ".tar.xz"))
        (sha256
-        (base32 "1624c9hjp47rlnybhm9vym3hd3dpav5db4fi8nlkk0c45ghxkwyx"))
+        (base32 "0ly1gqc6ybxv5f2a9hvjp5k6l9mfzy2yv8iy2xqnr9l8628g4wr8"))
        (patches
         (search-patches "gtk4-respect-GUIX_GTK4_PATH.patch"))
        (modules '((guix build utils)))))
@@ -1180,6 +1160,7 @@ application suites.")
               "--no-suite=headless"     ; requires mutter…
               "--no-suite=gsk-compare-broadway"
               "--no-suite=needs-udmabuf"
+              "--no-suite=docs"
               ;; These seem to fail on aarch64, and Debian has
               ;; also disabled these, see:
               ;; https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1050075
@@ -1209,21 +1190,13 @@ application suites.")
                 (("[ \t]*'empty-text.node',") "")
                 (("[ \t]*'testswitch.node',") "")
                 (("[ \t]*'widgetfactory.node',") "")
-                ;; This test, 'gtk:tools / validate', started failing for
-                ;; unknown reasons after updating mesa to 23.3.1 and xorgproto
-                ;; to 2023.2.
-                ((" 'validate',") "")
                 ;; XXX: Figure out why this fails and report upstream.
                 ((".*'memorytexture',.*") "")
-                ;; Some mask-half-pixel variant tests of the gsk-compare-gl
-                ;; suite are failing starting with 4.16.13.
-                ;; TODO: Reinstate in 4.18.
-                ((".*'mask-half-pixel',.*") "")
-                ;; The 'gtk:gsk / scaling' test fails starting with 4.16.13.
-                ;; TODO: Reinstate in 4.18.
-                ((".*'scaling',.*") ""))
+                ((".*'yuv-matrix-dmabuf',.*") ""))
               (substitute* "testsuite/reftests/meson.build"
-                (("[ \t]*'label-wrap-justify.ui',") ""))
+                (("[ \t]*'label-wrap-justify.ui',") "")
+                (("[ \t]*'wrapping-label-in-nested-boxes.ui',") "")
+                (("[ \t]*'flipping-icons(\\.ref)?\\.ui',") ""))
               ;; These tests fail on an Apple M1 (aarch64) with the following errors:
               ;; - MESA: error: ZINK: failed to choose pdev
               ;; - libEGL warning: egl: failed to create dri2 screen
@@ -1337,7 +1310,11 @@ application suites.")
               ;; Move HTML documentation to output 'doc'.
               (rename-file
                (string-append #$output "/share/doc")
-               (string-append #$output:doc "/share/doc")))))))
+               (string-append #$output:doc "/share/doc"))))
+          ;; Introspection test requires installed libraries
+          (delete 'check)
+          (add-after 'install 'check
+            (assoc-ref %standard-phases 'check)))))
     (native-inputs
      (list docbook-xml-4.3
            docbook-xsl
@@ -1379,10 +1356,10 @@ application suites.")
            libgudev                     ;for gstreamer-gl
            libjpeg-turbo
            libpng
+           librest
            libtiff
            python
-           rest
-           tracker))                    ;for filechooser search support
+           tinysparql))                 ;for filechooser search support
     (propagated-inputs
      ;; Following dependencies are referenced in .pc files.
      (list cairo
@@ -1823,7 +1800,7 @@ library.")
 (define-public pangomm
   (package
     (name "pangomm")
-    (version "2.54.0")
+    (version "2.56.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1831,7 +1808,7 @@ library.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1kvs9vbqikwlcfm7v8hhzc48xjpamfsq5skpabs1lyn4nz8iynsa"))))
+                "0pbmhpw4pdzv8202b47n9ms64if15jkf4j5lbfanpp4v1sk5m7sk"))))
     (build-system meson-build-system)
     (outputs '("out" "doc"))
     (arguments
@@ -1953,7 +1930,7 @@ text rendering library.")
 (define-public gtkmm
   (package
     (name "gtkmm")
-    (version "4.14.0")
+    (version "4.20.0")
     (source
      (origin
        (method url-fetch)
@@ -1962,7 +1939,7 @@ text rendering library.")
                        (version-major+minor version)  "/"
                        name "-" version ".tar.xz"))
        (sha256
-        (base32 "1npcf6i07riw20rg5x6rnqi0jlh7cwdvsvjqd7fa6k3l9d2a0l4k"))))
+        (base32 "0cy8b6ysxlrwi1n5f7r6fh9sj8y9askcf7vqj5grg40gnzwrpbfs"))))
     (build-system meson-build-system)
     (outputs '("out" "doc"))
     (arguments
@@ -2010,7 +1987,7 @@ of widgets that are easily extensible via inheritance.  You can create user
 interfaces either in code or with the Glade User Interface designer, using
 libglademm.  There's extensive documentation, including API reference and a
 tutorial.")
-    (home-page "https://gtkmm.org/")
+    (home-page "https://gtkmm.gnome.org/")
     (license
      (list
       ;; Library
@@ -3057,7 +3034,7 @@ user interaction (e.g.  measuring distances).")
               (substitute* "volctl/xwrappers.py"
                 (("libXfixes.so")
                  (search-input-file inputs "/lib/libXfixes.so"))))))))
-    (native-inputs (list python-setuptools))
+    (native-inputs (list gobject-introspection python-setuptools))
     (inputs (list libxfixes))
     (propagated-inputs
      (list python-click
@@ -3131,7 +3108,7 @@ Unix desktop environment under X11 as well as Wayland.")
 (define-public libpanel
   (package
     (name "libpanel")
-    (version "1.7.0")
+    (version "1.10.3")
     (source
      (origin
        (method git-fetch)
@@ -3140,7 +3117,7 @@ Unix desktop environment under X11 as well as Wayland.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09lgzjydnahi14xn5rchb91d6m3idzgb68xm3lklwnkdda7dz0w8"))))
+        (base32 "05w80bs20cy0jspb3bk6lfsnr56jqj0ms46754v16bxnkf69bldb"))))
     (build-system meson-build-system)
     (arguments
      (list

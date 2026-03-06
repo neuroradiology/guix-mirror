@@ -33,7 +33,7 @@
 ;;; Copyright © 2023 Jaeme Sifat <jaeme@runbox.com>
 ;;; Copyright © 2023 David Pflug <david@pflug.io>
 ;;; Copyright © 2024 Herman Rimm <herman@rimm.ee>
-;;; Copyright © 2024, 2025 Spencer King <spencer.king@wustl.edu>
+;;; Copyright © 2024-2026 Spencer King <spencer.king@wustl.edu>
 ;;; Copyright © 2024 Murilo <murilo@disroot.org>
 ;;; Copyright © 2025 Ashvith Shetty <ashvithshetty0010@zohomail.in>
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
@@ -41,6 +41,7 @@
 ;;; Copyright © 2025 Marc Coquand <marc@coquand.email>
 ;;; Copyright © 2025 Andrew Wong <wongandj@icloud.com>
 ;;; Copyright © 2025 Junker <dk@junkeria.club>
+;;; Copyright © 2025 benjamin wil <hey@benjaminwil.info>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -59,6 +60,7 @@
 
 (define-module (gnu packages text-editors)
   #:use-module (guix packages)
+  #:use-module (guix deprecation)
   #:use-module (guix download)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
@@ -372,8 +374,8 @@ intuitive, while also taking advantage of the capabilities of modern terminals."
            (lambda* (#:key inputs outputs #:allow-other-keys)
              (let* ((out (assoc-ref outputs "out")))
                (wrap-program (string-append out "/bin/vis")
-                 `("GUIX_LUA_PATH" ":" prefix (,(getenv "GUIX_LUA_PATH")))
-                 `("GUIX_LUA_CPATH" ":" prefix (,(getenv "GUIX_LUA_CPATH"))))
+                 `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH")))
+                 `("GUIX_LUA_CPATH" ";" prefix (,(getenv "GUIX_LUA_CPATH"))))
                #t)))
          (add-after 'wrap-binary 'check
            (assoc-ref %standard-phases 'check))
@@ -488,6 +490,32 @@ competitive (as in keystroke count) with Vim.")
      "kak-lsp is a Language Server Protocol client for Kakoune implemented in
 Rust.")
     (license license:unlicense)))
+
+(define-public kak-tree-sitter
+  (package
+    (name "kak-tree-sitter")
+    (version "3.1.3")
+    (source
+     (origin
+       (file-name (git-file-name name version))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://git.sr.ht/~hadronized/kak-tree-sitter")
+             (commit (string-append name "-v" version))))
+       (sha256
+        (base32 "1bjq94damzfmc0i8as7fvgjavwh5snz45031b0v12rgfn4pjar1w"))))
+    (build-system cargo-build-system)
+    (inputs (cargo-inputs 'kak-tree-sitter))
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-install-paths ''("kak-tree-sitter")))
+    (home-page "https://sr.ht/~hadronized/kak-tree-sitter/")
+    (synopsis "Server between Kakoune and Tree-sitter")
+    (description
+     "Kak-tree-sitter provides a server between Kakoune and Tree-sitter.  It
+provides semantic syntax highlighting and selections in the Kakoune text editor.")
+    (license license:bsd-3)))
 
 (define-public parinfer-rust
   (package
@@ -824,7 +852,7 @@ Wordstar-, EMACS-, Pico, Nedit or vi-like key bindings.  e3 can be used on
 (define-public mg
   (package
     (name "mg")
-    (version "20250523")
+    (version "20260227")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -833,7 +861,7 @@ Wordstar-, EMACS-, Pico, Nedit or vi-like key bindings.  e3 can be used on
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1a08jvljmysangmwzv9ga84iy0s7afr7vb1gabivrxagkb5j70f5"))
+                "0l4ngmarslrdrd8p2yz4lj868xgd8rhjga6490p3jimkxfwn1asx"))
               (modules '((guix build utils)))
               (snippet '(begin
                           (substitute* "GNUmakefile"
@@ -1400,63 +1428,8 @@ and Corrector} written in C that strives to keep the original behavior.")
       (home-page "https://github.com/blakemcbride/TECOC")
       (license license:bsd-3))))
 
-(define-public textpieces
-  (package
-    (name "textpieces")
-    (version "3.2.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/liferooter/textpieces")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "14zq2c7js80m4cq8wpdb3kyz5sw96l8znbz027w8s94gqhm632ff"))))
-    (arguments
-     '(;; The test suite fails to validate appstream file due to lack of
-       ;; network access
-       #:tests? #f
-       #:glib-or-gtk? #t))
-    (build-system meson-build-system)
-    (native-inputs
-     (list appstream-glib
-           blueprint-compiler-0.4
-           desktop-file-utils
-           gettext-minimal
-           `(,glib "bin")
-           `(,gtk "bin")
-           pkg-config
-           vala))
-    (inputs
-     (list gtk
-           gtksourceview
-           json-glib
-           libadwaita
-           libgee
-           python
-           python-pygobject
-           python-pyyaml))
-    (home-page "https://github.com/liferooter/textpieces")
-    (synopsis "Quick text processor")
-    (description
-     "Text Pieces is a tool for quick text transformations such as checksums,
-encoding, decoding, etc.
-
-The basic features of Text Pieces are:
-@itemize
-@item Base64 encoding and decoding
-@item SHA-1, SHA-2 and MD5 checksums
-@item Prettify and minify JSON
-@item Convert JSON to YAML and vice versa
-@item Count lines, symbols and words
-@item Escape and unescape string, URL and HTML
-@item Remove leading and trailing whitespaces
-@item Sort and reverse sort lines
-@item Reverse lines and whole text
-@item You can write your own scripts and create custom tools
-@end itemize")
-    (license license:gpl3)))
+(define-deprecated/public-alias textpieces
+  (@ (gnu packages gnome-circle) textpieces))
 
 (define-public typstwriter
   (package

@@ -474,6 +474,7 @@ already exists.  Lookup team IDs among CURRENT-TEAMS."
         #:description "Audio related packages."
         #:scope (list "gnu/packages/audio.scm"
                       "gnu/packages/fluidplug.scm"
+                      "gnu/packages/music.scm"
                       "gnu/packages/xiph.scm")))
 
 (define-team beam
@@ -708,6 +709,7 @@ GLib/GIO, GTK, GStreamer and Webkit."
                       "gnu/packages/gstreamer.scm"
                       "gnu/packages/gtk.scm"
                       "gnu/packages/gnome.scm"
+                      "gnu/packages/gnome-circle.scm"
                       "gnu/packages/gnome-xyz.scm"
                       "gnu/packages/webkit.scm"
                       "gnu/services/desktop.scm"
@@ -1593,6 +1595,11 @@ the \"texlive\" importer."
                        "carlo@zancanaro.id.au"
                        "czan")
   lua ruby)
+
+(define-member (person "Folât Pjêrsômêj"
+                       "folaht@protonmail.com"
+                       "folaht")
+  documentation)
 
 
 (define (find-team name)

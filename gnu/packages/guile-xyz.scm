@@ -3469,12 +3469,12 @@ wrap G-Golf applications when writing a Guix package.")))
 (define-public guile-wayland-scm-socket
   (package
     (name "guile-wayland-scm-socket")
-    (version "v0.0.1")
+    (version "0.0.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                      (url "https://codeberg.org/shegeley/wayland-scm")
-                     (commit version)))
+                     (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
@@ -3547,12 +3547,12 @@ Probably can be replaced with guile's built-ins: @code{fdes->ports},
 (define-public guile-wayland-scm-shm
   (package
     (name "guile-wayland-scm-shm")
-    (version "v0.0.1")
+    (version "0.0.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                      (url "https://codeberg.org/shegeley/wayland-scm")
-                     (commit version)))
+                     (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
@@ -3623,12 +3623,12 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
 (define-public guile-wayland-scm
   (package
     (name "guile-wayland-scm")
-    (version "v0.0.1")
+    (version "0.0.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
                      (url "https://codeberg.org/shegeley/wayland-scm")
-                     (commit version)))
+                     (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
@@ -5784,7 +5784,8 @@ processing filters.")
                 (("SITEDIR=\"\\$datadir/guile-cv\"")
                  "SITEDIR=\"$datadir/guile/site/$GUILE_EFFECTIVE_VERSION\"")
                 (("SITECCACHEDIR=\"\\$libdir/guile-cv/")
-                 "SITECCACHEDIR=\"$libdir/"))))
+                 "SITECCACHEDIR=\"$libdir/"))
+              (delete-file "configure")))         ;trigger 'bootstrap' phase
           (add-after 'unpack 'substitute-libs
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (substitute* "cv/init.scm"

@@ -1,6 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2014, 2015 Pjotr Prins <pjotr.guix@thebird.nl>
-;;; Copyright © 2014-2017, 2021-2022, 2024 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2014-2017, 2021-2022, 2024, 2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2014, 2015 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2014, 2015 David Thompson <davet@gnu.org>
 ;;; Copyright © 2015, 2019 Ricardo Wurmus <rekado@elephly.net>
@@ -110,7 +110,8 @@
   #:use-module (gnu packages xml)
   #:use-module (gnu packages web)
   #:use-module (gnu packages ruby)
-  #:use-module (gnu packages ruby-check))
+  #:use-module (gnu packages ruby-check)
+  #:use-module ((srfi srfi-1) #:select (alist-delete)))
 
 (define %prawn-project-licenses
   ;; This set of licenses applies to most (all?) components of the Prawn
@@ -193,42 +194,6 @@ type conversion, and more for command-line interfaces.  HighLine also includes
 a menu system for providing multiple options to the user.")
     (home-page "https://github.com/JEG2/highline")
     (license (list license:gpl2 license:ruby))))
-
-(define-public ruby-hoe
-  (package
-    (name "ruby-hoe")
-    (version "4.2.2")
-    (source (origin
-              (method url-fetch)
-              (uri (rubygems-uri "hoe" version))
-              (sha256
-               (base32
-                "1rhj1zs02mpdw6f4fh3mpfmj0p5pfar7rfxm758pk7l931mm8pyn"))))
-    (build-system ruby-build-system)
-    (arguments
-     (list
-      ;; Circular dependency with minitest
-      #:tests? #f))
-    (synopsis "Ruby project management helper")
-    (description
-     "Hoe is a rake/rubygems helper for project Rakefiles.  It helps manage,
-maintain, and release projects and includes a dynamic plug-in system allowing
-for easy extensibility.  Hoe ships with plug-ins for all the usual project
-tasks including rdoc generation, testing, packaging, deployment, and
-announcement.")
-    (home-page "https://www.zenspider.com/projects/hoe.html")
-    (license license:expat)))
-
-(define-public ruby-hoe-3
-  (package
-    (inherit ruby-hoe)
-    (version "3.26.0")
-    (source (origin
-              (method url-fetch)
-              (uri (rubygems-uri "hoe" version))
-              (sha256
-               (base32
-                "02vmphnfzna1dbb1l5nczcvlvvsg4flr26bdhmvdyf447bpswa63"))))))
 
 (define-public ruby-rsync
   (package
@@ -632,14 +597,15 @@ subject.")
     (home-page "https://github.com/pboling/rspec-block_is_expected")
     (license license:expat)))
 
-(define ruby-rspec-block-is-expected-bootstrap
+(define-public ruby-rspec-block-is-expected-bootstrap
   (package/inherit ruby-rspec-block-is-expected
     (arguments
      (substitute-keyword-arguments
          (package-arguments ruby-rspec-block-is-expected)
        ((#:tests? tests? #t)
         #f)))
-    (native-inputs '())))
+    (native-inputs '())
+    (properties '((hidden? . #t)))))
 
 (define-public ruby-rspec-pending-for
   (package
@@ -1304,7 +1270,7 @@ configurable levels.")
 (define-public ruby-asciidoctor-pdf
   (package
     (name "ruby-asciidoctor-pdf")
-    (version "2.3.19")
+    (version "2.3.24")
     (source
      (origin
        (method git-fetch)               ;no test suite in the distributed gem
@@ -1314,16 +1280,19 @@ configurable levels.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1l8my8jj4aww2yad80n6f7hs76lq5gicld8dy014pw90pk3x43mp"))
+         "0njpbgfdwzw7rbjj5vg5xjmykm55x588fk437nvaqg6bq7pv66mw"))
        (patches
         (search-patches
          "ruby-asciidoctor-pdf-support-prawn-svg-0_36.patch"))))
     (build-system ruby-build-system)
     (arguments
      (list
-      #:test-target "spec"
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'extract-gemspec 'relax-dependencies
+            (lambda _
+              (substitute* "asciidoctor-pdf.gemspec"
+                (("~>") ">="))))
           ;; The tests rely on the Gem being installed, so move the check
           ;; phase after the install phase.
           (delete 'check)
@@ -1333,10 +1302,28 @@ configurable levels.")
                                   (getenv "GEM_PATH") ":"
                                   #$output "/lib/ruby/vendor_ruby"))
               (when tests?
-                (invoke "rspec" "-t" "~visual" "-t" "~cli"
-                        "-t" "~network")))))))
+                (let ((skippedtests
+                        (list ;; Disable tests requiring write access
+                              "should render linear gradient in SVG"
+                              ;; Disable visual+cli tests requiring network access
+                              "should allow remote image in SVG to be read if allow"
+                              "should warn if remote image is missing and allow"
+                              "should replace video with poster image if allow"
+                              "should read remote image over"
+                              "should embed remote image")))
+                     (setenv "SPEC_OPTS"
+                       (string-append
+                         "--warnings" " "
+                         ;; Disable tests failing in the guix environment:
+                         "--example-matches "
+                         "'(^(?!.*(" (string-join skippedtests "|") ")).*)'")))
+                ;; The Fontconfig error: No writable cache directories errors
+                ;; are caused by our read-only test environment and are
+                ;; non-failing
+                (invoke "rspec" "-t" "~network")))))))
     (native-inputs
-     (list ruby-chunky-png
+     (list poppler
+           ruby-chunky-png
            ruby-coderay
            ruby-pdf-inspector
            ruby-rouge
@@ -1615,7 +1602,7 @@ logic.")
     (license license:expat)))
 
 ;;; A minimal variant used to build ruby-rubocop itself.
-(define ruby-rubocop-capybara-minimal
+(define-public ruby-rubocop-capybara-minimal
   (package
     (name "ruby-rubocop-capybara")
     (version "2.21.0")
@@ -1634,6 +1621,7 @@ logic.")
     (description "This package provides a RuboCop plugin that can be used for
 code style checking of Capybara test files (RSpec, Cucumber, Minitest).")
     (home-page "https://github.com/rubocop/rubocop-capybara")
+    (properties '((hidden? . #t)))
     (license license:expat)))
 
 (define-public ruby-rubocop-capybara
@@ -1658,7 +1646,10 @@ code style checking of Capybara test files (RSpec, Cucumber, Minitest).")
            ruby-rubocop-rake-minimal
            ruby-rubocop-rspec-minimal
            ruby-simplecov
-           ruby-yard))))
+           ruby-yard))
+    (properties
+     (alist-delete 'hidden?
+                   (package-properties ruby-rubocop-capybara-minimal)))))
 
 (define-public ruby-rubocop-factory-bot
   (package
@@ -1680,7 +1671,7 @@ enforcing & linting tool for @code{factory_bot} files.")
     (license license:expat)))
 
 ;;; A minimal variant used to build ruby-rubocop itself.
-(define ruby-rubocop-rake-minimal
+(define-public ruby-rubocop-rake-minimal
   (package
     (name "ruby-rubocop-rake")
     (version "0.6.0")
@@ -1698,6 +1689,7 @@ enforcing & linting tool for @code{factory_bot} files.")
     (synopsis "RuboCop plugin for Rake")
     (description "This package provides a RuboCop plugin for Rake.")
     (home-page "https://github.com/rubocop/rubocop-rake")
+    (properties '((hidden? . #t)))
     (license license:expat)))
 
 (define-public ruby-rubocop-rake
@@ -1711,10 +1703,12 @@ enforcing & linting tool for @code{factory_bot} files.")
            ruby-rubocop
            ruby-rubocop-rspec))
     (propagated-inputs
-     (list ruby-rubocop))))
+     (list ruby-rubocop))
+    (properties
+     (alist-delete 'hidden? (package-properties ruby-rubocop-rake-minimal)))))
 
 ;;; A minimal variant used to build ruby-rubocop itself.
-(define ruby-rubocop-rspec-minimal
+(define-public ruby-rubocop-rspec-minimal
   (package
     (name "ruby-rubocop-rspec")
     (version "2.26.0")
@@ -1742,6 +1736,7 @@ enforcing & linting tool for @code{factory_bot} files.")
     (description "This package provides a plugin for the RuboCop code style
 enforcing & linting tool.")
     (home-page "https://github.com/rubocop/rubocop-rspec")
+    (properties '((hidden? . #t)))
     (license license:expat)))
 
 (define-public ruby-rubocop-rspec
@@ -1764,7 +1759,9 @@ enforcing & linting tool.")
      (list ruby-rubocop
            ruby-rubocop-ast
            ruby-rubocop-capybara
-           ruby-rubocop-factory-bot))))
+           ruby-rubocop-factory-bot))
+    (properties
+     (alist-delete 'hidden? (package-properties ruby-rubocop-rspec-minimal)))))
 
 (define-public ruby-rubocop-packaging
   (package
@@ -9826,12 +9823,13 @@ software development workflow.")
     (home-page "https://cucumber.io/")
     (license license:expat)))
 
-(define ruby-cucumber-without-tests
+(define-public ruby-cucumber-without-tests
   (package (inherit ruby-cucumber)
     (arguments
      '(#:tests? #f))
     (native-inputs
-     '())))
+     '())
+    (properties '((hidden? . #t)))))
 
 (define-public ruby-covered
   (package
@@ -13862,7 +13860,7 @@ to load dynamic content on storefronts.")
 
 ;;; This variant is purposefully incomplete, lacking ruby-liquid so that it
 ;;; can be used for ruby-liquid's test suite.
-(define ruby-liquid-c-bootstrap
+(define-public ruby-liquid-c-bootstrap
   (package
     (name "ruby-liquid-c-bootstrap")
     (version "4.2.0")
@@ -13879,6 +13877,7 @@ to load dynamic content on storefronts.")
     (description "This package provides a Partial native implementation of the
 liquid ruby gem in C that makes it operate about three times faster.")
     (home-page "https://github.com/shopify/liquid-c")
+    (properties '((hidden? . #t)))
     (license license:expat)))
 
 (define-public ruby-liquid-c
@@ -13921,7 +13920,9 @@ RubyMemcheck.config(binary_name: \"liquid_c.so\")"))))))))
            ruby-spy
            ruby-stackprof))
     (propagated-inputs
-     (list ruby-liquid))))
+     (list ruby-liquid))
+    (properties
+     (alist-delete 'hidden? (package-properties ruby-liquid-c-bootstrap)))))
 
 (define-public ruby-localhost
   (package
@@ -17104,16 +17105,16 @@ has not yet been packaged for Guix.")
 (define-public ruby-google-protobuf
   (package
     (name "ruby-google-protobuf")
-    (version "3.25.3")
+    (version "4.34.0.rc.2")
     (source (origin
               (method url-fetch)
               (uri (rubygems-uri "google-protobuf" version))
               (sha256
                (base32
-                "1mnxzcq8kmyfb9bkzqnp019d1hx1vprip3yzdkkha6b3qz5rgg9r"))))
+                "0fanmx5s1g3565npg7l1y3i4zxyd9v9nvvyns1j3lpdndpmqq9fm"))))
     (build-system ruby-build-system)
     (arguments
-     `(#:tests? #f))  ;; has no tests
+     (list #:tests? #f))  ; There are no tests.
     (native-inputs (list ruby-rake))
     (synopsis "Protocol Buffers are Google's data interchange format")
     (description "This library contains the Ruby extension that implements

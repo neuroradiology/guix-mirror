@@ -207,6 +207,7 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bdw-gc)
   #:use-module (gnu packages bioinformatics)
+  #:use-module (gnu packages boost)
   #:use-module (gnu packages build-tools)
   #:use-module (gnu packages nss)
   #:use-module (gnu packages check)
@@ -542,7 +543,7 @@ compare against a vast section of other version formats.")
     ;; tests: 22304 passed, 524 skipped
     (native-inputs
      (list cmake-minimal
-           pybind11
+           pybind11-2
            python-pytest
            python-scikit-build-core))
     (propagated-inputs
@@ -3374,7 +3375,7 @@ into dataclasses.")
               ;; Tests that pass but avoided for load reasons.
               "-k" "not test_filled_random_big and not test_lines_random_big")))
     (native-inputs
-     (list pybind11
+     (list pybind11-2
            python-meson
            python-pytest
            python-wurlitzer))
@@ -5483,7 +5484,7 @@ interface utility to parse @url{https://hjson.github.io/, HJSON}) documents.")
                 ((", '-march=native'")
                  "")))))))
     (native-inputs
-     (list pybind11
+     (list pybind11-2
            python-pytest
            python-setuptools))
     (propagated-inputs
@@ -8182,16 +8183,16 @@ well-tested and interoperable CLIs for handling GeoJSON.")
 (define-public python-cloup
   (package
     (name "python-cloup")
-    (version "2.1.1")
+    (version "3.0.8")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "cloup" version))
               (sha256
                (base32
-                "05c6cjpnf9s72gyn5dckxbmd8rf2kgdzfsl7pqzrnc1lcdl13zmv"))))
+                "1jryxdmvrxicfqdf5pqnzjbnwikg4r865gga9zvxv5jif850h77r"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-click))
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+    (native-inputs (list python-pytest python-setuptools python-setuptools-scm))
     (home-page "https://github.com/janLuke/cloup")
     (synopsis "Extension library for python-click")
     (description
@@ -9242,7 +9243,7 @@ browser.")
     (native-inputs
      (list python-setuptools))
     (inputs
-     (list pybind11
+     (list pybind11-2
            static-abseil-cpp
            python))
     (propagated-inputs
@@ -12075,7 +12076,7 @@ comparison.
     (native-inputs
      (list pkg-config
            python-meson
-           pybind11
+           pybind11-2
            python-pytest
            python-pytest-timeout
            python-pytest-xdist
@@ -12812,7 +12813,7 @@ Python list with elements of type @code{PIL.Image} (from the
         (base32 "0hpnb63xp8yaflah3i1z5azh6mg36rz0liy27km47417w2q72v0c"))))
     (build-system pyproject-build-system)
     (native-inputs
-     (list pybind11
+     (list pybind11-2
            python-attrs
            python-hypothesis
            python-setuptools-scm
@@ -14588,7 +14589,7 @@ connect strings, then issue SQL commands within IPython or IPython Notebook.")
            python-setuptools
            python-wheel
            cmake-minimal
-           pybind11))
+           pybind11-2))
     (home-page "https://github.com/metaopt/optree")
     (synopsis "Optimized PyTree Utilities")
     (description "This package contains operations on PyTrees (a tree made of
@@ -14955,7 +14956,7 @@ It is based on PyGI, the Python GObject Introspection bindings, which is the
 recommended way to use GLib from Python.")
     (license license:lgpl2.1+)))
 
-(define-public python-dbus
+(define-public python-dbus-1.2
   (package
     (name "python-dbus")
     (version "1.2.18")
@@ -14993,7 +14994,7 @@ implementation of D-Bus.")
     (build-system pyproject-build-system)
     (arguments (list #:tests? #f))      ; tests depend on system state
     (native-inputs (list python-setuptools))
-    (propagated-inputs (list python-dbus))
+    (propagated-inputs (list python-dbus-1.2))
     (home-page "https://bitbucket.org/takluyver/pynotify2")
     (synopsis "Python interface to D-Bus notifications")
     (description
@@ -26645,7 +26646,7 @@ commit, but it also includes some other useful statistics.")
 binding is created using the standard @code{ctypes} library.")
     (license license:isc)))
 
-(define-public pybind11
+(define-public pybind11-2
   (package
     (name "pybind11")
     (version "2.13.6")
@@ -26687,6 +26688,58 @@ binding is created using the standard @code{ctypes} library.")
            python-pytest
            python-setuptools
            python-wrapper))
+    (home-page "https://github.com/pybind/pybind11/")
+    (synopsis "Seamless operability between C++11 and Python")
+    (description
+     "@code{pybind11} is a lightweight header-only library that exposes C++
+types in Python and vice versa, mainly to create Python bindings of existing
+C++ code.  Its goals and syntax are similar to the @code{Boost.Python}
+library: to minimize boilerplate code in traditional extension modules by
+inferring type information using compile-time introspection.")
+    (license license:bsd-3)))
+
+(define-public pybind11
+  (package
+    (name "pybind11")
+    (version "3.0.2")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/pybind/pybind11")
+                     (commit (string-append "v" version))))
+              (sha256
+               (base32
+                "1ad4fnn4p2m3sradxxd9wfnll3pa44aw081b6ssh3pq95xqpwksg"))
+              (file-name (git-file-name name version))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list (string-append "-DCATCH_INCLUDE_DIR="
+                             (assoc-ref %build-inputs "catch2")
+                             "/include/catch"))
+      #:modules '((guix build cmake-build-system)
+                  ((guix build gnu-build-system) #:prefix gnu:)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda args
+              (apply (assoc-ref gnu:%standard-phases 'check) args)))
+          (add-after 'install 'build-python-library
+            (lambda _
+              (with-directory-excursion "../source"
+                (setenv "PYBIND11_USE_CMAKE" "yes")
+                (invoke "pip" "install" "--no-deps" "--no-build-isolation"
+                        "--prefix" #$output ".")))))))
+    (inputs (list boost))
+    (native-inputs
+     (list catch2-1
+           eigen
+           python-pytest
+           python-setuptools
+           python-wrapper
+           python-scikit-build-core))
     (home-page "https://github.com/pybind/pybind11/")
     (synopsis "Seamless operability between C++11 and Python")
     (description
@@ -27998,13 +28051,13 @@ access the system cron automatically and simply using a direct API.")
 (define-public python-apscheduler
   (package
     (name "python-apscheduler")
-    (version "3.11.1")
+    (version "3.11.2")
     (source (origin
               (method url-fetch)
               (uri (pypi-uri "apscheduler" version))
               (sha256
                (base32
-                "08gjh0l7ba87yp23ilqigp3q004gnnw092p9gxsd310c83v7mdqd"))))
+                "0hgg7r3s1k6qj4fy3whrpyqj8vm0wvk3lk4c1h15z07caaq6d69a"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -28032,7 +28085,7 @@ access the system cron automatically and simply using a direct API.")
            python-gevent
            python-pyside-6
            python-pytest
-           python-pytest-asyncio-0.26
+           python-pytest-asyncio
            python-pytz
            python-setuptools
            python-setuptools-scm
@@ -28582,9 +28635,9 @@ characters in NFC form.
 Its algorithms are based on the kakasi library, which is written in C.")
     (license license:gpl3+)))
 
-(define-public python-dbus-python
+(define-public python-dbus
   (package
-    (name "python-dbus-python")
+    (name "python-dbus")
     (version "1.3.2")
     (source
      (origin
@@ -28622,6 +28675,9 @@ Its algorithms are based on the kakasi library, which is written in C.")
      "This package provides Python bindings to libdbus, the reference
 implementation of the D-Bus protocol.")
     (license license:expat)))
+
+;; Added on 2026-01-05
+(define-deprecated-package python-dbus-python python-dbus)
 
 (define python-dbusmock-patch-paths-phase
   #~(lambda* (#:key inputs #:allow-other-keys)
@@ -31831,7 +31887,7 @@ CMake.")
                   libx11
                   libxtst
                   python-babel
-                  python-dbus-python
+                  python-dbus
                   python-pycairo
                   python-pygobject
                   slop))
@@ -34182,7 +34238,7 @@ and to reference instance methods using weak-references.")
 (define-public python-pyee
   (package
     (name "python-pyee")
-    (version "13.0.0")
+    (version "13.0.1")
     (source
      (origin
        (method git-fetch)
@@ -34191,23 +34247,13 @@ and to reference instance methods using weak-references.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "10xfkf5yvkfyf9ccm0k88gjhqv00hcsal33p937a1lijmxqbx398"))))
+        (base32 "0qmvbh8w15criy9fysgpppla1sk201c6dqvig0hvgxdirmp1zc4j"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'patch-pytest-config
-            (lambda _
-              (substitute* "pyproject.toml"
-                ;; Pytest 9 expects an argument TOML list here,
-                ;; while we already pass -vv and do not want --capture=no.
-                (("addopts = \"--verbose -s\".*") "")))))))
     (propagated-inputs (list python-typing-extensions))
     (native-inputs
      (list python-mock
            python-pytest
-           python-pytest-asyncio-0.26
+           python-pytest-asyncio
            python-pytest-trio
            python-setuptools
            python-trio
@@ -34829,7 +34875,7 @@ for serialization, which has many drawbacks.")
                 "0fjf066jixk30fr8xwfalwfnhqpr56yv0cccyypnx2qp9bi9svb2"))))
     (build-system pyproject-build-system)
     (arguments (list #:tests? #f))      ; No tests upstream.
-    (propagated-inputs (list python-dbus python-pygobject))
+    (propagated-inputs (list python-dbus-1.2 python-pygobject))
     (native-inputs (list python-setuptools))
     (home-page "https://github.com/getsenic/gatt-python")
     (synopsis "Bluetooth GATT SDK for Python")
@@ -36716,20 +36762,20 @@ multiple processes (imagine multiprocessing, billiard, futures, celery etc).
 (define-public python-telethon
   (package
     (name "python-telethon")
-    (version "1.41.1")
+    (version "1.42.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url "https://github.com/LonamiWebs/Telethon")
+              (url "https://codeberg.org/Lonami/Telethon")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0rbzqbxsihqm2w1zrvaaafvzwyqqyjx49wfffxrnsr9m32giwzsp"))))
+        (base32 "16xp5cwfv1ly25zcnnn0jgrmzpsl3yqzf92dfbnpyiy64j8wkh9l"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
-           python-pytest-asyncio-0.26
+           python-pytest-asyncio
            python-pytest-trio
            python-setuptools))
     (propagated-inputs
@@ -41209,14 +41255,34 @@ you do not want to store entirely on disk or on memory.")
     (license license:gpl3)))
 
 (define-public python2-dbus
-  (package/inherit python-dbus
+  (package/inherit python-dbus-1.2
     (name "python2-dbus")
     (inputs `(("python" ,python-2)
               ("libxcrypt" ,libxcrypt)  ;required by Python.h
               ,@(alist-delete "python"
-                              (package-inputs python-dbus))))
+                              (package-inputs python-dbus-1.2))))
     (arguments
      `(#:configure-flags '("PYTHON_VERSION=2")))))
+
+(define-public python-yamlcore-0.0.2
+  ;; This is a pinned version dependency for librelane
+  (package
+    (name "python-yamlcore")
+    (version "0.0.2")
+    (source (origin
+              (method url-fetch)
+              (uri (pypi-uri "yamlcore" version))
+              (sha256
+               (base32
+                "0vwjiryrx58ycmlbv668izswda4jmdpw7g9cn6bsy5my3iabjblb"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-setuptools))
+    (inputs (list python-pyyaml))
+    (home-page "https://github.com/perlpunk/pyyaml-core")
+    (synopsis "YAML 1.2 support for PyYAML")
+    (description "This module can be used on top of PyYAML to load YAML 1.2
+files.")
+    (license license:expat)))
 
 (define-public shrinkwrap
   (package
