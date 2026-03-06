@@ -740,9 +740,13 @@ exec ~a --logpath=\"/tmp/runtime-$USER/lua-language-server/log\" \
 @end itemize")
     (license license:expat)))
 
-(define (make-lua-ossl name lua)
+;; This is not public, because it defines a version of lua-ossl with the
+;; default Lua version (5.5). lua-ossl doesn't build with Lua 5.5 yet, but we
+;; still use this as a base for the lua5.x-ossl variants. Once this builds
+;; with 5.5 we should make this public.
+(define lua-ossl
   (package
-    (name name)
+    (name "lua-ossl")
     (version "20250929")
     (source (origin
               (method git-fetch)
@@ -757,31 +761,29 @@ exec ~a --logpath=\"/tmp/runtime-$USER/lua-language-server/log\" \
     (arguments
      (list
       #:make-flags
-      #~(let ((lua-api-version #$(version-major+minor (package-version lua))))
-          (list (string-append "CC=" #$(cc-for-target))
-                "CFLAGS='-D HAVE_SYS_SYSCTL_H=0'" ; sys/sysctl.h is deprecated
-                (string-append "prefix=" #$output)
-                (string-append "LUA_APIS=" lua-api-version)))
-       #:phases
-       #~(modify-phases %standard-phases
-           (delete 'configure)
-           (delete 'check)
-           (add-after 'install 'check
-             (lambda _
-               (let ((lua-version #$(version-major+minor (package-version lua))))
-                 (setenv "LUA_CPATH"
-                         (string-append #$output "/lib/lua/" lua-version "/?.so;;"))
-                 (setenv "LUA_PATH"
-                         (string-append #$output "/share/lua/" lua-version "/?.lua;;"))
-                 (with-directory-excursion "regress"
-                   (for-each (lambda (f)
-                               (unless (member f (list
-                                                  ;; This test is for luajit only
-                                                  "./104-interposition-discarded.lua"
-                                                  ;; needs cqueues, which needs ossl
-                                                  "./148-custom-extensions.lua"))
-                                 (invoke "lua" f)))
-                             (find-files "." "^[0-9].*\\.lua$")))))))))
+      #~(list (string-append "CC=" #$(cc-for-target))
+              "CFLAGS='-D HAVE_SYS_SYSCTL_H=0'" ; sys/sysctl.h is deprecated
+              (string-append "prefix=" #$output)
+              (string-append "LUA_APIS=" #$(this-lua-version)))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (delete 'check)
+          (add-after 'install 'check
+            (lambda _
+              (setenv "LUA_CPATH"
+                      (string-append #$output "/lib/lua/" #$(this-lua-version) "/?.so;;"))
+              (setenv "LUA_PATH"
+                      (string-append #$output "/share/lua/" #$(this-lua-version) "/?.lua;;"))
+              (with-directory-excursion "regress"
+                (for-each (lambda (f)
+                            (unless (member f (list
+                                               ;; This test is for luajit only
+                                               "./104-interposition-discarded.lua"
+                                               ;; needs cqueues, which needs ossl
+                                               "./148-custom-extensions.lua"))
+                              (invoke "lua" f)))
+                          (find-files "." "^[0-9].*\\.lua$"))))))))
     (inputs
      (list lua openssl))
     (home-page "https://25thandclement.com/~william/projects/luaossl.html")
@@ -794,14 +796,12 @@ It also binds OpenSSL's bignum, message digest, HMAC, cipher, and CSPRNG
 interfaces.")
     (license license:expat)))
 
-(define-public lua-ossl
-  (make-lua-ossl "lua-ossl" lua-5.3))
-
-(define-public lua5.1-ossl
-  (make-lua-ossl "lua5.1-ossl" lua-5.1))
-
-(define-public lua5.2-ossl
-  (make-lua-ossl "lua5.2-ossl" lua-5.2))
+(define-public-lua-variants lua-ossl
+  ;; lua-ossl does not support lua 5.5 at the moment.
+  (lua-5.4 lua5.4-ossl)
+  (lua-5.3 lua5.3-ossl)
+  (lua-5.2 lua5.2-ossl)
+  (lua-5.1 lua5.1-ossl))
 
 (define lua-sec
   (package
