@@ -26818,6 +26818,22 @@ inferring type information using compile-time introspection.")
            python-setuptools
            python-wrapper))))
 
+;; Needed for scipy
+(define-public pybind11-2.10
+  (package
+    (inherit pybind11-2.13)
+    (name "pybind11")
+    (version "2.10.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pybind/pybind11")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0rbcfvl7y472sykzdq3vrkw83kar0lpzhk3wq9yj9cdydl8cpfcz"))))))
+
 ;; Temporary compatibility alias for existing users of the 2.x package.
 (define-public pybind11-2
   pybind11-2.13)
