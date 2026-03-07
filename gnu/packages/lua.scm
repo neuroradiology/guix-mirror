@@ -846,9 +846,9 @@ secure session between the peers.")
   (lua-5.2 lua5.2-sec)
   (lua-5.1 lua5.1-sec))
 
-(define (make-lua-cqueues name lua lua-ossl)
+(define lua-cqueues
   (package
-    (name name)
+    (name "lua-cqueues")
     (version "20200726")
     (source (origin
               (method git-fetch)
@@ -866,9 +866,8 @@ secure session between the peers.")
                   (guix build utils)
                   (ice-9 string-fun))
       #:make-flags
-      #~(let ((lua-api-version #$(version-major+minor (package-version lua))))
-          (list (string-append "CC=" #$(cc-for-target))
-                (string-append "LUA_APIS=" lua-api-version)))
+      #~(list (string-append "CC=" #$(cc-for-target))
+              (string-append "LUA_APIS=" #$(this-lua-version)))
       #:phases
       #~(modify-phases %standard-phases
           (delete 'configure)
@@ -882,28 +881,17 @@ secure session between the peers.")
           (add-after 'install 'check
             (lambda* (#:key make-flags #:allow-other-keys)
               (let*
-                  ((lua-version #$(version-major+minor (package-version lua)))
-                   (env-suffix (if (equal? lua-version "5.1")
+                  ((env-suffix (if (equal? #$(this-lua-version) "5.1")
                                    ""
                                    (string-append
                                     "_"
-                                    (string-replace-substring lua-version "." "_"))))
-
-                   (lua-cpath (lambda (p)
-                                (string-append p "/lib/lua/" lua-version "/?.so")))
-                   (lua-path (lambda (p)
-                               (string-append p "/share/lua/" lua-version "/?.lua"))))
+                                    (string-replace-substring #$(this-lua-version) "." "_")))))
                 ;; The test suite sets Lua-version-specific search-path variables
                 ;; when available so we must do the same, as these take
-                ;; precedence over the generic "LUA_CPATH" and "LUA_PATH"
-                (setenv (string-append "LUA_CPATH" env-suffix)
-                        (string-append
-                         (string-join (map lua-cpath (list #$output #$lua-ossl)) ";")
-                         ";;"))
-                (setenv (string-append "LUA_PATH" env-suffix)
-                        (string-append
-                         (string-join (map lua-path (list #$output #$lua-ossl)) ";")
-                         ";;"))
+                ;; precedence over the generic "LUA_CPATH" and "LUA_PATH".
+                ;; Setting them to ;; makes them use GUIX_LUA_{,C}PATH.
+                (setenv (string-append "LUA_CPATH" env-suffix) ";;")
+                (setenv (string-append "LUA_PATH" env-suffix) ";;")
 
                 ;; Skip regression tests we expect to fail
                 (with-directory-excursion "regress"
@@ -925,7 +913,7 @@ secure session between the peers.")
                                "87-alpn-disappears.lua")
 
                              ;; Regression tests that require Lua 5.3
-                             (if (not (equal? lua-version "5.3"))
+                             (if (not (equal? #$(this-lua-version) "5.3"))
                                  '("152-thread-integer-passing.lua")
                                  '()))))
 
@@ -943,14 +931,11 @@ that operates through the yielding and resumption of coroutines.  It is designed
 to be non-intrusive, composable, and embeddable within existing applications.")
     (license license:expat)))
 
-(define-public lua-cqueues
-  (make-lua-cqueues "lua-cqueues" lua-5.3 lua-ossl))
-
-(define-public lua5.1-cqueues
-  (make-lua-cqueues "lua5.1-cqueues" lua-5.1 lua5.1-ossl))
-
-(define-public lua5.2-cqueues
-  (make-lua-cqueues "lua5.2-cqueues" lua-5.2 lua5.2-ossl))
+(define-public-lua-variants lua-cqueues
+  ;; lua-cqueues' most recent release does does not support lua 5.4 or 5.5.
+  (lua-5.3 lua5.3-cqueues)
+  (lua-5.2 lua5.2-cqueues)
+  (lua-5.1 lua5.1-cqueues))
 
 (define-public lua-penlight
   (package
