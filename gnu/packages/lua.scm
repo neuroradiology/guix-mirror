@@ -1033,9 +1033,13 @@ in a set of Lua source files and produces a set of XHTML pages
 describing the commented declarations and functions.")
     (license license:expat)))
 
-(define (make-lua-lgi name lua)
+;; This is not public, because it defines a version of lua-lgi with the
+;; default Lua version (5.5). lua-lgi doesn't build with Lua 5.5 yet, but we
+;; still use this as a base for the lua5.x-lgi variants. Once this builds
+;; with 5.5 we should make this public.
+(define lua-lgi
   (package
-    (name name)
+    (name "lua-lgi")
     (version "0.9.2")
     (source
      (origin
@@ -1050,46 +1054,42 @@ describing the commented declarations and functions.")
         (base32 "03rbydnj411xpjvwsyvhwy4plm96481d7jax544mvk7apd8sd5jj"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:make-flags
-       (list ,(string-append "CC=" (cc-for-target))
-             (string-append "PREFIX=" (assoc-ref %outputs "out")))
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)            ; no configure script
-         (add-before 'build 'set-env
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; We need to load cairo dynamically.
-             (let* ((cairo (string-append (assoc-ref inputs "cairo") "/lib")))
-               (setenv "LD_LIBRARY_PATH" cairo)
-               #t)))
-         (add-before 'build 'set-lua-version
-           (lambda _
-             ;; Lua version and therefore install directories are hardcoded.
-             (substitute* "./lgi/Makefile"
-               (("LUA_VERSION=5.1")
-                (format #f
-                        "LUA_VERSION=~a"
-                        ,(version-major+minor (package-version lua)))))
-             #t))
-         (add-before 'check 'skip-test-gtk
-           (lambda _
-             ;; FIXME: Skip GTK tests:
-             ;;   gtk3 - can't get it to run with the xorg-server config below
-             ;;          and some non-gtk tests will also fail
-             ;;   gtk2 - lots of functions aren't implemented
-             ;; We choose gtk2 as the lesser evil and simply skip the test.
-             ;; Currently, awesome is the only package that uses lua-lgi but
-             ;; it doesn't need or interact with GTK using lua-lgi.
-             (substitute* "./tests/test.lua"
-               (("'gtk.lua',") "-- 'gtk.lua',"))
-             #t))
-         (add-before 'check 'start-xserver-instance
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; There must be a running X server during tests.
-             (system (format #f "~a/bin/Xvfb :1 &"
-                             (assoc-ref inputs "xorg-server")))
-             (setenv "DISPLAY" ":1")
-             #t)))))
+     (list #:make-flags
+           #~(list (string-append "CC=" #$(cc-for-target))
+                   (string-append "PREFIX=" #$output))
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure)      ; no configure script
+               (add-before 'build 'set-env
+                 (lambda _
+                   ;; We need to load cairo dynamically.
+                   (let* ((cairo (string-append #$(this-package-input "cairo") "/lib")))
+                     (setenv "LD_LIBRARY_PATH" cairo))))
+               (add-before 'build 'set-lua-version
+                 (lambda _
+                   ;; Lua version and therefore install directories are hardcoded.
+                   (substitute* "./lgi/Makefile"
+                     (("LUA_VERSION=5.1")
+                      (format #f
+                              "LUA_VERSION=~a"
+                              #$(this-lua-version))))))
+               (add-before 'check 'skip-test-gtk
+                 (lambda _
+                   ;; FIXME: Skip GTK tests:
+                   ;;   gtk3 - can't get it to run with the xorg-server config below
+                   ;;          and some non-gtk tests will also fail
+                   ;;   gtk2 - lots of functions aren't implemented
+                   ;; We choose gtk2 as the lesser evil and simply skip the test.
+                   ;; Currently, awesome is the only package that uses lua-lgi but
+                   ;; it doesn't need or interact with GTK using lua-lgi.
+                   (substitute* "./tests/test.lua"
+                     (("'gtk.lua',") "-- 'gtk.lua',"))))
+               (add-before 'check 'start-xserver-instance
+                 (lambda _
+                   ;; There must be a running X server during tests.
+                   (system (format #f "~a/bin/Xvfb :1 &"
+                                   #$(this-package-input "xorg-server")))
+                   (setenv "DISPLAY" ":1"))))))
     (native-inputs
      (list dbus ;tests use 'dbus-run-session'
            pkg-config))
@@ -1110,14 +1110,11 @@ libraries.  It allows using GObject-based libraries directly from Lua.
 Notable examples are GTK+, GStreamer and Webkit.")
     (license license:expat)))
 
-(define-public lua-lgi
-  (make-lua-lgi "lua-lgi" lua-5.3))
-
-(define-public lua5.1-lgi
-  (make-lua-lgi "lua5.1-lgi" lua-5.1))
-
-(define-public lua5.2-lgi
-  (make-lua-lgi "lua5.2-lgi" lua-5.2))
+(define-public-lua-variants lua-lgi
+  ;; lua-lgi does not support Lua 5.4 or 5.5 at the moment.
+  (lua-5.3 lua5.3-lgi)
+  (lua-5.2 lua5.2-lgi)
+  (lua-5.1 lua5.1-lgi))
 
 (define-public lua-lpeg
   (package

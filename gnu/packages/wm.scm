@@ -1973,7 +1973,7 @@ for wlroots-based Wayland compositors.")
            libxdg-basedir
            libxkbcommon
            lua-5.3
-           lua-lgi
+           lua5.3-lgi
            pango
            startup-notification
            xcb-util
