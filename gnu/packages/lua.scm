@@ -805,9 +805,9 @@ interfaces.")
 (define-public lua5.2-ossl
   (make-lua-ossl "lua5.2-ossl" lua-5.2))
 
-(define (make-lua-sec name lua)
+(define lua-sec
   (package
-    (name name)
+    (name "lua-sec")
     (version "0.9")
     (source (origin
               (method git-fetch)
@@ -820,25 +820,20 @@ interfaces.")
                 "0ssncgkggyr8i3z6zbvgrgsqj2q8676rnsikhpfwnk9n7sx4gwbl"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:make-flags
-       (let ((out (assoc-ref %outputs "out"))
-             (lua-version ,(version-major+minor (package-version lua))))
-         (list "linux"
-               ,(string-append "CC=" (cc-for-target))
-               "LD=gcc"
-               (string-append "LUAPATH=" out "/share/lua/" lua-version)
-               (string-append "LUACPATH=" out "/lib/lua/" lua-version)))
-       #:tests? #f ; no tests included
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure))))
+     (list #:make-flags
+           #~(list "linux"
+                   #$(string-append "CC=" (cc-for-target))
+                   "LD=gcc"
+                   (string-append "LUAPATH=" #$output "/share/lua/" #$(this-lua-version))
+                   (string-append "LUACPATH=" #$output "/lib/lua/" #$(this-lua-version)))
+           #:tests? #f                  ; no tests included
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure))))
     (inputs
      (list lua openssl))
     (propagated-inputs
-     `(("lua-socket"
-        ,(make-lua-socket
-          (format #f "lua~a-socket"
-                  (version-major+minor (package-version lua))) lua))))
+     (list lua-socket))
     (home-page "https://github.com/brunoos/luasec/wiki")
     (synopsis "OpenSSL bindings for Lua")
     (description "LuaSec is a binding for OpenSSL library to provide TLS/SSL
@@ -846,11 +841,12 @@ communication.  It takes an already established TCP connection and creates a
 secure session between the peers.")
     (license license:expat)))
 
-(define-public lua5.1-sec
-  (make-lua-sec "lua5.1-sec" lua-5.1))
-
-(define-public lua5.2-sec
-  (make-lua-sec "lua5.2-sec" lua-5.2))
+(define-public-lua-variants lua-sec
+  (lua-5.5 lua5.5-sec)
+  (lua-5.4 lua5.4-sec)
+  (lua-5.3 lua5.3-sec)
+  (lua-5.2 lua5.2-sec)
+  (lua-5.1 lua5.1-sec))
 
 (define (make-lua-cqueues name lua lua-ossl)
   (package
