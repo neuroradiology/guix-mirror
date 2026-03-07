@@ -940,16 +940,16 @@ to be non-intrusive, composable, and embeddable within existing applications.")
 (define-public lua-penlight
   (package
     (name "lua-penlight")
-    (version "1.7.0")
+    (version "1.15.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/Tieske/Penlight")
+             (url "https://github.com/lunarmodules/Penlight")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0qc2d1riyr4b5a0gnsmdw2lz5pw65s4ac60hc34w3mmk9l6yg6nl"))))
+        (base32 "15h6s0gvmrcbfi8kln892i3ry3byvx5kazhs2yhgqspwifpk6jf8"))))
     (build-system trivial-build-system)
     (inputs
      (list lua-5.3))
@@ -968,7 +968,7 @@ to be non-intrusive, composable, and embeddable within existing applications.")
            (with-directory-excursion source
              (copy-recursively "lua/" destination)))
          #t)))
-    (home-page "http://tieske.github.io/Penlight/")
+    (home-page "https://lunarmodules.github.io/Penlight/")
     (synopsis "Collection of general purpose libraries for the Lua language")
     (description "Penlight is a set of pure Lua libraries focusing on
 input data handling (such as reading configuration files), functional
