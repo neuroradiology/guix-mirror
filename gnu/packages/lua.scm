@@ -1218,30 +1218,30 @@ Grammars (PEGs).")
   (lua-5.1 lua5.1-luv))
 
 ;; Lua 5.3 is not supported.
-(define (make-lua-bitop name lua)
+(define lua-bitop
   (package
-    (name name)
-    (version "1.0.2")
+    (name "lua-bitop")
+    (version "1.0.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "http://bitop.luajit.org/download/"
                                   "LuaBitOp-" version ".tar.gz"))
               (sha256
                (base32
-                "16fffbrgfcw40kskh2bn9q7m3gajffwd2f35rafynlnd7llwj1qj"))))
+                "0jxb5ycf88gavl91wkknr6lidqzssm0cg7hv3k8whxpsrv9a656m"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:test-target "test"
-       #:make-flags
-       (list "INSTALL=install -pD"
-             (string-append "INSTALLPATH=printf "
-                            (assoc-ref %outputs "out")
-                            "/lib/lua/"
-                            ,(version-major+minor (package-version lua))
-                            "/bit/bit.so"))
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure))))
+     (list #:test-target "test"
+           #:make-flags
+           #~(list "INSTALL=install -pD"
+                   (string-append "INSTALLPATH=printf "
+                                  #$output
+                                  "/lib/lua/"
+                                  #$(this-lua-version)
+                                  "/bit/bit.so"))
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure))))
     (inputs (list lua))
     (home-page "https://bitop.luajit.org/index.html")
     (synopsis "Bitwise operations on numbers for Lua")
@@ -1250,11 +1250,9 @@ Grammars (PEGs).")
 on numbers.")
     (license license:expat)))
 
-(define-public lua5.2-bitop
-  (make-lua-bitop "lua5.2-bitop" lua-5.2))
-
-(define-public lua5.1-bitop
-  (make-lua-bitop "lua5.1-bitop" lua-5.1))
+(define-public-lua-variants lua-bitop
+  (lua-5.2 lua5.2-bitop)
+  (lua-5.1 lua5.1-bitop))
 
 (define-public lutok
   (package
