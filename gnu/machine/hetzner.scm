@@ -570,7 +570,10 @@ values: list of output lines returned by CMD and its exit code."
 
 (define (hetzner-machine-rescue-install-os machine ssh-session server)
   (let ((name (machine-display-name machine))
-        (os (hetzner-machine-bootstrap-os-form machine server)))
+        (os (hetzner-machine-bootstrap-os-form machine server))
+        (arch (if (equal? "arm" (hetzner-server-architecture server))
+                  "aarch64-linux"
+                  "x86_64-linux")))
     (format #t "installing guix operating system on '~a'...\n" name)
     (hetzner-machine-ssh-run-script
      ssh-session "/tmp/guix/deploy/hetzner-machine-rescue-install-os"
@@ -591,11 +594,43 @@ mkdir -p /mnt/tmp/gnu/store
 mkdir -p /gnu/store
 mount --bind /mnt/tmp/gnu/store /gnu/store
 
-wget -O /tmp/guix-install.sh https://guix.gnu.org/guix-install.sh
-chmod +x /tmp/guix-install.sh
-set +o pipefail # avoid hangup on 'yes' killing this script
-yes '' | /tmp/guix-install.sh
-set -o pipefail
+# Install Guix binary directly instead of using guix-install.sh, which
+# tries to run guix-daemon as an unprivileged user via systemd.  This
+# fails in rescue environments.  See https://codeberg.org/guix/guix/issues/6939
+GUIX_VER=1.5.0
+ARCH=~a
+wget -q -O /tmp/guix-binary.tar.xz \\
+  https://ftp.gnu.org/gnu/guix/guix-binary-${GUIX_VER}.${ARCH}.tar.xz
+wget -q -O /tmp/guix-binary.tar.xz.sig \\
+  https://ftp.gnu.org/gnu/guix/guix-binary-${GUIX_VER}.${ARCH}.tar.xz.sig
+# Fetch the Guix release signing key and verify the tarball.
+gpg --keyserver hkps://keys.openpgp.org \\
+  --recv-keys 3CE464558A84FDC69DB40CFB090B11993D9AEBB5 || true
+gpg --verify /tmp/guix-binary.tar.xz.sig /tmp/guix-binary.tar.xz
+cd / && tar xf /tmp/guix-binary.tar.xz
+
+# Create build users (traditional pre-1.5.0 method).
+groupadd --system guixbuild 2>/dev/null || true
+for i in $(seq -w 1 10); do
+  useradd -g guixbuild -G guixbuild \\
+    -d /var/empty -s $(which nologin) \\
+    -c \"Guix build user $i\" --system guixbuilder${i} 2>/dev/null || true
+done
+mkdir -p /var/empty
+
+# Start daemon as root (works in rescue environments).
+# Detach from the SSH session's file descriptors so the script can exit.
+/var/guix/profiles/per-user/root/current-guix/bin/guix-daemon \\
+  --build-users-group=guixbuild >/dev/null 2>&1 &
+sleep 2
+
+export PATH=/var/guix/profiles/per-user/root/current-guix/bin:$PATH
+
+# Authorize official substitute servers.
+guix archive --authorize \\
+  < /var/guix/profiles/per-user/root/current-guix/share/guix/ci.guix.gnu.org.pub
+guix archive --authorize \\
+  < /var/guix/profiles/per-user/root/current-guix/share/guix/bordeaux.guix.gnu.org.pub
 
 cat > /tmp/guix/deploy/hetzner-os.scm << EOF
 (use-modules (gnu) (guix utils))
@@ -605,7 +640,7 @@ cat > /tmp/guix/deploy/hetzner-os.scm << EOF
 ~a
 EOF
 guix system init --verbosity=2 /tmp/guix/deploy/hetzner-os.scm /mnt"
-             (escape-backticks (format #f "~y" os))))
+             arch (escape-backticks (format #f "~y" os))))
     (format #t "successfully installed guix operating system on '~a'\n" name)))
 
 (define (hetzner-machine-reboot machine server)
