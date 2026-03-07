@@ -997,31 +997,33 @@ standard libraries.")
         (base32 "1h0cf7bp4am54r0j8lhjs2l1c7q5vz74ba0jvw9qdbaqimls46g8"))))
     (build-system gnu-build-system)
     (inputs
-     (list lua-5.3))
-    (propagated-inputs
-     (list lua5.3-penlight))
+     (list lua-5.3 lua5.3-penlight))
     (arguments
-     `(#:tests? #f                 ;tests must run after installation.
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'fix-installation-directory
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (lua-version ,(version-major+minor (package-version lua-5.3))))
-               (substitute* "makefile"
-                 (("LUA=.*") "#\n")
-                 (("(LUA_PREFIX=).*" _ prefix)
-                  (string-append prefix out "\n"))
-                 (("(LUA_BINDIR=).*" _ prefix)
-                  (string-append prefix out "/bin\n"))
-                 (("(LUA_SHAREDIR=).*" _ prefix)
-                  (string-append prefix out "/share/lua/" lua-version "\n"))))
-             #t))
-         (delete 'configure)
-         (add-before 'install 'create-bin-directory
-           (lambda* (#:key outputs #:allow-other-keys)
-             (mkdir-p (string-append (assoc-ref outputs "out") "/bin"))
-             #t)))))
+     (list #:tests? #f                      ;tests must run after installation.
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-installation-directory
+                 (lambda _
+                   (substitute* "makefile"
+                     (("LUA=.*") "#\n")
+                     (("(LUA_PREFIX=).*" _ prefix)
+                      (string-append prefix #$output "\n"))
+                     (("(LUA_BINDIR=).*" _ prefix)
+                      (string-append prefix #$output "/bin\n"))
+                     (("(LUA_SHAREDIR=).*" _ prefix)
+                      (string-append prefix #$output "/share/lua/" #$(this-lua-version) "\n")))))
+               (delete 'configure)
+               (add-before 'install 'create-bin-directory
+                 (lambda _
+                   (mkdir-p (string-append #$output "/bin"))))
+               (add-after 'install 'wrap-program
+                 (lambda _
+                   (substitute* (list (string-append #$output "/bin/ldoc"))
+                     (("^lua")
+                      (string-append #$(this-package-input "lua") "/bin/lua")))
+                   (wrap-program (string-append #$output "/bin/ldoc")
+                     `("GUIX_LUA_PATH" ";" suffix (,(getenv "GUIX_LUA_PATH")))
+                     `("GUIX_LUA_CPATH" ";" suffix (,(getenv "GUIX_LUA_CPATH")))))))))
     (home-page "https://stevedonovan.github.io/ldoc/")
     (synopsis "Lua documentation generator")
     (description
