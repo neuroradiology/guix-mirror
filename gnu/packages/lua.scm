@@ -690,7 +690,7 @@ exec ~a --logpath=\"/tmp/runtime-$USER/lua-language-server/log\" \
 (define (make-lua-ossl name lua)
   (package
     (name name)
-    (version "20220711")
+    (version "20250929")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -699,7 +699,7 @@ exec ~a --logpath=\"/tmp/runtime-$USER/lua-language-server/log\" \
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1a9pgmc6fbhgh1m9ksz9fq057yzz46npqgakcsy9vngg47xacfdb"))))
+                "115a5r0n7qc9lnjxld551ag6l9rq1wawcbrfjqhz2l6krb3pbv3d"))))
     (build-system gnu-build-system)
     (arguments
      (list
