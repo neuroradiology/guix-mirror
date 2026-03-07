@@ -1127,9 +1127,9 @@ Notable examples are GTK+, GStreamer and Webkit.")
 (define-public lua5.2-lgi
   (make-lua-lgi "lua5.2-lgi" lua-5.2))
 
-(define (make-lua-lpeg name lua)
+(define-public lua-lpeg
   (package
-    (name name)
+    (name "lua-lpeg")
     (version "1.0.2")
     (source (origin
               (method url-fetch)
@@ -1139,20 +1139,17 @@ Notable examples are GTK+, GStreamer and Webkit.")
                (base32 "1zjzl7acvcdavmcg5l7wi12jd4rh95q9pl5aiww7hv0v0mv6bmj8"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         ;; `make install` isn't available, so we have to do it manually
-         (replace 'install
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (lua-version ,(version-major+minor (package-version lua))))
-               (install-file "lpeg.so"
-                             (string-append out "/lib/lua/" lua-version))
-               (install-file "re.lua"
-                             (string-append out "/share/lua/" lua-version))
-               #t))))
-       #:test-target "test"))
+     (list #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure)
+               ;; `make install` isn't available, so we have to do it manually
+               (replace 'install
+                 (lambda _
+                   (install-file "lpeg.so"
+                                 (string-append #$output "/lib/lua/" #$(this-lua-version)))
+                   (install-file "re.lua"
+                                 (string-append #$output "/share/lua/" #$(this-lua-version))))))
+           #:test-target "test"))
     (inputs (list lua))
     (synopsis "Pattern-matching library for Lua")
     (description
@@ -1161,14 +1158,12 @@ Grammars (PEGs).")
     (home-page "https://www.inf.puc-rio.br/~roberto/lpeg")
     (license license:expat)))
 
-(define-public lua-lpeg
-  (make-lua-lpeg "lua-lpeg" lua-5.3))
-
-(define-public lua5.1-lpeg
-  (make-lua-lpeg "lua5.1-lpeg" lua-5.1))
-
-(define-public lua5.2-lpeg
-  (make-lua-lpeg "lua5.2-lpeg" lua-5.2))
+(define-public-lua-variants lua-lpeg
+  (lua-5.5 lua5.5-lpeg)
+  (lua-5.4 lua5.4-lpeg)
+  (lua-5.3 lua5.3-lpeg)
+  (lua-5.2 lua5.2-lpeg)
+  (lua-5.1 lua5.1-lpeg))
 
 (define (make-lua-luv name lua)
   (package

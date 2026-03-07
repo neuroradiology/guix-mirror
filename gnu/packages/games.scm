@@ -1485,7 +1485,7 @@ allows users to brew while offline.")
            freetype
            lua-5.3
            lua5.3-filesystem
-           lua-lpeg
+           lua5.3-lpeg
            sdl2
            sdl2-mixer))
     (home-page "https://corsixth.com")

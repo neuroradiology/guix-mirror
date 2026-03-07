@@ -398,7 +398,7 @@ intuitive, while also taking advantage of the capabilities of modern terminals."
            (sha256
             (base32 "1lhcizf93gab4hgnpac7l9csmhhvh0i7rd71p3vfk00nrdqrqrb6"))
            (file-name (git-file-name "vis-test" version))))))
-    (inputs (list bash-minimal lua-5.3 ncurses libtermkey lua-lpeg tre))
+    (inputs (list bash-minimal lua-5.3 ncurses libtermkey lua5.3-lpeg tre))
     (synopsis "Vim-like text editor")
     (description
      "Vis aims to be a modern, legacy free, simple yet efficient vim-like text
