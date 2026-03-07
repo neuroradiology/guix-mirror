@@ -91,6 +91,10 @@
 ;;; the Hetzner Cloud service https://docs.hetzner.cloud.
 ;;;
 
+;; Version of the Guix binary tarball to use when bootstrapping Guix in the
+;; Hetzner rescue environment.  Must be an official release version since only
+;; release tarballs are published on ftp.gnu.org.
+(define %hetzner-guix-binary-version "1.5.0")
 
 ;;;
 ;;; Hetzner operating systems.
@@ -597,7 +601,7 @@ mount --bind /mnt/tmp/gnu/store /gnu/store
 # Install Guix binary directly instead of using guix-install.sh, which
 # tries to run guix-daemon as an unprivileged user via systemd.  This
 # fails in rescue environments.  See https://codeberg.org/guix/guix/issues/6939
-GUIX_VER=1.5.0
+GUIX_VER=~a
 ARCH=~a
 wget -q -O /tmp/guix-binary.tar.xz \\
   https://ftp.gnu.org/gnu/guix/guix-binary-${GUIX_VER}.${ARCH}.tar.xz
@@ -605,11 +609,11 @@ wget -q -O /tmp/guix-binary.tar.xz.sig \\
   https://ftp.gnu.org/gnu/guix/guix-binary-${GUIX_VER}.${ARCH}.tar.xz.sig
 # Fetch the Guix release signing key and verify the tarball.
 gpg --keyserver hkps://keys.openpgp.org \\
-  --recv-keys 3CE464558A84FDC69DB40CFB090B11993D9AEBB5 || true
+  --recv-keys 3CE464558A84FDC69DB40CFB090B11993D9AEBB5
 gpg --verify /tmp/guix-binary.tar.xz.sig /tmp/guix-binary.tar.xz
 cd / && tar xf /tmp/guix-binary.tar.xz
 
-# Create build users (traditional pre-1.5.0 method).
+# Create build users.
 groupadd --system guixbuild 2>/dev/null || true
 for i in $(seq -w 1 10); do
   useradd -g guixbuild -G guixbuild \\
@@ -619,10 +623,14 @@ done
 mkdir -p /var/empty
 
 # Start daemon as root (works in rescue environments).
-# Detach from the SSH session's file descriptors so the script can exit.
 /var/guix/profiles/per-user/root/current-guix/bin/guix-daemon \\
   --build-users-group=guixbuild >/dev/null 2>&1 &
+DAEMON_PID=$!
 sleep 2
+if ! kill -0 $DAEMON_PID 2>/dev/null; then
+  echo "error: guix-daemon failed to start" >&2
+  exit 1
+fi
 
 export PATH=/var/guix/profiles/per-user/root/current-guix/bin:$PATH
 
@@ -640,6 +648,7 @@ cat > /tmp/guix/deploy/hetzner-os.scm << EOF
 ~a
 EOF
 guix system init --verbosity=2 /tmp/guix/deploy/hetzner-os.scm /mnt"
+             %hetzner-guix-binary-version
              arch (escape-backticks (format #f "~y" os))))
     (format #t "successfully installed guix operating system on '~a'\n" name)))
 
