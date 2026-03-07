@@ -223,7 +223,7 @@ and argument placeholders.")
     (native-inputs
      (list pkg-config
            ;; For building the API documentation.
-           lua-5.3 lua5.3-filesystem lua-ldoc lua5.3-penlight))
+           lua-ldoc))
     (inputs
      (list lua-5.3))
     (home-page (package-home-page glirc))
