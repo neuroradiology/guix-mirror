@@ -2219,7 +2219,7 @@ ligatures, but also offers additional control over them.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("afm2pl"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-afm2pl" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -2515,7 +2515,7 @@ extensions of TeX, itself developed for e-TeX.")
     (inherit texlive-bin)
     (name "texlive-aleph-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--disable-web2c"
                  "--enable-aleph"
@@ -5173,7 +5173,7 @@ other parts.")
             (delete-other-directories "utils" '("autosp"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-autosp" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -5257,7 +5257,7 @@ the pdf code inserted in the output file.  The processing involves a run of
             (delete-other-directories "utils" '("axodraw2"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-axodraw2" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -12149,7 +12149,7 @@ supported.")
             (delete-other-directories "utils/" '())
             (delete-other-directories "texk/" '("cjkutils"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-cjkutils-x" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -20717,7 +20717,7 @@ create a PDF of your score.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("gregorio"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-gregorio" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -22329,7 +22329,7 @@ TeX to format a document for nearly-arbitrary values of @code{\\hsize} and
     (inherit texlive-bin)
     (name "texlive-hitex-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--disable-web2c"
                  "--enable-hitex"
@@ -27940,7 +27940,7 @@ those who prefer its language.")
             (delete-other-directories "utils" '("m-tx"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-m-tx" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -30270,7 +30270,7 @@ source file.  This should be used before using @code{\\TransformNotes}.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("musixtnt"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-musixtnt" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -32298,7 +32298,7 @@ Omega (and Aleph) ideas include Omega-2 and LuaTeX.")
     (inherit texlive-bin)
     (name "texlive-omegaware-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -33979,7 +33979,7 @@ a score.")
             (delete-other-directories "utils" '("pmx"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-pmx" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -43229,7 +43229,7 @@ fonts, in both Metafont and Type 1 formats.")
             (delete-other-directories "utils" '("devnag"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-devnag" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -43393,7 +43393,7 @@ the end of a line.")
             (delete-other-directories "utils" '("vlna"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-vlna" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -44746,7 +44746,7 @@ order are controlled by an external configuration file.")
                (scandir "." (lambda (f)
                               (not (member f '("." ".." "texmf.cnf")))))))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--enable-bibtex-x"
                  "--enable-bibtex8"
@@ -44814,7 +44814,7 @@ supported via the ICU library.")
     (inherit texlive-bibtex8-bin)
     (name "texlive-bibtexu-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bibtex8-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--enable-bibtexu"
                  "--disable-bibtex8"
@@ -44996,7 +44996,7 @@ Filters are also provided for checking the LaTeX parts of CWEB documents.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("chktex"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-chktex" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -45536,7 +45536,7 @@ Kubowicz's OpenDetex as its successor.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("detex"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-detex" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -45705,7 +45705,7 @@ which is readily readable by humans.  The DTL bundle contains an assembler
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dtl"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dtl" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -45827,7 +45827,7 @@ the document.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dvi2tty"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dvi2tty" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -45911,7 +45911,7 @@ drivers (much like DVItype).")
     (inherit texlive-bin)
     (name "texlive-dvicopy-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -45982,7 +45982,7 @@ exclusions.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dvidvi"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dvidvi" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -46089,7 +46089,7 @@ file.  It also supports XeTeX XDV format.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dviljk"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dviljk" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -46165,7 +46165,7 @@ transforms between a DVI file and a text file.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dviout-util" "tests"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dviout-util" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -46243,7 +46243,7 @@ not read the postamble, so it can be started before TeX finishes.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dvipng"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dvipng" (delete "--disable-web2c" #$flags)))
        ((#:phases phases)
@@ -46326,7 +46326,7 @@ and @samp{y} location.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dvipos"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dvipos" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -46436,7 +46436,7 @@ support SVG fonts are enabled to render the graphics properly.")
             ;; be preserved.
             (delete-other-directories "texk/dvipsk" '("testdata") #t)))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dvisvgm" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -47256,7 +47256,7 @@ file and generates a VPL file.")
     (inherit texlive-bin)
     (name "texlive-fontware-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -49344,7 +49344,7 @@ distributed as package @code{pTeX-manual}.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("makejvf" "mendexk" "web2c"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--enable-makejvf"
                  "--enable-mendexk"
@@ -50655,7 +50655,7 @@ also process original LaTeX with @code{\\inputenc@{utf8@}} and Babel
     (inherit texlive-bin)
     (name "texlive-uptex-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -51206,7 +51206,7 @@ a Type 1 font.
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("lcdf-typetools"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-lcdf-typetools" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -52047,7 +52047,7 @@ does pdfTeX.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("dvipdfm-x"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dvipdfm-x" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -52139,7 +52139,7 @@ PostScript.")
                (scandir "." (lambda (f)
                               (not (member f '("." ".." "texmf.cnf")))))))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-dvipsk" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -52244,7 +52244,7 @@ generated code can be included in any LaTeX document.")
             (delete-other-directories "utils" '("lacheck"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-lacheck" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -52779,7 +52779,7 @@ without HarfBuzz.")
     (inherit texlive-bin)
     (name "texlive-luajittex-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--disable-web2c"
                  "--enable-luajithbtex"
@@ -52927,7 +52927,7 @@ MFLua without any modification to produce exactly the same result.")
     (inherit texlive-bin)
     (name "texlive-mflua-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--disable-web2c"
                  "--enable-mflua"
@@ -53173,7 +53173,7 @@ that can be used by the TeX 82 hyphenation algorithm.")
     (inherit texlive-bin)
     (name "texlive-patgen-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -53591,7 +53591,7 @@ SeeTeX project.
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("seetexk"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-seetexk" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -55600,7 +55600,7 @@ processing the output of Metafont.")
     (inherit texlive-bin)
     (name "texlive-mfware-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -56798,7 +56798,7 @@ produce bounding box values for Rawppm or Rawpbm format files.")
             (delete-other-directories "utils" '("ps2eps"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-ps2eps" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -56885,7 +56885,7 @@ documents generated that use Type 1 fonts.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("ps2pk"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-ps2pk" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -56985,7 +56985,7 @@ printing.  Utilities include @command{psbook}, @command{psselect},
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("psutils"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-psutils" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -58254,7 +58254,7 @@ and -editable format;
             (delete-other-directories "texk" '())
             (delete-other-directories "utils" '("t1utils"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-t1utils" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -58638,7 +58638,7 @@ such as @code{gellmu}.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("tex4htk"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-tex4htk" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -59337,7 +59337,7 @@ and vice versa.")
     (inherit texlive-bin)
     (name "texlive-texware-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -61603,7 +61603,7 @@ is planned.")
             (delete-other-directories "utils" '("tpic2pdftex"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--enable-tpic2pdftex" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -61762,7 +61762,7 @@ emulates the macro, using TikZ.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("ttfdump" "ttf2pk2"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--enable-ttfdump"
                  "--enable-ttf2pk2"
@@ -61938,7 +61938,7 @@ Zhuyin) for Chinese Han scripts (Hanzi ideographs).
             (delete-other-directories "utils/" '())
             (delete-other-directories "texk/" '("upmendex"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-upmendex" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -62392,7 +62392,7 @@ command line or from within a (shell) script.  The programs work with
             (delete-other-directories "utils" '("xpdfopen"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-xpdfopen" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -64027,7 +64027,7 @@ dealing with Type 1 fonts, direct.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("gsftopk"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-gsftopk" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -64230,7 +64230,7 @@ MusiXTeX processing.")
             (delete-other-directories "utils" '("xml2pmx"))
             (delete-other-directories "texk" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-xml2pmx" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -72981,7 +72981,7 @@ always (re)defines a command.  There is also @code{\\makeenvironment} and
             (delete-other-directories "texk" '("makeindexk" "tests"))
             (delete-other-directories "utils" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-makeindexk" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -76895,7 +76895,7 @@ than the bitmaps Metafont creates.")
     (inherit texlive-bin)
     (name "texlive-metapost-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -79131,7 +79131,7 @@ package, such as @command{natbib} as well).")
     (inherit texlive-bin)
     (name "texlive-bibtex-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(delete "--enable-web2c" #$flags))
        ((#:phases phases)
@@ -93841,7 +93841,7 @@ in terms of the collating order of the text being processed.")
             (delete-other-directories "utils/" '("xindy"))
             (delete-other-directories "texk/" '())))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons "--enable-xindy" (delete "--enable-web2c" #$flags)))
        ((#:phases phases)
@@ -97497,7 +97497,7 @@ that it will build with web2c out of the box.")
             (delete-other-directories "utils" '())
             (delete-other-directories "texk" '("xdvik"))))))
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons*
            "CFLAGS=-g -O2 -Wno-error=incompatible-pointer-types"
@@ -97613,7 +97613,7 @@ which is ordinarily processed by a tightly bound processor (called
     (inherit texlive-bin)
     (name "texlive-xetex-bin")
     (arguments
-     (substitute-keyword-arguments (package-arguments texlive-bin)
+     (substitute-keyword-arguments arguments
        ((#:configure-flags flags)
         #~(cons* "--disable-web2c"
                  "--enable-xetex"
