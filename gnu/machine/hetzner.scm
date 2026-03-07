@@ -80,6 +80,7 @@
             hetzner-configuration-labels
             hetzner-configuration-location
             hetzner-configuration-server-type
+            hetzner-configuration-ssh-host-key
             hetzner-configuration-ssh-key
             hetzner-configuration-ssh-public-key
             hetzner-configuration?
@@ -219,6 +220,8 @@ Have you run 'guix archive --generate-key'?")
                   (sanitize
                    (lambda (value)
                      (if (string? value) (public-key-from-file value) value))))
+  (ssh-host-key hetzner-configuration-ssh-host-key ; #f | string
+                (default #f))
   (ssh-key hetzner-configuration-ssh-key
            (default #f))) ; #f | string
 
@@ -258,6 +261,7 @@ Have you run 'guix archive --generate-key'?")
        (authorize? (hetzner-configuration-authorize? config))
        (build-locally? (hetzner-configuration-build-locally? config))
        (host-name (hetzner-server-public-ipv4 server))
+       (host-key (hetzner-configuration-ssh-host-key config))
        (identity (hetzner-configuration-ssh-key config))
        (system (hetzner-server-system server)))))))
 
