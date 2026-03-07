@@ -353,16 +353,16 @@ some projects.")))
 (define (make-lua-socket name lua)
   (package
     (name name)
-    (version "3.0-rc1")
+    (version "3.1.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                     (url "https://github.com/diegonehab/luasocket")
+                     (url "https://github.com/lunarmodules/luasocket")
                      (commit (string-append "v" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1chs7z7a3i3lck4x7rz60ziwbf793gw169hpjdfca8y4yf1hzsxk"))))
+                "13hyf9cvny0kxwyg08929kkl31w74j66fj6zg1myyjr9nh5b795h"))))
     (build-system gnu-build-system)
     (arguments
      `(#:make-flags
@@ -373,16 +373,19 @@ some projects.")))
        #:phases
        (modify-phases %standard-phases
          (delete 'configure)
-         (replace 'check
+         (delete 'check)
+         (add-after 'install 'check
            (lambda _
-             (setenv "LUA_CPATH" (string-append "src/?.so." ,version ";;"))
-             (setenv "LUA_PATH"  "src/?.lua;;")
-             (when (zero? (primitive-fork))
-               (invoke "lua" "test/testsrvr.lua"))
-             (invoke "lua" "test/testclnt.lua"))))))
+             (let ((out (assoc-ref %outputs "out"))
+                   (lua-version ,(version-major+minor (package-version lua))))
+               (setenv "LUA_PATH"  (string-append out "/share/lua/" lua-version "/?.lua;;"))
+               (setenv "LUA_CPATH" (string-append out "/lib/lua/" lua-version "/?.so;;"))
+               (when (zero? (primitive-fork))
+                 (invoke "lua" "test/testsrvr.lua"))
+               (invoke "lua" "test/testclnt.lua")))))))
     (inputs
      (list lua))
-    (home-page "http://www.tecgraf.puc-rio.br/~diego/professional/luasocket/")
+    (home-page "https://lunarmodules.github.io/luasocket/")
     (synopsis "Socket library for Lua")
     (description "LuaSocket is a Lua extension library that is composed by two
 parts: a C core that provides support for the TCP and UDP transport layers,
