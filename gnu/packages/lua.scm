@@ -952,22 +952,20 @@ to be non-intrusive, composable, and embeddable within existing applications.")
         (base32 "15h6s0gvmrcbfi8kln892i3ry3byvx5kazhs2yhgqspwifpk6jf8"))))
     (build-system trivial-build-system)
     (inputs
-     (list lua-5.3))
+     (list lua))
     (propagated-inputs
      (list lua5.3-filesystem))
     (arguments
-     `(#:modules ((guix build utils))
-       #:builder
-       (begin
-         (use-modules (guix build utils))
-         (let* ((source (assoc-ref %build-inputs "source"))
-                (lua-version ,(version-major+minor (package-version lua-5.3)))
-                (destination (string-append (assoc-ref %outputs "out")
-                                            "/share/lua/" lua-version)))
-           (mkdir-p destination)
-           (with-directory-excursion source
-             (copy-recursively "lua/" destination)))
-         #t)))
+     (list #:modules '((guix build utils))
+           #:builder
+           #~(begin
+               (use-modules (guix build utils))
+               (let* ((destination (string-append #$output
+                                                  "/share/lua/"
+                                                  #$(this-lua-version))))
+                 (mkdir-p destination)
+                 (with-directory-excursion #$source
+                   (copy-recursively "lua/" destination))))))
     (home-page "https://lunarmodules.github.io/Penlight/")
     (synopsis "Collection of general purpose libraries for the Lua language")
     (description "Penlight is a set of pure Lua libraries focusing on
@@ -976,6 +974,13 @@ programming (such as map, reduce, placeholder expressions,etc), and OS
 path management.  Much of the functionality is inspired by the Python
 standard libraries.")
     (license license:expat)))
+
+(define-public-lua-variants lua-penlight
+  (lua-5.5 lua5.5-penlight)
+  (lua-5.4 lua5.4-penlight)
+  (lua-5.3 lua5.3-penlight)
+  (lua-5.2 lua5.2-penlight)
+  (lua-5.1 lua5.1-penlight))
 
 (define-public lua-ldoc
   (package
@@ -994,7 +999,7 @@ standard libraries.")
     (inputs
      (list lua-5.3))
     (propagated-inputs
-     (list lua-penlight))
+     (list lua5.3-penlight))
     (arguments
      `(#:tests? #f                 ;tests must run after installation.
        #:phases
