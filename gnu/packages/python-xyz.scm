@@ -28745,8 +28745,7 @@ what you expect in your tests.")
     (license license:lgpl3+)))
 
 (define-public python-dbusmock-for-tests
-  (package
-    (inherit python-dbusmock)
+  (package/inherit python-dbusmock
     (name "python-dbusmock-for-tests")
     (version "0.37.2")
     (source

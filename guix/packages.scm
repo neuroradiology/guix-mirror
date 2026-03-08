@@ -720,15 +720,26 @@ itself--i.e., that of the enclosing 'define-public' form, if any, or #f."
         (#f #f)
         (#(file _ _) (location file line column)))))))
 
+(define (set-parent p parent-name)
+  "Return a version of P where the 'parent-name property is set to PARENT-NAME."
+  (package
+    (inherit p)
+    (location (package-location p))
+    (properties `((parent-name . ,parent-name)
+                  ,@(package-properties p)))))
+
 (define-syntax-rule (package/inherit p overrides ...)
   "Like (package (inherit P) OVERRIDES ...), except that the same
 transformation is done to the package P's replacement, if any.  P must be a bare
 identifier, and will be bound to either P or its replacement when evaluating
-OVERRIDES."
+OVERRIDES.  The name of the original package is stored in the 'parent-name
+property of the new package."
   (let loop ((p p))
-    (package (inherit p)
-      overrides ...
-      (replacement (and=> (package-replacement p) loop)))))
+    (set-parent
+     (package (inherit p)
+              overrides ...
+              (replacement (and=> (package-replacement p) loop)))
+     (package-name p))))
 
 (define (package-upstream-name package)
   "Return the upstream name of PACKAGE, which could be different from the name

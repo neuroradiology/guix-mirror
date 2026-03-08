@@ -471,6 +471,20 @@ releases for ~a~%")
 ;;; Dependents.
 ;;;
 
+(define (is-inherited? p parents)
+  "Return true if P is inherited from one of PARENTS."
+  (any
+   (lambda (par)
+          (equal?
+           (assoc-ref (package-properties p) 'parent-name)
+           (package-name par)))
+   parents))
+
+(define (list-inheritors packages)
+  "List PACKAGES and all packages that inherit from one of PACKAGES."
+  (append packages
+          (filter (lambda (p) (is-inherited? p packages)) (all-packages))))
+
 (define (list-dependents packages)
   "List all the things that would need to be rebuilt if PACKAGES are changed."
   ;; Using %BAG-NODE-TYPE is more accurate than using %PACKAGE-NODE-TYPE
@@ -619,7 +633,7 @@ all are dependent packages: ~{~a~^ ~}~%")
           (mlet %store-monad ((update-specs (options->update-specs opts)))
             (cond
              (list-dependent?
-              (list-dependents (map update-spec-package update-specs)))
+              (list-dependents (list-inheritors (map update-spec-package update-specs))))
              (list-transitive?
               (list-transitive (map update-spec-package update-specs)))
              (update?
