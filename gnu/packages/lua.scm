@@ -1525,7 +1525,7 @@ shell command executions.")
 (define-public (make-luarocks name lua)
   (package
     (name name)
-    (version "3.9.2")
+    (version "3.13.0")
     (home-page "https://luarocks.org/")
     (source (origin
               (method url-fetch)
@@ -1533,7 +1533,7 @@ shell command executions.")
                                   version ".tar.gz"))
               (sha256
                (base32
-                "1nsfp7cwqcxa8vmkcqkgi5wc0iax0j3gbdfd183kw81cq3nf99mw"))))
+                "0dvypr6wbpgc3rznf14ijk2qf999i48ncgcfjjw2q10cavngcnr4"))))
     (build-system gnu-build-system)
     (arguments
      `(#:tests? #f ;upstream has no tests
