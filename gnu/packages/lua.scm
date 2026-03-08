@@ -1522,9 +1522,12 @@ signals to Linux processes.")
 shell command executions.")
     (license license:bsd-3)))
 
-(define-public (make-luarocks name lua)
+;; We don't expose this, because we instead expose it with the name "luarocks"
+;; (without the lua- prefix). We still define the package with "lua-luarocks"
+;; as its name so the package-with-lua-5.x rewrites work as expected.
+(define lua-luarocks
   (package
-    (name name)
+    (name "lua-luarocks")
     (version "3.13.0")
     (home-page "https://luarocks.org/")
     (source (origin
@@ -1536,59 +1539,59 @@ shell command executions.")
                 "0dvypr6wbpgc3rznf14ijk2qf999i48ncgcfjjw2q10cavngcnr4"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:tests? #f ;upstream has no tests
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'patch-bin-sh
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* '("GNUmakefile" "src/luarocks/fs/unix.lua"
-                            "src/luarocks/core/sysdetect.lua")
-               (("/bin/sh")
-                (search-input-file inputs "/bin/sh")))))
-         (replace 'configure
-           (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out")))
-               (invoke "./configure"
-                       (string-append "--prefix=" out)))))
-         (add-after 'install 'patch-unzip
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (substitute*
-                 (string-append
-                  (assoc-ref outputs "out") "/etc/luarocks/config-"
-                  ,(substring (package-version lua) 0 3) ".lua") ;e.g. "5.2"
-               (("variables = \\{")
-                (string-append
-                 "variables = {\n"
-                 "   AR = \"" (search-input-file inputs "/bin/ar") "\";\n"
-                 "   BUNZIP2 = \"" (search-input-file inputs "/bin/bunzip2") "\";\n"
-                 "   CC = \"" (search-input-file inputs "/bin/gcc") "\";\n"
-                 "   CHMOD = \"" (search-input-file inputs "/bin/chmod") "\";\n"
-                 "   CP = \"" (search-input-file inputs "/bin/cp") "\";\n"
-                 "   CURL = \"" (search-input-file inputs "/bin/curl") "\";\n"
-                 "   FIND = \"" (search-input-file inputs "/bin/find") "\";\n"
-                 "   GIT = \"" (search-input-file inputs "/bin/git") "\";\n"
-                 "   GPG = \"" (search-input-file inputs "/bin/gpg") "\";\n"
-                 "   GUNZIP = \"" (search-input-file inputs "/bin/gunzip") "\";\n"
-                 "   HG = \"" (search-input-file inputs "/bin/hg") "\";\n"
-                 "   LD = \"" (search-input-file inputs "/bin/ld") "\";\n"
-                 "   LS = \"" (search-input-file inputs "/bin/ls") "\";\n"
-                 "   MAKE = \"" (search-input-file inputs "/bin/make") "\";\n"
-                 "   MD5SUM = \"" (search-input-file inputs "/bin/md5sum") "\";\n"
-                 "   MKDIR = \"" (search-input-file inputs "/bin/mkdir") "\";\n"
-                 "   MKTEMP = \"" (search-input-file inputs "/bin/mktemp") "\";\n"
-                 "   OPENSSL = \"" (search-input-file inputs "/bin/openssl") "\";\n"
-                 "   PWD = \"" (search-input-file inputs "/bin/pwd") "\";\n"
-                 "   RANLIB = \"" (search-input-file inputs "/bin/ranlib") "\";\n"
-                 "   RM = \"" (search-input-file inputs "/bin/rm") "\";\n"
-                 "   RMDIR = \"" (search-input-file inputs "/bin/rmdir") "\";\n"
-                 "   RSYNC = \"" (search-input-file inputs "/bin/rsync") "\";\n"
-                 "   SCP = \"" (search-input-file inputs "/bin/scp") "\";\n"
-                 "   TAR = \"" (search-input-file inputs "/bin/tar") "\";\n"
-                 "   TEST = \"" (search-input-file inputs "/bin/test") "\";\n"
-                 "   TOUCH = \"" (search-input-file inputs "/bin/touch") "\";\n"
-                 "   UNZIP = \"" (search-input-file inputs "/bin/unzip") " -n\";\n"
-                 "   WGET = \"" (search-input-file inputs "/bin/wget") "\";\n"
-                 "   ZIP = \"" (search-input-file inputs "/bin/zip") "\";"))))))))
+     (list #:tests? #f                  ;upstream has no tests
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'build 'patch-bin-sh
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (substitute* '("GNUmakefile" "src/luarocks/fs/unix.lua"
+                                  "src/luarocks/core/sysdetect.lua")
+                     (("/bin/sh")
+                      (search-input-file inputs "/bin/sh")))))
+               (replace 'configure
+                 (lambda* (#:key outputs #:allow-other-keys)
+                   (let ((out (assoc-ref outputs "out")))
+                     (invoke "./configure"
+                             (string-append "--prefix=" out)))))
+               (add-after 'install 'patch-unzip
+                 (lambda* (#:key inputs outputs #:allow-other-keys)
+                   (substitute*
+                       (string-append
+                        (assoc-ref outputs "out") "/etc/luarocks/config-"
+                        #$(this-lua-version) ".lua")
+                     (("variables = \\{")
+                      (string-append
+                       "variables = {\n"
+                       "   AR = \"" (search-input-file inputs "/bin/ar") "\";\n"
+                       "   BUNZIP2 = \"" (search-input-file inputs "/bin/bunzip2") "\";\n"
+                       "   CC = \"" (search-input-file inputs "/bin/gcc") "\";\n"
+                       "   CHMOD = \"" (search-input-file inputs "/bin/chmod") "\";\n"
+                       "   CP = \"" (search-input-file inputs "/bin/cp") "\";\n"
+                       "   CURL = \"" (search-input-file inputs "/bin/curl") "\";\n"
+                       "   FIND = \"" (search-input-file inputs "/bin/find") "\";\n"
+                       "   GIT = \"" (search-input-file inputs "/bin/git") "\";\n"
+                       "   GPG = \"" (search-input-file inputs "/bin/gpg") "\";\n"
+                       "   GUNZIP = \"" (search-input-file inputs "/bin/gunzip") "\";\n"
+                       "   HG = \"" (search-input-file inputs "/bin/hg") "\";\n"
+                       "   LD = \"" (search-input-file inputs "/bin/ld") "\";\n"
+                       "   LS = \"" (search-input-file inputs "/bin/ls") "\";\n"
+                       "   MAKE = \"" (search-input-file inputs "/bin/make") "\";\n"
+                       "   MD5SUM = \"" (search-input-file inputs "/bin/md5sum") "\";\n"
+                       "   MKDIR = \"" (search-input-file inputs "/bin/mkdir") "\";\n"
+                       "   MKTEMP = \"" (search-input-file inputs "/bin/mktemp") "\";\n"
+                       "   OPENSSL = \"" (search-input-file inputs "/bin/openssl") "\";\n"
+                       "   PWD = \"" (search-input-file inputs "/bin/pwd") "\";\n"
+                       "   RANLIB = \"" (search-input-file inputs "/bin/ranlib") "\";\n"
+                       "   RM = \"" (search-input-file inputs "/bin/rm") "\";\n"
+                       "   RMDIR = \"" (search-input-file inputs "/bin/rmdir") "\";\n"
+                       "   RSYNC = \"" (search-input-file inputs "/bin/rsync") "\";\n"
+                       "   SCP = \"" (search-input-file inputs "/bin/scp") "\";\n"
+                       "   TAR = \"" (search-input-file inputs "/bin/tar") "\";\n"
+                       "   TEST = \"" (search-input-file inputs "/bin/test") "\";\n"
+                       "   TOUCH = \"" (search-input-file inputs "/bin/touch") "\";\n"
+                       "   UNZIP = \"" (search-input-file inputs "/bin/unzip") " -n\";\n"
+                       "   WGET = \"" (search-input-file inputs "/bin/wget") "\";\n"
+                       "   ZIP = \"" (search-input-file inputs "/bin/zip") "\";"))))))))
     (inputs (list lua
                   bash-minimal
                   ;; Executables required by luarocks.
@@ -1627,11 +1630,17 @@ is loaded.  LuaRocks supports both local and
 multiple local rocks trees.")
     (license license:expat)))
 
-(define-public lua5.2-luarocks
-  (make-luarocks "lua5.2-luarocks" lua-5.2))
-
 (define-public luarocks
-  (make-luarocks "luarocks" lua-5.3))
+  ;; Expose luarocks with the bare "luarocks" name instead.
+  (package/inherit lua-luarocks
+    (name "luarocks")))
+
+(define-public-lua-variants lua-luarocks
+  (lua-5.5 lua5.5-luarocks)
+  (lua-5.4 lua5.4-luarocks)
+  (lua-5.3 lua5.3-luarocks)
+  (lua-5.2 lua5.2-luarocks)
+  (lua-5.1 lua5.1-luarocks))
 
 (define-public dkjson
   (package
