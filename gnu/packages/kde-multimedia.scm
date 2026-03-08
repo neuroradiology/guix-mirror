@@ -100,7 +100,8 @@
      (list #:configure-flags
            #~(list "-DPHONON_BUILD_QT5=OFF"
                    "-DPHONON_BUILD_QT6=ON"
-                   "-DCMAKE_CXX_FLAGS=-fPIC")))
+                   "-DCMAKE_CXX_FLAGS=-fPIC")
+           #:qtbase qtbase))
     (home-page "https://community.kde.org/Phonon")
     (synopsis "KDE's multimedia library")
     (description "KDE's multimedia library.")
@@ -112,7 +113,7 @@
     (name "phonon-qt5")
     (native-inputs
      (list appstream extra-cmake-modules pkg-config qttools-5))
-    (inputs (list qtbase-5 glib pulseaudio))
+    (inputs (list glib pulseaudio))
     (arguments
      (list #:configure-flags
            #~(list "-DPHONON_BUILD_QT5=ON"
