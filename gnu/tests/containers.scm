@@ -542,7 +542,7 @@ standard output device and then enters a new line.")
           (marionette-eval
            '(begin
               (use-modules (gnu services herd))
-              (wait-for-service 'user-processes))
+              (wait-for-service 'podman-volumes #:timeout 80))
            marionette)
 
           (test-assert "podman-volumes running"
@@ -592,7 +592,7 @@ standard output device and then enters a new line.")
                              #:verbose? #t))))
                   marionette)))
               ;; Allow services to come up on slower machines.
-              (with-retries 120 1
+              (with-retries 240 1
                             (equal?
                              '("localhost/guile:latest")
                              (run-test)))))
