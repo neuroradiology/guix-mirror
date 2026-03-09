@@ -8,6 +8,7 @@
 ;;; Copyright © 2022 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2023 Jelle Licht <jlicht@fsfe.org>
 ;;; Copyright © 2024-2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
+;;; Copyright © 2026 Nguyễn Gia Phong <cnx@loang.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -4073,6 +4074,46 @@ The stdout/stderr objects specifies a level of support for color through a .leve
  text-based user interfaces.")
     (home-page (git-reference-url (origin-uri source)))
     (license license:expat)))
+
+(define-public node-temml
+  ;; Git tags are build artifacts: https://github.com/ronkok/Temml/issues/122
+  (let ((commit "925800a68f53e8266f9d8728435e7c8fab0570f1")
+        (revision "0"))
+    (package
+      (name "node-temml")
+      (version (git-version "0.13.01" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/ronkok/Temml")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0qmwq9i2bng7vkg9l9zbkg45nfzydmk3ijh4462d5hffcjd6a8r2"))))
+      (build-system node-build-system)
+      (arguments
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-before 'patch-dependencies 'modify-package
+              (lambda _
+                (modify-json
+                 (delete-dev-dependencies)
+                 (replace-fields
+                  (list (cons "scripts.build"
+                              "node utils/insertPlugins.js")
+                        (cons "scripts.test"
+                              (string-join
+                               '("node utils/buildTests.js"
+                                 "node test/unit-test.cjs")
+                               " && "))))))))))
+      (synopsis "TeX-to-MathML conversion library in JavaScript")
+      (description "Temml is a LaTeX-to-MathML JavaScript conversion utility.
+Temml's coverage of LaTeX functions is as good as MathJax,
+slightly better than KaTeX 0.16.0 and substantially better than TeXZilla.")
+      (home-page "https://temml.org")
+      (license license:expat))))
 
 (define-public node-tiddlywiki
   (package
