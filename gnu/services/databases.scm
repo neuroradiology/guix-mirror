@@ -828,10 +828,6 @@ port=" (number->string port) "
    (description "Run the MySQL or MariaDB database server,
 @command{mysqld}.")))
 
-(define-deprecated (mysql-service #:key (config (mysql-configuration)))
-  mysql-service-type
-  (service mysql-service-type config))
-
 
 ;;;
 ;;; Redis
