@@ -4721,9 +4721,6 @@ different backends")
       #:tests? #f                       ;no tests
       #:imported-modules `(,@%default-gnu-imported-modules
                            (guix build python-build-system))
-      #:modules '((guix build gnu-build-system)
-                  ((guix build python-build-system) #:prefix python:)
-                  (guix build utils))
       #:make-flags
       #~(list (string-append "CC=" #$(cc-for-target))
               "LLAMA_VULKAN=1"
@@ -4744,11 +4741,7 @@ different backends")
                          ;; to be in the same directory
                          (find-files "." "\\.so$")))))
             (add-after 'install 'python-wrap
-              (lambda* (#:key inputs outputs #:allow-other-keys)
-                (wrap-program (search-input-file outputs "bin/koboldcpp.py")
-                  `("GUIX_PYTHONPATH" =
-                    (,(getenv "GUIX_PYTHONPATH")
-                   ,(python:site-packages inputs outputs)))))))))
+              (@@ (guix build python-build-system) wrap)))))
     (inputs
      (list bash-minimal
            openblas
