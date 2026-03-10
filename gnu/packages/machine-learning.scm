@@ -7244,7 +7244,7 @@ add_subdirectory[(][.][.]/[.][.]/dlib/external/pybind11 pybind11_build[)]")
 (define-public frugally-deep
   (package
     (name "frugally-deep")
-    (version "0.15.31")
+    (version "0.18.2")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -7253,11 +7253,11 @@ add_subdirectory[(][.][.]/[.][.]/dlib/external/pybind11 pybind11_build[)]")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0gzkv03kz9p94a9apmds77npvxhmqyahhah4bq5yz3v9pvw6kx10"))))
+                "0fx13assfn7h5mpcfp26mj7hci9821l760wlrcv7bxjm4x10mddr"))))
     (build-system cmake-build-system)
     ;; Tests require tensorflow
     (arguments (list #:tests? #f))
-    (native-inputs (list eigen functionalplus nlohmann-json))
+    (native-inputs (list eigen functionalplus nlohmann-json python-wrapper))
     (home-page "https://github.com/Dobiasd/frugally-deep")
     (synopsis "Header-only library for using Keras (TensorFlow) models
 in C++")
