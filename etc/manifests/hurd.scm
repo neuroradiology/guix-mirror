@@ -65,7 +65,7 @@
   autoconf automake libtool texinfo
   gcc-toolchain gdb-minimal git-minimal gnu-make
   gettext-minimal python-minimal
-  guile-3.0 guile-2.2 guile-2.0
+  guile-3.0-latest guile-3.0 guile-2.2 guile-2.0
   guile-readline guile-colorized
   guile-gnutls guile-fibers guile-json-4
 
