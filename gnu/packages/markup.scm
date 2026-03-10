@@ -17,6 +17,7 @@
 ;;; Copyright © 2024 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2025 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
+;;; Copyright © 2026 Nguyễn Gia Phong <cnx@loang.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -42,6 +43,7 @@
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system go)
   #:use-module (guix build-system trivial)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system perl)
   #:use-module (guix build-system python)
@@ -389,6 +391,37 @@ documents in the ms and man formats, LaTeX, gemini, and terminal output.")
              (sha256
               (base32
                "0lkvnysnnaw431dam3b8b1f0ln1iscas5wcgw0bxx35fjqg098hj"))))))
+
+(define-public math-core
+  (package
+    (name "math-core")
+    (version "0.5.3")
+    (source
+     (origin
+       ;; Grab all the sources instead of each packaged crate in the workspace.
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/tmke8/math-core")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256 (base32 "1w542l5gc8hgpvfllnd0m6msrp6g35rgdw3f9dbadms8wkcbpdcc"))
+       (modules '((guix build utils)))
+       (snippet #~(delete-file-recursively "playground"))))
+    (build-system cargo-build-system)
+    (arguments '(#:cargo-test-flags '("--package=math-core")
+                 #:cargo-install-paths '("crates/math-core-cli")
+                 #:install-source? #f))
+    (inputs (cargo-inputs 'math-core))
+    (home-page "https://github.com/tmke8/math-core")
+    (synopsis "Convert LaTeX to MathML Core")
+    (description
+     "This package provides the CLI @command{mathcore} for @code{math-core},
+which converts LaTeX math expressions to @url{https://www.w3.org/TR/mathml-core,
+MathML Core}, the MathML specification implemented by major web browsers.
+It tries to support all common LaTeX math commands, produce readable
+and semantically correct MathML, avoid CSS hacks and JavaScript,
+and support many different math fonts.")
+    (license license:expat)))
 
 (define-public perl-text-markdown
   (package
