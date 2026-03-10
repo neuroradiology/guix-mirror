@@ -239,18 +239,18 @@ are also taken from the original.")
                 (sha256
                  (base32
                   "12fjhlr9r34l6kw2jyaalh53fs783r1h2zx0ldzaxxrbcslb0bxh"))))
-      (build-system gnu-build-system)
+      (build-system cmake-build-system)
       (inputs
        (list readline))
       (arguments
-       (list #:license-file-regexp "copyright.txt"
-             #:tests? #f ; no tests
+       (list #:tests? #f ; no tests
+             #:configure-flags #~(list "-DABC_SKIP_TESTS=ON")
              #:phases
              #~(modify-phases %standard-phases
-                 (delete 'configure)
                  (replace 'install
                    (lambda _
                      (install-file "abc" (string-append #$output "/bin")))))))
+      (native-inputs (list googletest))
       (home-page "https://people.eecs.berkeley.edu/~alanmi/abc/")
       (synopsis "Sequential logic synthesis and formal verification")
       (description "ABC is a program for sequential logic synthesis and
