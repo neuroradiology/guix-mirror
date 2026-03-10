@@ -9817,7 +9817,7 @@ services library.")
 (define-public ruby-fog-libvirt
   (package
     (name "ruby-fog-libvirt")
-    (version "0.12.0")
+    (version "0.14.0")
     (source (origin
               (method git-fetch)        ; for tests
               (uri (git-reference
@@ -9826,7 +9826,7 @@ services library.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0b1qafb0l24anmr8fviwhp9vj14g0fic0mkg9n1i11h68zhqkj2v"))))
+                "0id1mn704a9qwb6j66s5097vf0lahys9yn8gv90xh75sj11j9k41"))))
     (build-system ruby-build-system)
     (native-inputs (list ruby-minitest-stub-const ruby-mocha ruby-net-ssh
                          ruby-netrc ruby-octokit ruby-pry ruby-rubocop
