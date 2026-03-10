@@ -15,6 +15,7 @@
 ;;; Copyright © 2025 Matthias Riße <matrss@0px.xyz>
 ;;; Copyright © 2025 jgart <jgart@dismail.de>
 ;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
+;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -56,6 +57,7 @@
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lua)
   #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages nss)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
@@ -66,8 +68,10 @@
   #:use-module (gnu packages readline)
   #:use-module (gnu packages ruby-xyz)
   #:use-module (gnu packages rust)
+  #:use-module (gnu packages rust-crates)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages terminals)
+  #:use-module (gnu packages textutils)
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages version-control)
@@ -130,6 +134,32 @@ in the right order.  It uses SQLite for fast local operations and
 JSONL files stored in git for distributed synchronization across
 machines.")
     (license license:expat)))
+
+(define-public cfait
+  (package
+    (name "cfait")
+    (version "0.5.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "cfait" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0fsbpkifn9xp4p3zqv6j2dsdxppkld2zwagcj4wwl8r04a7ypz5i"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      ;; Feature only used in legacy tests.
+      #:cargo-test-flags ''("--features" "test_hooks")))
+    (native-inputs (list pkg-config
+                         nss-certs-for-test)) ;for tests
+    (inputs (cons oniguruma (cargo-inputs 'cfait)))
+    (home-page "https://codeberg.org/trougnouf/cfait")
+    (synopsis "Powerful, fast and elegant task / TODO manager")
+    (description "This package provides Powerful, fast and elegant task / TODO
+manager. (GUI & TUI, @code{CalDAV} & local).")
+    (license license:gpl3)))
 
 (define-public clikan
   (let ((commit "55ab29e68263c6fed2844aef96fbebacda3eba9b")
