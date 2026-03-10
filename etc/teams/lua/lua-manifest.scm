@@ -16,14 +16,22 @@
 ;;; You should have received a copy of the GNU General Public License
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
-(use-modules (gnu packages lua)
+(use-modules (gnu packages)
              (guix)
              (guix profiles)
              (guix scripts build))
 
-(define packages
-  (list lua-5.5 lua-5.4 lua-5.3 lua-5.2 lua-5.1 luajit))
+(define lua-package-names
+  '("lua" "luajit"))
+
+(define lua-packages
+  (fold-packages
+   (lambda (package lst)
+     (if (member (package-name package) lua-package-names)
+         (cons package lst)
+         lst))
+   '()))
 
 (packages->manifest
  (with-store store
-   (dependents store packages 1)))
+   (dependents store lua-packages 1)))
