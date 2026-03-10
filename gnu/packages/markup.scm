@@ -16,6 +16,7 @@
 ;;; Copyright © 2024, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2024 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2025 Vinicius Monego <monego@posteo.net>
+;;; Copyright © 2025 Hilton Chain <hako@ultrarare.space>
 ;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
 ;;; Copyright © 2026 Nguyễn Gia Phong <cnx@loang.net>
 ;;;
@@ -65,6 +66,8 @@
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-xyz)
+  #:use-module (gnu packages rust)
+  #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages tex)
   #:use-module (gnu packages web)
   #:use-module (gnu packages xml))
@@ -561,6 +564,46 @@ GitHub cmark fork (@code{cmark-gfm}).")
     (description "This package provides @code{markdownify} a Python library to
 convert HTML to Markdown.")
     (license license:expat)))
+
+(define-public python-math-core
+  (package/inherit math-core
+    (name "python-math-core")
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:imported-modules (append %cargo-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
+                  (guix build utils))
+      #:phases #~(modify-phases %standard-phases
+                   (add-after 'unpack 'prepare-cargo-build-system
+                     (lambda args
+                       (for-each
+                        (lambda (phase)
+                          (format #t "Running cargo phase: ~a~%" phase)
+                          (apply (assoc-ref cargo:%standard-phases phase)
+                                 #:cargo-target #$(cargo-triplet)
+                                 args))
+                        '(unpack-rust-crates
+                          configure
+                          check-for-pregenerated-files
+                          patch-cargo-checksums)))))))
+    (native-inputs
+     (append
+      (list maturin python-pytest rust (list rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
+    ;; The documentation is renderred here.
+    (home-page "https://pypi.org/project/math-core")
+    (description
+     "This package provides a Python library for converting
+LaTeX math expressions to @url{https://www.w3.org/TR/mathml-core, MathML Core},
+the MathML specification implemented by major web browsers
+It tries to support all common LaTeX math commands, produce readable
+and semantically correct MathML, avoid CSS hacks and JavaScript,
+and support many different math fonts.")))
 
 (define-public cmark
   (package
