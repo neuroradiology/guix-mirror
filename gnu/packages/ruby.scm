@@ -228,7 +228,7 @@ a focus on simplicity and productivity.")
 
 (define-public ruby-2.7
   (package
-    (name "ruby")
+    (inherit ruby-3.3)
     (version "2.7.8")
     (source
      (origin
@@ -244,59 +244,19 @@ a focus on simplicity and productivity.")
                    ;; Remove bundled libffi
                    (delete-file-recursively "ext/fiddle/libffi-3.2.1")
                    #t))))
-    (build-system gnu-build-system)
     (arguments
-     `(#:test-target "test"
-       #:configure-flags
-       ,(if (%current-target-system)
-            '(list (string-append
-                    "LDFLAGS=-Wl,-rpath="
-                    (assoc-ref %outputs "out") "/lib")
-                   "--enable-shared")
-            ''("--enable-shared")) ; dynamic linking
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'replace-bin-sh-and-remove-libffi
-           (lambda _
-             (substitute* '("configure.ac"
-                            "template/Makefile.in"
-                            "lib/rubygems/installer.rb"
-                            "ext/pty/pty.c"
-                            "io.c"
-                            "lib/mkmf.rb"
-                            "process.c"
-                            "test/rubygems/test_gem_ext_configure_builder.rb"
-                            "test/rdoc/test_rdoc_parser.rb"
-                            "test/ruby/test_rubyoptions.rb"
-                            "test/ruby/test_process.rb"
-                            "test/ruby/test_system.rb"
-                            "tool/rbinstall.rb")
-               (("/bin/sh") (which "sh")))
-             #t))
-         ,@(if (system-hurd?)
-               '((add-after 'unpack 'skip-tests
-                   (lambda _
-                     (delete-file "bootstraptest/test_io.rb")
-                     (delete-file "test/ruby/test_io.rb"))))
-               '()))))
+     (substitute-keyword-arguments (package-arguments ruby-3.3)
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            #$@(if (system-hurd?)
+                   #~((add-after 'unpack 'skip-tests
+                        (lambda _
+                          (delete-file "bootstraptest/test_io.rb")
+                          (delete-file "test/ruby/test_io.rb"))))
+                   #~())))))
     (native-inputs
-     (append (if (%current-target-system)
-                 (list this-package)
-                 '())
-             (list autoconf)))
-    (inputs
-     (list readline openssl-1.1 libffi gdbm))
-    (propagated-inputs
-     (list zlib))
-    (native-search-paths
-     (list (search-path-specification
-            (variable "GEM_PATH")
-            (files (list (string-append "lib/ruby/vendor_ruby"))))))
-    (synopsis "Programming language interpreter")
-    (description "Ruby is a dynamic object-oriented programming language with
-a focus on simplicity and productivity.")
-    (home-page "https://www.ruby-lang.org")
-    (license license:ruby)))
+     (modify-inputs (package-native-inputs ruby-3.3)
+       (delete libyaml)))))
 
 (define-public ruby ruby-3.3)
 
