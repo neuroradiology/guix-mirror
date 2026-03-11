@@ -49390,7 +49390,7 @@ distributed as package @code{pTeX-manual}.")
                                "ptekf"))))))))))
     (native-inputs (list pkg-config))
     (inputs
-     (modify-inputs (package-inputs texlive-bin)
+     (modify-inputs inputs
        (append cairo gmp mpfi mpfr texlive-libptexenc texlive-uptex-bin)))
     (home-page (package-home-page texlive-ptex))
     (synopsis "Binaries for @code{texlive-ptex}")
@@ -50680,7 +50680,7 @@ also process original LaTeX with @code{\\inputenc@{utf8@}} and Babel
                                 '("r-upmpost" "updvitomp")))))))))))
     (native-inputs (list pkg-config))
     (inputs
-     (modify-inputs (package-inputs texlive-bin)
+     (modify-inputs inputs
        (append cairo gmp mpfi mpfr texlive-libptexenc)))
     (home-page (package-home-page texlive-uptex))
     (synopsis "Binaries for @code{texlive-uptex}")
@@ -52971,7 +52971,7 @@ MFLua without any modification to produce exactly the same result.")
                     (install-file ".libs/mflua" bin)
                     (install-file ".libs/mflua-nowin" bin)))))))))
     (native-inputs (list pkg-config))
-    (inputs (modify-inputs (package-inputs texlive-bin)
+    (inputs (modify-inputs inputs
               (append potrace)))
     (home-page (package-home-page texlive-mflua))
     (synopsis "Binaries for @code{texlive-mflua}")
@@ -76910,7 +76910,7 @@ than the bitmaps Metafont creates.")
                     (for-each (lambda (link) (symlink "mpost" link))
                               '("dvitomp" "mfplain" "r-mpost"))))))))))
     (native-inputs (list pkg-config))
-    (inputs (modify-inputs (package-inputs texlive-bin)
+    (inputs (modify-inputs inputs
               (append cairo mpfi mpfr)))
     (home-page (package-home-page texlive-metapost))
     (synopsis "Binary for @code{texlive-metapost}")
@@ -97642,7 +97642,7 @@ which is ordinarily processed by a tightly bound processor (called
                     (symlink "xetex" "xelatex")))))))))
     (native-inputs (list pkg-config))
     (inputs
-     (modify-inputs (package-inputs texlive-bin)
+     (modify-inputs inputs
        (append freetype teckit texlive-dvipdfmx-bin)))
     (home-page (package-home-page texlive-xetex))
     (synopsis "Binary for @code{texlive-xetex}")
