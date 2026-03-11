@@ -156,7 +156,7 @@ a focus on simplicity and productivity.")
 
 (define-public ruby-3.4
   (package
-    (name "ruby")
+    (inherit ruby-4.0)
     (version "3.4.7")
     (source
      (origin
@@ -167,52 +167,30 @@ a focus on simplicity and productivity.")
        (sha256
         (base32
          "1irh0l7g75p0arnah58ismzixa80qxn99x3qfnalcxg0ys35lhnv"))))
-    (build-system gnu-build-system)
     (arguments
-     `(#:test-target "test"
-       #:configure-flags
-       ,(if (%current-target-system)
-            '(list (string-append
-                    "LDFLAGS=-Wl,-rpath="
-                    (assoc-ref %outputs "out") "/lib")
-                   "--enable-shared")
-            ''("--enable-shared")) ; dynamic linking
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'replace-bin-sh-and-remove-libffi
-           (lambda _
-             (substitute* '("configure.ac"
-                            "template/Makefile.in"
-                            "lib/rubygems/installer.rb"
-                            "ext/pty/pty.c"
-                            "io.c"
-                            "lib/mkmf.rb"
-                            "process.c"
-                            "test/rubygems/test_gem_ext_configure_builder.rb"
-                            "test/rdoc/rdoc_parser_test.rb"
-                            "test/ruby/test_rubyoptions.rb"
-                            "test/ruby/test_process.rb"
-                            "test/ruby/test_system.rb"
-                            "tool/rbinstall.rb")
-               (("/bin/sh") (which "sh"))))))))
-    (native-inputs
-     (append (if (%current-target-system)
-                 (list this-package)
-                 '())
-             (list autoconf libyaml)))
+     (substitute-keyword-arguments (package-arguments ruby-4.0)
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (replace 'replace-bin-sh-and-remove-libffi
+              (lambda _
+                (substitute* '("configure.ac"
+                               "template/Makefile.in"
+                               "lib/rubygems/installer.rb"
+                               "ext/pty/pty.c"
+                               "io.c"
+                               "lib/mkmf.rb"
+                               "process.c"
+                               "test/rubygems/test_gem_ext_configure_builder.rb"
+                               "test/rdoc/rdoc_parser_test.rb"
+                               "test/ruby/test_rubyoptions.rb"
+                               "test/ruby/test_process.rb"
+                               "test/ruby/test_system.rb"
+                               "tool/rbinstall.rb")
+                  (("/bin/sh") (which "sh")))))))))
     (inputs
-     (list readline openssl-1.1 libffi gdbm))
-    (propagated-inputs
-     (list zlib))
-    (native-search-paths
-     (list (search-path-specification
-            (variable "GEM_PATH")
-            (files (list (string-append "lib/ruby/vendor_ruby"))))))
-    (synopsis "Programming language interpreter")
-    (description "Ruby is a dynamic object-oriented programming language with
-a focus on simplicity and productivity.")
-    (home-page "https://www.ruby-lang.org")
-    (license license:ruby)))
+     (modify-inputs (package-inputs ruby-4.0)
+       (delete openssl-3.0 gmp rust)
+       (prepend openssl-1.1 gdbm)))))
 
 (define-public ruby-3.3
   (package
