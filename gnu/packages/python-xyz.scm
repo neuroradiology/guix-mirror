@@ -20178,6 +20178,33 @@ alternative when librabbitmq is not available.")
 CPUs required per given input size, and parameters for CWL workflows.")
     (license license:expat)))
 
+(define-public python-bencodepy
+  (package
+    (name "python-bencodepy")
+    (version "4.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/fuzeman/bencode.py")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14famvp349mxpbnp61w1yjprf2hinpbqq9c65b1399s938caqaxw"))
+       (modules '((guix build utils)))
+       (snippet #~(for-each delete-file-recursively
+                            (list "bencode" "tests/bencode")))))
+    (build-system pyproject-build-system)
+    (native-inputs
+     (list python-pbr
+           python-pytest
+           python-setuptools))
+    (home-page "https://github.com/fuzeman/bencode.py")
+    (synopsis "Python bencode encoder/decoder")
+    (description
+     "This package provides a Python bencode encoder/decoder.")
+    (license license:gpl2)))
+
 (define-public python-beniget
   (package
     (name "python-beniget")
