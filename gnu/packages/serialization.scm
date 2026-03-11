@@ -764,7 +764,7 @@ includes the following features:
     ;; XXX: It might support more architectures but GitHub Actions listed only
     ;; two right now. Try to build for the rest supported by Guix.  See:
     ;; https://github.com/jcrist/msgspec/blob/main/.github/workflows/ci.yml#L83
-    (supported-systems (list "x86_64-linux" "aarch64-linux"))
+    (supported-systems (list "x86_64-linux" "aarch64-linux" "riscv64-linux"))
     (license license:bsd-3)))
 
 (define-public python-ruamel.yaml
