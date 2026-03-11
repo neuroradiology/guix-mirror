@@ -693,7 +693,7 @@ OpenSSL for TARGET."
                (base32
                 "0wihnr5bjdc3v0r4viwb1d1lf1rfkbrcmwzj7vjqpqdap11l2nps"))))))
 
-(define-public openssl openssl-3.0)
+(define-public openssl openssl-3.5)
 
 (define-public bearssl
   (package
