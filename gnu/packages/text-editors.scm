@@ -42,6 +42,7 @@
 ;;; Copyright © 2025 Andrew Wong <wongandj@icloud.com>
 ;;; Copyright © 2025 Junker <dk@junkeria.club>
 ;;; Copyright © 2025 benjamin wil <hey@benjaminwil.info>
+;;; Copyright © 2026 Ignatius Menzies <ignatius.menzies@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -698,6 +699,25 @@ syntax highlighting, tabbed interface, and customizable settings.")
     (home-page "https://helix-editor.com/")
     (synopsis "Post-modern modal text editor")
     (description "A Kakoune / Neovim inspired editor, written in Rust.")
+    (license (list license:mpl2.0))))
+
+(define-public evil-helix
+  (package
+    (inherit helix)
+    (name "evil-helix")
+    (version "release-20250915")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/usagi-flow/evil-helix")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "117mg4mwib3v57wi8aiyqhlx9dqbmsns218pgxq1dmajjd6qljpa"))))
+    (home-page "https://github.com/usagi-flow/evil-helix")
+    (synopsis "Bringing the Helix editor to the evil side")
+    (description "A soft fork of Helix which introduces Vim keybindings and more.")
     (license (list license:mpl2.0))))
 
 (define-public joe
