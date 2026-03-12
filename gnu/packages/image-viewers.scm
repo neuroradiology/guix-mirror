@@ -62,6 +62,7 @@
   #:use-module (guix packages)
   #:use-module (guix utils)
   #:use-module (guix build-system gnu)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system go)
@@ -69,6 +70,7 @@
   #:use-module (guix build-system python)
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system qt)
+  #:use-module (gnu packages assembly)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages algebra)
   #:use-module (gnu packages animation)
@@ -116,6 +118,7 @@
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
+  #:use-module (gnu packages rust-crates)
   #:use-module (gnu packages suckless)
   #:use-module (gnu packages stb)
   #:use-module (gnu packages terminals)
@@ -523,6 +526,76 @@ nicely with tiling window managers.  Its code base should be kept small and
 clean to make it easy for you to dig into it and customize it for your
 needs.")
     (license license:gpl2+)))
+
+(define-public oculante
+  (package
+    (name "oculante")
+    (version "0.9.2")
+    (source
+     (origin
+      (method git-fetch)
+      (uri (git-reference
+            (url "https://github.com/woelper/oculante")
+            (commit version)))
+      (file-name (git-file-name name version))
+      (sha256
+       (base32 "1c9kpyiqvxy1vghgwc5rn3av71rphw0c6r5k0df37zdq7nqfnh6y"))))
+    (build-system cargo-build-system)
+    (arguments
+      (list #:install-source? #f
+            #:cargo-test-flags
+            ''("--all-targets"
+               "--"
+               "--skip=bench"
+               "--skip=tests::net" ; requires network access
+               "--skip=thumbnails::test_thumbs" ; broken as of v0.9.2
+               "--skip=tests::flathub")
+            #:phases
+            #~(modify-phases %standard-phases
+                (add-after 'install 'install-extra
+                  (lambda _
+                    (let ((dest-icon (string-append #$output
+                                                    "/share/icons/hicolor/128x128"
+                                                    "/apps/oculante.png")))
+                      (mkdir-p (dirname dest-icon))
+                      (copy-file "res/icons/icon.png" dest-icon)
+                      (install-file "res/oculante.desktop"
+                                    (string-append #$output "/share/applications")))))
+                (add-after 'install-extra 'wrap
+                  (lambda _
+                    (wrap-program (string-append #$output "/bin/oculante")
+                      `("LD_LIBRARY_PATH" prefix
+                        (,(string-append #$(this-package-input "mesa")
+                                         "/lib")
+                         ,(string-append #$(this-package-input "dbus")
+                                         "/lib")
+                         ,(string-append #$(this-package-input "wayland")
+                                         "/lib")
+                         ,(string-append #$(this-package-input "libxkbcommon")
+                                         "/lib")))))))))
+    (inputs
+      (cons* mesa
+             dbus
+             wayland
+             libxkbcommon
+             (cargo-inputs 'oculante)))
+    (native-inputs
+      (list cmake-3.25
+            gtk+
+            nasm
+            perl
+            pkg-config
+            `(,zstd "lib")
+            libxcb))
+    (synopsis "A fast and simple image viewer and editor")
+    (description "Oculante is a free, open-source, bloat-free, and
+privacy-respecting image viewer that is fast to start up and open images. Oculante
+caches images for faster reloading and can correctly display unassociated channels.
+It also includes features for basic image analysis, and offers SIMD-accelerated,
+basic nondestructive editing tools such as cropping, resizing, painting, rotating,
+blurring, and more!")
+    (home-page "https://github.com/woelper/oculante")
+    (license license:expat)))
 
 (define-public viewnior
   (package
