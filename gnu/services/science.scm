@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2020 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2026 John Dawson <dawson.john.andrew@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -50,12 +51,12 @@
                                                     (string-take binary 9)))))
          (requirement '(networking))
          (start
-           #~(exec-command
-               (list
-                 #$(string-append "/run/current-system/profile/bin/" binary))
-               ;#:log-file #$(string-append "/var/log/" binary ".log") ; kills shepherd
-               #:environment-variables
-               (list "R_LIBS_USER=/run/current-system/profile/site-library/")))
+           #~(make-forkexec-constructor
+              (list
+               #$(string-append "/run/current-system/profile/bin/" binary))
+              #:log-file #$(string-append "/var/log/" binary ".log")
+              #:environment-variables
+              (list "R_LIBS_USER=/run/current-system/profile/site-library/")))
          (stop #~(make-kill-destructor)))))))
 
 (define rshiny-service-type
