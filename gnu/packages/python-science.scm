@@ -3611,7 +3611,35 @@ between Snakemake and its report plugins.")
 its software deployment plugins.")
     (license license:expat)))
 
-(define-public python-snakemake-interface-storage-plugins
+(define-public python-snakemake-interface-scheduler-plugins
+  (package
+    (name "python-snakemake-interface-scheduler-plugins")
+    (version "2.0.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url (string-append "https://github.com/snakemake/"
+                                 "snakemake-interface-scheduler-plugins"))
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0bz33dl90cblzs9gki8kmklv9zkdh22883455541y5b5k70hr306"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f))
+    ;; No module named 'snakemake_interface_common.io'
+    (propagated-inputs (list python-snakemake-interface-common))
+    (native-inputs (list python-hatchling python-pytest))
+    (home-page (string-append "https://github.com/snakemake/"
+                              "python-snakemake-interface-scheduler-plugins"))
+    (synopsis "Interface for Snakemake scheduler plugins")
+    (description
+     "This package provides a stable interface for interactions between Snakemake and its scheduler plugins.")
+    (license license:expat)))
+
+(define-public python-snakemake-interface-storage-plugins-3
   (package
     (name "python-snakemake-interface-storage-plugins")
     (version "3.6.0")
