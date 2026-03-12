@@ -463,11 +463,11 @@ CTranslate2, which is a inference engine for transformer models.")
               ;; XXX: The project has no updates since 2023 and probably not
               ;; compatible with current Python science stack (NumPy, SciPy,
               ;; Pandas...).
-              ;; 
+              ;;
               ;; See open issues:
               ;; <https://github.com/pyro-ppl/funsor/issues/609>
               ;; <https://github.com/pyro-ppl/funsor/pull/610>
-              ;; 
+              ;;
               ;; TypeError: argument of type 'property' is not iterable
               "--ignore=test/examples/test_sensor_fusion.py"
               "--ignore=test/torch/test_provenance.py"
@@ -4751,7 +4751,6 @@ different backends")
                    ,(python:site-packages inputs outputs)))))))))
     (inputs
      (list bash-minimal
-           openblas
            python
            python-customtkinter
            spirv-headers
