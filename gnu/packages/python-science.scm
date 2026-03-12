@@ -3516,6 +3516,34 @@ for Snakemake and its plugins.")
 its executor plugins.")
     (license license:expat)))
 
+(define-public python-snakemake-interface-logger-plugins
+  (package
+    (name "python-snakemake-interface-logger-plugins")
+    (version "2.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url (string-append "https://github.com/snakemake/"
+                                 "snakemake-interface-logger-plugins"))
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "03q2i12asgw1bjkjylmz9qpfk0qprsw2gbrm0289q7h1v8azrxqq"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f))
+    ;; missing python-snakemake-logger-plugin-rich as dev dependency for tests
+    (propagated-inputs (list python-snakemake-interface-common))
+    (native-inputs (list python-hatchling python-pytest))
+    (home-page (string-append "https://github.com/snakemake/"
+                              "python-snakemake-interface-executor-plugins"))
+    (synopsis "Interface for Snakemake logger plugins")
+    (description
+     "This package provides a stable interface for interactions between Snakemake and its logger plugins.")
+    (license license:expat)))
+
 (define-public python-snakemake-interface-report-plugins
   (package
     (name "python-snakemake-interface-report-plugins")
