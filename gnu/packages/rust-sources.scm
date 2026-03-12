@@ -113,7 +113,7 @@ transliterating them.  It supports Emoji and Chinese.")
           (origin
             (method git-fetch)
             (uri (git-reference (url "https://github.com/WhyNotHugo/hashify/")
-                                (commit "b7876499e196073236ac32ae58c9e23cd0d7f22f")))
+                                (commit commit)))
             (file-name (git-file-name "rust-hashify" "0.2.7.b787649"))
             (sha256
               (base32 "07i6ldb7br4b4b3irslxk0jxdfzy9garl4izciwwp8bca32pf421"))))
