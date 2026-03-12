@@ -40,6 +40,8 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages check)
   #:use-module (gnu packages cmake)
+  #:use-module (gnu packages fonts)
+  #:use-module (gnu packages fontutils)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages gettext)
   #:use-module (gnu packages glib)
@@ -75,10 +77,13 @@
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages version-control)
+  #:use-module (gnu packages xdisorg)
+  #:use-module (gnu packages vulkan)
   #:use-module (guix deprecation)
   #:use-module (guix download)
   #:use-module (guix git-download)
   #:use-module (guix hg-download)
+  #:use-module (guix modules)
   #:use-module (guix utils)
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
@@ -160,6 +165,76 @@ machines.")
     (description "This package provides Powerful, fast and elegant task / TODO
 manager. (GUI & TUI, @code{CalDAV} & local).")
     (license license:gpl3)))
+
+(define-public cfait-gui
+  (package
+    (inherit cfait)
+    (name "cfait-gui")
+    (arguments
+     (substitute-keyword-arguments (package-arguments cfait)
+       ((#:cargo-build-flags _ ''("--release"))
+        ''("--release" "--bin" "gui"))
+       ((#:cargo-test-flags _ ''())
+        ;; Features only used in legacy tests.
+        ''("--features" "test_hooks tui"))
+       ((#:phases phases #~%standard-phases)
+        #~(modify-phases #$phases
+            (add-after 'configure 'fix-assets-references
+              (lambda _
+                (substitute* "src/gui/icon.rs"
+                  (("\\.\\./\\.\\./assets/fonts/SymbolsNerdFont-Regular\\.ttf")
+                   #$(file-append (this-package-native-input
+                                   "font-nerd-symbols")
+                      "/share/fonts/truetype/SymbolsNerdFont-Regular.ttf")))
+                (substitute* (string-append
+                              "guix-vendor/rust-sctk-adwaita-0.10.1.tar.zst/"
+                              "src/title/ab_glyph_renderer.rs")
+                  (("Cantarell-Regular.ttf")
+                   #$(computed-file
+                      "Cantarell-Regular.ttf"
+                      (with-imported-modules (source-module-closure '
+                                              ((guix build utils)))
+                        #~(begin
+                            (use-modules (guix build utils))
+                            (invoke #$(file-append
+                                       (this-package-native-input
+                                        "python-afdko")
+                                       "/bin/otf2ttf")
+                                    "-o"
+                                    #$output
+                                    #$(file-append
+                                       (this-package-native-input
+                                        "font-abattis-cantarell")
+                                       "/share/fonts/cantarell"
+                                       "/Cantarell-Regular.otf")))))))))
+            (add-after 'unpack 'fix-features
+              (lambda _
+                (substitute* "Cargo.toml"
+                  ;; TUI tool is provided by cfait.
+                  (("default = \\[\"tui\"\\]")
+                   "default = [\"gui\"]"))))
+            (add-after 'install 'install-assets
+              (lambda _
+                (install-file "assets/cfait.desktop"
+                              (string-append #$output "/share/applications/"))
+                (install-file "assets/cfait.svg"
+                              (string-append
+                               #$output "/share/icons/hicolor/scalable/apps/"))
+                (install-file "assets/com.trougnouf.Cfait.metainfo.xml"
+                              (string-append #$output "/share/metainfo/"))
+                (rename-file (string-append #$output "/bin/gui")
+                             (string-append #$output "/bin/cfait-gui"))
+                (wrap-program (string-append #$output "/bin/cfait-gui")
+                  `("LD_LIBRARY_PATH" ":" prefix
+                    (,(string-append #$(this-package-input "libxkbcommon")
+                                     "/lib")
+                     ,(string-append #$(this-package-input "wayland")
+                                     "/lib"))))))))))
+    (native-inputs (modify-inputs (package-native-inputs cfait)
+                     (append font-abattis-cantarell font-nerd-symbols
+                             python-afdko)))
+    (inputs (modify-inputs (package-inputs cfait)
+              (append fontconfig libxkbcommon vulkan-loader wayland)))))
 
 (define-public clikan
   (let ((commit "55ab29e68263c6fed2844aef96fbebacda3eba9b")
