@@ -119,6 +119,7 @@
   #:use-module (gnu packages llvm)
   #:use-module (gnu packages logging)
   #:use-module (gnu packages m4)
+  #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages man)
   #:use-module (gnu packages markup)
   #:use-module (gnu packages maths)
@@ -2834,6 +2835,84 @@ clock tree synthesis, routing, parasitic extraction, and timing analysis.")
     (description "PulseView is a Qt based logic analyzer, oscilloscope and MSO
 GUI for sigrok.")
     (license license:gpl3+)))
+
+(define-public openram
+  (let ((commit "f2db9fe2dec85894b2145d5b0a559ca0921629f5")
+        (revision "0"))
+    (package
+      (name "openram")
+      ;; Not tagged yet.
+      (version (git-version "1.2.49" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/VLSIDA/OpenRAM")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "0bssl16c6rdshw98ikz2rmkxr95zwxah6dp7kkwj167f7fpqh6mw"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:tests? #f ; Tests require binary PDKs to run.
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-before 'build 'patch-sources
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "compiler/options.py"
+                  (("use_conda = True")
+                   "use_conda = False")
+                  (("spice_name = None") ;; ??
+                   "spice_name = \"ngspice\"")
+                  (("spice_exe = None") ;; ??
+                   (format #f "spice_exe = ~s"
+                           (search-input-file inputs "bin/ngspice")))
+                  (("magic_exe = None")
+                   (format #f "magic_exe = ~s"
+                           (search-input-file inputs "bin/magic"))))
+                (substitute* "compiler/globals.py"
+                  (("VERSION = .*")
+                   (format #f "VERSION = ~s\n" #$version))
+                  (("^    check_versions\\(\\)") "")
+                  (("^    install_conda\\(\\)") "")
+                  (("^    global OPTS")
+                   "    global OPTS\n    OPTS.coverage = 0"))
+                (substitute* "__init__.py"
+                  (("^    os.environ(.*) = (.*)$" _ id _)
+                   (string-append "    os.environ" id " = \"/tmp\"\n")))))
+            (add-before 'build 'disable-unittest2
+              (lambda _
+                (substitute* "requirements.txt"
+                  (("unittest2.*") "")
+                  (("coverage.*") ""))))
+            (add-before 'build 'patch-makefile
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "Makefile"
+                  (("/bin/bash")
+                   (search-input-file inputs "bin/bash"))))))))
+      (native-inputs (list python-setuptools-scm))
+      (inputs (list ciel
+                    klayout
+                    magic
+                    ngspice
+                    python-httpx
+                    python-pcpp
+                    python-rich
+                    python-scikit-learn
+                    python-scipy
+                    python-subunit
+                    python-zstandard
+                    xyce-parallel))
+      (home-page "https://openram.org")
+      (synopsis "Static RAM generator")
+      (description "OpenRAM is an @acronym{EDA, Electronic Design Automation}
+Python framework to create layout, netlists, timing and power models,
+placement and routing models and other views necessary to use @acronym{SRAM,
+Static Random Access Memory} in @acronym{ASIC, Application-Specific Integrated
+Circuit} design.  OpenRAM supports integration in both free-software and other
+flows with both predictive and fabricable technologies.")
+      (license license:bsd-3))))
 
 (define-public osvvm
   (package
