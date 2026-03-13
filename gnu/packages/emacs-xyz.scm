@@ -530,6 +530,62 @@ states–that is, any major mode that supports the bookmark system is
 compatible.")
     (license license:gpl3+)))
 
+
+(define-public emacs-ai-code
+  (package
+    (name "emacs-ai-code")
+    (version "1.55")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/tninja/ai-code-interface.el")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0w5bz89fbhj3w8j9brmcqfz86s9kmvjfkayizpjbphjqd24zij6n"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list
+      #:include #~(cons* "^snippets\\/" %default-include)
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-stale-1.55-test
+            (lambda _
+              ;; The 1.55 release ships one stale test expectation:
+              ;; the code says "follow up with refactoring", while this
+              ;; one test still looks for the older wording.
+              (substitute* "test/test_ai-code.el"
+                (("assoc \"Test driven development with refactoring\"")
+                 "assoc \"Test driven development, follow up with refactoring\"")))))
+      #:test-command
+      #~(list "emacs" "-Q" "--batch"
+              "-L" "."
+              "-L" "test"
+              "--eval"
+              "(progn
+                 (require 'ert)
+                 (dolist (file
+                          (sort (directory-files \"test\" t \"^test_.*\\.el$\")
+                                #'string<))
+                   (load-file file))
+                 (ert-run-tests-batch-and-exit))")))
+    (propagated-inputs
+     (list emacs-magit
+           emacs-transient
+           emacs-vterm))
+    (home-page "https://github.com/tninja/ai-code-interface.el")
+    (synopsis "Unified interface for AI coding CLIs in Emacs")
+    (description
+     "This package provides a uniform Emacs interface for AI coding
+command-line tools such as OpenAI Codex, Claude Code, Gemini CLI, GitHub
+Copilot CLI, Opencode, and Grok CLI.  It offers a transient-based command
+hub, session management, code-change and discussion helpers, prompt files
+with snippet support, and optional integrations with packages such as
+GPTel, YASnippet, Flycheck, and Projectile.")
+    (license license:asl2.0)))
+
 (define-public emacs-helix
   (package
     (name "emacs-helix")
