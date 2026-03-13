@@ -31,7 +31,7 @@
 ;;; Copyright © 2022-2025 Remco van 't Veer <remco@remworks.net>
 ;;; Copyright © 2022 Taiju HIGASHI <higashi@taiju.info>
 ;;; Copyright © 2023 Yovan Naumovski <yovan@gorski.stream>
-;;; Copyright © 2023, 2024, 2025 gemmaro <gemmaro.dev@gmail.com>
+;;; Copyright © 2023, 2024, 2025, 2026 gemmaro <gemmaro.dev@gmail.com>
 ;;; Copyright © 2023, 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2023, 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2023-2025 Hartmut Goebel <h.goebel@crazy-compilers.com>
@@ -381,6 +381,43 @@ Eval Print Loop).")
      "This package provides a Ruby kernel for Jupyter/IPython frontends (e.g.
 notebook).")
     (home-page "https://github.com/SciRuby/iruby")
+    (license license:expat)))
+
+(define-public ruby-pycall
+  (package
+    (name "ruby-pycall")
+    (version "1.5.2")
+    (source
+     (origin
+       (method git-fetch) ;for tests
+       (uri (git-reference
+             (url "https://github.com/red-data-tools/pycall.rb")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13br7snsah27rb1fgy6imjv4iiznxian4c3ynl68wsibm0lar62n"))))
+    (build-system ruby-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'extract-gemspec 'patch-python-command
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "lib/pycall/libpython/finder.rb"
+                (("python3")
+                 (search-input-file inputs "/bin/python3")))))
+          (add-before 'build 'compile
+            (lambda _
+              (invoke "rake" "compile"))))))
+    (native-inputs (list ruby-rake-compiler ruby-rspec))
+    (inputs (list python))
+    (synopsis "Ruby library to call Python functions")
+    (description
+     "This library provides the features to directly call and partially
+interoperate with Python from the Ruby language.  You can import
+arbitrary Python modules into Ruby modules, call Python functions with
+automatic type conversion from Ruby to Python.")
+    (home-page "https://github.com/red-data-tools/pycall.rb")
     (license license:expat)))
 
 (define-public ruby-date
