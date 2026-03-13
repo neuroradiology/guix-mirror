@@ -159,6 +159,8 @@
   #:use-module (gnu packages tcl)
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages textutils)
+  #:use-module (gnu packages tbb)
+  #:use-module (gnu packages tcl)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages toolkits)
   #:use-module (gnu packages version-control)
@@ -2315,6 +2317,57 @@ versus schematic} tests and can assist with automatic routing.")
 help digital designers and project managers understand and improve testbench
 coverage.")
     (license license:isc)))
+
+(define-public naja
+  (package
+    (name "naja")
+    (version "0.1.17")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/najaeda/naja")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1xnzaglb10ymvp3mc0xpzxkn8khg7jadqvlx6byzclhdvbpk9azw"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; #:configure-flags #~(list "-DBUILD_NAJA_PYTHON=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'prepare-build
+            (lambda _
+              (substitute* "CMakeLists.txt"
+                (("include\\(thirdparty/CMakeLists.txt\\)") ""))))
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "make" "test")))))))
+    (native-inputs (list
+                    bison
+                    boost
+                    cpptrace
+                    flex
+                    fmt
+                    googletest
+                    naja-slang
+                    naja-verilog))
+    (inputs (list capnproto
+                  python
+                  python-scikit-build-core
+                  tbb
+                  zlib))
+    (home-page "https://github.com/najaeda")
+    (synopsis "Structural Netlist API for post synthesis flow development")
+    (description
+     "Naja is an @acronym{EDA, Electronic Design Automation}
+project that provides open source data structures and APIs for the development
+of post logic synthesis EDA algorithms such as: netlist simplification
+(constant and dead logic propagation), logic replication, netlist
+partitioning, ASIC and FPGA place and route and others.")
+    (license (list license:asl2.0 license:bsd-3 license:isc license:expat))))
 
 (define-public naja-slang
   (let ((commit "1551b56c1e02992663256f1a196ca1e841bb3eeb")
