@@ -3748,6 +3748,45 @@ design.")
     (license (license:non-copyleft "file://LICENSE.txt"
                                    "See LICENSE.txt in the distribution."))))
 
+(define-public python-volare
+  (package
+    (name "python-volare")
+    (version "0.20.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/chipfoundry/volare")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "03nvq7x96lb2ljp41ps92ps5xhydl5jmb3b0jwkrh5266dkzcrpn"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-click
+                             python-httpx
+                             python-pcpp
+                             python-pyyaml
+                             python-rich
+                             python-zstandard))
+    (native-inputs (list python-poetry-core))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("^rich.*")
+                 "rich = \"*\"\n")))))))
+    (home-page "https://github.com/chipfoundry/volare")
+    (synopsis
+     "open_pdks format PDK builder/version manager")
+    (description
+     "Volare is a Version manager (and builder) for the Google sky130 and
+gf180mcu open-source @acronym{PDK, Platform Development Kit}s")
+    (license license:asl2.0)))
+
 (define-public python-vsg
   (package
     (name "python-vsg")
