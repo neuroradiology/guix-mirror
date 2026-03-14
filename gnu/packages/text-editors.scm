@@ -705,19 +705,19 @@ syntax highlighting, tabbed interface, and customizable settings.")
   (package
     (inherit helix)
     (name "evil-helix")
-    (version "release-20250915")
+    (version "20250915")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/usagi-flow/evil-helix")
-             (commit version)))
+	      (url "https://github.com/usagi-flow/evil-helix")
+               (commit (string-append "release-" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32 "117mg4mwib3v57wi8aiyqhlx9dqbmsns218pgxq1dmajjd6qljpa"))))
     (home-page "https://github.com/usagi-flow/evil-helix")
     (synopsis "Bringing the Helix editor to the evil side")
-    (description "A soft fork of Helix which introduces Vim keybindings and more.")
+    (description "A soft fork of Helix which introduces keybindings and other features to make it more comfortable for Vim users. Vim keybindings include Commands (a, c, d, y, x); Modifiers (i); and Motions (w, W, e, E, b, B, 1, $). Other changes include adjusted behaviours and defaults for Visual line mode; Basic Vim modeline support; Support for colored/rainbow indentation guides; and Minimalistic window separator. Moreover, evil-helix introduces the editor.evil option, which is true by default. It can be set to false to completely deactivate evil-helix behavior without having to use a different build")
     (license (list license:mpl2.0))))
 
 (define-public joe
