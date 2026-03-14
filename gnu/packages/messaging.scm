@@ -3248,7 +3248,7 @@ share/zulip/integrations or in lib/<...>/site-packages/integrations:
                     "vendor/github.com/mattn/go-colorable"
                     "vendor/github.com/mattn/go-isatty"
                     "vendor/github.com/mattn/go-runewidth"
-                    "vendor/github.com/mgutz/ansi"
+                    "vendor/github.com/mgutz"
                     "vendor/github.com/minio/sha256-simd"
                     "vendor/github.com/mitchellh"
                     "vendor/github.com/modern-go"
