@@ -3297,9 +3297,9 @@ share/zulip/integrations or in lib/<...>/site-packages/integrations:
              go-google-golang-org-protobuf
              ;; gopkg.in
              go-gopkg-in-ini-v1
+             go-gopkg-in-natefinch-lumberjack-v2
              go-gopkg-in-yaml-v2
              go-gopkg-in-yaml-v3
-             go-gopkg-in-natefinch-lumberjack-v2
              ;; filippo.io
              go-filippo-io-edwards25519
              ;; uber.org
