@@ -175,23 +175,28 @@ all the dependencies and appropriate environment variables are set up to
 hack on Guix:
 
 @example
-guix shell -D guix -CPW
+guix shell -D guix -CPWN
 @end example
 
 or even, from within a Git worktree for Guix:
 
 @example
 echo $(pwd) >> ~/.config/guix/shell-authorized-directories
-guix shell -CPW
+guix shell -CPWN
 @end example
 
 If @option{-C} (short for @option{--container}) is not supported on your
-system, try @command{--pure} instead of @option{-CPW}.
+system, try @command{--pure} instead of @option{-CPWN}.
 @xref{Invoking guix shell}, for more information on that command.
 
-Most of the test suite runs without an internet connection. The @option{-N}
-(short for @option{--network}) can be added to the @code{guix shell} command
-to run the tests that require internet access.
+The @option{-N} (short for @option{--network}) can be removed from the
+@code{guix shell} command if you wish to disable network access from
+your development environment.
+
+Please mind that some tests require network access and fail@footnote{
+These failing tests should be rewritten to detect when a network
+connection is missing and skip themselves instead.} if you disable
+network access.
 
 If you are unable to use Guix when building Guix from a checkout, the
 following are the required packages in addition to those mentioned in the
@@ -210,7 +215,7 @@ On Guix, other development tools, like @code{strace}, can be included by
 giving them as extra arguments to @command{guix shell}:
 
 @example
-guix shell -D guix -CPW strace
+guix shell -D guix -CPWN strace
 @end example
 
 From there you can generate the build system infrastructure
