@@ -99,6 +99,7 @@
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages guile)
   #:use-module (gnu packages image)
+  #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages java)
   #:use-module (gnu packages libedit)
   #:use-module (gnu packages libffi)
@@ -598,7 +599,7 @@ layout files which are commonly used for
 (define-public gerbv
   (package
     (name "gerbv")
-    (version "2.10.0")
+    (version "2.12.0")
     (source
      (origin
        (method git-fetch)
@@ -607,29 +608,33 @@ layout files which are commonly used for
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "06bcm5zw7whsnnmfld3gl2j907lxc68gnsbzr2pc4w6qc923rgmj"))))
-    (build-system gnu-build-system)
+        (base32 "1h4w55cbkd74gwm206qa0ghdh842yx6y6s9pb8j689v8gfjvi8i2"))))
+    (build-system cmake-build-system)
     (arguments
      (list
-      #:configure-flags #~(list "CFLAGS=-O2 -g -fcommon")
+      #:tests? #f
+      #:configure-flags #~(list
+                           (string-append "-DCMAKE_C_FLAGS="
+                                          "-Wno-implicit-function-declaration"
+                                          " -Wno-int-conversion"))
       #:phases #~(modify-phases %standard-phases
-                   (add-after 'unpack 'patch-version-generator
-                     (lambda _
-                       (substitute* "utils/git-version-gen.sh"
-                         (("/bin/bash")
-                          (which "bash"))))))))
-    (native-inputs (list autoconf
-                         automake
-                         desktop-file-utils
+                   (replace 'check
+                     (lambda* (#:key tests? #:allow-other-keys)
+                       (when tests?
+                         (invoke "ctest"
+                                 "--output-on-failure" "--no-tests=error"
+                                 "--preset" "linux-gnu-gcc")))))))
+    (native-inputs (list desktop-file-utils
                          gettext-minimal
                          ;; Version generator needs git to work properly:
                          ;; https://github.com/gerbv/gerbv/issues/244
                          git-minimal/pinned
+                         imagemagick
                          `(,glib "bin")
                          libtool
                          pkg-config))
     (inputs (list cairo
-                  ;; As of 2.10.0 gerbv is still GTK+2 only.  GTK 3/4 porting
+                  ;; As of 2.12.0 gerbv is still GTK+2 only.  GTK 3/4 porting
                   ;; issue: https://github.com/gerbv/gerbv/issues/71.
                   gtk+-2))
     (home-page "https://gerbv.github.io/")
