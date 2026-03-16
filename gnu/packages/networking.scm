@@ -2158,7 +2158,6 @@ round-robin fashion.")
     (native-inputs
      (list python-docutils-0.19
            python-pytest
-           python-pytest-cov
            python-setuptools
            python-wheel))
     (inputs
