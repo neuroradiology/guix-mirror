@@ -1699,10 +1699,6 @@ spheres, cubes, etc.")
               (substitute* "setup.py"
                 (("version=versioneer.get_version\\(),")
                  (string-append "version='" #$version "',")))))
-          (add-after 'unpack 'fix-pytest-config
-            (lambda _
-              (substitute* "setup.cfg"
-                ((" --cov-.*--cov-report=") ""))))
           (replace 'check
             (lambda* (#:key tests? test-flags #:allow-other-keys)
               (when tests?
