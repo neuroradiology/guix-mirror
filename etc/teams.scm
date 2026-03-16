@@ -1617,6 +1617,10 @@ the \"texlive\" importer."
                        "folaht")
   documentation)
 
+(define-member (person "Thanos Apollo"
+                       "public@thanosapollo.org"
+                       "thanosapollo"))
+
 
 (define (find-team name)
   (or (hash-ref %teams (string->symbol name))
