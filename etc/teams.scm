@@ -1545,7 +1545,7 @@ the \"texlive\" importer."
 (define-member (person "Nguyễn Gia Phong"
                        "cnx@loang.net"
                        "cnx")
-  build-tools python qa-packages sysadmin)
+  build-tools python qa-packages sysadmin vcs)
 
 (define-member (person "Lilah Tascheter"
                        "lilah@lunabee.space"
@@ -1619,12 +1619,13 @@ the \"texlive\" importer."
 
 (define-member (person "Thanos Apollo"
                        "public@thanosapollo.org"
-                       "thanosapollo"))
+                       "thanosapollo")
+  vcs)
 
 (define-member (person "Ashish SHUKLA"
                        "ashish.is@lostca.se"
-                       "group"))
-
+                       "group")
+  vcs)
 
 (define (find-team name)
   (or (hash-ref %teams (string->symbol name))
