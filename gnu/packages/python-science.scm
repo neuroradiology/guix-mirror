@@ -1693,10 +1693,6 @@ spheres, cubes, etc.")
               "modin/tests/numpy")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-pytest-config
-            (lambda _
-              (substitute* "setup.cfg"
-                ((" --cov-.*--cov-report=") ""))))
           (replace 'check
             (lambda* (#:key tests? test-flags #:allow-other-keys)
               (when tests?
