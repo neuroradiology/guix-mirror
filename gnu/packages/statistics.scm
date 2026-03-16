@@ -689,7 +689,7 @@ and a lot more.")
                (("addopts.*") "")))))))
     (native-inputs
      (list python-array-api-strict
-           python-pytest ;test collection fails without
+           python-pytest
            python-setuptools))
     (propagated-inputs
      (list python-array-api-compat
