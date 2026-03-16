@@ -1581,6 +1581,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/gtkglext-disable-disable-deprecated.patch \
   %D%/packages/patches/gtksourceview-2-add-default-directory.patch \
   %D%/packages/patches/gst-plugins-base-null-pointer.patch      \
+  %D%/packages/patches/gst-plugins-rs-Use-crates.io-versions-of-packages-where-possible.patch	\
   %D%/packages/patches/gzdoom-search-in-installed-share.patch	\
   %D%/packages/patches/gzdoom-find-system-libgme.patch	\
   %D%/packages/patches/hare-fallback-cache.patch 		\

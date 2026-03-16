@@ -35,6 +35,7 @@
   #:use-module (guix gexp)
   #:use-module (guix download)
   #:use-module (guix git-download)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system meson)
   #:use-module (guix build-system pyproject)
@@ -84,6 +85,8 @@
   #:use-module (gnu packages pulseaudio)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages rdf)
+  #:use-module (gnu packages rust)
+  #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages sdl)
   #:use-module (gnu packages shells)
   #:use-module (gnu packages video)
@@ -1011,6 +1014,144 @@ around their neck, or a lock-up license, or any other problem that makes you
 think twice about shipping them.")
     (home-page "https://gstreamer.freedesktop.org/")
     (license license:lgpl2.0+)))
+
+(define-public gst-plugins-rs
+  (package
+    (name "gst-plugins-rs")
+    (version "1.28.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs.git")
+                     (commit (string-append "gstreamer-" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1sfmjrmzqd87fg1y97ysj2348s256dra8wzh7fsbv6a9jd3k76h4"))
+              (patches
+               (search-patches "gst-plugins-rs-Use-crates.io-versions-of-packages-where-possible.patch"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+         ;; Explicit every configure flag.
+         "-Danalytics=disabled"
+         "-Dburn=disabled"
+         "-Daudiofx=disabled"
+         "-Daudioparsers=disabled"
+         "-Dclaxon=disabled"
+         "-Dcsound=disabled"
+         "-Ddemucs=disabled"
+         "-Delevenlabs=disabled"
+         "-Dlewton=disabled"
+         "-Dspotify=disabled"
+         "-Dspeechmatics=disabled"
+         "-Dwhisper=disabled"
+         "-Dfile=disabled"
+         "-Doriginalbuffer=disabled"
+         "-Dgopbuffer=disabled"
+         "-Dsodium=disabled"
+         "-Dsodium-source=system"
+         "-Dthreadshare=disabled"
+         "-Dinter=disabled"
+         "-Dstreamgrouper=disabled"
+         "-Dflavors=disabled"
+         "-Disobmff=disabled"
+         "-Daws=disabled"
+         "-Ddeepgram=disabled"
+         "-Dhlsmultivariantsink=disabled"
+         "-Dhlssink3=disabled"
+         "-Dicecast=disabled"
+         "-Dmpegtslive=disabled"
+         "-Dndi=disabled"
+         "-Donvif=disabled"
+         "-Draptorq=disabled"
+         "-Dreqwest=disabled"
+         "-Drtsp=disabled"
+         "-Drtp=disabled"
+         "-Dwebrtc=disabled"
+         "-Dwebrtc-livekit=disabled"
+         "-Dwebrtc-aws=disabled"
+         "-Dwebrtchttp=disabled"
+         "-Dquinn=disabled"
+         "-Dtextaccumulate=disabled"
+         "-Dtextahead=disabled"
+         "-Djson=disabled"
+         "-Dregex=disabled"
+         "-Dtextwrap=disabled"
+         "-Dfallbackswitch=disabled"
+         "-Dlivesync=disabled"
+         "-Dtogglerecord=disabled"
+         "-Dtracers=disabled"
+         "-Duriplaylistbin=disabled"
+         "-Dvalidate=disabled"
+         "-Dcdg=disabled"
+         "-Dclosedcaption=disabled"
+         "-Ddav1d=disabled"
+         "-Dffv1=disabled"
+         "-Dgif=disabled"
+         "-Dgtk4=enabled"
+         "-Dhsv=disabled"
+         "-Dpng=disabled"
+         "-Drav1e=disabled"
+         "-Ddebugseimetainserter=disabled"
+         "-Dskia=disabled"
+         "-Dvideofx=disabled"
+         "-Dvvdec=disabled"
+         "-Dwebp=disabled"
+
+         "-Ddoc=disabled"               ;TODO: HotDoc not packaged
+         "-Dexamples=enabled"
+         "-Dtests=enabled")
+      #:imported-modules (append %cargo-build-system-modules
+                                 %meson-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build meson-build-system)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'use-guix-vendored-dependencies
+              (lambda _
+                ;; Override dependencies declared with git repos / revisions.
+                (substitute* "mux/flavors/Cargo.toml"
+                  (("flavors = .*")
+                   "flavors = \"*\"\n"))
+                (substitute* "video/ffv1/Cargo.toml"
+                  (("ffv1 = .*")
+                   "ffv1 = \"*\"\n"))))
+          (add-after 'unpack 'delete-conflicting-cargo-config
+            (lambda _
+              (delete-file ".cargo/config.toml")))
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each
+               (lambda (phase)
+                 (format #t "Running cargo phase: ~a~%" phase)
+                 (apply (assoc-ref cargo:%standard-phases phase)
+                        #:cargo-target #$(cargo-triplet)
+                        args))
+               '(unpack-rust-crates
+                 configure
+                 check-for-pregenerated-files
+                 patch-cargo-checksums)))))))
+    (native-inputs
+     (list ;;hotdoc
+           pkg-config
+           python
+           rust
+           `(,rust "cargo")
+           rust-cargo-c))
+    (inputs
+     (cons* glib
+            gstreamer
+            gst-plugins-base
+            gtk
+            (cargo-inputs 'gst-plugins-rs)))
+    (home-page "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs")
+    (synopsis "GStreamer plugins written in Rust")
+    (description "")
+    (license (list license:mpl2.0 license:expat license:asl2.0))))
 
 (define-public gst-libav
   (package

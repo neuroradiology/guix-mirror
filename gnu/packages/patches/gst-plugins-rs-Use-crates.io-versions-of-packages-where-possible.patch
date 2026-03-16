@@ -1,0 +1,187 @@
+From 9252b8e410802468a4aa901d0ce0e704e1eaeb66 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?No=C3=A9=20Lopez?= <noelopez@free.fr>
+Date: Sun, 15 Mar 2026 19:01:25 +0100
+Subject: [PATCH] Use crates.io versions of packages where possible.
+
+And enable all default workspace members to have all dependencies in
+lockfile.
+
+* mux/flavors/Cargo.toml: Use specific revision.
+---
+ Cargo.toml             | 84 +++++++++++++++++++++++++-----------------
+ deny.toml              |  3 --
+ mux/flavors/Cargo.toml |  2 +-
+ 3 files changed, 52 insertions(+), 37 deletions(-)
+
+diff --git a/Cargo.toml b/Cargo.toml
+index c45f10970..7570396f2 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -79,29 +79,41 @@ members = [
+ 
+ # Only plugins without external dependencies
+ default-members = [
++    "tutorial",
+     "version-helper",
+ 
+     "analytics/analytics",
+     "analytics/burn",
+ 
+-    "audio/audioparsers",
+     "audio/audiofx",
++    "audio/audioparsers",
+     "audio/claxon",
++    "audio/csound",
+     "audio/demucs",
++    "audio/elevenlabs",
+     "audio/lewton",
++    "audio/speechmatics",
++    "audio/spotify",
++    "audio/whisper",
+ 
++    "generic/file",
+     "generic/originalbuffer",
++    "generic/sodium",
+     "generic/threadshare",
+     "generic/inter",
+-    "generic/gopbuffer",
+     "generic/streamgrouper",
++    "generic/gopbuffer",
+ 
++    "mux/flavors",
+     "mux/isobmff",
+ 
+     "net/aws",
+-    "net/mpegtslive",
++    "net/deepgram",
++    "net/hlsmultivariantsink",
+     "net/hlssink3",
+     "net/icecast",
++    "net/mpegtslive",
++    "net/ndi",
+     "net/onvif",
+     "net/raptorq",
+     "net/reqwest",
+@@ -111,7 +123,6 @@ default-members = [
+     "net/webrtc",
+     "net/webrtc/protocol",
+     "net/webrtc/signalling",
+-    "net/ndi",
+     "net/quinn",
+ 
+     "text/accumulate",
+@@ -129,11 +140,18 @@ default-members = [
+     "utils/validate",
+ 
+     "video/cdg",
++    "video/closedcaption",
++    "video/dav1d",
+     "video/ffv1",
+     "video/gif",
++    "video/gtk4",
+     "video/hsv",
+     "video/png",
+     "video/rav1e",
++    "video/skia",
++    "video/videofx",
++    "video/vvdec",
++    "video/webp",
+ ]
+ 
+ [profile.release]
+@@ -154,36 +172,36 @@ edition = "2024"
+ rust-version = "1.92"
+ 
+ [workspace.dependencies]
+-glib = { git = "https://github.com/gtk-rs/gtk-rs-core", branch = "0.22", version = "0.22.0" }
+-gio = { git = "https://github.com/gtk-rs/gtk-rs-core", branch = "0.22", version = "0.22.0" }
+-cairo-rs = { git = "https://github.com/gtk-rs/gtk-rs-core", branch = "0.22", features=["use_glib"], version = "0.22.0" }
+-pango = { git = "https://github.com/gtk-rs/gtk-rs-core", branch = "0.22", version = "0.22.0" }
+-pangocairo = { git = "https://github.com/gtk-rs/gtk-rs-core", branch = "0.22", version = "0.22.0" }
+-gtk = { package = "gtk4", git = "https://github.com/gtk-rs/gtk4-rs", branch = "0.11", features = ["v4_6"], version = "0.11.0" }
+-gdk-wayland = { package = "gdk4-wayland", git = "https://github.com/gtk-rs/gtk4-rs", branch = "0.11", features = ["v4_4"], version = "0.11.0" }
+-gdk-x11 = { package = "gdk4-x11", git = "https://github.com/gtk-rs/gtk4-rs", branch = "0.11", features = ["v4_4"], version = "0.11.0" }
+-gdk-win32 = { package = "gdk4-win32", git = "https://github.com/gtk-rs/gtk4-rs", branch = "0.11", features = ["v4_4"], version = "0.11.0" }
+-gst = { package = "gstreamer", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-allocators = { package = "gstreamer-allocators", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-analytics = { package = "gstreamer-analytics", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-app = { package = "gstreamer-app", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-audio = { package = "gstreamer-audio", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-base = { package = "gstreamer-base", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-check = { package = "gstreamer-check", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-gl = { package = "gstreamer-gl", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-gl-egl = { package = "gstreamer-gl-egl", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-gl-wayland = { package = "gstreamer-gl-wayland", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-gl-x11 = { package = "gstreamer-gl-x11", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-net = { package = "gstreamer-net", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-pbutils = { package = "gstreamer-pbutils", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
++glib = { version = "0.22.0" }
++gio = { version = "0.22.0" }
++cairo-rs = { features=["use_glib"], version = "0.22.0" }
++pango = { version = "0.22.0" }
++pangocairo = { version = "0.22.0" }
++gtk = { package = "gtk4", features = ["v4_6"], version = "0.11.0" }
++gdk-wayland = { package = "gdk4-wayland", features = ["v4_4"], version = "0.11.0" }
++gdk-x11 = { package = "gdk4-x11", features = ["v4_4"], version = "0.11.0" }
++gdk-win32 = { package = "gdk4-win32", features = ["v4_4"], version = "0.11.0" }
++gst = { package = "gstreamer", version = "0.25.0" }
++gst-allocators = { package = "gstreamer-allocators", version = "0.25.0" }
++gst-analytics = { package = "gstreamer-analytics", version = "0.25.0" }
++gst-app = { package = "gstreamer-app", version = "0.25.0" }
++gst-audio = { package = "gstreamer-audio", version = "0.25.0" }
++gst-base = { package = "gstreamer-base", version = "0.25.0" }
++gst-check = { package = "gstreamer-check", version = "0.25.0" }
++gst-gl = { package = "gstreamer-gl", version = "0.25.0" }
++gst-gl-egl = { package = "gstreamer-gl-egl", version = "0.25.0" }
++gst-gl-wayland = { package = "gstreamer-gl-wayland", version = "0.25.0" }
++gst-gl-x11 = { package = "gstreamer-gl-x11", version = "0.25.0" }
++gst-net = { package = "gstreamer-net", version = "0.25.0" }
++gst-pbutils = { package = "gstreamer-pbutils", version = "0.25.0" }
+ gst-plugin-version-helper = { path="./version-helper", version = "0.8" }
+-gst-rtp = { package = "gstreamer-rtp", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-sdp = { package = "gstreamer-sdp", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-tag = { package = "gstreamer-tag", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-utils = { package = "gstreamer-utils", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-validate = { package = "gstreamer-validate", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-video = { package = "gstreamer-video", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
+-gst-webrtc = { package = "gstreamer-webrtc", git = "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs", branch = "0.25", version = "0.25.0" }
++gst-rtp = { package = "gstreamer-rtp", version = "0.25.0" }
++gst-sdp = { package = "gstreamer-sdp", version = "0.25.0" }
++gst-tag = { package = "gstreamer-tag", version = "0.25.0" }
++gst-utils = { package = "gstreamer-utils", version = "0.25.0" }
++gst-validate = { package = "gstreamer-validate", version = "0.25.0" }
++gst-video = { package = "gstreamer-video", version = "0.25.0" }
++gst-webrtc = { package = "gstreamer-webrtc", version = "0.25.0" }
+ gst-plugin-webrtc-protocol = { path="net/webrtc/protocol", package = "gst-plugin-webrtc-signalling-protocol", version = "0.15.0" }
+ gst-plugin-webrtc-signalling = { path="net/webrtc/signalling", package = "gst-plugin-webrtc-signalling", version = "0.15.0" }
+ gst-plugin-isobmff = { path="mux/isobmff", version = "0.15.0" }
+diff --git a/deny.toml b/deny.toml
+index 829da3fe3..872cf5480 100644
+--- a/deny.toml
++++ b/deny.toml
+@@ -432,9 +432,6 @@ version = "0.1.6"
+ unknown-registry = "deny"
+ unknown-git = "deny"
+ allow-git = [
+-  "https://gitlab.freedesktop.org/gstreamer/gstreamer-rs",
+-  "https://github.com/gtk-rs/gtk-rs-core",
+-  "https://github.com/gtk-rs/gtk4-rs",
+   "https://github.com/rust-av/ffv1",
+   "https://github.com/rust-av/flavors",
+ ]
+diff --git a/mux/flavors/Cargo.toml b/mux/flavors/Cargo.toml
+index baf40ada9..99acfb513 100644
+--- a/mux/flavors/Cargo.toml
++++ b/mux/flavors/Cargo.toml
+@@ -14,7 +14,7 @@ gst-base.workspace = true
+ gst-audio.workspace = true
+ num-rational = { version = "0.4", default-features = false, features = [] }
+ nom = "7"
+-flavors = { git = "https://github.com/rust-av/flavors" }
++flavors = { git = "https://github.com/rust-av/flavors", rev = "833508af656d298c269f2397c8541a084264d992" }
+ byteorder = "1.0"
+ smallvec = "1.0"
+ 
+-- 
+2.52.0
+
