@@ -36258,11 +36258,7 @@ in Rust, with a nice Python API provided on top.")
             (lambda _
               (substitute* "setup.py"
                 (("version=versioneer.get_version\\(),")
-                 (format #f "version=~s," #$version)))))
-          (add-after 'unpack 'fix-pytest-config
-            (lambda _
-              (substitute* "pytest.ini"
-                (("addopts =.*") "")))))))
+                 (format #f "version=~s," #$version))))))))
     (native-inputs
      (list python-pytest
            python-setuptools))
