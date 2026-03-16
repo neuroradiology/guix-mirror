@@ -37,7 +37,7 @@
 (define-public level-zero
   (package
     (name "level-zero")
-    (version "1.27.0")
+    (version "1.28.2")
     (source
      (origin
        (method git-fetch)
@@ -52,7 +52,7 @@
               (delete-file-recursively "spdlog_headers"))))
        (sha256
         (base32
-         "1f08046g4anbqn3sk8fdpi6xdb8pkq1y28a5rxrai9rmah1v07kw"))))
+         "1l7myplkg218r56qj50yd227b77g08cppxwzxqhl31pcb1d1vwr3"))))
     (build-system cmake-build-system)
     (arguments
      (list
