@@ -2809,11 +2809,6 @@ for @acronym{EDA, elecronic design automation} and chip design.")))
             (lambda* (#:key tests? #:allow-other-keys)
               ;; Run the tests as specified in pyproject.toml.
               (when tests?
-                (substitute* "pyproject.toml"
-                  ;; Fix failing test
-                  (("TESTSRC=\\{package\\} ")
-                   ""))
-                (setenv "TESTSRC" ".")
                 (invoke "python"
                         #$(plain-file "python-klayout-test-runner.py"
                                       "import tomllib, subprocess
@@ -2823,7 +2818,7 @@ with open(\"pyproject.toml\", \"rb\") as f:
 commands = config['tool']['cibuildwheel']['test-command']
 
 for command in commands:
-    subprocess.run(command.format(package=\".\").split())"))))))))
+    subprocess.run(command.format(package=\".\"), shell=True)"))))))))
     (native-inputs (list curl
                          expat
                          libpng
