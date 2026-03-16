@@ -722,6 +722,21 @@ found, an exception is raised."
 ;;; phases.
 ;;;
 
+(define (strip-keyword-arguments keywords args)
+  "Remove all of the keyword arguments listed in KEYWORDS from ARGS."
+  (let loop ((args   args)
+             (result '()))
+    (match args
+      (()
+       (reverse result))
+      (((? keyword? kw) arg . rest)
+       (loop rest
+             (if (memq kw keywords)
+                 result
+                 (cons* arg kw result))))
+      ((head . tail)
+       (loop tail (cons head result))))))
+
 (define (every* pred lst)
   "This is like 'every', but process all the elements of LST instead of
 stopping as soon as PRED returns false.  This is useful when PRED has side
