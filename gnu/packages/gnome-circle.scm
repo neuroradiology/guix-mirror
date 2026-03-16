@@ -228,6 +228,88 @@ It uses pandoc as back-end for parsing Markdown.")
 with one playlist in which you can add local audio files and directories.")
     (license license:gpl3+)))
 
+(define-public audio-sharing
+  (package
+    (name "audio-sharing")
+    (version "0.2.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://gitlab.gnome.org/World/AudioSharing.git")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1yjrgwxysmmpn2pqxhkr16cr5x5nd9x0j1hjk31gf26sj35j4hy9"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:glib-or-gtk? #t
+      #:imported-modules `(,@%meson-build-system-modules
+                           ,@%cargo-build-system-modules)
+      #:modules `(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build meson-build-system)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-for-build
+            (lambda _
+              (substitute* "data/meson.build"
+                (("gtk_update_icon_cache: true")
+                 "gtk_update_icon_cache: false")
+                (("update_desktop_database: true")
+                 "update_desktop_database: false"))
+              (delete-file "Cargo.lock")))
+          (add-after 'unpack 'remove-git-invocation
+            (lambda _
+              (substitute* "meson.build"
+                (("vcs_tag *= .*")
+                 (format #f "vcs_tag = '~a'~%" #$version)))))
+          (add-after 'configure 'prepare-cargo-build-system
+            (lambda args
+              (for-each
+               (lambda (phase)
+                 (format #t "Running cargo phase: ~a~%" phase)
+                 (apply (assoc-ref cargo:%standard-phases phase)
+                        #:vendor-dir "vendor"
+                        #:cargo-target #$(cargo-triplet)
+                        args))
+               '(unpack-rust-crates
+                 configure
+                 check-for-pregenerated-files
+                 patch-cargo-checksums))))
+          (add-after 'install 'wrap-binaries
+            (lambda _
+              (wrap-program (string-append #$output "/bin/audio-sharing")
+                `("GDK_PIXBUF_MODULE_FILE" =
+                  (,(getenv "GDK_PIXBUF_MODULE_FILE")))
+                `("GST_PLUGIN_SYSTEM_PATH" suffix
+                  (,(getenv "GST_PLUGIN_SYSTEM_PATH")))))))))
+    (native-inputs
+     (append
+      (list gettext-minimal
+            `(,glib "bin") ; for glib-compile-schemas
+            pkg-config
+            rust
+            `(,rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
+    (inputs
+     (cons* dbus
+            libadwaita
+            pipewire                    ;for the pipewire gst plugin
+            gstreamer
+            gst-rtsp-server
+            gtk
+            (cargo-inputs 'audio-sharing)))
+    (home-page "https://apps.gnome.org/AudioSharing")
+    (synopsis "Output audio sharing via RTSP")
+    (description "AudioSharing is a GNOME Circle application to share current
+computer audio playback in the form of an RTSP stream.  The stream can then be
+played back by other devices, for example using VLC.")
+    (license license:gpl3+)))
+
 (define-public blanket
   (package
     (name "blanket")
