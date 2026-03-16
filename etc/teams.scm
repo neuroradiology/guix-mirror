@@ -1621,6 +1621,10 @@ the \"texlive\" importer."
                        "public@thanosapollo.org"
                        "thanosapollo"))
 
+(define-member (person "Ashish SHUKLA"
+                       "ashish.is@lostca.se"
+                       "group"))
+
 
 (define (find-team name)
   (or (hash-ref %teams (string->symbol name))
