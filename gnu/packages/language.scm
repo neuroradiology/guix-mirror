@@ -14,6 +14,7 @@
 ;;; Copyright © 2024, 2025 Zheng Junjie <z572@z572.online>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2026 Nguyễn Gia Phong <cnx@loang.net>
+;;; Copyright © 2026 Spencer King <spencer.king@wustl.edu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -36,6 +37,7 @@
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages audio)
   #:use-module (gnu packages base)
+  #:use-module (gnu packages check)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages cmake)
   #:use-module (gnu packages dbm)
@@ -49,6 +51,7 @@
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages ibus)
   #:use-module (gnu packages java)
+  #:use-module (gnu packages libffi)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages llvm)
   #:use-module (gnu packages man)
@@ -87,7 +90,8 @@
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module (guix modules)
-  #:use-module (guix utils))
+  #:use-module (guix utils)
+  #:use-module (srfi srfi-1))
 
 (define-public nimf
   (package
@@ -1065,6 +1069,195 @@ analysis with the morphological analyser MeCab, where the short units exported
 from the database are used as entries (heading terms).")
     ;; triple-licensed (at the user’s choice)
     (license (list license:gpl2+ license:lgpl2.1 license:bsd-3))))
+
+;; This package provides the database files created by
+;; The Árni Magnússon Institute for Icelandic Studies which
+;; are needed for building certain packages.
+;; This package is not intended to be installed directly.
+(define-public arnastofnun-dim
+  (hidden-package
+   (package
+     (name "arnastofnun-dim")
+     (version "May2026")
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://codeberg.org/spencerking/DIM-mirror")
+               (commit version)))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "1ribxkdj9clafdqa572bp0qh73spv4wagyx49jqdivq8r3b631n6"))))
+     (outputs '("out"
+                "BIN_divs"
+                "BIN_ordalisti"
+                "BIN_ordmyndir"
+                "BIN_skst"
+                "KRISTINsnid"
+                "SHsnid"
+                "Storasnid_allt"))
+     (build-system gnu-build-system)
+     (arguments
+      `(#:phases
+        (modify-phases %standard-phases
+          (add-after 'unpack 'output-divs-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((BIN-divs (assoc-ref outputs "BIN_divs"))
+                     (csv-dir (string-append BIN-divs "/BIN_divs")))
+                (mkdir-p csv-dir)
+                (install-file "BIN_divs.csv" csv-dir)
+                #t)))
+          (add-after 'unpack 'output-ordalisti-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((BIN-ordalisti (assoc-ref outputs "BIN_ordalisti"))
+                     (csv-dir (string-append BIN-ordalisti "/BIN_ordalisti")))
+                (mkdir-p csv-dir)
+                (install-file "BIN_ordalisti.csv/BIN_ordalisti.csv" csv-dir)
+                #t)))
+          (add-after 'unpack 'output-ordmyndir-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((BIN-ordmyndir (assoc-ref outputs "BIN_ordmyndir"))
+                     (txt-dir (string-append BIN-ordmyndir "/BIN_ordmyndir")))
+                (mkdir-p txt-dir)
+                (install-file "BIN_ordmyndir.txt/BIN_ordmyndir.txt" txt-dir)
+                #t)))
+          (add-after 'unpack 'output-skst-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((BIN-skst (assoc-ref outputs "BIN_skst"))
+                     (csv-dir (string-append BIN-skst "/BIN_skst")))
+                (mkdir-p csv-dir)
+                (install-file "BIN_skst.csv/BIN_skst.csv" csv-dir)
+                #t)))
+          (add-after 'unpack 'output-ksnid-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((KRISTINsnid (assoc-ref outputs "KRISTINsnid"))
+                     (csv-dir (string-append KRISTINsnid "/KRISTINsnid")))
+                (mkdir-p csv-dir)
+                (install-file "KRISTINsnid.csv/KRISTINsnid.csv" csv-dir)
+                #t)))
+          (add-after 'unpack 'output-shsnid-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((SHsnid (assoc-ref outputs "SHsnid"))
+                     (csv-dir (string-append SHsnid "/SHsnid")))
+                (mkdir-p csv-dir)
+                (install-file "SHsnid.csv/SHsnid.csv" csv-dir)
+                #t)))
+          (add-after 'unpack 'output-storasnid-data
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((Storasnid_allt (assoc-ref outputs "Storasnid_allt"))
+                     (csv-dir (string-append Storasnid_allt "/Storasnid_allt")))
+                (mkdir-p csv-dir)
+                (install-file "Storasnid_allt/Storasnid_beygm.csv" csv-dir)
+                (install-file "Storasnid_allt/Storasnid_ord.csv" csv-dir)
+                (install-file "Storasnid_allt/Storasnid_ritm.csv" csv-dir)
+                #t)))
+          (delete 'configure)
+          (delete 'build)
+          (delete 'check)
+          (delete 'install))))
+     (home-page "https://codeberg.org/spencerking/DIM-mirror")
+     (synopsis
+      "The Database of Icelandic Morphology")
+     (description
+      "This package provides the database files for The Database of
+Icelandic Morphology.")
+     (license license:cc-by-sa4.0))))
+
+(define-public python-islenska-bootstrap
+  (hidden-package
+   (package
+     (name "python-islenska-bootstrap")
+     (version "1.1.1")
+     ;; Use the git source since this should not include database files
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/mideind/BinPackage")
+               (commit version)))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "1wgv2k41m1jmsqr1sdlj92kw5v3d5r9cg2268vfh8308pncn1fya"))))
+     (build-system pyproject-build-system)
+     (arguments
+      (list
+       #:phases
+       ;; Add two new phases to ensure that the database resource files
+       ;; are included in the installed package. This is necessary for
+       ;; running the bundled build scripts (tools/binpack.py and
+       ;; tools/dawgbuilder.py) when bootstrapping.
+       #~(modify-phases %standard-phases
+           (add-after 'unpack 'create-manifest-in
+             (lambda* (#:key inputs #:allow-other-keys)
+               (with-output-to-file "MANIFEST.in"
+                 (lambda ()
+                   (display "graft src/islenska/resources")))))
+           (add-after 'unpack 'patch-setup-py
+             (lambda* (#:key inputs #:allow-other-keys)
+               (substitute* "setup.py"
+                 (("(.*cffi_modules=.*,)" _ cffi)
+                  (string-join (list cffi "package_data={"
+                                     "'islenska':['src/resources/*'],},"
+                                     "include_package_data=True,") "\n"))))))
+       ;; Tests will fail since database files have not been bootstrapped yet
+       #:tests? #f))
+     (propagated-inputs (list python-cffi python-typing-extensions))
+     (native-inputs (list python-cffi python-pytest python-setuptools))
+     (home-page "https://github.com/mideind/BinPackage")
+     (synopsis
+      "The vocabulary of modern Icelandic, encapsulated in a Python package")
+     (description
+      "Islenska is a Python package that embeds the vocabulary of the Database
+of Icelandic Morphology and offers various lookups and queries of the data.
+The database contains over 6.5 million entries, over 3.1 million unique word
+forms, and about 300,000 distinct lemmas.")
+     (license license:expat))))
+
+(define-public python-islenska
+  (package/inherit python-islenska-bootstrap
+    (name "python-islenska")
+    (properties (alist-delete 'hidden?
+                              (package-properties python-islenska-bootstrap)))
+    (arguments (list #:phases #~(modify-phases %standard-phases
+                                  ;; Delete the phases added for
+                                  ;; python-islenska-bootstrap
+                                  (delete 'create-manifest-in)
+                                  (delete 'patch-setup-py)
+                                  ;; Copy KRISTINsnid.csv to the expected
+                                  ;; directory for the build scripts
+                                  (add-after 'unpack 'move-data
+                                    (lambda* (#:key native-inputs inputs
+                                              #:allow-other-keys)
+                                      (let ((kristinsnid-input
+                                             (assoc-ref
+                                              inputs
+                                              "arnastofnun-dim"))
+                                            (csv-path
+                                             "/KRISTINsnid/KRISTINsnid.csv")
+                                            (dest-path
+                                             "src/islenska/resources/KRISTINsnid.csv"))
+                                        (copy-recursively (string-append
+                                                           kristinsnid-input
+                                                           csv-path)
+                                                          dest-path))))
+                                  ;; Run the build scripts
+                                  (add-before 'build 'build-databases
+                                    (lambda _
+                                      (invoke "python"
+                                              "tools/binpack.py")
+                                      (invoke "python"
+                                              "tools/dawgbuilder.py"))))
+                     #:tests? #t))
+    (native-inputs (list `(,arnastofnun-dim "KRISTINsnid")
+                         python-cffi
+                         python-islenska-bootstrap
+                         python-pytest
+                         python-setuptools
+                         unzip))
+    ;; Software is released under the expat license
+    ;; Database resource files utilized by python-islenska-bootstrap
+    ;; are released under CC BY-SA 4.0
+    (license (list license:expat license:cc-by4.0))))
 
 (define-public python-sacremoses
   (package
