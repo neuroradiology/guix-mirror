@@ -82,6 +82,7 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages benchmark)
   #:use-module (gnu packages boost)
+  #:use-module (gnu packages c)
   #:use-module (gnu packages check)
   #:use-module (gnu packages cpp)
   #:use-module (gnu packages crypto)
@@ -96,8 +97,8 @@
   #:use-module (gnu packages graphics)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages java)
-  #:use-module (gnu packages llvm)
   #:use-module (gnu packages linux)
+  #:use-module (gnu packages llvm)
   #:use-module (gnu packages man)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages perl)
@@ -563,37 +564,54 @@ formats, including zstd, xz, gzip, and bgzf.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1jbnx381jq3myr3p96caf7dwl9k886rf4z2bfq4w1iid8wqjxsj8"))))
-    (build-system gnu-build-system)
+        (base32 "1jbnx381jq3myr3p96caf7dwl9k886rf4z2bfq4w1iid8wqjxsj8"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; unbundle libsais
+            (delete-file "include/libsais.h")
+            (delete-file-recursively "3rdparty/")
+            (substitute* "src/libbz3.c"
+              (("^#include \"libsais.h\".*$" include-libsais)
+               (string-append "#include \"common.h\"\n" include-libsais)))
+            (substitute* "CMakeLists.txt"
+              (("^set\\(PACKAGE_VERSION.*$" line)
+               (string-append line "find_package(libsais REQUIRED)\n"
+                              "find_package(OpenMP REQUIRED)\n"))
+              (("^target_sources\\(bz3.*$" line)
+               (string-append line
+                "target_link_libraries(bz3 PRIVATE OpenMP::OpenMP_C libsais)
+"))
+              (("(target_link_libraries\\(bz3) (Threads::Threads\\))" _ prefix
+                suffix)
+               (string-append prefix " PRIVATE " suffix)))
+            ;; set MAN_DATE
+            (let ((release-date "13 August 2025"))
+              (substitute* "CMakeLists.txt"
+                (("set\\(MAN_DATE.*\\)")
+                 (string-append "set(MAN_DATE \"" release-date "\")"))))
+            ;; fix out-of-source build
+            ;; see https://github.com/iczelia/bzip3/commit/2b9b3b504bdfe16e8cc08addd8f7931f66c9cd59
+            (substitute* "CMakeLists.txt"
+              (("(if\\(EXISTS\\s)\\$\\{BZIP3_MAN\\}" _ prefix)
+               (string-append prefix
+                              "${CMAKE_CURRENT_SOURCE_DIR}/${BZIP3_MAN}"))
+              (("(configure_file\\()\\$\\{BZIP3_MAN\\}" _ prefix)
+               (string-append prefix
+                              "${CMAKE_CURRENT_SOURCE_DIR}/${BZIP3_MAN}")))
+            ;; fix shared-object version
+            ;; see https://github.com/iczelia/bzip3/commit/3ac85a6c4ee44573f6d8932d9d5d1bc3351f81db
+            (substitute* "CMakeLists.txt"
+              (("(SOVERSION\\s\").*(\")" _ prefix suffix)
+               (string-append prefix "1" suffix))
+              (("(VERSION\\s\").*(\"\\))" _ prefix suffix)
+               (string-append prefix "1.0.0" suffix)))))))
+    (build-system cmake-build-system)
     (arguments
      (list
-      #:configure-flags
-      #~(list "--disable-arch-native")
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'write-version-file
-            (lambda _
-              (with-output-to-file ".tarball-version"
-                (lambda _
-                  (display #$version)
-                  (newline)))))
-          (add-before 'bootstrap 'substitute-man-date
-            (lambda _
-              (delete-file "build-aux/ax_subst_man_date.m4")
-              (let ((release-date "13 August 2025"))
-                (substitute* "configure.ac"
-                  (("AX_SUBST_MAN_DATE")
-                   (string-append "MAN_DATE=\"" release-date
-                                  "\"\nAC_SUBST([MAN_DATE])"))))))
-          ;; This is necessary to tune the package because the compiler
-          ;; detection initially looks for the clang compiler, causing the build
-          ;; to fail.
-          (add-before 'bootstrap 'only-check-gcc-compiler
-            (lambda _
-              (substitute* "configure.ac"
-                (("AC_PROG_CC\\(\\[.*\\]\\)")
-                 "AC_PROG_CC([gcc])")))))))
-    (native-inputs (list autoconf automake libtool pkg-config))
+      ;; no tests
+      #:tests? #f))
+    (inputs (list bash-minimal libsais))
     (home-page "https://github.com/iczelia/bzip3")
     (synopsis "Text compression program")
     (description
