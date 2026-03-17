@@ -4476,6 +4476,34 @@ compatible with a wide range of versions of the Stripe API.")
      (native-inputs
       (list python-setuptools)))))
 
+(define-public python-tinyhtml5
+  (package
+    (name "python-tinyhtml5")
+    (version "2.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/CourtBouillon/tinyhtml5")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1q8z2ym2q6083ky0f9vwf73k3gimffnbfwlpmd69bp6anc4fa81x"))))
+    (build-system pyproject-build-system)
+    ;; tests: 10077 passed, 405 xfailed
+    (native-inputs
+     (list python-flit-core
+           python-pytest))
+    (propagated-inputs
+     (list python-webencodings))
+    (home-page "https://github.com/CourtBouillon/tinyhtml5")
+    (synopsis "HTML parser based on the WHATWG HTML specification")
+    (description
+     "tinyhtml5 is a HTML5 parser that transforms a possibly malformed HTML
+document into an ElementTree tree.  It is a simplified fork of
+@url{https://github.com/html5lib/html5lib-python, html5lib}.")
+    (license license:expat)))
+
 (define-public python-tldextract
   (package
     (name "python-tldextract")
