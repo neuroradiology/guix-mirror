@@ -1117,16 +1117,6 @@ under the hood.")
     (arguments
      `(#:phases
        (modify-phases %standard-phases
-         ;; See: https://github.com/slim-template/slim/issues/857 and
-         ;; https://github.com/slim-template/slim/issues/858.
-         (add-after 'unpack 'skip-broken-tests
-           (lambda _
-             (substitute* "test/core/test_embedded_engines.rb"
-               (("def test_render_with_markdown")
-                "def skipped_test_render_with_markdown"))
-             (substitute* "test/translator/test_translator.rb"
-               (("raise (\"Missing test for.*)" _ tail)
-                (string-append "print " tail)))))
          ;; See: https://salsa.debian.org/ruby-team/ruby-slim/-/commit/
          ;; 824862bd99d1675bc699d8fc71ba965a785c1f44.
          (add-after 'unpack 'prevent-bundler-interference
@@ -1135,13 +1125,13 @@ under the hood.")
                (("require 'bundler/setup'") "nil")
                (("Bundler::GemHelper\\.install_tasks") "nil")))))))
     (native-inputs
-     (list ruby-rack-test ruby-rspec-core ruby-sinatra))
+     (list ruby-kramdown ruby-rack-test ruby-rspec-core ruby-sinatra))
     (propagated-inputs
      (list ruby-temple ruby-tilt))
     (synopsis "Minimalist template language for Ruby")
     (description "Slim is a template language for Ruby that aims to reduce the
 syntax to the minimum while remaining clear.")
-    (home-page "http://slim-lang.com/")
+    (home-page "https://slim-lang.com/")
     (license license:expat)))
 
 (define-public ruby-asciidoctor
