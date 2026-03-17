@@ -551,6 +551,62 @@ compressed with pbzip2 can be decompressed with bzip2).")
 formats, including zstd, xz, gzip, and bgzf.")
     (license license:expat)))
 
+(define-public bzip3
+  (package
+    (name "bzip3")
+    (version "1.5.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/iczelia/bzip3")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1jbnx381jq3myr3p96caf7dwl9k886rf4z2bfq4w1iid8wqjxsj8"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "--disable-arch-native")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'write-version-file
+            (lambda _
+              (with-output-to-file ".tarball-version"
+                (lambda _
+                  (display #$version)
+                  (newline)))))
+          (add-before 'bootstrap 'substitute-man-date
+            (lambda _
+              (delete-file "build-aux/ax_subst_man_date.m4")
+              (let ((release-date "13 August 2025"))
+                (substitute* "configure.ac"
+                  (("AX_SUBST_MAN_DATE")
+                   (string-append "MAN_DATE=\"" release-date
+                                  "\"\nAC_SUBST([MAN_DATE])"))))))
+          ;; This is necessary to tune the package because the compiler
+          ;; detection initially looks for the clang compiler, causing the build
+          ;; to fail.
+          (add-before 'bootstrap 'only-check-gcc-compiler
+            (lambda _
+              (substitute* "configure.ac"
+                (("AC_PROG_CC\\(\\[.*\\]\\)")
+                 "AC_PROG_CC([gcc])")))))))
+    (native-inputs (list autoconf automake libtool pkg-config))
+    (home-page "https://github.com/iczelia/bzip3")
+    (synopsis "Text compression program")
+    (description
+     "BZip3 is a spiritual successor to BZip2.  Features higher compression
+ratios and better performance thanks to a order-0 context mixing entropy coder,
+a fast Burrows-Wheeler transform code making use of suffix arrays and a RLE with
+Lempel Ziv+Prediction pass based on LZ77-style string matching and PPM-style
+context modeling.
+
+Like its ancestor, BZip3 excels at compressing text or code.")
+    (properties '((tunable? . #t)))
+    (license license:lgpl3)))
+
 (define-public xz
   (package
    (name "xz")
