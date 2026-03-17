@@ -2082,6 +2082,7 @@ generator targetting AMD hardware.")
                                                           "/lib/libclang.so")))
                          (substitute* "clang/cindex.py"
                            (("libclang\\.so") libclang))))))))
+    (native-inputs (list python-setuptools))
     (inputs (list clang))
     (synopsis "Python bindings to libclang")))
 
