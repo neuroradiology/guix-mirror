@@ -2379,7 +2379,7 @@ exec " gcc-bin "/" program
       (inputs (cons* (bootstrap-origin (package-source gmp-6.0))
                      (bootstrap-origin (package-source mpfr))
                      (bootstrap-origin (package-source mpc))
-                     (map packages->input-alist (%boot0-inputs))))
+                     (%boot0-inputs)))
       (native-inputs '()))))
 
 (define gcc-boot0
