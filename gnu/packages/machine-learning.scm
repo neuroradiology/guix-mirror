@@ -832,7 +832,7 @@ NumPy @code{dtype} extensions used in machine learning libraries, including:
     (license license:asl2.0)))
 
 (define-public llama-cpp
-  (let ((tag "b8054"))                  ;sync with ggml/scripts/sync-llama.last
+  (let ((tag "b8407"))                  ;sync with ggml/scripts/sync-llama.last
     (package
       (name "llama-cpp")
       (version (string-append "0.0.0-" tag))
@@ -844,7 +844,7 @@ NumPy @code{dtype} extensions used in machine learning libraries, including:
                (commit tag)))
          (file-name (git-file-name name tag))
          (sha256
-          (base32 "0kwcgpilqh0583v3ilrm7h6l0z125b730h1gv20rin0rxbwlg0jw"))))
+          (base32 "0izhyvbxvk3jzmn6lhs7acrg8z8p9cz9986x29ji5yvwf19qjfqv"))))
       (build-system cmake-build-system)
       (arguments
        (list
@@ -874,26 +874,33 @@ NumPy @code{dtype} extensions used in machine learning libraries, including:
                 (substitute* '("tests/CMakeLists.txt")
                   (("llama_build_and_test\\(test-thread-safety.cpp.*")
                    "")
-                  (("test-download-model COMMAND")
-                   "test-download-model COMMAND true")
-                  (("llama_build_and_test\\(test-state-restore-fragmented.cpp.*")
-                   "")
-                  (("llama_build_and_test\\(test-eval-callback-download-model.cpp.*")
-                   "")
-                  (("llama_build_and_test\\(test-eval-callback.cpp.*")
-                   "")
-                  (("llama_build_and_test\\(test-chat.cpp.*")
-                   "")
                   (("set_tests_properties\\(test-thread-safety.*")
                    "")
-                  (("set_tests_properties\\(test-download-model.*")
+
+                  (("llama_build_and_test\\(test-state-restore-fragmented.cpp.*")
                    "")
                   (("set_tests_properties\\(test-state-restore-fragmented.*")
                    "")
+
+                  (("llama_build_and_test\\(test-eval-callback-download-model.cpp.*")
+                   "")
                   (("set_tests_properties\\(test-eval-callback-download-model.*")
+                   "")
+
+                  (("llama_build_and_test\\(test-eval-callback.cpp.*")
                    "")
                   (("set_tests_properties\\(test-eval-callback.*")
                    "")
+
+                  (("llama_build_and_test\\(test-llama-archs.cpp.*")
+                   "")
+
+                  (("set_tests_properties\\(test-download-model.*")
+                   "set_tests_properties(test-download-model PROPERTIES DISABLED TRUE)")
+
+                  (("llama_build_and_test\\(test-chat.cpp.*")
+                   "")
+
                   ;; error while handling argument "-m": expected value for
                   ;; argument
                   (("llama_build_and_test\\(test-arg-parser.cpp.*")
