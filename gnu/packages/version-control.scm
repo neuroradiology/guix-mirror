@@ -1156,6 +1156,59 @@ and navigates stacks of branches, conveniently modifies and rebases them also
 provides an integration with GitHub and GitLab.")
     (license license:gpl3)))
 
+(define-public git-wip
+  (let ((commit "e6dfe05b33a2a39163732cbf2b69b962df6344d7")
+        (revision "0"))
+    (package
+      (name "git-wip")
+      (version (git-version "0.0.0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/bartman/git-wip")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32 "1hvm81qhk2jyldl6n9illjnjqxvlfbr0z4zdxxgvwmd4xqq4p4fp"))))
+      (build-system copy-build-system)
+      (arguments
+       (list
+        #:modules '((guix build copy-build-system)
+                    (guix build utils)
+                    ((guix build emacs-build-system) #:prefix emacs:))
+        #:imported-modules `(,@%copy-build-system-modules
+                             (guix build emacs-build-system)
+                             (guix build emacs-utils))
+        #:install-plan
+        #~'(("git-wip" "bin/")
+            ("vim/plugin/git-wip.vim"
+             "share/vim/vimfiles/pack/guix/git-wip/plugin/"))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'emacs-make-autoloads
+              (lambda* (#:key outputs #:allow-other-keys)
+                (with-directory-excursion "emacs"
+                  (apply (assoc-ref emacs:%standard-phases 'make-autoloads)
+                         #:outputs (list outputs)))))
+            (add-after 'unpack 'emacs-add-install-to-native-load-path
+              (assoc-ref emacs:%standard-phases 'add-install-to-native-load-path))
+            (add-after 'install 'enter-lisp-dir
+              (lambda _ (chdir "emacs")))
+            (add-after 'enter-lisp-dir 'emacs-install
+              (assoc-ref emacs:%standard-phases 'install))
+            (add-after 'emacs-install 'emacs-build
+              (assoc-ref emacs:%standard-phases 'build))
+            (add-after 'emacs-build 'validate-compiled-autoloads
+              (assoc-ref emacs:%standard-phases 'validate-compiled-autoloads)))))
+      (native-inputs
+       (list emacs))
+      (home-page "https://github.com/bartman/git-wip")
+      (synopsis "Git extension for managing WIP branches")
+      (description "@code{git-wip} is a script that will manage Work In
+Progress (or WIP) branches.  The intent is to tie it into your editor so that
+each time you save your file, this script captures that state in git.")
+      (license license:gpl2+))))
+
 (define-public got
   (package
     (name "got")
