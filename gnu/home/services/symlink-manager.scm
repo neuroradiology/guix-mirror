@@ -3,6 +3,7 @@
 ;;; Copyright © 2021 Xinglu Chen <public@yoctocell.xyz>
 ;;; Copyright © 2022 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
+;;; Copyright © 2026 Herman Rimm <herman@rimm.ee>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -236,19 +237,17 @@ subdirectory from XDG_CONFIG_HOME to generate a target path."
 
          #$%initialize-gettext
 
-         (let* ((home     (string-append home-directory "/.guix-home"))
-                (pivot    (string-append home ".new"))
-                (new-home (getenv "GUIX_NEW_HOME"))
-                (old-home (getenv "GUIX_OLD_HOME")))
+         (let ((home     (string-append home-directory "/.guix-home"))
+               (new-home (getenv "GUIX_NEW_HOME"))
+               (old-home (getenv "GUIX_OLD_HOME")))
            (when old-home
              (cleanup-symlinks old-home))
 
            (create-symlinks new-home)
 
-           (symlink new-home pivot)
-           (rename-file pivot home)
+           (switch-symlinks home new-home))
 
-           (display (G_" done\nFinished updating symlinks.\n\n")))))))
+         (display (G_" done\nFinished updating symlinks.\n\n"))))))
 
 (define (update-symlinks-gexp _)
   #~(primitive-load #$(update-symlinks-script)))
