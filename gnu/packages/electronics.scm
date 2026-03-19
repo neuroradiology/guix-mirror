@@ -2309,6 +2309,35 @@ help digital designers and project managers understand and improve testbench
 coverage.")
     (license license:isc)))
 
+;;; TODO: unbundle googletest.
+(define-public naja-verilog
+  ;; Last release from 2024; this revision uses googletest 1.17.0.
+  (let ((commit "8a13b5986c765035548775808273d61defcaf738")
+        (revision "0"))
+    (package
+      (name "naja-verilog")
+      (version (git-version "1.2.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/najaeda/naja-verilog")
+                (commit commit)
+                ;; CMakeLists.txt checks subfolder to trigger the tests
+                (recursive? #t)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "0ggj1brsw9kyif09lf7fiqg582kb0zp2dninpzy2rj56n63y4385"))))
+      (build-system cmake-build-system)
+      (native-inputs (list bison flex python-minimal-wrapper))
+      (home-page "https://github.com/najaeda")
+      (synopsis "Standalone structural (gate-level) Verilog parser")
+      (description "Naja-Verilog is a structural (gate-level) Verilog parser
+that can be used to read synthesis generated netlists.  This library provides
+a Verilog interface to Naja SNL.")
+      (license license:asl2.0))))
+
 (define-public netgen
   (package
     (name "netgen")
