@@ -2969,7 +2969,8 @@ memoized as a function of '%current-system'."
   (cons* gcc-boot0
          ld-wrapper-boot0
          binutils-boot0
-         (delete binutils-mesboot (%boot0-inputs))))
+         (fold delete (%boot0-inputs)
+               (list binutils-mesboot %bootstrap-gcc gcc-mesboot))))
 
 (define/system-dependent glibc-final-with-bootstrap-bash
   ;; The final libc, "cross-built".  If everything went well, the resulting
