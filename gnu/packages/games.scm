@@ -7058,7 +7058,7 @@ with the \"Stamp\" tool within Tux Paint.")
 (define-public supertux
   (package
    (name "supertux")
-   (version "0.6.3")
+   (version "0.7.0")
    (source (origin
             (method url-fetch)
             (uri (string-append "https://github.com/SuperTux/supertux/"
@@ -7067,9 +7067,7 @@ with the \"Stamp\" tool within Tux Paint.")
             (file-name (string-append name "-" version ".tar.gz"))
             (sha256
              (base32
-              "1xkr3ka2sxp5s0spp84iv294i29s1vxqzazb6kmjc0n415h0x57p"))
-            (patches
-             (search-patches "supertux-unbundle-squirrel.patch"))
+              "198xqcxyav8kj62i0vi5h6rn8mwjvqhny79lb27daklrp6cmpz1j"))
             (modules '((guix build utils)))
             (snippet
              #~(substitute* "external/partio_zip/zip_manager.hpp"
@@ -7079,25 +7077,11 @@ with the \"Stamp\" tool within Tux Paint.")
    (arguments
     '(#:tests? #f
       #:configure-flags '("-DINSTALL_SUBDIR_BIN=bin"
-                          "-DUSE_SYSTEM_PHYSFS=ON")
-      #:phases
-      (modify-phases %standard-phases
-        (add-after 'unpack 'adapt-squirrel
-          (lambda* (#:key inputs #:allow-other-keys)
-            (let ((squirrel (assoc-ref inputs "squirrel")))
-              (substitute* "CMakeLists.txt"
-                (("set\\(SQUIRREL_PREFIX.*")
-                 (string-append "set(SQUIRREL_PREFIX " squirrel ")"))
-                (("add_dependencies\\(supertux2_lib squirrel\\)") "")
-                (("\\$\\{SQUIRREL_PREFIX\\}/include")
-                 (string-append "${SQUIRREL_PREFIX}/include/squirrel"))))
-            ;; Adapt to changed API between squirrel-3.1 and 3.2.
-            (substitute* "src/scripting/wrapper.cpp"
-              (("sq_getinstanceup\\(vm, 1, &data, nullptr" all)
-               (string-append all ", 0"))))))))
+                          "-DUSE_SYSTEM_PHYSFS=ON")))
    (build-system cmake-build-system)
    (inputs (list boost-1.83
                  curl
+                 fmt
                  freetype
                  glew
                  glm
@@ -7108,8 +7092,7 @@ with the \"Stamp\" tool within Tux Paint.")
                  physfs
                  sdl2
                  sdl2-image
-                 sdl2-mixer
-                 squirrel))
+                 sdl2-mixer))
    (native-inputs
     (list pkg-config))
    (synopsis "2D platformer game")
