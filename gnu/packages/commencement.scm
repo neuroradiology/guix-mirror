@@ -3108,7 +3108,7 @@ exec ~a/bin/~a-~a -B~a/lib -Wl,-dynamic-linker -Wl,~a/~a \"$@\"~%"
             (list glibc-final-with-bootstrap-bash "static")
             (fold delete
                   (%boot1-inputs)
-                  (list gcc-mesboot glibc-mesboot))))
+                  (list gcc-boot0 glibc-mesboot))))
     (arguments
      (append
       (list #:implicit-inputs? #f
