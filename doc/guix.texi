@@ -1234,8 +1234,10 @@ The @file{/etc/guix/machines.scm} file typically looks like this:
         (user "alice")
 
         ;; Remember 'guix offload' is spawned by
-        ;; 'guix-daemon' as root.
-        (private-key "/root/.ssh/identity-for-guix")))
+        ;; 'guix-daemon' as root, unless the unprivileged
+        ;; build daemon is used. In that case, it is
+        ;; spawned as the 'guix-daemon' user.
+        (private-key "~/.ssh/identity-for-guix")))
 @end lisp
 
 @noindent
@@ -1292,12 +1294,15 @@ A number of optional fields may be specified:
 @item @code{port} (default: @code{22})
 Port number of SSH server on the machine.
 
-@item @code{private-key} (default: @file{~root/.ssh/id_rsa})
+@item @code{private-key} (default: @file{~/.ssh/id_rsa})
 The SSH private key file to use when connecting to the machine, in
 OpenSSH format.  This key must not be protected with a passphrase.
 
-Note that the default value is the private key @emph{of the root
-account}.  Make sure it exists if you use the default.
+Note that the default value is the private key @emph{of the account
+running guix-daemon}.  Make sure it exists if you use the default.
+If you are using the unprivileged build daemon, chances are that
+it does not have a home directory.  In that case, you can place the
+SSH keys under @file{/etc/guix}, which is readable by the daemon user.
 
 @item @code{compression} (default: @code{"zlib@@openssh.com,zlib"})
 @itemx @code{compression-level} (default: @code{3})
