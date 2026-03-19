@@ -3202,7 +3202,7 @@ exec ~a/bin/~a-~a -B~a/lib -Wl,-dynamic-linker -Wl,~a/~a \"$@\"~%"
          gcc-boot0-wrapped
          (fold delete
                (%boot1-inputs)
-               (list gcc-mesboot glibc-mesboot))))
+               (list gcc-boot0 glibc-mesboot))))
 
 (define libstdc++
   ;; Intermediate libstdc++ that will allow us to build the final GCC
