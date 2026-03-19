@@ -1869,7 +1869,7 @@ Create a bundle of PACKAGE.\n"))
                 (manifest-lookup manifest (manifest-pattern (name package))))
 
               (when (null? (manifest-entries manifest))
-                (warning (G_ "no packages specified; building an empty pack~%")))
+                (leave (G_ "no packages specified\n")))
 
               (when (and (eq? pack-format 'squashfs)
                          (not (any lookup-package '("bash" "bash-minimal"))))
