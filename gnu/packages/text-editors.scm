@@ -1353,6 +1353,7 @@ Octave.  TeXmacs is completely extensible via Guile.")
        (sha256
         (base32 "0f7l1sfbii25gawqsg27m31myvixb3xdxnsg5njlrnmp8xh1rs3v"))
        (patches
+        ;; This patch is also used in mogan.
         (search-patches "texmacs-wayland-hidpi.patch"))))
     (inputs
      (list freetype
@@ -1409,6 +1410,7 @@ more.")
        (sha256
         (base32 "04wz6xmimjv2l6baxgzm8vyq5grg102m3l4wq8i6bglv529yp4ff"))
        (patches
+        ;; This patch is also used in texmacs-guile3.
         (search-patches "texmacs-wayland-hidpi.patch"))))
     (build-system qt-build-system)
     (inputs
