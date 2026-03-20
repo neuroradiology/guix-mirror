@@ -9296,7 +9296,9 @@ Libadwaita.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "1cx22qg21cinqx4y8f3m2xpfr3z9394l5yab0np611r56gn1wgyz"))))
+                "1cx22qg21cinqx4y8f3m2xpfr3z9394l5yab0np611r56gn1wgyz"))
+              (patches
+               (search-patches "gnome-control-center-static-hostname.patch"))))
     (build-system meson-build-system)
     (arguments
      (list

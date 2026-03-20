@@ -1,0 +1,204 @@
+From d1085b10ca4e72e1a82bc05982fff88f4a835061 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?No=C3=A9=20Lopez?= <noelopez@free.fr>
+Date: Fri, 20 Mar 2026 17:24:21 +0100
+Subject: [PATCH] cc-hostname.c: Use only static hostname without
+ systemd-hostnamed
+
+This replaces calling the systemd-hostnamed d-bus interface with just getting
+the hostname from /etc/hostname.
+
+In the graphical interface, this is shown as a read-only field, as if there
+was no permissions to change the hostname with hostnamed.
+
+Upstream-Status: Not happening.
+See <https://discourse.gnome.org/t/contributing-a-fallback-to-find-the-hostname-without-systemd-hostnamed/34423/2?u=noe>.
+---
+ panels/common/cc-hostname-entry.c |   4 +-
+ panels/common/cc-hostname.c       | 101 ++++--------------------------
+ 2 files changed, 12 insertions(+), 93 deletions(-)
+
+diff --git a/panels/common/cc-hostname-entry.c b/panels/common/cc-hostname-entry.c
+index 29e3b989a..e49c59459 100644
+--- a/panels/common/cc-hostname-entry.c
++++ b/panels/common/cc-hostname-entry.c
+@@ -94,11 +94,9 @@ cc_hostname_entry_constructed (GObject *object)
+   /* Is hostnamed installed? */
+   if (permission == NULL)
+     {
+-      g_debug ("Will not show hostname, hostnamed not installed");
++      g_debug ("Can’t change the hostname, hostnamed not installed");
+ 
+       gtk_widget_set_sensitive (GTK_WIDGET (self), FALSE);
+-
+-      return;
+     }
+ 
+   if (g_permission_get_allowed (permission))
+diff --git a/panels/common/cc-hostname.c b/panels/common/cc-hostname.c
+index f4aecd3e3..927801a80 100644
+--- a/panels/common/cc-hostname.c
++++ b/panels/common/cc-hostname.c
+@@ -30,17 +30,11 @@
+ #endif
+ 
+ #include "cc-hostname.h"
+-#include "hostname-helper.h"
+ #include "shell/cc-object-storage.h"
+ 
+-#define HOSTNAME_BUS_NAME "org.freedesktop.hostname1"
+-#define HOSTNAME_OBJECT_PATH "/org/freedesktop/hostname1"
+-
+ struct _CcHostname
+ {
+   GObject     parent_instance;
+-
+-  GDBusProxy *proxy;
+ };
+ 
+ G_DEFINE_TYPE (CcHostname, cc_hostname, G_TYPE_OBJECT)
+@@ -50,8 +44,6 @@ cc_hostname_dispose (GObject *object)
+ {
+   CcHostname *self = CC_HOSTNAME (object);
+ 
+-  g_clear_object (&self->proxy);
+-
+   G_OBJECT_CLASS (cc_hostname_parent_class)->dispose (object);
+ }
+ 
+@@ -60,20 +52,6 @@ cc_hostname_constructed (GObject *object)
+ {
+   CcHostname *self = CC_HOSTNAME (object);
+   g_autoptr(GError) error = NULL;
+-
+-  self->proxy = g_dbus_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
+-                                               G_DBUS_PROXY_FLAGS_NONE,
+-                                               NULL,
+-                                               HOSTNAME_BUS_NAME,
+-                                               HOSTNAME_OBJECT_PATH,
+-                                               HOSTNAME_BUS_NAME,
+-                                               NULL,
+-                                               &error);
+-  if (self->proxy == NULL) {
+-    g_critical ("Couldn't connect to hostnamed: %s", error->message);
+-
+-    return;
+-  }
+ }
+ 
+ static void
+@@ -109,101 +87,44 @@ gchar *
+ cc_hostname_get_property (CcHostname  *self,
+                           const gchar *property)
+ {
+-  g_autoptr(GVariant) variant = NULL;
+-  g_autoptr(GVariant) inner = NULL;
+-  g_autoptr(GError) error = NULL;
+-
+   g_return_val_if_fail (CC_IS_HOSTNAME (self), NULL);
+   g_return_val_if_fail (property != NULL, NULL);
+ 
+-  if (!self->proxy)
+-    return g_strdup ("");
+-
+-  variant = g_dbus_proxy_get_cached_property (self->proxy, property);
+-  if (variant)
+-    return g_variant_dup_string (variant, NULL);
+-
+-  variant = g_dbus_proxy_call_sync (self->proxy,
+-                                    "org.freedesktop.DBus.Properties.Get",
+-                                    g_variant_new ("(ss)", HOSTNAME_BUS_NAME, property),
+-                                    G_DBUS_CALL_FLAGS_NONE,
+-                                    -1,
+-                                    NULL,
+-                                    &error); 
+-  if (variant == NULL) {
+-    g_warning ("Failed to get property '%s': %s", property, error->message);
+-
+-    return NULL;
+-  }
++  g_warning ("Failed to get property '%s': no systemd-hostnamed support", property);
++  return NULL;
++}
+ 
+-  g_variant_get (variant, "(v)", &inner);
+-  return g_variant_dup_string (inner, NULL);
++static gchar *
++get_hostname (void)
++{
++  return g_strdup (g_get_host_name ());
+ }
+ 
+ gchar *
+ cc_hostname_get_display_hostname (CcHostname *self)
+ {
+-  g_autofree gchar *str = NULL;
+-
+   g_return_val_if_fail (CC_IS_HOSTNAME (self), NULL);
+ 
+-  str = cc_hostname_get_property (self, "PrettyHostname");
+-  /* Empty strings means that we need to fallback */
+-  if (str != NULL && *str == '\0')
+-     return cc_hostname_get_property (self, "Hostname");
+-
+-  return g_steal_pointer (&str);
++  return get_hostname ();
+ }
+ 
+ gchar *
+ cc_hostname_get_static_hostname (CcHostname *self)
+ {
+-  g_autofree gchar *str = NULL;
+-
+   g_return_val_if_fail (CC_IS_HOSTNAME (self), NULL);
+ 
+-  str = cc_hostname_get_property (self, "StaticHostname");
+-  /* Empty strings means that we need to fallback */
+-  if (str != NULL && *str == '\0')
+-     return cc_hostname_get_property (self, "Hostname");
+-
+-  return g_steal_pointer (&str);
++  return get_hostname ();
+ }
+ 
+ void
+ cc_hostname_set_hostname (CcHostname  *self,
+                           const gchar *hostname)
+ {
+-  g_autofree gchar *static_hostname = NULL;
+-  g_autoptr(GVariant) pretty_result = NULL;
+-  g_autoptr(GVariant) static_result = NULL;
+-  g_autoptr(GError) pretty_error = NULL;
+-  g_autoptr(GError) static_error = NULL;
+-
+   g_return_if_fail (CC_IS_HOSTNAME (self));
+   g_return_if_fail (hostname != NULL);
+ 
+-  g_debug ("Setting PrettyHostname to '%s'", hostname);
+-  pretty_result = g_dbus_proxy_call_sync (self->proxy,
+-                                          "SetPrettyHostname",
+-                                          g_variant_new ("(sb)", hostname, FALSE),
+-                                          G_DBUS_CALL_FLAGS_NONE,
+-                                          -1, NULL, &pretty_error);
+-  if (pretty_result == NULL)
+-    g_warning ("Could not set PrettyHostname: %s", pretty_error->message);
+-
+-  /* Set the static hostname */
+-  static_hostname = pretty_hostname_to_static (hostname, FALSE);
+-  g_assert (hostname);
+-
+-  g_debug ("Setting StaticHostname to '%s'", static_hostname);  
+-  static_result = g_dbus_proxy_call_sync (self->proxy,
+-                                          "SetStaticHostname",
+-                                          g_variant_new ("(sb)", static_hostname, FALSE),
+-                                          G_DBUS_CALL_FLAGS_NONE,
+-                                          -1, NULL, &static_error);
+-  if (static_result == NULL)
+-    g_warning ("Could not set StaticHostname: %s", static_error->message);
++  g_warning ("Could not set PrettyHostname: no systemd-hostnamed support");
++  g_warning ("Could not set StaticHostname: no systemd-hostnamed support");
+ }
+ 
+ gchar *
+-- 
+2.52.0
+
