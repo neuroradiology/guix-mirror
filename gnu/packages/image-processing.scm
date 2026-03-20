@@ -1438,16 +1438,14 @@ libraries designed for computer vision research and implementation.")
                 "-DITK_WRAPPING=ON"
                 "-DITK_WRAP_PYTHON=ON"
                 "-DITK_DYNAMIC_LOADING=ON"
-                (let* ((python-version
-                         #$(version-major+minor
-                             (package-version
-                               (this-package-input "python"))))
-                       (python-lib-path (string-append #$output:python
-                                                       "/lib/python"
-                                                       python-version
-                                                       "/site-packages")))
-                  (string-append "-DPY_SITE_PACKAGES_PATH="
-                                 python-lib-path))
+                (let ((python-version
+                       #$(version-major+minor
+                           (package-version
+                             (this-package-input "python")))))
+                  (string-append
+                    "-DPY_SITE_PACKAGES_PATH="
+                    #$output:python "/lib/python"
+                    python-version "/site-packages"))
                 ;; Python is not built with Py_LIMITED_API.
                 "-DITK_USE_PYTHON_LIMITED_API=OFF"
                 "-DModule_MorphologicalContourInterpolation=ON"
