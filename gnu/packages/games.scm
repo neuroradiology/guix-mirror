@@ -97,6 +97,7 @@
 ;;; Copyright © 2025 Aiden Isik <aidenisik+git@member.fsf.org>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
+;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -5157,6 +5158,70 @@ having fun over realism.  You can play with up to 4 friends on one PC, racing
 against each other or just trying to beat the computer; single-player mode is
 also available.")
     (license license:gpl3+)))
+
+(define-public srb2-engine
+  (package
+    (name "srb2-engine")
+    (version "2.2.15")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://git.do.srb2.org/STJr/SRB2")
+             (commit (string-append "SRB2_release_" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "18m9a0mgjq18gigyz2426vngqhrjghmvg8rzbs8amhyixmhhd7bq"))
+       (modules '((guix build utils)))
+       (snippet
+        '(begin
+           ;; Delete third party libraries and non-free assets.
+           (for-each delete-file-recursively
+                     '("assets"
+                       "debian-template"
+                       "libs"
+                       "srb2.png"
+                       "srb2banner.png"
+                       "src/hardware/s_fmod"
+                       "thirdparty"))
+           (substitute* "CMakeLists.txt"
+             ;; Do not add deleted directories.
+             (("add_subdirectory\\((assets|thirdparty)\\)") "#")
+             ;; Do not look for the HEAD Git configuration file.
+             (("configure_file") "#configure_file"))))))
+    (build-system cmake-build-system)
+    (arguments
+     (list #:tests? #f ;no tests
+           #:configure-flags
+           #~(list "-DSRB2_CONFIG_USE_GME=ON")
+           #:phases
+           #~(modify-phases %standard-phases
+               (replace 'install
+                 (lambda _
+                   (mkdir-p (string-append #$output "/bin"))
+                   (copy-file "bin/lsdlsrb2"
+                              (string-append #$output "/bin/srb2")))))))
+    (inputs
+     (list curl
+           libgme
+           libopenmpt
+           libpng
+           miniupnpc
+           sdl2
+           sdl2-mixer-x
+           zlib))
+    (native-search-paths
+     (list (search-path-specification
+            (variable "SRB2WADDIR")
+            (files '("share/srb2"))
+            (separator #f))))
+    (home-page "https://www.srb2.org/")
+    (synopsis "Game engine of Sonic Robo Blast 2 fan game")
+    (description "This package provides the game engine of @acronym{SRB2, Sonic
+Robo Blast 2}, which is a 3D Sonic the Hedgehog fan game built using a modified
+version of the @uref{https://doomlegacy.sourceforge.net/, Doom Legacy} port of
+Doom.")
+    (license license:gpl2+)))
 
 (define-public ring-racers-data
   (hidden-package
