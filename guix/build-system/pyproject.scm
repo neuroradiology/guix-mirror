@@ -83,9 +83,10 @@
         #~(begin
             (use-modules (guix build utils))
             (let* ((site (string-append #$output "/" #$site))
-                   (dist (string-append site "-" #$version ".dist.info")))
+                   (dist (string-append site "pytest_guix-" #$version
+                                        ".dist.info")))
               (mkdir-p dist)
-              (install-file #$source site)
+              (copy-file #$source (string-append site "/pytest_guix.py"))
               (call-with-output-file (string-append dist "/entry_points.txt")
                 (lambda (port)
                   (format port "[pytest11]~%guix=pytest_guix~%")))))))
