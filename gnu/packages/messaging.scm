@@ -46,6 +46,7 @@
 ;;; Copyright © 2024 Nguyễn Gia Phong <cnx@loang.net>
 ;;; Copyright © 2025 Evgeny Pisemsky <mail@pisemsky.site>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
+;;; Copyright © 2026 Alissa Istleyeva <awth13@sdf.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -158,6 +159,7 @@
   #:use-module (gnu packages xiph)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system go)
@@ -2340,6 +2342,83 @@ QMatrixClient project.")
     (description "@code{mtxclient} is a C++ library that implements client API
 for the Matrix protocol.  It is built on to of @code{Boost.Asio}.")
     (license license:expat)))
+
+(define-public iamb
+  (package
+    (name "iamb")
+    (version "0.0.11")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "iamb" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0mspdrzaljgbkx5yvphf6i4c0xs42yxlfrycxsl29b4qr5h41xyg"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      ;; sqlite is bundled with default features
+      #:cargo-build-flags
+      '(list "--no-default-features")
+      #:cargo-test-flags
+      '(list "--no-default-features")
+      ;; Set features explicitly
+      #:features
+      '(list "desktop" "rustls-tls")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; The 'check phase doesn't honor #:features
+          (replace 'check
+            (lambda* (#:key features cargo-test-flags #:allow-other-keys
+                      #:rest args)
+              (apply (assoc-ref %standard-phases 'check)
+                     (append
+                      args
+                      (list #:cargo-test-flags
+                            (append cargo-test-flags
+                                    (list "--features"
+                                          (string-join features))))))))
+          ;; The 'install phase can't pass '--no-default-features'
+          (replace 'install
+            (lambda* (#:key cargo-install-paths features #:allow-other-keys)
+              (mkdir-p #$output)
+              (setenv "CARGO_TARGET_DIR" "./target")
+              (for-each
+               (lambda (path)
+                 (invoke "cargo" "install" "--offline" "--no-track"
+                         "--path" path "--root" #$output
+                         "--no-default-features"
+                         "--features" (string-join features)))
+               (if (null? cargo-install-paths)
+                   '(".")
+                   cargo-install-paths))))
+          (add-after 'install 'install-doc
+            (lambda _
+              (install-file "docs/iamb.1"
+                            (in-vicinity #$output "share/man/man1"))
+              (install-file "docs/iamb.5"
+                            (in-vicinity #$output "share/man/man5")))))))
+    (inputs
+     (cons sqlite (cargo-inputs 'iamb)))
+    (home-page "https://iamb.chat/")
+    (synopsis "Terminal-based Matrix client with Vim keybindings")
+    (description
+     "iamb is a terminal-based client for Matrix that uses Vim keybindings.
+Features include:
+
+@itemize
+@item Threads, spaces, E2E encryption and read receipts
+@item Image previews in terminals that support it, or using pixelated blocks
+for those that don't
+@item Notifications via terminal bell or desktop environment
+@item Creating, joining and leaving rooms
+@item Sending and accepting room invitations
+@item Editing, redacting and reacting to messages
+@item Custom keybindings
+@item Multiple profiles
+@end itemize")
+    (license license:asl2.0)))
 
 (define-public nheko
   (package
