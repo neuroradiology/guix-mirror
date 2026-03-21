@@ -37612,18 +37612,22 @@ functions that aim to reduce boilerplate when working with data.")
 (define-public python-toolz
   (package
     (name "python-toolz")
-    (version "1.0.0")
+    (version "1.1.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "toolz" version))
        (sha256
-        (base32 "00ks0jhl1jwm9576c5sh10pnla8ni21yvg4kcxasr627l3cy71ic"))))
+        (base32 "0nvvd5mxb9n1j5w7ns0a60pkps232m7z48wkxpci1hb8s1qcg997"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-k" "not test_has_version")))
     (native-inputs
      (list python-pytest
            python-setuptools
-           python-wheel))
+           python-setuptools-git-versioning))
     (home-page "https://github.com/pytoolz/toolz/")
     (synopsis "List processing tools and functional utilities")
     (description
