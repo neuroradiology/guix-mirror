@@ -29,14 +29,16 @@
   #:use-module (gnu services shepherd)
   #:use-module (gnu system privilege)
   #:use-module (gnu system shadow)
+  #:use-module (gnu packages containers)
   #:use-module (gnu packages docker)
-  #:use-module (gnu packages linux)               ;singularity
+  #:use-module (gnu packages linux)               ;iptables, singularity
   #:use-module (guix deprecation)
   #:use-module (guix diagnostics)
   #:use-module (guix gexp)
   #:use-module (guix i18n)
   #:use-module (guix records)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-26)
   #:use-module (ice-9 format)
   #:use-module (ice-9 match)
   #:re-export (oci-image                          ;for backwards compatibility, until the
@@ -85,6 +87,9 @@
 
 (define-maybe file-like)
 
+(define list-of-file-likes?
+  (list-of file-like?))
+
 (define-configuration docker-configuration
   (docker
    (file-like docker)
@@ -120,6 +125,9 @@ loop-back communications.")
   (containerd
    (file-like containerd)
    "containerd package.")
+  (plugins
+   (list-of-file-likes (list cni-plugins iptables))
+   "Packages containing plugin binaries.")
   (debug?
    (boolean #f)
    "Enable or disable debug output.")
@@ -146,7 +154,7 @@ loop-back communications.")
 
 (define (containerd-shepherd-service config)
   (match-record config <containerd-configuration>
-                (containerd debug? environment-variables)
+                (containerd plugins debug? environment-variables)
     (shepherd-service
      (documentation "containerd daemon.")
      (provision '(containerd))
@@ -157,7 +165,11 @@ loop-back communications.")
                             '("--log-level=debug")
                             '()))
                #:environment-variables
-               (list #$@environment-variables)
+               (list (string-append
+                      "PATH="
+                      (string-join (list #$@(map (cut file-append <> "/bin") plugins))
+                                   ":" 'infix))
+                     #$@environment-variables)
                #:pid-file "/run/containerd/containerd.pid"
                #:pid-file-timeout 300
                #:log-file "/var/log/containerd.log"))

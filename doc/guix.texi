@@ -46071,6 +46071,9 @@ This is the data type representing the configuration of containerd.
 @item @code{containerd} (default: @code{containerd})
 The containerd daemon package to use.
 
+@item @code{plugins} (default: @code{(list cni-plugins iptables)})
+Packages containing plugin binaries.
+
 @item @code{debug?} (default @code{#f})
 Enable or disable debug output.
 
