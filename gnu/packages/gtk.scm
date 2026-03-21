@@ -1139,6 +1139,10 @@ application suites.")
     (outputs '("out" "bin" "doc"))
     (arguments
      (list
+      ;; Tests are flaky; only about one in twenty builds succeed.
+      ;; XXX: Re-enable tests when https://codeberg.org/guix/guix/pulls/7246
+      ;;      has landed into master.
+      #:tests? #f
       #:modules '((guix build utils)
                   (guix build meson-build-system)
                   ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:))
