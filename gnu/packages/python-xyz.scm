@@ -25459,6 +25459,31 @@ of jsonrpclib by Josh Marshall, usable with Pelix remote services.")
 Git.")
     (license license:bsd-3)))
 
+(define-public python-setuptools-git-versioning
+  (package
+    (name "python-setuptools-git-versioning")
+    (version "2.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/dolfinus/setuptools-git-versioning")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0yk28a27v7fchsnz7yxldh9124lj1x40f6xg13krs0wmjgy0ms66"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ;require a git repository
+    (native-inputs
+     (list python-setuptools))
+    (home-page "https://setuptools-git-versioning.readthedocs.io")
+    (synopsis "Build a version number using git data")
+    (description
+     "This Python library uses the local git repository information (latest
+tag, current commit hash, etc.) for building a version number according to
+PEP-440.")
+    (license license:expat)))
+
 (define-public python-setuptools-rust
   (package
     (name "python-setuptools-rust")
