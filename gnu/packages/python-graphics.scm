@@ -409,16 +409,16 @@ Design spec without sacrificing ease of use or application performance.")
     (arguments
      (list
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              ;; OpenGL tests skipped: require GPU/EGL acceleration
-              ;; unavailable in build environment. These tests pass on systems
-              ;; with proper GPU drivers.
-              ;;
-              ;; command/logging tests skipped: expected failures due to Guix
-              ;; build environment specifics (PATH wrapping, offline mode).
-              "-k" "not (opengl or OpenGL)"
-              "--ignore=tests/interface/test_commands.py"
-              "--ignore=tests/test_logging/test_logging.py")
+      #~(list
+         ;; OpenGL tests skipped: require GPU/EGL acceleration
+         ;; unavailable in build environment. These tests pass on systems
+         ;; with proper GPU drivers.
+         ;;
+         ;; command/logging tests skipped: expected failures due to Guix
+         ;; build environment specifics (PATH wrapping, offline mode).
+         "-k" "not (opengl or OpenGL)"
+         "--ignore=tests/interface/test_commands.py"
+         "--ignore=tests/test_logging/test_logging.py")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'set-x-server

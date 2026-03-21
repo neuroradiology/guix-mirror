@@ -641,14 +641,14 @@ and JSON.
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
       ;; tests: 977 passed, 15 skipped, 8642 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; TODO: Package azure-identity (required for this file)
-              "--ignore=tests/test_azure_specific.py"
-              ;; TypeError: Retry.__init__() got an unexpected keyword
-              ;; argument 'timeout'
-              "--deselect=tests/test_gs_specific.py::test_timeout_and_retry")))
+      #~(list
+         "--ignore=tests/test_azure_specific.py"  ; Requires azure-identity.
+         ;; TypeError: Retry.__init__() got an unexpected keyword
+         ;; argument 'timeout'
+         "--deselect=tests/test_gs_specific.py::test_timeout_and_retry")))
     (native-inputs
      (list ;; python-azure-identity
            python-dotenv
@@ -2776,32 +2776,32 @@ for adding, removing and dropping callbacks.")
      (list
       ;; tests: 4003 passed, 80 skipped, 31 xfailed, 2 subtests passed
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; This tests requires the 'proxy.py' module, not yet packaged.
-              "--ignore=tests/test_proxy_functional.py"
-              ;; No benchamrks.
-              "--ignore-glob=tests/test_benchmarks_*"
-              "-k"
-              (string-join
-               ;; Combinatin of tests failing with similar errors:
-               ;; - Cannot connect to host example.com:443 ssl:default [Could
-               ;;   not contact DNS servers].
-               ;; - aiohttp.http_exceptions.ContentEncodingError: 400.
-               ;; - Can not decode content-encoding: br
-               (list "not test_add_static_path_resolution"
-                     "test_empty_header_name"
-                     "test_http_payload_brotli"
-                     "test_http_payload_zstandard"
-                     "test_invalid_header_spacing"
-                     "test_payload_decompress_size_limit_brotli"
-                     "test_reject_obsolete_line_folding"
-                     "test_response_with_precompressed_body_brotli"
-                     "test_static_file_custom_content_type_compress"
-                     "test_static_file_with_encoding_and_enable_compression"
-                     "test_tcp_connector_ssl_shutdown_timeout_nonzero_passed"
-                     "test_tcp_connector_ssl_shutdown_timeout_passed_to_"
-                     "test_tcp_connector_ssl_shutdown_timeout_zero_not_")
-               " and not "))
+      #~(list
+         ;; This tests requires the 'proxy.py' module, not yet packaged.
+         "--ignore=tests/test_proxy_functional.py"
+         ;; No benchamrks.
+         "--ignore-glob=tests/test_benchmarks_*"
+         "-k"
+         (string-join
+          ;; Combinatin of tests failing with similar errors:
+          ;; - Cannot connect to host example.com:443 ssl:default [Could
+          ;;   not contact DNS servers].
+          ;; - aiohttp.http_exceptions.ContentEncodingError: 400.
+          ;; - Can not decode content-encoding: br
+          (list "not test_add_static_path_resolution"
+                "test_empty_header_name"
+                "test_http_payload_brotli"
+                "test_http_payload_zstandard"
+                "test_invalid_header_spacing"
+                "test_payload_decompress_size_limit_brotli"
+                "test_reject_obsolete_line_folding"
+                "test_response_with_precompressed_body_brotli"
+                "test_static_file_custom_content_type_compress"
+                "test_static_file_with_encoding_and_enable_compression"
+                "test_tcp_connector_ssl_shutdown_timeout_nonzero_passed"
+                "test_tcp_connector_ssl_shutdown_timeout_passed_to_"
+                "test_tcp_connector_ssl_shutdown_timeout_zero_not_")
+          " and not "))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'set-libllhtp-pkgconfig
@@ -3379,9 +3379,7 @@ routes using HTTP Digest Authentication.")
     (arguments
      (list
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              "--ignore=tests/bin/test_public_interface.py"
-              "tests")
+      #~(list "--ignore=tests/bin/test_public_interface.py" "tests")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
@@ -3785,10 +3783,10 @@ for resource properties and best practices.")
      (list
       ;; tests: 429 passed, 1051 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              ;; These tests require access to external services, e.g. MongoDB
-              ;; and Redis.
-              "--ignore=tests/integration")
+      #~(list
+         ;; These tests require access to external services, e.g. MongoDB
+         ;; and Redis.
+         "--ignore=tests/integration")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
@@ -8087,16 +8085,16 @@ opt.override_default_trust_store_from_path(None, os.getenv('SSL_CERT_FILE')) if 
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
       ;; tests: 2715 passed, 32 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Complete test suite is huge and compute hungry, run just unit
-              ;; tests.
-              "--ignore=tests/dependencies"
-              "--ignore=tests/functional"
-              "--ignore=tests/integration"
-              ;; TypeError: 'Mock' object is not subscriptable.
-              "-k" "not test_no_groff_or_mandoc_exists")
+      #~(list
+         ;; Complete test suite is huge and compute hungry, run just unit tests
+         "--ignore=tests/dependencies"
+         "--ignore=tests/functional"
+         "--ignore=tests/integration"
+         ;; TypeError: 'Mock' object is not subscriptable.
+         "-k" "not test_no_groff_or_mandoc_exists")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-reference-to-groff
@@ -8155,26 +8153,26 @@ Services (AWS) API.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
       ;; When updating and checking locally be very patient as build phase may
       ;; hang for 6-8 minutes but eventually passes through.
       ;;
       ;; tests: 4189 passed, 1 skipped, 2 warnings
       #:test-flags
-      '(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-             ;; Full test suite contains more than 70k tests; ignore network
-             ;; dependent, slow and compute intense tests, keep just unit
-             ;; tests.
-             "--ignore=tests/backends"
-             "--ignore=tests/dependencies"
-             "--ignore=tests/functional"
-             "--ignore=tests/integration"
-             "--ignore=tests/unit/botocore"
-             ;; Flaky, something to do with PATH disappearing from os.environ?
-             ;; Passes when run on its own, so maybe something else is
-             ;; modifying this during the test run.
-             "--ignore=tests/unit/customizations/emr/test_emr_utils.py"
-             ;; TypeError: 'Mock' object is not subscriptable
-             "-k" "not test_no_groff_or_mandoc_exists")
+      '(list
+        ;; Full test suite contains more than 70k tests; ignore network
+        ;; dependent, slow and compute intense tests, keep just unit tests.
+        "--ignore=tests/backends"
+        "--ignore=tests/dependencies"
+        "--ignore=tests/functional"
+        "--ignore=tests/integration"
+        "--ignore=tests/unit/botocore"
+        ;; Flaky, something to do with PATH disappearing from os.environ?
+        ;; Passes when run on its own, so maybe something else is
+        ;; modifying this during the test run.
+        "--ignore=tests/unit/customizations/emr/test_emr_utils.py"
+        ;; TypeError: 'Mock' object is not subscriptable
+        "-k" "not test_no_groff_or_mandoc_exists")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'ignore-deprecations
@@ -8797,11 +8795,10 @@ S3.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
       ;; tests: 630 passed, 51 skipped
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Tests require networking.
-              "--ignore" "tests/integration")))
+      #~(list "--ignore" "tests/integration"))) ; Tests require networking.
     (native-inputs
      (list python-pytest
            python-pytest-xdist
@@ -13640,8 +13637,7 @@ regular expressions.")
     (build-system pyproject-build-system)
     (arguments
      (list #:test-flags
-           #~(list "--numprocesses" (number->string (parallel-job-count))
-                   "-k" (string-join
+           #~(list "-k" (string-join
                          ;; ConnectionRefusedError: [Errno 111] Connection
                          ;; refused
                          (list "not test_append"

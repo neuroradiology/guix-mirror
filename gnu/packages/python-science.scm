@@ -287,9 +287,9 @@ possibility to differentiate functions that contain matrix functions as
      (list
       ;; tests: 6677 passed, 1842 skipped, 195 xfailed, 4842 warnings, 98
       ;; subtests passed
+      #:parallel-test-count 8
       #:test-flags
       #~(list "-m" "not gpu"
-              "--numprocesses" (number->string (min 8 (parallel-job-count)))
               ;; XXX: AttributeError: module 'pyarrow.lib' has no attribute
               ;; 'PyExtensionType'
               "--ignore=tests/test_awkward.py")
@@ -461,13 +461,13 @@ of solids.")
      (list
       ;; tests: 2 failed, 2999 passed, 566 skipped, 5 xfailed, 47 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; DeprecationWarning.
-              "--deselect"
-              "ase/test/fio/test_espresso.py::test_pw_input_write_nested_flat"
-              ;; UserWarning.
-              "--deselect"
-              "ase/test/fio/test_espresso.py::TestConstraints::test_fix_scaled")))
+      #~(list
+         ;; DeprecationWarning.
+         "--deselect"
+         "ase/test/fio/test_espresso.py::test_pw_input_write_nested_flat"
+         ;; UserWarning.
+         "--deselect"
+         "ase/test/fio/test_espresso.py::TestConstraints::test_fix_scaled")))
     (native-inputs
      (list python-pytest
            python-pytest-xdist
@@ -909,10 +909,10 @@ optimization problems in Python.")
     (arguments
      (list
       ;; tests: 15272 passed, 765 skipped, 313 xfailed, 280 xpassed, 7 warnings
+      #:parallel-test-count 4
       #:test-flags
       #~(list "-m" "not gpu and not slow and not network"
               "--pyargs" "dask"
-              "--numprocesses" (number->string (min 4 (parallel-job-count)))
               "--reruns=3"
               "-k" (string-join
                     ;; This one cannot be interrupted.
@@ -2007,26 +2007,27 @@ spheres, cubes, etc.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
       ;; tests:
       ;; - api: 5 passed
       ;; - dask: 269 passed, 2 skipped, 93 xfailed, 191 warnings
       ;; - python: 269 passed, 2 skipped, 93 xfailed, 197 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; AssertionError: assert 'array <...>
-              "-k" (string-join
-                    (list "not test_repr[100]"
-                          "test_repr[size1]"
-                          "test_repr[size2]"
-                          "test_repr[size3]"
-                          "test_repr[size4]"
-                          "test_repr[size5]"
-                          "test_repr[size6]"
-                          "test_repr[size7]"
-                          "test_repr[size8]"
-                          "test_repr[size9]")
-                    " and not ")
-              "modin/tests/numpy")
+      #~(list
+         ;; AssertionError: assert 'array <...>
+         "-k" (string-join
+               (list "not test_repr[100]"
+                     "test_repr[size1]"
+                     "test_repr[size2]"
+                     "test_repr[size3]"
+                     "test_repr[size4]"
+                     "test_repr[size5]"
+                     "test_repr[size6]"
+                     "test_repr[size7]"
+                     "test_repr[size8]"
+                     "test_repr[size9]")
+               " and not ")
+         "modin/tests/numpy")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-pytest-config
@@ -2220,10 +2221,10 @@ Xarray Datatree.")
       #:build-backend "hatchling.build" ; recent versions use uv-build
       ;; tests: 3557 passed, 118 skipped, 79 xfailed
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Run a minimal portion of tests, the complete test suite
-              ;; requires Polars, PySpark and SqlFrame packages.
-              "--constructors=pandas")))
+      #~(list
+         ;; Run a minimal portion of tests, the complete test suite
+         ;; requires Polars, PySpark and SqlFrame packages.
+         "--constructors=pandas")))
     (native-inputs
      (list python-hatchling
            python-pytest
@@ -2284,9 +2285,9 @@ between dataframe libraries.
     (arguments
      (list
       ;; tests: 121 passed, 1 deselected, 3 warnings
+      #:parallel-test-count 8
       #:test-flags
       #~(list "--pyargs" "ndindex"
-              "--numprocesses" (number->string (min 8 (parallel-job-count)))
               "-p" "no:cov"
               "-W" "ignore:Unknown pytest.mark.no_cover:pytest.PytestUnknownMarkWarning"
               "-k" "not test_iter_indices_matmul") ; flaky
@@ -3603,8 +3604,7 @@ swarm algorithm.")
      (list
       ;; tests: 398 passed, 1 skipped, 179 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              "-k" (string-join
+      #~(list "-k" (string-join
                     ;; XXX: As the project is not actively maintained, review
                     ;; failing test when a fresh release is available.
                     (list "not test_acq_optimizer"
@@ -3719,10 +3719,10 @@ the following purposes in mind:
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 4
       ;; tests: 1013 passed, 105 warnings
       #:test-flags
-      #~(list "--durations=10" ;to help in spotting long running tests
-              "--numprocesses" (number->string (min 4 (parallel-job-count))))))
+      #~(list "--durations=10"))) ;to help in spotting long running tests
     (propagated-inputs
      (list python-ecos
            python-joblib
@@ -3768,9 +3768,9 @@ cross-validation.")
       ;; tests: 81362 passed, 7493 skipped, 313 xfailed, 28 xpassed, 225 warnings
       #:configure-flags
       ''(("setup-args" . #("-Duse-system-libraries=all")))
+      #:parallel-test-count 8
       #:test-flags
       #~(list "--durations=10"
-              "--numprocesses" (number->string (min 8 (parallel-job-count)))
               "--pyargs" "scipy"
               "-k" (string-join
                     ;; Network access is required.
@@ -4389,6 +4389,7 @@ tissue-specificity metrics for gene expression.")
     (arguments
      (list
       ;; tests: 185854 passed, 12827 skipped, 776 xfailed, 86 xpassed
+      #:parallel-test-count 4
       #:test-flags
       #~(list "-m" (string-join
                     (list "not db" "network" "single_cpu" "slow" "slow_arm")
@@ -4396,7 +4397,6 @@ tissue-specificity metrics for gene expression.")
               "-vv"
               ;; See: <https://github.com/pandas-dev/pandas/issues/54907>.
               "--no-strict-data-files"
-              "--numprocesses" (number->string (min 4 (parallel-job-count)))
               "-k" (string-join
                     (list "not test_git_version"
                           "test_show_versions_console"
@@ -4513,11 +4513,11 @@ doing practical, real world data analysis in Python.")
     (arguments
      (list
       ;; tests: 173093 passed, 24265 skipped, 990 xfailed, 77 xpassed, 110 warnings
+      #:parallel-test-count 4
       #:test-flags
       #~(list "-m" (string-join
                     (list "not db" "network" "single_cpu" "slow" "slow_arm")
                     " and not ")
-              "--numprocesses" (number->string (min 4 (parallel-job-count)))
               "-k" (string-join
                     (list "not test_git_version"
                           "test_parsing_tzlocal_deprecated"
@@ -4684,9 +4684,6 @@ convention of suggesting best recommended practices for using
         (search-patches "python-pandarallel-fix-df-applymap.patch"
                         "python-pandarallel-fix-parallel_apply.patch"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags #~(list "-n" (number->string (parallel-job-count)))))
     (propagated-inputs
      (list python-dill
            python-pandas
@@ -4722,21 +4719,22 @@ idea of the remaining amount of computation to be done.")
     (arguments
      (list
       ;; tests: 3810 passed, 22 skipped, 21 xfailed, 5923 warnings
-      #:test-flags
       ;; With higher threads count tests randomly fail during collection.
-      #~(list "--numprocesses" (number->string (min 2 (parallel-job-count)))
-              ;; TODO: Ignore tests for not packaged python-ibis-framework,
-              ;; and python-pyspark.
-              "--ignore=tests/ibis"
-              "--ignore=tests/pyspark"
-              ;; Not compatible with Pandas 3 yet.
-              "--ignore=tests/modin"
-              ;; Tests fail to connect to 127.0.0.1:52245, connection refused.
-              "--deselect=tests/fastapi/test_app.py::test_items_endpoint"
-              "--deselect=tests/fastapi/test_app.py::test_transactions_endpoint"
-              "--deselect=tests/fastapi/test_app.py::test_upload_file_endpoint"
-              ;; frictionless is not packaged yet.
-              "-k" "not test_frictionless_schema_")))
+      #:parallel-test-count 4
+      #:test-flags
+      #~(list
+         ;; TODO: Ignore tests for not packaged python-ibis-framework,
+         ;; and python-pyspark.
+         "--ignore=tests/ibis"
+         "--ignore=tests/pyspark"
+         ;; Not compatible with Pandas 3 yet.
+         "--ignore=tests/modin"
+         ;; Tests fail to connect to 127.0.0.1:52245, connection refused.
+         "--deselect=tests/fastapi/test_app.py::test_items_endpoint"
+         "--deselect=tests/fastapi/test_app.py::test_transactions_endpoint"
+         "--deselect=tests/fastapi/test_app.py::test_upload_file_endpoint"
+         ;; frictionless is not packaged yet.
+         "-k" "not test_frictionless_schema_")))
     (native-inputs
      (list python-joblib
            python-black         ;some tets depent on it
@@ -4867,32 +4865,33 @@ production-critical data pipelines or reproducible research settings.  With
     (arguments
      (list
       ;; tests: 1030 passed, 2 skipped, 42 xfailed, 6 xpassed, 594 warnings
-      #:test-flags
       ;; The tests take quite long, so consider adding the "-n" line and
       ;; adding python-pytest-xdist to the native-inputs when testing.
       ;; However, the tests are not deterministic, enen they are enabled in
       ;; project's CI (.github/workflows/tests.yml), when ran with "-n,
       ;; --numprocesses" , so disable again before committing.
-      #~(list ;; "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Test files are not included.
-              "--ignore=tests/io/test_read_csvs.py"
-              ;; Polars has not been packaged yet.
-              "--ignore=tests/polars/"
-              ;; PySpark has not been packaged yet.
-              "--ignore=tests/spark/"
-              ;; Flaky test (fails for performance reasons)
-              "--deselect=tests/math/test_ecdf.py::test_ecdf_string"
-              ;; Tries to connect to the internet.
-              "-k" (string-append "not test_is_connected"
-                                  ;; Test files are not included.
-                                  " and not test_read_commandline_bad_cmd"
-                                  ;; XXX: Fatal Python error: Segmentation fault
-                                  " and not test_maccs_keys_fingerprint"
-                                  " and not test_morgan_fingerprint_counts"
-                                  " and not test_morgan_fingerprint_bits"
-                                  ;; AssertionError: DataFrame.iloc[:, 1]
-                                  ;; (column name="cities") are different
-                                  " and not test_various_sorted"))
+      ;; #:parallel-test-count 8
+      #:test-flags
+      #~(list
+         ;; Test files are not included.
+         "--ignore=tests/io/test_read_csvs.py"
+         ;; Polars has not been packaged yet.
+         "--ignore=tests/polars/"
+         ;; PySpark has not been packaged yet.
+         "--ignore=tests/spark/"
+         ;; Flaky test (fails for performance reasons)
+         "--deselect=tests/math/test_ecdf.py::test_ecdf_string"
+         ;; Tries to connect to the internet.
+         "-k" (string-append "not test_is_connected"
+                             ;; Test files are not included.
+                             " and not test_read_commandline_bad_cmd"
+                             ;; XXX: Fatal Python error: Segmentation fault
+                             " and not test_maccs_keys_fingerprint"
+                             " and not test_morgan_fingerprint_counts"
+                             " and not test_morgan_fingerprint_bits"
+                             ;; AssertionError: DataFrame.iloc[:, 1]
+                             ;; (column name="cities") are different
+                             " and not test_various_sorted"))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'set-env-ci
@@ -5463,15 +5462,16 @@ two-dimensional renderings such as scatter plots and histograms.
     (arguments
      (list
       ;; tests: 7500 passed, 9135 skipped, 24 xfailed, 6 xpassed, 45 warnings
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Regression in Pandas 3.0.3.
-              ;; See: <https://github.com/pydata/xarray/issues/11359>.
-              (string-append "--deselect=properties/test_pandas_roundtrip.py"
-                             "::test_roundtrip_pandas_dataframe_datetime")
-              ;; See: <https://github.com/pydata/xarray/issues/10548>.
-              (string-append "--deselect=xarray/tests/test_dataset.py"
-                             "::TestDataset::test_repr"))
+      #~(list
+         ;; Regression in Pandas 3.0.3.
+         ;; See: <https://github.com/pydata/xarray/issues/11359>.
+         (string-append "--deselect=properties/test_pandas_roundtrip.py"
+                        "::test_roundtrip_pandas_dataframe_datetime")
+         ;; See: <https://github.com/pydata/xarray/issues/10548>.
+         (string-append "--deselect=xarray/tests/test_dataset.py"
+                        "::TestDataset::test_repr"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-pytest-config

@@ -2518,10 +2518,6 @@ processes, in parallel, in the console, with an interactive TUI.")
        (sha256
         (base32 "1ns8c5d29vi11qma1nnazsja5nibknp97ig0lg45wfpjbb5ngl2b"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count)))))
     (native-inputs
      (list python-flit-core
            python-pytest
@@ -5575,10 +5571,10 @@ point types:
     (arguments
      (list
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              ;; Failing test due to inability of ctypes.util.find_library()
-              ;; to determine library path, which is patched above.
-              "--ignore=tests/test_config.py")
+      #~(list
+         ;; Failing test due to inability of ctypes.util.find_library()
+         ;; to determine library path, which is patched above.
+         "--ignore=tests/test_config.py")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-library-locations
@@ -5845,9 +5841,9 @@ access the technical and tag data for video and audio files.")
      (list
       ;; tests: X86_64-linux 414 passed, 278 skipped
       ;;        i686-linux 410 passed, 278 skipped
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              "--dist" "loadgroup"
+      #~(list "--dist" "loadgroup"
               #$@(map (lambda (ls) (string-append "--deselect=tests/"
                                                   (string-join ls "::")))
                       ;; assert None is not None
@@ -10359,10 +10355,11 @@ bookmarks using a declarative input in the form of a markdown file.")
     (arguments
      (list
       ;; tests: 1319 passed, 103 skipped, 3 xpassed, 563 warnings
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Disabled to avoid having to depend on ipython/jupyter.
-              "-k" "not test_parallel_call_cached_function_defined_in_jupyter")))
+      #~(list
+         ;; Disabled to avoid having to depend on ipython/jupyter.
+         "-k" "not test_parallel_call_cached_function_defined_in_jupyter")))
     (native-inputs
      (list python-pytest
            python-pytest-asyncio
@@ -11923,12 +11920,13 @@ and integrated feature-set for programming Python effectively.")
     (arguments
      (list
       ;; tests: 443 passed, 3 skipped, 4 subtests passed
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min (parallel-job-count) 8))
-              ;; Diffs are not equal.
-              (string-append "--deselect=tests/test_format.py"
-                             "::test_simple_format"
-                             "[module_docstring_after_comment]"))
+      #~(list
+         ;; Diffs are not equal.
+         (string-append "--deselect=tests/test_format.py"
+                        "::test_simple_format"
+                        "[module_docstring_after_comment]"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'patch-source-shebangs 'use-absolute-file-names
@@ -12248,9 +12246,9 @@ def load_dynamic(name, path):
       #:modules '((guix build utils)
                   (guix build pyproject-build-system)
                   (ice-9 format))
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "-m" "not slow"
-              "--numprocesses" (number->string (min 8 (parallel-job-count))))
+      #~(list "-m" "not slow")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-executable-paths
@@ -13384,7 +13382,6 @@ comparison.
          ("install-args" . "--tags=data,python-runtime,runtime,tests"))
       #:test-flags
       #~(list "-m" "not network"
-              "-n" (number->string (parallel-job-count))
               ;; Run the installed tests, which is what we want since not
               ;; everything gets built in the source directory.
               "--pyargs" "matplotlib"
@@ -16658,10 +16655,6 @@ interfaces in an easy and portable manner.")
        (sha256
         (base32 "1qaks3c3h5qlw25z949q3plw8iwgm9h152kwnam64lwc89lkcz1h"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count)))))
     (native-inputs
      (list python-pytest
            python-pytest-xdist
@@ -16889,11 +16882,7 @@ PNG and terminal output.")
        (sha256
         (base32 "1d2aig4kpjc8lcvk1sp824ksy1vl17dd36s4zryhjhmz5b0idqx3"))))
     (build-system pyproject-build-system)
-    (arguments
-     (list
-      ;; tests: 2359 passed, 16 skipped, 6 xfailed
-      #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count)))))
+     ;; tests: 2359 passed, 16 skipped, 6 xfailed
     (native-inputs
      (list python-flit-core
            python-pytest
@@ -17318,7 +17307,6 @@ command pipeline functionality.")
       ;; tests: 2119 passed, 128 skipped, 224 warnings
       #:test-flags
       #~(list "--durations=10"
-              "--numprocesses" (number->string (parallel-job-count))
               ;; The whole test suite is quite shaky, may fail unpredictably
               ;; and depends on many additional inputs to enable all
               ;; integration tests.
@@ -19289,8 +19277,7 @@ is a tool to demangle C++, Rust, and Swift symbol names.")
     (arguments
      (list
       #:test-flags
-      #~(list "-n" (number->string (parallel-job-count))
-              "-m" "not flaky"
+      #~(list "-m" "not flaky"
               "-k"
               (string-join
                (list
@@ -21448,12 +21435,13 @@ browser from Python.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
       ;; tests: 4496 passed, 87 skipped
       #:test-flags
-      #~(list "--numprocesses" (number->string (min (parallel-job-count) 8))
-              ;; The full test suite is huge, run some of it's portion.
-              "--ignore=tests/integration"
-              "--ignore=tests/functional")))
+      #~(list
+         ;; The full test suite is huge, run some of it's portion.
+         "--ignore=tests/integration"
+         "--ignore=tests/functional")))
     (native-inputs
      (list python-jsonschema
            python-pytest
@@ -21487,10 +21475,11 @@ Amazon Web Services (AWS) API.")
     (arguments
      (list
       ;; tests: 1435 passed, 22 skipped, 1 warning
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; Integration tests are trying to connect to AWS.
-              "--ignore=tests/integration")))
+      #~(list
+         ;; Integration tests are trying to connect to AWS.
+         "--ignore=tests/integration")))
     (native-inputs
      (list python-mock
            python-pytest
@@ -23243,8 +23232,7 @@ interfaces.")
      (list
       ;; tests: 1010 passed, 15 xfailed
       #:test-flags
-      #~(list "-m" "not benchmark"
-              "--numprocesses" (number->string (parallel-job-count)))
+      #~(list "-m" "not benchmark")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-pytest-config
@@ -33240,7 +33228,6 @@ grabber interface.")
                 ;; The tests marked as "isolate" are tests that require access
                 ;; to the network.
                 (invoke "pytest" "-vv" "-m" "not isolated"
-                        "-n" (number->string (parallel-job-count))
                         "-k" (string-append
                               ;; These tests attempt to write to read-only
                               ;; Python install directory.
@@ -34048,7 +34035,6 @@ mangled symbols, which can be used for directly extracting type information.")
       #:test-flags
       #~(list "-x"
               "--dist" "load"
-              "--numprocesses" (number->string (parallel-job-count))
               "-k"
               ;; test_mips32_missing_offset_in_instructions fails
               ;; with capstone 5 and passes with capstone 4. Might
@@ -40353,14 +40339,13 @@ Python versions that don't natively support them.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
+      #:test-flags #~(list "-k" "not test_cli")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'pre-check
             (lambda _
-              (setenv "HOME" "/tmp"))))
-      #:test-flags
-      #~(list "-k" "not test_cli"
-              "--numprocesses" (number->string (min 8 (parallel-job-count))))))
+              (setenv "HOME" "/tmp"))))))
     (native-inputs
      (list python-coverage      ;this is required in tests
            python-pdm-backend
@@ -42975,7 +42960,7 @@ similar XML files, in the same way the @command{diff} utility does it.")
     (arguments
      (list
       ;; See https://github.com/xmlsec/python-xmlsec/issues/210
-      #:test-flags #~(list "-n" "1")))
+      #:parallel-test-count 1))
     (inputs (list openssl libltdl libxslt libxml2))
     (propagated-inputs (list python-lxml xmlsec-openssl))
     (native-inputs (list pkg-config

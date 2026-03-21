@@ -257,18 +257,19 @@ Hierarchical Deterministic wallets
     (arguments
      (list
       ;; tests: 1099 passed, 1011 skipped, 199 warnings
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; AssertionError: expected 'linux' platform would have native
-              ;; support for 'des_crypt', 'md5_crypt', 'sha256_crypt',
-              ;; 'sha512_crypt'
-              #$@(map (lambda (test)
-                        (string-append "--deselect=passlib/"
-                                       "tests/test_handlers.py::"))
-                      (list "des_crypt_os_crypt_test::test_82_crypt_support"
-                            "md5_crypt_os_crypt_test::test_82_crypt_support"
-                            "sha256_crypt_os_crypt_test::test_82_crypt_support"
-                            "sha512_crypt_os_crypt_test::test_82_crypt_support")))
+      #~(list
+         ;; AssertionError: expected 'linux' platform would have native
+         ;; support for 'des_crypt', 'md5_crypt', 'sha256_crypt',
+         ;; 'sha512_crypt'
+         #$@(map (lambda (test)
+                   (string-append "--deselect=passlib/"
+                                  "tests/test_handlers.py::"))
+                 (list "des_crypt_os_crypt_test::test_82_crypt_support"
+                       "md5_crypt_os_crypt_test::test_82_crypt_support"
+                       "sha256_crypt_os_crypt_test::test_82_crypt_support"
+                       "sha512_crypt_os_crypt_test::test_82_crypt_support")))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'set-PYTHON_EGG_CACHE

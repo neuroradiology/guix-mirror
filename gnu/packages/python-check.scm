@@ -736,17 +736,18 @@ output.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:parallel-test-count 8
       ;; tests: 12229 passed, 12 skipped, 3 xfailed, 84 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; check_examples_test.py contains failing tests that
-              ;; show what happens if a counterexample is found.
-              "--ignore=crosshair/examples/check_examples_test.py"
-              ;; AttributeError: 'ArithRef' object has no attribute 'as_long'
-              "--deselect=crosshair/statespace_test.py::test_model_value_to_python_ArithRef"
-              ;; AssertionError: Got MessageType.CANNOT_CONFIRM instead of
-              ;; MessageType.CONFIRMED (use `pytest -v` to show trace)
-              "--deselect=crosshair/register_contract_test.py::test_register_numpy_randint")
+      #~(list
+         ;; check_examples_test.py contains failing tests that
+         ;; show what happens if a counterexample is found.
+         "--ignore=crosshair/examples/check_examples_test.py"
+         ;; AttributeError: 'ArithRef' object has no attribute 'as_long'
+         "--deselect=crosshair/statespace_test.py::test_model_value_to_python_ArithRef"
+         ;; AssertionError: Got MessageType.CANNOT_CONFIRM instead of
+         ;; MessageType.CONFIRMED (use `pytest -v` to show trace)
+         "--deselect=crosshair/register_contract_test.py::test_register_numpy_randint")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'relax-requirements
@@ -985,12 +986,13 @@ much more.")
     (arguments
      (list
       ;; tests: 6893 passed, 40 warnings
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; AssertionError: assert <Conclusion.SKIP: 'skipped'> is
-              ;; <Conclusion.OK: 'proved!'>
-              (string-append "--deselect=tests/test_types/test_set.py"
-                             "::test_expr_asserts_ok[len({4, 5, 5, 6}) >= 3]"))))
+      #~(list
+         ;; AssertionError: assert <Conclusion.SKIP: 'skipped'> is
+         ;; <Conclusion.OK: 'proved!'>
+         (string-append "--deselect=tests/test_types/test_set.py"
+                        "::test_expr_asserts_ok[len({4, 5, 5, 6}) >= 3]"))))
     (native-inputs
      (list python-pytest
            python-pytest-xdist
@@ -1490,8 +1492,7 @@ Python software under test, when they make an HTTP query.")
     (arguments
      (list
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              "-k" (string-append
+      #~(list "-k" (string-append
                     ;; XXX: hypothesis.errors.Unsatisfiable
                     "not test_source_code_from_libcst_node_type[MatchSingleton]"
                     ;; XXX: Python/Black versions not as expected.
@@ -1581,12 +1582,10 @@ to establish class invariants.")
     (arguments
      (list
       ;; tests: 1298 passed, 7 skipped
+      #:parallel-test-count 8
       #:test-flags
-      #~(list "--numprocesses" (number->string (min 8 (parallel-job-count)))
-              ;; To prevent adding mypy and pyright.
-              "--ignore=tests/test_typing.py"
-              ;; Tests require isort.
-              "--ignore=tests/test_docs.py")))
+      #~(list "--ignore=tests/test_typing.py"  ; Avoid mypy and pyright.
+              "--ignore=tests/test_docs.py"))) ; Avoid isort.
     (native-inputs
      (list python-black         ;XXX: used in tests/conftest.py to self lint
            python-dirty-equals
@@ -1849,10 +1848,9 @@ HTTP @code{multipart/form-data} parsers and generators.")
     (arguments
      (list
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              ;; It tries to download hatchling and install additional test
-              ;; dependencies.
-              "--ignore=mypy/test/testpep561.py")
+      #~(list
+         ;; It tries to download hatchling and install aditional dependencies.
+         "--ignore=mypy/test/testpep561.py")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'check 'set-home
@@ -4043,8 +4041,7 @@ data.")
     (arguments
      (list
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              "-k" (string-join
+      #~(list "-k" (string-join
                     ;; Network access is required.
                     (list "not test_internet_access"
                           ;; Failed with assertion error.
@@ -5295,8 +5292,7 @@ when writing automated tests in Python.")
      (list
       ;; tests: 1867 passed, 11 skipped, 2 warnings
       #:test-flags
-      #~(list "--numprocesses" (number->string (parallel-job-count))
-              #$@(map (lambda (ls) (string-append "--deselect=tests/"
+      #~(list #$@(map (lambda (ls) (string-append "--deselect=tests/"
                                                   (string-join ls "")))
                       '(("plugin/test_plugin.py"
                          "::test_plugin_hooks_and_order")
