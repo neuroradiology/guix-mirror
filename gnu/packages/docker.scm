@@ -430,7 +430,12 @@ Python without keeping their credentials in a Docker configuration file.")
             (replace 'install
               (lambda* (#:key import-path #:allow-other-keys)
                 (with-directory-excursion (string-append "src/" import-path)
-                  (apply invoke "make" "install" #$make-flags))))))))
+                  (apply invoke "make" "install" #$make-flags))))
+            (add-after 'install 'wrap-program
+              ;; For finding the containerd-shim-* binaries.
+              (lambda _
+                (wrap-program (string-append #$output "/bin/containerd")
+                  `("PATH" ":" suffix (,(string-append #$output "/bin"))))))))))
     (inputs
      (list btrfs-progs libseccomp pigz runc util-linux))
     (native-inputs
