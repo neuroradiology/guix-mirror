@@ -72,6 +72,7 @@
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Jared Klingenberger <jkling@noreply.codeberg.org>
 ;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
+;;; Copyright © 2026 Ivan Vilata i Balaguer <ivan@selidor.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -4729,6 +4730,35 @@ to be a teaching tool and presents the subnetting results as
 easy-to-understand binary values.")
     (home-page "https://github.com/kjokjo/ipcalc")
     (license license:gpl2+)))
+
+(define-public subnetcalc
+  (package
+    (name "subnetcalc")
+    (version "2.6.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/dreibh/subnetcalc")
+             (commit (string-append name "-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1513ndmycp78gfp80g2s96a7jh36rxal2d8g6sm0wqkmijp6mzb6"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:tests? #f)) ;there are no tests
+    (native-inputs (list gettext-minimal))
+    (home-page "https://www.nntb.no/~dreibh/subnetcalc/")
+    (synopsis "IPv4/IPv6 subnet address calculator")
+    (description
+     "SubNetCalc is an IPv4/IPv6 subnet address calculator.  For given IPv4 or
+IPv6 address and netmask or prefix length, it calculates network address,
+broadcast address, maximum number of hosts and host address range.  Also, it
+prints the addresses in binary format for better understandability.
+Furthermore, it prints useful information on specific address
+types, such as type, scope and interface ID.")
+    (license license:gpl3+)))
 
 (define-public tunctl
   (package
