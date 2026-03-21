@@ -125,6 +125,9 @@ running checks after installing the package."
 ;; Raised, when no installation candidate wheel has been found.
 (define-condition-type &no-wheels-found &python-build-error no-wheels-found?)
 
+;; Raised, when python-pytest-xdist is expected but unavailable.
+(define-condition-type &no-pytest-xdist &python-build-error no-pytest-xdist?)
+
 (define* (ensure-no-mtimes-pre-1980 #:rest _)
   "Ensure that there are no mtimes before 1980-01-02 in the source tree."
   ;; Rationale: patch-and-repack creates tarballs with timestamps at the POSIX
@@ -314,6 +317,22 @@ without errors."
     ;; Make sure the working directory is empty (i.e. no Python modules in it)
     (with-directory-excursion "/tmp"
       (invoke "python" sanity-check.py (site-packages inputs outputs)))))
+
+(define* (set-number-of-processes #:key tests? inputs parallel-test-count
+                                  #:allow-other-keys)
+  "Set the number of processes to match the one from `guix build --cores' when
+using python-pytest-xdist."
+  (if (assoc-ref inputs "python-pytest-xdist")
+      ;; This will not overwrite hardcoded integer parameter `-n', but in this
+      ;; case it's probably upstream that enforces a too specific count.
+      ;; This works well to overwrite `-n auto' and `-n logical' though.
+      (let ((count (if (>= parallel-test-count 0)
+                       (min parallel-test-count (parallel-job-count))
+                       (parallel-job-count))))
+        (setenv "PYTEST_XDIST_AUTO_NUM_WORKERS" (number->string count)))
+      (if (>= parallel-test-count 0)    ; The user purposefully set it...
+          (raise (condition (&no-pytest-xdist))) ; ...but didn't add pytest-xdist.
+          (format #t "Nothing to do.~%"))))
 
 (define (keywords->alist lst)
   (let loop ((lst    lst)
@@ -631,7 +650,8 @@ installed with setuptools."
     ;; Must be before tests, so they can use installed packages’ entry points.
     (add-before 'wrap 'create-entrypoints create-entrypoints)
     (add-after 'wrap 'sanity-check sanity-check)
-    (add-after 'sanity-check 'check check)
+    (add-after 'sanity-check 'set-number-of-processes set-number-of-processes)
+    (add-after 'set-number-of-processes 'check check)
     (add-before 'check 'compile-bytecode compile-bytecode)
     (add-before 'strip 'rename-pth-file rename-pth-file)))
 

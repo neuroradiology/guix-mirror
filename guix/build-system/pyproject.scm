@@ -198,6 +198,9 @@ build-system level.")
                           (test-backend #f)
                           (test-flags ''())
                           (pytest-guix-options %default-pytest-guix-options)
+                          ;; Use -1 because 0 has a different meaning
+                          ;; (disables xdist altogether).
+                          (parallel-test-count -1)
                           (phases '%standard-phases)
                           (outputs '("out" "wheel"))
                           (search-paths '())
@@ -226,6 +229,7 @@ build-system level.")
                    #:build-backend #$build-backend
                    #:test-backend #$test-backend
                    #:test-flags #$test-flags
+                   #:parallel-test-count #$parallel-test-count
                    #:tests? #$tests?
                    #$@(let ((labels (map car inputs)))
                         (if (or (member "python-pytest-bootstrap" labels)
