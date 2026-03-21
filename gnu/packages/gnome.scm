@@ -10559,7 +10559,7 @@ playing media, scanning, and much more.")
                             gnome-keyring
                             gnome-menus
                             gnome-remote-desktop
-                            gnome-session
+                            gnome-session-shepherd
                             gnome-settings-daemon
                             gnome-shell
                             gnome-shell-extensions
