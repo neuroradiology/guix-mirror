@@ -156,10 +156,8 @@ loop-back communications.")
                      #$@(if debug?
                             '("--log-level=debug")
                             '()))
-               ;; For finding containerd-shim binary.
                #:environment-variables
-               (list #$@environment-variables
-                     (string-append "PATH=" #$containerd "/bin"))
+               (list #$@environment-variables)
                #:pid-file "/run/containerd/containerd.pid"
                #:pid-file-timeout 300
                #:log-file "/var/log/containerd.log"))
