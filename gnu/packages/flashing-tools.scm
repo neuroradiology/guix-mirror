@@ -298,7 +298,6 @@ firmware from it.")
                     ("mtd-utils"      "sbin" "mkfs.(jffs2|ubifs)|ubinize")
                     ("f2fs-tools"     "sbin" "(mkfs|sload).f2fs")
                     ("squashfs-tools" "bin"  "mksquashfs")
-                    ("qemu-minimal"   "bin"  "qemu-img")
                     ;; rauc and fiptool are unsupported.
                     ("tar"            "bin"  "tar")
                     ("u-boot-tools"   "bin"  "mkimage")))
@@ -347,7 +346,6 @@ firmware from it.")
            libconfuse
            mtd-utils
            mtools
-           qemu-minimal
            squashfs-tools
            tar
            u-boot-tools))
