@@ -23,7 +23,7 @@
 ;;; Copyright © 2021 Matthew James Kraai <kraai@ftbfs.org>
 ;;; Copyright © 2021 Xinglu Chen <public@yoctocell.xyz>
 ;;; Copyright © 2021 Simon Tournier <zimon.toutoune@gmail.com>
-;;; Copyright © 2023 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2023, 2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2026 Yarl Baudig <yarl-baudig@mailoo.org>
 ;;;
@@ -920,9 +920,6 @@ interactive environment for the functional language Haskell.")
     (arguments
      (list
        #:test-target "test"
-       ;; We get a smaller number of test failures by disabling parallel test
-       ;; execution.
-       #:parallel-tests? #f
 
        ;; Don't pass --build=<triplet>, because the configure script
        ;; auto-detects slightly different triplets for --host and --target and
@@ -948,6 +945,9 @@ interactive environment for the functional language Haskell.")
        ;; Currently we do not have the last one.
        ;; #:make-flags
        ;; (list "BUILD_DOCBOOK_HTML = YES")
+       #:make-flags #~(list "SKIP_PERF_TESTS=YES"
+                            (format #f "THREADS=~a" (parallel-job-count))
+                            "VERBOSE=4") ;to avoid CI timing out
        #:phases
        #~(let* ((ghc-bootstrap-path
                   (string-append (getcwd) "/" #$name "-" #$version "/ghc-bin"))
@@ -1083,10 +1083,7 @@ interactive environment for the functional language Haskell.")
             (base32 "1wjc3x68l305bl1h1ijd3yhqp2vqj83lkp3kqbr94qmmkqlms8sj")))) ))
     (arguments
      (list
-       #:test-target "test"
-       ;; We get a smaller number of test failures by disabling parallel test
-       ;; execution.
-       #:parallel-tests? #f
+       #:test-target "fasttest"
 
        ;; Don't pass --build=<triplet>, because the configure script
        ;; auto-detects slightly different triplets for --host and --target and
@@ -1108,6 +1105,9 @@ interactive environment for the functional language Haskell.")
                           (assoc-ref %build-inputs "ncurses") "/lib")
            (string-append "--with-curses-includes="
                           (assoc-ref %build-inputs "ncurses") "/include"))
+       #:make-flags #~(list "SKIP_PERF_TESTS=YES"
+                            (format #f "THREADS=~a" (parallel-job-count))
+                            "VERBOSE=4") ;to avoid CI timing out
        #:phases
        #~(modify-phases %standard-phases
            (add-after 'unpack 'unpack-testsuite
@@ -1264,9 +1264,6 @@ interactive environment for the functional language Haskell.")
                  (package-native-inputs ghc-8.4))))
     (arguments
      (substitute-keyword-arguments (package-arguments ghc-8.4)
-       ((#:make-flags make-flags ''())
-        #~(cons "EXTRA_RUNTEST_OPTS=--skip-perf-tests"
-                #$make-flags))
        ((#:phases phases '%standard-phases)
         #~(modify-phases #$phases
            (add-after 'install 'remove-unnecessary-references
@@ -1653,10 +1650,7 @@ interactive environment for the functional language Haskell.")
                                 (display "
 SRC_HC_OPTS += -optc-mno-outline-atomics
               "))))))
-                     '())))
-         ;; Increase verbosity, so running the test suite does not time out on CI.
-         ((#:make-flags make-flags ''())
-          #~(cons "VERBOSE=4" #$make-flags))))
+                     '())))))
       (properties '((max-silent-time . 36000))) ; 10 hours, for i686.
       (native-inputs
        `(;; GHC 9.2 must be built with GHC >= 8.6.
