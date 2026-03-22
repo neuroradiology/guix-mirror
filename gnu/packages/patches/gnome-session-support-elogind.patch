@@ -1,23 +1,53 @@
-This patch, borrowed from Gentoo, allows configuring gnome-sesssion with
-elogind support.
+Retrieved-from: <https://gitlab.gnome.org/GNOME/gnome-session/-/merge_requests/106.patch>
 
-https://gitweb.gentoo.org/repo/gentoo.git/plain/gnome-base/gnome-session/files/gnome-session-46.0-meson-Support-elogind.patch?id=47aae21c1beeef930aa7e2125d93e52bf237d2b9
+From 3ecb6c5f5e5a9a6eb0f4b61d5c2386821f4cf636 Mon Sep 17 00:00:00 2001
+From: Dudemanguy <random342@airmail.cc>
+Date: Mon, 25 Mar 2024 12:03:18 -0500
+Subject: [PATCH] meson: allow building with elogind
 
---- a/meson.build	2024-07-29 16:43:01.812864903 +0200
-+++ b/meson.build	2024-07-29 16:54:16.654741387 +0200
-@@ -113,8 +113,13 @@
-                                                  pkgconfig_define: ['prefix', session_prefix])
- endif
+elogind also provides compatibility with the logind API. All we need to
+do is not install system-specific things like services, but otherwise
+this can work fine.
+---
+ meson.build | 12 +++++-------
+ 1 file changed, 5 insertions(+), 7 deletions(-)
+
+diff --git a/meson.build b/meson.build
+index 6ed29533..d3e12061 100644
+--- a/meson.build
++++ b/meson.build
+@@ -3,7 +3,7 @@ project(
+   version: '50.0',
+   license: 'GPL2+',
+   default_options: 'buildtype=debugoptimized',
+-  meson_version: '>= 0.60.0'
++  meson_version: '>= 0.64.0'
+ )
+ 
+ session_version = meson.project_version()
+@@ -86,18 +86,16 @@ session_deps = [
+   dependency('gnome-desktop-4'),
+ ]
  
 -libsystemd_dep = dependency('libsystemd', version: '>= 209', required: true)
--session_bin_deps += libsystemd_dep
-+libsystemd_dep = dependency('libsystemd', version: '>= 209', required: false)
-+if libsystemd_dep.found()
-+  session_bin_deps += libsystemd_dep
-+else
-+  elogind_dep = dependency('libelogind', version: '>=209', required: true)
-+  session_bin_deps += elogind_dep
-+endif
+-config_h.set('SYSTEMD_STRICT_ENV',
+-              libsystemd_dep.version().version_compare('< 248'))
+-
+ session_bin_deps = session_deps + [
+-  libsystemd_dep,
++  dependency('libsystemd', 'libelogind', version: '>= 209', required: true),
+   dependency('gio-unix-2.0', version: glib_req_version),
+ ]
++systemd_dep = dependency('systemd', version: '>= 242', required: false, disabler: true)
++
++config_h.set('SYSTEMD_STRICT_ENV', systemd_dep.version().version_compare('< 248'))
  
- configure_file(
-   output: 'config.h',
+ systemd_userunitdir = get_option('systemduserunitdir')
+ if systemd_userunitdir == ''
+-  systemd_dep = dependency('systemd', version: '>= 242', required: true)
+   systemd_userunitdir = systemd_dep.get_variable(pkgconfig: 'systemduserunitdir',
+                                                  pkgconfig_define: ['prefix', session_prefix])
+ endif
+-- 
+GitLab
+

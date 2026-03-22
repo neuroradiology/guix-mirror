@@ -7881,7 +7881,7 @@ such as gzip tarballs.")
 (define-public gnome-session
   (package
     (name "gnome-session")
-    (version "48.0")
+    (version "49.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -7890,7 +7890,7 @@ such as gzip tarballs.")
               (patches (search-patches "gnome-session-support-elogind.patch"))
               (sha256
                (base32
-                "05y48xij8ihq1aifcqayrhy99dfig1ys9wadzjrbvk92bfy9z46x"))))
+                "11c47a7v7sc0harhz7ml1jmmprdnp903f7mfxklq83d6sr2lznzw"))))
     (arguments
      (list
       #:glib-or-gtk? #t
@@ -7908,7 +7908,7 @@ such as gzip tarballs.")
                                                 "bin/gdbus"))))))))))
     (build-system meson-build-system)
     (native-inputs
-     (list docbook-xml-4.1.2
+     (list docbook-xml-4.5
            docbook-xsl
            `(,glib "bin")               ; for glib-compile-schemas, etc.
            intltool
