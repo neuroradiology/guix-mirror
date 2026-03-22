@@ -11559,7 +11559,7 @@ accessibility infrastructure.")
 (define-public orca
   (package
     (name "orca")
-    (version "48.9")
+    (version "50.0.9")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -11568,7 +11568,7 @@ accessibility infrastructure.")
                     name "-" version ".tar.xz"))
               (sha256
                (base32
-                "0sfs06f66dsibvnp87jshhs7n3f8shkn9x7j3ygpk8409za2n2xy"))))
+                "1jq9db71vbqf72kzs0m83cqwr1xmdpkrvb30ppir8ihyjzmx0p8c"))))
     (build-system meson-build-system)
     (arguments
      '(#:glib-or-gtk? #t
@@ -11594,16 +11594,20 @@ accessibility infrastructure.")
                  (("'pgrep -u %s -x orca'")
                   (format #f "'~a -u %s -x orca'" pgrep))))))
          (add-after 'install 'wrap-orca
-           (lambda* (#:key outputs #:allow-other-keys)
+           (lambda* (#:key inputs outputs #:allow-other-keys)
              (wrap-program (search-input-file outputs "bin/orca")
-               `("GI_TYPELIB_PATH" ":" prefix
+               `("GI_TYPELIB_PATH" prefix
                  (,(getenv "GI_TYPELIB_PATH")))
-               `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
+               `("GST_PLUGIN_SYSTEM_PATH" prefix
                  (,(getenv "GST_PLUGIN_SYSTEM_PATH")))
-               `("GUIX_PYTHONPATH" ":" prefix
-                 (,(getenv "GUIX_PYTHONPATH")))))))))
+               `("GUIX_PYTHONPATH" prefix
+                 (,(getenv "GUIX_PYTHONPATH")))
+               `("PATH" prefix
+                 (,(dirname (search-input-file inputs "bin/xkbcomp"))))))))))
     (native-inputs
      (list gettext-minimal
+           `(,glib "bin")
+           gobject-introspection
            itstool
            pkg-config
            libxml2))
@@ -11620,7 +11624,8 @@ accessibility infrastructure.")
            `(,liblouis "python")
            procps                       ; for pgrep
            python
-           python-pygobject-3.50
+           python-dasbus
+           python-pygobject
            python-pyatspi
            speech-dispatcher
            xkbcomp))
