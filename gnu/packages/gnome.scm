@@ -1422,7 +1422,7 @@ extraction, and lookup for applications on the desktop.")
 (define-public gnome-initial-setup
   (package
     (name "gnome-initial-setup")
-    (version "48.1")
+    (version "49.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/gnome-initial-setup/"
@@ -1430,11 +1430,10 @@ extraction, and lookup for applications on the desktop.")
                                   "/gnome-initial-setup-" version ".tar.xz"))
               (sha256
                (base32
-                "0piij9snaj4gmy39jx94ca43slc9aihvmg8z4h9gyrdng5zbznmk"))))
+                "1y6cxpfcwnhfg5a7m9bv7n9b5sbx40cgcn1hi68qd2d01fjb2a1a"))))
     (build-system meson-build-system)
     (arguments
      (list
-      #:configure-flags #~(list "-Dsystemd=false")
       #:glib-or-gtk? #t
       #:phases
       #~(modify-phases %standard-phases
