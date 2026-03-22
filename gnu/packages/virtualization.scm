@@ -634,7 +634,7 @@ server and embedded PowerPC, and S390 guests.")
   ;; QEMU without GUI support, only supporting the host's architecture
   (package/inherit qemu
     (name "qemu-minimal")
-    (outputs '("out" "doc"))
+    (outputs '("out"))
     (synopsis
      "Machine emulator and virtualizer (without GUI or docs) for the host architecture")
     (arguments
