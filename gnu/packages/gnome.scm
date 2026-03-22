@@ -3067,7 +3067,7 @@ API.")
   (package
     (inherit libpeas)
     (name "libpeas")
-    (version "2.0.7")
+    (version "2.2.0")
     (source
      (origin
        (method url-fetch)
@@ -3076,7 +3076,7 @@ API.")
                            name "-" version ".tar.xz"))
        (sha256
         (base32
-         "1jcyfs912h29xpnj3fd2mk7pr1mljs61vhdpypphj88xfrlrv6hy"))))
+         "1n8ab2r579grfy3b5bshf0yqd484846i983zzjmrz9l4y0rp5262"))))
     (arguments
      (substitute-keyword-arguments arguments
        ((#:configure-flags flags #~(list))
