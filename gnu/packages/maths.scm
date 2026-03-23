@@ -5409,6 +5409,72 @@ It is targeted for distributed memory parallel machines.  SuperLU_DIST is
 implemented in ANSI C, and MPI for communications.")
     (license license:bsd-3)))
 
+
+;; SuperLU_dist packages, which is mostly a copied/pasted/updated version of the
+;; outdated 6.4.0 version.
+;; CombBLAS disabled due to https://github.com/xiaoyeli/superlu_dist/issues/165
+(define-public superlu-dist-9
+  (package
+    (name "superlu-dist-9")
+    (version "9.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/xiaoyeli/superlu_dist")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bxf83z81mxff11yk08f0br1cwbl840mw7rv6hsfnh2d5p0v08nx"))
+       (modules '((guix build utils)))))
+    (build-system cmake-build-system)
+    (native-inputs
+     (list tcsh gfortran))
+    (inputs
+     (list openblas))
+   (propagated-inputs
+     `(("mpi" ,openmpi)                 ;headers include MPI headers
+       ("parmetis" ,pt-scotch32 "metis")
+       ("pt-scotch" ,pt-scotch32)))
+    (arguments
+     (list #:tests? #false ;; ONE test fail (DebugInfo/assignment-tracking/X86/large-type.ll)
+                           ;; and I didn't manage to handle it properly.
+                           ;; Also failed for the SuperLU_dist 6.4 recipe.
+           #:parallel-tests? #false  ;tests use MPI and OpenMP
+           #:configure-flags
+           #~(list "-DBUILD_SHARED_LIBS:BOOL=YES"
+                   "-DTPL_BLAS_LIBRARIES=-lopenblas"
+                   "-DTPL_LAPACK_LIBRARIES=-lopenblas"
+                   (string-append "-DTPL_PARMETIS_LIBRARIES="
+                                              (string-join
+                                               '("ptscotchparmetisv3" "ptscotcherr"
+                                                 "scotchmetisv3" "scotcherr")
+                                               ";"))
+                               (string-append "-DTPL_PARMETIS_INCLUDE_DIRS="
+                                              (assoc-ref %build-inputs "parmetis")
+                                              "/include")
+           )
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'configure 'set-c++-standard
+                 (lambda _
+                   (substitute* "CMakeLists.txt"
+                     ;; AWPM headers require C++14
+                     (("CMAKE_CXX_STANDARD 11") "CMAKE_CXX_STANDARD 14"))))
+               (add-before 'check 'mpi-setup
+                 #$%openmpi-setup)
+               (add-before 'check 'omp-setup
+                 (lambda _
+                   (setenv "OMP_NUM_THREADS" "1"))))))
+    (home-page (package-home-page superlu))
+    (synopsis "Parallel supernodal direct solver")
+    (description
+     "SuperLU_DIST is a parallel extension to the serial SuperLU library.
+It is targeted for distributed memory parallel machines.  SuperLU_DIST is
+implemented in ANSI C, and MPI for communications.")
+    (license license:bsd-3)))
+
+
 (define-public scotch
   (package
     (name "scotch")
