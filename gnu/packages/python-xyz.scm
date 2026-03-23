@@ -15340,6 +15340,53 @@ solve linear problems.")
 language, in Python.")
     (license license:expat)))
 
+(define-public python-py-qoi
+  (let ((commit "c576a79f556f4b4cce0735545c80294371054bbd")
+        (version "0")
+        (revision "0"))
+    (package
+      (name "python-py-qoi")
+      (version (git-version version revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/mathpn/py-qoi")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "02sycg36nspbz9lzbb010cwr4fzi188hz4bllphfp018v5y04njq"))))
+      (arguments
+       (list
+        #:tests? #f ;no tests
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-before 'build 'prepare-python-module-setuptools
+              (lambda _
+                (call-with-output-file "pyproject.toml"
+                  (lambda (port)
+                    (format port "[build-system]
+requires = ['setuptools']
+build-backend = 'setuptools.build_meta'
+[project]
+name = 'py-qoi'
+version = ~s
+description = ~s
+[project.scripts]
+\"qoi.py\" = \"qoi:main\"
+[tool.setuptools]
+package-dir = {\"\" = \"src\"}"
+                            #$version
+                            #$(package-description this-package)))))))))
+      (build-system pyproject-build-system)
+      (native-inputs (list python-setuptools))
+      (propagated-inputs (list python-pillow))
+      (home-page "https://github.com/mathpn/py-qoi")
+      (synopsis "QOI encoder and decoder script in Python")
+      (description "The main goal of this project is
+to implement the QOI in a \"pythonic\" way, with minimal dependencies.")
+      (license license:expat))))
+
 (define-public python-py-tes
   (package
     (name "python-py-tes")

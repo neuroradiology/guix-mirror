@@ -1578,6 +1578,33 @@ It aims to conform to RFC 7159.")
                    (("-Werror") ""))
                  #t))))))
 
+(define-public json-h
+  (let ((commit "d35f244e439cde5a8bdc781ee68e0ab2019f505d")
+        (version "0")
+        (revision "0"))
+    (package
+      (name "json-h")
+      (version (git-version version revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/sheredom/json.h")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "07wqksdndfsrd3mca4caz35nbi0bn77gkc4kxgvi0y8ppwvh9f5x"))))
+      (build-system copy-build-system)
+      (arguments '(#:install-plan '(("json.h" "include/json_h/"))) )
+      (home-page "https://github.com/sheredom/json.h")
+      (synopsis "Single header JSON parser in C and C++")
+      (description "This is a simple single header solution to parsing JSON in C and C++.
+
+JSON is parsed into a read-only, single allocation buffer. The current
+supported compilers are gcc, clang and msvc.  The current supported platforms
+are Windows, mac OS and Linux.")
+      (license license:unlicense))))
+
 (define-public json-parser
   (package
     (name "json-parser")

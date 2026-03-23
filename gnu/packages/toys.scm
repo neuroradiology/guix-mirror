@@ -39,11 +39,15 @@
   #:use-module (guix utils)
   #:use-module (gnu packages)
   #:use-module (gnu packages base)
+  #:use-module (gnu packages backup)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
   #:use-module (gnu packages check)
+  #:use-module (gnu packages datastructures)
   #:use-module (gnu packages flex)
+  #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages gtk)
+  #:use-module (gnu packages image)
   #:use-module (gnu packages man)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages multiprecision)
@@ -51,7 +55,10 @@
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages pretty-print)
+  #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
+  #:use-module (gnu packages python-xyz)
+  #:use-module (gnu packages web)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg))
 
@@ -511,6 +518,63 @@ on the text terminal.  It serves no useful purpose but to discourage
 mistakenly typing @command{sl} instead of @command{ls}.")
     (license (license:non-copyleft "file://LICENSE"
                                    "See LICENSE in the distribution."))))
+
+(define-public wl-shimeji
+  (package
+    (name "wl-shimeji")
+    (version "0.0.2")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/CluelessCatBurger/wl_shimeji")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "161h5dmmarp63c0hzj4lvdzlqmpfa0kjqlq36x06hq1hxv2hv8qn"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; vendor third party header-only libraries in place of git submodules
+          (add-before 'build 'copy-third-party-headers
+            (lambda _
+              (copy-file (string-append #$(this-package-input "qoi")
+                                        "/include/qoi/qoi.h")
+                         "src/third_party/qoi/qoi.h")
+              (copy-file (string-append #$(this-package-input "json-h")
+                                        "/include/json_h/json.h")
+                         "src/third_party/json.h/json.h")))
+          ;; patch import line and use the packaged version
+          (add-before 'build 'patch-import
+            (lambda _
+              (substitute* "src/shimejictl/client.py"
+                (("qoi.src.qoi") "qoi"))))
+          (delete 'configure) ; no configure script
+          (delete 'check))))  ; no test target
+    (native-inputs
+     (list pkg-config
+           which))
+    (inputs
+     (list wayland
+           wayland-protocols
+           libarchive
+           uthash
+           qoi
+           json-h))
+    (propagated-inputs
+     (list python
+           python-pillow
+           python-py-qoi))
+    (home-page "https://github.com/CluelessCatBurger/wl_shimeji")
+    (synopsis "Shimeji reimplementation for the Wayland")
+    (description "This is a reimplementation of the
+@uref{https://kilkakon.com/shimeji/, Shimeji} for Wayland in C.")
+    (license license:gpl2)))
 
 (define-public xfishtank
   (package

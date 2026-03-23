@@ -3124,3 +3124,31 @@ filter.
     (inherit libyuv)
     (version "2021.4")
     (properties `((superseded . ,libyuv)))))
+
+(define-public qoi
+  (let ((commit "6fff9b70dd79b12f808b0acc5cb44fde9998725e")
+        (version "0")
+        (revision "0"))
+    (package
+      (name "qoi")
+      (version (git-version version revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/phoboslab/qoi")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "078zasncyylgnwx6br82nkjssl82wygz6fh8zm65fbfpadzfa3x7"))))
+      (build-system copy-build-system)
+      (arguments '(#:install-plan '(("qoi.h" "include/qoi/"))) )
+      (home-page "https://github.com/phoboslab/qoi")
+      (synopsis "Single-file QOI encoder and decoder for C/C++")
+      (description "This is a single-file header-only library for QOI - the \"Quite OK Image\"
+format for fast, lossless image compression.
+
+QOI encodes and decodes images in a lossless format. Compared to stb_image and
+stb_image_write QOI offers 20x-50x faster encoding, 3x-4x faster decoding and
+20% better compression.")
+      (license license:expat))))
