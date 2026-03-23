@@ -1091,3 +1091,32 @@ servers.")
              (@ (guix licenses) zlib)
              (non-copyleft "file://src/lib/libc/hash/hashhl.c"
                            "See debian/copyright in the distribution."))))))
+
+(define-public no-ed-errno
+  (package
+    (name "no-ed-errno")
+    (version "0.0.0")
+    (source #f)
+    (build-system trivial-build-system)
+    (arguments
+     (list
+      #:modules '((guix build utils))
+      #:builder
+      #~(begin
+          (use-modules (guix build utils))
+          (let ((includedir (string-append #$output "/include")))
+            (mkdir-p includedir)
+            (call-with-output-file (string-append includedir "/errno.h")
+              (lambda (port)
+                (display "
+#include_next <errno.h>
+#ifdef ED
+#undef ED
+#endif
+" port)))))))
+    (home-page "")
+    (synopsis "")
+    (description "")
+    (license #f)
+    (properties '((hidden? #t)))))
+
