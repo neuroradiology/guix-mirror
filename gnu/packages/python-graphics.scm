@@ -354,7 +354,7 @@ Design spec without sacrificing ease of use or application performance.")
 (define-public python-pivy
   (package
     (name "python-pivy")
-    (version "0.6.8")
+    (version "0.6.10")
     (source
       (origin
         (method git-fetch)
@@ -363,8 +363,8 @@ Design spec without sacrificing ease of use or application performance.")
                (commit version)))
         (file-name (git-file-name name version))
         (sha256
-         (base32 "00l4r06dwmgn8h29nrl3g3yv33cfyizyylk28x1j95qyj36sggfb"))))
-    (build-system python-build-system)
+         (base32 "1ap0z41j6nwwhbwpans6gz0ik6qj97d56hixzj0ni0q760skh40d"))))
+    (build-system pyproject-build-system)
     (arguments
      (list
       ;; The test suite fails due to an import cycle between 'pivy' and '_coin'
@@ -378,7 +378,7 @@ Design spec without sacrificing ease of use or application performance.")
                 (("\\$\\{SoQt_INCLUDE_DIRS}")
                  "${Coin_INCLUDE_DIR};${SoQt_INCLUDE_DIRS}")))))))
     (native-inputs
-      (list cmake-minimal swig-4.0))
+      (list cmake-minimal python-setuptools swig-4.0))
     (inputs
       (list python-wrapper
             qtbase-5
