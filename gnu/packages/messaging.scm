@@ -2979,7 +2979,8 @@ It's a spin-off of the Psi XMPP client.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1dy99ma8iqycl5j52zsahlwrgps96sschnn8jqm7pqmy2rz8ijlr"))))
+        (base32 "1dy99ma8iqycl5j52zsahlwrgps96sschnn8jqm7pqmy2rz8ijlr"))
+       (patches (search-patches "python-zulip-adjust-integrations.patch"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -3020,7 +3021,7 @@ It's a spin-off of the Psi XMPP client.")
            python-google-api-client
            python-google-auth-httplib2
            python-google-auth-oauthlib
-           ;; python-irc
+           python-irc
            ;; python-litellm
            python-matrix-nio
            ;; python-mercurial
