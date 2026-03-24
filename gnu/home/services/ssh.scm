@@ -147,7 +147,10 @@
 (define-maybe symbol)
 
 (define (serialize-raw-configuration-string field value)
-  (string-append value "\n"))
+  (string-concatenate
+   (map (lambda (line) (string-append "  " line "\n"))
+        (filter (negate string-null?)
+                (string-split value #\newline)))))
 (define raw-configuration-string? string?)
 
 (define (string-list? lst)
@@ -345,8 +348,8 @@ server, as an alist of strings of the form @code{'(\"@var{variable}\"
 configured to accept those environment variables.")
   (extra-content
    (raw-configuration-string "")
-   "Extra content appended as-is to this @code{Host} block in
-@file{~/.ssh/config}."))
+   "Extra content appended to this @code{Host} block in
+@file{~/.ssh/config}, with each line indented by two spaces."))
 
 (define (serialize-openssh-host config)
   (define (openssh-host-name-or-match-field? field)

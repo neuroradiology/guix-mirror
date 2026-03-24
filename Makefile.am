@@ -589,6 +589,7 @@ SCM_TESTS =					\
   tests/import/texlive.scm			\
   tests/import/utils.scm			\
   tests/home-import.scm				\
+  tests/home-openssh.scm			\
   tests/home-services.scm			\
   tests/http-client.scm				\
   tests/inferior.scm				\
