@@ -33,14 +33,16 @@
 (define-public nettle
   (package
     (name "nettle")
-    (version "3.10.2")
+    (version "4.0")
     (source (origin
+              ;; Git-minimal depends on nettle.
+              ;; Switching to git-fetch would produce a circular dependency.
               (method url-fetch)
               (uri (string-append "mirror://gnu/nettle/nettle-"
                                   version ".tar.gz"))
               (sha256
                (base32
-                "1d8rnlgmzi3mnv17yvpjxav5max05nli133bbbkbbazjn4fgb7zy"))))
+                "152h7w3ykcaw6jxj2gq38gd6hm7a70slbg5k5winp101v80brp9s"))))
     (build-system gnu-build-system)
     (arguments
      (list
