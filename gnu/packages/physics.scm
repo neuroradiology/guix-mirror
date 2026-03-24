@@ -557,18 +557,19 @@ remove spurious artifacts in the data.")
     (build-system meson-build-system)
     (arguments
      (list
-      #:imported-modules `((guix build python-build-system)
-                           ,@%meson-build-system-modules)
+      #:imported-modules (append %pyproject-build-system-modules
+                                 %meson-build-system-modules)
       #:modules '((guix build meson-build-system)
-                  ((guix build python-build-system) #:prefix py:)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils))
+      #:test-flags
+      #~(list "../source/src/quasielasticbayes/test")
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'install 'check
-            (lambda* (#:key tests? inputs outputs #:allow-other-keys)
-              (when tests?
-                (py:add-installed-pythonpath inputs outputs)
-                (invoke "pytest" "../source/src/quasielasticbayes/test")))))))
+          (add-after 'install 'add-install-to-pythonpath
+            (assoc-ref py:%standard-phases 'add-install-to-pythonpath))
+          (add-after 'add-install-to-pythonpath 'check
+            (assoc-ref py:%standard-phases 'check)))))
     (native-inputs
      (list gfortran
            python
