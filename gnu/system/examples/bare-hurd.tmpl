@@ -63,6 +63,11 @@
                     ;;        (static-networking
                     ;;         ...)))
                     ;; %base-services/hurd
-                    %base-services+qemu-networking/hurd))))
+                    (modify-services %base-services+qemu-networking/hurd
+                      (guix-service-type
+                       config =>
+                       (guix-configuration
+                         (inherit config)
+                         (guix (current-guix)))))))))
 
 %hurd-os
