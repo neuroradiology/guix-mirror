@@ -164,7 +164,7 @@ a powerful programming interface to gather information about the hardware,
 bind processes, and much more.")
     (license license:bsd-3)))
 
-(define-public hwloc-2
+(define-public hwloc
   (package
     (name "hwloc")
     (version "2.13.0")
@@ -274,9 +274,7 @@ a powerful programming interface to gather information about the hardware,
 bind processes, and much more.")
     (license license:bsd-3)))
 
-(define-public hwloc
-  ;; The latest stable series of hwloc.
-  hwloc-2)
+(define-deprecated-package hwloc-2 hwloc)
 
 (define-public openmpi-4
   (package
