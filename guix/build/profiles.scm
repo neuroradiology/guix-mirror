@@ -62,13 +62,20 @@ user-friendly name of the profile is, for instance ~/.guix-profile rather than
   "Write the given environment variable definition to PORT."
   (match-lambda
     ((search-path . value)
-     (display (search-path-definition search-path value
-                                      #:kind (if (search-path-specification-profile-composable?
-                                                   search-path)
-                                                  'prefix
-                                                  'exact))
-              port)
-     (newline port))))
+     (let ((composable? (search-path-specification-profile-composable?
+                          search-path)))
+       (unless composable?
+         (let ((variable (search-path-specification-variable search-path)))
+           (format port "if [ -n \"$~a\" ]~%" variable)
+           (format port "then~%")
+           (format port "  echo \"warning: overwriting $~a because it is not profile-composable\" >&2~%" variable)
+           (format port "fi~%")))
+       (display (search-path-definition search-path value
+                                        #:kind (if composable?
+                                                    'prefix
+                                                    'exact))
+                port)
+       (newline port)))))
 
 (define (build-etc/profile output search-paths)
   "Build the 'OUTPUT/etc/profile' shell file containing environment variable
