@@ -258,6 +258,7 @@ information, refer to the @samp{dbus-daemon(1)} man page.")))
         (base32 "0v8db3mgmlg413abicqbfh1jw3k5zqyiczqyzpbb1krpsxr9jwxm"))
        (patches
         (search-patches "glib-appinfo-watch.patch"
+                        "glib-gmodule-avoid-duplicate-shared-library-loading.patch"
                         "glib-skip-failing-test.patch"))
        (modules '((guix build utils)))
        (snippet

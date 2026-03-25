@@ -1,0 +1,67 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-03-16T00:00:00
+Subject: Reuse existing loaded shared objects on g_module_open
+
+When g_module_open is called with an absolute path for a shared library
+that is already loaded from a different absolute path (e.g. via NEEDED
+dependencies resolved by the dynamic linker), dlopen loads a second copy
+of the library because the different paths have different inodes.  This
+causes fatal errors such as GType registration conflicts ("cannot
+register existing type").
+
+This is a problem on Guix, where GObject Introspection typelibs contain
+absolute store paths to shared libraries.  When multiple Guix profiles
+are active, GI_TYPELIB_PATH can contain typelibs that reference
+different store paths for the same library.  Loading the same library
+twice from different store paths crashes the process.
+
+Fix this by checking, in _g_module_open, whether a library with the same
+basename (soname) is already loaded before calling dlopen with the
+absolute path.  dlopen with RTLD_NOLOAD probes the already-loaded list
+without searching the filesystem or loading anything.  If found, the
+existing handle is reused directly.
+
+This is safe because:
+ - RTLD_NOLOAD only probes; it never loads or searches.
+ - g_module_find_by_handle then deduplicates by handle identity,
+   reusing any existing GModule.
+ - When the library is NOT loaded, RTLD_NOLOAD returns NULL and the
+   original absolute path is used unchanged.
+
+--- a/gmodule/gmodule-dl.c	2026-03-26 00:03:54.702973457 +0000
++++ b/gmodule/gmodule-dl.c	2026-03-26 00:06:15.691314769 +0000
+@@ -132,11 +132,30 @@
+ 		gboolean     bind_local,
+                 GError     **error)
+ {
+-  gpointer handle;
+-  
++  gpointer handle = NULL;
++  int dl_flags = (bind_local ? RTLD_LOCAL : RTLD_GLOBAL) | (bind_lazy ? RTLD_LAZY : RTLD_NOW);
++
+   lock_dlerror ();
+-  handle = dlopen (file_name,
+-                   (bind_local ? RTLD_LOCAL : RTLD_GLOBAL) | (bind_lazy ? RTLD_LAZY : RTLD_NOW));
++
++#ifdef RTLD_NOLOAD
++  /* If file_name is an absolute path, check whether a library with the
++     same basename (soname) is already loaded in the process.  If it is,
++     reuse the existing handle instead of loading a second copy from a
++     different path (which would be treated as a separate library due to
++     different inode, causing e.g. GType conflicts).  */
++  if (file_name != NULL && g_path_is_absolute (file_name))
++    {
++      const gchar *base = strrchr (file_name, G_DIR_SEPARATOR);
++      if (base != NULL && base[1] != '\0')
++        handle = dlopen (base + 1, dl_flags | RTLD_NOLOAD);
++    }
++
++  if (handle)
++    g_info ("g_module_open: Reused open shared object instead of loading '%s'", file_name);
++  else
++#endif
++  handle = dlopen (file_name, dl_flags);
++
+   if (!handle)
+     {
+       const gchar *message = fetch_dlerror (TRUE);
