@@ -1815,14 +1815,14 @@ For more information, refer to
 (define-public os-prober
   (package
     (name "os-prober")
-    (version "1.81")
+    (version "1.84")
     (source
      (origin
        (method url-fetch)
        (uri (string-append "mirror://debian/pool/main/o/os-prober/os-prober_"
                            version ".tar.xz"))
        (sha256
-        (base32 "10w8jz6mqhp0skdcam9mpgv79vx1sv7lkpra3rqjg0jkhvn2in9g"))))
+        (base32 "0rxhswyx0b668l880kwvvifni3mpqwi4b9q7394wk3kdk12q5r22"))))
     (build-system gnu-build-system)
     (arguments
      (list
