@@ -83,6 +83,7 @@
 ;;; Copyright © 2026 Rodion Goritskov <rodion@goritskov.com>
 ;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2026 Jonathan Frederickson <jonathan@terracrypt.net>
+;;; Copyright © 2026 Felipe Keiler <guix@felipe.keiler.nom.br>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -2562,6 +2563,36 @@ UTS#46.")
 It packages up JavaScript and TypeScript code, along with JSON and other data,
 for distribution on the web.")
     (license license:expat)))
+
+(define-public lightningcss
+  (package
+    (name "lightningcss")
+    (version "1.0.0-alpha.71")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "lightningcss" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0ds9nlmlf1m9zi7n12gxkdswzax8gfxri6q9hqycj2jry3118qyb"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:features '(list "cli")))
+    (inputs (cargo-inputs 'lightningcss))
+    (home-page "https://lightningcss.dev/")
+    (synopsis "CSS parser, transformer, and minifier")
+    (description
+     "Command-line interface for LightningCSS.  It can be used to:
+@itemize
+@item Reduce the size of CSS files and generate sourcemaps for debugging
+@item Transform newer syntax into older, more widely supported syntax
+@item Bundle multiple CSS files into a single files
+@item Create CSS modules, which map class names into unique names
+@end itemize
+A full list of options can be seen by invoking @code{lightningcss --help}.")
+    (license license:mpl2.0)))
 
 (define-public tinyproxy
   (package
