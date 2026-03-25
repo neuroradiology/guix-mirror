@@ -3634,6 +3634,73 @@ libraries and embed them into your own distribution.  Jar Jar Links includes
 an Ant task that extends the built-in @code{jar} task.")
     (license license:asl2.0)))
 
+(define (jte-module module)
+  (let ((base java-jte-parent-pom))
+    (package
+      (inherit base)
+      (name (string-append "java-" module))
+      (source
+       (origin
+         (inherit (package-source base))
+         (modules '((guix build utils)))
+         (snippet '(begin
+                     (for-each delete-file
+                               (find-files "." ".*\\.(a|class|exe|jar|so|zip)$"))
+                     #t))))
+      (build-system maven-build-system)
+      (propagated-inputs (list java-jte-parent-pom))
+      (arguments
+       `(#:jdk ,openjdk17
+         #:exclude
+         (("org.apache.maven.plugins" .
+           ("maven-javadoc-plugin" "maven-source-plugin")))
+         #:maven-plugins ,(modify-inputs (default-maven-plugins)
+                           ;; Avoid a potential cyclic dependency as
+                           ;;  JUnit Platform depends on JTE
+                           (delete "java-surefire-junit-platform"))
+         #:phases (modify-phases %standard-phases
+                    (add-before 'configure 'remove-test-dependencies
+                      (lambda _
+                        ;; maven-build-system fails to exclude these test
+                        ;; dependencies
+                        (substitute* "pom.xml"
+                          (("<dependencies>") "<!--")
+                          (("</dependencies>") "-->"))))
+                    (add-before 'configure 'keep-single-module
+                      (lambda _
+                        (let ((module-dir (string-append "./" ,module)))
+                          (for-each
+                           delete-file-recursively
+                           (find-files "."
+                                       (lambda (f _)
+                                         (and (directory-exists? f)
+                                              ;; is exactly a subdirectory:
+                                              (eq? 1 (string-count f #\/))
+                                              (not (equal? f module-dir))))
+                                       #:directories? #t)))))
+                    (add-before 'build 'chdir-for-build
+                      (lambda args
+                        (chdir ,module)))
+                    (add-before 'build 'maven-workarounds
+                      (lambda _
+                        ;; workaround cglib failure with JDK17
+                        (setenv
+                         "MAVEN_OPTS"
+                         "--add-opens=java.base/java.lang=ALL-UNNAMED"))))))
+      (properties '((hidden? . #t)))
+      (license license:asl2.0))))
+
+(define-public java-jte-runtime-bootstrap
+  (let ((base (jte-module "jte-runtime")))
+    (package
+      (inherit base)
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:tests? _ #t) #f))) ; tests are enabled in the non-bootstrap package
+    (description "Library designed to introduce as few new keywords as possible
+ and builds upon existing language features, making it straightforward to reason
+ about what a template does.  This package provides runtime."))))
+
 (define-public java-hamcrest
   (package
     (name "java-hamcrest")
