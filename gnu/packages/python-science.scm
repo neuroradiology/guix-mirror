@@ -3910,13 +3910,18 @@ tissue-specificity metrics for gene expression.")
 (define-public python-pandas
   (package
     (name "python-pandas")
-    (version "2.3.3")
+    (properties '((upstream-version . "2.3.3")
+                  (commit . "9c8bc3e55188c8aff37207a74f1dd144980b8874")
+                  (revision . "0")))
+    (version (git-version (assoc-ref properties 'upstream-version)
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/pandas-dev/pandas")
-              (commit (string-append "v" version))))
+              (commit (assoc-ref properties 'commit))))
        (file-name (git-file-name name version))
        (sha256
         (base32 "0qf4frgj31kd9i544n8v03a0bv9mgml3f7n9n1rik187q3r8ygfg"))
@@ -3939,12 +3944,15 @@ tissue-specificity metrics for gene expression.")
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-generate-version
             (lambda _
-              ;; See: <https://github.com/pandas-dev/pandas/issues/59459>.
-              (substitute* "generate_version.py"
-                (("version =.*")
-                 (format #f "version = ~s~%" #$version))
-                (("git_version =.*")
-                 (format #f "git_version = ~s~%" #$version)))))
+              (with-output-to-file "_meson_version.py"
+                (lambda _
+                  (display
+                   #$(format #f "
+__version__ = ~s
+__git__version = ~s~%"
+                             (assoc-ref properties 'upstream-version)
+                             (string-take (assoc-ref properties 'commit)
+                                          7)))))))
           (replace 'check
             (lambda* (#:key inputs outputs test-flags tests? #:allow-other-keys)
               (when tests?
