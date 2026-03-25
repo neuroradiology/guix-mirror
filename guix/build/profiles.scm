@@ -62,7 +62,11 @@ user-friendly name of the profile is, for instance ~/.guix-profile rather than
   "Write the given environment variable definition to PORT."
   (match-lambda
     ((search-path . value)
-     (display (search-path-definition search-path value #:kind 'prefix)
+     (display (search-path-definition search-path value
+                                      #:kind (if (search-path-specification-profile-composable?
+                                                   search-path)
+                                                  'prefix
+                                                  'exact))
               port)
      (newline port))))
 

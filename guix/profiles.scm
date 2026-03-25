@@ -2173,10 +2173,11 @@ paths."
   (when pure?
     (purify-environment white-list white-list-regexps))
   (for-each (match-lambda
-              ((($ <search-path-specification> variable _ separator) . value)
+              ((($ <search-path-specification> variable _ separator
+                                               _ _ profile-composable?) . value)
                (let ((current (getenv variable)))
                  (setenv variable
-                         (if (and current (not pure?))
+                         (if (and current (not pure?) profile-composable?)
                              (if separator
                                  (string-append value separator current)
                                  value)

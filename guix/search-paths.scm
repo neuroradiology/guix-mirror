@@ -32,6 +32,7 @@
             search-path-specification-separator
             search-path-specification-file-type
             search-path-specification-file-pattern
+            search-path-specification-profile-composable?
 
             $CPLUS_INCLUDE_PATH
             $C_INCLUDE_PATH
@@ -79,7 +80,9 @@
   (file-type    search-path-specification-file-type ;symbol
                 (default 'directory))
   (file-pattern search-path-specification-file-pattern ;#f | string
-                (default #f)))
+                (default #f))
+  (profile-composable?  search-path-specification-profile-composable? ;boolean
+                        (default #t)))
 
 (define $CPLUS_INCLUDE_PATH
   (search-path-specification
@@ -211,13 +214,25 @@ corresponds to the arguments expected by `set-path-environment-variable'."
   ;; Note that this sexp format is used both by build systems and in
   ;; (guix profiles), so think twice before you change it.
   (match spec
-    (($ <search-path-specification> variable files separator type pattern)
-     `(,variable ,files ,separator ,type ,pattern))))
+    (($ <search-path-specification> variable files separator type pattern
+                                    profile-composable?)
+     (if profile-composable?
+         `(,variable ,files ,separator ,type ,pattern)
+         `(,variable ,files ,separator ,type ,pattern ,profile-composable?)))))
 
 (define (sexp->search-path-specification sexp)
   "Convert SEXP, which is as returned by 'search-path-specification->sexp', to
 a <search-path-specification> object."
   (match sexp
+    ((variable files separator type pattern profile-composable?)
+     (search-path-specification
+      (variable variable)
+      (files files)
+      (separator separator)
+      (file-type type)
+      (file-pattern pattern)
+      (profile-composable? profile-composable?)))
+    ;; For backwards compatibility with manifests that lack the field.
     ((variable files separator type pattern)
      (search-path-specification
       (variable variable)
