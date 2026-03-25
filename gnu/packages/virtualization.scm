@@ -1875,7 +1875,7 @@ virtualization library.")
                 (for-each (lambda (file)
                             (format #t "wrapping ~a~%" file)
                             (wrap-program file
-                              `("GI_TYPELIB_PATH" prefix ,paths)
+                              `("GI_TYPELIB_PATH" = ,paths)
                               `("GUIX_PYTHONPATH" prefix
                                 ;; FIXME: This wraps too much (see: bug#25235).
                                 (,(getenv "GUIX_PYTHONPATH")))))

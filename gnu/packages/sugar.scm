@@ -139,7 +139,7 @@
                    (wrap-program executable
                      `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
                                             ,(py:site-packages inputs outputs)))
-                     `("GI_TYPELIB_PATH" prefix
+                     `("GI_TYPELIB_PATH" =
                        (,(getenv "GI_TYPELIB_PATH")))))
                (find-files (string-append #$output "/bin") "^sugar.*")))))))
     (inputs
@@ -360,7 +360,7 @@ and metadata, and the journal with querying and full text search.")
               (wrap-program (search-input-file outputs "bin/sugar-activity3")
                 `("GUIX_PYTHONPATH" = (,(getenv "GUIX_PYTHONPATH")
                                        ,(python:site-packages inputs outputs)))
-                `("GI_TYPELIB_PATH" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")
                    ,(string-append #$output "/lib/girepository-1.0")))))))))
     (inputs

@@ -1673,7 +1673,7 @@ can be used as backgrounds in the MATE Desktop environment.")
             (lambda* (#:key outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/pluma")
                 ;; For plugins (same as gedit).
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))
                 `("GUIX_PYTHONPATH" ":" prefix
                   (,(getenv "GUIX_PYTHONPATH")))

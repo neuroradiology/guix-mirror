@@ -80,7 +80,7 @@
           (add-before 'wrap 'wrap-with-GI_TYPELIB_PATH
             (lambda* (#:key inputs #:allow-other-keys)
               (wrap-program (string-append #$output "/bin/gramps")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   ,(filter-map
                     (match-lambda
                       ((output . directory)

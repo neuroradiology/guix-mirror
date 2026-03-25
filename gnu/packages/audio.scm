@@ -3404,7 +3404,7 @@ audio signal streaming.")
                          (wrap-program (string-append bin "jack_mixer")
                            `("GUIX_PYTHONPATH" ":" prefix
                              (,(getenv "GUIX_PYTHONPATH") ,lib))
-                           `("GI_TYPELIB_PATH" ":" prefix
+                           `("GI_TYPELIB_PATH" =
                              (,gi-typelib-path)))))))))
     (native-inputs (list pkg-config python-cython python-docutils
                          gettext-minimal glib))

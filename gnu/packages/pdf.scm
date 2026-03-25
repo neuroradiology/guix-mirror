@@ -1749,7 +1749,7 @@ cropping, and transforming PDF files.")
             (lambda _
               (let ((program (string-append #$output "/bin/pdfarranger")))
                 (wrap-program program
-                  `("GI_TYPELIB_PATH" ":" prefix
+                  `("GI_TYPELIB_PATH" =
                     (,(getenv "GI_TYPELIB_PATH")))))))
           (add-before 'sanity-check 'set-home
             (lambda _

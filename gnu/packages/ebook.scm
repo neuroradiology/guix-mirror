@@ -601,7 +601,7 @@ following formats:
                      (python-path     (getenv "GUIX_PYTHONPATH")))
                 (wrap-program (string-append #$output "/bin/cozy")
                   `("LD_LIBRARY_PATH" ":" prefix (,libmagic-path))
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path))
                   `("GST_PLUGIN_SYSTEM_PATH" ":" prefix (,gst-plugin-path))
                   `("GUIX_PYTHONPATH" ":" prefix (,python-path ,pylib)))))))))
     (native-inputs

@@ -194,7 +194,7 @@ Protocol.")
                  (wrap-program (string-append out "/bin/syncthing-gtk")
                    `("GUIX_GDK_PIXBUF_MODULE_FILES" ":" suffix
                      (,(getenv "GUIX_GDK_PIXBUF_MODULE_FILES")))
-                   `("GI_TYPELIB_PATH" ":" suffix
+                   `("GI_TYPELIB_PATH" =
                      (,(getenv "GI_TYPELIB_PATH"))))))))))
       (native-inputs (list python-setuptools))
       (inputs

@@ -84,7 +84,7 @@
             (lambda _
               (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (string-append #$output "/bin/gpodder")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))))))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))))))
     (native-inputs
      (list intltool
            python-minimock

@@ -626,7 +626,8 @@ be used when cross-compiling."
      (list
       (search-path-specification
        (variable "GI_TYPELIB_PATH")
-       (files '("lib/girepository-1.0")))))
+       (files '("lib/girepository-1.0"))
+       (profile-composable? #f))))
     (search-paths native-search-paths)
     (synopsis "GObject introspection tools and libraries")
     (description "GObject introspection is a middleware layer between

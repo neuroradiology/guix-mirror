@@ -618,7 +618,7 @@ of writing test cases for asynchronous interactions.")
             (lambda _
               (let ((typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (string-append #$output "/bin/org.gnome.Decibels")
-                  `("GI_TYPELIB_PATH" ":" prefix (,typelib-path))))))
+                  `("GI_TYPELIB_PATH" = (,typelib-path))))))
           (add-after 'glib-or-gtk-wrap 'install-alias
             (lambda _
               (symlink (string-append #$output "/bin/org.gnome.Decibels")
@@ -1553,11 +1553,10 @@ sharing to the masses.")
             (lambda* (#:key outputs #:allow-other-keys)
               (let ((prog (string-append (assoc-ref outputs "out")
                                          "/bin/sushi")))
-                ;; Put existing typelibs before sushi's deps, so as to
-                ;; correctly infer gdk-pixbuf.
                 (wrap-program prog
-                  `("GI_TYPELIB_PATH" suffix
-                    (,(getenv "GI_TYPELIB_PATH"))))))))))
+                  `("GI_TYPELIB_PATH" =
+                    (,(string-append #$output "/lib/sushi/girepository-1.0")
+                     ,(getenv "GI_TYPELIB_PATH"))))))))))
     (native-inputs
      (list `(,glib "bin")
            gettext-minimal
@@ -1973,7 +1972,7 @@ to other formats.")
                        ;; gnome-desktop.
                        (wrap-program (search-input-file outputs
                                                         "bin/gnome-characters")
-                         `("GI_TYPELIB_PATH" ":" prefix
+                         `("GI_TYPELIB_PATH" =
                            (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list gettext-minimal
@@ -2886,7 +2885,7 @@ guidelines.")
                 (for-each
                  (lambda (program)
                    (wrap-program program
-                     `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))))
+                     `("GI_TYPELIB_PATH" = (,gi-typelib-path))))
                  (map (lambda (name)
                         (string-append #$output "/bin/" name))
                       '("system-config-printer"
@@ -3327,7 +3326,7 @@ compiles to GTKBuilder XML.")
                (lambda (prog)
                  (unless (wrapped-program? prog)
                    (wrap-program prog
-                     `("GI_TYPELIB_PATH" suffix
+                     `("GI_TYPELIB_PATH" =
                        (,(string-append #$output "/lib/girepository-1.0")
                         ,(getenv "GI_TYPELIB_PATH")))
                      ;; icons and schemas
@@ -6578,7 +6577,7 @@ discovery protocols.")
                     (gst-plugin-path (getenv "GST_PLUGIN_SYSTEM_PATH"))
                     (grl-plugin-path (getenv "GRL_PLUGIN_PATH")))
                 (wrap-program (string-append out "/bin/totem")
-                  `("GI_TYPELIB_PATH"        ":" suffix (,gi-typelib-path))
+                  `("GI_TYPELIB_PATH"        = (,gi-typelib-path))
                   `("GST_PLUGIN_SYSTEM_PATH" ":" prefix (,gst-plugin-path))
                   `("GRL_PLUGIN_PATH"        ":" prefix (,grl-plugin-path)))
                 (wrap-program (string-append out "/bin/totem-video-thumbnailer")
@@ -6618,7 +6617,7 @@ which can read a large number of file formats.")
           (add-after 'install 'wrap-rhythmbox
             (lambda* (#:key outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/rhythmbox")
-                `("GI_TYPELIB_PATH"        ":" prefix
+                `("GI_TYPELIB_PATH"        =
                   (,(getenv "GI_TYPELIB_PATH")))
                 `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
                   (,(getenv "GST_PLUGIN_SYSTEM_PATH")))
@@ -6709,7 +6708,7 @@ supports playlists, song ratings, and any codecs installed through gstreamer.")
             (lambda* (#:key outputs #:allow-other-keys)
               (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (search-input-file outputs "bin/eog")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))))))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))))))
     (propagated-inputs
      (list dconf
            libhandy))                   ;libhandy is required by eog.pc
@@ -7797,7 +7796,7 @@ configuration program to choose applications starting on login.")
            (lambda* (#:key inputs outputs #:allow-other-keys)
              (wrap-program (string-append (assoc-ref outputs "out")
                                           "/bin/gjs")
-               `("GI_TYPELIB_PATH" suffix
+               `("GI_TYPELIB_PATH" =
                  (,(dirname
                     (search-input-file
                      inputs
@@ -7863,7 +7862,7 @@ javascript engine and the GObject introspection framework.")
             (lambda* (#:key outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/gedit")
                 ;; For plugins.
-                `("GI_TYPELIB_PATH" ":" prefix (,(getenv "GI_TYPELIB_PATH")))
+                `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))
                 `("GUIX_PYTHONPATH" ":" prefix (,(getenv "GUIX_PYTHONPATH")))
                 ;; For language-specs.
                 `("XDG_DATA_DIRS" ":" prefix
@@ -8337,7 +8336,7 @@ Evolution (hence the name), but is now used by other packages as well.")
                (lambda (prog)
                  (wrap-program prog
                    `("GUIX_PYTHONPATH"      ":" prefix (,python-path))
-                   `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))))
+                   `("GI_TYPELIB_PATH" = (,gi-typelib-path))))
                (list (string-append #$output "/bin/caribou-preferences")
                      (string-append #$output "/libexec/antler-keyboard")))))))))
     (native-inputs
@@ -9481,7 +9480,7 @@ properties, screen resolution, and other GNOME parameters.")
                   (for-each
                    (lambda (prog)
                      (wrap-program (string-append #$output "/bin/" prog)
-                       `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))))
+                       `("GI_TYPELIB_PATH" = (,gi-typelib-path))))
                    '("gnome-shell" "gnome-extensions" "gnome-extensions-app"))
                   (substitute* (string-append #$output "/share/gnome-shell/"
                                               "org.gnome.Shell.Extensions")
@@ -10310,7 +10309,7 @@ associations for GNOME.")
               ;; GNOME Weather needs the typelib files of GTK+, Pango etc at
               ;; runtime.
               (wrap-program (search-input-file outputs "bin/gnome-weather")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list desktop-file-utils
@@ -10821,7 +10820,7 @@ existing databases over the internet.")
           (add-after 'wrap 'wrap-gi-typelib-and-python
             (lambda* (#:key inputs outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "bin/gnome-tweaks")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))
                 `("GUIX_PYTHONPATH" ":" prefix
                   (,(py:site-packages inputs outputs)))))))))
@@ -11382,7 +11381,7 @@ accessibility infrastructure.")
          (add-after 'install 'wrap-orca
            (lambda* (#:key outputs #:allow-other-keys)
              (wrap-program (search-input-file outputs "bin/orca")
-               `("GI_TYPELIB_PATH" ":" prefix
+               `("GI_TYPELIB_PATH" =
                  (,(getenv "GI_TYPELIB_PATH")))
                `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
                  (,(getenv "GST_PLUGIN_SYSTEM_PATH")))
@@ -11562,7 +11561,7 @@ views can be printed as PDF or PostScript files, or exported to HTML.")
                (add-after 'install 'wrap-program
                  (lambda* (#:key outputs #:allow-other-keys)
                    (wrap-program (search-input-file outputs "bin/lollypop")
-                     (list "GI_TYPELIB_PATH" ":" 'prefix
+                     (list "GI_TYPELIB_PATH" '=
                            (list (getenv "GI_TYPELIB_PATH"))))))
                (add-after 'install 'wrap-python
                  (assoc-ref py:%standard-phases 'wrap)))))
@@ -11787,7 +11786,7 @@ mp3, Ogg Vorbis and FLAC")
               (let ((gi-typelib-path   (getenv "GI_TYPELIB_PATH"))
                     (gst-plugin-path   (getenv "GST_PLUGIN_SYSTEM_PATH")))
                 (wrap-program (string-append #$output "/bin/soundconverter")
-                  `("GI_TYPELIB_PATH"        ":" prefix (,gi-typelib-path))
+                  `("GI_TYPELIB_PATH"        = (,gi-typelib-path))
                   `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
                     (,gst-plugin-path)))))))))
     (native-inputs
@@ -13291,7 +13290,7 @@ GtkTextView widgets.")
          (add-after 'glib-or-gtk-wrap 'wrap-typelib
            (lambda* (#:key outputs #:allow-other-keys)
              (wrap-program (search-input-file outputs "bin/gnome-builder")
-               `("GI_TYPELIB_PATH" suffix (,(getenv "GI_TYPELIB_PATH")))))))))
+               `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))))))
     (inputs
      (list bash-minimal                 ;for wrap-program
            cmark

@@ -1238,9 +1238,9 @@ manager for the current system.")
                                            (package-version
                                             (this-package-input "python")))
                           "/site-packages")))
-                     `("GI_TYPELIB_PATH" prefix (,(string-append
-                                                   #$(this-package-input "glib")
-                                                   "/lib/girepository-1.0"))))))
+                     `("GI_TYPELIB_PATH" = (,(string-append
+                                                #$(this-package-input "glib")
+                                                "/lib/girepository-1.0"))))))
                (add-after 'install 'move-docs
                  (lambda _
                    (mkdir-p (string-append #$output:doc "/share"))
@@ -2882,7 +2882,7 @@ to the C library @code{uchardet} to increase performance.")
           (add-after 'wrap 'wrap-gi-typelib
             (lambda _
               (wrap-program (string-append #$output "/bin/udiskie")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list asciidoc

@@ -253,7 +253,7 @@ with one playlist in which you can add local audio files and directories.")
                     (gst-plugin-path   (getenv "GST_PLUGIN_SYSTEM_PATH"))
                     (python-path       (getenv "GUIX_PYTHONPATH")))
                 (wrap-program (search-input-file outputs "/bin/blanket")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path))
                   `("GST_PLUGIN_SYSTEM_PATH" ":" prefix (,gst-plugin-path))
                   `("GUIX_PYTHONPATH" ":" prefix (,python-path)))))))))
     (native-inputs

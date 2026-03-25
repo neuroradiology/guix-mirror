@@ -142,7 +142,7 @@ and security.")
             (lambda _
               (let ((gi-typelib-path   (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (string-append #$output "/bin/tryton")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))))))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))))))
     (native-inputs
      (list `(,glib "bin")
            gobject-introspection

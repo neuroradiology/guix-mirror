@@ -1279,7 +1279,7 @@ H.264 (MPEG-4 AVC) video streams.")
                (for-each
                 (cut wrap-program <>
                      `("PERL5LIB" ":" prefix (,perl-lib ,site-dir))
-                     `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib)))
+                     `("GI_TYPELIB_PATH" = (,gi-typelib)))
                 (find-files bin-dir))))))))
     (native-inputs
      (list perl-module-build perl-test-pod perl-test-simple))
@@ -6585,7 +6585,7 @@ video from a Wayland session.")
                    (gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                (wrap-program (string-append out "/bin/gaupol")
                  `("GST_PLUGIN_SYSTEM_PATH" ":" prefix (,gst-plugin-path))
-                 `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))))))
+                 `("GI_TYPELIB_PATH" = (,gi-typelib-path))))))
          ;; Can't create a GtkStyleContext without a display connection
          (delete 'sanity-check)
          (add-after 'unpack 'patch-data-dir

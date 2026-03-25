@@ -181,7 +181,7 @@
             (lambda* (#:key outputs #:allow-other-keys)
               ;; Make sure 'ibus-setup' runs with the correct GI_TYPELIB_PATH.
               (wrap-program (search-input-file outputs "bin/ibus-setup")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")
                    ,(string-append #$output "/lib/girepository-1.0")))))))))
     (inputs
@@ -259,7 +259,7 @@ may also simplify input method development.")
                     (wrap-program prog
                       `("GUIX_PYTHONPATH" ":" prefix
                         (,(getenv "GUIX_PYTHONPATH")))
-                      `("GI_TYPELIB_PATH" ":" prefix
+                      `("GI_TYPELIB_PATH" =
                         (,(getenv "GI_TYPELIB_PATH")
                          ,(string-append #$output "/lib/girepository-1.0")))))
                   (list (search-input-file outputs "bin/ibus-setup")
@@ -309,7 +309,7 @@ may also simplify input method development.")
                                    "/lib/girepository-1.0")
                    ,(string-append #$output
                                    "/share/ibus-libpinyin/setup/")))
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(string-append #$(this-package-input "ibus")
                                    "/lib/girepository-1.0")
                    ,(string-append #$(this-package-input "gtk+")
@@ -473,7 +473,7 @@ Chinese input method for Zhuyin (BoPoMoFo) users.")
                  (wrap-program (string-append #$output "/libexec/" prog)
                    `("GUIX_PYTHONPATH" ":" prefix
                      (,(getenv "GUIX_PYTHONPATH")))
-                   `("GI_TYPELIB_PATH" ":" prefix
+                   `("GI_TYPELIB_PATH" =
                      (,(getenv "GI_TYPELIB_PATH")
                       ,(string-append #$output "/lib/girepository-1.0")))))
                '("ibus-engine-anthy" "ibus-setup-anthy")))))))
@@ -969,7 +969,7 @@ hanja dictionary and small hangul character classification.")
                `("GUIX_PYTHONPATH" ":" prefix (,(getenv "GUIX_PYTHONPATH")))
                `("LD_LIBRARY_PATH" ":" prefix
                  (,(string-append (assoc-ref inputs "libhangul") "/lib")))
-               `("GI_TYPELIB_PATH" ":" prefix
+               `("GI_TYPELIB_PATH" =
                  (,(getenv "GI_TYPELIB_PATH"))))
              #t)))))
     (native-inputs

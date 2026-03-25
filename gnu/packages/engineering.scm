@@ -2100,7 +2100,7 @@ it suitable for security research and analysis.")
           (add-after 'wrap 'wrap-rayforge
             (lambda _
               (wrap-program (string-append #$output "/bin/rayforge")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))))))))
     (home-page "https://github.com/barebaric/rayforge")
     (synopsis "Desktop application for laser cutting and engraving")

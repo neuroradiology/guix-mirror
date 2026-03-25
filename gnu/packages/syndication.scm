@@ -112,7 +112,7 @@
                                         "/site-packages")))
                (wrap-program (string-append bin "giara")
                  `("GUIX_PYTHONPATH" ":" prefix (,(getenv "GUIX_PYTHONPATH") ,lib))
-                 `("GI_TYPELIB_PATH" ":" prefix (,(getenv "GI_TYPELIB_PATH"))))))))))
+                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH"))))))))))
     (native-inputs
      (list gettext-minimal
            (list glib "bin")
@@ -316,7 +316,7 @@ Features:
                    (gi-typelib-path   (getenv "GI_TYPELIB_PATH"))
                    (python-path       (getenv "GUIX_PYTHONPATH")))
                (wrap-program (string-append out "/bin/liferea")
-                 `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))
+                 `("GI_TYPELIB_PATH" = (,gi-typelib-path))
                  `("GUIX_PYTHONPATH" ":" prefix (,python-path)))))))))
     (native-inputs
      (list autoconf
@@ -517,7 +517,7 @@ parser.  It is \"not fit for use at this point\", but gfeeds uses it anyway.")
             (lambda* (#:key outputs #:allow-other-keys)
               (wrap-program (search-input-file outputs "/bin/gfeeds")
                 `("PYTHONPATH" ":" prefix (,(getenv "GUIX_PYTHONPATH")))
-                `("GI_TYPELIB_PATH" ":" prefix (,(getenv "GI_TYPELIB_PATH")))
+                `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))
                 `("XDG_DATA_DIRS" ":" prefix (,(getenv "XDG_DATA_DIRS")))))))))
     (native-inputs
      (list `(,glib "bin")

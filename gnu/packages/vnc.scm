@@ -119,7 +119,7 @@
                   (let ((file (string-append out "/bin/" name))
                         (gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                     (wrap-program file
-                      `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))
+                      `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))
                 '("remmina" "remmina-file-wrapper"))))))))
     (native-inputs
      (list gettext-minimal

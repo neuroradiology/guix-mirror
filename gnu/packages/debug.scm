@@ -672,7 +672,7 @@ input.  Zzuf's behaviour is deterministic, making it easy to reproduce bugs.")
                    (gi-typelib-path   (getenv "GI_TYPELIB_PATH"))
                    (python-path       (getenv "GUIX_PYTHONPATH")))
                (wrap-program (string-append out "/share/gameconqueror/GameConqueror.py")
-                 `("GI_TYPELIB_PATH"        ":" prefix (,gi-typelib-path))
+                 `("GI_TYPELIB_PATH"        = (,gi-typelib-path))
                  `("GUIX_PYTHONPATH"             ":" prefix (,python-path))))
              #t)))))
     (native-inputs

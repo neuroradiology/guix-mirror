@@ -2926,7 +2926,7 @@ GIF, TIFF, WEBP, BMP, PNG, XPM formats.")
                  (("#!python")
                   (string-append "#!" (which "python3"))))
                (wrap-program (string-append out "/bin/mypaint")
-                 `("GI_TYPELIB_PATH" ":" prefix
+                 `("GI_TYPELIB_PATH" =
                    (,(getenv "GI_TYPELIB_PATH")))))))
          (add-before 'check 'pre-check
            (lambda _

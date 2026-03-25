@@ -714,7 +714,7 @@ the following features:
               (for-each
                (lambda (program)
                  (wrap-program program
-                   `("GI_TYPELIB_PATH" ":" prefix (,(getenv "GI_TYPELIB_PATH")))))
+                   `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH")))))
                (map (lambda (name)
                       (string-append #$output "/bin/" name))
                     (list "deluge" "deluge-gtk"))))))))

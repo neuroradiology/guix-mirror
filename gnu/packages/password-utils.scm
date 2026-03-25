@@ -861,7 +861,7 @@ command-line programs (@command{pwqcheck}, @command{pwqfilter}, and
             (lambda _
               (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (string-append #$output "/bin/impass")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))))))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path))))))
           (add-after 'install 'manpage
             (lambda _
               (invoke "make" "impass.1")
@@ -1516,7 +1516,7 @@ winner of the 2015 Password Hashing Competition.")
             (add-after 'create-entrypoints 'wrap-program
               (lambda _
                 (wrap-program (string-append #$output "/bin/secretsd")
-                  `("GI_TYPELIB_PATH" ":" prefix
+                  `("GI_TYPELIB_PATH" =
                     (,(getenv "GI_TYPELIB_PATH")))))))))
       (inputs (list python-dbus-1.2 python-platformdirs python-cryptography
                     python-pygobject))
@@ -2306,7 +2306,7 @@ Himitsu for credentials.")
                     (let ((bin (string-append #$output "/bin/hisecrets-agent"))
                           (gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                       (wrap-program bin
-                        `("GI_TYPELIB_PATH" prefix (,gi-typelib-path))
+                        `("GI_TYPELIB_PATH" = (,gi-typelib-path))
                         '("CRYPTO_BACKEND" = ("cryptodome"))))))
                 (delete 'sanity-check)))) ; we have a slightly too old pygobject
     (inputs (cons* python-dbus

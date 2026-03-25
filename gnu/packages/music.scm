@@ -2087,7 +2087,7 @@ for path in [path for path in sys.path if 'site-packages' in path]: site.addsite
                     (typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (search-input-file outputs "bin/solfege")
                   `("GUIX_PYTHONPATH" ":" prefix (,python-path))
-                  `("GI_TYPELIB_PATH" ":" prefix (,typelib-path)))))))))
+                  `("GI_TYPELIB_PATH" = (,typelib-path)))))))))
     (inputs
      (list bash-minimal
            python-wrapper
@@ -4331,7 +4331,7 @@ websites such as Libre.fm.")
               (wrap-program (string-append #$output "/bin/beet")
                 `("GST_PLUGIN_SYSTEM_PATH" ":" prefix
                   (,(getenv "GST_PLUGIN_SYSTEM_PATH")))
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH"))))))
           (add-after 'wrap 'install-completion
             (lambda _

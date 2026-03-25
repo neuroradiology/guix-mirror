@@ -427,7 +427,7 @@ interface for the Music Player Daemon.")
             (lambda _
               (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (string-append #$output "/bin/sonata")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))))))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))))))
     (native-inputs
      (list gettext-minimal
            python-setuptools

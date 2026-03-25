@@ -1082,7 +1082,7 @@ used by RDS Spy, and audio files containing @dfn{multiplex} signals (MPX).")
           (add-after 'wrap-glib-or-gtk 'wrap-with-GI_TYPELIB_PATH
             (lambda* (#:key inputs #:allow-other-keys)
               (wrap-program (string-append #$output "/bin/gnuradio-companion")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   ,(filter file-exists?
                            (map (match-lambda
                                   ((output . directory)

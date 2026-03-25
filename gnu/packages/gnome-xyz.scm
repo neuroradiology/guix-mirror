@@ -929,9 +929,9 @@ intellihide and multimonitor support.")
                      (service-dir (string-append gsconnect-dir "/service"))
                      (gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                 (wrap-program (string-append gsconnect-dir "/gsconnect-preferences")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path)))
                 (wrap-program (string-append service-dir "/daemon.js")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))))))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))))))
     (inputs
      (list
       at-spi2-core

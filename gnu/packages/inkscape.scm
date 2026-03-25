@@ -282,7 +282,7 @@ endif()~%~%"
                  `("GDK_PIXBUF_MODULE_FILE" =
                    (,(getenv "GDK_PIXBUF_MODULE_FILE")))
                  ;; Ensure GObject Introspection typelibs are found.
-                 `("GI_TYPELIB_PATH" ":" prefix
+                 `("GI_TYPELIB_PATH" =
                    (,(getenv "GI_TYPELIB_PATH")))))))))
      (inputs
       (list (librsvg-for-system)        ;for the pixbuf loader

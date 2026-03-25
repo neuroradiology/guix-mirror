@@ -371,7 +371,7 @@ $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) $(srcdir)/predicates_init.c \
                          (wrap-program (string-append #$output "/bin/xdot")
                            `("PATH" ":" prefix
                              (,(string-append graphviz "/bin")))
-                           `("GI_TYPELIB_PATH" ":" prefix
+                           `("GI_TYPELIB_PATH" =
                              (,gi-typelib-path))
                            `("GUIX_PYTHONPATH" ":" prefix
                              (,python-path))))))

@@ -163,7 +163,7 @@
                                            "/bin/rapid-photo-downloader")
                 `("PATH" ":" prefix
                   (,(dirname (search-input-file inputs "bin/exiftool"))))
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))
                 `("GUIX_PYTHONPATH" ":" prefix
                   (,(getenv "GUIX_PYTHONPATH")))))))))
@@ -874,7 +874,7 @@ such as Batch image processing.")
               (let ((gi-typelib-path (getenv "GI_TYPELIB_PATH"))
                     (python-path     (getenv "GUIX_PYTHONPATH")))
                 (wrap-program (string-append #$output "/bin/entangle")
-                  `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))
+                  `("GI_TYPELIB_PATH" = (,gi-typelib-path))
                   `("GUIX_PYTHONPATH" ":" prefix (,python-path)))))))))
     (native-inputs
      (list cmake-minimal

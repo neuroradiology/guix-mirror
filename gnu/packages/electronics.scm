@@ -203,7 +203,7 @@
                 (wrap-program (string-append #$output "/bin/aacircuit")
                   `("GDK_PIXBUF_MODULE_FILE" =
                     (,(getenv "GDK_PIXBUF_MODULE_FILE")))
-                  `("GI_TYPELIB_PATH" ":" prefix
+                  `("GI_TYPELIB_PATH" =
                     (,(getenv "GI_TYPELIB_PATH")))))))))
       (native-inputs
        (list python-pynose

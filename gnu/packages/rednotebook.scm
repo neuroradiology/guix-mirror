@@ -69,7 +69,7 @@
               (let ((webkitgtk-bin (search-input-file inputs
                                                       "bin/WebKitWebDriver")))
                 (wrap-program (string-append #$output "/bin/rednotebook")
-                  `("GI_TYPELIB_PATH" ":" prefix
+                  `("GI_TYPELIB_PATH" =
                     (,(getenv "GI_TYPELIB_PATH")))
                   `("LD_LIBRARY_PATH" ":" prefix
                     (,(string-append (dirname (dirname webkitgtk-bin))

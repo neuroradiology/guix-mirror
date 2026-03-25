@@ -31851,7 +31851,7 @@ CMake.")
               (wrap-program (string-append #$output "/bin/screenkey")
                 `("GUIX_PYTHONPATH" ":" prefix
                   (,(getenv "GUIX_PYTHONPATH")))
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))))))))
     (inputs (list bash-minimal
                   gtk+

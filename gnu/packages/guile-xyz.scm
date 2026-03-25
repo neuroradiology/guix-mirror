@@ -3240,7 +3240,7 @@ share/doc/g-golf/examples/gtk-4/" binary)))
                              `("GUILE_LOAD_COMPILED_PATH" prefix
                                (,(string-append g-golf go)
                                 ,(string-append gcairo go)))
-                             `("GI_TYPELIB_PATH" prefix
+                             `("GI_TYPELIB_PATH" =
                                (,(getenv "GI_TYPELIB_PATH")))
                              ;; Library path for libraries loaded by binaries.
                              `("LD_LIBRARY_PATH" prefix
@@ -3428,7 +3428,7 @@ install:
                                (,(string-append g-golf scm)))
                              `("GUILE_LOAD_COMPILED_PATH" prefix
                                (,(string-append g-golf go)))
-                             `("GI_TYPELIB_PATH" prefix
+                             `("GI_TYPELIB_PATH" =
                                (,(getenv "GI_TYPELIB_PATH")))
                              `("GDK_PIXBUF_MODULE_FILE" =
                                (,(getenv "GDK_PIXBUF_MODULE_FILE")))

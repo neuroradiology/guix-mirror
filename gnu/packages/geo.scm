@@ -484,7 +484,7 @@ topology functions.")
           (add-after 'install 'wrap
             (lambda _
               (wrap-program (string-append #$output "/bin/gnome-maps")
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list gettext-minimal

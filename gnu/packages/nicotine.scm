@@ -65,7 +65,7 @@
               (wrap-program (string-append #$output "/bin/nicotine")
                 `("GUIX_GDK_PIXBUF_MODULE_FILES" ":" suffix
                   (,(getenv "GUIX_GDK_PIXBUF_MODULE_FILES")))
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH"))))))
           (add-after 'wrap-program 'glib-or-gtk-wrap
             (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))

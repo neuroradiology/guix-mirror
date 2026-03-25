@@ -365,7 +365,7 @@ window) or a native DRM session.  It is agnostic of the rendering API (Vulkan
              (let ((out               (assoc-ref outputs "out"))
                    (gi-typelib-path   (getenv "GI_TYPELIB_PATH")))
                (wrap-program (string-append out "/bin/arandr")
-                 `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))))
+                 `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))))
        #:tests? #f)) ;no tests
     (inputs (list bash-minimal gtk+ python-pycairo python-pygobject xrandr))
     (native-inputs (list gettext-minimal python-docutils python-setuptools))
@@ -1823,7 +1823,7 @@ driver for the X.Org X Server version 1.7 and later (X11R7.5 or later).")
                 (wrap-program (string-append gtk "/bin/redshift-gtk")
                   `("GUIX_PYTHONPATH" ":" prefix
                     (,(string-append site ":" (getenv "GUIX_PYTHONPATH"))))
-                  `("GI_TYPELIB_PATH" ":" prefix
+                  `("GI_TYPELIB_PATH" =
                     (,(getenv "GI_TYPELIB_PATH"))))))))))
     (outputs '("out" "gtk"))
     (native-inputs
@@ -1981,7 +1981,7 @@ to an arbitrary balanced color.")
               ;; Python libraries.
               (wrap-program (string-append #$output "/bin/gammastep-indicator")
                 `("PYTHONPATH" ":" prefix (,(getenv "GUIX_PYTHONPATH")))
-                `("GI_TYPELIB_PATH" ":" prefix
+                `("GI_TYPELIB_PATH" =
                   (,(getenv "GI_TYPELIB_PATH")))))))))
     (native-inputs
      (list autoconf

@@ -1246,7 +1246,7 @@ of xmpppy.")
                        (pixbuf-module-file (getenv "GDK_PIXBUF_MODULE_FILE")))
                    (wrap-program file
                      `("GST_PLUGIN_SYSTEM_PATH" ":" prefix (,gst-plugin-path))
-                     `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path))
+                     `("GI_TYPELIB_PATH" = (,gi-typelib-path))
                      `("GDK_PIXBUF_MODULE_FILE" = (,pixbuf-module-file)))))
                '("gajim" "gajim-remote")))))))
     (native-search-paths
@@ -2931,7 +2931,7 @@ implementation of an MQTT version client class.")
                         (gi-typelib-path (getenv "GI_TYPELIB_PATH")))
                     (wrap-program file
                       `("GST_PLUGIN_SYSTEM_PATH" ":" prefix (,gst-plugin-path))
-                      `("GI_TYPELIB_PATH" ":" prefix (,gi-typelib-path)))))
+                      `("GI_TYPELIB_PATH" = (,gi-typelib-path)))))
                 '("psi-plus")))))
          (add-after 'wrap-env 'glib-or-gtk-compile-schemas
            (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-compile-schemas))
