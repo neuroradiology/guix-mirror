@@ -966,16 +966,16 @@ animating a series of images.")
 (define-public mujs
   (package
     (name "mujs")
-    (version "1.3.8")
+    (version "1.3.9")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://codeberg.org/ccxvii/mujs")
+             (url "https://cgit.ghostscript.com/mujs.git")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0k365drffxj02846cr0l7qjbw2j6k2z7caby6g1gqm275vbn9q1k"))
+        (base32 "08006iwrhidagps6dyihqn1fpjnl0p1kr0zs1axvckri5a9scgss"))
        (snippet
         #~(begin
             (use-modules (guix build utils))
