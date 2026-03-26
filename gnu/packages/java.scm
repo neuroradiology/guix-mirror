@@ -3701,6 +3701,16 @@ an Ant task that extends the built-in @code{jar} task.")
  and builds upon existing language features, making it straightforward to reason
  about what a template does.  This package provides runtime."))))
 
+(define-public java-jte-extension-api-bootstrap
+  (let ((base (jte-module "jte-extension-api")))
+    (package
+      (inherit base)
+      (propagated-inputs (modify-inputs (package-propagated-inputs base)
+                           (append java-jte-runtime-bootstrap)))
+      (description "Library designed to introduce as few new keywords as possible
+and builds upon existing language features, making it straightforward to reason
+ about what a template does.  This package provides extension API."))))
+
 (define-public java-hamcrest
   (package
     (name "java-hamcrest")
