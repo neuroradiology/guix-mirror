@@ -13404,6 +13404,54 @@ This package includes the line reader.")
  collections and arrays, etc.")
     (license license:asl2.0)))
 
+(define-public java-univocity-parsers-sonofab1rd
+  (package
+    (name "java-univocity-parsers-sonofab1rd")
+    (version "2.10.2")
+    (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/sonofab1rd/univocity-parsers/")
+               (commit (string-append "v" version))))
+        (file-name (git-file-name name version))
+        (sha256 (base32 "04gf4czq8yp256iv8brnj2a6a6nz61j5jf3ry71ypx7i339d3kk4"))
+        (patches (list (search-patch
+                        "java-univocity-parsers-sonofab1rd-remove-h2.patch")))))
+    (native-inputs (list java-testng java-univocity-output-tester))
+    ;; TODO: replace with maven once java-testng has install-from-pom.xml
+    (build-system ant-build-system)
+    (arguments
+     `(#:jar-name "univocity-parsers-sonofab1rd.jar"
+       #:make-flags (list "-Dant.build.javac.target" "1.6"
+                          "-Dant.build.javac.source" "1.6")
+       #:source-dir "src/main/java"
+       #:phases
+       (modify-phases %standard-phases
+         (add-before 'check 'prepare-testng
+           (lambda _
+                      (substitute* "build.xml"
+                        (("<junit [^>]+>")
+                         (string-append
+                          "<taskdef resource=\"testngtasks\""
+                          " classpathref=\"classpath\"/>"
+                          "<testng haltonfailure=\"true\">"))
+                        (("<batchtest[^>]*>.*</batchtest>")
+                         "<classfileset dir=\"${test.classes.dir}\"/>")
+                        (("</junit>") "</testng>"))
+                      (substitute* "build.xml"
+                        (("(<testng[^>]*>.*)<formatter[^>]*/>(.*</testng>)"
+                          _ prefix suffix)
+                         (string-append prefix suffix)))))
+                  (replace 'install
+                    (install-from-pom "pom.xml")))))
+    (home-page "https://github.com/sonofab1rd/univocity-parsers/")
+    (synopsis "Fast parsers for handling different file formats for Java")
+    (description "Provides a consistent interface for handling different file
+ formats, and a framework for the development of new parsers.  This is a fork
+ continuing development of univocity-parsers project.")
+    (license license:asl2.0)))
+
 (define-public java-xmlunit
   (package
     (name "java-xmlunit")
