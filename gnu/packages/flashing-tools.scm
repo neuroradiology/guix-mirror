@@ -357,6 +357,122 @@ specification file.")
     (home-page "https://github.com/pengutronix/genimage")
     (license license:gpl2)))
 
+(define-public qflipper
+  (package
+    (name "qflipper")
+    (version "1.3.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/flipperdevices/qFlipper")
+             (commit version)
+             ;; We need the nanopb submodule because qFlipper is using an
+             ;; ancient, incompatible version with what's currently
+             ;; packaged.
+             (recursive? #t)))
+       (sha256
+        (base32 "1rq0fbq904vjczvvbzyjkds8ghv2nsakj3i9jpa5ydilw3wg4z7x"))))
+    (build-system qt-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-git-vars
+            (lambda _
+              (substitute* "qflipper_common.pri"
+                (("GIT_VERSION = .*")
+                 (string-append "GIT_VERSION = "
+                                #$version "\n"))
+                (("GIT_COMMIT = .*")
+                 "GIT_COMMIT = bfce851\n")
+                (("GIT_TIMESTAMP = .*")
+                 "GIT_TIMESTAMP = 0\n"))))
+          (add-after 'set-git-vars 'chdir
+            (lambda _
+              (mkdir "build")
+              (chdir "build")))
+          (replace 'configure
+            (lambda _
+              (invoke "qmake"
+                      "../qFlipper.pro"
+                      (string-append "PREFIX="
+                                     #$output)
+                      "-spec"
+                      "linux-g++"
+                      "CONFIG+=qtquickcompiler"
+                      "DEFINES+=DISABLE_APPLICATION_UPDATES")))
+          (replace 'build
+            (lambda _
+              (invoke "make" "-j"
+                      (number->string (parallel-job-count)))))
+          (add-before 'build 'build-qmake-all
+            (lambda _
+              (invoke "make" "qmake_all")))
+          (replace 'install
+            (lambda _
+              (invoke "make" "install"))))))
+    (native-inputs (list pkg-config qttools-5))
+    (inputs (list libusb
+                  qt3d-5
+                  qtbase-5
+                  qtdeclarative-5
+                  qtgraphicaleffects
+                  qtquickcontrols-5
+                  qtquickcontrols2-5
+                  qtserialport-5
+                  qtsvg-5
+                  qtwayland-5
+                  zlib))
+    (home-page "https://flipper.net")
+    (synopsis "Interface for Flipper Zero")
+    (description
+     "This package provides a @acronym{GUI, graphical user
+interface} and @acronym{CLI, command line interface} utility for accessing the
+Flipper Zero.
+
+It is recommended to install the @code{flipper-udev-rules} package so that
+non-root users may access Flipper devices.")
+    (license (list license:gpl3 ;qFlipper
+                   license:zlib)))) ; nanopb
+
+(define-public flipper-udev-rules
+  (package
+    (inherit qflipper)
+    (name "flipper-udev-rules")
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~(list '("/tmp/udev-rules" "lib/udev/rules.d"
+                #:include-regexp ("\\.rules$")))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Short-circuit script to just dump the rules files into a known
+          ;; location without attempting to install and load them system-wide.
+          (add-after 'unpack 'patch-setup-rules
+            (lambda _
+              ;; Extract udev rules from the provided install script into a
+              ;; separate file which can be added, ad-hoc, to a profile.
+              (substitute* "setup_rules.sh"
+                (("RULES_DIR=.*$")
+                 "RULES_DIR=/tmp/udev-rules\n")
+                (("alias warning_message" line)
+                 (string-join `("printf \"%s\\n\" \"$RULES_TEXT\">\"$RULES_FILE\""
+                                "exit 0"
+                                ,line) "\n")))))
+          (add-before 'install 'build
+            (lambda _
+              (mkdir "/tmp/udev-rules")
+              (invoke (string-append #$bash-minimal "/bin/sh")
+                      "setup_rules.sh"))))))
+    (native-inputs (list bash-minimal))
+    (synopsis "Udev rules for Flipper devices")
+    (description
+     "This package contains rules for udev to give non-root users privileges
+to access Flipper devices.")))
+
 (define-public teensy-loader-cli
   (package
     (name "teensy-loader-cli")
@@ -365,8 +481,8 @@ specification file.")
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/PaulStoffregen/teensy_loader_cli")
-             (commit version)))
+              (url "https://github.com/PaulStoffregen/teensy_loader_cli")
+              (commit version)))
        (sha256
         (base32 "0kqjmbmns3ansmrs6pbpsqk0g4d82hxknpng6lp7375zccsq52im"))
        (file-name (git-file-name name version))
@@ -391,7 +507,7 @@ specification file.")
               (install-file "teensy_loader_cli"
                             (string-append #$output "/bin")))))))
     (inputs
-     (list libusb-compat))       ;only compatible with libusb 0.1
+     (list libusb-compat))              ;only compatible with libusb 0.1
     (synopsis "Command line firmware uploader for Teensy development boards")
     (description
      "The Teensy loader program communicates with your Teensy board when the
