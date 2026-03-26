@@ -5901,8 +5901,11 @@ commonly used storage backends.")
         (base32
          "0snprxdnh3m45r3b0az4v0l28h90ycmfbybzla6xg1qviwv9w1ak"))))
     (build-system pyproject-build-system)
+    (arguments
+     ;; See: https://codeberg.org/guix/guix/issues/7245
+     (list #:tests? #f))
     (native-inputs
-     (list python-pytest python-setuptools))
+     (list python-setuptools))
     (inputs
      (list re2))
     (home-page "https://github.com/facebook/pyre2")
