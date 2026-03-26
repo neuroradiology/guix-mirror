@@ -13376,6 +13376,34 @@ find most of the command editing features of JLine to be familiar.
 This package includes the line reader.")
     (license license:bsd-3)))
 
+(define-public java-univocity-output-tester
+  (package
+    (name "java-univocity-output-tester")
+    (version "3.0")
+    (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/univocity/univocity-output-tester/")
+               (commit (string-append "v" version))))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "0y8xikd7a22lsxqf3dshfa9m2i7frl1c5pcn7c7r9m88fd9mf38g"))))
+    (build-system maven-build-system)
+    (arguments
+     `(#:exclude
+       (("org.apache.maven.plugins" .
+         ("maven-assembly-plugin" "maven-enforcer-plugin" "maven-javadoc-plugin"
+          "maven-source-plugin"))
+        ("org.sonatype.plugins" . ("nexus-staging-maven-plugin")))
+       #:tests? #f)) ; no tests in the package
+    (home-page "https://github.com/univocity/univocity-output-tester/")
+    (synopsis "Validate expected outputs of tests that produce data samples")
+    (description "Helps validating the expected results of test cases that
+ produce data samples and non-trivial outputs, such as XML, CSV,
+ collections and arrays, etc.")
+    (license license:asl2.0)))
+
 (define-public java-xmlunit
   (package
     (name "java-xmlunit")
