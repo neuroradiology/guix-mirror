@@ -3973,6 +3973,65 @@ sharing common test data, and test runners for running tests.")
 provides much easier and readable parametrised tests for JUnit.")
     (license license:asl2.0)))
 
+(define-public java-opentest4j
+  (package
+    (name "java-opentest4j")
+    (version "1.3.0")
+    (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/ota4j-team/opentest4j/")
+               (commit (string-append "r" version))))
+        (file-name (git-file-name name version))
+        (sha256 (base32 "1z7krrl8j7l2v3c1qadbl7bydigbh4gqv9gqm7xcizq2iq2hgav5"))
+        (modules '((guix build utils)))
+        (snippet '(begin
+                    (for-each delete-file
+                      (find-files "." ".*\\.(a|class|exe|jar|so|zip)$"))
+                    #t))))
+    (build-system ant-build-system)
+    (native-inputs (list java-junit))
+    (arguments
+      `(#:jar-name "opentest4j.jar"
+        #:jdk ,openjdk11
+        #:source-dir "src/main/java"
+        #:phases
+        (modify-phases %standard-phases
+          (add-before 'build 'add-notices
+            (lambda _
+              (let ((target-dir "build/classes/META-INF"))
+                (install-file "COPYRIGHT" target-dir)
+                (install-file "LICENSE" target-dir))))
+          (add-before 'build 'add-compile-options
+            (lambda _
+              ;; tests require JDK10+, but the output jar is expected
+              ;; to be compatible with JDK1.6, hence don't modify tests
+              (substitute* "build.xml"
+                (("(<javac )([^>]+srcdir=\"src/main/java\"[^>]+/?>)"
+                  _ prefix suffix)
+                 (string-append
+                  prefix " debug=\"true\" release=\"6\" " suffix)))))
+          (add-before 'install 'generate-pom.xml
+            (generate-pom.xml "pom.xml"
+                              "org.opentest4j" "opentest4j" ,version))
+          (replace 'install
+            (install-from-pom "pom.xml"))
+          (add-after 'strip-jar-timestamps 'add-module-info
+            ;; Use JDK 17 to reproduce upstream module-info.class as JDK11
+            ;; generates a slightly different binary.
+            ,(add-module-info-after-generate-jar-indices
+              "org.opentest4j" version
+              #:info-jdk (gexp-input openjdk17 "jdk"))))))
+    (home-page "https://github.com/ota4j-team/opentest4j")
+    (synopsis "Common Java exception classes to represent test failures")
+    (description "The primary goal of the project is to enable testing frameworks
+ and third-party assertion libraries to use a common set of exceptions that IDEs
+ and build tools can support in a consistent manner across all testing scenarios.
+ Currently there is a small set of errors and exceptions that is considered to
+ be common for all testing and assertion frameworks.")
+    (license license:asl2.0)))
+
 (define-public java-plexus-utils
   (package
     (name "java-plexus-utils")
