@@ -118,7 +118,8 @@
                                   version "esr.source.tar.xz"))
               (sha256
                (base32
-                "05i3czn3v2qnhir8apcphbqy7rmy1dn7kcwx5yyi2qvmjcyfpipg"))))
+                "05i3czn3v2qnhir8apcphbqy7rmy1dn7kcwx5yyi2qvmjcyfpipg"))
+              (patches (search-patches "mozjs-xp-win.patch"))))
     (build-system gnu-build-system)
     (arguments
      (list
