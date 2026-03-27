@@ -29183,6 +29183,37 @@ for locating directories
 @end itemize")
       (license (list license:asl2.0 license:bsd-3)))))
 
+(define-public go-go4-org-unsafe-assume-no-moving-gc
+  ;; XXX: No release and not published in <https://pkg.go.dev/>.
+  (let ((commit "b99613f794b6b2f6d80da53bb131c5c98ea2fdd2")
+        (revision "0"))
+    (package
+      (name "go-go4-org-unsafe-assume-no-moving-gc")
+      (version (git-version "0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/go4org/unsafe-assume-no-moving-gc")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "00ny3qha8k9nnx37ryvls2n5r7lw3bnldz6kwdmjxk8s19mxqim7"))))
+      (build-system go-build-system)
+      (arguments
+       (list
+        #:import-path "go4.org/unsafe/assume-no-moving-gc"))
+      (home-page "https://github.com/go4org/unsafe-assume-no-moving-gc")
+      (synopsis "Declare that your package plays unsafe games")
+      (description
+       "This package exists so you can depend on it from unsafe code that wants
+to declare that it assumes that the Go runtime does not use a moving garbage
+collector.  Specifically, it asserts that the caller is playing stupid games
+with the addresses of heap-allocated values.  It says nothing about values that
+Go's escape analysis keeps on the stack.  Ensuring things aren't
+stack-allocated is the caller's responsibility.")
+      (license license:bsd-3))))
+
 (define-public go-golang-org-rainycape-unidecode
   (let ((commit "cb7f23ec59bec0d61b19c56cd88cee3d0cc1870c")
         (revision "1"))
