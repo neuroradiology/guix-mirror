@@ -180,6 +180,7 @@
 ;;; Copyright © 2025 Isidor Zeuner <guix@quidecco.pl>
 ;;; Copyright © 2025 Andy Tai <atai@atai.org>
 ;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
+;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -15268,6 +15269,40 @@ implementation of D-Bus.")
     (home-page "https://www.freedesktop.org/wiki/Software/DBusBindings/")
     (properties `((python2-variant . ,(delay python2-dbus))))
     (license license:expat)))
+
+(define-public python-dasbus
+  (package
+    (name "python-dasbus")
+    (version "1.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/dasbus-project/dasbus")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dii0skg7pqi4jhy1dkshqmn49i5ngq92sw7w7j4sxd3g8pjhj46"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (invoke "dbus-launch" "pytest" "-vv")))))))
+    (native-inputs
+     (list dbus python-hatchling
+           python-pytest
+           python-setuptools))
+    (propagated-inputs
+     (list python-pygobject))
+    (home-page "https://dasbus.readthedocs.io/")
+    (synopsis "DBus library in Python")
+    (description "This DBus library is written in Python, based on GLib and
+inspired by @code{pydbus}.")
+    (license license:lgpl2.1)))
 
 (define-public python-notify2
   (package
