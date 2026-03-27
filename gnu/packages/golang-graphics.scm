@@ -1,0 +1,89 @@
+;;; GNU Guix --- Functional package management for GNU
+;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
+;;;
+;;; This file is part of GNU Guix.
+;;;
+;;; GNU Guix is free software; you can redistribute it and/or modify it
+;;; under the terms of the GNU General Public License as published by
+;;; the Free Software Foundation; either version 3 of the License, or (at
+;;; your option) any later version.
+;;;
+;;; GNU Guix is distributed in the hope that it will be useful, but
+;;; WITHOUT ANY WARRANTY; without even the implied warranty of
+;;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;;; GNU General Public License for more details.
+;;;
+;;; You should have received a copy of the GNU General Public License
+;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
+
+(define-module (gnu packages golang-graphics)
+  #:use-module (guix build-system go)
+  #:use-module (guix gexp)
+  #:use-module (guix git-download)
+  #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (guix packages)
+  #:use-module (gnu packages)
+  #:use-module (gnu packages glib)
+  #:use-module (gnu packages golang-build)
+  #:use-module (gnu packages golang-check)
+  #:use-module (gnu packages golang-xyz)
+  #:use-module (gnu packages gtk)
+  #:use-module (gnu packages pkg-config))
+
+;;; Commentary:
+;;;
+;;; Please: Try to add new module packages in alphabetic order.
+;;;
+;;; Code:
+
+(define-public go-github-com-diamondburned-gotk4
+  (package
+    (name "go-github-com-diamondburned-gotk4")
+    (version "0.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/diamondburned/gotk4")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dazsv1jn2d7byvl28282yq763jaq6l3vkdw3p6nl8z4y4pjmkir"))
+       ;; TODO: Remove this patch in the next update.
+       (patches
+        (search-patches
+         "go-github-com-diamondburned-gotk4-0.3.1-fix-testgirdirs.patch"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-vet=off")
+      #:import-path "github.com/diamondburned/gotk4"))
+    ;; Test dependencies
+    (native-inputs
+     (list at-spi2-core
+           cairo
+           gdk-pixbuf
+           glib
+           gobject-introspection
+           graphene
+           gtk
+           gtk+
+           pango
+           pkg-config))
+    (propagated-inputs
+     (list go-github-com-alecthomas-assert-v2
+           go-github-com-davecgh-go-spew
+           go-github-com-fatih-color
+           go-github-com-karpeleslab-weak
+           go-go4-org
+           go-go4-org-unsafe-assume-no-moving-gc
+           go-golang-org-x-sync))
+    (home-page "https://github.com/diamondburned/gotk4")
+    (synopsis "GTK4 bindings generator for Go")
+    (description
+     "gotk4 is a GTK4 bindings generator for Go.  It also provides generated
+bindings for ATK, Cairo, GdkPixbuf, GLib, Graphene, GTK4, GTK+3 and Pango.")
+    (license (list license:agpl3+    ;used by gotk4/gir
+                   license:mpl2.0    ;used by gotk4/pkg
+                   license:expat)))) ;used by gotk4/pkg/cairo
