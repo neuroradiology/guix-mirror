@@ -113,6 +113,7 @@
   #:use-module (gnu packages libbsd)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages lisp-check)
+  #:use-module (gnu packages tls)
   #:use-module (gnu packages lisp-xyz)
   #:use-module (gnu packages llvm)
   #:use-module (gnu packages lua)
@@ -1289,57 +1290,57 @@ interface with CI pipeline UIs.")
     (license license:expat)))
 
 (define-public texmacs
-  (package
-    (name "texmacs")
-    (version "2.1.4")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/texmacs/texmacs.git")
-             (commit "guile3_branch_2.1")))
-       (sha256
-        (base32 "0f7l1sfbii25gawqsg27m31myvixb3xdxnsg5njlrnmp8xh1rs3v"))
-       (patches
-        (search-patches "texmacs-wayland-hidpi.patch"))))
-    (build-system qt-build-system)
-    (native-inputs
-     (list pkg-config xdg-utils))       ;for xdg-icon-resource
-    (inputs
-     (list freetype
-           guile-3.0
-           gmp
-           libjpeg-turbo
-           libxcrypt
-           perl
-           python-wrapper
-           qtbase-5
-           qtsvg-5
-           qtwayland-5
-           sqlite))
-    (arguments
-     (list
-      #:tests? #f                       ; no check target
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-icon-directory
-            (lambda _
-              (substitute* "packages/linux/icons.sh"
-                (("/usr/share")
-                 (string-append #$output "/share")))))
-          (add-before 'configure 'gzip-flags
-            (lambda _
-              (substitute* "Makefile.in"
-                (("^GZIP = gzip -f") "GZIP = gzip -f -n")))))))
-    (synopsis "Editing platform with special features for scientists")
-    (description
-     "GNU TeXmacs is a text editing platform which is specialized for
+  (let ((commit "7cc2753de1acfe6f100c131e3bc8101a1cdcec28"))
+    (package
+      (name "texmacs")
+      (version "2.1.5")
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/texmacs/texmacs.git")
+                (commit commit)))
+         (sha256
+          (base32 "047bv8z44ys6d2sajhsi1rz76nqh84fki9n9lvj8kqzgs9zlgmc0"))))
+      (build-system qt-build-system)
+      (native-inputs
+       (list pkg-config xdg-utils))       ;for xdg-icon-resource
+      (inputs
+       (list freetype
+             guile-3.0
+             gnutls
+             gmp
+             libjpeg-turbo
+             libxcrypt
+             perl
+             python-wrapper
+             qtbase-5
+             qtsvg-5
+             qtwayland-5
+             sqlite))
+      (arguments
+       (list
+        #:tests? #f                       ; no check target
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-icon-directory
+              (lambda _
+                (substitute* "packages/linux/icons.sh"
+                  (("/usr/share")
+                   (string-append #$output "/share")))))
+            (add-before 'configure 'gzip-flags
+              (lambda _
+                (substitute* "Makefile.in"
+                  (("^GZIP = gzip -f") "GZIP = gzip -f -n")))))))
+      (synopsis "Editing platform with special features for scientists")
+      (description
+       "GNU TeXmacs is a text editing platform which is specialized for
 scientists.  It is ideal for editing structured documents with different types
 of content.  It has robust support for mathematical formulas and plots.  It
 can also act as an interface to external mathematical programs such as R and
 Octave.  TeXmacs is completely extensible via Guile.")
-    (license license:gpl3+)
-    (home-page "https://www.texmacs.org/tmweb/home/welcome.en.html")))
+      (license license:gpl3+)
+      (home-page "https://www.texmacs.org/tmweb/home/welcome.en.html"))))
 
 (define-deprecated-package texmacs-guile-3
   texmacs)
