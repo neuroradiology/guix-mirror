@@ -1294,57 +1294,6 @@ interface with CI pipeline UIs.")
     (version "2.1.4")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "https://www.texmacs.org/Download/ftp/tmftp/"
-                           "source/TeXmacs-" version "-src.tar.gz"))
-       (sha256
-        (base32 "11l1q5lmsj9g7yil1dn7n1cgsr8iikx59kg9riahpb6xw0p959l7"))
-       (patches
-        (search-patches "texmacs-wayland-hidpi.patch"))))
-    (build-system qt-build-system)
-    (native-inputs
-     (list pkg-config xdg-utils))       ;for xdg-icon-resource
-    (inputs
-     (list freetype
-           guile-1.8
-           libjpeg-turbo
-           libxcrypt
-           perl
-           python-wrapper
-           qtbase-5
-           qtsvg-5
-           qtwayland-5
-           sqlite))
-    (arguments
-     (list
-      #:tests? #f                       ; no check target
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-icon-directory
-            (lambda _
-              (substitute* "packages/linux/icons.sh"
-                (("/usr/share")
-                 (string-append #$output "/share")))))
-          (add-before 'configure 'gzip-flags
-            (lambda _
-              (substitute* "Makefile.in"
-                (("^GZIP = gzip -f") "GZIP = gzip -f -n")))))))
-    (synopsis "Editing platform with special features for scientists")
-    (description
-     "GNU TeXmacs is a text editing platform which is specialized for
-scientists.  It is ideal for editing structured documents with different types
-of content.  It has robust support for mathematical formulas and plots.  It
-can also act as an interface to external mathematical programs such as R and
-Octave.  TeXmacs is completely extensible via Guile.")
-    (license license:gpl3+)
-    (home-page "https://www.texmacs.org/tmweb/home/welcome.en.html")))
-
-(define-public texmacs-guile3
-  (package
-    (name "texmacs-guile3")
-    (version "2.1.4")
-    (source
-     (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/texmacs/texmacs.git")
@@ -1391,6 +1340,9 @@ can also act as an interface to external mathematical programs such as R and
 Octave.  TeXmacs is completely extensible via Guile.")
     (license license:gpl3+)
     (home-page "https://www.texmacs.org/tmweb/home/welcome.en.html")))
+
+(define-deprecated-package texmacs-guile-3
+  texmacs)
 
 (define-public moe
   (package
