@@ -904,7 +904,8 @@ testing.")
   (package
     (name "mozjs")
     (version %icecat-version)
-    (source icecat-source)
+    (source (origin (inherit icecat-source)
+                    (patches (search-patches "mozjs-xp-win.patch"))))
     (build-system gnu-build-system)
     (arguments
      (list
