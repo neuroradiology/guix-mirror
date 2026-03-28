@@ -3973,6 +3973,127 @@ sharing common test data, and test runners for running tests.")
 provides much easier and readable parametrised tests for JUnit.")
     (license license:asl2.0)))
 
+(define java-junit-jupiter-base-5
+  (package
+    (name "java-junit-platform-base")
+    (version "5.14.3")
+    (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/junit-team/junit-framework")
+               (commit (string-append "r" version))))
+        (file-name (git-file-name name version))
+        (sha256 (base32 "0xa7y1swiiq1gxadbjq180sjnba53n6ayc0dn55m689zgs2iw3ha"))
+        (modules '((guix build utils)))
+        (snippet '(begin
+                    (for-each delete-file
+                      (find-files "." ".*\\.(a|class|exe|jar|so|zip)$"))
+                    #t))))
+    (build-system ant-build-system)
+    (arguments
+     ;; Upstream used JDK21 to build 5.14.3, though JDK25 in Guix compiles code
+     ;; to bytecode closer to the one in the upstream release.
+     `(#:jdk ,openjdk21
+       #:phases
+       (modify-phases %standard-phases
+         (add-before 'build 'add-javac-arguments
+           (lambda _
+             (substitute* "build.xml"
+               (("(<javac[^>]+)(/?>)" _ prefix suffix)
+                (string-append
+                 prefix
+                 " createMissingPackageInfoClass=\"false\" debug=\"true\""
+                 " release=\"8\">"
+                 "<compilerarg value=\"-parameters\"/>"
+                 (if (string-prefix? "/" suffix) "</javac>" ""))))))
+         (add-before 'build 'add-notices
+           (lambda _
+             (let ((target-dir "build/classes/META-INF"))
+               (install-file "LICENSE.md" target-dir)
+               (rename-file "NOTICE.md"
+                            (string-append target-dir "/LICENSE-notice.md")))))
+         (replace 'install
+           (install-from-pom "pom.xml")))))
+    (home-page "https://junit.org/")
+    (synopsis "Testing framework for Java and the JVM")
+    (description "Unlike previous versions of JUnit, JUnit 5 is composed of
+ several different modules from three different sub-projects.
+JUnit 5 = JUnit Platform + JUnit Jupiter + JUnit Vintage
+@itemize
+@item The JUnit Platform serves as a foundation for launching testing
+ frameworks on the JVM.
+@item JUnit Jupiter is the combination of the programming model and
+ extension model for writing tests and extensions in JUnit 5.
+@item JUnit Vintage provides a TestEngine for running JUnit 3 and JUnit 4
+ based tests on the platform.
+@end itemize")
+    (properties '((hidden? . #t)))
+    (license license:epl2.0)))
+
+(define java-junit-platform-base-5
+  (let ((base java-junit-jupiter-base-5))
+    (package
+      (inherit base)
+      ;; Platform modules from JUnit 5 have major version of 1 rather than 5.
+      ;; This inconsistency is fixed in JUnit 6+.
+      (version (string-append "1" (string-drop (package-version base) 1))))))
+
+(define-public java-junit-platform-commons-5
+  (let ((base java-junit-platform-base-5))
+    (package
+      (inherit base)
+      (name "java-junit-platform-commons")
+      (version (package-version base))
+      (propagated-inputs (list java-apiguardian))
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:jar-name _ #f) "junit-platform-commons.jar")
+         ((#:source-dir _ #f) "junit-platform-commons/src/main/java")
+         ((#:tests? _ #f) #f) ; tests depend on mockito 5
+         ((#:test-dir _ #f) "junit-platform-commons/src/test")
+         ((#:phases phases '%standard-phases)
+          `(modify-phases ,phases
+             (add-before 'build 'add-manifest-attributes
+               ,(add-manifest-attributes
+                 `'(("Multi-Release" . "true"))))
+             (add-after 'build 'build-for-jdk9
+               (lambda _
+                 (mkdir-p "build/classes/META-INF/versions/9")
+                 (apply
+                  invoke
+                  (string-append ,(gexp-input openjdk9 "jdk") "/bin/javac")
+                  "-cp" (string-append (getenv "CLASSPATH") ":build/classes")
+                  "-g"
+                  "--release" "9"
+                  "-d" "build/classes/META-INF/versions/9"
+                  (find-files "junit-platform-commons/src/main/java9"
+                              ".+\\.java$"))
+
+                 ;; Run 'jar' task excluding any tasks it depends on
+                 (invoke
+                  "ant"
+                  (string-append
+                   "-Dant.executor.class="
+                   "org.apache.tools.ant.helper.IgnoreDependenciesExecutor")
+                  "jar")))
+             (add-before 'install 'generate-pom.xml
+               (generate-pom.xml
+                "pom.xml"
+                "org.junit.platform" "junit-platform-commons" ,version
+                #:dependencies
+                '(("org.apiguardian" "apiguardian-api"
+                   ,(package-version
+                     (this-package-input "java-apiguardian"))))))
+             (add-after 'strip-jar-timestamps 'add-module-info
+               ,(add-module-info-after-generate-jar-indices
+                 "org.junit.platform.commons" version
+                 #:module-dir "junit-platform-commons/src/module"))))))
+      (description "JUnit Platform part of JUnit 5 serves as a foundation for
+ launching testing frameworks on the JVM.  This package provides common parts
+ for Platform.")
+      (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define-public java-opentest4j
   (package
     (name "java-opentest4j")
