@@ -31,14 +31,14 @@
 (define-public file
   (package
     (name "file")
-    (version "5.46")
+    (version "5.47")
     (source (origin
               (method url-fetch)
               (uri (string-append "http://ftp.astron.com/pub/file/file-"
                                   version ".tar.gz"))
               (sha256
                (base32
-                "1230v1sks2p4ijc7x68iy2z9sqfm17v5lmfwbq9l7ib0qp3pgk69"))))
+                "0yjrsphwp1f3g916kcbsp7f7ca6jaxfnpmx2b09wrd2w2vn2yrs5"))))
    (build-system gnu-build-system)
 
    ;; When cross-compiling, this package depends upon a native install of
