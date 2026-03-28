@@ -4094,6 +4094,50 @@ JUnit 5 = JUnit Platform + JUnit Jupiter + JUnit Vintage
  for Platform.")
       (properties (alist-delete 'hidden? (package-properties base))))))
 
+(define-public java-junit-platform-engine-5
+  (let ((base java-junit-platform-base-5))
+    (package
+      (inherit base)
+      (name "java-junit-platform-engine")
+      (version (package-version base))
+      (propagated-inputs (list
+                          java-apiguardian
+                          java-junit-platform-commons-5
+                          java-opentest4j))
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:jar-name _ #f) "junit-platform-engine.jar")
+         ((#:source-dir _ #f) "junit-platform-engine/src/main/java")
+         ((#:tests? _ #f) #f) ; tests depend on mockito 5
+         ((#:phases phases '%standard-phases)
+          `(modify-phases ,phases
+             (add-before 'build 'copy-resources
+               (lambda _
+                 (copy-recursively
+                  "junit-platform-engine/src/main/resources"
+                  "build/classes")))
+             (add-before 'install 'generate-pom.xml
+               (generate-pom.xml
+                "pom.xml"
+                "org.junit.platform" "junit-platform-engine" ,version
+                #:dependencies
+                '(("org.apiguardian" "apiguardian-api"
+                   ,(package-version (this-package-input "java-apiguardian")))
+                  ("org.junit.platform" "junit-platform-commons"
+                   ,(package-version
+                     (this-package-input "java-junit-platform-commons")))
+                  ("org.opentest4j" "opentest4j"
+                   ,(package-version
+                     (this-package-input "java-opentest4j"))))))
+             (add-after 'strip-jar-timestamps 'add-module-info
+               ,(add-module-info-after-generate-jar-indices
+                 "org.junit.platform.engine" version
+                 #:module-dir "junit-platform-engine/src/module"))))))
+    (description  "JUnit Platform part of JUnit 5 serves as a foundation for
+ launching testing frameworks on the JVM.  This package provides JUnit Platform
+ Engine API.")
+    (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define-public java-opentest4j
   (package
     (name "java-opentest4j")
