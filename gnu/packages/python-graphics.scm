@@ -809,7 +809,7 @@ wrappers for common SDL2 functionality.")
 (define-public python-qtawesome
   (package
     (name "python-qtawesome")
-    (version "1.4.0")
+    (version "1.4.1")
     (source
      (origin
        (method git-fetch)
@@ -818,7 +818,7 @@ wrappers for common SDL2 functionality.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "109anjlnin5cafx579clj1x21ggig3qkcm2g1wlx0lshxqzjadan"))))
+        (base32 "1na2s44wvchp40cl7f1i1vjk3ii9471n7h3ssik3zvhbqfh0pl89"))))
     (build-system pyproject-build-system)
     (arguments
      (list
