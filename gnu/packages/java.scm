@@ -4109,6 +4109,47 @@ JUnit 5 = JUnit Platform + JUnit Jupiter + JUnit Vintage
  provides JUnit Jupiter API without Kotlin parts of it.")
     (properties (alist-delete 'hidden? (package-properties base))))))
 
+(define-public java-junit-jupiter-params-java-5
+  (let ((base java-junit-jupiter-base-5))
+    (package
+      (inherit base)
+      (name "java-junit-jupiter-params-java")
+      (version (package-version base))
+      (propagated-inputs
+       (list
+        java-apiguardian
+        java-junit-jupiter-java-api-5
+        java-univocity-parsers-sonofab1rd))
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:jar-name _ #f) "junit-jupiter-params.jar")
+         ((#:source-dir _ #f) "junit-jupiter-params/src/main/java")
+         ((#:tests? _ #f) #f) ; tests depend on mockito 5
+         ((#:phases phases '%standard-phases)
+          `(modify-phases ,phases
+             (add-before 'install 'generate-pom.xml
+               (generate-pom.xml
+                "pom.xml"
+                "org.junit.jupiter" "junit-jupiter-params" ,version
+                #:dependencies
+                '(("org.apiguardian" "apiguardian-api"
+                   ,(package-version (this-package-input "java-apiguardian")))
+                  ("org.junit.jupiter" "junit-jupiter-api"
+                   ,(package-version
+                     (this-package-input "java-junit-jupiter-java-api")))
+                  ("com.sonofab1rd" "univocity-parsers"
+                   ,(package-version
+                     (this-package-input
+                      "java-univocity-parsers-sonofab1rd"))))))
+             (add-after 'strip-jar-timestamps 'add-module-info
+               ,(add-module-info-after-generate-jar-indices
+                 "org.junit.jupiter.params" version
+                 #:module-dir "junit-jupiter-params/src/module"))))))
+      (description "JUnit Jupiter is the combination of the programming model
+ and extension model for writing tests and extensions in JUnit 5.  This package
+ provides parameterized test support for JUnit Jupiter without Kotlin parts.")
+      (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define java-junit-platform-base-5
   (let ((base java-junit-jupiter-base-5))
     (package
