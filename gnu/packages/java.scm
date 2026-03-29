@@ -4384,6 +4384,45 @@ JUnit 5 = JUnit Platform + JUnit Jupiter + JUnit Vintage
  Launcher.")
       (properties (alist-delete 'hidden? (package-properties base))))))
 
+(define-public java-junit-platform-testkit-5
+  (let ((base java-junit-platform-base-5))
+    (package
+      (inherit base)
+      (name "java-junit-platform-testkit")
+      (version (package-version base))
+      (propagated-inputs
+       (list
+        java-apiguardian
+        java-assertj-3.27
+        java-junit-platform-launcher-5
+        java-opentest4j))
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:jar-name _ #f) "junit-platform-testkit.jar")
+         ((#:source-dir _ #f) "junit-platform-testkit/src/main")
+         ((#:tests? _ #f) #f) ; tests depend on mockito 5
+         ((#:phases phases '%standard-phases)
+          `(modify-phases ,phases
+             (add-before 'install 'generate-pom.xml
+               (generate-pom.xml
+                "pom.xml"
+                "org.junit.platform" "junit-platform-testkit" ,version
+                #:dependencies
+                '(("org.apiguardian" "apiguardian-api"
+                   ,(package-version (this-package-input "java-apiguardian")))
+                  ("org.assertj" "assertj-core"
+                   ,(package-version (this-package-input "java-assertj")))
+                  ("org.junit.platform" "junit-platform-launcher"
+                   ,(package-version
+                     (this-package-input "java-junit-platform-launcher")))
+                  ("org.opentest4j" "opentest4j"
+                   ,(package-version
+                     (this-package-input "java-opentest4j"))))))))))
+      (description "JUnit Platform part of JUnit 5 serves as a foundation for
+ launching testing frameworks on the JVM.  This module is JUnit Platform Test
+ Kit.")
+      (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define-public java-opentest4j
   (package
     (name "java-opentest4j")
