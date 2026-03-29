@@ -41,7 +41,7 @@
 ;;; Copyright © 2020 Hamzeh Nasajpour <h.nasajpour@pantherx.org>
 ;;; Copyright © 2020, 2022 Michael Rohleder <mike@rohleder.de>
 ;;; Copyright © 2021 Fakhri Sajadi <f.sajadi@pantherx.org>
-;;; Copyright © 2021 Hartmut Goebel <h.goebel@crazy-compilers.com>
+;;; Copyright © 2021, 2026 Hartmut Goebel <h.goebel@crazy-compilers.com>
 ;;; Copyright © 2021 Justin Veilleux <terramorpha@cock.li>
 ;;; Copyright © 2021 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2021 Felix Gruber <felgru@posteo.net>
@@ -2985,6 +2985,88 @@ HTTPS on port 443, allowing SSH connections from inside corporate firewalls
 that block port 22.")
     (license (list license:bsd-2        ; tls.[ch]
                    license:gpl2+))))    ; everything else
+
+(define-public iperf2
+  (package
+    (name "iperf")
+    (version "2.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://git.code.sf.net/p/iperf2/code")
+             ;; project doesn't tag versions, but uses branch heads
+             (commit "5fe98129177e1a9a5b3313ecda88b1a8a308b05e")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0k0pwji2aywkqhqkay3qjhs0bynyp4fxjf4yb0r5d17a98gkblyh"))
+       (modules '((guix build utils)))
+       (patches (search-patches "iperf2-fix-hyphen-used-as-minus-sign.patch"
+                                "iperf2-fix-man-break-lines.patch"
+                                "iperf2-delete-service.patch"
+                                "iperf2-spelling-errors.patch"))
+       (snippet
+        '(begin
+           (for-each delete-file-recursively
+                     (list
+                      ;; no contained in dist tar
+                      "wireshark"
+                      "doc/www.ntpsec.org"
+                      ;; some PDFs, needless or copyrighted
+                      "doc/delay_docs"
+                      "doc/MultivariateControl.pdf"
+                      ;; copyrighted and only required for Windows
+                      "src/service.c"))))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ;test require network, of course
+      #:configure-flags
+      #~(list "--enable-fastsampling" "--disable-dependency-tracking")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'delete-flow-tests
+            (lambda _
+              (delete-file-recursively "flows")
+              (substitute* "Makefile.am"
+                (("(SUBDIRS\\s=.*) flows" _ rest) rest))
+              (substitute* "configure.ac"
+                (("flows/Makefile") ""))
+              (delete-file "configure"))))))
+    (native-inputs (list autoconf-2.72 automake))
+    (synopsis "Internet Protocol bandwidth measuring tool")
+    (description
+     "@code{iperf} is a tool for measuring TCP and UDP bandwidth performance,
+allowing the tuning of various parameters and characteristics.
+
+Features:
+@itemize @bullet
+@item Measure bandwidth, packet loss, delay jitter.
+@item Report MSS/MTU size and observed read sizes.
+@item Support for TCP window size via socket buffers.
+@item Multi-threaded: Client and server can have multiple simultaneous
+      connections.
+@item Client can create UDP streams of specified bandwidth.
+@item Multicast and IPv6 capable.
+@item Options can be specified with K (kilo-) and M (mega-) suffices.
+@item Can run for specified time, rather than a set amount of data to
+      transfer.
+@item Picks the best units for the size of data being reported.
+@item Server handles multiple connections.
+@item Print periodic, intermediate bandwidth, jitter, and loss reports at
+      specified intervals.
+@item Server can be run as a daemon.
+@item Use representative streams to test out how link layer compression
+      affects your achievable bandwidth.
+@end itemize
+
+@code{iperf 2} (this program) and @code{iperf3} @emph{do not}
+interoperate.  They are completely independent implementations with different
+strengths, different options, and different capabilities.")
+    (home-page "https://sourceforge.net/projects/iperf2/")
+    (license (list license:bsd-3        ; Main distribution
+                   license:isc          ; compat/inet_ntop.*
+                   license:lgpl2.0+)))) ; {include,src}/gnu_getopt{,_long}.[hc]
 
 (define-public iperf
   (package
