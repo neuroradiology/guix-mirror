@@ -3768,6 +3768,26 @@ an Ant task that extends the built-in @code{jar} task.")
 and builds upon existing language features, making it straightforward to reason
  about what a template does.  This package provides extension API."))))
 
+(define-public java-jte-extension-api
+  (let ((base java-jte-extension-api-bootstrap))
+    (package
+      (inherit base)
+      (native-inputs (modify-inputs (package-native-inputs base)
+                       (append java-assertj-3.27
+                               java-junit-jupiter-5)))
+      ;; Make sure no unexpected inputs are inherited from the base package.
+      ;; That also removes bootstrap variants of JTE packages from inputs if any.
+      (inputs '())
+      (propagated-inputs (list java-jte-parent-pom java-jte-runtime))
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:maven-plugins _ '()) (default-maven-plugins))
+         ((#:tests? _ #t) #t)
+         ((#:phases phases '%standard-phases)
+          `(modify-phases ,phases
+             (delete 'remove-test-dependencies)))))
+      (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define-public java-jte-bootstrap
   (let ((base (jte-module "jte")))
     (package
