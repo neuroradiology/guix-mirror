@@ -4031,6 +4031,84 @@ JUnit 5 = JUnit Platform + JUnit Jupiter + JUnit Vintage
     (properties '((hidden? . #t)))
     (license license:epl2.0)))
 
+(define-public java-junit-jupiter-java-api-5
+  (let ((base java-junit-jupiter-base-5))
+    (package
+      (inherit base)
+      (name "java-junit-jupiter-java-api")
+      (version (package-version base))
+      (source (origin
+              (inherit (package-source base))
+              (patches
+               (cons (search-patch
+                      "java-junit-jupiter-java-api-dekotlinize-generator.patch")
+                     (origin-patches (package-source base))))))
+      (native-inputs
+       (list
+        java-fasterxml-jackson-annotations
+        java-fasterxml-jackson-core
+        java-fasterxml-jackson-databind
+        java-fasterxml-jackson-dataformat-yaml
+        java-jte-bootstrap
+        java-snakeyaml))
+      (propagated-inputs
+       (list
+        java-apiguardian
+        java-junit-platform-commons-5
+        java-opentest4j))
+      (arguments
+      (substitute-keyword-arguments (package-arguments base)
+        ((#:jar-name _ #f) "junit-jupiter-api.jar")
+        ((#:source-dir _ #f) "junit-jupiter-api/src/main/java")
+        ((#:tests? _ #f) #f) ; tests depend on mockito 5
+        ((#:phases phases '%standard-phases)
+         `(modify-phases ,phases
+            (add-before 'build 'generate-sources
+              (lambda _
+                (mkdir-p "generator")
+                (copy-file
+                 "gradle/base/code-generator-model/src/main/resources/jre.yaml"
+                 "generator/jre.yaml")
+                (invoke
+                 (string-append ,(gexp-input openjdk17 "jdk") "/bin/javac")
+                 "-cp" (getenv "CLASSPATH")
+                 "-g"
+                 "-d" "generator"
+                 (string-append
+                  "gradle/plugins/code-generator/src/main/kotlin"
+                  "/junitbuild/generator/GenerateJreRelatedSourceCode.java")
+                 (string-append
+                  "gradle/base/code-generator-model/src/main/kotlin"
+                  "/junitbuild/generator/model/JRE.java"))
+                (invoke
+                 (string-append ,(gexp-input openjdk17 "jdk") "/bin/java")
+                 "-cp" (string-append (getenv "CLASSPATH")":generator")
+                 "junitbuild.generator.GenerateJreRelatedSourceCode"
+                 "junit-jupiter-api/src/templates/resources/main"
+                 "junit-jupiter-api/src/main/java"
+                 "gradle/config/spotless/eclipse-public-license-2.0.java")))
+            (add-before 'install 'generate-pom.xml
+              (generate-pom.xml
+               "pom.xml"
+               "org.junit.jupiter" "junit-jupiter-api" ,version
+               #:dependencies
+               '(("org.apiguardian" "apiguardian-api"
+                  ,(package-version (this-package-input "java-apiguardian")))
+                 ("org.junit.platform" "junit-platform-commons"
+                  ,(package-version
+                    (this-package-input "java-junit-platform-commons")))
+                 ("org.opentest4j" "opentest4j"
+                  ,(package-version
+                    (this-package-input "java-opentest4j"))))))
+            (add-after 'strip-jar-timestamps 'add-module-info
+               ,(add-module-info-after-generate-jar-indices
+                 "org.junit.jupiter.api" version
+                 #:module-dir "junit-jupiter-api/src/module"))))))
+    (description "JUnit Jupiter is the combination of the programming model and
+ extension model for writing tests and extensions in JUnit 5.  This package
+ provides JUnit Jupiter API without Kotlin parts of it.")
+    (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define java-junit-platform-base-5
   (let ((base java-junit-jupiter-base-5))
     (package
