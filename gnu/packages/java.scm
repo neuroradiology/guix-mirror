@@ -2233,6 +2233,43 @@ build process and its dependencies, whereas Make uses Makefile format.")
      (modify-inputs (package-inputs ant/java8)
        (prepend java-junit)))))
 
+;; TODO: Merge this package into ant/java8 once #7549 is merged
+(define-public ant-junitlauncher
+  (let ((base ant/java8))
+    (package
+      (inherit base)
+      (name "ant-junitlauncher")
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:phases phases '%standard-phases)
+          #~(modify-phases #$phases
+              (add-after 'unpack 'link-junit-platform
+                (lambda* (#:key inputs #:allow-other-keys)
+                  (for-each (lambda (pkg)
+                              (for-each
+                               (lambda (file)
+                                 (symlink file
+                                          (string-append "lib/optional/"
+                                                         (basename file))))
+                               (find-files (assoc-ref inputs pkg) "\\.jar$")))
+                            (list "java-junit-platform-commons"
+                                  "java-junit-platform-engine"
+                                  "java-junit-platform-launcher"))))
+              ;; Should be after strip-jar-timestamps as that phase only strips
+              ;; zip entry timestamps from JARs in lib directory
+              (add-after 'strip-jar-timestamps 'install
+                (lambda _
+                  (let ((share (string-append #$output "/share/java"))
+                        (bin   (string-append #$output "/bin"))
+                        (lib   (string-append #$output "/lib")))
+                    (mkdir-p share)
+                    (install-file (string-append lib "/ant-junitlauncher.jar") share)
+                    (delete-file-recursively bin)
+                    (delete-file-recursively lib))))))))
+      (propagated-inputs
+       (modify-inputs (package-propagated-inputs base)
+         (prepend java-junit-platform-launcher-5))))))
+
 (define-public libantlr3c
   (package
     (name "libantlr3c")
