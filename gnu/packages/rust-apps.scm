@@ -969,19 +969,19 @@ highlighting tool to ease code review from your terminal.")
     (arguments
      (list
       #:install-source? #f
-      #:cargo-test-flags
-      `(list "--release" "--"
-         "--skip=display::side_by_side::tests::test_display_hunks"
-         "--skip=display::style::tests::split_string_cjk"
-         "--skip=display::style::tests::split_string_cjk2"
-         "--skip=display::style::tests::split_string_simple"
-         "--skip=display::style::tests::split_string_unicode"
-         "--skip=display::style::tests::test_combining_char"
-         "--skip=display::style::tests::test_split_and_apply"
-         ,(string-append "--skip=display::style::tests::"
-                         "test_split_and_apply_gap_between_styles_on_wrap_boundary")
-         "--skip=display::style::tests::test_split_and_apply_trailing_text"
-         "--skip=display::style::tests::test_split_and_apply_trailing_text_newline")
+      #:cargo-test-flags `(list "--release"
+                           "--"
+                           "--skip=display::side_by_side::tests::test_display_hunks"
+                           "--skip=display::style::tests::split_string_cjk"
+                           "--skip=display::style::tests::split_string_cjk2"
+                           "--skip=display::style::tests::split_string_simple"
+                           "--skip=display::style::tests::split_string_unicode"
+                           "--skip=display::style::tests::test_combining_char"
+                           "--skip=display::style::tests::test_split_and_apply"
+                           ,(string-append "--skip=display::style::tests::"
+                             "test_split_and_apply_gap_between_styles_on_wrap_boundary")
+                           "--skip=display::style::tests::test_split_and_apply_trailing_text"
+                           "--skip=display::style::tests::test_split_and_apply_trailing_text_newline")
       #:phases
       #~(modify-phases %standard-phases
           ;; jemalloc needs unbundling for tikv-jemallocator-sys
