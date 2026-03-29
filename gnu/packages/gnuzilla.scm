@@ -109,16 +109,15 @@
 (define-public mozjs
   (package
     (name "mozjs")
-    (version "140.3.0")
+    (version "140.9.0")
     (source (origin
               (method url-fetch)
-              ;; TODO: Switch to IceCat source once available on ftp.gnu.org.
               (uri (string-append "https://ftp.mozilla.org/pub/firefox"
                                   "/releases/" version "esr/source/firefox-"
                                   version "esr.source.tar.xz"))
               (sha256
                (base32
-                "05i3czn3v2qnhir8apcphbqy7rmy1dn7kcwx5yyi2qvmjcyfpipg"))
+                "0b79x61w51fjf12p5sr9pipg4b3fjdnbsg0j20fdai3jq6jb4wmr"))
               (patches (search-patches "mozjs-xp-win.patch"))))
     (build-system gnu-build-system)
     (arguments
