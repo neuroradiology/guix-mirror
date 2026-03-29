@@ -11711,6 +11711,44 @@ interface for writing assertions.  Its main goal is to improve test code
 readability and make maintenance of tests easier.")
     (license license:asl2.0)))
 
+(define-public java-assertj-3.27
+  (let ((base java-assertj-3.8))
+    (package
+      (inherit base)
+      (version "3.27.7")
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/assertj/assertj")
+                       (commit (string-append "assertj-build-" version))))
+                (file-name (git-file-name (package-name base) version))
+                (sha256
+                 (base32
+                  "0hnbpm7spb2h8ywkyn9bfgng185fww6hhlbd01410ar6bflqwlfa"))))
+      (arguments
+       (substitute-keyword-arguments (package-arguments base)
+         ((#:source-dir _ #f) "assertj-core/src/main/java")
+         ((#:phases phases '%standard-phases)
+          `(modify-phases ,phases
+             (add-before 'build 'enable-debug-info
+               (lambda _
+                 (substitute* "build.xml"
+                   (("(<javac[^>]+)(/?>)" _ prefix suffix)
+                    (string-append prefix " debug=\"true\" " suffix)))))
+             ;; TODO: Use the original POM once bytebuddy package has
+             ;; install-from-pom phase
+             (add-before 'install 'generate-pom
+               (generate-pom.xml "guix-pom.xml"
+                                 "org.assertj" "assertj-core" ,version))
+             (replace 'install
+               (install-from-pom "guix-pom.xml"))))))
+      (inputs
+       (list java-junit
+             java-junit-jupiter-java-api-5
+             java-hamcrest-core))
+      (native-inputs '())
+      (propagated-inputs (list java-byte-buddy-dep)))))
+
 (define-public java-jboss-javassist
   (package
     (name "java-jboss-javassist")
