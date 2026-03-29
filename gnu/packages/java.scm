@@ -3802,6 +3802,31 @@ and builds upon existing language features, making it straightforward to reason
  and builds upon existing language features, making it straightforward to reason
  about what a template does."))))
 
+(define-public java-jte
+  (let ((base java-jte-bootstrap))
+    (package
+      (inherit base)
+      (source (origin
+                (inherit (package-source base))
+                (patches (cons (search-patch "java-jte-skip-tests.patch")
+                               (origin-patches (package-source base))))))
+      (native-inputs (modify-inputs (package-native-inputs base)
+                       (append java-assertj-3.27
+                               java-junit-jupiter-5)))
+      ;; Overwrite inputs so no unexpected inputs inherited from the base.
+      ;; That also removes bootstrap variants of JTE packages from inputs if any.
+      (inputs '())
+      (propagated-inputs (list java-jte-parent-pom java-jte-extension-api
+                               java-jte-runtime))
+      (arguments
+        (substitute-keyword-arguments (package-arguments base)
+          ((#:maven-plugins _ '()) (default-maven-plugins))
+          ((#:tests? _ #t) #t)
+          ((#:phases phases '%standard-phases)
+           `(modify-phases ,phases
+              (delete 'remove-test-dependencies)))))
+      (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define-public java-hamcrest
   (package
     (name "java-hamcrest")
