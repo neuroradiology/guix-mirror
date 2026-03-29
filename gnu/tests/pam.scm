@@ -1,6 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2023 Bruno Victal <mirai@makinata.eu>
 ;;; Copyright © 2023 Felix Lechner <felix.lechner@lease-up.com>
+;;; Copyright © 2026 Herman Rimm <herman@rimm.ee>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -26,7 +27,98 @@
   #:use-module (gnu system vm)
   #:use-module (guix gexp)
   #:use-module (ice-9 format)
-  #:export (%test-pam-limits))
+  #:export (%test-session-environment
+            %test-pam-limits))
+
+
+;;;
+;;; session-environment-service-type
+;;;
+
+(define session-environment-entries
+  '(("FOO" . "\"$BAR\"")
+    ;; pam_env would be able to handle such an entry, but it's too much
+    ;; work to make session-environment-service-type accept it.
+    ;; ("BAZ" . "'\"")
+    ("XCURSOR_PATH" . "/quux")))
+
+(define (run-test-session-environment config)
+  "Run tests in an OS with session-environment-service-type configured."
+  (define os
+    (marionette-operating-system
+      (simple-operating-system
+        (simple-service 'session-environment-simple-service
+                        session-environment-service-type
+                        config))
+      #:imported-modules '((gnu services herd))))
+
+  (define vm (virtual-machine os))
+
+  (define name "session-environment-service")
+
+  (define test
+    (with-imported-modules '((gnu build marionette)
+                             (guix build syscalls))
+      #~(begin
+          (use-modules (gnu build marionette)
+                       (guix build syscalls)
+                       (srfi srfi-64))
+
+          (let ((marionette (make-marionette (list #$vm))))
+
+            (test-runner-current (system-test-runner #$output))
+
+            (test-begin #$name)
+
+            (test-equal "log in on tty1 and read environment variables"
+              (let ((xcursor-path
+                     (string-append "/root/.icons:/root/.guix-profile"
+                                    "/share/icons:/run/current-system"
+                                    "/profile/share/icons")))
+                `(("$BAR") ("") ,(list xcursor-path)))
+
+              (begin
+                ;; Wait for tty1.
+                (marionette-eval '(begin
+                                    (use-modules (gnu services herd))
+                                    (start-service 'term-tty1))
+                                 marionette)
+
+                (marionette-control "sendkey ctrl-alt-f1" marionette)
+
+                ;; Now we can type.
+                (marionette-type "root\n" marionette)
+                (marionette-type "printf %s $FOO > variable-expansion\n"
+                                 marionette)
+                (marionette-type "printf %s $BAZ > mismatched-quotes\n"
+                                 marionette)
+                (marionette-type
+                  "printf %s $XCURSOR_PATH > modified-home\n"
+                  marionette)
+
+                ;; Read the files.
+                (marionette-eval '(use-modules (rnrs io ports))
+                                 marionette)
+                (let ((guest-file
+                       (lambda (file)
+                         (string-tokenize
+                           (wait-for-file file marionette
+                                          #:read 'get-string-all)))))
+                  (list (guest-file "/root/variable-expansion")
+                        (guest-file "/root/mismatched-quotes")
+                        (guest-file "/root/modified-home")))))
+
+            (test-end)))))
+
+  (gexp->derivation (string-append name "-test") test))
+
+(define %test-session-environment
+  (system-test
+   (name "session-environment-service")
+   (description
+    "Test that session-environment-service sets environment variables as
+pam_env would.")
+   (value (run-test-session-environment session-environment-entries))))
 
 
 ;;;
