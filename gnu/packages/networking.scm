@@ -3087,10 +3087,14 @@ strengths, different options, and different capabilities.")
        (list "--disable-static")))
     (synopsis "TCP, UDP and SCTP bandwidth measurement tool")
     (description
-     "iPerf is a tool to measure achievable bandwidth on IP networks.  It
+     "@code{iperf3} is a tool to measure achievable bandwidth on IP networks.  It
 supports tuning of various parameters related to timing, buffers and
 protocols (TCP, UDP, SCTP with IPv4 and IPv6).  For each test it reports
-the bandwidth, loss, and other parameters.")
+the bandwidth, loss, and other parameters.
+
+@code{iperf3} (this program) and @code{iperf2} @emph{do not}
+interoperate.  They are completely independent implementations with different
+strengths, different options, and different capabilities.")
     (home-page "https://software.es.net/iperf/")
     (license (list license:bsd-3             ; Main distribution.
                    license:ncsa              ; src/{units,iperf_locale,tcp_window_size}.c
