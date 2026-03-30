@@ -189,6 +189,7 @@ gnu/packages/graph.scm
 gnu/packages/graphics.scm
 gnu/packages/graphviz.scm
 gnu/packages/groovy.scm
+gnu/packages/groovy-xyz.scm
 gnu/packages/gsasl.scm
 gnu/packages/gstreamer.scm
 gnu/packages/guile-wm.scm

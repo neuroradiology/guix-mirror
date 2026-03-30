@@ -262,6 +262,7 @@ gnu/packages/hurd\.scm                             @guix/hurd
 gnu/installer(\.scm$|/)                            @guix/installer
 
 gnu/packages/clojure\.scm                          @guix/java
+gnu/packages/groovy(-.+|)\.scm$                    @guix/java
 gnu/packages/java(-.+|)\.scm$                      @guix/java
 gnu/packages/maven(-.+|)\.scm$                     @guix/java
 guix/build/ant-build-system\.scm                   @guix/java

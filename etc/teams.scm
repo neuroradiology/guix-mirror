@@ -824,6 +824,8 @@ the haskell-build-system."
 and the maven-build-system."
         #:scope
         (list "gnu/packages/clojure.scm"
+              ;; Match groovy.scm and groovy-*.scm.
+              (make-regexp* "^gnu/packages/groovy(-.+|)\\.scm$")
               ;; Match java.scm and java-*.scm.
               (make-regexp* "^gnu/packages/java(-.+|)\\.scm$")
               ;; Match maven.scm and maven-*.scm
