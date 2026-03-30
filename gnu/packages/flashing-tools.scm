@@ -524,7 +524,7 @@ Loke and Heimdall communicate via the custom Samsung-developed protocol typicall
 referred to as the \"Odin 3 protocol\".")
     (license license:expat)))
 
-(define-public coreboot-version "25.09")
+(define-public coreboot-version "26.03")
 
 (define-public coreboot-source
   (origin
@@ -535,7 +535,7 @@ referred to as the \"Odin 3 protocol\".")
     (file-name (git-file-name "coreboot" coreboot-version))
     (sha256
      (base32
-      "1a1n64dwr5fzdnaj45bjci85ap5yra5gwz4x056zn6481xwvbsmv"))))
+      "0436rr0vibh35phvkxrc939njvrmnfq9xw87y1b0nlllglvq07kk"))))
 
 (define-public bucts
   (package
