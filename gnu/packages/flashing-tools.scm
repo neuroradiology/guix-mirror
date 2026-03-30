@@ -537,6 +537,32 @@ referred to as the \"Odin 3 protocol\".")
      (base32
       "0436rr0vibh35phvkxrc939njvrmnfq9xw87y1b0nlllglvq07kk"))))
 
+(define-public ectool
+  (package
+    (name "ectool")
+    (version coreboot-version)
+    (source coreboot-source)
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              "INSTALL=install"
+              (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "util/ectool")))
+          (delete 'configure))           ; no configure script
+      #:tests? #f))                    ; no test suite
+    (home-page "https://doc.coreboot.org/util.html")
+    (synopsis "Tool to dump and modify EC RAM on laptops")
+    (description "This package provides @command{ectool}, a program to dump
+and modify the contents of @acronym{EC, Embedded/Environmental Controller} RAM
+on laptops.")
+    (license license:gpl2)))
+
 (define-public bucts
   (package
     (name "bucts")
