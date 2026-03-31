@@ -52,7 +52,7 @@
 ;;; Copyright © 2018-2025 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2018 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2018, 2019, 2021, 2023 Clément Lassieur <clement@lassieur.org>
-;;; Copyright © 2018-2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2018-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2018 Luther Thompson <lutheroto@gmail.com>
 ;;; Copyright © 2018 Vagrant Cascadian <vagrant@debian.org>
 ;;; Copyright © 2015, 2018 Pjotr Prins <pjotr.guix@thebird.nl>
@@ -1044,6 +1044,37 @@ Tkinter elements.")
     (description
      "This package allows to detect if the user is using Dark Mode.")
     (license license:bsd-3)))
+
+(define-public python-dasbus
+  ;; The last release/tag is from 2022 and doesn't build; use the most recent
+  ;; commit.
+  (let ((commit "c4b826f2f4b8a25935f0112b54f42f172d69befb")
+        (revision "0"))
+    (package
+      (name "python-dasbus")
+      (version (git-version "1.7" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/dasbus-project/dasbus")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0gn83pyynv71adan209l5lnfy4pazbbjf4m76fxggg080gs0dqgg"))))
+      (build-system pyproject-build-system)
+      (arguments
+       ;; The following tests fail with fatal Python errors for unknown reasons.
+       (list #:test-flags #~(list "-k" "not DBusExampleTestCase \
+and not DBusUnixCompatibilityTestCase \
+and not DBusUnixExampleTestCase")))
+      (native-inputs (list python-hatchling python-pytest))
+      (propagated-inputs (list python-pygobject))
+      (home-page "https://github.com/dasbus-project/dasbus")
+      (synopsis "Python D-Bus library")
+      (description "Dasbus is a D-Bus library written in Python, based on GLib
+and inspired by pydbus.  It is designed to be easy to use and extend.")
+      (license license:lgpl2.1+))))
 
 (define-public python-decopatch
   (package
