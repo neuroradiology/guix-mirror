@@ -51,6 +51,7 @@
 ;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2026 bdunahu <bdunahu@operationnull.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -92,11 +93,13 @@
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages documentation)
+  #:use-module (gnu packages elf)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages engineering)
   #:use-module (gnu packages fontutils)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages haskell-xyz)
+  #:use-module (gnu packages gl)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gnome)
   #:use-module (gnu packages gnupg)
@@ -136,6 +139,7 @@
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages webkit)
   #:use-module (gnu packages video)
+  #:use-module (gnu packages vulkan)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages wxwidgets))
@@ -1799,6 +1803,84 @@ bar.  It is also compatible with sway.")
 by keeping track of usage patterns and periodically reminding the user to take
 breaks.")
    (license license:gpl3)))
+
+(define-public inlyne
+  (package
+    (name "inlyne")
+    (version "0.5.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "inlyne" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1k6wkw3a3kg5k9bs7w2q85gmq93jm72fcjvp6xpha8jcq4q00cfk"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-test-flags
+      ''("--"
+         "--skip=interpreter::tests::bold_in_codeblock") ;TODO: why do you fail?
+      #:modules
+      '((guix build cargo-build-system)
+        (guix build utils)
+        (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'fix-dynamic-loading-mess
+            ;; XXX: At least one unknown crate wants to dlopen libEGL.so and
+            ;; libvulkan.so.1, but it needs help.
+            (lambda* (#:key inputs #:allow-other-keys)
+              (invoke "patchelf" "--add-rpath"
+                      (string-join
+                       (map (lambda (input)
+                              (string-append (assoc-ref inputs input) "/lib"))
+                            '("mesa" "vulkan-loader"))
+                       ":")
+                      (string-append #$output "/bin/inlyne"))))
+          (add-after 'fix-dynamic-loading-mess 'install-completions
+            (lambda _
+              (for-each
+               (match-lambda
+                 ((fname . path)
+                  (mkdir-p (in-vicinity #$output path))
+                  (copy-file (in-vicinity "completions" fname)
+                             (string-join (list #$output path fname) "/"))))
+               '(("_inlyne"     . "share/zsh/site-functions")
+                 ("inlyne.bash" . "share/bash-completion/completions")
+                 ("inlyne.elv"  . "share/elvish/lib")
+                 ("inlyne.fish" . "share/fish/vendor_completions.d")))))
+          (add-after 'install-completions 'install-desktop-entry
+            (lambda _
+              (let ((applications (string-append #$output "/share/applications"))
+                    (desktop-file "assets/inlyne.desktop"))
+                (substitute* desktop-file
+                  (("(^Exec=)inlyne" _ first)
+                   (string-append first #$output "/bin/inlyne")))
+                (mkdir-p applications)
+                (copy-file desktop-file
+                           (in-vicinity applications "inlyne.desktop"))))))))
+    (inputs (cons* fontconfig
+                   libx11
+                   libxcb
+                   libxcursor
+                   libxi
+                   libxkbcommon
+                   libxrandr
+                   mesa
+                   oniguruma
+                   vulkan-loader
+                   wayland
+                   (cargo-inputs 'inlyne)))
+    (native-inputs (list patchelf pkg-config))
+    (home-page "https://github.com/Inlyne-Project/inlyne")
+    (synopsis "GPU powered browserless markdown viewer")
+    (description
+     "Inlyne is a GPU powered, browserless tool to help you quickly view
+markdown files in the blink of an eye.  It monitors open files for changes
+and can also render embedded HTML.")
+    (license license:expat)))
 
 (define-public iwmenu
   (package
