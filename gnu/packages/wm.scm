@@ -5039,6 +5039,37 @@ file.")
 program and unhides it after quitting.")
     (license license:gpl2)))
 
+(define-public tinyrwm
+  (let ((commit "d1daddd8c953d62117b355379a3ff6b53463bdf1")
+        (revision "2"))
+    (package
+      (name "tinyrwm")
+      (version (git-version "0.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://codeberg.org/river/tinyrwm/")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "0kbdpidq68by5v66yy1vjs7ccfcw77asigfssyvzd1j53jicip1h"))))
+      (build-system meson-build-system)
+      (arguments
+       (list #:phases
+             #~(modify-phases %standard-phases
+                 (add-after 'unpack 'change-to-source-dir
+                   (lambda _
+                     (chdir "c"))))))
+      (native-inputs (list pkg-config))
+      (inputs (list wayland libxkbcommon))
+      (synopsis "An example River window manager")
+      (description "tinyrwm is a reference window manager for the River Wayland compositor. This package provides the canonical C implementation.")
+      (home-page "https://codeberg.org/river/tinyrwm/")
+      (license (list license:bsd-0
+                     license:expat)))))
+
 (define-public trayer-srg
   (package
     (name "trayer-srg")
