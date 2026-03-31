@@ -379,6 +379,7 @@ files and generates build instructions for the Ninja build system.")
               (uri (string-append "https://github.com/mesonbuild/meson/"
                                   "releases/download/" version  "/meson-"
                                   version ".tar.gz"))
+              (patches (search-patches "meson-keep-rpath-vicinity.patch"))
               (sha256
                (base32
                 "13a9pj7d2mxgv5gbd78di4pb4w722vjis0vmk38m1vdm95v2f9yd"))))
