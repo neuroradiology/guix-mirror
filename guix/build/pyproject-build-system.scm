@@ -251,7 +251,8 @@ builder.build_wheel(sys.argv[3], config_settings=config_settings)"
     (append-map (match-lambda
                   ((_ . dir)
                    (list (string-append dir "/bin")
-                         (string-append dir "/sbin"))))
+                         (string-append dir "/sbin")
+                         (string-append dir "/libexec"))))
                 outputs))
 
   ;; Do not require "bash" to be present in the package inputs
