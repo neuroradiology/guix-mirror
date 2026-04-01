@@ -51,7 +51,7 @@
 (define-public granite
   (package
     (name "granite")
-    (version "7.3.0")
+    (version "7.6.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -60,15 +60,22 @@
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0pyvkif2kin5dskh7adadsh4r96mvx12y7cs6gnm0ml733q548dj"))))
+                "0fv33pcvlws2pibzii21682y70ip0lq2zp3715jhziksmlxapzbf"))))
     (build-system meson-build-system)
     (arguments
-     `(#:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'disable-icon-cache
-                    (lambda _
-                      (setenv "DESTDIR" "/"))))))
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'skip-gtk-update-icon-cache
+            ;; Don't create 'icon-theme.cache'.
+            (lambda _
+              (substitute* "meson.build"
+                (("gtk_update_icon_cache: true")
+                 "gtk_update_icon_cache: false")
+                (("update_desktop_database: true")
+                 "update_desktop_database: false")))))))
     (inputs (list sassc))
-    (propagated-inputs (list glib libgee gtk))      ;required in .pc file
+    (propagated-inputs (list glib libgee gtk libshumate)) ;required in .pc file
     (native-inputs (list gettext-minimal
                          `(,glib "bin")
                          gobject-introspection
