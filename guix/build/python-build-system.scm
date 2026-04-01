@@ -233,7 +233,8 @@ running checks after installing the package."
     (append-map (match-lambda
                   ((_ . dir)
                    (list (string-append dir "/bin")
-                         (string-append dir "/sbin"))))
+                         (string-append dir "/sbin")
+                         (string-append dir "/libexec"))))
                 outputs))
 
   ;; Do not require "bash" to be present in the package inputs
