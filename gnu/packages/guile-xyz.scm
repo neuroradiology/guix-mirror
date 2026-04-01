@@ -3666,7 +3666,6 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
     (build-system gnu-build-system)
     (arguments
      (list
-      #:tests? #f ;; no tests yet
       #:modules `(((guix build guile-build-system)
                    #:select (target-guile-effective-version))
                   ,@%default-gnu-modules)
@@ -3689,7 +3688,9 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
               (rename-file "guile.Makefile" "Makefile")
               (setenv "GUILE_AUTO_COMPILE" "0")))
           (delete 'install)
-          (delete 'check)
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests? (invoke "make" "-f" "test.Makefile" "test"))))
           (add-after 'build 'install
             (lambda* _
               (let* ((v (target-guile-effective-version))
@@ -3716,7 +3717,8 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
     (native-inputs (list guile-3.0-latest pkg-config texinfo autoconf automake
                          weston gnu-make bash))
     (inputs (list wayland wayland-protocols))
-    (propagated-inputs (list guile-wayland-scm-socket guile-wayland-scm-shm))
+    (propagated-inputs (list guile-wayland-scm-socket guile-wayland-scm-shm
+                             guile-ares-rs))
     (synopsis "Mostly R7RS-compliant Guile Scheme client bindings for Wayland")
     (description "This package provides mostly R7RS-compliant Guile Scheme
 client bindings for Wayland.")
