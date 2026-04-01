@@ -24520,7 +24520,7 @@ It should enable you to implement low-level X11 applications.")
          "12v3f67qji3dqn7bs2kgwkbmv8l9in17d6pq0mkwc5hcd692z7zd"))))
     (build-system emacs-build-system)
     (propagated-inputs
-     (list emacs-compat emacs-xelb))
+     (list emacs-compat emacs-xelb xauth))
     (inputs
      (list xhost dbus))
     ;; The following functions and variables needed by emacs-exwm are
