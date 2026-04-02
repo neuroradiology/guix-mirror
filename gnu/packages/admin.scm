@@ -36,7 +36,7 @@
 ;;; Copyright © 2020 Vincent Legoll <vincent.legoll@gmail.com>
 ;;; Copyright © 2020 Morgan Smith <Morgan.J.Smith@outlook.com>
 ;;; Copyright © 2021-2025 Maxim Cournoyer <maxim@guixotic.coop>
-;;; Copyright © 2021, 2023, 2024 Zheng Junjie <873216071@qq.com>
+;;; Copyright © 2021, 2023, 2024, 2026 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2021 Stefan Reichör <stefan@xsteve.at>
 ;;; Copyright © 2021 qblade <qblade@protonmail.com>
 ;;; Copyright © 2021 Hyunseok Kim <lasnesne@lagunposprasihopre.org>
@@ -467,6 +467,87 @@ It is a graphical version of @command{su} written in C and GTK+ 2, with
 simplicity in mind.")
     (home-page "https://github.com/nomius/ktsuss")
     (license license:bsd-3)))
+
+(define-public kanidm
+  (package
+    (name "kanidm")
+    (version "1.9.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/kanidm/kanidm")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1v90n16577ym3hvlsgvski2cra7bk4jjlhniyp3q2rqnmn3icr9s"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:cargo-install-paths
+      ''("tools/cli"
+         "tools/mail_sender"
+         "tools/iam_migrations/freeipa"
+         "tools/iam_migrations/ldap"
+         "server/daemon"
+         "unix_integration/resolver")
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-profile
+            (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "KANIDM_BUILD_PROFILE" "release_linux")
+              (let ((hpkg (string-append #$output "/share/kanidm/ui/hpkg")))
+                (substitute* "libs/profiles/release_linux.toml"
+                  (("/usr/share/kanidm/ui/hpkg")
+                   hpkg)
+                  (("/bin/bash")
+                   (search-input-file inputs "bin/bash")))
+                (mkdir-p hpkg)
+                (copy-recursively "server/core/static" hpkg))))
+          (add-after 'install 'install-extra
+            (lambda _
+              (with-directory-excursion
+                  (string-append (getenv "CARGO_TARGET_DIR") "/release/")
+                (mkdir-p (string-append #$output "/lib/security/"))
+                (copy-recursively
+                 "libpam_kanidm.so"
+                 (string-append #$output "/lib/security/pam_kanidm.so"))
+                (copy-recursively
+                 "libnss_kanidm.so"
+                 (string-append #$output "/lib/libnss_kanidm.so.2"))))))))
+    (native-inputs (list pkg-config))
+    (inputs (cons*
+             bash-minimal
+             eudev
+             linux-pam
+             mimalloc
+             openssl
+             sqlite
+             (cargo-inputs 'kanidm)))
+    (home-page "https://kanidm.com/")
+    (synopsis
+     "Simple identity management platform")
+    (description
+     "Kanidm is an identity management server, acting as an authority on account
+information, authentication and authorisation within a technical environment.
+
+Features:
+@itemize
+@item Webauthn (passkeys) for secure cryptographic authentication
+@item OAuth2/OIDC Authentication provider for web SSO
+@item OAuth Application Portal/Gateway allowing easy access to linked
+applications
+@item Linux/UNIX integration with offline authentication
+@item SSH key distribution to Linux/UNIX systems
+@item RADIUS for network and VPN authentication
+@item Read only LDAPS gateway for Legacy Systems
+@item Complete CLI tooling for Administration
+@item User Self Service via the WebUI
+@end itemize
+")
+    (license license:mpl2.0)))
+
 
 (define-public progress
   (package
