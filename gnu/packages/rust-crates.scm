@@ -47780,7 +47780,6 @@
                                  rust-errno-0.3.14
                                  rust-fastrand-2.3.0
                                  rust-find-msvc-tools-0.1.9
-                                 rust-fnv-1.0.7
                                  rust-foldhash-0.2.0
                                  rust-generic-array-0.14.7
                                  rust-getrandom-0.2.17
@@ -47799,9 +47798,7 @@
                                  rust-macro-rules-attribute-0.2.2
                                  rust-macro-rules-attribute-proc-macro-0.2.2
                                  rust-memchr-2.7.6
-                                 rust-minimal-lexical-0.2.1
                                  rust-nix-0.31.1
-                                 rust-nom-7.1.3
                                  rust-num-traits-0.2.19
                                  rust-once-cell-1.21.3
                                  rust-once-cell-polyfill-1.70.2
@@ -47811,13 +47808,9 @@
                                  rust-paste-1.0.15
                                  rust-pcre2-0.2.9.85b7afb
                                  rust-pcre2-sys-0.2.9.85b7afb
-                                 rust-phf-0.11.3
                                  rust-phf-0.13.1
-                                 rust-phf-codegen-0.11.3
                                  rust-phf-codegen-0.13.1
-                                 rust-phf-generator-0.11.3
                                  rust-phf-generator-0.13.1
-                                 rust-phf-shared-0.11.3
                                  rust-phf-shared-0.13.1
                                  rust-pkg-config-0.3.32
                                  rust-portable-atomic-1.13.1
@@ -47825,10 +47818,8 @@
                                  rust-proc-macro2-1.0.106
                                  rust-quote-1.0.44
                                  rust-r-efi-5.3.0
-                                 rust-rand-0.8.5
                                  rust-rand-0.9.2
                                  rust-rand-chacha-0.9.0
-                                 rust-rand-core-0.6.4
                                  rust-rand-core-0.9.5
                                  rust-redox-syscall-0.5.18
                                  rust-redox-users-0.5.2
@@ -47848,13 +47839,12 @@
                                  rust-serial-test-3.3.1
                                  rust-serial-test-derive-3.3.1
                                  rust-sha2-0.10.9
-                                 rust-shellexpand-3.1.1
+                                 rust-shellexpand-3.1.2
                                  rust-shlex-1.3.0
                                  rust-siphasher-1.0.2
                                  rust-smallvec-1.15.1
                                  rust-strsim-0.11.1
                                  rust-syn-2.0.114
-                                 rust-terminfo-0.9.0
                                  rust-thiserror-2.0.18
                                  rust-thiserror-impl-2.0.18
                                  rust-typenum-1.19.0
