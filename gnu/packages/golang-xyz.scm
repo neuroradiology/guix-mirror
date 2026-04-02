@@ -24253,6 +24253,36 @@ all types of configuration needs and formats.")
 or reader.")
     (license license:expat)))
 
+;; XXX: This repository has been archived by the owner on Jan 22, 2022.
+;; It is now read-only.
+(define-public go-github-com-stackexchange-wmi
+  (package
+    (name "go-github-com-stackexchange-wmi")
+    (version "1.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/StackExchange/wmi")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0ijhmr8sl768vkxslvw7fprav6srw4ivp32rzg3ydj8nc1wh86nl"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      ;; build constraints exclude all Go files in /tmp/...
+      #:skip-build? #t
+      ;; no packages to test
+      #:tests? #f
+      #:import-path "github.com/StackExchange/wmi"))
+    (propagated-inputs (list go-github-com-go-ole-go-ole))
+    (home-page "https://github.com/StackExchange/wmi")
+    (synopsis "WQL implementation for Golang")
+    (description "This package provides a @acronym{WQL, WMI Query Language}
+interface for @acronym{WMI, Windows Management Instrumentation}.")
+    (license license:expat)))
+
 (define-public go-github-com-stoewer-go-strcase
   (package
     (name "go-github-com-stoewer-go-strcase")
