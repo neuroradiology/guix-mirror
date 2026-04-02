@@ -135,6 +135,18 @@
   (let ((inside (file-append coreutils "/bin/hello")))
     (gexp->approximate-sexp #~(display '#$inside))))
 
+(test-equal "plain-file record"
+  '(plain-file "name" "content")
+  (gexp->approximate-sexp #~#$(plain-file "name" "content")))
+
+(test-equal "non recursive local-file record"
+  '(local-file "./file.json" "file.json")
+  (gexp->approximate-sexp #~#$(local-file "./file.json")))
+
+(test-equal "recursive local-file, approximated"
+  '(*approximate*)
+  (gexp->approximate-sexp #~#$(local-file "/home/alice" #:recursive? #t)))
+
 ;; See <https://issues.guix.gnu.org/54236>.
 (test-equal "unquoted sexp (not a gexp!)"
   '(list #(foo) (foo) () "foo" foo #xf00)

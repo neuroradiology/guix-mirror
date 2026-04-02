@@ -7,6 +7,7 @@
 ;;; Copyright © 2021, 2022 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2025 Tomas Volf <~@wolfsden.cz>
 ;;; Copyright © 2026 David Elsing <david.elsing@posteo.net>
+;;; Copyright © 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -176,6 +177,18 @@
 (define* (gexp->approximate-sexp gexp)
   "Return the S-expression corresponding to GEXP, but do not lower anything.
 As a result, the S-expression will be approximate if GEXP has references."
+  (define (serializable-local-file? thing)
+    (and (local-file? thing)
+         (string? (local-file-file thing))
+         (string? (local-file-name thing))
+         ;; In case #:recursive? is #f (the default scenario)
+         ;; #:select can be ignored. This means that the record
+         ;; can be serialized to sexps.
+         (not (local-file-recursive? thing))))
+  (define (serializable-plain-file? thing)
+    (and (plain-file? thing)
+         (string? (plain-file-content thing))
+         (string? (plain-file-name thing))))
   (define (gexp-like? thing)
     (or (gexp? thing) (gexp-input? thing)))
   (apply (gexp-proc gexp)
@@ -186,6 +199,12 @@ As a result, the S-expression will be approximate if GEXP has references."
                           (gexp->approximate-sexp thing))
                          ((not (record? thing)) ; a S-exp
                           thing)
+                         ((serializable-plain-file? thing)
+                          `(plain-file ,(plain-file-name thing)
+                                       ,(plain-file-content thing)))
+                         ((serializable-local-file? thing)
+                          `(local-file ,(local-file-file thing)
+                                       ,(local-file-name thing)))
                          (#true
                           ;; Simply returning 'thing' won't work in some
                           ;; situations; see 'write-gexp' below.
