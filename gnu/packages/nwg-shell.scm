@@ -18,11 +18,13 @@
 
 (define-module (gnu packages nwg-shell)
   #:use-module (guix build-system copy)
+  #:use-module (guix build-system pyproject)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages)
-  #:use-module (gnu packages))
+  #:use-module (gnu packages)
+  #:use-module (gnu packages python-build))
 
 (define-public nwg-shell-wallpapers
   (package
@@ -49,3 +51,124 @@
      "nwg-shell-wallpapers is a selection of wallpapers contributed to the
 nwg-shell project.")
     (license license:cc0)))
+
+(define-public nwg-shell-files
+  (package
+    (name "nwg-shell")
+    (version "0.5.50")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/nwg-piotr/nwg-shell")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1qb4k1w3ycp0n8gwfnk2nmxn8gxa6aab1hg3527x514yck3w1zcp"))
+       (modules '((guix build utils)))
+       (snippet
+        '(with-directory-excursion "nwg_shell"
+           ;; The skeleton files in /gnu/store directory are read-only, so make
+           ;; the installer install the configuration files without preserving
+           ;; permissions and then make make azotebg executable.
+           (substitute* "installer.py"
+             (("copy, copy2") "copyfile, copy")
+             (("copy\\(") "copyfile(")
+             (("copy2\\(") "copyfile(")
+             (("import os" all) (string-append all "\nimport stat"))
+             (("(.* )copyfile\\(.*\\(.*\"azotebg\"\\), bcg\\)" all indent)
+              (string-append all "\n" indent "st = os.stat(bcg)" "\n" indent
+                             "os.chmod(bcg, st.st_mode | stat.S_IEXEC)"))
+             ;; Copy .azotebg to .azotebg-hyprland preserving permissions.
+             (("copyfile(\\(.*\"\\.azotebg-hyprland\"\\))" _ suffix)
+              (string-append "copy" suffix)))
+           ;; Replace systemd commands with elogind commands.
+           (substitute* '("installer.py"
+                          "skel/data/nwg-shell-config/settings"
+                          "skel/data/nwg-shell-config/settings-hyprland"
+                          "skel/config/sway/config"
+                          "skel/config/nwg-panel/hyprland-0"
+                          "skel/config/nwg-panel/hyprland-1"
+                          "skel/config/nwg-panel/hyprland-2"
+                          "skel/config/nwg-panel/hyprland-3"
+                          "skel/config/nwg-panel/preset-0"
+                          "skel/config/nwg-panel/preset-1"
+                          "skel/config/nwg-panel/preset-2"
+                          "skel/config/nwg-panel/preset-3"
+                          "skel/config/hypr/hyprland.conf")
+             (("\"systemctl (-i |)") "\"loginctl "))
+           (substitute* '("skel/config/sway/config"
+                          "skel/config/hypr/hyprland.conf")
+             ;; Disable importing environment variables for systemd.
+             ((".*systemctl --user import-environment.*") "")
+             ;; Disable updating environment variables for systemd.
+             ((".*dbus-update-activation-environment --systemd.*") "")
+             ;; Disable executing polkit-gnome-authentication-agent-1.  Since it
+             ;; is not available in $PATH, it is difficult to predict in which
+             ;; profile it is installed.  So let users enable it and set the
+             ;; path manually.
+             (("exec (= |)\\/usr\\/lib\\/polkit-gnome" all)
+              (string-append "#" all)))
+           ;; Replace firefox with icecat.
+           (substitute* '("skel/config/foot/foot.ini"
+                          "skel/config/sway/config")
+             (("firefox") "icecat"))
+           (substitute* "installer.py"
+             ;; Add an entry for icecat browser.
+             (("\"firefox\", " all) (string-append all "\"icecat\", "))
+             ;; Add support to the icecat browser.
+             (("    \"firefox\": \"firefox\"," all)
+              (string-append all "\n    \"icecat\": \"icecat\",\n"))
+             ;; Remove Arch Linux related line from the warning.
+             ((".*on a fresh Arch Linux installation.*") ""))))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no tests exist in source
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-paths
+            (lambda _
+              (with-directory-excursion "nwg_shell/skel"
+                ;; Patch path to the nwg-shell backgrounds directory.
+                (substitute* '("data/nwg-shell-config/settings"
+                               "data/nwg-shell-config/settings-hyprland"
+                               "config/nwg-panel/hyprland-0"
+                               "config/nwg-panel/preset-0")
+                  (("\\/usr(\\/share\\/backgrounds\\/nwg-shell)" _ suffix)
+                   (string-append #$(this-package-input "nwg-shell-wallpapers")
+                                  suffix)))
+                ;; Patch path to backgrounds directory.
+                (substitute* "stuff/azotebg"
+                  (("\\/usr") #$output)))))
+          (add-after 'create-entrypoints 'install-data
+            (lambda _
+              (install-file "nwg-shell.jpg"
+                            (string-append #$output "/share/backgrounds")))))))
+    (propagated-inputs
+     (list nwg-shell-wallpapers))
+    (native-inputs
+     (list python-setuptools))
+    (home-page "https://nwg-piotr.github.io/nwg-shell/")
+    (synopsis "GTK3-based shell for sway and Hyprland Wayland compositors")
+    (description
+     "nwg-shell is a GTK3-based shell for sway and Hyprland Wayland compositors.
+The project provides a common configuration tool (nwg-shell-config) that allows
+you to configure the system in a graphical UI, and a range of components such as
+nwg-panel (system panel), nwg-drawer (application launcher), nwg-dock (system
+dock) or nwg-menu (XDG-style menu).  It also includes several native tools as
+nwg-look (look and feel GTK settings editor), nwg-displays (display
+configuration tool), Azote (wallpaper manager), nwg-clipman (clipboard history
+manager), nwg-icon-picker (icon browser with textual search), nwg-readme-browser
+(documentation viewer) and nwg-hello (login manager).  Scripts and utilities
+such as autotiling (script for sway to automatically switch the horizontal /
+vertical window split orientation) and gopsuinfo (a command to display system
+usage info) are used in the background.  The shell also utilizes third party
+software as swaync (notification center), gtklock / swaylock (screen lockers)
+and more.
+
+This package acts as a metapackage and installer of default configuration
+files.")
+    (license (list license:expat
+                   license:cc-by4.0)) ;for the graphics
+    (properties '((hidden? . #t)))))
