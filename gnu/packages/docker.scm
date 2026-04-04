@@ -198,6 +198,59 @@ enforce convention and best practices for metrics collection in Docker
 projects.")
     (license (list license:asl2.0 license:cc-by-sa4.0))))
 
+(define-public go-k8s-io-component-base
+  (package
+    (name "go-k8s-io-component-base")
+    (version "0.34.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kubernetes/component-base")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "090ghb66zh4mln9fvp89vfq0g4pysm5y4lrp5n6801491mngyndm"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-skip" "Tracing")
+      #:import-path "k8s.io/component-base"))
+    (native-inputs (list go-github-com-stretchr-testify))
+    (propagated-inputs (list go-github-com-blang-semver-v4
+                        go-github-com-go-logr-logr
+                        go-github-com-go-logr-zapr
+                        go-github-com-google-go-cmp
+                        go-github-com-moby-term
+                        go-github-com-prometheus-client-golang
+                        go-github-com-prometheus-client-model
+                        go-github-com-prometheus-common
+                        go-github-com-prometheus-procfs
+                        go-github-com-spf13-cobra
+                        go-github-com-spf13-pflag
+                        go-go-opentelemetry-io-contrib-instrumentation-net-http-otelhttp
+                        go-go-opentelemetry-io-otel
+                        go-go-opentelemetry-io-otel-exporters-otlp-otlptrace
+                        go-go-opentelemetry-io-otel-exporters-otlp-otlptrace-otlptracegrpc
+                        go-go-opentelemetry-io-otel-sdk
+                        go-go-opentelemetry-io-otel-trace
+                        go-go-uber-org-zap
+                        go-go-yaml-in-yaml-v2
+                        go-golang-org-x-sys
+                        go-golang-org-x-text
+                        go-k8s-io-apimachinery
+                        go-k8s-io-client-go
+                        go-k8s-io-klog-v2
+                        go-k8s-io-utils
+                        go-sigs-k8s-io-json))
+    (home-page "https://github.com/kubernetes/component-base")
+    (synopsis "Kubernetes core components Golang source code")
+    (description
+     "This package contains shared code for kubernetes core components.  For more
+information, see @url{https://github.com/kubernetes/enhancements/blob/master/keps/sig-cluster-lifecycle/wgs/783-component-base/README.md,KEP 32}.")
+    (license license:asl2.0)))
+
 (define-public python-docker
   (package
     (name "python-docker")
