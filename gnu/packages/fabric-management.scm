@@ -225,15 +225,22 @@ testing InfiniBand networks.")
 
                            (string-append "--with-rdmacm="
                                           #$(this-package-input "rdma-core"))
-                           (string-append "--with-rocm="
-                                          #$(this-package-input "rocr-runtime")))
+                           #$@(if (this-package-input "rocr-runtime")
+                                  (list #~(string-append
+                                           "--with-rocm="
+                                           #$(this-package-input
+                                              "rocr-runtime")))
+                                  '()))
 
       ;; Be verbose so that compiler flags are displayed.
       #:make-flags #~'("V=1")))
     (native-inputs
      (list autoconf automake libtool pkg-config))
     (inputs
-     (list numactl rdma-core rocr-runtime))
+     (append (list numactl rdma-core)
+             (if (target-x86-64?)
+                 (list rocr-runtime)
+                 '())))
     (synopsis "Optimized communication layer for message passing in HPC")
     (description
      "Unified Communication X (UCX) provides an optimized communication layer
