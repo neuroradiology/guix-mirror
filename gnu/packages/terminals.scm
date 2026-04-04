@@ -418,8 +418,8 @@ multi-seat support, a replacement for @command{mingetty}, and more.")
 ;;;    development environment.
 ;;;
 (define-public kmscon-8
-  (let ((commit "01dd0a231e2125a40ceba5f59fd945ff29bf2cdc")
-        (revision "1"))
+  (let ((commit "db868619fbb785f184f38c729cd4842012ef4478")
+        (revision "2"))
     (package
       (inherit kmscon)
       (name "kmscon")
@@ -432,7 +432,7 @@ multi-seat support, a replacement for @command{mingetty}, and more.")
                 (commit commit)))
          (sha256
           (base32
-           "0q62kjsvy2iwy8adfiygx2bfwlh83rphgxbis95ycspqidg9py87"))
+           "0rj3icrfm584pq3916div0chd9h3gxwd1qgw7inf5x508yvgrgxl"))
          (file-name (git-file-name name version))
          (patches
           ;; INFO: This Guix-specific patch is useful for making keyboard
