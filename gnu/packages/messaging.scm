@@ -571,6 +571,40 @@ end-to-end encryption.")
     (description "This package provides a fork of libsignal-protocol-c, used
 by Dino to provide OMEMO support.")))
 
+(define-public picomemo
+  (package
+    (name "picomemo")
+    (version "1.1.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/mierenhoop/picomemo")
+                    (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "044xd1gn9lpd5yrb3c1lmvqsc1chbkhd3vnh7800hxn23a0hxbzj"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      ;; Tests require a running XMPP server (Docker/Prosody).
+      #:tests? #f
+      #:install-plan
+      #~'(("omemo.c" "include/picomemo/")
+          ("omemo.h" "include/picomemo/")
+          ("hacl.c" "include/picomemo/")
+          ("hacl.h" "include/picomemo/")
+          ("c25519.c" "include/picomemo/")
+          ("c25519.h" "include/picomemo/"))))
+    (home-page "https://github.com/mierenhoop/picomemo")
+    (synopsis "Compact OMEMO cryptography library for XMPP")
+    (description
+     "Picomemo is a compact and portable implementation of the
+cryptography required for XMPP's OMEMO end-to-end encryption.
+It implements X3DH, Double Ratchet and Protobuf, supporting
+both OMEMO 0.3 and 0.9.")
+    (license license:isc)))
+
 (define-public axc
   (package
     (name "axc")
