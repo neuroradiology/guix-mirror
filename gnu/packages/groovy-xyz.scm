@@ -153,3 +153,65 @@
  Its goal is to have beautiful and highly expressive specification language.
  This is the core framework module - the only mandatory module.")
     (license license:asl2.0)))
+
+(define-public groovy-spock-junit4
+  (let ((base groovy-spock-core))
+    (package
+      (inherit base)
+      (name "groovy-spock-junit4")
+      (source
+       (origin
+         (inherit (package-source base))
+         (patches '())))
+      (native-inputs
+       (list
+        ant-junitlauncher
+        groovy-ant
+        groovy-test
+        java-jetbrains-annotations
+        java-junit-platform-testkit-5))
+      (propagated-inputs (list java-junit groovy-spock-core))
+      (arguments
+       `(#:ant ,ant/java8 ; required for ant-junitlauncher
+         #:jar-name "spock-junit4.jar"
+         #:source-dir "spock-junit4/src/main"
+         #:test-dir "spock-junit4/src/test"
+         #:phases
+         (modify-phases %standard-phases
+           (add-before 'build 'add-manifest-attributes
+             ,(add-manifest-attributes
+               `'(("Automatic-Module-Name" . "org.spockframework.junit4"))))
+          (add-before 'build 'setup-build-and-check-with-groovyc
+            ,(setup-build-and-check-with-groovyc))
+           (add-before 'build 'copy-resources
+             (lambda _
+               (copy-recursively "spock-junit4/src/main/resources"
+                                 "build/classes")))
+           (add-before 'check 'configure-check
+             ,(setup-check-with-junit-platform))
+           (add-before 'check 'copy-tests
+             (lambda _
+               ;; for Groovy <= 3.0
+               (copy-recursively
+                "spock-junit4/src/test-groovy-le-3.0"
+                "spock-junit4/src/test")))
+           (add-before 'install 'generate-pom.xml
+             (generate-pom.xml
+              "pom.xml"
+              "org.spockframework"
+              "spock-junit4"
+              (string-append
+               ,(package-version groovy-spock-core)
+               "-groovy-"
+               ,(extract-major-version
+                 (package-version (car
+                                   (assoc-ref
+                                    (package-propagated-inputs base)
+                                    "groovy"))))
+               ".0")))
+           (replace 'install
+             (install-from-pom "pom.xml")))))
+      (description "Spock is a testing and specification framework for Java and
+ Groovy applications.
+ Its goal is to have beautiful and highly expressive specification language.
+ This package provides JUnit 4 support useful for migrating from Spock 1."))))
