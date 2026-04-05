@@ -88,6 +88,27 @@
   ;; 'glibc-utf8-locales'.
   (make-parameter #t))
 
+(define (guile-bytestructures-extension guile)
+  (define package-name
+    (match guile
+      ((? derivation? drv)
+       (derivation-name drv))
+      ((? string? file)
+       (store-path-package-name file))
+      (_
+       "")))
+
+  (define variant
+    (cond ((string-contains package-name "2.0")
+           'guile2.0-bytestructures)
+          ((string-contains package-name "2.2")
+           'guile2.2-bytestructures)
+          (else
+           'guile-bytestructures)))
+
+  (let ((distro (resolve-interface '(gnu packages guile))))
+    (module-ref distro variant)))
+
 (define* (graft-derivation/shallow drv grafts
                                    #:key
                                    (name (derivation-name drv))
@@ -119,28 +140,32 @@ are not recursively applied to dependencies of DRV."
     (with-imported-modules '((guix build graft)
                              (guix build utils)
                              (guix build debug-link)
+                             (guix build zip-checksums)
+                             (guix crc32)
+                             (guix zip)
                              (guix elf))
-      #~(begin
-          (use-modules (guix build graft)
-                       (guix build utils)
-                       (ice-9 match))
+      (with-extensions (list (guile-bytestructures-extension guile))
+        #~(begin
+            (use-modules (guix build graft)
+                         (guix build utils)
+                         (ice-9 match))
 
-          (define %outputs
-            (ungexp (outputs->gexp outputs)))
+            (define %outputs
+              (ungexp (outputs->gexp outputs)))
 
-          #+set-utf8-locale
-          (let* ((old-outputs '(ungexp
-                                (map (lambda (output)
-                                       (gexp ((ungexp output)
-                                              . (ungexp drv output))))
-                                     outputs)))
-                 (mapping (append '(ungexp mapping)
-                                  (map (match-lambda
-                                         ((name . file)
-                                          (cons (assoc-ref old-outputs name)
-                                                file)))
-                                       %outputs))))
-            (graft old-outputs %outputs mapping)))))
+            #+set-utf8-locale
+            (let* ((old-outputs '(ungexp
+                                  (map (lambda (output)
+                                         (gexp ((ungexp output)
+                                                . (ungexp drv output))))
+                                       outputs)))
+                   (mapping (append '(ungexp mapping)
+                                    (map (match-lambda
+                                           ((name . file)
+                                            (cons (assoc-ref old-outputs name)
+                                                  file)))
+                                         %outputs))))
+              (graft old-outputs %outputs mapping))))))
 
 
   (define properties

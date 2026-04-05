@@ -23,6 +23,7 @@
   #:use-module (guix derivations)
   #:use-module (guix store)
   #:use-module (guix utils)
+  #:use-module (guix packages)
   #:use-module (guix grafts)
   #:use-module (guix tests)
   #:use-module (gnu packages bootstrap)
@@ -34,6 +35,11 @@
 
 (define %store
   (open-connection-for-tests))
+
+;; Match the Guile used by package grafting so these tests exercise the
+;; production module-import path.
+(%guile-for-build
+ (package-derivation %store (default-guile) (%current-system)))
 
 ;; When grafting, do not add dependency on 'glibc-utf8-locales'.
 (%graft-with-utf8-locale? #f)

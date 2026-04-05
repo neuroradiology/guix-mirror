@@ -20,6 +20,7 @@
 (define-module (guix build graft)
   #:use-module (guix build utils)
   #:use-module (guix build debug-link)
+  #:use-module (guix build zip-checksums)
   #:use-module (rnrs bytevectors)
   #:use-module (ice-9 vlist)
   #:use-module (ice-9 match)
@@ -379,7 +380,7 @@ file name pairs."
 
 (define %graft-hooks
   ;; Default list of hooks run after grafting.
-  (list graft-debug-links))
+  (list graft-debug-links graft-zip-checksums))
 
 (define* (graft old-outputs new-outputs mapping
                 #:key (log-port (current-output-port))

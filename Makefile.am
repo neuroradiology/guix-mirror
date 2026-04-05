@@ -131,6 +131,7 @@ MODULES =					\
   guix/substitutes.scm				\
   guix/upstream.scm				\
   guix/licenses.scm				\
+  guix/zip.scm					\
   guix/lint.scm				\
   guix/glob.scm					\
   guix/git.scm					\
@@ -280,6 +281,7 @@ MODULES =					\
   guix/build/syscalls.scm                       \
   guix/build/gremlin.scm			\
   guix/build/debug-link.scm			\
+  guix/build/zip-checksums.scm			\
   guix/build/clojure-build-system.scm		\
   guix/build/clojure-utils.scm			\
   guix/build/emacs-utils.scm			\
@@ -563,6 +565,7 @@ SCM_TESTS =					\
   tests/glob.scm				\
   tests/gnu-maintenance.scm			\
   tests/grafts.scm				\
+  tests/zip.scm					\
   tests/graph.scm				\
   tests/gremlin.scm				\
   tests/import/composer.scm			\

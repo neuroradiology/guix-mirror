@@ -479,6 +479,7 @@ $(prefix)/etc/openrc\n")))
                      guile-gcrypt
                      guile-json-4
                      guile-lib
+                     guile-bytestructures
                      guile-sqlite3
                      guile-zlib
                      guile-lzlib
@@ -540,6 +541,7 @@ $(prefix)/etc/openrc\n")))
                      guile-gcrypt
                      guile-json-4
                      guile-lib
+                     guile-bytestructures
                      guile-semver
                      guile-sqlite3
                      guile-ssh
