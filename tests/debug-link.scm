@@ -63,6 +63,7 @@
   ;; can retrieve it.
   (let* ((code (plain-file "test.c" "int main () { return 42; }"))
          (exp  (with-imported-modules '((guix build utils)
+                                        (guix crc32)
                                         (guix build debug-link)
                                         (guix elf))
                  #~(begin
@@ -108,6 +109,7 @@
   (let* ((code  (plain-file "test.c" "int main () { return 42; }"))
          (debug (plain-file "exe.debug" "a"))
          (exp   (with-imported-modules '((guix build utils)
+                                         (guix crc32)
                                          (guix build debug-link)
                                          (guix elf))
                   #~(begin

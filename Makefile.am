@@ -116,6 +116,7 @@ MODULES =					\
   guix/nar.scm					\
   guix/narinfo.scm				\
   guix/derivations.scm				\
+  guix/crc32.scm				\
   guix/grafts.scm				\
   guix/remote-procedures.scm			\
   guix/repl.scm					\
