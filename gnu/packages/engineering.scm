@@ -50,6 +50,7 @@
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
 ;;; Copyright © 2026 Spencer King <spencer.king@wustl.edu>
+;;; Copyright © 2026 Brent Wedderburn <mb@bean.za.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -229,41 +230,52 @@ their devices.")
   (package
     (name "librecad")
     (version "2.2.1.4")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/LibreCAD/LibreCAD")
-                     (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0da17lc3h0j466mwazss9iriy1hf5kfnnz5zyp2pp4r23l3gi93v"))))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/LibreCAD/LibreCAD")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0da17lc3h0j466mwazss9iriy1hf5kfnnz5zyp2pp4r23l3gi93v"))))
     (build-system qt-build-system)
     (arguments
      (list
-      #:modules '((guix build qt-build-system)
-                  ((guix build gnu-build-system) #:prefix gnu:)
-                  (guix build utils))
+      #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
           (replace 'configure
             (lambda _
-              (system* "qmake" (string-append "BOOST_DIR="
-                                              #$(this-package-input "boost")))))
-          (replace 'build (assoc-ref gnu:%standard-phases 'build))
-          (replace 'check (assoc-ref gnu:%standard-phases 'check))
+              (invoke "qmake"
+                      (string-append "BOOST_DIR="
+                                     #$(this-package-input "boost"))
+                      "librecad.pro")))
+
+          (replace 'build
+            (lambda _
+              (invoke "make" "-j"
+                      (number->string (parallel-job-count)))))
+
           (replace 'install
             (lambda* (#:key outputs #:allow-other-keys)
-              (let ((bin   (string-append #$output "/bin"))
-                    (share (string-append #$output "/share/librecad")))
+              (let* ((out #$output)
+                     (bin (string-append out "/bin"))
+                     (share (string-append out "/share"))
+                     (apps (string-append share "/applications"))
+                     (icons (string-append share "/icons/hicolor/128x128/apps")))
                 (mkdir-p bin)
                 (install-file "unix/librecad" bin)
                 (mkdir-p share)
-                (copy-recursively "unix/resources" share)))))))
-    (inputs
-     (list bash-minimal boost muparser freetype qtbase-5 qtsvg-5))
-    (native-inputs
-     (list pkg-config which))
+                (mkdir-p apps)
+                (install-file "desktop/librecad.desktop" apps)
+                (mkdir-p icons)
+                (copy-file "librecad/res/main/librecad.png"
+                           (string-append icons "/librecad.png"))
+                (copy-recursively "unix/resources"
+                                  (string-append share "/librecad"))))))))
+    (inputs (list boost muparser freetype qtbase-5 qtsvg-5))
+    (native-inputs (list pkg-config which))
     (home-page "https://librecad.org/")
     (synopsis "Computer-aided design (CAD) application")
     (description
