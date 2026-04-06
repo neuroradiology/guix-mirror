@@ -637,6 +637,21 @@ interface.")
     (home-page "https://codeberg.org/ifreund/zig-xkbcommon")
     (license license:expat)))
 
+(define-public zig-xkbcommon-0.4
+  (package
+    (inherit zig-xkbcommon)
+    (name "zig-xkbcommon")
+    (version "0.4.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://codeberg.org/ifreund/zig-xkbcommon")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "18cjrv4gzyihs6cvr1djkb74lj76yn84p65s71ihp11fywzjc2fd"))))))
+
 (define-public zig-zigimg
   ;; No tagged release.
   (let ((commit "52f10dd3e3b1cd4614fe72a8a8f0eddc7700bc0a")
