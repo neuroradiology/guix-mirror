@@ -467,6 +467,24 @@ interface.")
     (home-page "https://codeberg.org/ifreund/zig-wayland")
     (license license:expat)))
 
+;; Fixes a scanner bug in 0.4.0 where protocol args named after Zig keywords
+;; (e.g. "type") with an enum attribute generate invalid code ('_@"type"'
+;; instead of '_type'); see src/scanner.zig:963-969 in v0.4.0.
+(define-public zig-wayland-0.5
+  (package
+    (inherit zig-wayland)
+    (name "zig-wayland")
+    (version "0.5.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://codeberg.org/ifreund/zig-wayland")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "16lnhiminyrmpk02scnnr4zd499d3f0fyah5pn40125s5ns8w6ls"))))))
+
 (define-public zig-wlroots
   (package
     (name "zig-wlroots")
