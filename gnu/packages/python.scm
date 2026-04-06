@@ -1002,9 +1002,10 @@ def contents() -> str:
                      (let* ((len (string-length out))
                             (target (string-append idle "/"
                                                    (string-drop
-                                                    idlelib len)
-                                                   "/site-packages")))
-                       (mkdir-p (dirname target))
+                                                    (dirname idlelib) len)
+                                                   "/site-packages/"
+						   (basename idlelib))))
+                      (mkdir-p (dirname target))
                        (rename-file idlelib target))))))))
           (add-after 'move-idle 'rebuild-bytecode
             (lambda* (#:key outputs #:allow-other-keys)
@@ -1388,8 +1389,9 @@ def contents() -> str:
                      (let* ((len (string-length out))
                             (target (string-append idle "/"
                                                    (string-drop
-                                                    idlelib len)
-                                                   "/site-packages")))
+                                                    (dirname idlelib) len)
+                                                   "/site-packages/"
+						   (basename idlelib))))
                        (mkdir-p (dirname target))
                        (rename-file idlelib target))))))))
           (add-after 'move-idle 'rebuild-bytecode
