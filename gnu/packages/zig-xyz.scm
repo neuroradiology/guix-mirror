@@ -132,6 +132,41 @@ runtime configuration.  It can run nested in an X11/Wayland session or also
 directly from a tty using KMS/DRM.")
     (license license:gpl3)))
 
+(define-public river-0.4
+  (package
+    (inherit river)
+    (name "river")
+    (version "0.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/river/river")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mz2iqpck9i8syqnz6c6k49n1ib9nqd12rbd7mqrhppx7ngyirrn"))))
+    ;; Upstream river 0.4.2 depends on zig-wayland 0.5.0 and zig-xkbcommon 0.4.0
+    ;; (per build.zig.zon).  zig-wayland 0.5.0 fixes a bug in 0.4.0's scanner
+    ;; where protocol args named after Zig keywords (e.g. "type") with an enum
+    ;; attribute generate invalid code ('_@"type"' instead of '_type'); this is
+    ;; triggered by river-input-management-v1.xml and
+    ;; river-libinput-config-v1.xml (see zig-wayland src/scanner.zig:963-969).
+    ;; River's build.zig uses zig-wayland's scanner to generate wayland
+    ;; bindings, then injects the result into zig-wlroots via addImport
+    ;; (river build.zig lines 133-141), overriding zig-wlroots' own lazy
+    ;; wayland dependency.  This is why zig-wlroots-0.20 works despite its
+    ;; upstream build.zig.zon pinning zig-wayland 0.4.0.
+    (inputs
+     (list libevdev
+           zig-wayland-0.5
+           zig-wlroots-0.20
+           zig-xkbcommon-0.4))
+    (synopsis "Wayland compositor for window managers")
+    (description "This package provides a Wayland compositor that can host
+any window manager in a separate process that implements the
+@code{river-window-management-v1} protocol.")))
+
 (define-public tigerbeetle
   ;; Keep in sync with upstream release note.
   (let ((commit "af6cebb66578481b507bf351c0ddb19cfa038cc3")
