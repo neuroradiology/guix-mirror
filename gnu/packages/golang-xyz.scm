@@ -111,6 +111,7 @@
   #:use-module (gnu packages golang-maths)
   #:use-module (gnu packages golang-web)
   #:use-module (gnu packages graph)
+  #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages libedit)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages pkg-config)
@@ -15779,7 +15780,9 @@ by Kovid Goyal for use in Kitty.")
         (base32 "1pibiw33h4gwg0dzaqblr2a2x2m6cwsnz1i568kj593d9dnf82m7"))))
     (build-system go-build-system)
     (arguments
-     (list #:import-path "github.com/kovidgoyal/exiffix"))
+     (list #:import-path "github.com/kovidgoyal/exiffix"
+           ;; due to go-github-com-kovidgoyal-imaging
+           #:embed-files #~(list ".*\\.icc")))
     (propagated-inputs
      (list go-github-com-kovidgoyal-imaging
            go-github-com-rwcarlsen-goexif))
@@ -15794,7 +15797,7 @@ EXIF metadata. It's an alternative fork of
 (define-public go-github-com-kovidgoyal-imaging
   (package
     (name "go-github-com-kovidgoyal-imaging")
-    (version "1.7.1")
+    (version "1.8.21")
     (source
      (origin
        (method git-fetch)
@@ -15803,20 +15806,40 @@ EXIF metadata. It's an alternative fork of
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "17ivgnqlwwxbjs2s3w5phxf1n27z8r7an70ih904wrx6gmjkyd94"))))
+        (base32 "0s0z0zljzqk6kq5rlig6yhlqx3i4ir1l4qdpssxvssz9vbr5vppn"))))
     (build-system go-build-system)
     (arguments
-     (list #:import-path "github.com/kovidgoyal/imaging"))
+     (list #:import-path "github.com/kovidgoyal/imaging"
+           #:embed-files #~(list ".*\\.icc")
+           #:tests? #f
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'install 'install-subpackages
+                 (lambda* (#:key import-path #:allow-other-keys)
+                   (let ((base (string-append #$output "/src/" import-path)))
+                     (for-each
+                      (lambda (subpkg)
+                        (mkdir-p (string-append base "/" subpkg))
+                        (copy-recursively subpkg (string-append base "/" subpkg)
+                                        #:keep-mtime? #t))
+                      '("magick" "nrgb" "nrgba"))))))))
     (native-inputs
      (list go-github-com-google-go-cmp))
     (propagated-inputs
-     (list go-golang-org-x-image))
+     (list go-github-com-kovidgoyal-go-parallel
+           go-github-com-kovidgoyal-go-shm
+           go-github-com-rwcarlsen-goexif
+           go-golang-org-x-image
+           go-golang-org-x-sys
+           imagemagick/stable))
     (home-page "https://github.com/kovidgoyal/imaging")
     (synopsis "Simple image processing package for Golang")
     (description
      "This package provides basic image processing functions including resize,
 rotate, crop, and various adjustments.  This is a fork maintained by Kovid
-Goyal for use in Kitty.")
+Goyal for use in Kitty.  It includes the @code{magick}, @code{nrgb}, and
+@code{nrgba} subpackages which provide ImageMagick integration and additional
+color space support.")
     (license license:expat)))
 
 (define-public go-github-com-kpango-fastime
