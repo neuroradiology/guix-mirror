@@ -635,7 +635,7 @@ Interactive Weather Information Network (IWIN).
      "Applet for displaying application indicators on the MATE panel")
     (description "This applet displays information from various applications
 consistently in the MATE panel.")
-    (license 
+    (license
      ;; Dual-licensed under GPL-3+ and LGPL-2.1+
      (list
       license:gpl3+
