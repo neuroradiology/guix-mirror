@@ -21,10 +21,14 @@
   #:use-module (ice-9 format)
   #:use-module (ice-9 match)
   #:use-module (ice-9 rdelim)
+  #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-35)
   #:use-module (srfi srfi-98)
+  #:use-module (rnrs io ports)
   #:use-module (guix build utils)
   #:use-module (guix build syscalls)
   #:use-module (gnu system file-systems)          ;<file-system>
+  #:use-module (gnu build accounts)
   #:use-module ((gnu build file-systems) #:select (mount-file-system))
   #:export (user-namespace-supported?
             unprivileged-user-namespace-supported?
@@ -189,6 +193,42 @@ for the process."
     (unless writable-root?
       (remount-read-only "/"))))
 
+(define-condition-type &namespace-initialization-error &error
+  namespace-initialization-error?
+  (message namespace-initialization-error-message))
+
+(define-condition-type
+  &namespace-external-mapper-error &namespace-initialization-error
+  namespace-external-mapper-error?
+  (uid/gid-mapping-error namespace-external-mapper-error-uid/gid-mapping-error))
+
+(define* (invoke-mapper name pid uid loweruid count uid2 loweruid2 count2)
+  "Invoke UID / GID mapper NAME using the supplied numeric arguments.
+Report errors via &namespace-external-mapper-error. See `man newuidmap`
+and `man newgidmap` for more information on arguments."
+  (catch 'system-error
+    (lambda ()
+      (let* ((input+output (pipe))
+             (args (list pid uid loweruid count uid2 loweruid2 count2))
+             (cmdline (append (list name) (map number->string args)))
+             (out (cdr input+output))
+             (pid (spawn name cmdline #:output out #:error out)))
+        (close-port (cdr input+output))
+        (let ((output (get-string-all (car input+output))))
+          (close-port (car input+output))
+          (match (waitpid pid)
+            ((_ . 0) #t)
+            ((_ . status)
+             (raise-exception
+               (make-condition &namespace-external-mapper-error
+                               'message (format #f "Mapper ~a failed with status ~a" name status)
+                               'uid/gid-mapping-error output)))))))
+    (lambda (_error _spawn _ spawn-error _code)
+      (raise-exception
+        (make-condition &namespace-external-mapper-error
+                        'message (format #f "Failed to invoke mapper ~a" name)
+                        'uid/gid-mapping-error (car spawn-error))))))
+
 (define* (initialize-user-namespace pid host-uids
                                     #:key
                                     (host-uid (getuid))
@@ -197,28 +237,67 @@ for the process."
   "Configure the user namespace for PID.  HOST-UIDS specifies the number of
 host user identifiers to map into the user namespace.  GUEST-UID and GUEST-GID
 specify the first UID (respectively GID) that host UIDs (respectively GIDs)
-map to in the namespace."
+map to in the namespace. Raise &namespace-initialization-error on failure."
   (define proc-dir
     (string-append "/proc/" (number->string pid)))
 
   (define (scope file)
     (string-append proc-dir file))
 
-  ;; Only root can write to the gid map without first disabling the
-  ;; setgroups syscall.
-  (unless (and (zero? host-uid) (zero? host-gid))
-    (call-with-output-file (scope "/setgroups")
-      (lambda (port)
-        (display "deny" port))))
+  (define (obtain-entry-start name subentries)
+    ; Obtain subXid entry start for `name` in `subentries`, or #f if not found.
+    (let* ((filter (lambda (entry) (string=? (subid-entry-name entry) name)))
+           (subentry (find filter subentries)))
+      (if subentry (subid-entry-start subentry) #f)))
 
-  ;; Map the user/group that created the container to the root user
-  ;; within the container.
-  (call-with-output-file (scope "/uid_map")
-    (lambda (port)
-      (format port "~d ~d ~d" guest-uid host-uid host-uids)))
-  (call-with-output-file (scope "/gid_map")
-    (lambda (port)
-      (format port "~d ~d ~d" guest-gid host-gid host-uids))))
+  (let* ((is-root? (and (zero? host-uid) (zero? host-gid)))
+         (has-single-mapping? (= host-uids 1))
+         ;; Mapping more than a single UID requires some help from the
+         ;; setuid binaries `newuidmap` and `newgidmap` - podman uses the same.
+         ;; Single mappings, or mapping as root, can be done by directly
+         ;; writing to the mapping files in /proc/.
+         (needs-external-mapper? (not (or is-root? has-single-mapping?))))
+
+    ;; Map the user/group that created the container to the root user
+    ;; within the container.
+    (if needs-external-mapper?
+      (let* ((username (or (getenv "USER")
+              (passwd:name (getpwuid (getuid)))))
+            (user-subuid-start (obtain-entry-start username (read-subuid)))
+            (groupname (passwd:name (getgrgid (getgid))))
+            (user-subgid-start (obtain-entry-start username (read-subgid))))
+
+        (unless user-subuid-start
+          (raise-exception
+            (make-condition &namespace-initialization-error
+                            'message "Missing subuids in /etc/subuid")))
+
+        (unless user-subgid-start
+          (raise-exception
+            (make-condition &namespace-initialization-error
+                            'message "Missing subgids in /etc/subgid")))
+
+        ;; Map current user -> root
+        (invoke-mapper "newuidmap" pid guest-uid host-uid 1
+          ;; Map anything else to our subuids
+          (+ guest-uid 1) user-subuid-start host-uids)
+
+        (invoke-mapper "newgidmap" pid guest-gid host-gid 1
+          (+ guest-gid 1) user-subgid-start host-uids))
+      (begin
+        ;; Only root can write to the gid map without first disabling the
+        ;; setgroups syscall.
+        (unless is-root?
+          (call-with-output-file (scope "/setgroups")
+            (lambda (port)
+              (display "deny" port))))
+        (call-with-output-file (scope "/uid_map")
+          (lambda (port)
+            (format port "~d ~d ~d" guest-uid host-uid host-uids)))
+        (call-with-output-file (scope "/gid_map")
+          (lambda (port)
+            (format port "~d ~d ~d" guest-gid host-gid host-uids)))))))
+
 
 (define (namespaces->bit-mask namespaces)
   "Return the number suitable for the 'flags' argument of 'clone' that

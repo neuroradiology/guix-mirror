@@ -4007,13 +4007,11 @@ building /gnu/store/@dots{}-run-container.drv...
 /gnu/store/@dots{}-run-container
 @end example
 
-Now that we have a launcher script we can run it to spawn the new system
-with a running PostgreSQL service.  Note that due to some as yet
-unresolved limitations we need to run the launcher as the root user, for
-example with @command{sudo}.
+Now that we have a launcher script, we can run it to spawn the new system
+with a running PostgreSQL service.
 
 @example
-$ sudo /gnu/store/@dots{}-run-container
+$ /gnu/store/@dots{}-run-container
 system container is running as PID 5983
 @dots{}
 @end example

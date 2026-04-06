@@ -294,11 +294,13 @@ Run the container with the given options."))
               ;; XXX: We can't quite call 'bindtextdomain' so there's actually
               ;; no i18n.
               ;; XXX: Should we really give both options? 'guix container exec'
-              ;; is a more verbose command.  Hard to fail to enter the container
+              ;; is a more verbose command, but it does support rootless
+              ;; operation.  Hard to fail to enter the container
               ;; when we list two options.
               (info (G_ "system container is running as PID ~a~%") pid)
-              (info (G_ "Run 'sudo guix container exec ~a /run/current-system/profile/bin/bash --login'\n")
-                    pid)
+              (let ((maybe-sudo (if (= (geteuid) 0) "sudo " "")))
+                (info (G_ "Run '~aguix container exec ~a /run/current-system/profile/bin/bash --login'\n")
+                       maybe-sudo pid))
               (info (G_ "or run 'sudo nsenter -a -t ~a' to get a shell into it.~%") pid)
               (newline (guix-warning-port)))
 
