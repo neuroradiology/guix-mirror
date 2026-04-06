@@ -527,6 +527,95 @@ interface.")
     (home-page "https://codeberg.org/ifreund/zig-wlroots")
     (license license:expat)))
 
+(define-public zig-wlroots-0.20
+  (package
+    (name "zig-wlroots")
+    (version "0.20.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://codeberg.org/ifreund/zig-wlroots")
+                    (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1ly49nlhl6hkh48vpwdggd8m124bamjslqvxiw96jmq3bc2m1fa1"))))
+    (build-system zig-build-system)
+    ;; Upstream build.zig.zon pins zig-wayland 0.4.0 and zig-xkbcommon 0.3.0,
+    ;; but we provide 0.5.0 and 0.4.0, respectively, for two reasons:
+    ;;
+    ;; 1. zig-wlroots-0.20's own tests (enabled via -Denable-tests) use the
+    ;;    zig-wayland scanner (build.zig lazyImport only resolves when
+    ;;    enable_tests is true), and zig-wayland 0.4.0's scanner hits
+    ;;    the '_@"type"' bug (see zig-wayland-0.5 comment).
+    ;;
+    ;; 2. river 0.4.2 depends on zig-wayland 0.5.0 and zig-xkbcommon 0.4.0
+    ;;    (per its build.zig.zon), and propagated inputs are unified by package
+    ;;    name in Guix, so zig-wlroots-0.20 must propagate the versions river
+    ;;    needs.
+    ;;
+    ;; We cannot use rename-zig-dependencies here because build.zig uses
+    ;; lazyImport(@This(), "wayland") which the rename regex does not catch,
+    ;; causing a "no dependency named 'wayland'" error.  Instead we rename
+    ;; build.zig.zon before unpack-dependencies (so 'zig fetch --save='
+    ;; updates the correct entries with new content hashes) and revert before
+    ;; build (so lazyImport/lazyDependency find the original names).
+    (arguments
+     (list #:zig zig-0.15
+           #:zig-release-type "safe"
+           #:zig-build-flags
+           #~(list "-Denable-tests")
+           #:zig-test-flags
+           #~(list "-Denable-tests")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'prepare-build.zig.zon
+                 (lambda _
+                   (substitute* '("build.zig.zon"
+                                  "tinywl/build.zig.zon")
+                     (("\\.pixman")
+                      ".@\"zig-pixman\"")
+                     (("\\.wayland")
+                      ".@\"zig-wayland\"")
+                     (("\\.xkbcommon")
+                      ".@\"zig-xkbcommon\""))))
+               (add-before 'build 'revert-build.zig.zon
+                 (lambda _
+                   (substitute* '("build.zig.zon"
+                                  "tinywl/build.zig.zon")
+                     (("\\.@\"zig-pixman\"")
+                      ".pixman")
+                     (("\\.@\"zig-wayland\"")
+                      ".wayland")
+                     (("\\.@\"zig-xkbcommon\"")
+                      ".xkbcommon"))))
+               (add-after 'install 'fix-tinywl-for-xkbcommon-0.4
+                 (lambda _
+                   ;; tinywl was written for zig-xkbcommon 0.3.0 where Keysym
+                   ;; was u32; in 0.4.0 it is enum(u32).
+                   (substitute* "tinywl/tinywl.zig"
+                     (("xkb\\.Keysym\\.(\\w+)" all name)
+                      (string-append "@intFromEnum(xkb.Keysym." name ")")))))
+               (add-after 'fix-tinywl-for-xkbcommon-0.4 'install-tinywl
+                 (lambda args
+                   (chdir "tinywl")
+                   (apply (assoc-ref %standard-phases 'build)
+                          `(,@args #:zig-build-flags ()))
+                   (apply (assoc-ref %standard-phases 'install)
+                          `(,@args #:install-source? #f))
+                   (chdir ".."))))))
+    (propagated-inputs
+     (list wlroots
+           zig-pixman
+           zig-wayland-0.5
+           ;; Using 0.4 specifically for river.
+           zig-xkbcommon-0.4))
+    (native-inputs (list pkg-config))
+    (synopsis "Zig bindings for wlroots")
+    (description "This package provides Zig bindings for @code{wlroots}.")
+    (home-page "https://codeberg.org/ifreund/zig-wlroots")
+    (license license:expat)))
+
 (define-public zig-xkbcommon
   (package
     (name "zig-xkbcommon")
