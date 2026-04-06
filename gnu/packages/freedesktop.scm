@@ -790,194 +790,199 @@ the freedesktop.org XDG Base Directory specification.")
     (license license:expat)))
 
 (define-public elogind
-  (package
-    (name "elogind")
-    (version "255.17")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/elogind/elogind")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0cb6p559281dzh24is91v6d4v4kz45yhyizibi4sfql9nign865h"))))
-    (build-system meson-build-system)
-    (arguments
-     `(#:configure-flags
-       ,#~(let* ((out #$output)
-                 (sysconf (string-append out "/etc"))
-                 (libexec (string-append out "/libexec/elogind"))
-                 (dbus-data (string-append out "/share/dbus-1"))
-                 (dbuspolicy (string-append dbus-data "/system.d"))
-                 (dbussystemservice (string-append dbus-data
-                                                   "/system-services"))
-                 #$@(if (not (target-riscv64?))
-                        #~((kexec-tools #$(this-package-input "kexec-tools")))
-                        #~())
-                 (shadow #$(this-package-input "shadow"))
-                 (shepherd #$(this-package-input "shepherd"))
-                 (halt-path (string-append shepherd "/sbin/halt"))
-                 #$@(if (not (target-riscv64?))
-                        #~((kexec-path (string-append kexec-tools "/sbin/kexec")))
-                        #~())
-                 (nologin-path (string-append shadow "/sbin/nologin"))
-                 (poweroff-path (string-append shepherd "/sbin/shutdown"))
-                 (reboot-path (string-append shepherd "/sbin/reboot")))
-            (list
-             "-Dmode=release"
-             (string-append "-Dlibexecdir=" libexec)
-             (string-append "-Dsysconfdir=" sysconf)
-             (string-append "-Ddbuspolicydir=" dbuspolicy)
-             (string-append "-Ddbussystemservicedir=" dbussystemservice)
-             (string-append "-Dc_link_args=-Wl,-rpath=" libexec)
-             (string-append "-Dcpp_link_args=-Wl,-rpath=" libexec)
-             (string-append "-Dhalt-path=" halt-path)
-             #$@(if (not (target-riscv64?))
-                    #~((string-append "-Dkexec-path=" kexec-path))
-                    #~())
-             (string-append "-Dpoweroff-path=" poweroff-path)
-             (string-append "-Dreboot-path=" reboot-path)
-             (string-append "-Dnologin-path=" nologin-path)
-             "-Dcgroup-controller=elogind"
-             "-Dman=enabled"
-             ;; Disable some tests.
-             "-Dslow-tests=false"
-             ;; Adjust the default user shell to /bin/sh (otherwise it is set
-             ;; to /bin/bash).
-             "-Ddefault-user-shell=/bin/sh"))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'patch-tzdata
-           (lambda* (#:key native-inputs inputs #:allow-other-keys)
-             (substitute* "src/basic/time-util.c"
-               (("/usr/share/zoneinfo")
-                (search-input-directory (or native-inputs inputs)
-                                        "share/zoneinfo")))))
-         (add-after 'unpack 'do-not-install-empty-/var/log/elogind-dir
-           (lambda _
-             ;; This is the elogind state directory, which is not writable in
-             ;; the build environment.
-             (substitute* "meson.build"
-               (("install_emptydir\\(elogindstatedir)") ""))))
-         (add-after 'unpack 'fix-pkttyagent-path
-           (lambda _
-             (substitute* "meson.build"
-               (("bindir / 'pkttyagent'")
-                "'/run/current-system/profile/bin/pkttyagent'"))))
-         (add-after 'unpack 'use-global-hook-directory
-           ;; XXX There is no run-time setting to set this per-process, only a
-           ;; build-time, hard-coded list of global directories.
-           (lambda _
-             (substitute* (list "src/login/logind-core.c"
-                                "src/login/logind-dbus.c"
-                                "src/sleep/sleep.c"
-                                "src/shared/sleep-config.c")
-               (("PKGSYSCONFDIR") "\"/etc/elogind\""))))
-         (add-after 'unpack 'adjust-tests
-           (lambda _
-             ;; A few tests expect /var/tmp to exists, but it doesn't in the
-             ;; container.
-             (substitute* '("src/test/test-xattr-util.c"
-                            "src/test/test-copy.c"
-                            "src/test/test-fs-util.c")
-               (("/var/tmp/")
-                "/tmp/"))
-             (substitute* "src/test/test-xattr-util.c"
-               ;; The xattr-util test depends on /usr; patch it to use /tmp
-               ;; instead.
-               (("fd, \"usr\", \"user.idontexist\"")
-                "fd, \"/tmp\", \"user.idontexist\""))
-             (substitute* '("src/test/test-chase.c"
-                            "src/test/test-fd-util.c")
-               ;; Many checks use /usr, which doesn't exist in our
-               ;; environment.
-               (("/usr")
-                "/tmp")
-               (("\"usr\"")
-                "\"tmp\""))
-             (substitute* "src/test/meson.build"
-               ;; Requires cgroup support.
-               ((".*'test-cgroup-util\\.c'.*") "")
-               ;; Requires privilege to create mount namespaces.
-               ((".*'test-mountpoint-util\\.c'.*") ""))
-             (substitute* "src/libelogind/meson.build"
-               ;; The bus-creds test fails due to requiring cgroups.
-               ((".*'sd-bus/test-bus-creds.c'.*") "")
-               ;; The login test fails due to 'sd_pid_get_slice' returning
-               ;; NULL.
-               ((".*'sd-login/test-login.c'.*") "")
-               ;; The sd-device test fails due to 'devname_from_devnum'
-               ;; returning NULL.
-               ((".*'sd-device/test-sd-device.c'.*") ""))
-             ;; This test tries to copy some bytes from /usr/lib/os-release,
-             ;; which does not exist in the build container.  Choose something
-             ;; more likely to be available.
-             (substitute* "src/test/test-copy.c"
-               (("/usr/lib/os-release")
-                "/etc/passwd"))
-             ;; Use a shebang that works in the build container.
-             (substitute* "src/test/test-exec-util.c"
-               (("#!/bin/sh")
-                (string-append "#!" (which "sh"))))
-             ;; Do not look for files or directories that do not exist.
-             (substitute* "src/test/test-fs-util.c"
-               (("usr") "etc")
-               (("/etc/machine-id") "/etc/passwd"))
-             ;; FIXME: Why is sd_id128_get_machine_app_specific failing.
-             ;; Disable for now by hooking into the kernel support check.
-             (substitute* "src/test/test-id128.c"
-               (("if \\(r == -EOPNOTSUPP\\)")
-                "if (1)"))
-             ;; This test expects that /sys is available.
-             (substitute* "src/test/test-mountpoint-util.c"
-               (("assert_se\\(path_is_mount_point\\(\"/sys.*")
-                ""))
-             ;; /bin/sh does not exist in the build container.
-             (substitute* "src/test/test-path-util.c"
-               (("/bin/sh") (which "sh")))
-             ;; This test uses sd_device_new_from_syspath to allocate a
-             ;; loopback device, but that fails because /sys is unavailable.
-             (substitute* "src/libelogind/sd-device/test-sd-device-thread.c"
-               ((".*sd_device_new_from_syspath.*/sys/class/net/lo.*")
-                "return 77;"))))
-         (add-after 'unpack 'change-pid-file-path
-           (lambda _
-             (substitute* "src/login/elogind.c"
-               (("\"/run/elogind.pid\"") "\"/run/systemd/elogind.pid\"")))))))
-    (native-inputs
-     (list docbook-xml-4.5
-           docbook-xml-4.2
-           docbook-xsl
-           gettext-minimal
-           gperf
-           pkg-config
-           python
-           python-jinja2
-           libxslt
-           tzdata))
-    (inputs
-     (append
-      (if (not (target-riscv64?))
-          (list kexec-tools)
-          '())
-      (list linux-pam
-            libcap
-            libxcrypt
-            `(,util-linux "lib")        ;for 'libmount'
-            shadow                      ;for 'nologin'
-            shepherd                    ;for 'halt' and 'reboot', invoked
+  ;; We need the not yet released v257 version which adds the userdb supported
+  ;; needed by GDM 49.  Pick the latest commit from the v257-stable for now,
+  ;; to ensure we have the most recent fixes.
+  (let ((commit "491690f2c6626264a839b9e4a7bcf775fc2a6b3e")
+        (revision "0"))
+    (package
+      (name "elogind")
+      (version (git-version "257-stable" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/elogind/elogind")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "165ymzzir9dbhp632zzs9av9vsp7yc603m5f3r03k3ir4ws0v0ln"))))
+      (build-system meson-build-system)
+      (arguments
+       `(#:configure-flags
+         ,#~(let* ((out #$output)
+                   (sysconf (string-append out "/etc"))
+                   (libexec (string-append out "/libexec/elogind"))
+                   (dbus-data (string-append out "/share/dbus-1"))
+                   (dbuspolicy (string-append dbus-data "/system.d"))
+                   (dbussystemservice (string-append dbus-data
+                                                     "/system-services"))
+                   #$@(if (not (target-riscv64?))
+                          #~((kexec-tools #$(this-package-input "kexec-tools")))
+                          #~())
+                   (shadow #$(this-package-input "shadow"))
+                   (shepherd #$(this-package-input "shepherd"))
+                   (halt-path (string-append shepherd "/sbin/halt"))
+                   #$@(if (not (target-riscv64?))
+                          #~((kexec-path (string-append kexec-tools "/sbin/kexec")))
+                          #~())
+                   (nologin-path (string-append shadow "/sbin/nologin"))
+                   (poweroff-path (string-append shepherd "/sbin/shutdown"))
+                   (reboot-path (string-append shepherd "/sbin/reboot")))
+              (list
+               "-Dmode=release"
+               (string-append "-Dlibexecdir=" libexec)
+               (string-append "-Dsysconfdir=" sysconf)
+               (string-append "-Ddbuspolicydir=" dbuspolicy)
+               (string-append "-Ddbussystemservicedir=" dbussystemservice)
+               (string-append "-Dc_link_args=-Wl,-rpath=" libexec)
+               (string-append "-Dcpp_link_args=-Wl,-rpath=" libexec)
+               (string-append "-Dhalt-path=" halt-path)
+               #$@(if (not (target-riscv64?))
+                      #~((string-append "-Dkexec-path=" kexec-path))
+                      #~())
+               (string-append "-Dpoweroff-path=" poweroff-path)
+               (string-append "-Dreboot-path=" reboot-path)
+               (string-append "-Dnologin-path=" nologin-path)
+               "-Dcgroup-controller=elogind"
+               "-Dman=enabled"
+               ;; Disable some tests.
+               "-Dslow-tests=false"
+               ;; Adjust the default user shell to /bin/sh (otherwise it is set
+               ;; to /bin/bash).
+               "-Ddefault-user-shell=/bin/sh"))
+         #:phases
+         (modify-phases %standard-phases
+           (add-after 'unpack 'patch-tzdata
+             (lambda* (#:key native-inputs inputs #:allow-other-keys)
+               (substitute* "src/basic/time-util.c"
+                 (("/usr/share/zoneinfo")
+                  (search-input-directory (or native-inputs inputs)
+                                          "share/zoneinfo")))))
+           (add-after 'unpack 'do-not-install-empty-/var/log/elogind-dir
+             (lambda _
+               ;; This is the elogind state directory, which is not writable in
+               ;; the build environment.
+               (substitute* "meson.build"
+                 (("install_emptydir\\(elogindstatedir)") ""))))
+           (add-after 'unpack 'fix-pkttyagent-path
+             (lambda _
+               (substitute* "meson.build"
+                 (("bindir / 'pkttyagent'")
+                  "'/run/current-system/profile/bin/pkttyagent'"))))
+           (add-after 'unpack 'use-global-hook-directory
+             ;; XXX There is no run-time setting to set this per-process, only a
+             ;; build-time, hard-coded list of global directories.
+             (lambda _
+               (substitute* (list "src/login/logind-core.c"
+                                  "src/login/logind-dbus.c"
+                                  "src/sleep/sleep.c"
+                                  "src/shared/sleep-config.c")
+                 (("PKGSYSCONFDIR") "\"/etc/elogind\""))))
+           (add-after 'unpack 'adjust-tests
+             (lambda _
+               ;; A few tests expect /var/tmp to exists, but it doesn't in the
+               ;; container.
+               (substitute* '("src/test/test-xattr-util.c"
+                              "src/test/test-copy.c"
+                              "src/test/test-fs-util.c")
+                 (("/var/tmp/")
+                  "/tmp/"))
+               (substitute* "src/test/test-xattr-util.c"
+                 ;; The xattr-util test depends on /usr; patch it to use /tmp
+                 ;; instead.
+                 (("fd, \"usr\", \"user.idontexist\"")
+                  "fd, \"/tmp\", \"user.idontexist\""))
+               (substitute* '("src/test/test-chase.c"
+                              "src/test/test-fd-util.c")
+                 ;; Many checks use /usr, which doesn't exist in our
+                 ;; environment.
+                 (("/usr")
+                  "/tmp")
+                 (("\"usr\"")
+                  "\"tmp\""))
+               (substitute* "src/test/meson.build"
+                 ;; Requires cgroup support.
+                 ((".*'test-cgroup-util\\.c'.*") "")
+                 ;; Requires privilege to create mount namespaces.
+                 ((".*'test-mountpoint-util\\.c'.*") ""))
+               (substitute* "src/libelogind/meson.build"
+                 ;; The bus-creds test fails due to requiring cgroups.
+                 ((".*'sd-bus/test-bus-creds.c'.*") "")
+                 ;; The login test fails due to 'sd_pid_get_slice' returning
+                 ;; NULL.
+                 ((".*'sd-login/test-login.c'.*") "")
+                 ;; The sd-device test fails due to 'devname_from_devnum'
+                 ;; returning NULL.
+                 ((".*'sd-device/test-sd-device.c'.*") ""))
+               ;; This test tries to copy some bytes from /usr/lib/os-release,
+               ;; which does not exist in the build container.  Choose something
+               ;; more likely to be available.
+               (substitute* "src/test/test-copy.c"
+                 (("/usr/lib/os-release")
+                  "/etc/passwd"))
+               ;; Use a shebang that works in the build container.
+               (substitute* "src/test/test-exec-util.c"
+                 (("#!/bin/sh")
+                  (string-append "#!" (which "sh"))))
+               ;; Do not look for files or directories that do not exist.
+               (substitute* "src/test/test-fs-util.c"
+                 (("usr") "etc")
+                 (("/etc/machine-id") "/etc/passwd"))
+               ;; FIXME: Why is sd_id128_get_machine_app_specific failing.
+               ;; Disable for now by hooking into the kernel support check.
+               (substitute* "src/test/test-id128.c"
+                 (("if \\(r == -EOPNOTSUPP\\)")
+                  "if (1)"))
+               ;; This test expects that /sys is available.
+               (substitute* "src/test/test-mountpoint-util.c"
+                 (("assert_se\\(path_is_mount_point\\(\"/sys.*")
+                  ""))
+               ;; /bin/sh does not exist in the build container.
+               (substitute* "src/test/test-path-util.c"
+                 (("/bin/sh") (which "sh")))
+               ;; This test uses sd_device_new_from_syspath to allocate a
+               ;; loopback device, but that fails because /sys is unavailable.
+               (substitute* "src/libelogind/sd-device/test-sd-device-thread.c"
+                 ((".*sd_device_new_from_syspath.*/sys/class/net/lo.*")
+                  "return 77;"))))
+           (add-after 'unpack 'change-pid-file-path
+             (lambda _
+               (substitute* "src/login/elogind.c"
+                 (("\"/run/elogind.pid\"") "\"/run/systemd/elogind.pid\"")))))))
+      (native-inputs
+       (list docbook-xml-4.5
+             docbook-xml-4.2
+             docbook-xsl
+             gettext-minimal
+             gperf
+             pkg-config
+             python
+             python-jinja2
+             libxslt
+             tzdata))
+      (inputs
+       (append
+        (if (not (target-riscv64?))
+            (list kexec-tools)
+            '())
+        (list linux-pam
+              libcap
+              libxcrypt
+              `(,util-linux "lib")        ;for 'libmount'
+              shadow                      ;for 'nologin'
+              shepherd                    ;for 'halt' and 'reboot', invoked
                                         ;when pressing the power button
-            dbus
-            eudev
-            acl)))             ; to add individual users to ACLs on /dev nodes
-    (home-page "https://github.com/elogind/elogind")
-    (synopsis "User, seat, and session management service")
-    (description "Elogind is the systemd project's \"logind\" service,
+              dbus
+              eudev
+              acl)))             ; to add individual users to ACLs on /dev nodes
+      (home-page "https://github.com/elogind/elogind")
+      (synopsis "User, seat, and session management service")
+      (description "Elogind is the systemd project's \"logind\" service,
 extracted out as a separate project.  Elogind integrates with PAM to provide
 the org.freedesktop.login1 interface over the system bus, allowing other parts
 of a the system to know what users are logged in, and where.")
-    (license license:lgpl2.1+)))
+      (license license:lgpl2.1+))))
 
 (define-public basu
   (package
