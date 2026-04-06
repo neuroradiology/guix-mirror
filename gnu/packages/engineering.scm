@@ -242,7 +242,7 @@ their devices.")
     (build-system qt-build-system)
     (arguments
      (list
-      #:tests? #f
+      #:tests? #t
       #:phases
       #~(modify-phases %standard-phases
           (replace 'configure
@@ -251,6 +251,12 @@ their devices.")
                       (string-append "BOOST_DIR="
                                      #$(this-package-input "boost"))
                       "librecad.pro")))
+
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (if tests?
+                  (invoke "make" "check")
+                  (format #t "test suite not run~%"))))
 
           (replace 'build
             (lambda _
