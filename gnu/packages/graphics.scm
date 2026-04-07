@@ -1408,7 +1408,8 @@ distills complex, animated scenes into a set of baked geometric results.")
       #:configure-flags
       #~(list "-Duse_system_spdlog=enabled"
               "-Dwith_xnvctrl=disabled"
-              "-Dappend_libdir_mangohud=false")
+              "-Dappend_libdir_mangohud=false"
+              "-Dmangoapp=true")
       #:phases
       #~(modify-phases %standard-phases
           ;; MangoHud tries to build the imgui library as a meson submodule,
@@ -1483,6 +1484,7 @@ distills complex, animated scenes into a set of baked geometric results.")
                  (search-input-file inputs "lib/libdbus-1.so.3"))))))))
     (inputs
      (list dbus
+           glfw
            glslang
            hwdata
            libx11
