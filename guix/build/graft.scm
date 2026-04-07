@@ -102,7 +102,8 @@ For example, (insert-nuls 4 #u8(1 2 3)) => #u8(1 0 0 0 2 0 0 0 3)."
 (define* (replace-store-references input output replacement-table
                                    #:optional (store (%store-directory)))
   "Read data from INPUT, replacing store references according to
-REPLACEMENT-TABLE, and writing the result to OUTPUT.  REPLACEMENT-TABLE is a
+REPLACEMENT-TABLE, and writing the result to OUTPUT.  Return @code{#t} if at
+least one replacement was made, @code{#f} otherwise.  REPLACEMENT-TABLE is a
 vhash that maps strings (original hashes) to bytevectors (replacement strings
 comprising the replacement hash, a dash, and a string).
 
@@ -150,12 +151,13 @@ bytevectors to the same value."
   ;; hash+dash pattern.  We accomplish this by "ungetting" a suffix of each
   ;; buffer before reading the next buffer, unless we know that we've reached
   ;; the end-of-file.
-  (let ((buffer (make-bytevector request-size)))
+  (let ((buffer  (make-bytevector request-size))
+        (changed? #f))
     (define-syntax-rule (byte-at i)
       (bytevector-u8-ref buffer i))
     (let outer-loop ()
       (match (get-bytevector-n! input buffer 0 request-size)
-        ((? eof-object?) 'done)
+        ((? eof-object?) changed?)
         (end
          (define (scan-from i w)
            ;; Scan the buffer for dashes that might be preceded by nix hashes,
@@ -240,6 +242,7 @@ bytevectors to the same value."
                (not-part-of-hash i w))
               (else
                ;; We've found a hash that needs to be replaced.
+               (set! changed? #t)
                ;; First, write out all bytes preceding the hash
                ;; that have not yet been written.
                (put-bytevector output buffer w
@@ -303,7 +306,8 @@ a list of store file name pairs."
 (define* (rewrite-directory directory output mapping
                             #:optional (store (%store-directory)))
   "Copy DIRECTORY to OUTPUT, replacing strings according to MAPPING, a list of
-file name pairs."
+file name pairs.  Return the list of files in OUTPUT where at least one
+replacement was made."
 
   (define hash-mapping
     ;; List of hash/replacement pairs, where the hash is a nix-base32 string
@@ -346,6 +350,8 @@ file name pairs."
     (string-append output (string-drop file prefix-len)))
 
   (define (rewrite-leaf file)
+    "Rewrite FILE into the output tree.  Return the destination path if at
+least one store reference was replaced, #f otherwise."
     (let ((stat (lstat file))
           (dest (destination file)))
       (unless (file-exists? (dirname dest))
@@ -358,25 +364,30 @@ file name pairs."
                         (replace-store-references (open-input-string target)
                                                   output replacement-table
                                                   store)))
-                    dest)))
+                    dest))
+         #f)
         ((regular)
          (call-with-input-file file
            (lambda (input)
              (call-with-output-file dest
                (lambda (output)
-                 (replace-store-references input output replacement-table
-                                           store)
-                 (chmod output (stat:perms stat)))))))
+                 (let ((changed? (replace-store-references
+                                  input output replacement-table
+                                  store)))
+                   (chmod output (stat:perms stat))
+                   (and changed? dest)))))))
         ((directory)
-         (mkdir-p dest))
+         (mkdir-p dest)
+         #f)
         (else
          (error "unsupported file type" stat)))))
 
   ;; n-par-for-each can lead to segfaults in the grafting code?
-  (for-each rewrite-leaf
-            (find-files directory (const #t)
-                        #:directories? #t))
-  (rename-matching-files output mapping))
+  (let ((changed-files (filter-map rewrite-leaf
+                                   (find-files directory (const #t)
+                                               #:directories? #t))))
+    (rename-matching-files output mapping)
+    changed-files))
 
 (define %graft-hooks
   ;; Default list of hooks run after grafting.
@@ -388,19 +399,22 @@ file name pairs."
   "Apply the grafts described by MAPPING on OLD-OUTPUTS, leading to
 NEW-OUTPUTS.  MAPPING must be a list of file name pairs; OLD-OUTPUTS and
 NEW-OUTPUTS are lists of output name/file name pairs."
-  (for-each (lambda (input output)
-              (format log-port "grafting '~a' -> '~a'...~%" input output)
-              (force-output)
-              (rewrite-directory input output mapping))
-            (match old-outputs
-              (((names . files) ...)
-               files))
-            (match new-outputs
-              (((names . files) ...)
-               files)))
-  (for-each (lambda (hook)
-              (hook old-outputs new-outputs mapping
-                    #:log-port log-port))
-            hooks))
+  (let ((changed-files
+         (append-map (lambda (input output)
+                       (format log-port "grafting '~a' -> '~a'...~%"
+                               input output)
+                       (force-output)
+                       (rewrite-directory input output mapping))
+                     (match old-outputs
+                       (((names . files) ...)
+                        files))
+                     (match new-outputs
+                       (((names . files) ...)
+                        files)))))
+    (for-each (lambda (hook)
+                (hook old-outputs new-outputs mapping
+                      #:changed-files changed-files
+                      #:log-port log-port))
+              hooks)))
 
 ;;; graft.scm ends here

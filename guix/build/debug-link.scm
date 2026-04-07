@@ -129,7 +129,8 @@ directories."
               directories))
 
 (define* (graft-debug-links old-outputs new-outputs mapping
-                            #:key (log-port (current-error-port)))
+                            #:key (changed-files #f)
+                            (log-port (current-error-port)))
   "Update the '.gnu_debuglink' CRCs found in ELF files of NEW-OUTPUTS,
 provided NEW-OUTPUTS contains a \"debug\" output, such that those CRCs match
 those of the corresponding '.debug' files found in the \"debug\" output.

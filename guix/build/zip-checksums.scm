@@ -111,14 +111,20 @@ DIRECTORIES."
               directories))
 
 (define* (graft-zip-checksums old-outputs new-outputs mapping
-                              #:key (log-port (current-error-port)))
+                              #:key (changed-files #f)
+                              (log-port (current-error-port)))
   "Update CRC-32 checksums in ZIP files found in NEW-OUTPUTS after grafting.
+When CHANGED-FILES is a list of paths, only those files are considered.  When it
+is @code{#f}---for instance because the list would be too large---all ZIP files
+under NEW-OUTPUTS are scanned instead.
 
 This procedure is meant to be used as a \"grafting hook\" by
 @code{(guix build graft)}."
-  (let ((files (find-zip-files (match new-outputs
-                                 (((names . directories) ...)
-                                  directories)))))
+  (let ((files (if changed-files
+                   (filter zip-file? changed-files)
+                   (find-zip-files (match new-outputs
+                                     (((names . directories) ...)
+                                      directories))))))
     (for-each (lambda (file)
                 (catch #t
                   (lambda ()
