@@ -933,7 +933,8 @@ is like a time machine for your data.")
             (lambda _
               (setenv "RESTIC_TEST_FUSE" "0"))))))
     (native-inputs
-     (list go-cloud-google-com-go-storage
+     (list go-cloud-google-com-go-iam
+           go-cloud-google-com-go-storage
            go-github-com-anacrolix-fuse
            go-github-com-azure-azure-sdk-for-go-sdk-azcore
            go-github-com-azure-azure-sdk-for-go-sdk-azidentity
