@@ -3057,7 +3057,7 @@ Jellyfin.  It has support for various media files without transcoding.")
     (native-inputs
      (list python-pytest python-setuptools python-wheel nss-certs-for-test))
     (inputs (list python-requests ffmpeg))
-    (home-page "https://github.com/mikf/gallery-dl")
+    (home-page "https://codeberg.org/mikf/gallery-dl")
     (synopsis "Command-line program to download images from several sites")
     (description
      "Gallery-dl is a command-line program that downloads image galleries and
