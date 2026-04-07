@@ -33,6 +33,7 @@
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages)
   #:use-module (guix download)
+  #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system gnu))
@@ -114,5 +115,10 @@ with the aim of allowing it to be embedded into many different applications.")
               (base32
               "1mj1pj99mgf1a59q9f2mxjli2fzxpnf55233pc1klxk2arhf8cv6"))))
     (build-system gnu-build-system)
-    (arguments '(#:configure-flags '("--enable-shared")))
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+         "--enable-shared"
+         "CFLAGS=-g -O2 -Wno-error=implicit-function-declaration")))
     (inputs '())))
