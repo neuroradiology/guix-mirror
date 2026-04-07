@@ -1391,7 +1391,7 @@ distills complex, animated scenes into a set of baked geometric results.")
 (define-public mangohud
   (package
     (name "mangohud")
-    (version "0.7.0")
+    (version "0.8.2")
     (source
      (origin
        (method git-fetch)
@@ -1400,7 +1400,7 @@ distills complex, animated scenes into a set of baked geometric results.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1m4a2dqzqdhk9w1gvzppid7k0fxvplh5hmivvj9sda529s1g24rc"))))
+        (base32 "0h5qm2gz525073d35x845ls62a61vb3m47j4mqxwiz4fjs0jk4mn"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -1413,20 +1413,47 @@ distills complex, animated scenes into a set of baked geometric results.")
       #~(modify-phases %standard-phases
           ;; MangoHud tries to build the imgui library as a meson submodule,
           ;; so we change the dependency to the imgui input instead.
-          (add-after 'unpack 'unbundle-imgui
-            (lambda _
+          (add-after 'unpack 'unpack-subprojects
+            (lambda* (#:key native-inputs inputs #:allow-other-keys)
+              ;; imgui
+              (delete-file "subprojects/imgui.wrap")
               (substitute* "meson.build"
-                (("dearimgui_sp = .*")
-                 "")
-                (("dearimgui_sp.get_variable\\('imgui_dep'\\)")
+                (("(dearimgui_dep = )dependency.*" _ prefix)
                  (string-append
-                  "declare_dependency(dependencies: "
-                  "cpp.find_library('imgui'), include_directories: '"
-                  #$(this-package-input "imgui") "/include/imgui')")))))
+                  prefix
+                  "subproject('imgui', default_options: imgui_options)"
+                  ".get_variable('imgui_dep')")))
+              (copy-recursively
+               #+(this-package-native-input "imgui-source")
+               "subprojects/imgui")
+              (for-each
+               (lambda (file)
+                 (install-file
+                  (search-input-file
+                   (or native-inputs inputs)
+                   (in-vicinity "subprojects/packagefiles/imgui" file))
+                  "subprojects/imgui"))
+               '("meson.build" "meson_options.txt"))
+              ;; implot
+              (delete-file "subprojects/implot.wrap")
+              (substitute* "meson.build"
+                (("(implot_dep = )dependency.*" _ prefix)
+                 (string-append
+                  prefix
+                  "subproject('implot', default_options: ['default_library=static'])"
+                  ".get_variable('implot_dep')")))
+              (copy-recursively
+               #+(this-package-native-input "implot-source")
+               "subprojects/implot")
+              (install-file
+               (search-input-file
+                (or native-inputs inputs)
+                "subprojects/packagefiles/implot/meson.build")
+               "subprojects/implot")))
           ;; Likewise, MangoHud bundles a Vulkan headers submodule to use a
           ;; specific version, which we provide as an input and adjust the
           ;; build accordingly.
-          (add-after 'unbundle-imgui 'unbundle-vulkan-headers
+          (add-after 'unpack-subprojects 'unbundle-vulkan-headers
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* "meson.build"
                 (("vkh_sp = .*")
@@ -1445,9 +1472,6 @@ distills complex, animated scenes into a set of baked geometric results.")
               (substitute* "src/meson.build"
                 (("\\\\\\$LIB")
                  "lib"))
-              (substitute* "src/overlay.cpp"
-                (("glxinfo")
-                 (search-input-file inputs "bin/glxinfo")))
               (substitute* "src/loaders/loader_x11.cpp"
                 (("libX11.so.6")
                  (search-input-file inputs "lib/libX11.so.6")))
@@ -1461,11 +1485,9 @@ distills complex, animated scenes into a set of baked geometric results.")
      (list dbus
            glslang
            hwdata
-           imgui-1.86
            libx11
+           libxkbcommon
            mesa
-           mesa-utils
-           nlohmann-json
            python-mako
            spdlog
            (origin
@@ -1477,8 +1499,65 @@ distills complex, animated scenes into a set of baked geometric results.")
              (sha256
               (base32
                "0jvaqj87792yccpr290djb18pqaisspq9dw6bqim6mrhfgda9v76")))
-           vulkan-loader))
-    (native-inputs (list git-minimal/pinned pkg-config python))
+           vulkan-loader
+           wayland))
+    (native-inputs
+     (list git-minimal/pinned
+           pkg-config
+           python
+           ;; imgui
+           (origin
+             (method git-fetch)
+             (uri (git-reference
+                    (url "https://github.com/ocornut/imgui")
+                    (commit "v1.89.9")))
+             (file-name "imgui-source")
+             (sha256
+              (base32 "0db11pin6kdzyd07dnwch8sf0z3386h42ibki1lnzb2ln8m66kyj"))
+             (modules '((guix build utils)))
+             (snippet                   ;Remove bundled fonts.
+              '(for-each delete-file (find-files "misc/fonts" "\\.ttf"))))
+           (origin
+             (method git-fetch)
+             (uri (git-reference
+                    (url "https://github.com/mesonbuild/wrapdb")
+                    (commit "imgui_1.89.9-2")))
+             (file-name "imgui-meson-build")
+             (sha256
+              (base32 "1m8c59j71nshw1k2yddx5mq7nn3gxvdj4f849jisxa8h4mx614v0"))
+             (modules '((guix build utils)))
+             (snippet
+              '(let ((keep?
+                      (lambda (file stat)
+                        (or (string-suffix? "imgui/meson.build" file)
+                            (string-suffix? "imgui/meson_options.txt" file)))))
+                 (for-each delete-file-recursively
+                           (find-files "." (negate keep?))))))
+           ;; implot
+           (origin
+             (method git-fetch)
+             (uri (git-reference
+                    (url "https://github.com/epezent/implot")
+                    (commit "v0.16")))
+             (file-name "implot-source")
+             (sha256
+              (base32
+               "0vbsw1qsi7j6pdz77840pxcqcghcl9fld80hchajbhpp1jr1a2gz")))
+           (origin
+             (method git-fetch)
+             (uri (git-reference
+                    (url "https://github.com/mesonbuild/wrapdb")
+                    (commit "implot_0.16-1")))
+             (file-name "implot-meson-build")
+             (sha256
+              (base32 "1hd4fscq4mqppfr204hz36whrp2bi1fy3346z3zvhq8svlglzx59"))
+             (modules '((guix build utils)))
+             (snippet
+              '(let ((keep?
+                      (lambda (file stat)
+                        (string-suffix? "implot/meson.build" file))))
+                 (for-each delete-file-recursively
+                           (find-files "." (negate keep?))))))))
     (home-page "https://github.com/flightlessmango/MangoHud/")
     (synopsis "Vulkan and OpenGL overlay for monitoring performance and hardware")
     (description "MangoHud is a Vulkan and OpenGL overlay for monitoring
