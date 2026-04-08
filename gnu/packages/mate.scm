@@ -1248,43 +1248,52 @@ of various aspects of your desktop.")
 (define-public marco
   (package
     (name "marco")
-    (version "1.28.1")
+    (version "1.28.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "mirror://mate/" (version-major+minor version) "/"
-                           name "-" version ".tar.xz"))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mate-desktop/marco")
+             (commit (string-append "v" version))
+             (recursive? #t)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1qf219zmg6m1kf6xlx66h65yq3gxz3hc6fj995lcv0791vjfb5i4"))))
+        (base32 "1clzznp9q6kriy9hcm0pkikk0jckm9v18hivk0pjxiwgv7in93lk"))))
     (build-system glib-or-gtk-build-system)
-    (native-inputs
-     (list pkg-config
-           intltool
-           itstool
-           glib
-           gobject-introspection
-           libxft
-           libxml2
-           zenity))
-    (inputs
-     (list gtk+
-           libcanberra
-           libgtop
-           libice
-           libsm
-           libx11
-           libxcomposite
-           libxcursor
-           libxdamage
-           libxext
-           libxfixes
-           libxinerama
-           libxrandr
-           libxrender
-           libxres
-           mate-desktop
-           pango
-           startup-notification))
+    (native-inputs (list pkg-config
+                         autoconf
+                         autoconf-archive
+                         automake
+                         dconf
+                         intltool
+                         itstool
+                         libtool
+                         glib
+                         gobject-introspection
+                         libxft
+                         libxml2
+                         mate-common
+                         which
+                         yelp-tools
+                         zenity))
+    (inputs (list gtk+
+                  libcanberra
+                  libgtop
+                  libice
+                  libsm
+                  libx11
+                  libxcomposite
+                  libxcursor
+                  libxdamage
+                  libxext
+                  libxfixes
+                  libxinerama
+                  libxrandr
+                  libxrender
+                  libxres
+                  mate-desktop
+                  pango
+                  startup-notification))
     (home-page "https://mate-desktop.org/")
     (synopsis "Window manager for the MATE desktop")
     (description
