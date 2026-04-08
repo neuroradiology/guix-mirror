@@ -1673,19 +1673,18 @@ can be used as backgrounds in the MATE Desktop environment.")
 (define-public pluma
   (package
     (name "pluma")
-    (version "1.28.0")
+    (version "1.28.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "mirror://mate/"
-                           (version-major+minor version)
-                           "/"
-                           name
-                           "-"
-                           version
-                           ".tar.xz"))
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mate-desktop/pluma")
+             (commit (string-append "v" version))
+             (recursive? #t)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1m51cmcl6z68bx37zhi72wfl58kq9bg7xcih1sjr6l1li6axz2ma"))))
+        (base32 "0d241ll8mznknn739f2gpmk2abdkcw08j3c3nppcwif91vfdhz7v"))
+       (patches (search-patches "pluma-fix-girepository.patch"))))
     (build-system glib-or-gtk-build-system)
     (arguments
      (list
@@ -1708,18 +1707,23 @@ can be used as backgrounds in the MATE Desktop environment.")
       ;; Tests can not succeed.
       ;; https://github.com/mate-desktop/mate-text-editor/issues/33
       #:tests? #f))
-    (native-inputs (list gettext-minimal
+    (native-inputs (list autoconf
+                         autoconf-archive
+                         automake
+                         gettext-minimal
                          gtk-doc/stable
                          gobject-introspection
                          intltool
                          libtool
+                         mate-common
                          perl
                          pkg-config
+                         which
                          yelp-tools))
     (inputs (list at-spi2-core
                   cairo
                   enchant
-                  glib
+                  (list glib "bin")
                   gtk+
                   gtksourceview-4
                   gdk-pixbuf
