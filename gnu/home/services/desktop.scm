@@ -257,20 +257,16 @@ format."))
          ;; available, and fails to start otherwise.
          (requirement '(x11-display))
 
-         (modules '((srfi srfi-1)
-                    (srfi srfi-26)))
-         (start #~(lambda _
-                    (fork+exec-command
-                     (list #$(file-append
-                              (home-redshift-configuration-redshift config)
-                              "/bin/redshift")
-                           "-c" #$config-file)
-
-                     ;; Inherit the 'DISPLAY' variable set by 'x11-display'.
-                     #:environment-variables
-                     (cons (string-append "DISPLAY=" (getenv "DISPLAY"))
-                           (remove (cut string-prefix? "DISPLAY=" <>)
-                                   (default-environment-variables))))))
+         (start
+          #~(lambda args
+              ((make-forkexec-constructor
+                (list #$(file-append
+                         (home-redshift-configuration-redshift config)
+                         "/bin/redshift")
+                      "-c" #$config-file)
+                ;; Inherit graphical session environment.
+                #:environment-variables (environ))
+               args)))
          (stop #~(make-kill-destructor))
          (actions (list (shepherd-configuration-action config-file))))))
 
@@ -355,25 +351,22 @@ according to time of day.")))
     ;; Depend on 'x11-display', which sets 'DISPLAY' if an X11 server is
     ;; available, and fails to start otherwise.
     (requirement '(x11-display))
-    (modules '((shepherd support) ;for %user-log-dir
-               (srfi srfi-1)
-               (srfi srfi-26)))
-    (start #~(lambda _
-               (fork+exec-command
-                (list
-                 #$(file-append
-                    (home-unclutter-configuration-unclutter config)
-                    "/bin/unclutter")
-                 "-idle"
-                 (number->string
-                  #$(home-unclutter-configuration-idle-timeout config)))
-                ;; Inherit the 'DISPLAY' variable set by 'x11-display'.
-                #:environment-variables
-                (cons (string-append "DISPLAY=" (getenv "DISPLAY"))
-                      (remove (cut string-prefix? "DISPLAY=" <>)
-                              (default-environment-variables)))
-                #:log-file
-                (string-append %user-log-dir "/unclutter.log"))))
+    (modules '((shepherd support)))     ;for %user-log-dir
+    (start
+     #~(lambda args
+         ((make-forkexec-constructor
+           (list
+            #$(file-append
+               (home-unclutter-configuration-unclutter config)
+               "/bin/unclutter")
+            "-idle"
+            (number->string
+             #$(home-unclutter-configuration-idle-timeout config)))
+           #:log-file
+           (string-append %user-log-dir "/unclutter.log")
+           ;; Inherit graphical session environment.
+           #:environment-variables (environ))
+          args)))
     (stop #~(make-kill-destructor)))))
 
 (define home-unclutter-service-type

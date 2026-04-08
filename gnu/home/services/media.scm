@@ -88,15 +88,15 @@ service.")))
          ;; available, and fails to start otherwise.
          (requirement '(x11-display))
 
-         (modules '((srfi srfi-1)
-                    (srfi srfi-26)
-                    (srfi srfi-98)))
          (start
-          #~(make-forkexec-constructor
-             (list
-                #$(file-append
-                   (home-jellyfin-mpv-shim-configuration-package config)
-                   "/bin/jellyfin-mpv-shim"))))
+          #~(lambda args
+              ((make-forkexec-constructor
+                (list #$(file-append
+                         (home-jellyfin-mpv-shim-configuration-package config)
+                         "/bin/jellyfin-mpv-shim"))
+                ;; Inherit graphical session environment.
+                #:environment-variables (environ))
+               args)))
          (stop #~(make-kill-destructor)))))
 
 (define-public home-jellyfin-mpv-shim-service-type
