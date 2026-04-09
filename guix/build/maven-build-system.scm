@@ -84,6 +84,14 @@
   (invoke "mvn" "package"
           ;; offline mode: don't download dependencies
           "-o"
+          ;; do not build tests during 'build' phase
+          "-Dmaven.test.skip=true"
+          ;; use fixed timestamp for entries in produced archives for
+          ;; reproducibility, this is the earliest timestamp value allowed in
+          ;; a jar.
+          ;; TODO: the resulting jar will still have compressed entries,
+          ;; is it OK?
+          "-Dproject.build.outputTimestamp=1980-01-01T00:00:02Z"
           ;, set directory where dependencies are installed
           (string-append "-Duser.home=" (getenv "HOME")))
   #t)
