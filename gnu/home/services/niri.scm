@@ -36,6 +36,8 @@
 (define-record-type* <niri-configuration>
   niri-configuration make-niri-configuration
   niri-configuration?
+  (login-shell niri-configuration-login-shell
+         (default (file-append bash "/bin/bash"))) ; file-like
   (environment-variables niri-configuration-environment-variables ;list of strings
                          (default '())))
 
@@ -48,7 +50,7 @@ set for a Wayland desktop session."
           (provision '(niri))
           (requirement '(dbus))
           (start #~(make-forkexec-constructor
-                    (list #$(file-append bash "/bin/bash") "-l"
+                    (list #$(niri-configuration-login-shell config) "-l"
                           "-c" "exec niri --session")
                     #:environment-variables
                     (append (list #$@(niri-configuration-environment-variables config))
