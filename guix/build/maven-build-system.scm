@@ -109,7 +109,12 @@
   (let* ((out (assoc-ref outputs "out"))
          (java (string-append out "/lib/m2")))
     (invoke "mvn" "install" "-o" "-e"
-            "-DskipTests"
+            ;; do not build nor run tests
+            "-Dmaven.test.skip=true"
+            ;; use fixed timestamp for entries in produced archives for
+            ;; reproducibility in case 'install' causes rebuilding the jar
+            ;; (this is the earliest timestamp value allowed in a jar).
+            "-Dproject.build.outputTimestamp=1980-01-01T00:00:02Z"
             (string-append "-Duser.home=" (getenv "HOME")))
     ;; Go through the repository to find files that can be installed
     (with-directory-excursion (string-append (getenv "HOME") "/.m2/repository")
