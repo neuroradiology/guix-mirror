@@ -861,7 +861,7 @@
                              (for-each reset-file-timestamp
                                        (find-files dir #:directories? #t))))
                          (with-directory-excursion dir
-                           (let ((files (find-files "." #:directories? #t)))
+                           (let ((files (find-files ".")))
                              (apply invoke %zip-command "-0" "-X" archive files)))))
 
                      (define (repack-jmod input output)
