@@ -68,7 +68,8 @@
             machine-ssh-configuration-port
             machine-ssh-configuration-user
             machine-ssh-configuration-host-key
-            machine-ssh-configuration-session))
+            machine-ssh-configuration-session
+            machine-ssh-configuration-load-for-kexec?))
 
 ;;; Commentary:
 ;;;
@@ -111,7 +112,9 @@
                     ;; By default, open the session once and cache it.
                     (open-machine-ssh-session* this-machine-ssh-configuration)))
   (host-key       machine-ssh-configuration-host-key       ; #f | string
-                  (default #f)))
+                  (default #f))
+  (load-for-kexec? machine-ssh-configuration-load-for-kexec?
+                   (default #t)))
 
 (define-with-syntax-properties (validate-system-type (value properties))
   ;; Raise an error if VALUE is not a valid system type.
@@ -496,6 +499,7 @@ environment type of 'managed-host."
   (define config (machine-configuration machine))
   (define host   (machine-ssh-configuration-host-name config))
   (define system (machine-ssh-configuration-system config))
+  (define kexec? (machine-ssh-configuration-load-for-kexec? config))
 
   (maybe-raise-unsupported-configuration-error machine)
   (when (machine-ssh-configuration-authorize?
@@ -553,13 +557,14 @@ an error occurred while upgrading services on '~a':~%~{~s ~}~%")
                                                       (inferior-exception-arguments
                                                        c)))
                                            os)
-                (load-system-for-kexec (eval/error-handling c
-                                         (warning (G_ "\
+                (mwhen kexec?
+                  (load-system-for-kexec (eval/error-handling c
+                                           (warning (G_ "\
 failed to load system of '~a' for kexec reboot:~%~{~s~^ ~}~%")
-                                                  host
-                                                  (inferior-exception-arguments
-                                                   c)))
-                                       os)
+                                                    host
+                                                    (inferior-exception-arguments
+                                                     c)))
+                                         os))
                 (install-bootloader (eval/error-handling c
                                       (raise (formatted-message
                                               (G_ "\

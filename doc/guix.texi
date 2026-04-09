@@ -14794,7 +14794,7 @@ provided through NuGet's v3 API at @code{api.nuget.org} and includes
 most relevant information, including package dependencies.
 There are some caveats, however.  The metadata does not always include
 repository information, in which case the importer attempts to extract
-it from the symbol package (@file{.snupkg}) if available. 
+it from the symbol package (@file{.snupkg}) if available.
 Additionally, dependencies are grouped by target framework in NuGet,
 but the importer flattens all dependency groups into a single list.
 
@@ -50002,6 +50002,9 @@ are listed in the @code{initrd-modules} field of the operating system.
 
 These safety checks ensure that you do not inadvertently deploy a system
 that would fail to boot.  Be careful before turning them off!
+
+@item @code{load-for-kexec?} (default: @code{#t})
+Whether to load the system for kexec.
 @end table
 @end deftp
 
