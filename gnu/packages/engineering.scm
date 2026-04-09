@@ -252,22 +252,19 @@ their devices.")
                                      #$(this-package-input "boost"))
                       "librecad.pro")))
 
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (if tests?
-                  (invoke "make" "check")
-                  (format #t "test suite not run~%"))))
-
           (replace 'build
             (lambda _
               (invoke "make" "-j"
                       (number->string (parallel-job-count)))))
 
+          (replace 'check
+            (lambda _
+              (invoke "make" "check")))
+
           (replace 'install
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out #$output)
-                     (bin (string-append out "/bin"))
-                     (share (string-append out "/share"))
+            (lambda _
+              (let* ((bin (string-append #$output "/bin"))
+                     (share (string-append #$output "/share"))
                      (apps (string-append share "/applications"))
                      (icons (string-append share "/icons/hicolor/128x128/apps")))
                 (mkdir-p bin)
