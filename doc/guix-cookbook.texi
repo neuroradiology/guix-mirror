@@ -5062,13 +5062,8 @@ field, along these lines:
 
 @lisp
 (use-modules (guix)
-             (guix git-download)  ;for ‘git-predicate’
+             (guix git-download)  ;for ’vcs-file?’
              @dots{})
-
-(define vcs-file?
-  ;; Return true if the given file is under version control.
-  (or (git-predicate (current-source-directory))
-      (const #t)))                                ;not in a Git checkout
 
 (package
   (name "guile")
@@ -5084,11 +5079,8 @@ Here's what we changed compared to the previous section:
 @enumerate 
 @item
 We added @code{(guix git-download)} to our set of imported modules, so
-we can use its @code{git-predicate} procedure.
-@item
-We defined @code{vcs-file?} as a procedure that returns true when passed
-a file that is under version control. For good measure, we add a
-fallback case for when we're not in a Git checkout: always return true.
+we can use its @code{vcs-file?} procedure, that returns true when passed
+a file that is under version control.
 @item
 We set @code{source} to a
 @uref{https://guix.gnu.org/manual/devel/en/html_node/G_002dExpressions.html#index-local_002dfile,@code{local-file}}---a
@@ -5173,13 +5165,8 @@ looks like this (not repeating things that haven't changed):
 @lisp
 (define-module (guile-package)
   #:use-module (guix)
-  #:use-module (guix git-download)   ;for ‘git-predicate’
+  #:use-module (guix git-download)   ;for ‘vcs-file?’
   @dots{})
-
-(define vcs-file?
-  ;; Return true if the given file is under version control.
-  (or (git-predicate (dirname (dirname (current-source-directory))))
-      (const #t)))                                ;not in a Git checkout
 
 (define-public guile
   (package

@@ -59,7 +59,9 @@
             git-fetch/lfs
             git-version
             git-file-name
-            git-predicate))
+            git-predicate
+
+            vcs-file?))
 
 ;;; Commentary:
 ;;;
@@ -401,5 +403,10 @@ absolute file name and STAT is the result of 'lstat'."
             ((_ . dev) (= dev (stat:dev stat)))
             (#f        #f)))))
     (const #f)))
+
+(define vcs-file?
+  ;; Return true if the given file is under version control.
+  (or (git-predicate (current-source-directory))
+      (const #t)))                                ;not in a Git checkout
 
 ;;; git-download.scm ends here
