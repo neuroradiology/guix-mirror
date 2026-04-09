@@ -3420,6 +3420,7 @@ avoid classpath scanning at runtime.")
            maven-3.0-artifact
            maven-3.0-core
            maven-common-artifact-filters-3.1.0
+           maven-parent-pom-34 ; TODO: why this input is needed?
            java-plexus-component-annotations
            java-plexus-utils
            java-slf4j-api
