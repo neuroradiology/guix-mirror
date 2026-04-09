@@ -47,6 +47,7 @@
   #:use-module (guix build-system meson)
   #:use-module ((guix search-paths) #:select ($SSL_CERT_DIR $SSL_CERT_FILE))
   #:use-module (gnu packages)
+  #:use-module (gnu packages bash)
   #:use-module (gnu packages check)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages golang-build)
@@ -60,6 +61,7 @@
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
+  #:use-module (gnu packages shells)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages web)
@@ -463,3 +465,43 @@ It is similar in spirit to @code{tr}.  Here, @code{tr} stands for translate or
 transpose.")
    (license (license:non-copyleft "file://COPYING"
                                   "See COPYING in the distribution."))))
+
+(define-public wcurl
+  (package
+    (name "wcurl")
+    (version "2026.01.05")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/curl/wcurl")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1br5rl50h8cy1w0r9pfclsn8ykaxryg8nk47kpmbp2walq6wyv7d"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("wcurl" "bin/")
+          ("wcurl.1" "share/man/man1/"))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-script-dependencies
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "wcurl"
+                (("CMD=.*$")
+                 (string-append "CMD="
+                                #$(this-package-input "curl") "/bin/curl")))))
+          (add-after 'install 'check
+            (lambda* (#:key native-inputs output #:allow-other-keys)
+                (invoke "sh" "tests/tests.sh"))))))
+    (native-inputs (list bash-minimal shunit2 zsh dash mksh))
+    (inputs (list curl))
+    (home-page "https://curl.se/curl")
+    (synopsis "A simple wrapper around curl to easily download files")
+    (description
+     "@code{wcurl} is a command line tool which lets you download URLs without having to
+remember any parameters.")
+    (license (license:non-copyleft "file://LICENSE"
+                                   "See LICENSE in the distribution."))))
