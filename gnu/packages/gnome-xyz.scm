@@ -2216,24 +2216,14 @@ way they prefer.")
       #:install-plan
       #~'(("caffeine@patapon.info"
            "share/gnome-shell/extensions/caffeine@patapon.info"
-           #:exclude (".git" ".github"
-                      "COPYING"
-                      "Makefile"
-                      "README.md"
-                      "eslint.config.js"
-                      "flake.lock"
-                      "flake.nix"
-                      "package.json"
-                      "resources"
-                      "screenshots"
-                      "update-locale.sh")))
+           #:include-regexp ("icons" "locale" "preferences" "schemas"
+                             "\\.js(on)?$")))
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'install 'compile-schemas
             (lambda _
               (with-directory-excursion "caffeine@patapon.info/schemas"
-                (invoke "glib-compile-schemas" ".")))))
-      #:tests? #f))
+                (invoke "glib-compile-schemas" ".")))))))
     (native-inputs (list `(,glib "bin")))
     (synopsis "Disable screensaver and auto suspend in Gnome")
     (description "This extension provides a quick setting toggle to enable or
