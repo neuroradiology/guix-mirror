@@ -8436,14 +8436,14 @@ container capable of serving static and dynamic content either from a standalone
 or embedded instantiation.  This package provides HTTP-related utility classes.")))
 
 (define-public java-eclipse-jetty-http-9.2
-  (package
-    (inherit java-eclipse-jetty-http)
-    (version (package-version java-eclipse-jetty-util-9.2))
-    (source (package-source java-eclipse-jetty-util-9.2))
-    (inputs
-     `(("util" ,java-eclipse-jetty-util-9.2)
-       ("io" ,java-eclipse-jetty-io-9.2)
-       ,@(package-inputs java-eclipse-jetty-util-9.2)))))
+  (let ((base java-eclipse-jetty-util-9.2))
+    (package
+      (inherit java-eclipse-jetty-http)
+      (version (package-version base))
+      (source (package-source base))
+      (inputs
+       (modify-inputs (package-inputs base)
+         (append base java-eclipse-jetty-io-9.2))))))
 
 (define-public java-eclipse-jetty-jmx
   (package
