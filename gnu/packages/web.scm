@@ -8381,12 +8381,11 @@ or embedded instantiation.  This package provides utility classes.")
        (modify-phases %standard-phases
          (add-before 'configure 'chdir
            (lambda _
-             (chdir "jetty-io")
-             #t)))))
+             (chdir "jetty-io"))))))
     (inputs
-     `(("slf4j" ,java-slf4j-api)
-       ("servlet" ,java-javaee-servletapi)
-       ("util" ,java-eclipse-jetty-util)))
+     (list java-eclipse-jetty-util
+           java-javaee-servletapi
+           java-slf4j-api))
     (synopsis "Jetty :: IO Utility")
     (description "The Jetty Web Server provides an HTTP server and Servlet
 container capable of serving static and dynamic content either from a standalone
