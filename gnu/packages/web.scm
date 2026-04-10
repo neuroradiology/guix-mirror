@@ -8321,13 +8321,14 @@ or embedded instantiation.  This package provides utility classes.")
   (package
     (inherit java-eclipse-jetty-util)
     (version "9.2.22")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://github.com/eclipse/jetty.project/"
-                                  "archive/jetty-" version ".v20170606.tar.gz"))
-              (sha256
-               (base32
-                "1i51qlsd7h06d35kx5rqpzbfadbcszycx1iwr6vz7qc9gf9f29la"))))
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://github.com/eclipse/jetty.project/"
+                           "archive/jetty-" version ".v20170606.tar.gz"))
+       (sha256
+        (base32
+         "1i51qlsd7h06d35kx5rqpzbfadbcszycx1iwr6vz7qc9gf9f29la"))))
     (arguments
      `(#:jar-name "eclipse-jetty-util.jar"
        #:source-dir "src/main/java"
@@ -8346,8 +8347,7 @@ or embedded instantiation.  This package provides utility classes.")
        (modify-phases %standard-phases
          (add-before 'configure 'chdir
            (lambda _
-             (chdir "jetty-util")
-             #t))
+             (chdir "jetty-util")))
          (add-before 'build 'fix-test-sources
            (lambda _
              ;; We need to fix issues caused by changes in newer versions of
@@ -8358,13 +8358,12 @@ or embedded instantiation.  This package provides utility classes.")
                  (("testdir.getFile\\(\"foo\"\\)")
                   "testdir.getPathFile(\"foo\").toFile()")
                  (("testdir.getFile\\(name\\)")
-                  "testdir.getPathFile(name).toFile()")))
-             #t)))))
+                  "testdir.getPathFile(name).toFile()"))))))))
     (native-inputs
-     `(("java-junit" ,java-junit)
-       ("java-hamcrest-all" ,java-hamcrest-all)
-       ("perf-helper" ,java-eclipse-jetty-perf-helper)
-       ("test-helper" ,java-eclipse-jetty-test-helper)))))
+     (list java-eclipse-jetty-perf-helper
+           java-eclipse-jetty-test-helper
+           java-hamcrest-all
+           java-junit))))
 
 (define-public java-eclipse-jetty-io
   (package
