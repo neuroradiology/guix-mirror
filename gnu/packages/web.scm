@@ -8523,16 +8523,15 @@ or embedded instantiation.  This package provides the JMX management.")))
        (modify-phases %standard-phases
          (add-before 'configure 'chdir
            (lambda _
-             (chdir "jetty-server")
-             #t))
+             (chdir "jetty-server")))
          (add-before 'build 'fix-source
            (lambda _
              ;; Explicit casts to prevent build failures
              (substitute* "src/main/java/org/eclipse/jetty/server/Request.java"
                (("append\\(LazyList")
                 "append((CharSequence)LazyList"))
-             (substitute*
-               "src/main/java/org/eclipse/jetty/server/handler/ContextHandler.java"
+             (substitute* (string-append "src/main/java/org/eclipse/jetty/"
+                                         "server/handler/ContextHandler.java")
                (((string-append
                    "Class<\\? extends EventListener> clazz = _classLoader==null"
                    "\\?Loader.loadClass\\(ContextHandler.class,className\\):"
