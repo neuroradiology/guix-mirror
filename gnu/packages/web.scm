@@ -8477,7 +8477,7 @@ or embedded instantiation.  This package provides the JMX management.")))
      `(("util" ,java-eclipse-jetty-util-9.2)
        ,@(package-inputs java-eclipse-jetty-util-9.2)))))
 
-(define java-eclipse-jetty-http-test-classes
+(define-public java-eclipse-jetty-http-test-classes
   (package
     (inherit java-eclipse-jetty-util)
     (name "java-eclipse-jetty-http-test-classes")
@@ -8490,14 +8490,13 @@ or embedded instantiation.  This package provides the JMX management.")))
        (modify-phases %standard-phases
          (add-before 'configure 'chdir
            (lambda _
-             (chdir "jetty-http")
-             #t)))))
+             (chdir "jetty-http"))))))
     (inputs
-     `(("slf4j" ,java-slf4j-api)
-       ("java-javaee-servletapi" ,java-javaee-servletapi)
-       ("http" ,java-eclipse-jetty-http)
-       ("io" ,java-eclipse-jetty-io)
-       ("util" ,java-eclipse-jetty-util)))))
+     (list java-eclipse-jetty-http
+           java-eclipse-jetty-io
+           java-eclipse-jetty-util
+           java-javaee-servletapi
+           java-slf4j-api))))
 
 (define java-eclipse-jetty-http-test-classes-9.2
   (package
