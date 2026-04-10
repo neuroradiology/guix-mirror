@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2024, 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2024-2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2025 Owen T. Heisler <writer@owenh.net>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -533,6 +533,7 @@ but ~a was found") value))))
 (define (oci-lowerable-image? image)
   (or (manifest? image)
       (operating-system? image)
+      (origin? image)
       (file-like? image)))
 
 (define (string-or-oci-image? image)
@@ -567,9 +568,9 @@ the OCI image.")
    "A string representing the OCI image tag. Defaults to @code{latest}.")
   (value
    (oci-lowerable-image)
-   "A @code{manifest} or @code{operating-system} record that will be lowered
-into an OCI compatible tarball.  Otherwise this field's value can be a
-file-like object that evaluates to an OCI compatible tarball.")
+   "A @code{manifest}, @code{origin} or @code{operating-system} record that will
+be lowered into an OCI compatible tarball.  Otherwise this field's value can be
+a file-like object that evaluates to an OCI compatible tarball.")
   (pack-options
    (list '())
    "An optional set of keyword arguments that will be passed to the
@@ -580,14 +581,15 @@ to replicate @command{guix pack} behavior:
 (oci-image
   (repository \"guile\")
   (tag \"3\")
-  (manifest (specifications->manifest '(\"guile\")))
+  (value
+    (specifications->manifest '(\"guile\")))
   (pack-options
     '(#:symlinks ((\"/bin/guile\" -> \"bin/guile\"))
       #:max-layers 2)))
 @end lisp
 
-If the @code{value} field is an @code{operating-system} record, this field's
-value will be ignored.")
+This field will be considered only when the @code{value} field is a
+@code{manifest} record.")
   (system
    (maybe-string)
    "Attempt to build for a given system, e.g. \"i686-linux\"")
@@ -1107,10 +1109,12 @@ for the OCI runtime volume create command."
        (lower-operating-system value image-target image-system))
       ((? file-like? value)
        (lower-object value))
+      ((? origin? value)
+       (lower-object value))
       (_
        (raise
         (formatted-message
-         (G_ "oci-image value must contain only manifest,
+         (G_ "oci-image value must contain only manifest, origin,
 operating-system, or file-like records but ~a was found")
          value))))))
 

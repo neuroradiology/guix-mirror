@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2024, 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2024-2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -38,6 +38,7 @@
   #:use-module (guix gexp)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix monads)
+  #:use-module (guix oci-download)
   #:use-module (guix packages)
   #:use-module (guix profiles)
   #:use-module ((guix scripts pack) #:prefix pack:)
@@ -367,6 +368,26 @@ standard output device and then enters a new line.")
     (pack-options
      '(#:symlinks (("/bin" -> "bin"))))))
 
+(define %schemers/guile-oci-image
+  (oci-image
+    (repository "schemers/guile")
+    (tag "3")
+    (value
+     (origin
+       (method skopeo-fetch)
+       (uri
+        (oci-reference
+         ;; TODO: Image from containers.scheme.org. It'd be nice to use
+         ;; Guix images when we have them.
+         (name "schemers/guile")
+         (tag "3")
+         (digest
+          "sha256:84e509ca6b924f477cf4d0434aa8adc5ef32fa70d766006c36c48d6011e7be1f")))
+       (file-name (skopeo-file-name uri))
+       (sha256
+        (base32
+         "0h2nij4j9hxhcgck09iypbbmcrd2m0xr5g4g19vxq4nnk5d07m6d"))))))
+
 (define %oci-network
   (oci-network-configuration (name "my-network")))
 
@@ -515,7 +536,17 @@ standard output device and then enters a new line.")
   (l (- c 1))))"))
                         (volumes
                          '(("my-volume" . "/my-volume")
-                           ("/shared.txt" . "/shared.txt:ro"))))))))))
+                           ("/shared.txt" . "/shared.txt:ro"))))
+                      (oci-container-configuration
+                        (provision "third")
+                        (image %schemers/guile-oci-image)
+                        (entrypoint "/usr/local/bin/guile")
+                        (network "my-network")
+                        (command
+                         '("-c" "(use-modules (web server))
+(define (handler request request-body)
+  (values '((content-type . (text/plain))) \"hello from guile\"))
+(run-server handler 'http `(#:addr ,(inet-pton AF_INET \"0.0.0.0\")))")))))))))
 
 (define (run-rootless-podman-oci-service-test)
   (define os
@@ -606,7 +637,7 @@ standard output device and then enters a new line.")
                              #:verbose? #t))))
                   marionette)))
               ;; Allow services to come up on slower machines.
-              (with-retries 120 1
+              (with-retries 180 1
                             (equal?
                              '("localhost/guile:latest")
                              (run-test)))))
@@ -665,7 +696,7 @@ standard output device and then enters a new line.")
 
           (test-equal
               "can read and write to ports over provisioned network"
-            '("out of office")
+            '("hello from guile" "out of office")
             (first
              (marionette-eval
               `(begin
@@ -675,8 +706,9 @@ standard output device and then enters a new line.")
                          "exec" "second"
                          "/bin/guile" "-c" "'(begin
 (use-modules (web client))
-(define-values (response out) (http-get \"http://first:8080\"))
-(display out))'"))))
+(define-values (first-response first) (http-get \"http://first:8080\"))
+(define-values (third-response third) (http-get \"http://third:8080\"))
+(display (string-append first \"\n\" third)))'"))))
               marionette)))
 
           (test-end))))
@@ -764,7 +796,17 @@ standard output device and then enters a new line.")
   (l (- c 1))))"))
                         (volumes
                          '(("my-volume" . "/my-volume")
-                           ("/shared.txt" . "/shared.txt:ro"))))))))))
+                           ("/shared.txt" . "/shared.txt:ro"))))
+                      (oci-container-configuration
+                        (provision "third")
+                        (image %schemers/guile-oci-image)
+                        (entrypoint "/usr/local/bin/guile")
+                        (network "my-network")
+                        (command
+                         '("-c" "(use-modules (web server))
+(define (handler request request-body)
+  (values '((content-type . (text/plain))) \"hello from guile\"))
+(run-server handler 'http `(#:addr ,(inet-pton AF_INET \"0.0.0.0\")))")))))))))
 
 (define (run-docker-oci-service-test)
   (define os
@@ -882,7 +924,7 @@ standard output device and then enters a new line.")
 
           (test-equal
               "can read and write to ports over provisioned network"
-            '("out of office")
+            '("hello from guile" "out of office")
             (first
              (marionette-eval
               `(begin
@@ -890,10 +932,11 @@ standard output device and then enters a new line.")
                      #~((slurp
                          "/run/current-system/profile/bin/docker"
                          "exec" "second"
-                         "/bin/guile" "-c" "'(begin (use-modules (web client))
-          (define-values (response out)
-            (http-get \"http://first:8080\"))
-          (display out))'"))))
+                         "/bin/guile" "-c" "'(begin
+(use-modules (web client))
+(define-values (first-response first) (http-get \"http://first:8080\"))
+(define-values (third-response third) (http-get \"http://third:8080\"))
+(display (string-append first \"\n\" third)))'"))))
               marionette)))
 
           (test-end))))
