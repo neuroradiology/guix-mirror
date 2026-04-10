@@ -8499,15 +8499,16 @@ or embedded instantiation.  This package provides the JMX management.")))
            java-javaee-servletapi
            java-slf4j-api))))
 
-(define java-eclipse-jetty-http-test-classes-9.2
-  (package
-    (inherit java-eclipse-jetty-http-test-classes)
-    (version (package-version java-eclipse-jetty-util-9.2))
-    (source (package-source java-eclipse-jetty-util-9.2))
-    (inputs
-     `(("http" ,java-eclipse-jetty-http-9.2)
-       ,@(package-inputs java-eclipse-jetty-http-9.2)))
-    (native-inputs (package-native-inputs java-eclipse-jetty-util-9.2))))
+(define-public java-eclipse-jetty-http-test-classes-9.2
+  (let ((base java-eclipse-jetty-util-9.2))
+    (package
+      (inherit java-eclipse-jetty-http-test-classes)
+      (version (package-version base))
+      (source (package-source base))
+      (inputs
+       (modify-inputs (package-inputs java-eclipse-jetty-http-9.2)
+         (append java-eclipse-jetty-http-9.2)))
+      (native-inputs (package-native-inputs base)))))
 
 (define-public java-eclipse-jetty-server
   (package
