@@ -8700,27 +8700,27 @@ container.")))
        (prepend java-eclipse-jetty-io)))))
 
 (define-public java-eclipse-jetty-xml-9.2
-  (package
-    (inherit java-eclipse-jetty-xml)
-    (version (package-version java-eclipse-jetty-util-9.2))
-    (source (package-source java-eclipse-jetty-util-9.2))
-    (arguments
-     `(#:jar-name "eclipse-jetty-xml.jar"
-       #:source-dir "src/main/java"
-       #:jdk ,icedtea-8
-       #:tests? #f; most tests require network
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'chdir
-           (lambda _
-             (chdir "jetty-xml")
-             #t)))))
-    (inputs
-     `(("java-eclipse-jetty-util-9.2" ,java-eclipse-jetty-util-9.2)
-       ,@(package-inputs java-eclipse-jetty-util-9.2)))
-    (native-inputs
-     `(("java-eclipse-jetty-io-9.2" ,java-eclipse-jetty-io-9.2)
-       ,@(package-native-inputs java-eclipse-jetty-util-9.2)))))
+  (let ((base java-eclipse-jetty-util-9.2))
+    (package
+      (inherit java-eclipse-jetty-xml)
+      (version (package-version base))
+      (source (package-source base))
+      (arguments
+       `(#:jar-name "eclipse-jetty-xml.jar"
+         #:source-dir "src/main/java"
+         #:jdk ,icedtea-8
+         #:tests? #f; most tests require network
+         #:phases
+         (modify-phases %standard-phases
+           (add-before 'configure 'chdir
+             (lambda _
+               (chdir "jetty-xml"))))))
+      (inputs
+       (modify-inputs (package-inputs base)
+         (append base)))
+      (native-inputs
+       (modify-inputs (package-native-inputs base)
+         (append java-eclipse-jetty-io-9.2))))))
 
 (define-public java-eclipse-jetty-webapp
   (package
