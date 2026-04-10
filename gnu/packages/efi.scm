@@ -74,23 +74,23 @@ environment presented by Intel's EFI.")
        (origin
          (method git-fetch)
          (uri (git-reference
-               (url "https://github.com/xypron/efi_analyzer")
-               (commit commit)))
+                (url "https://github.com/xypron/efi_analyzer")
+                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
           (base32 "1izdkzybqyvzpzqz6kx4j7y47j6aa2dsdrychzgs65466x1a4br1"))))
       (build-system gnu-build-system)
       (arguments
-       `(#:make-flags
-         (list (string-append "prefix=" (assoc-ref %outputs "out")))
-         #:phases
-         (modify-phases %standard-phases
-           (add-after 'unpack 'support-cross-compilation
-             (lambda _
-               (substitute* "Makefile"
-                 (("gcc") ,(cc-for-target)))
-               #t))
-           (delete 'configure))))       ; no configure script
+       (list
+        #:make-flags
+        #~(list (string-append "prefix=" #$output))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'support-cross-compilation
+              (lambda _
+                (substitute* "Makefile"
+                  (("gcc") #$(cc-for-target)))))
+            (delete 'configure))))
       (home-page "https://github.com/xypron/efi_analyzer")
       (synopsis "Analyze EFI binaries")
       (description
