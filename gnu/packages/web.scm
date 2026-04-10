@@ -8689,8 +8689,7 @@ container.")))
        (modify-phases %standard-phases
          (add-before 'configure 'chdir
            (lambda _
-             (chdir "jetty-xml")
-             #t)))))
+             (chdir "jetty-xml"))))))
     (inputs
      (list java-eclipse-jetty-util))
     (native-inputs
