@@ -593,6 +593,7 @@ challenges"))
               "guix/monads.scm"
               "guix/narinfo.scm"
               "guix/nar.scm"
+              "guix/oci-download.scm"
               "guix/openpgp.scm"
               "guix/packages.scm"
               "guix/pki.scm"
