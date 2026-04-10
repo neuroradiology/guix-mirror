@@ -8734,8 +8734,7 @@ container.")))
        (modify-phases %standard-phases
          (add-before 'configure 'chdir
            (lambda _
-             (chdir "jetty-webapp")
-             #t)))))
+             (chdir "jetty-webapp"))))))
     (inputs
      (list java-eclipse-jetty-util
            java-eclipse-jetty-http
