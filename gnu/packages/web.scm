@@ -8539,15 +8539,14 @@ or embedded instantiation.  This package provides the JMX management.")))
                                "(Class<? extends EventListener>) "
                                "(_classLoader==null?Loader.loadClass("
                                "ContextHandler.class,className):"
-                               "_classLoader.loadClass(className));")))
-             #t)))))
+                               "_classLoader.loadClass(className));"))))))))
     (inputs
-     `(("slf4j" ,java-slf4j-api)
-       ("servlet" ,java-javaee-servletapi)
-       ("http" ,java-eclipse-jetty-http)
-       ("io" ,java-eclipse-jetty-io)
-       ("jmx" ,java-eclipse-jetty-jmx)
-       ("util" ,java-eclipse-jetty-util)))
+     (list java-eclipse-jetty-http
+           java-eclipse-jetty-io
+           java-eclipse-jetty-jmx
+           java-eclipse-jetty-util
+           java-javaee-servletapi
+           java-slf4j-api))
     (synopsis "Core jetty server artifact")
     (description "The Jetty Web Server provides an HTTP server and Servlet
 container capable of serving static and dynamic content either from a standalone
