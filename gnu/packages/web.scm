@@ -8633,18 +8633,17 @@ infrastructure")))
        (modify-phases %standard-phases
          (add-before 'configure 'chdir
            (lambda _
-             (chdir "jetty-servlet")
-             #t)))))
+             (chdir "jetty-servlet"))))))
     (inputs
-     `(("slf4j" ,java-slf4j-api)
-       ("java-javaee-servletapi" ,java-javaee-servletapi)
-       ("java-eclipse-jetty-util-ajax" ,java-eclipse-jetty-util-ajax)
-       ("http" ,java-eclipse-jetty-http)
-       ("io" ,java-eclipse-jetty-io)
-       ("jmx" ,java-eclipse-jetty-jmx)
-       ("security" ,java-eclipse-jetty-security)
-       ("server" ,java-eclipse-jetty-server)
-       ("util" ,java-eclipse-jetty-util)))
+     (list java-eclipse-jetty-util-ajax
+           java-eclipse-jetty-http
+           java-eclipse-jetty-io
+           java-eclipse-jetty-jmx
+           java-eclipse-jetty-security
+           java-eclipse-jetty-server
+           java-eclipse-jetty-util
+           java-javaee-servletapi
+           java-slf4j-api))
     (synopsis "Jetty Servlet Container")
     (description "The Jetty Web Server provides an HTTP server and Servlet
 container capable of serving static and dynamic content either from a standalone
