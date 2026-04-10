@@ -8280,36 +8280,35 @@ Web Server.")
   (package
     (name "java-eclipse-jetty-util")
     (version "9.4.39")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://github.com/eclipse/jetty.project/"
-                                  "archive/jetty-" version ".v20210325.tar.gz"))
-              (sha256
-               (base32
-                "0b4hy4zmdmfbqk9bzmxk7v75y2ysqiappkip4z3hb9lxjvjh0b19"))))
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://github.com/eclipse/jetty.project/"
+                           "archive/jetty-" version ".v20210325.tar.gz"))
+       (sha256
+        (base32
+         "0b4hy4zmdmfbqk9bzmxk7v75y2ysqiappkip4z3hb9lxjvjh0b19"))))
     (build-system ant-build-system)
     (arguments
-     `(#:jar-name "eclipse-jetty-util.jar"
-       #:source-dir "src/main/java"
-       #:tests? #f; require junit 5
-       #:test-exclude
-       (list "**/Abstract*.java"
-             ;; requires network
-             "**/InetAddressSetTest.java"
-             ;; Assumes we are using maven
-             "**/TypeUtilTest.java"
-             ;; Error on the style of log
-             "**/StdErrLogTest.java")
-       #:jdk ,icedtea-8
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'configure 'chdir
-           (lambda _
-             (chdir "jetty-util")
-             #t)))))
+     (list
+      #:jar-name "eclipse-jetty-util.jar"
+      #:source-dir "src/main/java"
+      #:tests? #f ; require junit 5
+      #:test-exclude `(list "**/Abstract*.java"
+                            ;; requires network
+                            "**/InetAddressSetTest.java"
+                            ;; Assumes we are using maven
+                            "**/TypeUtilTest.java"
+                            ;; Error on the style of log
+                            "**/StdErrLogTest.java")
+      #:jdk icedtea-8
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'chdir
+            (lambda _
+              (chdir "jetty-util"))))))
     (inputs
-     `(("slf4j" ,java-slf4j-api)
-       ("servlet" ,java-javaee-servletapi)))
+     (list java-javaee-servletapi java-slf4j-api))
     (home-page "https://www.eclipse.org/jetty/")
     (synopsis "Utility classes for Jetty")
     (description "The Jetty Web Server provides an HTTP server and Servlet
