@@ -8392,19 +8392,20 @@ container capable of serving static and dynamic content either from a standalone
 or embedded instantiation.  This package provides IO-related utility classes.")))
 
 (define-public java-eclipse-jetty-io-9.2
-  (package
-    (inherit java-eclipse-jetty-io)
-    (version (package-version java-eclipse-jetty-util-9.2))
-    (source (package-source java-eclipse-jetty-util-9.2))
-    (inputs
-     `(("util" ,java-eclipse-jetty-util-9.2)
-       ,@(package-inputs java-eclipse-jetty-util-9.2)))
-    (native-inputs
-     `(("mockito" ,java-mockito-1)
-       ("cglib" ,java-cglib)
-       ("objenesis" ,java-objenesis)
-       ("asm" ,java-asm)
-       ,@(package-native-inputs java-eclipse-jetty-util-9.2)))))
+  (let ((base java-eclipse-jetty-util-9.2))
+    (package
+      (inherit java-eclipse-jetty-io)
+      (version (package-version base))
+      (source (package-source base))
+      (inputs
+       (modify-inputs (package-inputs base)
+         (append base)))
+      (native-inputs
+       (modify-inputs (package-native-inputs base)
+         (append java-asm
+                 java-cglib
+                 java-mockito-1
+                 java-objenesis))))))
 
 (define-public java-eclipse-jetty-http
   (package
