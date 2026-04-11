@@ -583,22 +583,15 @@ or by starting the installer, using `guix-system-installer` command.
                          (libc-utf8-locales-for-target system)
                          texinfo
                          guile-3.0)
-                   %default-locale-libcs)))
+                   %default-locale-libcs))
 
+         (service agetty-service-type
+                  (agetty-configuration (tty #f)
+                                        (auto-login "root")
+                                        (login-pause? #t)
+                                        (login-program
+                                         %installation-console-login))))
    ;; Specific system services
-
-   ;; AArch64 has a better detection of consoles, mainly because device
-   ;; trees are utilized.  On x86_64, the detection is usually done
-   ;; through BIOS and consoles do not get registered to /proc/console.
-   ;; The only way they would is if the user used console linux argument.
-   `(,@(if (target-aarch64? system)
-           (list (service agetty-service-type
-                          (agetty-configuration (tty #f)
-                                                (auto-login "root")
-                                                (login-pause? #t)
-                                                (login-program
-                                                 %installation-console-login))))
-           '()))
 
    ;; Machines without Kernel Mode Setting (those with many old and
    ;; current AMD GPUs, SiS GPUs, ...) need uvesafb to show the GUI
