@@ -38455,6 +38455,29 @@ and Domain Name System.")
      "This package provide helpers to complement Go testing package.")
     (license license:expat)))
 
+(define-public go-github-com-jedisct1-xsecretbox
+  (package
+    (name "go-github-com-jedisct1-xsecretbox")
+    (version "0.0.0-20241212092125-3afc4917ac41")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jedisct1/xsecretbox")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0h6l1gpvbwbg5spq3a731snh6sv6698h5d5sy0ydh17fiqanhmjm"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jedisct1/xsecretbox"))
+    (propagated-inputs (list go-golang-org-x-crypto))
+    (home-page "https://github.com/jedisct1/xsecretbox")
+    (synopsis "Go implementation of crypto_secretbox_xchacha20poly1305")
+    (description "This package provides a Go implementation of crypto_secretbox_xchacha20poly1305. It uses @@url{https://github.com/aead/chacha20poly1305}")
+    (license license:expat)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
