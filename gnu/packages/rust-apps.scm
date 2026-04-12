@@ -263,6 +263,68 @@ capable of sustaining any number of domain names in a bunch of original
 alternative zones.")
     (license license:agpl3+)))
 
+(define-public ast-grep
+  (package
+    (name "ast-grep")
+    (version "0.42.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ast-grep/ast-grep")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1h6335dq768vn7gfyhi90j1ljawpsf7wzgqzysgbwrwnk6h67mad"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:modules '((guix build cargo-build-system)
+                  (guix build utils)
+                  (ice-9 popen)
+                  (ice-9 textual-ports))
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'install
+            (lambda _
+              (for-each
+               (lambda (file)
+                 (install-file (string-append "./target/release/" file)
+                               (string-append #$output "/bin")))
+               (list "sg" "ast-grep"))))
+          (add-after 'install 'install-completions
+            (lambda _
+              (define (install-completion shell file)
+                (let* ((command (string-join (list "./target/release/ast-grep"
+                                                   "completions" shell)
+                                             " "))
+                       (pipe (open-input-pipe command))
+                       (str  (get-string-all pipe))
+                       (absolute-file (string-append #$output "/share/" file)))
+                  (when (zero? (close-pipe pipe))
+                    (mkdir-p (dirname absolute-file))
+                    (call-with-output-file absolute-file
+                      (lambda (port)
+                        (write str port))))))
+              (install-completion "bash"
+                                  "bash-completion/completions/ast-grep")
+              (install-completion "fish"
+                                  "fish/vendor_completions.d/ast-grep.fish")
+              (install-completion "zsh" "zsh/site-functions/_ast-grep"))))))
+    (inputs (cargo-inputs 'ast-grep))
+    (home-page "https://github.com/ast-grep/ast-grep")
+    (synopsis "CLI tool for code structural search, lint, and rewriting")
+    (description
+     "@code{ast-grep} is an abstract syntax tree based tool to search code by
+pattern code.  Think of it as your old-friend grep, but matching AST nodes
+instead of text.  Write patterns as if you are writing ordinary code.  It will
+match all code that has the same syntactical structure.  You can use @code{$}
+and upper case letters as a wildcard, e.g. @code{$MATCH}, to match any single
+AST node.  Think of it as regular expression dot @code{.}, except it is not
+textual.")
+    (license license:expat)))
+
 (define-public bat
   (package
     (name "bat")
