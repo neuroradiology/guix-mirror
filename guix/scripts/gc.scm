@@ -140,6 +140,9 @@ current one."
 
         (option '("vacuum-database") #f #f
                 (lambda args
+                  (unless (zero? (getuid))
+                    (leave
+                      (G_ "vacuuming the database can only be used by root~%")))
                   (vacuum-database)
                   (exit 0)))
 
