@@ -38418,6 +38418,43 @@ and Domain Name System.")
      "Package deepequal provides improved reflect.@code{DeepEqual}.")
     (license license:expat)))
 
+(define-public go-github-com-powerman-check
+  (package
+    (name "go-github-com-powerman-check")
+    (version "1.9.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/powerman/check")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "09a0ffqn9m6qrrq6p60mdzkqcvihdh7ka7cj61xi8cy4rlk7y6yp"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:go go-1.25
+      #:test-flags
+      #~(list "-skip" (string-join
+                       (list "TestCheckers"
+                             "TestCheckers/PanicMatch")
+                             "|"))
+      #:import-path "github.com/powerman/check"))
+    (propagated-inputs (list go-github-com-davecgh-go-spew
+                             go-github-com-pkg-errors
+                             go-github-com-pmezard-go-difflib
+                             go-github-com-powerman-deepequal
+                             go-github-com-smartystreets-goconvey
+                             go-golang-org-x-sys
+                             go-google-golang-org-grpc
+                             go-google-golang-org-protobuf))
+    (home-page "https://github.com/powerman/check")
+    (synopsis "Helper to complement Go testing package")
+    (description
+     "This package provide helpers to complement Go testing package.")
+    (license license:expat)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
