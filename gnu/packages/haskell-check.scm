@@ -516,26 +516,25 @@ HUnit.")
 (define-public ghc-test-framework
   (package
     (name "ghc-test-framework")
-    (version "0.8.2.2")
+    (version "0.8.2.3")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "test-framework" version))
        (sha256
-        (base32 "04ijf5x6xx8i5lqv9ir33zs1rfzc4qkwwz8c1fdycnzvydcv4dnp"))))
+        (base32 "0pn5qzhzcjxk4cm1h8ld0arxh4awkw44g96ql679wfhcj1n7h2ii"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "test-framework")))
     (inputs (list ghc-ansi-terminal
                   ghc-ansi-wl-pprint
                   ghc-random
                   ghc-regex-posix
-                  ghc-old-locale
                   ghc-xml
                   ghc-hostname))
     (native-inputs (list ghc-hunit ghc-quickcheck ghc-semigroups-bootstrap))
     (arguments
-     `(#:cabal-revision ("1"
-                         "1yv1qsr6bxphxk9430id9bqhfmkffdqmfg0k017dp9pnn4pqj0zh")))
+     `(#:cabal-revision ("2"
+                         "1l8a461bdm591gx4i7lz1gsw92afkanj7bmqx8mc8lj0icg60dnz")))
     (home-page "https://github.com/haskell/test-framework#readme")
     (synopsis "Framework for running and organising tests")
     (description
