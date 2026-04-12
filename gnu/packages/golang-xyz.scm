@@ -38079,6 +38079,32 @@ and @code{GeoLite2} databases; this package does not support @code{GeoIP} Legacy
 databases.")
     (license license:isc)))
 
+(define-public go-github-com-phemmer-go-iptrie
+  (package
+    (name "go-github-com-phemmer-go-iptrie")
+    (version "0.0.0-20240326174613-ba542f5282c9")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/phemmer/go-iptrie")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ns7qd8s6lbrm9gybdxjxcpq7n9yr9q79mmvzmil537qq5fp8kg8"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:import-path "github.com/phemmer/go-iptrie"))
+    (native-inputs (list go-github-com-stretchr-testify))
+    (home-page "https://github.com/phemmer/go-iptrie")
+    (synopsis "IP storage & lookup using a trie in Golang.")
+    (description
+     "Package iptrie provides an IP/network tree (trie) implementation for fast IP
+address lookups.")
+    (license license:expat)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
