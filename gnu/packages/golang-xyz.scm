@@ -38270,6 +38270,28 @@ process.")
 (for too long) if the system goes to hibernation.")
     (license license:expat)))
 
+(define-public go-github-com-jedisct1-go-dnsstamps
+  (package
+    (name "go-github-com-jedisct1-go-dnsstamps")
+    (version "0.0.0-20260329135226-5c52ba568986")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jedisct1/go-dnsstamps")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0byylwmna1zginqp97j8jkb6ch2m58hk82y8mapg1lq1v08nkx5m"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jedisct1/go-dnsstamps"))
+    (home-page "https://github.com/jedisct1/go-dnsstamps")
+    (synopsis "A DNS Stamps library for Go")
+    (description "This package provide a DNS Stamps library for Go.")
+    (license license:expat)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
