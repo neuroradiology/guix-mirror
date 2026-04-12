@@ -38343,6 +38343,35 @@ Public Key Encryption} (HPKE) draft.")
 provides four encryption modes.")
     (license license:isc)))
 
+(define-public go-github-com-jedisct1-go-sieve-cache
+  (package
+    (name "go-github-com-jedisct1-go-sieve-cache")
+    (version "0.1.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jedisct1/go-sieve-cache")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "17d23cawjdjh87jzhsm2aq1xhg1a25wb46bm73mr1crg7hk6lw92"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:unpack-path "github.com/jedisct1/go-sieve-cache"
+      #:import-path "github.com/jedisct1/go-sieve-cache/pkg/sievecache"))
+    (home-page "https://github.com/jedisct1/go-sieve-cache")
+    (synopsis "SIEVE Cache for Go")
+    (description
+     "This package provides a high-performance Go implementation of the SIEVE cache
+replacement algorithm with thread-safe and sharded variants.
+
+SIEVE (Simple, space-efficient, In-memory, EViction mEchanism) is a cache eviction algorithm that maintains a single bit per entry to track whether an item has been `visited` since it was last considered for eviction. This approach requires less state
+than LRU but achieves excellent performance, especially on skewed workloads.")
+    (license license:expat)))
+
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
