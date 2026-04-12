@@ -8,6 +8,7 @@
 ;;; Copyright © 2022 Nicolas Graves <ngraves@ngraves.fr>
 ;;; Copyright © 2023 Jelle Licht <jlicht@fsfe.org>
 ;;; Copyright © 2024-2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
+;;; Copyright © 2026 Evgeny Pisemsky <mail@pisemsky.site>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1928,6 +1929,47 @@ running inside Windows Subsystem for Linux.")
     (description "This package is a port of Tom Wu's Big Integer library to
 JavaScript.")
     (license license:expat)))
+
+(define-public node-jsfxr
+  (package
+    (name "node-jsfxr")
+    (home-page "https://github.com/chr15m/jsfxr")
+    (properties '((commit . "8080b1aa56f1dbb4cecbad9b163f3ef62c530ef8")
+                  (revision . "0")))
+    (version (git-version "1.3.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url home-page)
+              (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "10h2m9vzp82xlfibc90q7jqcmjjhcddpqil0hhjy684va78ks9ax"))
+       (snippet #~(begin
+                    (delete-file "CNAME")
+                    (delete-file ".gitignore")
+                    (delete-file ".hgignore")))))
+    (build-system node-build-system)
+    (arguments
+     (list
+      ;; Test frameworks are not packaged.
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'patch-dependencies 'delete-dev-dependencies
+            (lambda _
+              (modify-json (delete-dependencies '("@playwright/test"
+                                                  "live-server" "tape"))))))))
+    (synopsis "Game sound effects generator")
+    (description
+     "The jsfxr library can be used to generate game sound effects using a
+preset algorithm or to recreate them from existing sound definitions.  This
+package also provides a command line utility for creating wav files from sound
+definitions and a web interface.")
+    (license license:unlicense)))
 
 (define-public node-long-stack-traces
   (package
