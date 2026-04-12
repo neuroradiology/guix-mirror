@@ -38173,6 +38173,28 @@ governed by an MIT-style license that can be found in the LICENSE file.")
 Both server-side and client-side programming is supported.")
     (license license:bsd-3)))
 
+(define-public go-github-com-dchest-safefile
+  (package
+    (name "go-github-com-dchest-safefile")
+    (version "0.0.0-20151022103144-855e8d98f185")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/dchest/safefile")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0842qrxf2kd0dvrimvwbd7x93dpazhz9gymsxrj52rzhj9baxf4l"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/dchest/safefile"))
+    (home-page "https://github.com/dchest/safefile")
+    (synopsis "Safe & atomic saving of files")
+    (description "This package implements safe atomic saving of files.")
+    (license license:bsd-2)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
