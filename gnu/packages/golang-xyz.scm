@@ -38051,6 +38051,34 @@ finite state transducer} files.")))
      "Package maxminddb provides a reader for the @code{MaxMind} DB file format.")
     (license license:isc)))
 
+(define-public go-github-com-oschwald-geoip2-golang
+  (package
+    (name "go-github-com-oschwald-geoip2-golang")
+    (version "2.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/oschwald/geoip2-golang")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "170h2pcrdxai5m50xbf753hh5i4dy46p4r2ac1q6p4szq092hy7r"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:import-path "github.com/oschwald/geoip2-golang"))
+    (native-inputs (list go-github-com-stretchr-testify))
+    (propagated-inputs (list go-github-com-oschwald-maxminddb-golang))
+    (home-page "https://github.com/oschwald/geoip2-golang")
+    (synopsis "GeoIP2 Reader for Go")
+    (description
+     "Package geoip2 provides an easy-to-use API for the @code{MaxMind} @code{GeoIP2}
+and @code{GeoLite2} databases; this package does not support @code{GeoIP} Legacy
+databases.")
+    (license license:isc)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
