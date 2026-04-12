@@ -37,7 +37,7 @@
 ;;; Copyright © 2024 Murilo <murilo@disroot.org>
 ;;; Copyright © 2025 Ashvith Shetty <ashvithshetty0010@zohomail.in>
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
-;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
+;;; Copyright © 2025, 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Marc Coquand <marc@coquand.email>
 ;;; Copyright © 2025 Andrew Wong <wongandj@icloud.com>
 ;;; Copyright © 2025 Junker <dk@junkeria.club>
@@ -414,7 +414,7 @@ based command language.")
 (define-public kakoune
   (package
     (name "kakoune")
-    (version "2025.06.03")
+    (version "2026.04.12")
     (source
      (origin
        (method url-fetch)
@@ -422,7 +422,7 @@ based command language.")
                            "releases/download/v" version "/"
                            "kakoune-" version ".tar.bz2"))
        (sha256
-        (base32 "16b466anx7gf1jci3gxj87xr5qw9fgyhpc3509myzf6z3cgr9mff"))))
+        (base32 "1086mcd0j9y182clpq89yy0dvkyai7ikhb1kcc25a83vmz4asryf"))))
     (build-system gnu-build-system)
     (arguments
      `(#:make-flags
@@ -446,7 +446,6 @@ based command language.")
               `("PATH" ":" prefix
                 (,(dirname (search-input-file inputs "bin/perl")))))))
          (delete 'configure))))            ; no configure script
-    (native-inputs (list pkg-config))
     (inputs (list perl))
     (native-search-paths
      (list (search-path-specification
