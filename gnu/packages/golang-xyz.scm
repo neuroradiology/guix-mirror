@@ -38395,6 +38395,29 @@ than LRU but achieves excellent performance, especially on skewed workloads.")
 and Domain Name System.")
     (license license:expat)))
 
+(define-public go-github-com-powerman-deepequal
+  (package
+    (name "go-github-com-powerman-deepequal")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/powerman/deepequal")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0mkjackblad8kmdb5kkx2613ip7izzf9qxi4yij9c013if7x7adm"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/powerman/deepequal"))
+    (home-page "https://github.com/powerman/deepequal")
+    (synopsis "Go package with improved reflect.DeepEqual")
+    (description
+     "Package deepequal provides improved reflect.@code{DeepEqual}.")
+    (license license:expat)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
