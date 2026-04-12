@@ -38195,6 +38195,32 @@ Both server-side and client-side programming is supported.")
     (description "This package implements safe atomic saving of files.")
     (license license:bsd-2)))
 
+(define-public go-github-com-hectane-go-acl
+  (package
+    (name "go-github-com-hectane-go-acl")
+    (version "0.0.0-20230122075934-ca0b05cb1adb")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/hectane/go-acl")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "08yvqll86pg67zkfj89w650n0fgs5lk2dm2yvmhk7rrp70yy2d0p"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/hectane/go-acl"))
+    (propagated-inputs (list go-golang-org-x-sys))
+    (home-page "https://github.com/hectane/go-acl")
+    (synopsis "go-acl")
+    (description
+     "Manipulating ACLs (Access Control Lists) on Windows is difficult.  go-acl wraps
+the Windows API functions that control access to objects, simplifying the
+process.")
+    (license license:expat)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
