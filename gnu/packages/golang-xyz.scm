@@ -38319,6 +38319,30 @@ process.")
 Public Key Encryption} (HPKE) draft.")
     (license license:isc)))
 
+(define-public go-github-com-jedisct1-go-ipcrypt
+  (package
+    (name "go-github-com-jedisct1-go-ipcrypt")
+    (version "0.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jedisct1/go-ipcrypt")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0sk94l07kfiqqxzzkipsfr834949f3nys3b3vcsr9g7xzfxyg11p"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jedisct1/go-ipcrypt"))
+    (home-page "https://github.com/jedisct1/go-ipcrypt")
+    (synopsis "Go Implementation of IPCrypt")
+    (description
+     "Package ipcrypt implements IP address encryption and obfuscation methods.  It
+provides four encryption modes.")
+    (license license:isc)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
