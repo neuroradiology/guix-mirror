@@ -4,6 +4,7 @@
 ;;; Copyright © 2018, 2019, 2020 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2023 Bruno Victal <mirai@makinata.eu>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -62,6 +63,13 @@
             prometheus-node-exporter-configuration-package
             prometheus-node-exporter-web-listen-address
             prometheus-node-exporter-service-type
+
+            prometheus-wireguard-exporter-configuration
+            prometheus-wireguard-exporter-configuration?
+            prometheus-wireguard-exporter-configuration-package
+            prometheus-wireguard-exporter-configuration-address
+            prometheus-wireguard-exporter-configuration-port
+            prometheus-wireguard-exporter-service-type
 
             vnstat-configuration
             vnstat-configuration?
@@ -295,6 +303,70 @@ Prometheus.")
      (service-extension shepherd-root-service-type
                         prometheus-node-exporter-shepherd-service)))
    (default-value (prometheus-node-exporter-configuration))))
+
+
+;;;
+;;; Prometheus WireGuard exporter
+;;;
+
+(define-record-type* <prometheus-wireguard-exporter-configuration>
+  prometheus-wireguard-exporter-configuration
+  make-prometheus-wireguard-exporter-configuration
+  prometheus-wireguard-exporter-configuration?
+  (package        prometheus-wireguard-exporter-configuration-package
+                  (default prometheus-wireguard-exporter))
+  (address        prometheus-wireguard-exporter-configuration-address
+                  (default "0.0.0.0"))
+  (port           prometheus-wireguard-exporter-configuration-port
+                  (default 9586))
+  (extra-options  prometheus-wireguard-exporter-extra-options
+                  (default '())))
+
+(define %prometheus-wireguard-exporter-accounts
+  (list (user-account
+          (name "prometheus-wireguard-exporter")
+          (group "prometheus-wireguard-exporter")
+          (system? #t)
+          (comment "Prometheus wireguard exporter daemon user")
+          (home-directory "/var/empty")
+          (shell (file-append shadow "/sbin/nologin")))
+        (user-group
+          (name "prometheus-wireguard-exporter")
+          (system? #t))))
+
+(define prometheus-wireguard-exporter-shepherd-service
+  (match-lambda
+    (($ <prometheus-wireguard-exporter-configuration>
+        package address port extra-options)
+     (list
+      (shepherd-service
+        (documentation "Prometheus wireguard exporter.")
+        (provision '(prometheus-wireguard-exporter))
+        (requirement '(user-processes networking))
+        (start #~(make-forkexec-constructor
+                  (list #$(file-append package
+                                       "/bin/prometheus_wireguard_exporter")
+                        "--address" #$address
+                        "--port" #$(number->string port)
+                        #$@extra-options)
+                  #:user "prometheus-wireguard-exporter"
+                  #:group "prometheus-wireguard-exporter"
+                  #:log-file "/var/log/prometheus-wireguard-exporter.log"))
+        (stop #~(make-kill-destructor)))))))
+
+(define prometheus-wireguard-exporter-service-type
+  (service-type
+    (name 'prometheus-wireguard-exporter)
+    (description
+     "Run @command{prometheus_wireguard_exporter} to serve WireGuard metrics
+to Prometheus.")
+    (extensions
+     (list
+      (service-extension account-service-type
+                         (const %prometheus-wireguard-exporter-accounts))
+      (service-extension shepherd-root-service-type
+                         prometheus-wireguard-exporter-shepherd-service)))
+    (default-value (prometheus-wireguard-exporter-configuration))))
 
 
 ;;;

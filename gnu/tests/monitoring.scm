@@ -1,6 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2018 Gábor Boskovits  <boskovits@gmail.com>
 ;;; Copyright © 2018, 2019 Oleg Pykhalov <go.wigust@gmail.com>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -32,6 +33,7 @@
   #:use-module (gnu tests)
   #:use-module (guix gexp)
   #:export (%test-prometheus-node-exporter
+            %test-prometheus-wireguard-exporter
             %test-zabbix))
 
 
@@ -101,6 +103,74 @@
    (description "Connect to a running prometheus-node-exporter server.")
    (value (run-prometheus-node-exporter-server-test
            name %prometheus-node-exporter-os))))
+
+
+;;;
+;;; Prometheus WireGuard Exporter
+;;;
+
+(define* (run-prometheus-wireguard-exporter-server-test name test-os)
+  "Run tests in %PROMETHEUS-WIREGUARD-EXPORTER-OS, which has prometheus-wireguard-exporter running."
+  (define os
+    (marionette-operating-system
+     test-os
+     #:imported-modules '((gnu services herd))))
+
+  (define vm
+    (virtual-machine
+     (operating-system os)
+     (port-forwardings '((8080 . 9586)))))
+
+  (define test
+    (with-imported-modules '((gnu build marionette))
+      #~(begin
+          (use-modules (srfi srfi-11)
+                       (srfi srfi-64)
+                       (gnu build marionette)
+                       (web client)
+                       (web response))
+
+          (define marionette
+            (make-marionette (list #$vm)))
+
+          (test-runner-current (system-test-runner #$output))
+          (test-begin #$name)
+
+          (test-assert "prometheus-wireguard-exporter running"
+            (marionette-eval
+             '(begin
+                (use-modules (gnu services herd))
+                (match (start-service 'prometheus-wireguard-exporter)
+                  (#f #f)
+                  (('service response-parts ...)
+                   (match (assq-ref response-parts 'running)
+                     ((pid) pid)))))
+             marionette))
+
+          (test-equal "http-get"
+            200
+            (begin
+              (wait-for-tcp-port 9586 marionette)
+              (let-values (((response text)
+                            (http-get "http://localhost:8080/metrics")))
+                (response-code response))))
+
+          (test-end))))
+
+  (gexp->derivation (string-append name "-test") test))
+
+(define %prometheus-wireguard-exporter-os
+  (simple-operating-system
+   (service dhcpcd-service-type)
+   (service prometheus-wireguard-exporter-service-type
+            (prometheus-wireguard-exporter-configuration))))
+
+(define %test-prometheus-wireguard-exporter
+  (system-test
+   (name "prometheus-wireguard-exporter")
+   (description "Connect to a running prometheus-wireguard-exporter server.")
+   (value (run-prometheus-wireguard-exporter-server-test
+           name %prometheus-wireguard-exporter-os))))
 
 
 ;;;

@@ -140,7 +140,7 @@ Copyright @copyright{} 2024 Greg Hogan@*
 Copyright @copyright{} 2025 Sören Tempel@*
 Copyright @copyright{} 2025 Rostislav Svoboda@*
 Copyright @copyright{} 2025 Zacchaeus@*
-Copyright @copyright{} 2025 Sergio Pastor Pérez@*
+Copyright @copyright{} 2025, 2026 Sergio Pastor Pérez@*
 Copyright @copyright{} 2024 Evgeny Pisemsky@*
 Copyright @copyright{} 2025 jgart@*
 Copyright @copyright{} 2025 Artur Wroblewski@*
@@ -33668,6 +33668,44 @@ Files containing metrics in the text format, with the filename ending in
 
 @item @code{extra-options} (default: @code{'()})
 Extra options to pass to the Prometheus node exporter.
+
+@end table
+@end deftp
+
+@anchor{prometheus-wireguard-exporter}
+@subsubheading Prometheus WireGuard Exporter Service
+@cindex prometheus-wireguard-exporter
+
+The exporter retrieves WireGuard metrics for the Prometheus monitoring
+system.  This service should be deployed on all physical nodes and
+virtual machines, where monitoring these statistics is desirable.
+
+@defvar prometheus-wireguard-exporter-service-type
+This is the service type for the
+@uref{https://mindflavor.github.io/prometheus_wireguard_exporter, prometheus-wireguard-exporter}
+service, its value must be a @code{prometheus-wireguard-exporter-configuration}.
+
+@lisp
+(service prometheus-wireguard-exporter-service-type)
+@end lisp
+@end defvar
+
+@deftp {Data Type} prometheus-wireguard-exporter-configuration
+Data type representing the configuration of
+@command{prometheus-wireguard-exporter}.
+
+@table @asis
+@item @code{package} (default: @code{prometheus-wireguard-exporter})
+The Prometheus WireGuard exporter package to use.
+
+@item @code{address} (default: @code{"0.0.0.0"})
+Bind the web interface to the specified address.
+
+@item @code{port} (default: @code{9586})
+The port where the WireGuard export should listen to.
+
+@item @code{extra-options} (default: @code{'()})
+Extra options to pass to the Prometheus WireGuard exporter.
 
 @end table
 @end deftp
