@@ -16,6 +16,7 @@
 ;;; Copyright © 2021 Brice Waegeneire <brice@waegenei.re>
 ;;; Copyright © 2024 Gabriel Wicki <gabriel@erlikon.ch>
 ;;; Copyright © 2025 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2026 jgart <jgart@dismail.de>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -100,7 +101,6 @@
             check-inputs-should-be-native
             check-inputs-should-not-be-an-input-at-all
             check-inputs-should-use-a-minimal-variant
-            check-input-labels
             check-wrapper-inputs
             check-patch-file-names
             check-patch-headers
@@ -688,37 +688,6 @@ of a package, and INPUT-NAMES, a list of package specifications such as
             #:field 'inputs))
          (package-input-intersection (package-direct-inputs package)
                                      input-names))))
-
-(define (check-input-labels package)
-  "Emit a warning for labels that differ from the corresponding package name."
-  (define (check input-kind package-inputs)
-    (define (warning label name)
-      (make-warning package
-                    (G_ "label '~a' does not match package name '~a'")
-                    (list label name)
-                    #:field input-kind))
-
-    (append-map (match-lambda
-                  (((? string? label) (? package? dependency))
-                   (if (string=? label (package-name dependency))
-                       '()
-                       (list (warning label (package-name dependency)))))
-                  (((? string? label) (? package? dependency) output)
-                   (let ((expected (string-append (package-name dependency)
-                                                  ":" output)))
-                     (if (string=? label expected)
-                         '()
-                         (list (warning label expected)))))
-                  (_
-                   '()))
-                (package-inputs package)))
-
-  (append-map (match-lambda
-                ((kind proc)
-                 (check kind proc)))
-              `((native-inputs ,package-native-inputs)
-                (inputs ,package-inputs)
-                (propagated-inputs ,package-propagated-inputs))))
 
 (define (report-wrap-program-error package wrapper-name)
   "Warn that \"bash-minimal\" is missing from 'inputs', while WRAPPER-NAME
@@ -2142,10 +2111,6 @@ them for PACKAGE."
      (name        'inputs-should-be-minimal)
      (description "Identify inputs that should use their minimal variant")
      (check       check-inputs-should-use-a-minimal-variant))
-   (lint-checker
-     (name        'input-labels)
-     (description "Identify input labels that do not match package names")
-     (check       check-input-labels))
    (lint-checker
      (name        'wrapper-inputs)
      (description "Make sure 'wrap-program' can find its interpreter.")
