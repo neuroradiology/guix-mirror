@@ -38105,6 +38105,30 @@ databases.")
 address lookups.")
     (license license:expat)))
 
+(define-public go-github-com-tidwall-btree
+  (package
+    (name "go-github-com-tidwall-btree")
+    (version "1.8.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/tidwall/btree")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1cvxi4b0dhyghxmi4w738jxy739lqg628026qpdgq3yvb6f2iij2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/tidwall/btree"))
+    (home-page "https://github.com/tidwall/btree")
+    (synopsis "A B-tree implementation in Go.")
+    (description
+     "Copyright 2020 Joshua J Baker.  All rights reserved.  Use of this source code is
+governed by an MIT-style license that can be found in the LICENSE file.")
+    (license license:expat)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
