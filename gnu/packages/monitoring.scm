@@ -22,6 +22,7 @@
 ;;; Copyright © 2015 Siniša Biđin <sinisa@bidin.eu>
 ;;; Copyright © 2019 Pierre Neidhardt <mail@ambrevar.xyz>
 ;;; Copyright © 2019, 2023 Vasile Dumitrascu <va511e@yahoo.com>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -94,6 +95,7 @@
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
+  #:use-module (gnu packages vpn)
   #:use-module (gnu packages web)
   #:use-module (gnu packages web)
   #:use-module (gnu packages xml)
@@ -1012,6 +1014,36 @@ WSGI and the node exporter textfile collector.")
      "Prometheus exporter for metrics exposed by *NIX kernels,
 written in Go with pluggable metric collectors.")
     (license license:asl2.0)))
+
+(define-public prometheus-wireguard-exporter
+  (package
+    (name "prometheus-wireguard-exporter")
+    (version "3.6.6")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "prometheus_wireguard_exporter" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0fq9qv90bdx5jprx8r7znc4g0b94p78yzz5b9k3ckbq170jhmvzg"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'expand-wg-path
+            (lambda _
+              (substitute* "src/main.rs"
+                (("\"wg\"")
+                 (string-append "\""
+                                #$(this-package-input "wireguard-tools")
+                                "/bin/wg" "\""))))))))
+    (inputs (cons* wireguard-tools
+                   (cargo-inputs 'prometheus-wireguard-exporter)))
+    (home-page "https://mindflavor.github.io/prometheus_wireguard_exporter")
+    (synopsis "Prometheus WireGuard Exporter")
+    (description "This package provides Prometheus @code{WireGuard} Exporter.")
+    (license license:expat)))
 
 (define-deprecated-package go-github-com-prometheus-node-exporter
   prometheus-node-exporter)
