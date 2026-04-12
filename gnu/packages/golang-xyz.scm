@@ -38221,6 +38221,31 @@ the Windows API functions that control access to objects, simplifying the
 process.")
     (license license:expat)))
 
+(define-public go-github-com-jedisct1-dlog
+  (package
+    (name "go-github-com-jedisct1-dlog")
+    (version "0.0.0-20241212093805-3c5fd791b405")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jedisct1/dlog")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zlvsxqrr0m7li2h3d4cd049hfqqb9d3s0xk1nmb6nbrqghr806a"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jedisct1/dlog"))
+    (propagated-inputs (list go-github-com-hashicorp-go-syslog
+                             go-golang-org-x-sys))
+    (home-page "https://github.com/jedisct1/dlog")
+    (synopsis "A super simple logger for Go.")
+    (description
+     "This package provide a simple logger that supports stderr, logfiles, syslog and windows event log.")
+    (license license:bsd-2)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
