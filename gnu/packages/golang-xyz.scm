@@ -38129,6 +38129,50 @@ address lookups.")
 governed by an MIT-style license that can be found in the LICENSE file.")
     (license license:expat)))
 
+(define-public go-codeberg-org-miekg-dns
+  (package
+    (name "go-codeberg-org-miekg-dns")
+    (version "0.6.73")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/miekg/dns.git")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "11b1nr3ah02x7xm025mplwspg806kyp68a1rjy7j8g4xz9amqlns"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:go go-1.25
+      #:test-flags
+      #~(list "-skip" (string-join
+                       (list "TestReadme"
+                             "TestUncloud")
+                             "|"))
+      #:import-path "codeberg.org/miekg/dns"))
+    (propagated-inputs (list go-github-com-apparentlymart-go-cidr
+                             go-github-com-caddyserver-certmagic
+                             go-github-com-fsnotify-fsnotify
+                             go-github-com-jmoiron-sqlx
+                             go-github-com-oschwald-geoip2-golang
+                             go-github-com-phemmer-go-iptrie
+                             go-github-com-prometheus-client-golang
+                             go-github-com-tidwall-btree
+                             go-go-uber-org-zap
+                             go-golang-org-x-crypto
+                             go-golang-org-x-net
+                             go-golang-org-x-sync
+                             go-golang-org-x-sys
+                             go-modernc-org-sqlite))
+    (home-page "https://codeberg.org/miekg/dns")
+    (synopsis "Modern, lightweight DNS library")
+    (description
+     "Package dns implements a full featured interface to the Domain Name System.
+Both server-side and client-side programming is supported.")
+    (license license:bsd-3)))
+
 ;;;
 ;;; Avoid adding new packages to the end of this file. To reduce the chances
 ;;; of a merge conflict, place them above by existing packages with similar
