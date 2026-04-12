@@ -227,6 +227,34 @@ not require a Go toolchain at runtime (except in one very specific case:
 import of a 3rd party package at runtime).")
     (license license:mpl2.0)))
 
+(define-public lazygit
+  (package
+    (name "lazygit")
+    (version "0.61.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jesseduffield/lazygit")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1x0fi9vay8vn4i0c7mb74y2dwxrk5rbfwmcxdrb4andx4aa6xchv"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:install-source? #f
+      #:import-path "github.com/jesseduffield/lazygit"))
+    (home-page "https://github.com/jesseduffield/lazygit")
+    (synopsis "Terminal UI for Git commands")
+    (description
+     "Lazygit provides a full-screen terminal user interface for common Git
+operations, including staging and rebasing changes, browsing commit history,
+and managing branches, stashes, and remotes.")
+    (license license:expat)))
+
 (define-public gopls
   (package
     (name "gopls")
