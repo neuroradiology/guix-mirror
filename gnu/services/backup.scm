@@ -69,6 +69,7 @@
 
             restic-backup-configuration
             restic-backup-configuration?
+            restic-backup-configuration-fields
             restic-backup-configuration-jobs
 
             restic-backup-job-program
@@ -229,18 +230,17 @@ command-line arguments to the current job @command{restic backup} invocation."))
 records, but job ~a has none set!")
             (restic-backup-job-name job))))))
 
-;; (for-home (restic-backup-configuration ...)) is not able to replace for-home? with #t,
-;; pk prints #f. Once for-home will be able to work with (gnu services configuration) the
-;; record can be migrated back to define-configuration.
-(define-record-type* <restic-backup-configuration>
-  restic-backup-configuration
-  make-restic-backup-configuration
-  restic-backup-configuration?
-  this-restic-backup-configuration
+(define list-of-restic-backup-jobs?
+  (list-of restic-backup-job?))
 
-  (jobs  restic-backup-configuration-jobs  (default '()))     ; list of restic-backup-job
-  (home-service? restic-backup-configuration-home-service?
-                 (default for-home?) (innate)))
+(define-configuration/no-serialization restic-backup-configuration
+  (jobs
+   (list-of-restic-backup-jobs '())
+   "The list of backup jobs for the current system.")
+  (home-service?
+   (boolean for-home?)
+   "This is an internal field denoting whether this configuration is used in a
+Guix Home context, as opposed to the default Guix System context."))
 
 (define (lower-restic-backup-job config)
   (match-record config <restic-backup-job>
@@ -387,7 +387,7 @@ records, but job ~a has none set!")
 
        (main (command-line)))))
 
-(define* (restic-job-log-file job #:key (home-service? #f))
+(define* (restic-job-log-file job #:key home-service?)
   (let ((name (restic-backup-job-name job))
         (log-file (restic-backup-job-log-file job)))
     (if (maybe-value-set? log-file)
@@ -398,7 +398,7 @@ records, but job ~a has none set!")
                 (string-append %user-log-dir "/restic-backup/" #$name ".log"))
             (string-append "/var/log/restic-backup/" name ".log")))))
 
-(define* (restic-backup-job-command name files init? #:key (home-service? #f))
+(define* (restic-backup-job-command name files init? #:key home-service?)
   (define init-and-backup
     (program-file "restic-init-and-backup"
       #~(begin
@@ -429,7 +429,7 @@ records, but job ~a has none set!")
          (string-append #$bash-minimal "/bin/bash")
          "-l" "-c" #$init-and-backup)))
 
-(define* (restic-job-requirement config #:key (home-service? #f))
+(define* (restic-job-requirement config #:key home-service?)
   (define maybe-requirement (restic-backup-job-requirement config))
   (if (maybe-value-set? maybe-requirement)
       maybe-requirement
@@ -437,14 +437,14 @@ records, but job ~a has none set!")
           '()
           '(user-processes file-systems))))
 
-(define* (restic-backup-job-modules #:key (home-service? #f))
+(define* (restic-backup-job-modules #:key home-service?)
  `((shepherd service timer)
    ,@(if home-service?
          ;;for %user-log-dir
          '((shepherd support))
          '())))
 
-(define* (restic-backup-job->shepherd-service config #:key (home-service? #f))
+(define* (restic-backup-job->shepherd-service config #:key home-service?)
   (let ((schedule (restic-backup-job-schedule config))
         (name (restic-backup-job-name config))
         (files (restic-backup-job-files config))
