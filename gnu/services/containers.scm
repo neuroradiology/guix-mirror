@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2024, 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2024-2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2025 Owen T. Heisler <writer@owenh.net>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -51,6 +51,7 @@
             rootless-podman-configuration-fields
             rootless-podman-configuration-podman
             rootless-podman-configuration-group-name
+            rootless-podman-configuration-containers-containers
             rootless-podman-configuration-containers-registries
             rootless-podman-configuration-containers-storage
             rootless-podman-configuration-containers-policy
@@ -195,6 +196,8 @@
   (or (not val)
       (package? val)))
 
+(define-maybe/no-serialization lowerable)
+
 (define-configuration/no-serialization rootless-podman-configuration
   (podman
    (package-or-#f podman)
@@ -204,6 +207,10 @@
    (string "cgroup")
    "The name of the group that will own /sys/fs/cgroup resources.  Users that
 want to use rootless Podman have to be in this group.")
+  (containers-containers
+   (maybe-lowerable)
+   "A string or a gexp evaluating to the path of Podman's
+@code{containers/containers.conf} configuration file.")
   (containers-registries
    (lowerable
     (plain-file "registries.conf"
@@ -243,13 +250,18 @@ available for each configured user."))
         (list))))
 
 (define rootless-podman-service-etc
-  (lambda (config)
-    (list `("containers/registries.conf"
-            ,(rootless-podman-configuration-containers-registries config))
-          `("containers/storage.conf"
-            ,(rootless-podman-configuration-containers-storage config))
-          `("containers/policy.json"
-            ,(rootless-podman-configuration-containers-policy config)))))
+  (match-record-lambda <rootless-podman-configuration>
+      (containers-containers containers-registries containers-storage
+       containers-policy)
+    (let ((etc-files
+           (list `("containers/registries.conf" ,containers-registries)
+                 `("containers/storage.conf" ,containers-storage)
+                 `("containers/policy.json" ,containers-policy))))
+      (if (maybe-value-set? containers-containers)
+          (append
+           (list `("containers/containers.conf" ,containers-containers))
+           etc-files)
+          etc-files))))
 
 (define rootless-podman-service-subids
   (lambda (config)
