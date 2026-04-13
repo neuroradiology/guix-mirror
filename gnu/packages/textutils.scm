@@ -661,7 +661,7 @@ falls outside the BMP, reports its surrogate decomposition.
 (define-public libconfig
   (package
     (name "libconfig")
-    (version "1.7.3")
+    (version "1.8.2")
     (home-page "https://hyperrealm.github.io/libconfig/")
     (source (origin
               (method url-fetch)
@@ -669,22 +669,8 @@ falls outside the BMP, reports its surrogate decomposition.
                                   version ".tar.gz"))
               (sha256
                (base32
-                "1rqynfxl1zxwk4b42sniz9xlw285aidcrsfih51p8dy0rbb6clal"))))
+                "1vj23awng0b161ygsbdpx9gn35wnk0xivf2g9rfiswym5n8gp7z5"))))
     (build-system gnu-build-system)
-    (arguments
-     (list
-       #:phases
-       #~(modify-phases %standard-phases
-           (add-after 'unpack 'update-config-scripts
-             (lambda* (#:key native-inputs inputs #:allow-other-keys)
-               (for-each (lambda (file)
-                           (install-file
-                             (search-input-file
-                               (or native-inputs inputs)
-                               (string-append "/bin/" file)) "aux-build"))
-                         '("config.guess" "config.sub")))))))
-    (native-inputs
-     (list config))
     (synopsis "C/C++ configuration file library")
     (description
      "Libconfig is a simple library for manipulating structured configuration
