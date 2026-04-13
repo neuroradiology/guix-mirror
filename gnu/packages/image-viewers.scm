@@ -676,17 +676,17 @@ and WebP.")
        (uri (string-append "mirror://sourceforge/mcomix/MComix-" version "/"
                            "mcomix-" version ".tar.gz"))
        (sha256
-        (base32
-         "09y4nhlcqvvhz0wscx4zpqxmyhiwh8wrjnhk52awxhzvgyx6wa7r"))))
+        (base32 "09y4nhlcqvvhz0wscx4zpqxmyhiwh8wrjnhk52awxhzvgyx6wa7r"))))
     (build-system pyproject-build-system)
     (arguments
      (list
       #:imported-modules `(,@%pyproject-build-system-modules
                            (guix build glib-or-gtk-build-system))
       #:modules '((guix build pyproject-build-system)
-                  ((guix build glib-or-gtk-build-system) #:prefix glib-or-gtk:)
+                  ((guix build glib-or-gtk-build-system)
+                   #:prefix glib-or-gtk:)
                   (guix build utils))
-      #:tests? #f                       ;no tests
+      #:tests? #f ;no tests
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-source
@@ -699,32 +699,40 @@ and WebP.")
               (substitute* "mcomix/image_tools.py"
                 (("assert name not in supported_formats_gdk")
                  "if name in supported_formats_gdk: continue"))))
-         (add-after 'install 'install-data
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (with-directory-excursion "mcomix"
-               (for-each
-                (lambda (subdir)
-                  (copy-recursively
-                   subdir
-                   (string-append
-                    (site-packages inputs outputs)
-                    "/mcomix/" subdir)))
-                '("images" "messages")))))
-         (add-after 'install 'glib-or-gtk-compile-schemas
-           (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-compile-schemas))
-         (add-after 'glib-or-gtk-compile-schemas 'glib-or-gtk-wrap
-           (assoc-ref glib-or-gtk:%standard-phases 'glib-or-gtk-wrap))
-         (add-after 'wrap 'gi-wrap
-           (lambda _
-             (let ((prog (string-append #$output "/bin/mcomix")))
-               (wrap-program prog
-                 `("GI_TYPELIB_PATH" = (,(getenv "GI_TYPELIB_PATH"))))))))))
+          (add-after 'install 'install-data
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (with-directory-excursion "mcomix"
+                (for-each (lambda (subdir)
+                            (copy-recursively subdir
+                                              (string-append (site-packages
+                                                              inputs outputs)
+                                                             "/mcomix/" subdir)))
+                          '("images" "messages")))))
+          (add-after 'install 'glib-or-gtk-compile-schemas
+            (assoc-ref glib-or-gtk:%standard-phases
+                       'glib-or-gtk-compile-schemas))
+          (add-after 'glib-or-gtk-compile-schemas 'glib-or-gtk-wrap
+            (assoc-ref glib-or-gtk:%standard-phases
+                       'glib-or-gtk-wrap))
+          (add-after 'wrap 'gi-wrap
+            (lambda _
+              (let ((prog (string-append #$output "/bin/mcomix")))
+                (wrap-program prog
+                  `("GI_TYPELIB_PATH" =
+                    (,(getenv "GI_TYPELIB_PATH"))))))))))
     (native-inputs (list python-setuptools))
-    (inputs
-     (list bash-minimal p7zip python python-pillow python-pygobject python-pycairo gtk+))
+    (inputs (list bash-minimal
+                  gobject-introspection
+                  gtk+
+                  p7zip
+                  python
+                  python-pillow
+                  python-pycairo
+                  python-pygobject))
     (home-page "https://sourceforge.net/p/mcomix/wiki/Home/")
     (synopsis "Image viewer for comics")
-    (description "MComix is a customizable image viewer that specializes as
+    (description
+     "MComix is a customizable image viewer that specializes as
 a comic and manga reader.  It supports a variety of container formats
 including CBZ, CB7, CBT, LHA.
 
