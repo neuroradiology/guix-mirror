@@ -74,6 +74,7 @@
   #:use-module (gnu packages check)               ;python-lit
   #:use-module (gnu packages compression)
   #:use-module (gnu packages file)
+  #:use-module (gnu packages hurd)
   #:use-module (gnu packages libedit)
   #:use-module (gnu packages libffi)
   #:use-module (gnu packages linux)
@@ -642,6 +643,7 @@ output), and Binutils.")
       (arguments
        (list
         #:tests? (not (or (%current-target-system)
+                          (target-hurd?)
                           (target-x86-32?)))
         #:configure-flags
         #~(list
@@ -706,10 +708,14 @@ output), and Binutils.")
                                opt-viewer-share))))
             ;; The build daemon goes OOM on i686-linux on this phase.
             #$@(if (and (version>=? version "15.0")
-                        (target-x86-32?))
+                        (or (target-x86-32?)
+                            (target-hurd?)))
                    #~((delete 'make-dynamic-linker-cache))
                    #~()))))
-      (native-inputs (list python-wrapper perl))
+      (native-inputs (append (list python-wrapper perl)
+                             (if (target-hurd?)
+                                 (list no-ed-errno)
+                                 '())))
       (inputs (list libffi))
       (propagated-inputs (list zlib))     ;to use output from llvm-config
       (home-page "https://www.llvm.org")
