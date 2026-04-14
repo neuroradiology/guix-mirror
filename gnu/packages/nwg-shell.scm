@@ -20,6 +20,7 @@
   #:use-module (guix build-system copy)
   #:use-module (guix build-system go)
   #:use-module (guix build-system pyproject)
+  #:use-module (guix build-system trivial)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
@@ -29,16 +30,19 @@
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages curl)
+  #:use-module (gnu packages fonts)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages geo)
   #:use-module (gnu packages gnome)
+  #:use-module (gnu packages gnome-xyz)
   #:use-module (gnu packages golang-graphics)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages image)
   #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages image-viewers)
+  #:use-module (gnu packages kde-frameworks)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages music)
   #:use-module (gnu packages pulseaudio)
@@ -47,10 +51,12 @@
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages terminals)
+  #:use-module (gnu packages web)
   #:use-module (gnu packages webkit)
   #:use-module (gnu packages wm)
   #:use-module (gnu packages xdisorg)
-  #:use-module (gnu packages xorg))
+  #:use-module (gnu packages xorg)
+  #:use-module (srfi srfi-1))
 
 (define-public nwg-shell-wallpapers
   (package
@@ -1485,3 +1491,93 @@ configuring sway and Hyprland Wayland compositors in nwg-shell.
 
 This application is a part of the nwg-shell project.")
     (license license:expat)))
+
+;; nwg-shell meta package
+(define-public nwg-shell
+  (package/inherit nwg-shell-files
+    (properties (alist-delete 'hidden?
+                              (package-properties nwg-shell-files)))
+    (source (package-source nwg-shell-files))
+    (build-system trivial-build-system)
+    (arguments
+     (list
+      #:modules '((guix build utils))
+      #:builder
+      #~(begin
+          (use-modules (guix build utils))
+          (copy-recursively #$source "source")
+          (with-directory-excursion "source"
+            (install-file "scripts/screenshot" (string-append #$output "/bin"))
+            (install-file "README.md"
+                          (string-append #$output "/share/doc/nwg-shell")))
+          (wrap-program (string-append #$output "/bin/screenshot")
+            `("PATH" ":" prefix
+              (,(string-append #$(this-package-input "bash-minimal") "/bin")
+               ,(string-append #$(this-package-input "coreutils-minimal")
+                               "/bin")
+               ,(string-append #$(this-package-input "grim") "/bin")
+               ,(string-append #$(this-package-input "jq") "/bin")
+               ,(string-append #$(this-package-input "libnotify") "/bin")
+               ,(string-append #$(this-package-input "slurp") "/bin")
+               ,(string-append #$(this-package-input "swappy") "/bin")
+               ,(string-append #$(this-package-input "wl-clipboard") "/bin")
+               ,(string-append #$(this-package-input "xdg-user-dirs")
+                               "/bin"))))
+          (symlink (string-append #$(this-package-input "nwg-shell")
+                                  "/bin/nwg-shell")
+                   (string-append #$output "/bin/nwg-shell"))
+          (symlink (string-append #$(this-package-input "nwg-shell")
+                                  "/bin/nwg-shell-installer")
+                   (string-append #$output "/bin/nwg-shell-installer"))
+          (symlink (string-append #$(this-package-input "nwg-shell")
+                                  "/share/doc/nwg-shell-"
+                                  #$(package-version
+                                     (this-package-input "nwg-shell")))
+                   (string-append #$output "/share/doc/nwg-shell-"
+                                  #$(package-version
+                                     (this-package-input "nwg-shell")))))))
+    (propagated-inputs
+     (modify-inputs propagated-inputs
+       (append adwaita-icon-theme
+               azote
+               brightnessctl
+               cliphist
+               font-abattis-cantarell
+               gnome-themes-extra
+               gopsuinfo
+               gtklock
+               i3-autotiling
+               kstatusnotifieritem
+               network-manager-applet
+               nwg-bar
+               nwg-clipman
+               nwg-displays
+               nwg-dock
+               nwg-dock-hyprland
+               nwg-drawer
+               nwg-icon-picker
+               nwg-look
+               nwg-menu
+               nwg-panel
+               nwg-readme-browser
+               nwg-shell-config
+               papirus-icon-theme
+               pulseaudio
+               playerctl
+               swaybg
+               swayidle
+               swaynotificationcenter
+               wl-clipboard
+               wlsunset)))
+    (native-inputs '())
+    (inputs
+     (list bash-minimal
+           coreutils-minimal
+           grim
+           jq
+           libnotify
+           nwg-shell-files
+           slurp
+           swappy
+           wl-clipboard
+           xdg-user-dirs))))
