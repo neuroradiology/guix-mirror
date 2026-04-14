@@ -23,8 +23,8 @@
 
 (define-module (gnu packages nfs)
   #:use-module (gnu packages)
-  #:use-module (gnu packages attr)
   #:use-module (gnu packages autotools)
+  #:use-module (gnu packages base)
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages libevent)

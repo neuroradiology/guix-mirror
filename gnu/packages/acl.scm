@@ -25,7 +25,6 @@
 
 (define-module (gnu packages acl)
   #:use-module (guix licenses)
-  #:use-module (gnu packages attr)
   #:use-module (gnu packages base)
   #:use-module (gnu packages check)
   #:use-module (gnu packages gettext)

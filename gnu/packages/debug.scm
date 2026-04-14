@@ -46,7 +46,6 @@
   #:use-module (guix build-system qt)
   #:use-module (guix gexp)
   #:use-module (gnu packages)
-  #:use-module (gnu packages attr)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
