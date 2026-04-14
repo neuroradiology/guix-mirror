@@ -151,6 +151,7 @@ Copyright @copyright{} 2025 Noé Lopez@*
 Copyright @copyright{} 2026 David Elsing@*
 Copyright @copyright{} 2026 Nguyễn Gia Phong@*
 Copyright @copyright{} 2026 Yarl Baudig@*
+Copyright @copyright{} 2026 Sughosha@*
 
 Permission is granted to copy, distribute and/or modify this document
 under the terms of the GNU Free Documentation License, Version 1.3 or
@@ -21529,6 +21530,99 @@ Extra file-like CSS stylesheet to customize the GTK look.
 The command to be started by @command{gtkgreet} on successful login, an
 instance of @code{greetd-user-session}.
 
+@end table
+@end deftp
+
+@deftp {Data Type} greetd-nwg-hello-sway-session
+Configuration record for the nwg-hello greetd greeter.  It can be used as
+follows:
+
+@lisp
+  (greetd-configuration
+   ;; The graphical greeter requires additional groups membership.
+   (greeter-supplementary-groups (list "input" "video"))
+   (terminals
+    (list (greetd-terminal-configuration
+           ;; Sway requires either seatd or elogind service, but elogind
+           ;; is preferred for nwg-hello to reboot, shutdown or halt as
+           ;; user by using the loginctl command.
+           (extra-shepherd-requirement '(elogind))
+           (terminal-vt "1")
+           (terminal-switch #t)
+           (default-session-command
+            (greetd-nwg-hello-sway-session))))))
+@end lisp
+
+@table @asis
+@item @code{sway} (default: @code{sway})
+The package providing the @command{sway} and @command{swaymsg} commands.
+
+@item @code{sway-configuration} (default: @code{#f})
+Extra file-like configuration for sway to be included before executing
+the greeter.
+
+@item @code{nwg-hello} (default: @code{nwg-hello})
+The package providing the @command{nwg-hello} command.
+
+@item @code{nwg-hello-config} (default: @code{(nwg-hello-configuration)})
+An nwg-hello configuration.  The value must be an
+@code{nwg-hello-configuration} record.
+
+@item @code{nwg-hello-style} (default: @code{(nwg-hello-style)})
+The CSS style rule to customize the GTK look.  The value must be an
+@code{nwg-hello-style} record.
+
+@end table
+@end deftp
+
+@deftp {Data Type} nwg-hello-configuration
+Configuration record for the @code{greetd-nwg-hello-sway-session}.
+@table @asis
+
+@item @code{session-dirs} (default: @code{'("/run/current-system/profile/share/wayland-sessions" "/run/current-system/profile/share/xsessions")})
+A list of directories containing Wayland or X session desktop files.
+
+@item @code{custom-sessions} (default: @code{`(("Shell" . ,(greetd-user-session)))})
+An association list of session names to commands to be appended to the
+sessions.
+
+@item @code{halt-command} (default: "loginctl suspend")
+Command to run when halting the device.
+
+@item @code{reboot-command} (default: "loginctl reboot")
+Command to run when rebooting the device.
+
+@item @code{shutdown-command} (default: "loginctl poweroff")
+Command to run when shutting down the device.
+
+@item @code{gtk-theme} (default: "Advaita")
+GTK theme to use.
+
+@item @code{icon-theme} (default: "Advaita")
+Icon theme to use.
+
+@item @code{cursor-theme} (default: "Advaita")
+Cursor theme to use.
+
+@item @code{prefer-dark-theme?} (default: @code{#t})
+Weather to prefer dark theme.
+
+@item @code{extra-config} (default: @code{'()})
+An association list of key strings to string values.
+@end table
+@end deftp
+
+@deftp {Data Type} nwg-hello-style
+Style record for the @code{greetd-nwg-hello-sway-session}.
+@table @asis
+
+@item @code{background-image} (default: @code{(file-append nwg-hello "/share/nwg-hello/nwg.jpg")})
+A file-like object representing the background image.  Setting this to
+@code{#f} respects the background color.
+
+@item @code{extra-config} (default: @code{'()})
+An association list of CSS selector strings to a list of association lists
+of CSS property strings to their string values.
 @end table
 @end deftp
 

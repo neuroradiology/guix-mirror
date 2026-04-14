@@ -23,6 +23,7 @@
 ;;; Copyright © 2023 Bruno Victal <mirai@makinata.eu>
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2024 Andreas Enge <andreas@enge.fr>
+;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -83,6 +84,7 @@
   #:use-module ((gnu packages file-systems)
                 #:select (bcachefs-tools exfat-utils jfsutils zfs))
   #:use-module (gnu packages fonts)
+  #:use-module ((gnu packages nwg-shell) #:select (nwg-hello))
   #:use-module (gnu packages terminals)
   #:use-module ((gnu packages wm) #:select (sway))
   #:use-module ((gnu build file-systems)
@@ -285,6 +287,9 @@
             greetd-wlgreet-configuration
             greetd-wlgreet-sway-session
             greetd-gtkgreet-sway-session
+            nwg-hello-configuration
+            nwg-hello-style
+            greetd-nwg-hello-sway-session
 
             %base-services))
 
@@ -4032,6 +4037,135 @@ to handle."
      (make-greetd-sway-greeter-command
       sway
       (make-greetd-gtkgreet-sway-session-sway-config session)))))
+
+(define-record-type* <nwg-hello-configuration>
+  nwg-hello-configuration make-nwg-hello-configuration
+  nwg-hello-configuration?
+  (session-dirs nwg-hello-configuration-session-dirs
+                (default
+                 '("/run/current-system/profile/share/wayland-sessions"
+                   "/run/current-system/profile/share/xsessions")))
+  (custom-sessions nwg-hello-configuration-custom-sessions
+                   (default `(("Shell" . ,(greetd-user-session)))))
+  (halt-command nwg-hello-configuration-halt-command
+                (default "loginctl suspend"))
+  (reboot-command nwg-hello-configuration-reboot-command
+                  (default "loginctl reboot"))
+  (shutdown-command nwg-hello-configuration-shutdown-command
+                    (default "loginctl poweroff"))
+  (gtk-theme nwg-hello-configuration-gtk-theme
+             (default "Adwaita"))
+  (icon-theme nwg-hello-configuration-icon-theme
+              (default "Adwaita"))
+  (cursor-theme nwg-hello-configuration-cursor-theme
+                (default "Adwaita"))
+  (prefer-dark-theme? nwg-hello-configuration-prefer-dark-theme?
+                      (default #t))
+  (extra-config nwg-hello-configuration-extra-config
+                (default '())))
+
+(define (nwg-hello-configuration-file config)
+  (match-record config <nwg-hello-configuration>
+                (session-dirs custom-sessions halt-command reboot-command
+                 shutdown-command gtk-theme icon-theme cursor-theme
+                 prefer-dark-theme? extra-config)
+   (apply mixed-text-file "nwg-hello.json"
+          (append '("{")
+                  `("\n  \"session_dirs\": [\n    \""
+                    ,(string-join session-dirs "\",\n    \"")
+                    "\"\n  ]")
+                  `(",\n  \"custom_sessions\": [\n    "
+                    ,@(append-map (lambda (custom-session)
+                                    `("{\n      \"name\": \""
+                                      ,(car custom-session)
+                                      "\",\n      \"exec\": \""
+                                      ,(cdr custom-session)
+                                      "\"\n    }"))
+                                  custom-sessions)
+                    "\n  ]")
+                  `(",\n  \"cmd-sleep\": \"" ,halt-command "\"")
+                  `(",\n  \"cmd-reboot\": \"" ,reboot-command "\"")
+                  `(",\n  \"cmd-poweroff\": \"" ,shutdown-command "\"")
+                  `(",\n  \"gtk-theme\": \"" ,gtk-theme "\"")
+                  `(",\n  \"gtk-icon-theme\": \"" ,icon-theme "\"")
+                  `(",\n  \"gtk-cursor-theme\": \"" ,cursor-theme "\"")
+                  `(",\n  \"prefer-dark-theme\": "
+                    ,(if prefer-dark-theme? "true" "false"))
+                  (map (match-lambda
+                         ((key . value)
+                          (string-append ",\n  \"" key "\": " value)))
+                       extra-config)
+                  '("\n}\n")))))
+
+(define-record-type* <nwg-hello-style>
+  nwg-hello-style make-nwg-hello-style
+  nwg-hello-style?
+  (background-image nwg-hello-style-background-image
+              (default
+               (file-append nwg-hello "/share/nwg-hello/nwg.jpg")))
+  (extra-style nwg-hello-style-extra-style
+               (default '())))
+
+(define (nwg-hello-stylesheet style)
+  (match-record style <nwg-hello-style>
+                (background-image extra-style)
+   (apply mixed-text-file "nwg-hello.css"
+          "window {"
+          (if background-image
+              #~(string-append "\n\tbackground-image: url\"("
+                               #$background-image
+                               "\"); background-size: auto 100%;")
+              "")
+          "\n}"
+          (append-map (match-lambda
+                        ((selector . declaration)
+                         `(,(string-append "\n" selector " {")
+                           ,@(map (match-lambda
+                                    ((property . value)
+                                     (string-append "\n\t" property ": " value
+                                                    ";")))
+                                  declaration)
+                           "\n}")))
+                      extra-style))))
+
+(define-record-type* <greetd-nwg-hello-sway-session>
+  greetd-nwg-hello-sway-session make-greetd-nwg-hello-sway-session
+  greetd-nwg-hello-sway-session?
+  (sway greetd-nwg-hello-sway-session-sway (default sway))
+  (sway-configuration greetd-nwg-hello-sway-session-sway-configuration
+                      (default #f))
+  (nwg-hello greetd-nwg-hello-sway-session-nwg-hello (default nwg-hello))
+  (nwg-hello-config greetd-nwg-hello-sway-session-nwg-hello-config
+                    (default (nwg-hello-configuration)))
+  (nwg-hello-style greetd-nwg-hello-sway-session-nwg-hello-style
+                   (default (nwg-hello-style))))
+
+(define (make-greetd-nwg-hello-sway-session-sway-config session)
+  (match-record session <greetd-nwg-hello-sway-session>
+                (sway sway-configuration nwg-hello nwg-hello-config
+                 nwg-hello-style)
+    (let ((nwg-hello-bin (file-append nwg-hello "/bin/nwg-hello"))
+          (nwg-hello-configuration-file
+           (nwg-hello-configuration-file nwg-hello-config))
+          (nwg-hello-stylesheet (nwg-hello-stylesheet nwg-hello-style))
+          (swaymsg-bin (file-append sway "/bin/swaymsg")))
+      (mixed-text-file "nwg-hello-sway-config"
+       (if sway-configuration
+           #~(string-append "include " #$sway-configuration "\n")
+           "")
+       "xwayland disable\n"
+       "exec \"" nwg-hello-bin " -l"
+                 " -c " nwg-hello-configuration-file
+                 "-s" nwg-hello-stylesheet "\""))))
+
+(define-gexp-compiler (greetd-nwg-hello-sway-session-compiler
+                       (session <greetd-nwg-hello-sway-session>)
+                       system target)
+  (match-record session <greetd-nwg-hello-sway-session> (sway)
+    (lower-object
+     ((@@ (gnu services base) make-greetd-sway-greeter-command)
+      sway
+      (make-greetd-nwg-hello-sway-session-sway-config session)))))
 
 (define-record-type* <greetd-terminal-configuration>
   greetd-terminal-configuration make-greetd-terminal-configuration
