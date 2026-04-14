@@ -93,6 +93,7 @@
 ;;; Copyright © 2026 Igorj Gorjaĉev <igor@goryachev.org>
 ;;; Copyright © 2026 Nikita Mitasov <me@ch4og.com>
 ;;; Copyright © 2026 Alissa Istleyeva <awth13@sdf.org>
+;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -3272,6 +3273,37 @@ compository, supporting the following features:
 @end itemize")
     (home-page "https://github.com/ErikReider/SwayNotificationCenter")
     (license license:expat)))
+
+(define-public gtklock
+  (package
+    (name "gtklock")
+    (version "4.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jovanlanik/gtklock")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i6gjzk5ybvl006dvn30kzczbxr37fv4jqdyhk88pj00shk53wkv"))))
+    (build-system meson-build-system)
+    (native-inputs
+     (list gettext-minimal
+           `(,glib "bin")
+           pkg-config
+           scdoc))
+    (inputs
+     (list gtk+
+           gtk-session-lock
+           linux-pam))
+    (home-page "https://nwg-piotr.github.io/nwg-shell/gtklock")
+    (synopsis "GTK-based lockscreen for Wayland")
+    (description
+     "gtklock is a lockscreen based on gtkgreet.  It uses the
+@code{ext-session-lock} Wayland protocol.  It works on sway and other
+wlroots-based compositors.")
+    (license license:gpl3)))
 
 (define-public waybar
   (package
