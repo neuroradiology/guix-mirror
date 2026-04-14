@@ -177,12 +177,12 @@ as symbols."
 (define* (make-hexpm-sexp #:key name version tarball-url
                           home-page synopsis description license
                           language build-system dependencies
-                          mix-inputs?
+                          beam-inputs?
                           #:allow-other-keys)
   "Return the `package' s-expression for a hexpm package with the given NAME,
 VERSION, TARBALL-URL, HOME-PAGE, SYNOPSIS, DESCRIPTION, and LICENSE. The
 created package's name will stem from LANGUAGE. BUILD-SYSTEM defined the
-build-system, and DEPENDENCIES or MIX-INPUTS? the inputs for the package."
+build-system, and DEPENDENCIES or BEAM-INPUTS? the inputs for the package."
   (let ((package-name (hexpm-name->package-name name language)))
     (call-with-temporary-output-file
      (lambda (temp port)
@@ -196,8 +196,8 @@ build-system, and DEPENDENCIES or MIX-INPUTS? the inputs for the package."
                           (uri (hexpm-uri ,name version))
                           (sha256 (base32 ,(guix-hash-url temp)))))
                 (build-system ,build-system)
-                ,@(if mix-inputs?
-                      `((inputs (mix-inputs ',(string->symbol package-name))))
+                ,@(if beam-inputs?
+                      `((inputs (beam-inputs ',(string->symbol package-name))))
                       (maybe-inputs (dependencies->package-names dependencies) 'inputs))
                 (synopsis ,synopsis)
                 (description ,(beautify-description description))
@@ -226,12 +226,12 @@ object, ordered from newest to oldest."
         version>?))
 
 (define* (hexpm->guix-package package-name #:key version
-                              mix-inputs? #:allow-other-keys)
+                              beam-inputs? #:allow-other-keys)
   "Fetch the metadata for PACKAGE-NAME from hex.pm, and return the
 `package' s-expression corresponding to that package, or #f on failure.
 When VERSION is specified, attempt to fetch that version; otherwise fetch the
-latest version of PACKAGE-NAME.  It can use `inputs` with `mix-inputs` when
-MIX-INPUTS? is specified."
+latest version of PACKAGE-NAME.  It can use `inputs` with `beam-inputs` when
+BEAM-INPUTS? is specified."
 
   (define package
     (lookup-hexpm package-name))
@@ -283,7 +283,7 @@ MIX-INPUTS? is specified."
            #:name package-name
            #:version version-number
            #:dependencies dependencies
-           #:mix-inputs? mix-inputs?
+           #:beam-inputs? beam-inputs?
            #:home-page (or (and (not (eq? docs-html-url 'null))
                                 docs-html-url)
                            ;; TODO: Homepage?

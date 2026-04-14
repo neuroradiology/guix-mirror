@@ -22,7 +22,7 @@
 # Copyright © 2024 gemmaro <gemmaro.dev@gmail.com>
 # Copyright © 2025 Brice Waegeneire <brice@waegenei.re>
 # Copyright © 2025 Florian Pelz <pelzflorian@pelzflorian.de>
-# Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
+# Copyright © 2025, 2026 Igorj Gorjaĉev <igor@goryachev.org>
 #
 # This file is part of GNU Guix.
 #
@@ -299,6 +299,9 @@ MODULES =					\
   guix/search-paths.scm				\
   guix/packages.scm				\
   guix/import/apache.scm			\
+  guix/import/beam.scm				\
+  guix/import/beam/mix-lock.scm			\
+  guix/import/beam/rebar-lock.scm		\
   guix/import/cabal.scm				\
   guix/import/composer.scm			\
   guix/import/cpan.scm				\
@@ -321,15 +324,11 @@ MODULES =					\
   guix/import/launchpad.scm   			\
   guix/import/luanti.scm   			\
   guix/import/minetest.scm   			\
-  guix/import/mix.scm				\
-  guix/import/mix/mix-lock.scm			\
   guix/import/nuget.scm   			\
   guix/import/npm-binary.scm			\
   guix/import/opam.scm				\
   guix/import/print.scm				\
   guix/import/pypi.scm				\
-  guix/import/rebar.scm				\
-  guix/import/rebar/rebar-lock.scm		\
   guix/import/stackage.scm			\
   guix/import/test.scm   			\
   guix/import/texlive.scm   			\
@@ -367,6 +366,7 @@ MODULES =					\
   guix/scripts/home/import.scm			\
   guix/scripts/lint.scm				\
   guix/scripts/challenge.scm			\
+  guix/scripts/import/beam.scm	  		\
   guix/scripts/import/composer.scm		\
   guix/scripts/import/crate.scm			\
   guix/scripts/import/cpan.scm			\
@@ -382,12 +382,10 @@ MODULES =					\
   guix/scripts/import/json.scm  		\
   guix/scripts/import/luanti.scm  		\
   guix/scripts/import/minetest.scm  		\
-  guix/scripts/import/mix.scm	  		\
   guix/scripts/import/npm-binary.scm		\
   guix/scripts/import/nuget.scm  		\
   guix/scripts/import/opam.scm			\
   guix/scripts/import/pypi.scm			\
-  guix/scripts/import/rebar.scm			\
   guix/scripts/import/stackage.scm		\
   guix/scripts/import/texlive.scm  		\
   guix/scripts/environment.scm			\
@@ -571,6 +569,7 @@ SCM_TESTS =					\
   tests/grafts.scm				\
   tests/graph.scm				\
   tests/gremlin.scm				\
+  tests/import/beam.scm				\
   tests/import/composer.scm			\
   tests/import/cpan.scm				\
   tests/import/cran.scm				\
@@ -584,13 +583,11 @@ SCM_TESTS =					\
   tests/import/hackage.scm			\
   tests/import/hexpm.scm			\
   tests/import/luanti.scm			\
-  tests/import/mix.scm				\
   tests/import/npm-binary.scm			\
   tests/import/nuget.scm			\
   tests/import/opam.scm				\
   tests/import/print.scm			\
   tests/import/pypi.scm				\
-  tests/import/rebar.scm			\
   tests/import/texlive.scm			\
   tests/import/utils.scm			\
   tests/home-import.scm				\

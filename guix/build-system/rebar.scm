@@ -1,7 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2016 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2020 Hartmut Goebel <h.goebel@crazy-compilers.com>
-;;; Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
+;;; Copyright © 2025, 2026 Igorj Gorjaĉev <igor@goryachev.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -36,9 +36,7 @@
             hexpm-package-url
             %rebar-build-system-modules
             rebar-build
-            rebar-build-system
-            define-rebar-inputs
-            rebar-inputs))
+            rebar-build-system))
 
 ;;;
 ;;; Definitions for the hex.pm repository,
@@ -164,29 +162,3 @@ and VERSION."
     (name 'rebar)
     (description "The standard Rebar build system")
     (lower lower)))
-
-(define-syntax define-rebar-inputs
-  (syntax-rules (=>)
-    ((_ lookup inputs ...)
-     (define lookup
-       (let ((table (make-hash-table)))
-         (letrec-syntax ((record
-                          (syntax-rules (=>)
-                            ((_) #t)
-                            ((_ (name => lst) rest (... ...))
-                             (begin
-                               (hashq-set! table 'name (filter identity lst))
-                               (record rest (... ...)))))))
-           (record inputs ...)
-           (lambda (name)
-             "Return the inputs for NAME."
-             (hashq-ref table name))))))))
-
-(define* (rebar-inputs name #:key (module '(gnu packages beam-packages)))
-  "Lookup Rebar inputs for NAME defined in MODULE, return an empty list if
-unavailable."
-  (let ((lookup (module-ref (resolve-interface module) 'lookup-rebar-inputs)))
-    (or (lookup name)
-        (begin
-          (warning (G_ "no Rebar inputs available for '~a'~%") name)
-          '()))))

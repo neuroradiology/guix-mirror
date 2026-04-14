@@ -482,7 +482,7 @@ already exists.  Lookup team IDs among CURRENT-TEAMS."
         #:name "Erlang/Elixir/BEAM team"
         #:description "The virtual machine at the core of the Erlang Open
 Telecom Platform (OTP), Erlang and Elxir languages and packages, development
-of Rebar and Mix build systems, Hex.pm, Mix and Rebar importers."
+of Rebar and Mix build systems, Hex.pm and BEAM importers."
         #:scope (list (make-regexp* "^gnu/packages/beam-.+\\.scm$")
                       (make-regexp* "^gnu/packages/elixir(-.+|)\\.scm$")
                       "guix/build/mix-build-system.scm"
@@ -490,17 +490,14 @@ of Rebar and Mix build systems, Hex.pm, Mix and Rebar importers."
                       (make-regexp* "^gnu/packages/erlang(-.+|)\\.scm$")
                       "guix/build/rebar-build-system.scm"
                       "guix/build-system/rebar.scm"
+                      "guix/import/beam.scm"
+                      "guix/import/beam/mix-lock.scm"
+                      "guix/import/beam/rebar-lock.scm"
                       "guix/import/hexpm.scm"
-                      "guix/import/mix.scm"
-                      "guix/import/mix/mix-lock.scm"
-                      "guix/import/rebar.scm"
-                      "guix/import/rebar/rebar-lock.scm"
+                      "guix/scripts/import/beam.scm"
                       "guix/scripts/import/hexpm.scm"
-                      "guix/scripts/import/mix.scm"
-                      "guix/scripts/import/rebar.scm"
-                      "tests/import/hexpm.scm"
-                      "tests/import/mix.scm"
-                      "tests/import/rebar.scm")))
+                      "tests/import/beam.scm"
+                      "tests/import/hexpm.scm")))
 
 (define-team bioinformatics
   (team 'bioinformatics

@@ -1,7 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2023 Pierre-Henry Fröhring <contact@phfrohring.com>
 ;;; Copyright © 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
-;;; Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
+;;; Copyright © 2025, 2026 Igorj Gorjaĉev <igor@goryachev.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -45,8 +45,8 @@
             hexpm-uri
             beam-name->package-name
             hexpm-source
-            define-mix-inputs
-            mix-inputs))
+            define-beam-inputs
+            beam-inputs))
 
 (define (default-elixir-hex)
   (@* (gnu packages elixir) elixir-hex))
@@ -89,7 +89,7 @@ See: https://github.com/hexpm/specifications/blob/main/endpoints.md"
     (patches patches)
     (snippet snippet)))
 
-(define-syntax define-mix-inputs
+(define-syntax define-beam-inputs
   (syntax-rules (=>)
     ((_ lookup inputs ...)
      (define lookup
@@ -106,13 +106,13 @@ See: https://github.com/hexpm/specifications/blob/main/endpoints.md"
              "Return the inputs for NAME."
              (hashq-ref table name))))))))
 
-(define* (mix-inputs name #:key (module '(gnu packages beam-packages)))
-  "Lookup Mix inputs for NAME defined in MODULE, return an empty list if
+(define* (beam-inputs name #:key (module '(gnu packages beam-packages)))
+  "Lookup BEAM inputs for NAME defined in MODULE, return an empty list if
 unavailable."
-  (let ((lookup (module-ref (resolve-interface module) 'lookup-mix-inputs)))
+  (let ((lookup (module-ref (resolve-interface module) 'lookup-beam-inputs)))
     (or (lookup name)
         (begin
-          (warning (G_ "no Mix inputs available for '~a'~%") name)
+          (warning (G_ "no BEAM inputs available for '~a'~%") name)
           '()))))
 
 ;; A number of environment variables specific to the Mix build system are

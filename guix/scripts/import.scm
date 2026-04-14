@@ -7,7 +7,7 @@
 ;;; Copyright © 2021 Xinglu Chen <public@yoctocell.xyz>
 ;;; Copyright © 2022 Philip McGrath <philip@philipmcgrath.com>
 ;;; Copyright © 2024 Herman Rimm <herman@rimm.ee>
-;;; Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
+;;; Copyright © 2025, 2026 Igorj Gorjaĉev <igor@goryachev.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -61,10 +61,10 @@
 
 ;; The list of all known importers.  These are printed in order by SHOW-HELP, so
 ;; please keep this list alphabetically sorted!
-(define importers '("composer" "cpan" "cran" "crate" "egg" "elm" "elpa"
+(define importers '("beam" "composer" "cpan" "cran" "crate" "egg" "elm" "elpa"
                     "gem" "gnu" "go" "hackage" "hexpm" "json" "luanti"
                     "minetest"          ; deprecated
-                    "mix" "npm-binary" "nuget" "opam" "pypi" "rebar"
+                    "npm-binary" "nuget" "opam" "pypi"
                     "stackage" "texlive"))
 
 (define (resolve-importer name)
@@ -145,7 +145,7 @@ PROC callback."
     ((or ("-i" file importer args ...)
          ("--insert" file importer args ...))
      (let* ((define-prefixes
-              `(,@(if (member importer '("crate" "mix" "rebar"))
+              `(,@(if (member importer '("crate" "beam"))
                       '(define)
                       '())
                 define-public))

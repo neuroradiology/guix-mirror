@@ -141,7 +141,7 @@ Programmable and automated package definition
 Packaging Workflows
 
 * Packaging Rust Crates::
-* Packaging Elixir Applications::
+* Packaging BEAM Applications::
 
 Packaging Rust Crates
 
@@ -1634,7 +1634,7 @@ systems, serving as extensions to the concise packaging guidelines
 
 @menu
 * Packaging Rust Crates::
-* Packaging Elixir Applications::
+* Packaging BEAM Applications::
 @end menu
 
 @node Packaging Rust Crates
@@ -1990,8 +1990,8 @@ method, one of the most popular choices for Traditional Chinese users.")
     (license license:lgpl2.1+)))
 @end lisp
 
-@node Packaging Elixir Applications
-@subsection Packaging Elixir Applications
+@node Packaging BEAM Applications
+@subsection Packaging BEAM Applications
 
 In preparation, add the following packages to your environment:
 
@@ -2045,7 +2045,7 @@ or up to your mind):
               (let ((out (assoc-ref outputs "out")))
                 (copy-recursively "_build/prod/rel/livebook/"
                                   out)))))))
-    (inputs (mix-inputs 'livebook))
+    (inputs (beam-inputs 'livebook))
     (synopsis "Web application for writing code notebooks")
     (description "This package provides @code{Livebook}, a web application
 for writing interactive and collaborative code notebooks.")
@@ -2053,7 +2053,7 @@ for writing interactive and collaborative code notebooks.")
     (license license:asl2.0)))
 @end lisp
 
-The identifier used to invoke @code{mix-inputs}, in this case the scheme
+The identifier used to invoke @code{beam-inputs}, in this case the scheme
 symbol @code{'livebook}, must be unique, usually matching the variable name
 of the package.
 
@@ -2077,11 +2077,11 @@ Import dependencies from the lockfile:
 
 @example
 $ guix import --insert=gnu/packages/beam-packages.scm \
-      mix --lockfile=/path/to/mix.lock livebook
+      beam --lockfile=/path/to/mix.lock livebook
 
 # or:
 $ guix import -i gnu/packages/beam-packages.scm \
-      mix -f /path/to/mix.lock livebook
+      beam -f /path/to/mix.lock livebook
 @end example
 
 After that the package could be build by using the following command:

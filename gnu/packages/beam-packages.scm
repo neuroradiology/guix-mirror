@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2025 Igorj Gorjaĉev <igor@goryachev.org>
+;;; Copyright © 2025, 2026 Igorj Gorjaĉev <igor@goryachev.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -24,13 +24,12 @@
   #:use-module (guix build-system mix)
   #:use-module (guix build-system rebar)
   #:use-module (gnu packages beam-sources)
-  #:export (lookup-mix-inputs
-            lookup-rebar-inputs))
+  #:export (lookup-beam-inputs))
 
 ;;;
 ;;; This file is managed by ‘guix import’.  Do NOT add definitions manually.
 ;;;
-;;; BEAM libraries fetched from hex.pm.
+;;; BEAM libraries fetched from hex.pm and other sources.
 ;;;
 
 (define aaaa-separator 'begin-of-beam-packages)
@@ -39,14 +38,7 @@
 
 
 ;;;
-;;; Mix inputs.
+;;; BEAM inputs.
 ;;;
 
-(define-mix-inputs lookup-mix-inputs)
-
-
-;;;
-;;; Rebar inputs.
-;;;
-
-(define-rebar-inputs lookup-rebar-inputs)
+(define-beam-inputs lookup-beam-inputs)

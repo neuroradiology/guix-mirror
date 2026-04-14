@@ -15389,31 +15389,52 @@ Additional options include:
 Traverse the dependency graph of the given upstream package recursively
 and generate package expressions for all those packages that are not yet
 in Guix.
-@item --mix-inputs
+@item --beam-inputs
 @itemx -m
-Use vendored @code{mix-inputs} for @code{input} field instead of common
+Use vendored @code{beam-inputs} for @code{input} field instead of common
 dependencies.
 @end table
 
-@item mix
-@cindex mix
-Import metadata from the @file{mix.lock}, Elixir's
-@uref{https://hexdocs.pm/elixir/introduction-to-mix.html, mix} lock file,
-as in this example:
+@item beam
+@cindex beam
+Import metadata from the @file{rebar.lock} (Erlang's
+@uref{https://rebar3.org/, rebar} lock file), @file{mix.lock} (Elixir's
+@uref{https://hexdocs.pm/elixir/introduction-to-mix.html, mix} lock
+file) or from @uref{https://hex.pm, hex.pm}, their package repository,
+as in these examples:
 
 @example
-guix import mix -f mix.lock yourapp
+# import Erlang application
+guix import beam -f rebar.lock yourapp
+
+# import Elixir application
+guix import beam -f mix.lock yourapp
+
+# import from hex.pm
+guix import hexpm stun
+
+# the same as above, but with version specified
+guix import hexpm cf@@0.3.0
 @end example
 
-Mandatory options are:
+Options are:
 
 @table @code
 @item --lockfile=@var{file}
 @itemx -f @var{file}
-@option{--lockfile} must be a @file{mix.lock} file.
+@option{--lockfile} must be a @file{mix.lock} or @file{rebar.lock} file.
 
-@xref{Packaging Elixir Applications,,, guix-cookbook, GNU Guix Cookbook}, for
+@xref{Packaging BEAM Applications,,, guix-cookbook, GNU Guix Cookbook}, for
 packaging workflow utilizing it.
+@item --recursive
+@itemx -r
+Traverse the dependency graph of the given upstream package recursively
+and generate package expressions for all those packages that are not yet
+in Guix.
+@item --beam-inputs
+@itemx -m
+Use vendored @code{beam-inputs} for @code{input} field instead of common
+dependencies.
 @end table
 @end table
 
