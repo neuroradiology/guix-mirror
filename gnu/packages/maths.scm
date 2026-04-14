@@ -3526,23 +3526,24 @@ can solve two kinds of problems:
             (variable "CURLOPT_CAPATH")
             (files '("etc/ssl/certs")))))
     (arguments
-     `(#:configure-flags
-       (list (string-append "--with-shell="
-                            (assoc-ref %build-inputs "bash")
-                            "/bin/sh")
+     (list
+      #:configure-flags
+      #~(list (string-append "--with-shell="
+                             (assoc-ref %build-inputs "bash")
+                             "/bin/sh")
 
-             ;; XXX: Without this flag, linking octave-cli fails with
-             ;; undefined references to 'logf@GLIBCXX_3.4' et.al. due to
-             ;; not pulling in liboctinterp.la for -lstdc++.
-             "--enable-link-all-dependencies")
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'configure 'configure-makeinfo
-           (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "libinterp/corefcn/help.h"
-               (("\"makeinfo\"")
-                (string-append
-                 "\"" (assoc-ref inputs "texinfo") "/bin/makeinfo\""))))))))
+              ;; XXX: Without this flag, linking octave-cli fails with
+              ;; undefined references to 'logf@GLIBCXX_3.4' et.al. due to
+              ;; not pulling in liboctinterp.la for -lstdc++.
+              "--enable-link-all-dependencies")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'configure 'configure-makeinfo
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "libinterp/corefcn/help.h"
+                (("\"makeinfo\"")
+                 (format #f "~s"
+                         (search-input-file inputs "bin/makeinfo")))))))))
     (home-page "https://www.gnu.org/software/octave/")
     (synopsis "High-level language for numerical computation (no GUI)")
     (description "GNU Octave is a high-level interpreted language that is
@@ -3556,14 +3557,12 @@ script files.")
   (package (inherit octave-cli)
     (name "octave")
     (inputs
-     `(("qscintilla" ,qscintilla)
-       ("qt" ,qtbase-5)
-       ("qtwayland" ,qtwayland-5)
-       ,@(package-inputs octave-cli)))
+     (modify-inputs inputs
+       (append qscintilla qtbase-5 qtwayland-5)))
     (native-inputs
-     `(("qttools-5" , qttools-5) ;for lrelease
-       ("texlive" ,(texlive-local-tree (list texlive-epsf))) ; for texi2dvi
-       ,@(package-native-inputs octave-cli)))
+     (modify-inputs native-inputs
+       (append qttools-5                                   ; for lrelease
+               (texlive-local-tree (list texlive-epsf))))) ; for texi2dvi
     (arguments
      (substitute-keyword-arguments arguments
        ((#:modules modules %default-gnu-modules)
@@ -3571,27 +3570,25 @@ script files.")
        ((#:imported-modules imported-modules %default-gnu-imported-modules)
         `((guix build qt-utils) ,@imported-modules))
        ((#:phases phases)
-        `(modify-phases ,phases
-           (add-before 'configure 'patch-qscintilla-library-name
-             (lambda* (#:key inputs #:allow-other-keys)
-               ;; The QScintilla library that the Octave configure script tries
-               ;; to link with should be named libqscintilla-qt5.so, but the
-               ;; QScintilla input provides the shared library as
-               ;; libqscintilla2_qt5.so.
-               (substitute* "configure"
-                 (("qscintilla2-qt5")
-                  "qscintilla2_qt5"))
-               #t))
-           (add-after 'install 'wrap-qt
-             (lambda* (#:key inputs outputs #:allow-other-keys)
-               (let ((out (assoc-ref outputs "out")))
-                 (with-directory-excursion out
-                   (for-each
-                    (lambda (x)
-                      (wrap-qt-program (string-append "../" x)
-                                       #:output out
-                                       #:inputs inputs))
-                    (find-files "libexec" "^octave-gui$"))))))))))
+        #~(modify-phases #$phases
+            (add-before 'configure 'patch-qscintilla-library-name
+              (lambda* (#:key inputs #:allow-other-keys)
+                ;; The QScintilla library that the Octave configure script tries
+                ;; to link with should be named libqscintilla-qt5.so, but the
+                ;; QScintilla input provides the shared library as
+                ;; libqscintilla2_qt5.so.
+                (substitute* "configure"
+                  (("qscintilla2-qt5")
+                   "qscintilla2_qt5"))))
+            (add-after 'install 'wrap-qt
+              (lambda* (#:key inputs #:allow-other-keys)
+                (with-directory-excursion #$output
+                  (for-each
+                   (lambda (x)
+                     (wrap-qt-program (string-append "../" x)
+                                      #:output #$output
+                                      #:inputs inputs))
+                   (find-files "libexec" "^octave-gui$")))))))))
     (synopsis "High-level language for numerical computation (with GUI)")))
 
 (define-public opencascade-occt
