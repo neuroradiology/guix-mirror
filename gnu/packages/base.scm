@@ -43,11 +43,10 @@
 
 (define-module (gnu packages base)
   #:use-module ((guix licenses)
-                #:select (gpl3+ lgpl2.0+ lgpl3+ public-domain))
+                #:select (gpl3+ lgpl2.0+ lgpl2.1+ lgpl3+ public-domain))
   #:use-module (gnu packages)
   #:use-module (gnu packages acl)
   #:use-module (gnu packages algebra)
-  #:use-module (gnu packages attr)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
@@ -96,6 +95,65 @@
 ;;; Base packages of the Guix-based GNU user-land software distribution.
 ;;;
 ;;; Code:
+
+(define-public attr
+  (package
+    (name "attr")
+    (version "2.5.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "mirror://savannah/attr/attr-" version ".tar.gz"))
+       (sha256
+        (base32 "11vc1il9lc56691p72ck0a5dgcs87w2h2xhrq940j7d45x2nggrr"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          #$@(if (target-hurd?)
+                 #~((add-before 'configure
+                                'skip-linux-syscalls
+                                (lambda _
+                                  ;; Starting from 2.5.1, libattr includes Linux-specific
+                                  ;; calls to syscall(2).  Comment them out for GNU/Hurd
+                                  ;; and instead use the glibc-provided wrappers.
+                                  (substitute* "Makefile.in"
+                                    (("libattr/syscalls\\.c")
+                                     "")
+                                    (("\tlibattr/la-syscalls\\.lo")
+                                     "")
+                                    (("-Wl,[[:graph:]]+/libattr\\.lds")
+                                     "")))))
+                 #~())
+          (replace 'check
+            (lambda* (#:key target #:allow-other-keys)
+              (when tests?
+                ;; Use the right shell.
+                (substitute* "test/run"
+                  (("/bin/sh")
+                   (which "sh"))))
+
+              ;; When building natively, run the tests.
+              ;;
+              ;; Note that we use system* and unconditionally return #t here
+              ;; to ignore the test result, because the tests will fail when
+              ;; the build is performed on a file system without support for
+              ;; extended attributes, and we wish to allow Guix to be built
+              ;; on such systems.
+              (unless target
+                (system* "make" "tests" "-C" "test")))))))
+    (inputs
+     ;; Perl is needed to run tests; remove it from cross builds.
+     (if (%current-target-system)
+         (list)
+         (list perl)))
+    (native-inputs (list gettext-minimal))
+    (home-page "https://savannah.nongnu.org/projects/attr/")
+    (synopsis "Library and tools for manipulating extended attributes")
+    (description
+     "Portable library and tools for manipulating extended attributes.")
+    (license lgpl2.1+)))
 
 (define-public hello
   (package
