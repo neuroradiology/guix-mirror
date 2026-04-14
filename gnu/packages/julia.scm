@@ -295,9 +295,24 @@ libraries.  It is also a bit like @code{ldd} and @code{otool -L}.")
             (lambda _
               (substitute* "base/Makefile"
                 (("libquadmath,0") "libquadmath,0,ALLOW_FAILURE"))))
-          (add-before 'check 'set-home
-            ;; Some tests require a home directory to be set.
-            (lambda _ (setenv "HOME" "/tmp")))
+          (add-before 'check 'set-test-environment
+            (lambda* (#:key parallel-tests? #:allow-other-keys)
+              ;; Some tests require a home directory to be set.
+              (setenv "HOME" "/tmp")
+              (if parallel-tests?
+                  (begin
+                    (substitute* "test/runtests.jl"
+                      (("^( *)JULIA_TEST_USE_MULTIPLE_WORKERS =" all blank)
+                       (string-append
+                        blank "JULIA_NUM_WORKERS = "
+                        "tryparse(Int, get(ENV, \"JULIA_NUM_WORKERS\", \"\"))\n"
+                        all))
+                      (("n = min\\(Sys\\.CPU_THREADS, length\\(tests\\)\\)")
+                       (string-append "n = min(Sys.CPU_THREADS, length(tests), "
+                                      "something(JULIA_NUM_WORKERS, typemax(Int)))")))
+                    (setenv "JULIA_NUM_WORKERS" (number->string
+                                                 (parallel-job-count))))
+                  (setenv "JULIA_TEST_USE_MULTIPLE_WORKERS" "0"))))
           (add-before 'build 'fix-include-and-link-paths
             (lambda* (#:key inputs #:allow-other-keys)
               ;; The REPL must be linked with libuv.
