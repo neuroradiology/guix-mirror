@@ -83,7 +83,7 @@ Return the cryptographic hash of FILE.\n"))
 Supported formats: 'base64', 'nix-base32' (default), 'base32',
 and 'base16' ('hex' and 'hexadecimal' can be used as well).\n"))
   (format #t (G_ "
-  -x, --exclude-vcs      exclude version control directories"))
+  -x, --exclude-vcs      exclude version control files and directories"))
   (format #t (G_ "
   -H, --hash=ALGORITHM   use the given hash ALGORITHM"))
   (format #t (G_ "

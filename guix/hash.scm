@@ -31,32 +31,35 @@
   ;; Directory used for determining the kind of VCS.
   (list ".bzr" ".git" ".hg" ".svn" "CVS"))
 
+(define %vcs-files
+  ;; Regular files used for determining the kind of VCS.
+  ;; Git sub-modules have a '.git' file that is a regular text file.
+  (list ".fslckout" ".git"))
+
 (define* (vcs-file? file stat
                     #:optional
-                    (vcs-directories %vcs-directories))
+                    (vcs-directories %vcs-directories)
+                    (vcs-files %vcs-files))
   "Return true if FILE matches a version control system from the list
 VCSES-DIRECTORIES."
   (case (stat:type stat)
     ((directory)
      (member (basename file) vcs-directories))
     ((regular)
-     (if (member ".git" vcs-directories)
-         ;; Git sub-modules have a '.git' file that is a regular text file.
-         (string=? (basename file) ".git")
-         #f))
+     (member (basename file) vcs-files))
     (else
      #f)))
 
 (define (vcs-file-predicate directory)
   "Return a two-argument procedure that returns true when version-control
 metadata directories such as '.git' is found in DIRECTORY."
-  (define vcs-directories
-    (filter (lambda (vcs)
-              (file-exists? (in-vicinity directory vcs)))
-            %vcs-directories))
+  (define (in-directory? file-basename)
+    (file-exists? (in-vicinity directory file-basename)))
 
   (lambda (file stat)
-    (vcs-file? file stat vcs-directories)))
+    (vcs-file? file stat
+               (filter in-directory? %vcs-directories)
+               (filter in-directory? %vcs-files))))
 
 (define* (file-hash* file #:key
                      (algorithm (hash-algorithm sha256))
