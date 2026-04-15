@@ -78,7 +78,8 @@
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
-  #:use-module (guix packages))
+  #:use-module (guix packages)
+  #:use-module (guix utils))
 
 ;; An origin for a Jane Street project hosted on Github.
 (define (janestreet-git-origin name version hash-string)
@@ -1452,21 +1453,13 @@ module of this library is parameterised by the type of S-expressions.")
 
 (define-public ocaml5.3-dune-configurator
   (package
-    (inherit ocaml5.3-dune-bootstrap)
+    (inherit %dune-lib-base)
     (name "ocaml5.3-dune-configurator")
     (build-system dune-build-system)
     (arguments
-     `(#:package "dune-configurator"
-       #:dune ,ocaml5.3-dune-bootstrap
-       ;; require ppx_expect
-       #:tests? #f
-       #:phases (modify-phases %standard-phases
-                  ;; When building dune, these directories are normally removed after
-                  ;; the bootstrap.
-                  (add-before 'build 'remove-vendor
-                    (lambda _
-                      (delete-file-recursively "vendor/csexp")
-                      (delete-file-recursively "vendor/pp"))))))
+     (substitute-keyword-arguments (package-arguments %dune-lib-base)
+       ((#:package _ #f) "dune-configurator")
+       ((#:dune _ #f) ocaml5.3-dune-bootstrap)))
     (propagated-inputs (list ocaml5.3-csexp))
     (synopsis "Dune helper library for gathering system configuration")
     (description
