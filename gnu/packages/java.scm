@@ -2577,6 +2577,76 @@ OpenJFX distribution.")))
            (("(<manifest[^>]+)(/>|>(.*)</manifest>)" _ prefix _ body)
             (string-append prefix ">" body attribute-xml "</manifest>")))))))
 
+;; Should be after generate-jar-indices as `jar` invoked by that phase
+;; alters module-info.class in the .jar otherwise
+(define-public add-module-info-after-generate-jar-indices
+  (lambda* (module-name version
+                        #:key
+                        (info-jdk #f)
+                        (module-dir "src/module/java")
+                        (output-dir "."))
+    `(lambda* (#:key inputs jar-name outputs source-dir #:allow-other-keys)
+       (display (assoc-ref inputs "jdk"))
+       (let ((module-file (string-append ,output-dir "/module-info.class"))
+             (build-dir "build/classes")
+             (jar (canonicalize-path
+                   (car (find-files (assoc-ref outputs "out") ".+\\.jar$"))))
+             (javac-jdk (or ,info-jdk (assoc-ref inputs "jdk"))))
+         (invoke (string-append javac-jdk "/bin/javac")
+                 "-cp"
+                 (string-append (getenv "CLASSPATH")
+                                ":build/classes"
+                                ":build/classes/META-INF/versions/9")
+                 "--module-path" (getenv "CLASSPATH")
+                 "--release" "9"
+                 "--module-version" ,version
+	         "--module-source-path" ,module-dir
+                 "--patch-module"
+                 (string-append ,module-name "=" source-dir)
+	         "--module" ,module-name
+                 "-d" build-dir)
+         (with-directory-excursion build-dir
+           (install-file
+            (string-append ,module-name "/module-info.class")
+            ,output-dir)
+           (invoke "zip" "-0" "-g" "-X" jar module-file))
+
+         ;; Fix JAR entry order
+         ;; TODO: Use this code once strip-jar-timestamp is fixed:
+         ;;(use-modules ((guix build ant-build-system) #:prefix ant:))
+         ;;((assoc-ref ant:%standard-phases 'strip-jar-timestamps)
+         ;; #:outputs outputs)
+         ;; TODO: Patch strip-jar-timestamps instead
+         (format #t "repacking ~a\n" jar)
+         (let* ((dir (mkdtemp "jar-contents.XXXXXX"))
+                (manifest "./META-INF/MANIFEST.MF"))
+           (with-directory-excursion dir
+             (invoke "jar" "xf" jar))
+           (delete-file jar)
+           ;; XXX: copied from (gnu build install)
+           (for-each (lambda (file)
+                       (let ((s (lstat file)))
+                         (unless (eq? (stat:type s) 'symlink)
+                           (utime file 0 0 0 0))))
+                     (find-files dir #:directories? #t))
+
+           ;; The jar tool will always set the timestamp on the manifest file
+           ;; and the containing directory to the current time, even when we
+           ;; reuse an existing manifest file.  To avoid this we use "zip"
+           ;; instead of "jar".  It is important that the manifest appears
+           ;; first.
+           (with-directory-excursion dir
+             (let* ((files (find-files "." ".*" #:directories? #t))
+                    ;; To ensure that the reference scanner can detect all
+                    ;; store references in the jars we disable compression
+                    ;; with the "-0" option.
+                    (command (if (file-exists? manifest)
+                                 `("zip" "-0" "-X" ,jar
+                                   "./META-INF" ,manifest ,@files)
+                                 `("zip" "-0" "-X" ,jar ,@files))))
+               (apply invoke command)))
+           (utime jar 0 0))))))
+
 (define-public javacc-4
   (package
     (name "javacc")
