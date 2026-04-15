@@ -935,10 +935,10 @@ This package contains the library database.")
 
 (define-public m17n-db m17n-db-1.8.0)
 
-(define-public m17n-lib
+(define-public m17n-lib-1.8.6
   (package
     (name "m17n-lib")
-    (version "1.8.0")
+    (version "1.8.6")
     (source
      (origin
        (method git-fetch)
@@ -949,8 +949,7 @@ This package contains the library database.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0zvgs9xf9lnhab3n8r3ywc1zbpnz5548gm7g03r7r9b587pvz5zx"))
-       (patches (search-patches "m17n-lib-1.8.0-use-pkg-config-for-freetype.patch"))))
+         "0ybqa0pjflq02pbv4slj4rd8rcxs6jgk0pn90m6f8crx6sg8fqca"))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf
@@ -994,6 +993,26 @@ required to input, display and edit the text.
 
 This package contains the library runtime.")
     (license license:lgpl2.1+)))
+
+(define-public m17n-lib-1.8.0
+  (package
+    (inherit m17n-lib-1.8.6)
+    (name "m17n-lib")
+    (version "1.8.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.savannah.gnu.org/git/m17n/m17n-lib.git")
+              (commit (string-append "REL-"
+                                     (string-replace-substring version "." "-")))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0zvgs9xf9lnhab3n8r3ywc1zbpnz5548gm7g03r7r9b587pvz5zx"))
+       (patches (search-patches "m17n-lib-1.8.0-use-pkg-config-for-freetype.patch"))))))
+
+(define-public m17n-lib m17n-lib-1.8.0)
 
 (define-public praat
   (package
