@@ -44,8 +44,8 @@
    ;; When cross-compiling, this package depends upon a native install of
    ;; itself.
    (native-inputs (if (%current-target-system)
-                      `(("self" ,this-package))
-                      '()))
+                      (list this-package)
+                      (list)))
    (synopsis "File type guesser")
    (description
     "The file command is a file type guesser, a command-line tool that tells
