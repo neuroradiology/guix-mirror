@@ -1426,6 +1426,30 @@ module of this library is parameterised by the type of S-expressions.")
 ;; Use this alias for packages built with the default ocaml 5.x compiler.
 (define-public ocaml-csexp ocaml5.3-csexp)
 
+;; Base package for all libraries (not the binary) hosted in the main dune
+;; repo.
+(define %dune-lib-base
+  (package
+    (inherit %dune-base)
+    (name "ocaml5-dune-lib-base")
+    (arguments
+     (list
+      ;; Several dune libraries don't have standalone test suites.  Various
+      ;; issues arise with those that do: some tests create dependency cycles
+      ;; with other dune libraries, some have dependencies on vendored code
+      ;; (see below), and some are CRAM-style tests with unsatisfied
+      ;; environment dependencies.
+      #:tests? #f
+      ;; Remove vendored code, which is only strictly required to bootstrap
+      ;; the dune binary.  Deleting it more selectively would let us run a few
+      ;; tests, with the risk that vendored libs will conflict with future
+      ;; package definitions.
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'remove-vendor
+            (lambda _
+              (delete-file-recursively "vendor"))))))))
+
 (define-public ocaml5.3-dune-configurator
   (package
     (inherit ocaml5.3-dune-bootstrap)
