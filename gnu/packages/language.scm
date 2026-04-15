@@ -877,10 +877,10 @@ labelled links connecting pairs of words.  The parser also produces a
 noun phrases, verb phrases, etc.).")
     (license license:bsd-3)))
 
-(define-public m17n-db
+(define-public m17n-db-1.8.11
   (package
     (name "m17n-db")
-    (version "1.8.0")
+    (version "1.8.11")
     (source
      (origin
        (method git-fetch)
@@ -891,7 +891,7 @@ noun phrases, verb phrases, etc.).")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0d43qrsc9fhk6f42bkvzzp8sycqpmav0vhs533k7p30nmvlwvq8m"))))
+         "179izl9i48wpwkqg8m1a7wcnwxzlkmf67dbrb93hf2c17zlm44hr"))))
     (build-system gnu-build-system)
     (native-inputs
      (list autoconf
@@ -917,6 +917,23 @@ required to input, display and edit the text.
 
 This package contains the library database.")
     (license license:lgpl2.1+)))
+
+(define-public m17n-db-1.8.0
+  (package
+    (inherit m17n-db-1.8.11)
+    (version "1.8.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.savannah.gnu.org/git/m17n/m17n-db.git")
+              (commit (string-append "REL-"
+                                     (string-replace-substring version "." "-")))))
+       (sha256
+        (base32
+         "0d43qrsc9fhk6f42bkvzzp8sycqpmav0vhs533k7p30nmvlwvq8m"))))))
+
+(define-public m17n-db m17n-db-1.8.0)
 
 (define-public m17n-lib
   (package
