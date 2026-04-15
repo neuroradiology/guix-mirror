@@ -924,22 +924,23 @@ This package contains the library database.")
     (version "1.8.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "mirror://savannah/m17n/m17n-lib-"
-                           version ".tar.gz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.savannah.gnu.org/git/m17n/m17n-lib.git")
+              (commit (string-append "REL-"
+                                     (string-replace-substring version "." "-")))))
+       (file-name (git-file-name name version))
        (sha256
         (base32
-         "0jp61y09xqj10mclpip48qlfhniw8gwy8b28cbzxy8hq8pkwmfkq"))
+         "0zvgs9xf9lnhab3n8r3ywc1zbpnz5548gm7g03r7r9b587pvz5zx"))
        (patches (search-patches "m17n-lib-1.8.0-use-pkg-config-for-freetype.patch"))))
     (build-system gnu-build-system)
     (native-inputs
-     (if (%current-target-system)
-         (list autoconf
-               automake
-               libtool
-               pkg-config
-               gettext-minimal)
-         (list)))
+     (list autoconf
+           automake
+           libtool
+           pkg-config
+           gettext-minimal))
     (inputs
      (list fribidi
            gd
@@ -960,9 +961,7 @@ This package contains the library database.")
                          (lambda _
                            (substitute* "configure.ac"
                              (("AC_FUNC_MALLOC") "")
-                             (("AC_FUNC_REALLOC") ""))
-                           ;; Trigger bootstrap phase.
-                           (delete-file "./configure"))))
+                             (("AC_FUNC_REALLOC") "")))))
                  (list)))))
     ;; INFO: With `guix lint' the home-page URI returns a small page saying
     ;; that your browser does not handle frames. This triggers the "URI
