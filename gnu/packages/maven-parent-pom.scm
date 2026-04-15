@@ -686,6 +686,34 @@ components.")
                (base32
                 "0cqa072fz55j5xyvixqv8vbd7jsbhb1cd14bzjvm0hbv2wpd9npf"))))))
 
+(define-public java-jte-parent-pom
+  (hidden-package
+    (package
+      (name "java-jte-parent-pom")
+      (version "3.2.3")
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/casid/jte/")
+                (commit version)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "11mabdnzzdl3j3hd7r0ywmid9vwnlsp2cb2lswc6i8frryhkaki7"))))
+      (build-system ant-build-system)
+      (arguments
+       '(#:tests? #f
+         #:phases
+         (modify-phases %standard-phases
+           (delete 'configure)
+           (delete 'build)
+           (replace 'install
+             (install-pom-file "pom.xml")))))
+      (home-page "https://jte.gg")
+      (synopsis "Templates for Java and Kotlin aiming for security & speed")
+      (description "This package provides the parent POM file.")
+      (license license:asl2.0))))
+
 (define-public java-jvnet-parent-pom-3
   (hidden-package
     (package
