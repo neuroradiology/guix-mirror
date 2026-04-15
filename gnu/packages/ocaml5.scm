@@ -1326,6 +1326,30 @@ displayed at the end of the run (with the full logs ready to inspect), with a
 simple (yet expressive) query language to select the tests to run.")
     (license license:isc)))
 
+;; Base for all packages hosted in the main dune repo.
+(define %dune-base
+  (package
+    (name "ocaml5-dune-base")
+    (version "3.19.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ocaml/dune")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "01ys792jnld5yihhyirwkk4jlqm59bk0vrqjvvk5xjn8pp26vryq"))))
+    (build-system dune-build-system)
+    (home-page "https://github.com/ocaml/dune")
+    (synopsis "OCaml build system")
+    (description
+     "Dune is a build system for OCaml.  It provides a consistent
+experience and takes care of the low-level details of OCaml compilation.
+Descriptions of projects, libraries and executables are provided in
+@file{dune} files following an s-expression syntax.")
+    (license license:expat)))
+
 (define-public ocaml5.3-dune-bootstrap
   (package
     (name "ocaml5.3-dune")
