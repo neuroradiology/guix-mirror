@@ -2647,6 +2647,57 @@ OpenJFX distribution.")))
                (apply invoke command)))
            (utime jar 0 0))))))
 
+(define-public java-apiguardian
+  (package
+    (name "java-apiguardian")
+    (version "1.1.2")
+    (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/apiguardian-team/apiguardian")
+               (commit (string-append "r" version))))
+        (file-name (git-file-name name version))
+        (sha256 (base32 "0rbxwfv3wa5d93sv9902p4ahzpjnmy71b5vqmx32lvfwcl9qp8yw"))
+        (modules '((guix build utils)))
+        (snippet '(begin
+                    (for-each delete-file
+                      (find-files "." ".*\\.jar$"))
+                    #t))))
+    (build-system ant-build-system)
+    (arguments
+     `(#:jar-name "apiguardian.jar"
+       #:jdk ,openjdk11
+       #:make-flags (list "-Dant.build.javac.source=1.6"
+                          "-Dant.build.javac.target=1.6")
+       #:source-dir "src/main/java"
+       #:tests? #f ; no tests in the project
+       #:phases
+       (modify-phases %standard-phases
+         (add-before 'build 'enable-debug-info
+           (lambda _
+             (substitute* "build.xml"
+               (("(<javac[^>]+)(/?>)" _ prefix suffix)
+                (string-append prefix " debug=\"true\" " suffix)))))
+         (add-before 'install 'generate-pom.xml
+           (generate-pom.xml "pom.xml"
+                             "org.apiguardian" "apiguardian-api" ,version))
+         (replace 'install
+           (install-from-pom "pom.xml"))
+         (add-after 'strip-jar-timestamps 'add-module-info
+           ,(add-module-info-after-generate-jar-indices
+             "org.apiguardian.api" version)))))
+    (home-page
+     "https://apiguardian-team.github.io/apiguardian/docs/current/api/")
+    (synopsis
+     "Java annotation to document the @@API status of types and members in APIs")
+    (description
+     "Library provides the @@API annotation that is used to annotate public
+ types, methods, constructors, and fields within a framework or application in
+ order to publish their status and level of stability and to indicate how they
+ are intended to be used by consumers of the API.")
+    (license license:asl2.0)))
+
 (define-public javacc-4
   (package
     (name "javacc")
