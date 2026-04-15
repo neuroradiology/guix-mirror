@@ -25,6 +25,7 @@
 ;;; Copyright © 2025 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2025 Julian Flake <julian@flake.de>
 ;;; Copyright © 2026 Mathieu Lirzin <mthl@gnu.org>
+;;; Copyright © 2026 Constantin Tarasov <tarcv@proton.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -2556,6 +2557,25 @@ mobile and embedded systems built on Java.  Its goal is to produce a
 modern, efficient, and fully featured toolkit for developing rich client
 applications.  This package contains UI control classes for the
 OpenJFX distribution.")))
+
+(define-public add-manifest-attributes
+  (lambda (attributes)
+    `(lambda _
+       (use-modules (sxml simple))
+       (let ((attribute-xml
+              (call-with-output-string
+                (lambda (port)
+                  (sxml->xml
+                   `(*TOP*
+                     ,@(map
+                        (lambda (pair)
+                          `(attribute (@ (name ,(car pair))
+                                         (value ,(cdr pair)))))
+                        ,attributes))
+                   port)))))
+         (substitute* "build.xml"
+           (("(<manifest[^>]+)(/>|>(.*)</manifest>)" _ prefix _ body)
+            (string-append prefix ">" body attribute-xml "</manifest>")))))))
 
 (define-public javacc-4
   (package
