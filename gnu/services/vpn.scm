@@ -14,6 +14,7 @@
 ;;; Copyright © 2023 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2024 Richard Sent <richard@freakingpenguin.com>
 ;;; Copyright © 2025 Carlo Zancanaro <carlo@zancanaro.id.au>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -35,6 +36,7 @@
   #:use-module (gnu services configuration)
   #:use-module (gnu services dbus)
   #:use-module (gnu services shepherd)
+  #:use-module (gnu system privilege)
   #:use-module (gnu system shadow)
   #:use-module (gnu packages admin)
   #:use-module (gnu packages vpn)
@@ -62,6 +64,12 @@
 
             strongswan-configuration
             strongswan-service-type
+
+            trojan-configuration
+            trojan-configuration?
+            trojan-configuration-package
+            trojan-configuration-config
+            trojan-service-type
 
             wireguard-peer
             wireguard-peer?
@@ -707,6 +715,73 @@ include ~a/*.conf"
    (description
     "Connect to an IPsec @acronym{VPN, Virtual Private Network} with
 strongSwan.")))
+
+
+;;;
+;;; Trojan
+;;;
+
+(define-record-type* <trojan-configuration>
+  trojan-configuration
+  make-trojan-configuration
+  trojan-configuration?
+  (package  trojan-configuration-package
+            (default trojan))
+  (config   trojan-config))
+
+(define %trojan-accounts
+  (list (user-account
+          (name "trojan")
+          (group "trojan")
+          (system? #t)
+          (comment "Trojan daemon user")
+          (home-directory "/var/empty")
+          (shell (file-append shadow "/sbin/nologin")))
+        (user-group
+          (name "trojan")
+          (system? #t))))
+
+(define (trojan-setuid-program config)
+  "Return a privileged trojan program to use for the service."
+  (privileged-program
+    (program (file-append (trojan-configuration-package config)
+                          "/bin/trojan"))
+    (group "trojan")
+    (capabilities "cap_net_bind_service=ep")))
+
+(define trojan-shepherd-service
+  (match-lambda
+    (($ <trojan-configuration>
+        _ config)
+     (list
+      (shepherd-service
+        (documentation "Trojan service.")
+        (provision '(trojan))
+        (requirement '(user-processes networking))
+        (start #~(make-forkexec-constructor
+                  ;; XXX: It would be cleaner to export and use
+                  ;; `%privileged-program-directory' from '(gnu build
+                  ;; activation)'.
+                  (list "/run/privileged/bin/trojan"
+                        "--config" #$config)
+                  #:user "trojan"
+                  #:group "trojan"
+                  #:log-file "/var/log/trojan.log"))
+        (stop #~(make-kill-destructor)))))))
+
+(define trojan-service-type
+  (service-type
+    (name 'trojan)
+    (description
+     "Run @command{trojan}.")
+    (extensions
+     (list
+      (service-extension account-service-type
+                         (const %trojan-accounts))
+      (service-extension privileged-program-service-type
+                         (compose list trojan-setuid-program))
+      (service-extension shepherd-root-service-type
+                         trojan-shepherd-service)))))
 
 ;;;
 ;;; Wireguard.

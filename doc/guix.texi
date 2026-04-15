@@ -38424,6 +38424,37 @@ The file name of your @file{ipsec.secrets}.  If not @code{#f}, then this and
 @end table
 @end deftp
 
+@anchor{trojan}
+@subsubheading Trojan Service
+@cindex trojan
+
+Run a @uref{https://trojan-gfw.github.io/trojan, Trojan} service to help
+you bypass the @uref{https://en.wikipedia.org/wiki/Great_Firewall, GFW}.
+
+@defvar trojan-service-type
+This is the service type for the
+@uref{https://trojan-gfw.github.io/trojan, trojan} service, its value
+must be a @code{trojan-configuration}.
+
+@lisp
+(service trojan-service-type)
+@end lisp
+@end defvar
+
+@deftp {Data Type} trojan-configuration
+Data type representing the configuration of
+@command{trojan}.
+
+@table @asis
+@item @code{package} (default: @code{trojan})
+The Trojan package to use.
+
+@item @code{config}
+The configuration for the Trojan server.
+
+@end table
+@end deftp
+
 @subsubheading Wireguard
 
 @defvar wireguard-service-type
