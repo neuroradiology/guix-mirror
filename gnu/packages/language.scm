@@ -934,11 +934,12 @@ This package contains the library database.")
     (build-system gnu-build-system)
     (native-inputs
      (if (%current-target-system)
-         (list pkg-config
+         (list autoconf
+               automake
                libtool
-               gettext-minimal
-               autoconf automake)
-         '()))
+               pkg-config
+               gettext-minimal)
+         (list)))
     (inputs
      (list fribidi
            gd
@@ -947,31 +948,33 @@ This package contains the library database.")
            libxml2
            m17n-db))
     (arguments
-     `(#:parallel-build? #f
-       ,@(if (%current-target-system)
-             '(#:phases
-               (modify-phases %standard-phases
-                 ;; AC_FUNC_MALLOC and AC_FUNC_REALLOC usually unneeded
-                 ;; see https://lists.gnu.org/archive/html/autoconf/2003-02/msg00017.html
-                 (add-after 'unpack 'fix-rpl_malloc
-                   (lambda _
-                     (substitute* "configure.ac"
-                       (("AC_FUNC_MALLOC") "")
-                       (("AC_FUNC_REALLOC") ""))
-                     ;; let bootstrap phase run.
-                     (delete-file "./configure")))))
-             '())))
-    ;; With `guix lint' the home-page URI returns a small page saying
+     (list
+      #:parallel-build? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          #$@(if (%current-target-system)
+                 (list (add-after 'unpack 'fix-rpl_malloc
+                         ;; INFO: AC_FUNC_MALLOC and AC_FUNC_REALLOC usually
+                         ;; unneeded.
+                         ;; See: <https://lists.gnu.org/archive/html/autoconf/2003-02/msg00017.html>
+                         (lambda _
+                           (substitute* "configure.ac"
+                             (("AC_FUNC_MALLOC") "")
+                             (("AC_FUNC_REALLOC") ""))
+                           ;; Trigger bootstrap phase.
+                           (delete-file "./configure"))))
+                 (list)))))
+    ;; INFO: With `guix lint' the home-page URI returns a small page saying
     ;; that your browser does not handle frames. This triggers the "URI
     ;; returns suspiciously small file" warning.
     (home-page "https://www.nongnu.org/m17n/")
     (synopsis "Multilingual text processing library (runtime)")
-    (description "The m17n library realizes multilingualization of
-many aspects of applications.  The m17n library represents
-multilingual text as an object named M-text.  M-text is a string with
-attributes called text properties, and designed to substitute for
-string in C.  Text properties carry any information required to input,
-display and edit the text.
+    (description
+     "The m17n library realizes multilingualization of many aspects of
+applications.  The m17n library represents multilingual text as an object
+named M-text.  M-text is a string with attributes called text properties, and
+designed to substitute for string in C.  Text properties carry any information
+required to input, display and edit the text.
 
 This package contains the library runtime.")
     (license license:lgpl2.1+)))
