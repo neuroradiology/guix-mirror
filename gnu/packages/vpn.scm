@@ -64,6 +64,8 @@
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
+  #:use-module (gnu packages boost)
+  #:use-module (gnu packages databases)
   #:use-module (gnu packages check)
   #:use-module (gnu packages dns)
   #:use-module (gnu packages autotools)
@@ -1172,6 +1174,46 @@ VPN.  The gratis tier offers unlimited bandwidth for up to 10 devices.")
      "Tinc is a VPN that uses tunnelling and encryption to create a secure
 private network between hosts on the internet.")
     (license license:gpl2+)))
+
+(define-public trojan
+  (package
+    (name "trojan")
+    (version "1.16.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/trojan-gfw/trojan")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0v24hy46vmbx4yjnf49w2ib5l893b19imykk86zbyj1sfh8ijakw"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      ;; Since the tests try to bind some ports, running them in parallel can
+      ;; lead to an infinite wait in one of the tests because a port is
+      ;; already in use by the other. The hangup is non-deterministic.
+      #:parallel-tests? #f
+      #:configure-flags
+      #~(list
+         (string-append "-DMYSQL_INCLUDE_DIR="
+                        #$(this-package-input "mysql") "/include/mysql"))))
+    (native-inputs (list curl netcat python))
+    (inputs (list boost-1.88
+                  ;; NOTE: the current version of mysql@5.7.33 is ABI
+                  ;; compatible with openssl@1.1.
+                  mysql openssl-1.1))
+    (home-page "https://trojan-gfw.github.io/trojan")
+    (synopsis "Unidentifiable mechanism for bypassing GFW")
+    (description
+     "An unidentifiable mechanism that helps you bypass GFW.
+Trojan is not a fixed program or protocol.  It's an idea, an idea that
+imitating the most common service, to an extent that it behaves identically,
+could help you get across the Great FireWall permanently, without being
+identified ever.")
+    (license license:gpl3)))
+
 
 (define-public sshuttle
   (package
