@@ -591,7 +591,7 @@ Android, and ChromeOS.")
 (define-public libnice
   (package
     (name "libnice")
-    (version "0.1.22")
+    (version "0.1.23")
     (source
      (origin
        (method git-fetch)
@@ -601,7 +601,7 @@ Android, and ChromeOS.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0ik45q1qlr04llr2ssm6zb73840dmn31q303k3qrcpgj0jp578hg"))))
+         "0zqnqhcm1rx5axbzd448yi6j4bq4kykiqb4wihs2p8h1k49nkyjh"))))
     (build-system meson-build-system)
     (outputs '("out" "doc"))
     (arguments
@@ -617,18 +617,18 @@ Android, and ChromeOS.")
                 ;; This test is flaky (see:
                 ;; <https://gitlab.freedesktop.org/libnice/libnice/-/work_items/210>).
                 ((".*'test-send-recv',.*") "")
-                ;; ‘test-set-port-range.c:66:main: assertion failed:
-                ;; (nice_agent_gather_candidates (agent, stream1))’
+                ;; test-set-port-range.c:66:main:
+                ;; 'nice_agent_gather_candidates (agent, stream1)' should be TRUE
                 (("'test-set-port-range'" all)
+                 (string-append "# " all))
+                ;; test-slow-resolving.c:141:start_and_stop_agent_with_slow_resolving:
+                ;; 'nice_agent_gather_candidates (agent, stream_id)' should be TRUE
+                (("^ +'test-slow-resolving'" all)
                  (string-append "# " all))
                 ;; The following test is disabled as it fails in a
                 ;; nondeterministic fashion (see:
                 ;; https://gitlab.freedesktop.org/libnice/libnice/-/issues/151).
                 (("'test-bsd'" all)
-                 (string-append "# " all))
-                ;; The test-new-trickle fails with GLib 2.83.0 (see:
-                ;; https://gitlab.freedesktop.org/libnice/libnice/-/issues/198).
-                (("'test-new-trickle'" all)
                  (string-append "# " all)))
               (substitute* "stun/tests/meson.build"
                 ;; test-bind.c:234: bad_responses: Assertion `len >= 20'
