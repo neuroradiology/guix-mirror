@@ -1758,19 +1758,20 @@ artifactId=maven-core" ,(package-version maven-core-bootstrap))))
                 ;; we use the versions we have packaged by default
                 (substitute* '("build/classes/META-INF/plexus/default-bindings.xml"
                                "build/classes/META-INF/plexus/components.xml")
-                  (("maven-install-plugin:[0-9.]+")
+                  ;; 'M-' is to also capture '-M<number>' suffix in some versions
+                  (("maven-install-plugin:[0-9.M-]+")
                    (string-append "maven-install-plugin:"
                                   ,(package-version maven-install-plugin)))
-                  (("maven-resources-plugin:[0-9.]+")
+                  (("maven-resources-plugin:[0-9.M-]+")
                    (string-append "maven-resources-plugin:"
                                   ,(package-version maven-resources-plugin)))
-                  (("maven-compiler-plugin:[0-9.]+")
+                  (("maven-compiler-plugin:[0-9.M-]+")
                    (string-append "maven-compiler-plugin:"
                                   ,(package-version maven-compiler-plugin)))
-                  (("maven-surefire-plugin:[0-9.]+")
+                  (("maven-surefire-plugin:[0-9.M-]+")
                    (string-append "maven-surefire-plugin:"
                                   ,(package-version maven-surefire-plugin)))
-                  (("maven-jar-plugin:[0-9.]+")
+                  (("maven-jar-plugin:[0-9.M-]+")
                    (string-append "maven-jar-plugin:"
                                   ,(package-version maven-jar-plugin))))))
             (add-after 'fix-plugin-versions 'rebuild
