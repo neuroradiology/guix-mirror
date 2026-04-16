@@ -421,6 +421,7 @@ software vendors, application developers and computer science researchers.")
 (define-public openmpi-5
   (package
     (inherit openmpi)
+    (name "openmpi-next")
     (version "5.0.10")
     (source
      (origin
