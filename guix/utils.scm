@@ -90,6 +90,8 @@
             gnu-triplet->nix-system
             %current-system
             %current-target-system
+            %current-system-transformations
+            get-system-transformations-chain
             package-name->name+version
             downstream-package-name
             target-linux?
@@ -712,6 +714,17 @@ returned by `config.guess'."
   ;; Either #f or a GNU triplet representing the target system we are
   ;; cross-building to.
   (make-parameter #f))
+
+(define %current-system-transformations
+  ;; List of procedures that transform packages from system.
+  (make-parameter '()))
+
+(define (get-system-transformations-chain)
+  ;; Return a procedure chain that applies the current system transformations.
+  (let ((transformations (if (null? (%current-system-transformations))
+                             (list identity)
+                             (%current-system-transformations))))
+    (apply compose transformations)))
 
 (define* (package-name->name+version spec
                                      #:optional (delimiter #\@))

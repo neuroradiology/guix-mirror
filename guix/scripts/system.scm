@@ -1337,6 +1337,7 @@ resulting from command-line parsing."
                           (raise
                            (formatted-message
                             (G_ "image lacks an operating-system")))))
+         (transformations (operating-system-transformations os))
          (target-file (match args
                         ((first second) second)
                         (_ #f)))
@@ -1397,7 +1398,8 @@ resulting from command-line parsing."
                                #:target target-file
                                #:gc-root (assoc-ref opts 'gc-root)))))
           #:target target
-          #:system system)))
+          #:system system
+          #:transformations transformations)))
     (warn-about-disk-space)))
 
 (define (resolve-subcommand name)

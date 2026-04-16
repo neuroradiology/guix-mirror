@@ -2093,46 +2093,50 @@ This is an internal procedure."
   ;; Compute the derivation and cache the result.  Caching is important
   ;; because some derivations, such as the implicit inputs of the GNU build
   ;; system, will be queried many, many times in a row.
-  (mcached (mlet* %store-monad ((bag -> (package->bag package system #f
-                                                      #:graft? graft?))
-                                (drv (bag->derivation bag package)))
-             (if graft?
-                 (>>= (bag-grafts bag)
-                      (match-lambda
-                        (()
-                         (return drv))
-                        (grafts
-                         (mlet %store-monad ((guile (package->derivation
-                                                     (guile-for-grafts)
-                                                     system #:graft? #f)))
-                           (graft-derivation* drv grafts
-                                              #:system system
-                                              #:guile guile)))))
-                 (return drv)))
-           package system #f graft?))
+  (let* ((transformation-chain (get-system-transformations-chain))
+         (package (transformation-chain package)))
+    (mcached (mlet* %store-monad ((bag -> (package->bag package system #f
+                                                        #:graft? graft?))
+                                  (drv (bag->derivation bag package)))
+               (if graft?
+                   (>>= (bag-grafts bag)
+                        (match-lambda
+                          (()
+                           (return drv))
+                          (grafts
+                           (mlet %store-monad ((guile (package->derivation
+                                                       (guile-for-grafts)
+                                                       system #:graft? #f)))
+                             (graft-derivation* drv grafts
+                                                #:system system
+                                                #:guile guile)))))
+                   (return drv)))
+             package system #f graft?)))
 
 (define* (package->cross-derivation package target
                                     #:optional (system (%current-system))
                                     #:key (graft? (%graft?)))
   "Cross-build PACKAGE for TARGET (a GNU triplet) from host SYSTEM (a Guix
 system identifying string)."
-  (mcached (mlet* %store-monad ((bag -> (package->bag package system target
-                                                      #:graft? graft?))
-                                (drv (bag->derivation bag package)))
-             (if graft?
-                 (>>= (bag-grafts bag)
-                      (match-lambda
-                        (()
-                         (return drv))
-                        (grafts
-                         (mlet %store-monad ((guile (package->derivation
-                                                     (guile-for-grafts)
-                                                     system #:graft? #f)))
-                           (graft-derivation* drv grafts
-                                              #:system system
-                                              #:guile guile)))))
-                 (return drv)))
-           package system target graft?))
+  (let* ((transformation-chain (get-system-transformations-chain))
+         (package (transformation-chain package)))
+    (mcached (mlet* %store-monad ((bag -> (package->bag package system target
+                                                        #:graft? graft?))
+                                  (drv (bag->derivation bag package)))
+               (if graft?
+                   (>>= (bag-grafts bag)
+                        (match-lambda
+                          (()
+                           (return drv))
+                          (grafts
+                           (mlet %store-monad ((guile (package->derivation
+                                                       (guile-for-grafts)
+                                                       system #:graft? #f)))
+                             (graft-derivation* drv grafts
+                                                #:system system
+                                                #:guile guile)))))
+                   (return drv)))
+             package system target graft?)))
 
 (define* (package-output store package
                          #:optional (output "out") (system (%current-system)))
@@ -2190,9 +2194,11 @@ unless you know what you are doing."
 (define-gexp-compiler (package-compiler (package <package>) system target)
   ;; Compile PACKAGE to a derivation for SYSTEM, optionally cross-compiled for
   ;; TARGET.  This is used when referring to a package from within a gexp.
-  (if target
-      (package->cross-derivation package target system)
-      (package->derivation package system)))
+  (let* ((transformation-chain (get-system-transformations-chain))
+         (package (transformation-chain package)))
+    (if target
+        (package->cross-derivation package target system)
+        (package->derivation package system))))
 
 (define* (origin->derivation origin
                              #:optional (system (%current-system)))

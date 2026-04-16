@@ -103,6 +103,7 @@
             operating-system-host-name
             operating-system-hosts-file ;deprecated
             operating-system-hurd
+            operating-system-transformations
             operating-system-kernel
             operating-system-kernel-file
             operating-system-kernel-arguments
@@ -242,6 +243,9 @@ VERSION is the target version of the boot-parameters record."
   make-operating-system
   operating-system?
   this-operating-system
+
+  (transformations operating-system-transformations ; list of procedures that
+                   (default '()))                   ; take a package argument.
 
   (kernel operating-system-kernel                 ; package
           (default linux-libre))
@@ -1673,12 +1677,15 @@ configurations."
       ;; XXX: This is not super elegant but we can't pass SYSTEM and TARGET to
       ;; 'operating-system-derivation'.
       (parameterize ((%current-system system)
-                     (%current-target-system target))
+                     (%current-target-system target)
+                     (%current-system-transformations
+                      (operating-system-transformations os)))
         (run-with-store store
           (mbegin %store-monad
             (set-guile-for-build (default-guile))
             (operating-system-derivation os))
           #:system system
-          #:target target))))))
+          #:target target
+          #:transformations (%current-system-transformations)))))))
 
 ;;; system.scm ends here

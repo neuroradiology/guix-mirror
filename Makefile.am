@@ -501,6 +501,7 @@ EXAMPLES =					\
   gnu/system/examples/devel-hurd64.tmpl		\
   gnu/system/examples/devel-hurd.tmpl		\
   gnu/system/examples/lightweight-desktop.tmpl	\
+  gnu/system/examples/lightweight-desktop-with-transformations.tmpl	\
   gnu/system/examples/docker-image.tmpl		\
   gnu/system/examples/plasma.tmpl		\
   gnu/system/examples/raspberry-pi-64.tmpl	\

@@ -1751,7 +1751,8 @@ coalesce them into a single call."
                                      (run-with-store store
                                        (mproc obj)
                                        #:system (%current-system)
-                                       #:target (%current-target-system)))
+                                       #:target (%current-target-system)
+                                       #:transformations (%current-system-transformations)))
                                    lst)
             store)))
 
@@ -1851,15 +1852,20 @@ the store."
                          #:key
                          (guile-for-build (%guile-for-build))
                          (system (%current-system))
-                         (target #f))
+                         (target #f)
+                         (transformations '()))
   "Run MVAL, a monadic value in the store monad, in STORE, an open store
-connection, and return the result."
+connection, and return the result.
+
+TRANSFORMATIONS is a list of procedures that take a package, possibly
+manipulating the package, and return a package."
   ;; Initialize the dynamic bindings here to avoid bad surprises.  The
   ;; difficulty lies in the fact that dynamic bindings are resolved at
   ;; bind-time and not at call time, which can be disconcerting.
   (parameterize ((%guile-for-build guile-for-build)
                  (%current-system system)
-                 (%current-target-system target))
+                 (%current-target-system target)
+                 (%current-system-transformations transformations))
     (call-with-values (lambda ()
                         (run-with-state mval store))
       (lambda (result new-store)
