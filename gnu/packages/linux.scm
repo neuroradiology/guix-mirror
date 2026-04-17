@@ -662,6 +662,50 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
     (sha256
      (base32 "1ifnfhpakzffn4b8n7x7w5cps9mzjxlkcfz9zqak2vaw8nzvl39f"))))
 
+;; Support CJK characters in Linux console.
+(define (cjktty-source commit hash)
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+           (url "https://github.com/bigshans/cjktty-patches")
+           (commit commit)))
+    (file-name (string-append "cjktty-patches." (string-take commit 7)))
+    (sha256 hash)))
+
+;; TODO: Update patches for older kernel versions.
+(define %cjktty-patches
+  (cjktty-source
+   "c94495ce99c1a26f6cce8d0da222bee6121e4e08"
+   (base32 "1mgj9cybr0h7svq6is0m5kw1dj6ijcscq2fjk660h1djrsmyvz77")))
+
+(define %cjktty-32x32-font-data-patch-6.6
+  (let ((source
+         (cjktty-source
+          "b43d618da6d6536338761a5fc7c9c377c318fb9e"
+          (base32 "1a7z3p4l6x092qhv8y40s3p194qb5bfcizng381fyl4j1z07lp5g"))))
+    (file-append source "/cjktty-add-cjk32x32-font-data.patch")))
+
+(define %cjktty-32x32-font-data-patch-6.1
+  (let ((source
+         (cjktty-source
+          "297e9eb03e40395a3bc5a2bb96dceb43ba793699"
+          (base32 "1z7f7h5yljn46rlsjy843x3infarvx41law1lj33sg1cvl75a40l"))))
+    (file-append source "/cjktty-add-cjk32x32-font-data.patch")))
+
+(define %cjktty-32x32-font-data-patch-5.15
+  (let ((source
+         (cjktty-source
+          "e6c1a1d11bd49497066b9ebc13f6df44e28e7a50"
+          (base32 "000z96r67j43gihn910r2vh36iird1qwk3q2ab3jr721sv7wl20m"))))
+    (file-append source "/cjktty-add-cjk32x32-font-data.patch")))
+
+(define %cjktty-32x32-font-data-patch-5.10
+  (let ((source
+         (cjktty-source
+          "4de75bb1e97216707a67dc27c6837344b41b8a27"
+          (base32 "188f63yv61952wyqw76ssilkixc8pbmwyf9yx58aa2p34mblcyzf"))))
+    (file-append source "/cjktty-add-cjk32x32-font-data.patch")))
+
 (define (source-with-patches source patches)
   (origin
     (inherit source)
@@ -671,40 +715,59 @@ corresponding UPSTREAM-SOURCE (an origin), using the given DEBLOB-SCRIPTS."
 (define-public linux-libre-6.19-source
   (source-with-patches linux-libre-6.19-pristine-source
                        (list %boot-logo-patch
-                             %linux-libre-arm-export-__sync_icache_dcache-patch)))
+                             %linux-libre-arm-export-__sync_icache_dcache-patch
+                             (file-append %cjktty-patches "/v6.x/cjktty-6.19.patch")
+                             %cjktty-32x32-font-data-patch-6.6)))
 
 (define-public linux-libre-6.18-source
   (source-with-patches linux-libre-6.18-pristine-source
                        (list %boot-logo-patch
-                             %linux-libre-arm-export-__sync_icache_dcache-patch)))
+                             %linux-libre-arm-export-__sync_icache_dcache-patch
+                             (file-append %cjktty-patches "/v6.x/cjktty-6.17.8.patch")
+                             %cjktty-32x32-font-data-patch-6.6)))
 
 (define-public linux-libre-6.12-source
   (source-with-patches linux-libre-6.12-pristine-source
                        (list %boot-logo-patch
-                             %linux-libre-arm-export-__sync_icache_dcache-patch)))
+                             %linux-libre-arm-export-__sync_icache_dcache-patch
+                             ;; (file-append %cjktty-patches "/v6.x/cjktty-6.12.63.patch")
+                             ;; %cjktty-32x32-font-data-patch-6.6
+                             )))
 
 (define-public linux-libre-6.6-source
   (source-with-patches linux-libre-6.6-pristine-source
                        (list %boot-logo-patch
-                             %linux-libre-arm-export-__sync_icache_dcache-patch)))
+                             %linux-libre-arm-export-__sync_icache_dcache-patch
+                             ;; (file-append %cjktty-patches "/v6.x/cjktty-6.6.patch")
+                             ;; %cjktty-32x32-font-data-patch-6.6
+                             )))
 
 (define-public linux-libre-6.1-source
   (source-with-patches linux-libre-6.1-pristine-source
                        (append
                         (list %boot-logo-patch
-                              %linux-libre-arm-export-__sync_icache_dcache-patch)
+                              %linux-libre-arm-export-__sync_icache_dcache-patch
+                              ;; (file-append %cjktty-patches "/v6.x/cjktty-6.1.patch")
+                              ;; %cjktty-32x32-font-data-patch-6.1
+                              )
                         (search-patches
                          "linux-libre-infodocs-target.patch"))))
 
 (define-public linux-libre-5.15-source
   (source-with-patches linux-libre-5.15-pristine-source
                        (list %boot-logo-patch
-                             %linux-libre-arm-export-__sync_icache_dcache-patch)))
+                             %linux-libre-arm-export-__sync_icache_dcache-patch
+                             ;; (file-append %cjktty-patches "/v5.x/cjktty-5.15.patch")
+                             ;; %cjktty-32x32-font-data-patch-5.15
+                             )))
 
 (define-public linux-libre-5.10-source
   (source-with-patches linux-libre-5.10-pristine-source
                        (list %boot-logo-patch
-                             %linux-libre-arm-export-__sync_icache_dcache-patch)))
+                             %linux-libre-arm-export-__sync_icache_dcache-patch
+                             ;; (file-append %cjktty-patches "/v5.x/cjktty-5.10.patch")
+                             ;; %cjktty-32x32-font-data-patch-5.10
+                             )))
 
 
 ;;;
