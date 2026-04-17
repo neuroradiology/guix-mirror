@@ -62565,7 +62565,7 @@
                                 rust-zlib-rs-0.6.3
                                 rust-zmij-1.0.21
                                 rust-zopfli-0.8.3))
-                     (mesa =>           ; TODO: Maintain this automatically
+                     (mesa =>           ; TODO: Maintain this automatically.
                            (list rust-bitflags-2.9.1
                                  rust-cfg-if-1.0.0
                                  rust-equivalent-1.0.1
@@ -80948,6 +80948,7 @@
                                                            rust-xcursor-0.3.10
                                                            rust-zerocopy-0.8.27
                                                            rust-zerocopy-derive-0.8.27))
+
                      (rusty =>
                             (list rust-addr2line-0.24.2
                                   rust-adler2-2.0.1
