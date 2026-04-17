@@ -920,7 +920,7 @@ let () = String.split_on_char ':' (Sys.getenv \"OCAMLPATH\")
 (define-public ocaml-opam-file-format
   (package
     (name "ocaml-opam-file-format")
-    (version "2.1.4")
+    (version "2.2.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -929,7 +929,7 @@ let () = String.split_on_char ':' (Sys.getenv \"OCAMLPATH\")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0dmnb1mqdy4913f9ma446hi5m99q7hfibj6j0m8x2wsfnfy2fw62"))))
+                "05l2zlcz9m7sdaj5jcx83xmiygzinbavz8j46nc2gx20xg9c6vzh"))))
     (build-system ocaml-build-system)
     (arguments
      `(#:tests? #f; No tests
@@ -948,7 +948,7 @@ the opam file format.")
 (define ocaml-opam-core
   (package
     (name "ocaml-opam-core")
-    (version "2.1.5")
+    (version "2.5.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -957,7 +957,7 @@ the opam file format.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0ckd87rcmcz11iyhhm5qnmy27jbdffx6n1fr06hvrqqrzi00jljh"))))
+                "10diw6wdl6v89kbvb8x22dbfacw1ikhl63hybyp2s7560450hygc"))))
     (build-system dune-build-system)
     (arguments `(#:package "opam-core"
                  ;; tests are run with the opam package
@@ -976,7 +976,11 @@ the opam file format.")
     (propagated-inputs
      (list ocaml-graph
            ocaml-re
-           ocaml-cppo))
+           ocaml-sha
+           ocaml-jsonm
+           ocaml-swhid-core
+           ocaml-patch
+           ocaml-uutf))
     (inputs (list bubblewrap))
     (home-page "https://opam.ocamlpro.com/")
     (synopsis "Package manager for OCaml")
@@ -1004,8 +1008,7 @@ Git-friendly development workflow.")
   (package
     (inherit ocaml-opam-core)
     (name "opam-installer")
-    (native-inputs (list ocaml-opam-format
-                         ocaml-cmdliner))
+    (native-inputs (list ocaml-opam-format))
     (inputs '())
     (propagated-inputs '())
     (arguments `(#:package "opam-installer"
@@ -1057,7 +1060,8 @@ OPAM.")
                                            (%store-directory)
                                            " /run/current-system /usr")))))))))
     (inputs (list bubblewrap))
-    (propagated-inputs (list ocaml-opam-repository))))
+    (propagated-inputs (list ocaml-opam-repository
+                             ocaml-spdx-licenses))))
 
 (define ocaml-opam-solver
   (package
@@ -1066,7 +1070,9 @@ OPAM.")
     (inputs '())
     (propagated-inputs (list ocaml-opam-format
                              ocaml-mccs
-                             ocaml-dose3))
+                             ocaml-dose3
+                             ocaml-cudf
+                             opam-0install-cudf))
     (arguments `(#:package "opam-solver"
                  ;; tests are run with the opam package
                  #:tests? #f
@@ -1092,8 +1098,7 @@ OPAM.")
            ocaml-opam-solver
            ocaml-opam-repository
            ocaml-base64
-           ocaml-re
-           ocaml-cmdliner))))
+           ocaml-re))))
 
 (define-public opam
   (package
@@ -1164,7 +1169,6 @@ name = Guix Builder")
                            (file-name (git-file-name "opam-repo" commit))
                            (sha256 (base32 hash))))))
        `(("dune" ,dune)
-         ("ocaml-cppo" ,ocaml-cppo)
 
          ;; For tests.
          ("git" ,git-minimal/pinned)
@@ -1216,6 +1220,130 @@ name = Guix Builder")
      ;; OPAM is used as a tool and not as a library, we can use the OCaml 4.14
      ;; compiled opam until opam is compatible with OCaml 5.0.
      `((ocaml5.0-variant . ,(delay opam))))))
+
+(define-public ocaml-opam-0install-cudf
+  (package
+    (name "ocaml-opam-0install-cudf")
+    (version "0.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ocaml-opam/opam-0install-cudf")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "12v1bgnxcxdylgxbsjlcr90rzwcp39rjlv191cy8g2s33nyxyi2c"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list ocaml-cudf ocaml-0install-solver))
+    (synopsis "Opam solver using 0install backend using the CUDF interface")
+    (description
+     "Opam's default solver is designed to maintain a set of packages
+over time, minimising disruption when installing new programs and
+finding a compromise solution across all packages.
+
+In many situations (e.g. CI, local roots or duniverse builds) this
+is not necessary, and we can get a solution much faster by using
+a different algorithm.
+
+This package provides a generic solver library which uses 0install's
+solver library. The library uses the CUDF library in order to interface
+with opam as it is the format common used to talk to all the supported solvers.")
+    (home-page "https://github.com/ocaml-opam/opam-0install-cudf")
+    (license license:isc)))
+
+(define-public ocaml-0install-solver
+  (package
+    (name "ocaml-0install-solver")
+    (version "2.18")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/0install/0install")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1hm72k355qwgh16hngmnd77bgawf20ipnqxfncdzl10rqrc0640b"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list))
+    (synopsis "Package dependency solver")
+    (description
+     "A package dependency resolver based on a SAT solver. This was originally
+written for the 0install package manager, but is now generic and is also used
+as a solver backend for opam.
+The SAT solver is based on MiniSat (http://minisat.se/Papers.html) and
+the application to package management is based on OPIUM (Optimal Package
+Install/Uninstall Manager). 0install-solver uses a (novel?) strategy to find
+the optimal solution extremely quickly (even for a SAT-based solver).")
+    (home-page "https://github.com/0install/0install")
+    (license license:lgpl2.1)))
+
+(define-public ocaml-spdx-licenses
+  (package
+    (name "ocaml-spdx-licenses")
+    (version "1.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kit-ty-kate/spdx_licenses")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "16nqhh2w2l5sky3i77v854yyyx8d9hgmmg14mkr8m7ym1syvp7mz"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list))
+    (synopsis "A library providing a strict SPDX License Expression parser")
+    (description
+     "An OCaml library aiming to provide an up-to-date and strict SPDX License Expression parser.
+It implements the format described in: https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/
+See https://spdx.org/licenses/ for more details.")
+    (home-page "https://github.com/kit-ty-kate/spdx_licenses")
+    (license license:mit)))
+
+(define-public ocaml-swhid-core
+  (package
+    (name "ocaml-swhid-core")
+    (version "0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ocamlpro/swhid_core")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0h3zndyk94lf2lakc3cb8b7a00jqh0y1m8xk6mg61gj2kdpdbfdq"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list))
+    (synopsis "OCaml library to work with swhids")
+    (description
+     "swhid_core is an OCaml library to with with Software Heritage persistent identifiers (swhids).
+This is the core library, for most use cases you should use the swhid library instead.")
+    (home-page "https://github.com/ocamlpro/swhid_core")
+    (license license:isc)))
+
+(define-public ocaml-patch
+  (package
+    (name "ocaml-patch")
+    (version "3.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/hannesm/patch")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1zg35f427ixd3jhkiwk91sil45pmf6ns7yfcgyi6gf2r0y241xn3"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list))
+    (synopsis "Patch library purely in OCaml")
+    (description
+     "This is a library which parses unified diff and git diff output, and can apply a patch in memory.")
+    (home-page "https://github.com/hannesm/patch")
+    (license license:isc)))
 
 (define-public ocaml-opam-monorepo
   (package
