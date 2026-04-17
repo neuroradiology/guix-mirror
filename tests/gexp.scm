@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2014-2025 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2014-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2021-2022 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2026 David Elsing <david.elsing@posteo.net>
 ;;;
@@ -1794,6 +1794,23 @@ importing.* \\(guix config\\) from the host"
                                             "/bin/guile"))
                    (not (member (derivation-file-name native) refs))
                    (member (derivation-file-name cross) refs))))))
+
+(test-assertm "lower-object, current-transformation"
+  (mlet* %store-monad ((file -> (computed-file "coreutils-transformed"
+                                               #~(symlink #$coreutils
+                                                          #$output)
+                                               #:guile %bootstrap-guile))
+                       (drv (state-parameterize ((current-transformation
+                                                  (lambda (obj)
+                                                    (if (eq? obj coreutils)
+                                                        grep
+                                                        obj))))
+                                (lower-object file)))
+                       (bad (lower-object coreutils))
+                       (good (lower-object grep))
+                       (refs (references* (derivation-file-name drv))))
+    (return (and (member (derivation-file-name good) refs)
+                 (not (member (derivation-file-name bad) refs))))))
 
 (test-assertm "references-file"
   (let* ((exp      #~(symlink #$%bootstrap-guile #$output))
