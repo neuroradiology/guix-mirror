@@ -147,7 +147,7 @@
 ;;; Copyright © 2024 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2024, 2025 Spencer King <spencer.king@wustl.edu>
 ;;; Copyright © 2024 emma thompson <bigbookofbug@proton.me>
-;;; Copyright © 2024-2025 Liam Hupfer <liam@hpfr.net>
+;;; Copyright © 2024-2026 Liam Hupfer <liam@hpfr.net>
 ;;; Copyright © 2024-2025 Alvin Hsu <aurtzy@gmail.com>
 ;;; Copyright © 2024 Olivier Rojon <o.rojon@posteo.net>
 ;;; Copyright © 2024 Divya Ranjan Pattanaik <divya@subvertising.org>
@@ -27694,9 +27694,9 @@ included within Emacs.  See @code{esxml-to-xml} for a concise description of
 the format.")
     (license license:gpl3+)))
 
-(define-public emacs-nov-el
+(define-public emacs-nov
   (package
-    (name "emacs-nov-el")
+    (name "emacs-nov")
     (version "0.5.0")
     (source
      (origin
@@ -27724,6 +27724,9 @@ the format.")
     (description
      "@code{nov.el} provides a major mode for reading EPUB documents.")
     (license license:gpl3+)))
+
+(define-deprecated-package emacs-nov-el
+  emacs-nov)
 
 (define-public epipe
   (package
@@ -40596,7 +40599,7 @@ text-property translator.")
     (native-inputs (list emacs-buttercup
                          emacs-djvu
                          emacs-log4e
-                         emacs-nov-el
+                         emacs-nov
                          emacs-org-roam
                          emacs-pdf-tools
                          emacs-with-simulated-input))
