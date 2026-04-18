@@ -72,16 +72,16 @@ performance of multiple commands with a colorful terminal user interface.")
 (define-public river
   (package
     (name "river")
-    (version "0.3.12")
+    (version "0.3.13")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://codeberg.org/river/river")
+             (url "https://codeberg.org/river/river-classic")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1jh374v6c0mfrppj0fgz177qxi3ihcisq158ismqnhagnbdk3z2w"))))
+        (base32 "0jchff736a7qk9brvqv4mp1s9z1xyz7lgz0sr9qdwq51432szdaw"))))
     (build-system zig-build-system)
     (arguments
      (list #:zig zig-0.15
@@ -127,7 +127,7 @@ performance of multiple commands with a colorful terminal user interface.")
     (home-page "https://isaacfreund.com/software/river/")
     (synopsis "Dynamic tiling Wayland compositor")
     (description
-     "River is a dynamic tiling Wayland compositor with flexible
+     "River classic is a dynamic tiling Wayland compositor with flexible
 runtime configuration.  It can run nested in an X11/Wayland session or also
 directly from a tty using KMS/DRM.")
     (license license:gpl3)))
