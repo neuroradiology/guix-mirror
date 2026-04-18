@@ -5609,3 +5609,33 @@ Revoy and collaborators for use in the comic strip Pepper&Carrot.")
                    license:gpl2+
                    license:asl2.0
                    license:cc-by3.0))))
+
+(define-public font-ubuntu-sans
+  (package
+    (name "font-ubuntu-sans")
+    (version "1.006")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+	      (url "https://github.com/canonical/Ubuntu-Sans-fonts")
+	      (commit "9554af00fb9d438a12c916df8451c10dcedc9b7e")))
+       (file-name (git-file-name name version))
+       (sha256
+	(base32 "05xf44dxyb56kq0hvfg1yv2sgy1ijiaakqg6zvvlc9d0ld0wvw1y"))))
+    (build-system font-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+	  (add-after 'unpack 'enter-font-directory
+	    (lambda _
+	      (chdir "fonts"))))))
+    (home-page "https://github.com/canonical/Ubuntu-Sans-fonts")
+    (synopsis "Ubuntu Sans font family")
+    (description
+     "Ubuntu Sans is a contemporary sans-serif typeface designed by Canonical,
+	the makers of Ubuntu.  It is part of the expanded Ubuntu font family and
+	offers a clean, reliable, and free typographic voice for the operating
+	system and its community.")
+    (license license:ufl1.0)))
