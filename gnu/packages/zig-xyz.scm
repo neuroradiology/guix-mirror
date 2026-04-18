@@ -509,6 +509,26 @@ interface.")
     (home-page "https://codeberg.org/ifreund/zig-wlroots")
     (license license:expat)))
 
+(define-public zig-wlroots-0.20
+  (package
+    (inherit zig-wlroots)
+    (name "zig-wlroots")
+    (version "0.20.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://codeberg.org/ifreund/zig-wlroots")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1ly49nlhl6hkh48vpwdggd8m124bamjslqvxiw96jmq3bc2m1fa1"))))
+    (propagated-inputs
+     (list wlroots-0.20
+           zig-pixman
+           zig-wayland
+           zig-xkbcommon))))
+
 (define-public zig-xkbcommon
   (package
     (name "zig-xkbcommon")
