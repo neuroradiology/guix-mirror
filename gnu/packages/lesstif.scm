@@ -18,57 +18,72 @@
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (gnu packages lesstif)
+  #:use-module (guix build-system gnu)
+  #:use-module (guix download)
+  #:use-module (guix gexp)
+  #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages)
-  #:use-module (guix download)
-  #:use-module (guix build-system gnu)
-  #:use-module (guix git-download)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages c)
   #:use-module (gnu packages flex)
   #:use-module (gnu packages fontutils)
   #:use-module (gnu packages gcc)
+  #:use-module (gnu packages image)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages xorg))
 
-
 (define-public motif
-  ;; This commit is from February 2023 and v2.3.8 from 2017.
-  (let ((commit "0f556b0873c72ba1152a12fd54c3198ee039e413")
-        (revision "1"))
-    (package
-      (name "motif")
-      (version (git-version "2.3.8" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://git.code.sf.net/p/motif/code")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32
-           "1g28i4978p9dpcdxv2yx4m17bchdypm3yy6m6gzchdlrv2iklhl9"))))
-      (build-system gnu-build-system)
-      (inputs
-       (list libx11 xorgproto))
-      (propagated-inputs
-       (list fontconfig freetype libxext libxft libxpm libxt xbitmaps))
-      (native-inputs
-       ;; This fails to build with GCC 14 due to missing header includes and
-       ;; other C semantics issues.
-       (list gcc-11
-             autoconf
-             automake
-             byacc
-             flex
-             libtool
-             pkg-config))
-      (home-page "https://motif.ics.com/motif")
-      (synopsis "Toolkit for the X window system")
-      (description "Motif is a standard graphical user interface, (as defined
+  (package
+    (name "motif")
+    (version "2.5.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/thentenaar/motif")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "028cah4ifc6miw5k8i6rzvrkbwfjq40n6lfyldnn40qwfsb61bb0"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ;The tests require an X server to run
+      #:configure-flags #~'("--disable-demos")
+      #:phases #~(modify-phases %standard-phases
+          (replace 'bootstrap
+            (lambda _
+              (invoke "autoreconf" "-fi"))))))
+    (inputs (list xorgproto))
+    (propagated-inputs
+      (list fontconfig
+            freetype
+            libpng
+            libxcursor
+            libxext
+            libxft
+            libxpm
+            libxmu
+            libxrandr
+            libxrender
+            libxt
+            libx11
+            xbitmaps))
+    (native-inputs
+      (list autoconf
+            automake
+            byacc
+            flex
+            gcc
+            libtool
+            pkg-config))
+    (home-page "https://github.com/thentenaar/motif")
+    (synopsis "Legendary toolkit for the X window system")
+    (description
+     "Motif is a standard graphical user interface, (as defined
 by the IEEE 1295 specification), used on more than 200 hardware and software
 platforms.  It provides application developers, end users, and system vendors
 with a widely used environment for standardizing application presentation on a
 wide range of platforms.")
-      (license license:lgpl2.1+))))
+    (license license:lgpl2.1+)))
