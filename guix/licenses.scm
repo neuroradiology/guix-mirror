@@ -104,6 +104,7 @@
             silofl1.0
             sleepycat
             tcl/tk
+            ufl1.0
             unicode
             unlicense
             vim
@@ -750,6 +751,12 @@ at URI, which may be a file:// URI pointing the package's tree."
   (license "Vim"
            "http://directory.fsf.org/wiki/License:Vim7.2"
            "http://www.gnu.org/licenses/license-list.html#Vim"))
+
+(define ufl1.0
+  (license "Ubuntu Font License 1.0"
+	   "https://canonical.com/legal/font-licence"
+	   "A free software license, derived loosely from the SIL Open Font
+	License 1.1."))
 
 (define unicode
   (license "Unicode"
