@@ -5609,3 +5609,32 @@ Revoy and collaborators for use in the comic strip Pepper&Carrot.")
                    license:gpl2+
                    license:asl2.0
                    license:cc-by3.0))))
+
+(define-public font-ubuntu-sans-mono
+  (package
+    (name "font-ubuntu-sans-mono")
+    (version "1.006")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/canonical/ubuntu-sans-mono-fonts")
+             (commit "b80ce1b6c95b1fd6fc8f5eb75181b4349698912b")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1cfaj0dayxzldb90wjl1pmx8b1qghb9gw21b8abqsvk2xw02aax0"))))
+    (build-system font-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'enter-font-directory
+            (lambda _
+              (chdir "fonts"))))))
+    (home-page "https://github.com/canonical/ubuntu-sans-mono-fonts")
+    (synopsis "Ubuntu Sans Mono font family")
+    (description
+     "Ubuntu Sans Mono is a monospaced variant of the Ubuntu Sans typeface,
+	designed specifically for coding, terminal emulators, and other
+	environments where character alignment is critical.")
+    (license license:ufl1.0)))
