@@ -132,6 +132,31 @@ runtime configuration.  It can run nested in an X11/Wayland session or also
 directly from a tty using KMS/DRM.")
     (license license:gpl3)))
 
+(define-public river-0.4
+  (package
+    (inherit river)
+    (name "river")
+    (version "0.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://codeberg.org/river/river")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mz2iqpck9i8syqnz6c6k49n1ib9nqd12rbd7mqrhppx7ngyirrn"))))
+    (inputs
+     (list libevdev
+           zig-wayland-0.5
+           zig-wlroots-0.20
+           zig-xkbcommon-0.4))
+    (synopsis "Non-monolithic Wayland compositor")
+    (description
+     "River is a non-monolithic Wayland compositor. Unlike other Wayland
+compositors, river does not combine the compositor and window manager into one
+program.")))
+
 (define-public tigerbeetle
   ;; Keep in sync with upstream release note.
   (let ((commit "af6cebb66578481b507bf351c0ddb19cfa038cc3")
