@@ -1,0 +1,13 @@
+Index: llvm-project-20.1.8-checkout/llvm/cmake/config.guess
+===================================================================
+--- llvm-project-20.1.8-checkout.orig/llvm/cmake/config.guess
++++ llvm-project-20.1.8-checkout/llvm/cmake/config.guess
+@@ -857,7 +857,7 @@ EOF
+ 	exit ;;
+     *:GNU:*:*)
+ 	# the GNU system
+-	echo `echo ${UNAME_MACHINE}|sed -e 's,[-/].*$,,'`-unknown-gnu`echo ${UNAME_RELEASE}|sed -e 's,/.*$,,'`
++	echo `echo ${UNAME_MACHINE}|sed -e 's,[-/].*$,,'`-unknown-hurd-gnu`echo ${UNAME_RELEASE}|sed -e 's,/.*$,,'`
+ 	exit ;;
+     *:GNU/*:*:*)
+ 	# other systems with GNU libc and userland
