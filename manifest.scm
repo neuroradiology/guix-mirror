@@ -38,6 +38,9 @@
        ;; Extra packages used by unit tests.
        (specifications->manifest (list "gnupg"))
 
+       ;; For building the service graph png in the docs with --pure mode
+       (specifications->manifest (list "fontconfig"))
+
        ;; Packages needed for 'make dist' and 'make distcheck'.
        (specifications->manifest
         (list "imagemagick"
