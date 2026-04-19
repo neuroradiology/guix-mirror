@@ -4219,8 +4219,6 @@ using JIT and SIMD approaches.")
       #:tests? (not (%current-target-system))))
     (native-inputs
      (list go-github-com-stretchr-testify))
-    (propagated-inputs
-     (list go-github-com-cloudwego-iasm))
     (home-page "https://github.com/bytedance/sonic")
     (synopsis "Function loader for Sonic Golang library")
     (description
