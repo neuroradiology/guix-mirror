@@ -12269,7 +12269,7 @@ that avoids the usage of older system-wide @file{/sys} interface.")
 (define-public libtraceevent
   (package
     (name "libtraceevent")
-    (version "1.7.3")
+    (version "1.8.7")
     (source
      (origin
        (method git-fetch)
@@ -12278,23 +12278,12 @@ that avoids the usage of older system-wide @file{/sys} interface.")
              (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "06mw2f0xnk6dy9w2z0n4dz7lnm02qfsmnmj2h24453qxlw57x0d6"))
-       (modules '((guix build utils)))
-       (snippet
-        #~(begin
-            (substitute* (list "Makefile" "scripts/utils.mk")
-              (("/bin/(pwd)" _ command) command))))))
-    (build-system gnu-build-system)
+        (base32 "1f508ksjsijgnv8a903cwb6dyvli8kihpcb212ypx6xmf80f1c7n"))))
+    (build-system meson-build-system)
     (arguments
      (list
-      #:tests? #f                       ; no test suite
-      #:make-flags
-      #~(list
-         (string-append "pkgconfig_dir=" #$output "/lib/pkgconfig")
-         (string-append "prefix=" #$output))
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure))))        ; no configure script
+      #:configure-flags
+      #~(list "-Ddoc=false")))
     (home-page "https://git.kernel.org/pub/scm/libs/libtrace/libtraceevent.git/")
     (synopsis "Linux kernel trace event library")
     (description
