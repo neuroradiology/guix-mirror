@@ -1816,6 +1816,12 @@ dist_patch_DATA =						\
   %D%/packages/patches/libqalculate-3.8.0-libcurl-ssl-fix.patch	\
   %D%/packages/patches/libquicktime-ffmpeg.patch 		\
   %D%/packages/patches/libsepol-versioned-docbook.patch		\
+  %D%/packages/patches/libsndfile-CVE-2022-33065.patch \
+  %D%/packages/patches/libsndfile-CVE-2024-50612.patch \
+  %D%/packages/patches/libsndfile-CVE-2025-52194.patch \
+  %D%/packages/patches/libsndfile-CVE-2025-56226-pt1.patch \
+  %D%/packages/patches/libsndfile-CVE-2025-56226-pt2.patch \
+  %D%/packages/patches/libsndfile-CVE-2026-37555.patch \
   %D%/packages/patches/libsoup-auth-digest-fix-crash.patch      \
   %D%/packages/patches/libsoup-deadlock-in-add_listener_in_thread.patch \
   %D%/packages/patches/libsoup-fix-merge-of-ranges.patch        \

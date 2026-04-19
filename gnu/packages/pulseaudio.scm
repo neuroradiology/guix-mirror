@@ -62,6 +62,7 @@
   #:use-module (gnu packages gnome)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages libcanberra)
+  #:use-module (gnu packages mp3)
   #:use-module (gnu packages web)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages m4)
@@ -80,28 +81,50 @@
 (define-public libsndfile
   (package
     (name "libsndfile")
-    (version "1.2.0")
-    (source (origin
-             (method git-fetch)
-             (uri (git-reference
-                    (url "https://github.com/libsndfile/libsndfile/")
-                    (commit version)))
-             (file-name (git-file-name name version))
-             (sha256
-              (base32
-               "10lm5mn171ynykkvq5ad8m1zriv01w25s6hx0l3wphdd4p6f7c92"))
-             (modules '((guix build utils)))
-             (snippet
-              '(begin
-                 ;; Fix hard coded executable name.
-                 (substitute* "tests/test_wrapper.sh.in"
-                   (("^/usr/bin/env") "env"))))))
+    (version "1.2.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/libsndfile/libsndfile/")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1n3qq18kqwwhgd7blihvfhafrl4ni0n455zfv1n6a5f0mwsic5iz"))
+       (modules '((guix build utils)))
+       (snippet
+        '(begin
+           ;; Fix hard coded executable name.
+           (substitute* "tests/test_wrapper.sh.in"
+             (("^/usr/bin/env")
+              "env"))))
+       ;; release request https://github.com/libsndfile/libsndfile/issues/1075
+       (patches (search-patches "libsndfile-CVE-2022-33065.patch"
+                                "libsndfile-CVE-2024-50612.patch"
+                                "libsndfile-CVE-2025-52194.patch"
+                                "libsndfile-CVE-2025-56226-pt1.patch"
+                                "libsndfile-CVE-2025-56226-pt2.patch"
+                                "libsndfile-CVE-2026-37555.patch"))))
     (build-system gnu-build-system)
-    (propagated-inputs
-     (list flac libogg libvorbis opus))
-    (native-inputs
-     (list autoconf autogen automake libtool pkg-config python))
-    (home-page "http://www.mega-nerd.com/libsndfile/")
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+         ;; sqlite is only required by sndfile-regtest
+         "--disable-sqlite")))
+    (propagated-inputs (list flac
+                             lame
+                             libmpg123
+                             libogg
+                             libvorbis
+                             opus))
+    (native-inputs (list autoconf
+                         autogen
+                         automake
+                         libtool
+                         pkg-config
+                         python))
+    (home-page "https://libsndfile.github.io/libsndfile/")
     (synopsis "Reading and writing files containing sampled sound")
     (description
      "Libsndfile is a C library for reading and writing files containing
