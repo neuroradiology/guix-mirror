@@ -1701,14 +1701,17 @@ the target compiler and HIP infrastructure.")
     (inputs
      (list llvm-15))
     (arguments
-     '(#:build-type "Release"
+     `(#:build-type "Release"
        ;; TODO: Tests require the lit tool, which isn't installed by the LLVM
        ;; package.
        #:tests? #f
        #:phases (modify-phases %standard-phases
                   (add-after 'unpack 'change-directory
                     (lambda _
-                      (chdir "lld"))))))
+                      (chdir "lld")))
+                  ,@(if (target-hurd?)
+                        '((delete 'make-dynamic-linker-cache))
+                        '()))))
     (home-page "https://lld.llvm.org/")
     (synopsis "Linker from the LLVM project")
     (description "LLD is a high-performance linker, built as a set of reusable
