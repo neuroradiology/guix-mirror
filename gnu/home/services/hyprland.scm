@@ -63,7 +63,7 @@
   (match-lambda? ((? symbol?) (? type?))))
 
 (define* (serialize-entry entry value->string tabs
-                         #:key (block #f))
+                          #:key (block #f))
   (match entry
     (((? symbol? name) value)
      (format #f
@@ -117,11 +117,11 @@
 
 (define block-entry?
   (match-lambda? ((? symbol?)
-		   (or (? string?)
-		       (? number?)
-		       (? boolean?)
-		       (? pair-of-numbers?)
-		       (? block-entries?)))))
+		  (or (? string?)
+		      (? number?)
+		      (? boolean?)
+		      (? pair-of-numbers?)
+		      (? block-entries?)))))
 
 
 (define (serialize-block-entry entry tabs)
@@ -241,15 +241,15 @@
 (define monitor-name? string?)
 
 (define (serialize-monitor-name _ name)
-    (string-append
-        "\toutput = " name))
+  (string-append
+   "\toutput = " name))
 
 ;;; Monitor scale -> string
 (define monitor-scale? string?)
 
 (define (serialize-monitor-scale _ scale)
-    (string-append
-        "\tscale = " scale))
+  (string-append
+   "\tscale = " scale))
 
 ;;; Monitor resolution
 (define (monitor-resolution? x)
@@ -260,12 +260,12 @@
 
 (define (serialize-monitor-resolution _ r)
   (string-append
-      "\tmode = "
-      (cond ((pair? r)
-         (format #f "~ax~a" (car r) (cdr r)))
-        ((symbol? r)
-         (symbol->string r))
-        (#t r))))
+   "\tmode = "
+   (cond ((pair? r)
+          (format #f "~ax~a" (car r) (cdr r)))
+         ((symbol? r)
+          (symbol->string r))
+         (#t r))))
 
 ;;; Monitor position
 (define (monitor-position? x)
@@ -277,10 +277,10 @@
 
 (define (serialize-monitor-position _ p)
   (string-append
-      "\tposition = "
-      (if (pair? p)
-          (format #f "~ax~a" (car p) (cdr p))
-          (symbol->string p))))
+   "\tposition = "
+   (if (pair? p)
+       (format #f "~ax~a" (car p) (cdr p))
+       (symbol->string p))))
 
 ;;; Monitor color management
 (define (monitor-color-management? c)
@@ -576,6 +576,7 @@
   (windowrule (list-of-blocks '()) "Window rules")
   (dwindle (block '()) "Dwindle layout settings")
   (master (block '()) "Master layout settings")
+  (scrolling (block '()) "Scrolling layout settings")
   (misc (block '()) "Misc settings")
   (input (block '()) "Input settings")
   (gestures (block '()) "Gestures settings")
@@ -713,7 +714,8 @@
                      ,(binding (key "C")
                                (action 'killactive))
                      ,(binding (key "M")
-                               (action 'exit))
+                               (action 'exec)
+			       (args "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))
                      ,(binding (key "E")
                                (action 'exec)
                                (args "dolphin"))
@@ -726,7 +728,8 @@
                      ,(binding (key "P")
                                (action 'pseudo))
                      ,(binding (key "J")
-                               (action 'togglesplit))
+                               (action 'layoutmsg)
+			       (args "togglesplit"))
                      ;; Move focus with arrow keys
                      ,(binding (key "left")
                                (action 'movefocus)
@@ -839,7 +842,7 @@
 
 ;;; Obtained with string-hash-ci on the default hyprland.conf
 ;;; Maintainers can find the hash upgrades on home service logs too
-(define %default-configuration-hash 1306026798983552676)
+(define %default-configuration-hash 709404400913004106)
 
 ;;; Reload the first instance of hyprland to automatically load the new
 ;;; configuration. If the package's default configuration changes, display a
