@@ -2735,18 +2735,18 @@ Rendering Manager devices.")
 (define-public xdg-user-dirs
   (package
     (name "xdg-user-dirs")
-    (version "0.17")
+    (version "0.20")
     (source (origin
               (method url-fetch)
               (uri (string-append "http://user-dirs.freedesktop.org/releases/"
-                                    name "-" version ".tar.gz"))
+                                    name "-" version ".tar.xz"))
               (sha256
-               (base32 "13216b8rfkzak5k6bvpx6jvqv3cnbgpijnjwj8a8d3kq4cl0a1ra"))))
-    (build-system gnu-build-system)
+               (base32
+                "0fdgsfzhzl1xjns2yfjdq58fph6cjp1qb5py3czfykwg4y345qxq"))))
+    (build-system meson-build-system)
     (native-inputs
      (list gettext-minimal
            docbook-xsl
-           docbook-xml-4.3
            libxslt))
     (home-page "https://www.freedesktop.org/wiki/Software/xdg-user-dirs/")
     (synopsis "Tool to help manage \"well known\" user directories")
