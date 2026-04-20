@@ -1192,11 +1192,11 @@ Linux kernel.  It has been modified to remove all non-free binary blobs.")
                        "aarch64-linux" "powerpc64le-linux" "riscv64-linux")
                      #:configuration-file kernel-config))
 
-(define-public linux-libre-version         linux-libre-6.18-version)
-(define-public linux-libre-gnu-revision    linux-libre-6.18-gnu-revision)
-(define-public linux-libre-pristine-source linux-libre-6.18-pristine-source)
-(define-public linux-libre-source          linux-libre-6.18-source)
-(define-public linux-libre                 linux-libre-6.18)
+(define-public linux-libre-version         linux-libre-6.19-version)
+(define-public linux-libre-gnu-revision    linux-libre-6.19-gnu-revision)
+(define-public linux-libre-pristine-source linux-libre-6.19-pristine-source)
+(define-public linux-libre-source          linux-libre-6.19-source)
+(define-public linux-libre                 linux-libre-6.19)
 
 (define-public linux-libre-6.12
   (make-linux-libre* linux-libre-6.12-version
