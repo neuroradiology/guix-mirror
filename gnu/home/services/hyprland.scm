@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2025 Carmine Margiotta <email@cmargiotta.net>
+;;; Copyright © 2025 Carmine Margiotta <carmine.margiotta@fossware.org>
+;;; Copyright © 2025,2026 Matteo Pantaleoni <matteo.pantaleoni@fossware.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
