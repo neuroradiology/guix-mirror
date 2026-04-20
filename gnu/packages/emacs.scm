@@ -386,7 +386,9 @@
                   (lambda ()
                     (display
                      (string-append
-                      "(setq find-function-C-source-directory \"" dest "\")\n\n"
+                      "; -*- lexical-binding: t; -*-\n\n"
+                      "(setq find-function-C-source-directory \""
+                      dest "\")\n\n"
                       "(provide 'guix-emacs-c-source)")))))))
           (add-after 'install 'install-site-start
             ;; Use 'guix-emacs' in "site-start.el", which is used autoload the
