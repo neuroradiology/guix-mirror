@@ -46,6 +46,7 @@
             with-extensions
             let-system
             gexp->approximate-sexp
+            gexp-with-hidden-inputs
 
             gexp-input
             gexp-input?
@@ -103,6 +104,11 @@
 
             load-path-expression
             gexp-modules
+
+            environment-variable
+            environment-variable?
+            environment-variable-name
+            environment-variable-exp
 
             lower-gexp
             lowered-gexp?
@@ -949,15 +955,15 @@ list."
     (one-of symbol? string? keyword? pair? null? array?
             number? boolean? char?)))
 
+(define filterm
+  (lift1 (cut filter ->bool <>) %store-monad))
+
 (define (lower-inputs inputs system target)
   "Turn any object from INPUTS into a derivation input for SYSTEM or a store
 item (a \"source\"); return the corresponding input list as a monadic value.
 When TARGET is true, use it as the cross-compilation target triplet."
   (define (store-item? obj)
     (and (string? obj) (store-path? obj)))
-
-  (define filterm
-    (lift1 (cut filter ->bool <>) %store-monad))
 
   (with-monad %store-monad
     (>>= (mapm/accumulate-builds
@@ -1034,12 +1040,33 @@ names and file names suitable for the #:allowed-references argument to
     (lambda (system)
       ((force proc) system))))
 
+(define-record-type <environment-variable>
+  (environment-variable name exp)
+  environment-variable?
+  (name   environment-variable-name)
+  (exp    environment-variable-exp))
+
+(define-gexp-compiler environment-variable-compiler <environment-variable>
+  compiler => (lambda (obj system target)
+                (match obj
+                  (($ <environment-variable> name exp)
+                   (if (file-like? exp)
+                       (lower-object exp system #:target target)
+                       (with-monad %store-monad
+                         (return name))))))
+  expander => (lambda (obj lowered output)
+                (match obj
+                  (($ <environment-variable> name _)
+                   `((@ (guile) eval-string)
+                     ((@ (guile) getenv) ,name))))))
+
 ;; Representation of a gexp instantiated for a given target and system.
 ;; It's an intermediate representation between <gexp> and <derivation>.
 (define-record-type <lowered-gexp>
-  (lowered-gexp sexp inputs sources guile load-path load-compiled-path)
+  (lowered-gexp sexp environment inputs sources guile load-path load-compiled-path)
   lowered-gexp?
   (sexp                lowered-gexp-sexp)         ;sexp
+  (environment         lowered-gexp-environment)  ;environment
   (inputs              lowered-gexp-inputs)       ;list of <derivation-input>
   (sources             lowered-gexp-sources)      ;list of store items
   (guile               lowered-gexp-guile)        ;<derivation-input> | #f
@@ -1134,6 +1161,27 @@ derivations--e.g., code evaluated for its side effects."
                        (inputs   (lower-inputs (gexp-inputs exp)
                                                system target))
                        (sexp     (gexp->sexp exp system target))
+                       (environment
+                        (>>=
+                         (mapm %store-monad
+                               (lambda (in)
+                                 (match (gexp-input-thing in)
+                                   (($ <environment-variable> name exp)
+                                    (mlet %store-monad
+                                        ((sexp (cond
+                                                ((gexp? exp)
+                                                 (gexp->sexp exp system target))
+                                                ((file-like? exp)
+                                                 (mlet %store-monad
+                                                     ((obj (lower-object exp system #:target target)))
+                                                   (return (derivation-input-output-path
+                                                            (derivation-input obj)))))
+                                                (else (return exp)))))
+                                      (return (cons name
+                                                    (sexp->string sexp)))))
+                                   (_ (return #f))))
+                               (gexp-inputs exp))
+                         filterm))
                        (extensions -> (gexp-extensions exp))
                        (exts     (mapm %store-monad
                                        (lambda (obj)
@@ -1161,6 +1209,7 @@ derivations--e.g., code evaluated for its side effects."
     (mbegin %store-monad
       (set-grafting graft?)                       ;restore the initial setting
       (return (lowered-gexp sexp
+                            environment
                             `(,@(if (derivation? modules)
                                     (list (derivation-input modules))
                                     '())
@@ -1290,6 +1339,7 @@ The other arguments are as for 'derivation'."
                                                          #:target target)
                                        (return #f)))
                        (guile -> (lowered-gexp-guile lowered))
+                       (environment -> (lowered-gexp-environment lowered))
                        (builder  (text-file script-name
                                             (sexp->string
                                              (lowered-gexp-sexp lowered)))))
@@ -1307,7 +1357,7 @@ The other arguments are as for 'derivation'."
                                       (lowered-gexp-load-compiled-path lowered))
                         ,builder)
                       #:outputs outputs
-                      #:env-vars env-vars
+                      #:env-vars (append environment env-vars)
                       #:system system
                       #:inputs `(,guile
                                  ,@(lowered-gexp-inputs lowered)
