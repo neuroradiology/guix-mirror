@@ -514,7 +514,10 @@ ttest third-party/unittest)\n" line))))))
                             (mkdir-p compl-dir)
                             (rename-file "bash-autocomplete.sh"
                                          (string-append compl-dir "/clang")))))
-                      #t)))))
+                      #t))
+                  ,@(if (target-hurd?)
+                        '((delete 'make-dynamic-linker-cache))
+                        '()))))
 
     ;; Clang supports the same environment variables as GCC.
     (native-search-paths %gcc-search-paths)
