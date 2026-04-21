@@ -24,7 +24,7 @@
 ;;
 ;;     guix shell --pure -m manifest.scm hello ...
 
-(use-modules (guix packages))
+(use-modules (guix packages) (gnu packages fontutils))
 
 (concatenate-manifests
  (list (package->development-manifest
@@ -38,8 +38,8 @@
        ;; Extra packages used by unit tests.
        (specifications->manifest (list "gnupg"))
 
-       ;; For building the service graph png in the docs with --pure mode
-       (specifications->manifest (list "fontconfig"))
+       ;; For building graph images in the documentation.
+       (packages->manifest (list fontconfig)) ; silently minimal, but hidden
 
        ;; Packages needed for 'make dist' and 'make distcheck'.
        (specifications->manifest
