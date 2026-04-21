@@ -119,6 +119,7 @@
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
+  #:use-module (guix build-system emacs)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system go)
   #:use-module (guix build-system haskell)
@@ -2224,6 +2225,49 @@ Keybinder works with GTK-based applications using the X Window System.")
 Rust. This package contains the library part (libreka.so) of it.")
       (license license:gpl3+))))
 
+(define-public emacs-reka
+  (let ((commit "6bd246f0db2ca076469ee6ad319544156a311d72"))
+    (package
+      (name "emacs-reka")
+      (version commit) ;; no release yet
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://codeberg.org/tazjin/reka.git")
+                (commit version)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0s3q7nmnqvg5g4dd3lw76ncggfxf47rwdq29a3i553g2hrq11rlz"))))
+      (build-system emacs-build-system)
+      (arguments
+       (list
+        #:tests? #f
+        #:lisp-directory "lisp"
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'install-module
+              (lambda* (#:key inputs outputs #:allow-other-keys)
+                (let* ((out        (assoc-ref outputs "out"))
+                       (reka       (assoc-ref inputs "reka"))
+                       (lib        (string-append out "/lib"))
+                       (module-so  (string-append lib "/libreka.so")))
+                  (mkdir-p lib)
+                  (copy-file (string-append reka "/lib/libreka.so")
+                             module-so)
+                  (make-file-writable "reka.el")
+                  (substitute* "reka.el"
+                    (("\\(require 'libreka\\)")
+                     (string-append "(module-load \"" module-so "\")")))))))))
+      (inputs
+       (list reka))
+      (home-page "https://codeberg.org/tazjin/reka")
+      (synopsis "Emacs-based window manager for river")
+      (description
+       "Reka is an Emacs-based river window manager component written in
+Rust. This package contains the elisp part of it.")
+      (license license:gpl3+))))
+
 (define-public sandbar
   (package
     (name "sandbar")
@@ -2822,7 +2866,7 @@ modules for building a Wayland compositor.")
 (define-public wlroots-0.20
   wlroots)
 
-(define-public wlroots-0.19 
+(define-public wlroots-0.19
   (package
     (inherit wlroots)
     (name "wlroots")
