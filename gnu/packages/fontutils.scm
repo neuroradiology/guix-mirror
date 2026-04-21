@@ -1456,6 +1456,12 @@ high quality, anti-aliased and subpixel rendered text on a display.")
              (files '("share")))))
      (home-page "https://www.freedesktop.org/wiki/Software/fontconfig/"))))
 
+;; exposing minimal version without docs
+(define-public fontconfig-minimal
+  (package
+    (inherit fontconfig)
+    (properties (alist-delete 'hidden? (package-properties fontconfig)))))
+
 ;;; The documentation of fontconfig is built in a separate package, as it
 ;;; causes a dramatic increase in the size of the closure of fontconfig.
 (define-public fontconfig-with-documentation
