@@ -54,7 +54,8 @@
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
-  #:use-module (guix packages))
+  #:use-module (guix packages)
+  #:use-module (guix utils))
 
 (define-public abiword
   (package
@@ -175,11 +176,13 @@ your daily work, personal needs, or for just some good old typing fun.")
     (version "1.2.9")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "https://abiword.org/downloads/wv/"
-                           version "/wv-" version ".tar.gz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/AbiWord/wv")
+              (commit (downstream-package-name "wv-" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "17f16lkdv1c3amaz2hagiicih59ynpp4786k1m2qa1sw68xhswsc"))))
+        (base32 "1w480mwiizv5ly6d49gwpb5liibpd87hyyg12n85mk24rpybxh65"))))
     (build-system gnu-build-system)
     (inputs
      (list glib
@@ -188,14 +191,17 @@ your daily work, personal needs, or for just some good old typing fun.")
            libpng
            zlib))
     (native-inputs
-     (list `(,glib "bin")
+     (list autoconf
+           automake
+           libtool
+           `(,glib "bin")
            pkg-config))
-    (home-page "https://wvware.sourceforge.net/")
+    (home-page "https://github.com/AbiWord/wv")
     (synopsis "Microsoft Word conversion library and utilities")
     (description
-     "wv converts files written by Word 2000, 97, 95, and 6 (known internally as
-Word 9, 8, 7, and 6) to HTML or LaTeX.  Word 2 documents can still be converted
-to plain text but will lack formatting.
+     "wv converts files written by Word 2000, 97, 95, and 6 (known internally
+as Word 9, 8, 7, and 6) to HTML or LaTeX.  Word 2 documents can still be
+converted to plain text but will lack formatting.
 
 Other programs can use wv as a library to convert Word documents to other
 formats.  AbiWord uses it as its Word importer, and KWord uses concepts and
