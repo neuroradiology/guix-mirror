@@ -88,25 +88,36 @@
   "Build SOURCE with INPUTS."
   (define builder
     (with-imported-modules imported-modules
-      #~(begin
-          (use-modules #$@modules)
+      ;; When using `environment-variable', one needs to be careful about
+      ;; retaining GEXP references.  Due to the internal implementation of
+      ;; `environment-variable', the references of nested GEXP expressions
+      ;; won't be kept.  This is because they are removed from the builder and
+      ;; their expansion is extracted to the derivation environment variables.
+      ;; To retain the required references, builders need to re-inject them
+      ;; using `gexp-with-hidden-inputs'.
+      (gexp-with-hidden-inputs
+       #~(begin
+           (use-modules #$@modules)
 
-          #$(with-build-variables inputs outputs
-              #~(font-build #:name #$name
-                            #:source #+source
-                            #:configure-flags #$configure-flags
-                            #:system #$system
-                            #:test-target #$test-target
-                            #:tests? #$tests?
-                            #:license-file-regexp #$license-file-regexp
-                            #:phases #$(if (pair? phases)
-                                           (sexp->gexp phases)
-                                           phases)
-                            #:outputs %outputs
-                            #:search-paths '#$(sexp->gexp
-                                               (map search-path-specification->sexp
-                                                    search-paths))
-                            #:inputs %build-inputs)))))
+           (font-build #:name #$(environment-variable "#:name" name)
+                       #:source #+(environment-variable "#:source" source)
+                       #:configure-flags #$(environment-variable "#:configure-flags"
+                                                                 configure-flags)
+                       #:system #$(environment-variable "#:system" system)
+                       #:test-target #$(environment-variable "#:test-target" test-target)
+                       #:tests? #$(environment-variable "#:tests?" tests?)
+                       #:license-file-regexp #$(environment-variable "#:license-file-regexp"
+                                                                     license-file-regexp)
+                       #:phases #$(environment-variable
+                                   "#:phases" phases)
+                       #:outputs #$(outputs->gexp outputs)
+                       #:search-paths #$(environment-variable
+                                         "#:search-paths"
+                                         `',(map search-path-specification->sexp
+                                                 search-paths))
+                       #:inputs #$(environment-variable
+                                   "#:inputs" (input-tuples->gexp inputs))))
+       (map cadr inputs))))
 
   (mlet %store-monad ((guile (package->derivation (or guile (default-guile))
                                                   system #:graft? #f)))
@@ -114,7 +125,8 @@
                       #:system system
                       #:target #f
                       #:graft? #f
-                      #:guile-for-build guile)))
+                      #:guile-for-build guile
+                      #:script-name "font-builder")))
 
 (define font-build-system
   (build-system
