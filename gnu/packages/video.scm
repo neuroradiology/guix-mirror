@@ -2581,9 +2581,8 @@ media, 2D/3D graphics and ECMAScript.")
            protobuf
            pulseaudio
            python-wrapper
-           qtbase-5
-           qtsvg-5
-           qtx11extras
+           qtbase
+           qtsvg
            samba
            sdl
            sdl-image
