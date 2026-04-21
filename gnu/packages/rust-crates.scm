@@ -4134,6 +4134,10 @@
   (crate-source "cc" "1.2.58"
                 "1qb0zyqhn8pqzdp7d3scm19zmvgvbyh3iabmj1q7fc4ynva2isg1"))
 
+(define rust-cc-1.2.59
+  (crate-source "cc" "1.2.59"
+                "10sjxshjiyvglpqnap8z8fqdggf9mnxm8dn5kwr8mli4cpnd795p"))
+
 (define rust-cc-1.2.60
   (crate-source "cc" "1.2.60"
                 "084a8ziprdlyrj865f3303qr0b7aaggilkl18slncss6m4yp1ia3"))
@@ -8250,6 +8254,10 @@
   (crate-source "emacs" "0.19.0"
                 "133ip19m1nq8krf04klh1jpm833wpw6kdy2jksgylbw4xcp3yxws"))
 
+(define rust-emacs-0.21.0
+  (crate-source "emacs" "0.21.0"
+                "1qdqn0bk76fq24zqlmapj2ancm0m1hwalacsxmk146gmv1mny23w"))
+
 (define rust-emacs-macros-0.11.0
   (crate-source "emacs-macros" "0.11.0"
                 "0390y8vafxdi334hhgrzvcqjq3n5ckcmvilqcfp8vajjq8irrly6"))
@@ -8265,6 +8273,10 @@
 (define rust-emacs-module-0.18.0
   (crate-source "emacs_module" "0.18.0"
                 "1ypjyyv2ca3vza4sia91ckxamgfk63yd8frkvg3d4ph4fk4pn1mk"))
+
+(define rust-emacs-module-0.21.0
+  (crate-source "emacs_module" "0.21.0"
+                "0ykpk4fxpz193fykchb6xs8l5lbghzl6panwy79yh74hvgxj1018"))
 
 (define rust-email-address-0.2.9
   (crate-source "email_address" "0.2.9"
@@ -63282,7 +63294,7 @@
                                 rust-zlib-rs-0.6.3
                                 rust-zmij-1.0.21
                                 rust-zopfli-0.8.3))
-                     (mesa =>           ; TODO: Maintain this automatically.
+                     (mesa =>
                            (list rust-bitflags-2.9.1
                                  rust-cfg-if-1.0.0
                                  rust-equivalent-1.0.1
@@ -74585,6 +74597,76 @@
                                 rust-zerovec-0.11.5
                                 rust-zerovec-derive-0.11.2
                                 rust-zmij-1.0.21))
+                     (reka =>
+                           (list rust-aho-corasick-1.1.4
+                                 rust-anstream-1.0.0
+                                 rust-anstyle-1.0.14
+                                 rust-anstyle-parse-1.0.0
+                                 rust-anstyle-query-1.1.5
+                                 rust-anstyle-wincon-3.0.11
+                                 rust-anyhow-1.0.102
+                                 rust-bitflags-2.11.0
+                                 rust-cc-1.2.59
+                                 rust-cfg-if-1.0.4
+                                 rust-cfg-aliases-0.2.1
+                                 rust-colorchoice-1.0.5
+                                 rust-ctor-0.1.26
+                                 rust-darling-0.10.2
+                                 rust-darling-core-0.10.2
+                                 rust-darling-macro-0.10.2
+                                 rust-downcast-rs-1.2.1
+                                 rust-emacs-0.21.0
+                                 rust-emacs-macros-0.17.0
+                                 rust-emacs-module-0.21.0
+                                 rust-env-filter-1.0.1
+                                 rust-env-logger-0.11.10
+                                 rust-errno-0.3.14
+                                 rust-find-msvc-tools-0.1.9
+                                 rust-fnv-1.0.7
+                                 rust-ident-case-1.0.1
+                                 rust-is-terminal-polyfill-1.70.2
+                                 rust-jiff-0.2.23
+                                 rust-jiff-static-0.2.23
+                                 rust-libc-0.2.184
+                                 rust-linux-raw-sys-0.12.1
+                                 rust-log-0.4.29
+                                 rust-memchr-2.8.0
+                                 rust-memmap2-0.9.10
+                                 rust-nix-0.31.2
+                                 rust-once-cell-1.21.4
+                                 rust-once-cell-polyfill-1.70.2
+                                 rust-pkg-config-0.3.32
+                                 rust-portable-atomic-1.13.1
+                                 rust-portable-atomic-util-0.2.6
+                                 rust-proc-macro2-1.0.106
+                                 rust-quick-xml-0.39.2
+                                 rust-quote-1.0.45
+                                 rust-regex-1.12.3
+                                 rust-regex-automata-0.4.14
+                                 rust-regex-syntax-0.8.10
+                                 rust-rustc-version-0.2.3
+                                 rust-rustix-1.1.4
+                                 rust-semver-0.9.0
+                                 rust-semver-parser-0.7.0
+                                 rust-serde-core-1.0.228
+                                 rust-serde-derive-1.0.228
+                                 rust-shlex-1.3.0
+                                 rust-smallvec-1.15.1
+                                 rust-strsim-0.9.3
+                                 rust-syn-1.0.109
+                                 rust-syn-2.0.117
+                                 rust-thiserror-1.0.69
+                                 rust-thiserror-impl-1.0.69
+                                 rust-unicode-ident-1.0.24
+                                 rust-utf8parse-0.2.2
+                                 rust-wayland-backend-0.3.15
+                                 rust-wayland-client-0.31.14
+                                 rust-wayland-scanner-0.31.10
+                                 rust-wayland-sys-0.31.11
+                                 rust-windows-link-0.2.1
+                                 rust-windows-sys-0.61.2
+                                 rust-xkbcommon-0.9.0
+                                 rust-xkeysym-0.2.1))
                      (resources =>
                                 (list rust-aho-corasick-1.1.4
                                       rust-anstream-0.6.21

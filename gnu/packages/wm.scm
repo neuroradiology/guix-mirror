@@ -2185,6 +2185,45 @@ Keybinder works with GTK-based applications using the X Window System.")
 (define-deprecated-package keybinder-3.0
   keybinder)
 
+(define-public reka
+  (let ((commit "6bd246f0db2ca076469ee6ad319544156a311d72"))
+    (package
+      (name "reka")
+      (version  commit) ;; no release yet
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://codeberg.org/tazjin/reka.git")
+                (commit version)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0s3q7nmnqvg5g4dd3lw76ncggfxf47rwdq29a3i553g2hrq11rlz"))))
+      (build-system cargo-build-system)
+      (arguments
+       (list
+        #:install-source? #f
+        #:phases
+        #~(modify-phases %standard-phases
+            (replace 'install
+              (lambda _
+                (let ((lib (string-append #$output "/lib")))
+                  (mkdir-p lib)
+                  (install-file "target/release/libreka.so" lib)))))))
+      (native-inputs
+       (list pkg-config))
+      (inputs
+       (cons*
+        wayland
+        libxkbcommon
+        (cargo-inputs 'reka)))
+      (home-page "https://codeberg.org/tazjin/reka")
+      (synopsis "Library for Emacs-based river window manager")
+      (description
+       "Reka is an Emacs-based river window manager component written in
+Rust. This package contains the library part (libreka.so) of it.")
+      (license license:gpl3+))))
+
 (define-public sandbar
   (package
     (name "sandbar")
