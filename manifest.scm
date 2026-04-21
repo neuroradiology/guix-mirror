@@ -24,7 +24,7 @@
 ;;
 ;;     guix shell --pure -m manifest.scm hello ...
 
-(use-modules (guix packages) (gnu packages fontutils))
+(use-modules (guix packages))
 
 (concatenate-manifests
  (list (package->development-manifest
@@ -39,7 +39,7 @@
        (specifications->manifest (list "gnupg"))
 
        ;; For building graph images in the documentation.
-       (packages->manifest (list fontconfig)) ; silently minimal, but hidden
+       (specifications->manifest (list "fontconfig-minimal"))
 
        ;; Packages needed for 'make dist' and 'make distcheck'.
        (specifications->manifest
