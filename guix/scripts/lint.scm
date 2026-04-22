@@ -109,6 +109,8 @@ run the checkers on all packages.\n"))
   (display (G_ "
   -n, --no-network       only run checkers that do not access the network"))
   (display (G_ "
+  -v, --no-cve           do not check for recent vulnerabilities in the CVE database"))
+  (display (G_ "
   -e, --expression=EXPR  consider the package EXPR evaluates to"))
 
   (display (G_ "
@@ -154,6 +156,9 @@ run the checkers on all packages.\n"))
         (option '(#\n "no-network") #f #f
                 (lambda (opt name arg result)
                   (alist-cons 'no-network? #t result)))
+        (option '(#\v "no-cve") #f #f
+                (lambda (opt name arg result)
+                  (alist-cons 'no-cve? #t result)))
         (find (lambda (option)
                 (member "load-path" (option-names option)))
               %standard-build-options)
@@ -199,11 +204,16 @@ run the checkers on all packages.\n"))
                                  (not (member checker no-checkers)))
                                (or (assoc-ref opts 'checkers) %all-checkers)))
          (checkers
+          ;; Since 'cve is a network check, we never need to filter for both.
           (if (assoc-ref opts 'no-network?)
               (filter (lambda (checker)
                         (member checker %local-checkers))
                       the-checkers)
-              the-checkers)))
+              (if (assoc-ref opts 'no-cve?)
+                (filter (lambda (checker)
+                          (not (eqv? (lint-checker-name checker) 'cve)))
+                        the-checkers)
+                the-checkers))))
 
     (when (assoc-ref opts 'list?)
       (list-checkers-and-exit checkers))

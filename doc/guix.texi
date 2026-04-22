@@ -16415,6 +16415,10 @@ guix lint -c archival -e '(@@ (gnu packages guile) guile-3.0)'
 @itemx -n
 Only enable the checkers that do not depend on Internet access.
 
+@item --no-cve
+@itemx -v
+Do not check for recent vulnerabilities in the CVE database.
+
 @item --load-path=@var{directory}
 @itemx -L @var{directory}
 Add @var{directory} to the front of the package module search path
