@@ -1245,6 +1245,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/emacs-elisp-autofmt-fix-region-send.patch	\
   %D%/packages/patches/emacs-exec-path.patch			\
   %D%/packages/patches/emacs-fix-scheme-indent-function.patch	\
+  %D%/packages/patches/emacs-fj-repo-owner-and-autoload-fixes.patch     \
   %D%/packages/patches/emacs-gnus-alias-reference-signature.patch	\
   %D%/packages/patches/emacs-helpful-fix-signature.patch	\
   %D%/packages/patches/emacs-helpful-fix-tests.patch	\

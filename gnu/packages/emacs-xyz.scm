@@ -41540,7 +41540,9 @@ Lisp's (relatively new) EIEIO object oriented libraries.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1y3k82q5iii7ddm6yj7397x2jscbcnvapd04zc5wjkqdr50cay3l"))))
+        (base32 "1y3k82q5iii7ddm6yj7397x2jscbcnvapd04zc5wjkqdr50cay3l"))
+       (patches (search-patches
+                 "emacs-fj-repo-owner-and-autoload-fixes.patch"))))
     (build-system emacs-build-system)
     (arguments
      (list
