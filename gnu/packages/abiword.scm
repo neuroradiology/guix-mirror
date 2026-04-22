@@ -60,7 +60,7 @@
 (define-public abiword
   (package
     (name "abiword")
-    (version "3.0.7")
+    (version "3.0.8")
     (source
      (origin
        (method git-fetch)
@@ -70,7 +70,7 @@
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0hp11vdfm70n840ib19szxkibfs0v1hhklslz4xipfwrdvpwk1km"))
+         "1337vrgzn1c1qfclmm9yblvbhrvhf2zd9hs6a4jk8p622y5qfcsf"))
        (patches
         (search-patches "abiword-explictly-cast-bools.patch"))))
     (build-system glib-or-gtk-build-system)
