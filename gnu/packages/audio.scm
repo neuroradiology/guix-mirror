@@ -6537,7 +6537,8 @@ on the ALSA software PCM plugin.")
                            version ".tar.gz"))
        (sha256
         (base32
-         "1d573mjlrn9rhl9g0a3d1rkar34q60ln8mwlbibfalpn8lsz59a0"))))
+         "1d573mjlrn9rhl9g0a3d1rkar34q60ln8mwlbibfalpn8lsz59a0"))
+       (patches (search-patches "snd-xmsash.patch"))))
     (build-system gnu-build-system)
     (arguments
      (list

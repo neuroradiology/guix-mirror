@@ -2458,6 +2458,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/sphinxbase-fix-doxygen.patch		\
   %D%/packages/patches/spice-vdagent-monitor-size-calculation.patch     \
   %D%/packages/patches/guile-srfi-125-fix-r7rs-rename-clause.patch \
+  %D%/packages/patches/snd-xmsash.patch \
   %D%/packages/patches/sssd-system-directories.patch		\
   %D%/packages/patches/steghide-fixes.patch			\
   %D%/packages/patches/suitesparse-mongoose-cmake.patch		\

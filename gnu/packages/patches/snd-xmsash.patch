@@ -1,0 +1,23 @@
+Author: Tim Hentenaar <tim@hentenaar.com>
+Description: Correct definition for the sash callback data struct.
+
+--- a/snd-motif.c	2025-10-29 16:41:31.000000000 -0400
++++ b/snd-motif.c	2026-04-22 03:57:47.151883411 -0400
+@@ -25676,7 +25676,7 @@ static void remake_edit_history(Widget l
+
+ static void watch_edit_history_sash(Widget w, XtPointer closure, XtPointer info)
+ {
+-  SashCallData call_data = (SashCallData)info;
++  struct XmSashCallbackData *call_data = (struct XmSashCallbackData *)info;
+   /* call_data->params[0]: Commit, Move, Key, Start (as strings) */
+   if ((call_data->params) &&
+       (mus_strcmp(call_data->params[0], "Start")))
+@@ -27817,7 +27817,7 @@ static Dimension **inner_sizes = NULL;
+
+ static void watch_sash(Widget w, XtPointer closure, XtPointer info)
+ {
+-  SashCallData call_data = (SashCallData)info;
++  struct XmSashCallbackData *call_data = (struct XmSashCallbackData *)info;
+   /* call_data->params[0]: Commit, Move, Key, Start (as strings) */
+
+   if ((call_data->params) &&
