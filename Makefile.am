@@ -1270,7 +1270,7 @@ if in_git_p
 
 # Note: the following git commands may fail and produce empty variables,
 # e.g. when working on a work tree in a container.
-GIT_HOOKS_DIR := $(shell git rev-parse --git-path hooks 2>/dev/null)
+GIT_HOOKS_DIR := $(shell git rev-parse --git-common-dir 2>/dev/null)/hooks
 GIT_CONFIG_FILE := $(shell git rev-parse --git-path config 2>/dev/null)
 $(GIT_HOOKS_DIR):
 	if [ -n "$(GIT_HOOKS_DIR)" ]; then mkdir -p "$@"; fi
