@@ -140,7 +140,8 @@ is on expressing the content semantically, avoiding physical markup commands.")
                          perl-text-unidecode
                          perl-unicode-eastasianwidth))
     (inputs (modify-inputs inputs
-              (append perl-archive-zip  ;needed for 'tex2any --epub3'
+              (append gawk ;needed for 'manual-not-found' hook.
+                      perl-archive-zip  ;needed for 'tex2any --epub3'
                       perl-unicode-eastasianwidth perl-text-unidecode
                       perl-libintl-perl)))
     (arguments
@@ -173,6 +174,15 @@ is on expressing the content semantically, avoiding physical markup commands.")
                   (for-each
                    (cute patch-shebang <> (list (dirname perl)))
                    (find-files "." ".*[.]pl")))))
+            (add-after 'unpack 'patch-manual-not-found
+              (lambda* (#:key inputs #:allow-other-keys)
+                ;; The texinfo build system does not distinguish between
+                ;; the awk for the host and the one for the target and uses
+                ;; AC_PROG_AWK for both.  Currently, the only use of awk(1)
+                ;; for the target is in the manual-not-found hook, patch that.
+                (substitute* "info/info-hooks-default/manual-not-found.in"
+                  (("@AWK@")
+                   (search-input-file inputs "/bin/awk")))))
             #$@(if (%current-target-system)
                    ;; for help2man
                    #~((add-after 'configure 'fixup-texindex-building-from-git
