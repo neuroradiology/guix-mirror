@@ -3966,7 +3966,7 @@ sharing common test data, and test runners for running tests.")
     (inputs
      (list java-junit))
     (native-inputs
-     (list java-junit java-hamcrest-core java-assertj))
+     (list java-junit java-hamcrest-core java-assertj-3.8))
     (home-page "https://github.com/Pragmatists/JUnitParams")
     (synopsis "Parameterised test support for JUnit")
     (description "The JUnitParams project adds a new runner to JUnit and
@@ -11679,7 +11679,7 @@ Java 6 and above.")
 Java projects.")
     (license license:asl2.0)))
 
-(define-public java-assertj
+(define-public java-assertj-3.8
   (package
     (name "java-assertj")
     (version "3.8.0")
@@ -11981,7 +11981,7 @@ those in Perl and JavaScript.")
      (list java-guava
            java-javax-inject
            java-hamcrest-all
-           java-assertj
+           java-assertj-3.8
            java-mockito-1
            java-cglib
            java-aopalliance))
@@ -12473,7 +12473,7 @@ and without the help of a compiler.")
     (inputs
      (list java-asm-9 java-objenesis))
     (native-inputs
-     (list java-assertj java-cglib java-hamcrest-core java-junit))
+     (list java-assertj-3.8 java-cglib java-hamcrest-core java-junit))
     (home-page "https://github.com/powermock/powermock")
     (synopsis "Mock library extension framework")
     (description "PowerMock is a framework that extends other mock libraries
@@ -12507,7 +12507,7 @@ done to the IDE or continuous integration servers which simplifies adoption.")
            java-jboss-javassist
            java-powermock-reflect))
     (native-inputs
-     (list java-assertj java-mockito-1 java-junit))))
+     (list java-assertj-3.8 java-mockito-1 java-junit))))
 
 (define-public java-powermock-api-support
   (package

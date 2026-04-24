@@ -3114,7 +3114,7 @@ Maven project dependencies.")
        ("java-plexus-utils" ,java-plexus-utils)
        ("maen-parent-pom" ,maven-parent-pom-33)))
     (native-inputs
-     (list java-junit java-assertj unzip))
+     (list java-junit java-assertj-3.8 unzip))
     (home-page "https://maven.apache.org/shared/maven-dependency-tree")
     (synopsis "Tree-based API for resolution of Maven project dependencies")
     (description "This package provides a tree-based API for resolution of
@@ -3559,7 +3559,7 @@ build are stored.  By default, it is located within the user's home directory
      (list java-jsr305))
     (native-inputs
      `(("unzip" ,unzip)
-       ("java-assertj" ,java-assertj)
+       ("java-assertj" ,java-assertj-3.8)
        ("java-junit" ,java-junit)
        ("java-mockito" ,java-mockito-1)
        ("java-objenesis" ,java-objenesis)
