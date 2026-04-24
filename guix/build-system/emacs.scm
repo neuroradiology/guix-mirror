@@ -101,23 +101,30 @@
   "Build SOURCE using EMACS, and with INPUTS."
   (define builder
     (with-imported-modules imported-modules
-      #~(begin
-          (use-modules #$@(sexp->gexp modules))
-          (emacs-build #:name #$name
-                       #:source #+source
-                       #:lisp-directory #$lisp-directory
-                       #:system #$system
-                       #:test-command #$test-command
-                       #:tests? #$tests?
-                       #:parallel-tests? #$parallel-tests?
-                       #:phases #$phases
-                       #:outputs #$(outputs->gexp outputs)
-                       #:include #$include
-                       #:exclude #$exclude
-                       #:search-paths '#$(sexp->gexp
-                                          (map search-path-specification->sexp
-                                               search-paths))
-                       #:inputs #$(input-tuples->gexp inputs)))))
+      (gexp-with-hidden-inputs
+       #~(begin
+           (use-modules #$@(sexp->gexp modules))
+           (emacs-build #:name #$(environment-variable "#:name" name)
+                        #:source #+(environment-variable "#:source" source)
+                        #:lisp-directory #$(environment-variable
+                                            "#:lisp-directory" lisp-directory)
+                        #:system #$(environment-variable "#:system" system)
+                        #:test-command #$(environment-variable
+                                          "#:test-command" test-command)
+                        #:tests? #$(environment-variable "#:tests?" tests?)
+                        #:parallel-tests? #$(environment-variable
+                                             "#:parallel-tests?" parallel-tests?)
+                        #:phases #$(environment-variable "#:phases" phases)
+                        #:outputs #$(outputs->gexp outputs)
+                        #:include #$(environment-variable "#:include" include)
+                        #:exclude #$(environment-variable "#:exclude" exclude)
+                        #:search-paths #$(environment-variable
+                                          "#:search-paths"
+                                          `',(map search-path-specification->sexp
+                                                  search-paths))
+                        #:inputs #$(environment-variable
+                                    "#:inputs" (input-tuples->gexp inputs))))
+       (map cadr inputs))))
 
   (mlet %store-monad ((guile (package->derivation (or guile (default-guile))
                                                   system #:graft? #f)))
@@ -126,7 +133,8 @@
                       #:substitutable? substitutable?
                       #:allowed-references allowed-references
                       #:disallowed-references disallowed-references
-                      #:guile-for-build guile)))
+                      #:guile-for-build guile
+                      #:script-name "emacs-builder")))
 
 (define emacs-build-system
   (build-system
