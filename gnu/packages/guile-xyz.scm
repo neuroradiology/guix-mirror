@@ -3713,7 +3713,15 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
               (let* ((share (string-append #$output "/share"))
                      (info (string-append share "/info/")))
                 (mkdir-p info)
-                (invoke "makeinfo" "wayland-scm.texi" "-o" info)))))))
+                (invoke "makeinfo" "wayland-scm.texi" "-o" info))))
+          (add-after 'install-info-documentation 'install-scanner
+            (lambda* _
+              ;; Upstream installs scanner.scm as 'wayland-scm-scanner' with
+              ;; a '#!/usr/bin/guile' shebang; patch it to the store's Guile.
+              (invoke "make" "install-scanner"
+                      (string-append "DESTDIR=" #$output))
+              (patch-shebang
+               (string-append #$output "/bin/wayland-scm-scanner")))))))
     (native-inputs (list guile-3.0-latest pkg-config texinfo autoconf automake
                          weston gnu-make bash))
     (inputs (list wayland wayland-protocols))
