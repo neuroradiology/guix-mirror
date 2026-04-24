@@ -11749,6 +11749,8 @@ readability and make maintenance of tests easier.")
       (native-inputs '())
       (propagated-inputs (list java-byte-buddy-dep)))))
 
+(define-public java-assertj java-assertj-3.27)
+
 (define-public java-jboss-javassist
   (package
     (name "java-jboss-javassist")
