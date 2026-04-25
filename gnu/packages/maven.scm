@@ -4097,6 +4097,90 @@ starting from JUnit 4.")))
     (description "This package contains the runner for tests run on a forked
 JVM, using JUnit 4.0 or later.")))
 
+(define-public java-surefire-junit-platform
+  (package
+    (inherit java-surefire-logger-api)
+    (name "java-surefire-junit-platform")
+    (arguments
+     `(#:jar-name "java-surefire-junit-platform.jar"
+       #:source-dir "surefire-providers/surefire-junit-platform/src/main/java"
+       #:test-dir "surefire-providers/surefire-junit-platform/src/test"
+       #:tests? #f ; tests depend on Mockito 2
+       #:phases
+       (modify-phases %standard-phases
+         (add-before 'install 'regenerate-own-pom
+           ;; Surefire struggles resolving artifacts because of this pom
+           ;; file, resulting in a NullPointerException when collecting
+           ;; Artifacts (and a "Failure detected." message from
+           ;; DefaultArtifactResolver).  Replace the pom file with a much
+           ;; simpler one.  Everything is shaded anyway (as used to be the
+           ;; case in 2.22), so there will not be missing dependencies.
+           (generate-pom.xml
+             "surefire-providers/surefire-junit-platform/pom.xml"
+             "org.apache.maven.surefire" "surefire-junit-platform"
+             ,(package-version java-surefire-common-java5)
+             #:name "Surefire JUnit Platform"
+             #:dependencies
+                '(("org.junit.platform" "junit-platform-launcher"
+                   ,(package-version
+                     (this-package-input "java-junit-platform-launcher"))))))
+         (add-before 'build 'copy-resources
+           (lambda _
+             (mkdir-p "build/classes")
+             (copy-recursively
+              "surefire-providers/surefire-junit-platform/src/main/resources"
+              "build/classes")
+             #t))
+         ;; TODO: Check if this implementation is correct
+         (add-before 'build 'prepare-shade
+           (lambda* (#:key inputs #:allow-other-keys)
+             (mkdir-p "build/classes")
+             (with-directory-excursion "build/classes"
+               (for-each
+                 (lambda (input)
+                   (for-each
+                     (lambda (jar-file)
+                       (invoke "jar" "xf" jar-file)
+                       (delete-file-recursively "META-INF"))
+                     (find-files (assoc-ref inputs input) ".*.jar$")))
+                 '("maven-shared-utils" "java-surefire-common-java5"
+                   "java-surefire-common-junit3" "java-surefire-common-junit4"
+                   "java-surefire-api")))
+             #t))
+         ;; TODO: Check if this implementation is correct
+         (add-after 'build 'shade
+           (lambda* (#:key inputs jar-name #:allow-other-keys)
+             (let ((jarjar
+                   (car (find-files (assoc-ref inputs "java-jarjar") ".*.jar$")))
+                   (injar jar-name)
+                   (outjar "shaded.jar"))
+               (with-directory-excursion "build/jar"
+                 (with-output-to-file "rules"
+                   (lambda _
+                     (format #t (string-append
+                                  "rule "
+                                  "org.apache.maven.shared.utils.** "
+                                  "org.apache.maven.surefire.shade."
+                                  "org.apache.maven.shared.utils.@1~%"))))
+                 (invoke "java" "-jar" jarjar "process" "rules" injar outjar)
+                 (delete-file injar)
+                 (rename-file outjar injar)))
+             #t))
+         (replace 'install
+           (install-from-pom
+            "surefire-providers/surefire-junit-platform/pom.xml")))))
+    (propagated-inputs
+     (list java-junit-platform-launcher-5 java-surefire-common-java5
+           java-surefire-parent-pom))
+    (inputs
+     (list java-surefire-common-junit4 java-surefire-common-junit3
+           java-surefire-api))
+    (native-inputs
+     (list java-jarjar unzip))
+    (synopsis "SureFire JUnit Platform runner")
+    (description "This package contains the runner for tests run on a forked
+JVM, using JUnit Platform.")))
+
 (define-public maven-surefire-common
   (package
     (inherit java-surefire-logger-api)
