@@ -62,6 +62,8 @@
     ("maven-jar-plugin" ,(@* (gnu packages maven) maven-jar-plugin))
     ("maven-surefire-plugin" ,(@* (gnu packages maven) maven-surefire-plugin))
     ("java-surefire-junit4" ,(@* (gnu packages maven) java-surefire-junit4))
+    ("java-surefire-junit-platform"
+     ,(@* (gnu packages maven) java-surefire-junit-platform))
     ("maven-install-plugin" ,(@* (gnu packages maven) maven-install-plugin))
     ("maven-resources-plugin"
      ,(@* (gnu packages maven) maven-resources-plugin))))
