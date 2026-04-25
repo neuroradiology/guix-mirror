@@ -4195,6 +4195,50 @@ JUnit 5 = JUnit Platform + JUnit Jupiter + JUnit Vintage
  provides parameterized test support for JUnit Jupiter without Kotlin parts.")
       (properties (alist-delete 'hidden? (package-properties base))))))
 
+(define-public java-junit-jupiter-5
+  (let ((base java-junit-jupiter-base-5))
+    (package
+      (inherit base)
+      (name "java-junit-jupiter")
+      (version (package-version base))
+      (propagated-inputs
+       (list
+        java-junit-jupiter-engine-5
+        java-junit-jupiter-java-api-5
+        java-junit-jupiter-params-java-5))
+      (arguments
+      (substitute-keyword-arguments (package-arguments base)
+        ((#:jar-name _ #f) "junit-jupiter.jar")
+        ((#:source-dir _ #f) "junit-jupiter/src/main/java")
+        ((#:tests? _ #f) #f) ; no tests
+        ((#:phases phases '%standard-phases)
+         `(modify-phases ,phases
+            (add-before 'build 'create-source-dir
+              (lambda* (#:key source-dir #:allow-other-keys)
+                (mkdir-p source-dir)))
+            (add-before 'install 'generate-pom.xml
+              (generate-pom.xml
+               "pom.xml"
+               "org.junit.jupiter" "junit-jupiter" ,version
+               #:dependencies
+               '(("org.junit.jupiter" "junit-jupiter-engine"
+                  ,(package-version
+                    (this-package-input "java-junit-jupiter-engine")))
+                 ("org.junit.jupiter" "junit-jupiter-api"
+                  ,(package-version
+                    (this-package-input "java-junit-jupiter-java-api")))
+                 ("org.junit.jupiter" "junit-jupiter-params"
+                  ,(package-version
+                    (this-package-input "java-junit-jupiter-params-java"))))))
+            (add-after 'strip-jar-timestamps 'add-module-info
+               ,(add-module-info-after-generate-jar-indices
+                 "org.junit.jupiter" version
+                 #:module-dir "junit-jupiter/src/module"))))))
+    (description "JUnit Jupiter is the combination of the programming model and
+ extension model for writing tests and extensions in JUnit 5.  This package
+ is an aggregator.")
+    (properties (alist-delete 'hidden? (package-properties base))))))
+
 (define java-junit-platform-base-5
   (let ((base java-junit-jupiter-base-5))
     (package
