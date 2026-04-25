@@ -1829,16 +1829,16 @@ instances over the network, and general QSO and DXpedition logging.")
 (define-public wsjtx
   (package
     (name "wsjtx")
-    (version "2.7.0")
+    (version "3.0.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://git.code.sf.net/p/wsjt/wsjtx.git")
-             (commit (string-append "wsjtx-" version))))
+             (url "https://github.com/WSJTX/wsjtx")
+             (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1d000ndqxh7chkzaig848xp3any0mr6swzf0vdzprkr1jm6dj0q0"))))
+        (base32 "05mlvs6wnx2bxm1i3x8gbzkl5xvsksv063xrffwwngw2nyyq7gwn"))))
     (build-system qt-build-system)
     (arguments
      (list #:tests? #f   ; No test suite
@@ -1863,7 +1863,8 @@ instances over the network, and general QSO and DXpedition logging.")
            qtbase-5
            qtmultimedia-5
            qtserialport-5
-           qtwayland-5))
+           qtwayland-5
+           qtwebsockets-5))
     (home-page "https://wsjt.sourceforge.io/wsjtx.html")
     (synopsis "Weak-signal ham radio communication program")
     (description
