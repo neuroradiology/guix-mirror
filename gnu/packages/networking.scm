@@ -72,6 +72,7 @@
 ;;; Copyright © 2025, 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Jared Klingenberger <jkling@noreply.codeberg.org>
 ;;; Copyright © 2026 Carlos Durán Domínguez <wurt@wurt.eu>
+;;; Copyright © 2026 Junker <dk@junkeria.club>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -3986,6 +3987,40 @@ Features:
 @item Destination IP blacklist
 @end itemize")
     (license license:asl2.0)))
+
+(define-public hev-socks5-tunnel
+  (package
+    (name "hev-socks5-tunnel")
+    (version "2.14.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/heiher/hev-socks5-tunnel")
+              (commit version)
+              (recursive? #t)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1cy8a092r97br9xmvzk9y4andmyfdhgrr146jzl8mpg1jaww7y2d"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:tests? #f ;there no tests
+           #:make-flags #~(list (string-append "INSTDIR=" #$output))
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure))))
+    (home-page "https://github.com/heiher/hev-socks5-tunnel")
+    (synopsis "Lightweight, fast and reliable tun2socks")
+    (description
+     "A simple, lightweight tunnel over Socks5 proxy (tun2socks).
+
+Features:
+@itemize
+@item IPv4/IPv6. (dual stack)
+@item Redirect TCP connections.
+@item Redirect UDP packets. (Fullcone NAT, UDP-in-UDP and UDP-in-TCP 1)
+@end itemize")
+    (license license:expat)))
 
 (define-public net-snmp
   (package
