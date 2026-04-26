@@ -36,6 +36,7 @@
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
+  #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages wxwidgets)
@@ -65,38 +66,66 @@
 (define-public plover
   (package
     (name "plover")
-    (version "4.0.3")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/openstenoproject/plover")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0d7vkxdz7g9jvlrn5wx9502yqcdyqmalk4yn7lkla0am9hzqp14l"))))
+    (version "5.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/openstenoproject/plover")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dx5afcfqskwzkf6zfpii704f2b21z6al3d0g2h4xwza82cmknnl"))
+       ;; TODO need to add pyside-6-tools package to remove this patch
+       (patches (search-patches "plover-use-uic-rcc.patch"))))
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:test-flags
+      #~(list "-p"
+              "pytest-qt"
+              "-p"
+              "xvfb"
+              "test"
+              ;; FIXME: Ignore failing test.
+              "--ignore"
+              "test/gui_qt/test_dictionaries_widget.py")
       #:phases
       #~(modify-phases %standard-phases
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (invoke "python" "-m" "pytest"
-                        "-p" "pytest-qt"
-                        "-p" "xvfb"
-                        "test"
-                        ;; FIXME: Ignore failing test.
-                        "--ignore" "test/gui_qt/test_dictionaries_widget.py"))))
           ;; Ensure that icons are found at runtime.
           (add-after 'wrap 'wrap-executable
             (lambda* (#:key inputs #:allow-other-keys)
               (wrap-program (string-append #$output "/bin/plover")
+                ;; the previous search-input-directory procedure wasnt
+                ;; working when trying to build the new package, so explicitly
+                ;; specifying which qt plugins to add to the path
                 `("QT_PLUGIN_PATH" prefix
-                  (,(search-input-directory inputs "/lib/qt5/plugins/")))
-                `("LD_LIBRARY_PATH" prefix
-                  (,(string-append #$(this-package-input "dbus") "/lib"))))))
+                  (,(string-append #$qtwayland "/lib/qt6/plugins/")
+                   ,(string-append #$qtsvg "/lib/qt6/plugins/")
+                   ,(string-append #$python-pyside-6 "/lib/qt6/plugins/"))))
+              `("LD_LIBRARY_PATH" prefix
+                (,(string-append #$(this-package-input "dbus") "/lib")))))
+          (add-before 'patch-generated-file-shebangs 'set-pyside-uic-rcc-path
+            (lambda _
+              (setenv "PATH"
+                      (string-append (getenv "PATH") ":"
+                                     (string-append #$qtbase "/lib/qt6/libexec")))))
+          ;; needed to pass test/gui_qt/test_i18n_files.py::test_i18n_files_up_to_date
+          (add-after 'build 'extract-messages
+            (lambda _
+              (invoke "python" "setup.py" "extract_messages" "update_catalog")))
+          ;; needed to show the application as a desktop entry
+          (add-after 'install 'install-desktop
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (share-folder (string-append out "/share/"))
+                     (icons-dir (string-append share-folder "/icons/hicolor/128x128/apps/"))
+                     (applications-dir (string-append share-folder "/applications")))
+                (install-file "plover/assets/plover.png" icons-dir)
+                (install-file "linux/plover.desktop" applications-dir)
+                (substitute* (string-append applications-dir "/plover.desktop")
+                  (("Exec=plover")
+                   (string-append "Exec=" #$output "/bin/plover"))))))
           (add-after 'install 'install-udev-rules
             (lambda* (#:key outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
@@ -112,26 +141,37 @@
                      port)))))))))
     (native-inputs
      (list python-babel
-           python-evdev
            python-mock
            python-pytest
            python-pytest-qt
            python-pytest-xvfb
+           python-setuptools
            python-wheel))
     (inputs
      (list bash-minimal
            dbus
-           python-appdirs
+           qtsvg
+           qtwayland
+           xhost))
+    (propagated-inputs
+     (list python-appdirs
            python-dbus-1.2
+           python-evdev
            python-hidapi
+           python-packaging
+           python-pkginfo
            python-plover-stroke
-           python-pyqt
+           python-psutil
+           python-pygments
            python-pyserial
+           python-pyside-6
+           python-readme-renderer
+           python-requests-cache
+           python-requests-futures
            python-rtf-tokenize
            python-wcwidth
-           python-xlib
-           qtsvg-5
-           xhost))
+           python-xkbcommon
+           python-xlib))
     (home-page "https://www.openstenoproject.org/plover/")
     (synopsis "Stenography engine")
     (description

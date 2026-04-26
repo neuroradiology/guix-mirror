@@ -1,0 +1,23 @@
+diff -u /tmp/74sv4nnv9m3zpnmihwf1ahvr4xzvkxh9-plover-f8825fd/plover_build_utils/setup.py /tmp/74sv4nnv9m3zpnmihwf1ahvr4xzvkxh9-plover-f8825fd/plover_build_utils/setup_new.py
+--- a/plover_build_utils/setup.py	2026-05-06 22:03:27.884310320 +0400
++++ b/plover_build_utils/setup.py	2026-05-06 22:05:03.683316936 +0400
+@@ -110,7 +110,7 @@
+         if self.verbose:
+             print("generating", dst)
+ 
+-        subprocess.check_call(["pyside6-uic", "--from-imports", src, "-o", dst])
++        subprocess.check_call(["uic", "-g", "python", "--from-imports", src, "-o", dst])
+ 
+         if sys.platform.startswith("win32"):
+             platform_encoding = "cp1252"
+@@ -138,7 +138,7 @@
+             return
+         if self.verbose:
+             print("compiling", src, "->", dst)
+-        subprocess.check_call(["pyside6-rcc", "-o", dst, src])
++        subprocess.check_call(["rcc", "-g", "python", "-o", dst, src])
+ 
+     def run(self):
+         self.run_command("egg_info")
+
+Diff finished.  Wed May  6 22:05:15 2026
