@@ -42,3 +42,114 @@
            "<javac debug=\"true\" " args ">"
            body
            "</javac></groovyc>"))))))
+
+(define (extract-major-version version)
+  (car (string-split version #\.)))
+(define-public groovy-spock-core
+  (package
+    (name "groovy-spock-core")
+    (version "2.3")
+    (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/spockframework/spock/")
+               (commit (string-append "spock-" version))))
+        (file-name (git-file-name name version))
+        (sha256 (base32 "0xjd6r112nw73rajhyycpp31agwsdapayn3mnwg4pyg1aclprlff"))
+        (modules '((guix build utils)))
+        (patches (search-patches "groovy-spock-core-groovy-before-3.0.6.patch"
+                                 "groovy-spock-core-no-h2.patch"))
+        (snippet '(begin
+                    (for-each delete-file
+                      (find-files "." ".*\\.(a|class|exe|jar|so|zip)$"))))))
+    (build-system ant-build-system)
+    (native-inputs
+     (list
+      ant-junitlauncher
+      groovy-ant
+      groovy-test
+      java-jetbrains-annotations
+      java-asm-8
+      java-byte-buddy-dep
+      java-cglib
+      java-junit-platform-testkit-5
+      java-objenesis))
+    (propagated-inputs
+     (list
+      groovy
+      java-hamcrest-library
+      java-junit-platform-engine-5))
+    (arguments
+      `(#:ant ,ant/java8 ; required for ant-junitlauncher
+        #:jar-name "spock-core.jar"
+        #:source-dir "spock-core/src/main"
+        #:test-dir "spock-specs/src/test"
+        #:phases
+        (modify-phases %standard-phases
+          (add-before 'build 'add-manifest-attributes
+            ,(add-manifest-attributes
+              `'(("Automatic-Module-Name" . "org.spockframework.core"))))
+          (add-before 'build 'setup-build-and-check-with-groovyc
+            ,(setup-build-and-check-with-groovyc))
+          (add-after 'build 'build-resources
+            (lambda _
+              (let ((groovy-major-version
+                     ,(extract-major-version
+                       (package-version (this-package-input "groovy")))))
+                (substitute* (find-files "spock-core/src/main/resources" ".*")
+                  (("@version@")
+                   (string-append
+                    ,version "-groovy-" groovy-major-version ".0"))
+                  (("@minGroovyVersion@")
+                   (string-append groovy-major-version ".0.0"))
+                  (("@maxGroovyVersion@")
+                   (string-append groovy-major-version ".9.99"))))
+              (copy-recursively "spock-core/src/main/resources" "build/classes")
+              (invoke "ant"
+                      (string-append
+                       "-Dant.executor.class="
+                       "org.apache.tools.ant.helper.IgnoreDependenciesExecutor")
+                      "jar")))
+          (add-before 'check 'configure-check
+            ,(setup-check-with-junit-platform
+              #:jvmargs ''("-Dorg.spockframework.mock.testType=all")))
+          (add-before 'check 'remove-incompatible-tests
+            (lambda _
+              (delete-file ; depends on h2database
+               (string-append "spock-specs/src/test/groovy/org/spockframework"
+                              "/smoke/parameterization/SqlDataSource.groovy"))))
+          (add-before 'check 'copy-tests
+            (lambda _
+              (copy-recursively "spock-specs/src/test-groovy-ge-3.0"
+                                "spock-specs/src/test") ; for Groovy >= 3.0
+              (copy-recursively "spock-specs/mock-integration/src/test"
+                                "spock-specs/src/test")))
+          (add-before 'install 'generate-pom.xml
+            (generate-pom.xml
+             "pom.xml"
+             "org.spockframework" "spock-core"
+             (string-append
+              ,version "-groovy-"
+              ,(extract-major-version
+                (package-version (this-package-input "groovy")))
+              ".0")
+             #:dependencies
+             '(("org.codehaus.groovy" "groovy"
+                ,(package-version (this-package-input "groovy")))
+               ("org.hamcrest" "hamcrest-library"
+                ,(package-version (this-package-input "java-hamcrest-library")))
+               ("org.junit.platform" "junit-platform-engine"
+                ,(package-version
+                  (this-package-input "java-junit-platform-engine"))))))
+          (replace 'install
+            (install-from-pom "pom.xml")))))
+    (home-page "https://spockframework.org/")
+    (synopsis
+     "BDD-style testing and specification framework for Java and Groovy
+ applications")
+    (description "Spock is a testing and specification framework for Java and
+ Groovy applications.
+ Its goal is to have beautiful and highly expressive specification language.
+ This is the core framework module - the only mandatory module.")
+    (license license:asl2.0)))
