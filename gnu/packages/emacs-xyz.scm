@@ -784,7 +784,7 @@ configuration changes, e.g. after splitting or deleting a window.")
 (define-public emacs-ben
   (package
     (name "emacs-ben")
-    (version "0.12.11")
+    (version "0.12.12")
     (source
      (origin
        (method git-fetch)
@@ -793,7 +793,7 @@ configuration changes, e.g. after splitting or deleting a window.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0iqrk87dl567vwpwm8rmplrpva475a04s6c34rm24xfy2m7wrwk6"))))
+        (base32 "05ls9sdydwnz2sifakk1jww68dkv0pinj25mpqw4j11kh48s7cm7"))))
     (build-system emacs-build-system)
     (arguments
      (list
