@@ -26,3 +26,19 @@
   #:use-module (gnu packages)
   #:use-module (gnu packages groovy)
   #:use-module (gnu packages java))
+
+(define-public setup-build-and-check-with-groovyc
+  (lambda _
+    '(lambda _
+       (substitute* "build.xml"
+         (("(<javac([^>]+))(/>|>(([^/]+(/[^j])?)*)</javac>)"
+           _ prefix args _ body)
+          (string-append
+           "<taskdef name=\"groovyc\""
+           " classname=\"org.codehaus.groovy.ant.Groovyc\""
+           " classpathref=\"classpath\"/>"
+           "<groovyc " args " fork=\"true\">"
+           body
+           "<javac debug=\"true\" " args ">"
+           body
+           "</javac></groovyc>"))))))
