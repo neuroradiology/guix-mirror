@@ -3738,6 +3738,35 @@ an Ant task that extends the built-in @code{jar} task.")
  and builds upon existing language features, making it straightforward to reason
  about what a template does.  This package provides runtime."))))
 
+(define-public setup-check-with-junit-platform
+  (lambda* (#:key (jvmargs ''()))
+    `(lambda _
+       (use-modules (sxml simple))
+       (substitute* "build.xml"
+         (("<junit[^>]*>.*</junit>|<junit[^>]*/>")
+       (call-with-output-string
+         (lambda (port)
+          (sxml->xml
+           `(junitlauncher
+             (@ (printSummary "true") (haltOnFailure "true"))
+             (classpath
+              (pathelement (@ (path "${env.CLASSPATH}")))
+              (pathelement (@ (location "${test.home}/resources")))
+              (pathelement (@ (location "${classes.dir}")))
+              (pathelement (@ (location "${test.classes.dir}"))))
+             (listener (@ (type "legacy-brief")
+                           (sendSysOut "true")
+                           (sendSysErr "true")))
+             (testclasses
+              (@ (outputdir "${test.home}/test-reports"))
+              (fork
+               ,@(map
+                  (lambda (arg)
+                   `(jvmarg (@ (value ,arg))))
+                  ,jvmargs))
+              (fileset (@ (dir "${test.classes.dir}")))))
+           port))))))))
+
 (define-public java-jte-runtime
   (let ((base java-jte-runtime-bootstrap))
     (package
