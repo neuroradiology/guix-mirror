@@ -3264,6 +3264,10 @@
   (crate-source "bytemuck_derive" "1.9.3"
                 "18g1r1zgwiz5px2kf1n55ibjb2aqm86nkw28ss1mn85k94xjgk3y"))
 
+(define rust-byteorder-0.5.3
+  (crate-source "byteorder" "0.5.3"
+                "0ma8pkyz1jbglr29m1yzlc9ghmv6672nvsrn7zd0yn5jqs60xh8g"))
+
 (define rust-byteorder-1.5.0
   (crate-source "byteorder" "1.5.0"
                 "0jzncxyf404mwqdbspihyzpkndfgda450l0893pz5xj685cg5l0z"))
@@ -22024,6 +22028,10 @@
   (crate-source "ordered-float" "5.1.0"
                 "0b8gs4syw1bb008ds3h6qb0sggbg5hchhvbqqd028mhsj337jivz"))
 
+(define rust-ordered-float-5.3.0
+  (crate-source "ordered-float" "5.3.0"
+                "03mx5yg3ncp0g524y7zbyvhwcxpd8l9v30lgybm5bhqx2v551ndp"))
+
 (define rust-ordered-multimap-0.7.3
   (crate-source "ordered-multimap" "0.7.3"
                 "0ygg08g2h381r3zbclba4zx4amm25zd2hsqqmlxljc00mvf3q829"))
@@ -35305,6 +35313,10 @@
   (crate-source "wasm-encoder" "0.247.0"
                 "013j8dyphbkyhmkdnrscpi89d8a6vhvv43svmjk11l4iicxp7dih"))
 
+(define rust-wasm-gen-0.1.4
+  (crate-source "wasm-gen" "0.1.4"
+                "1frfhjg7w354cj694rlxh3fkmb1wm9zhyca2awvb79q5213b2m5q"))
+
 (define rust-wasm-metadata-0.201.0
   (crate-source "wasm-metadata" "0.201.0"
                 "18kx9j90gdkqywvnj6i0k20mr32y1bg3qq1qsj2lk7vvq5i31n0g"))
@@ -44427,6 +44439,111 @@
                                    rust-zerovec-derive-0.11.2
                                    rust-zlib-rs-0.5.5
                                    rust-zmij-1.0.17))
+                     (cargo-auditable =>
+                                      (list rust-adler2-2.0.1
+                                       rust-aho-corasick-1.1.4
+                                       rust-anyhow-1.0.102
+                                       rust-autocfg-1.5.0
+                                       rust-base64-0.22.1
+                                       rust-binfarce-0.2.1
+                                       rust-bitflags-2.11.1
+                                       rust-borrow-or-share-0.2.4
+                                       rust-bumpalo-3.20.2
+                                       rust-byteorder-0.5.3
+                                       rust-camino-1.2.2
+                                       rust-cargo-platform-0.3.3
+                                       rust-cargo-metadata-0.23.1
+                                       rust-cfg-if-1.0.4
+                                       rust-crc32fast-1.5.0
+                                       rust-cyclonedx-bom-0.8.1
+                                       rust-cyclonedx-bom-macros-0.1.0
+                                       rust-deranged-0.5.8
+                                       rust-dyn-clone-1.0.20
+                                       rust-equivalent-1.0.2
+                                       rust-fluent-uri-0.4.1
+                                       rust-foldhash-0.1.5
+                                       rust-getrandom-0.4.2
+                                       rust-hashbrown-0.15.5
+                                       rust-hashbrown-0.17.0
+                                       rust-heck-0.5.0
+                                       rust-hex-0.4.3
+                                       rust-id-arena-2.3.0
+                                       rust-indexmap-2.14.0
+                                       rust-itoa-1.0.18
+                                       rust-js-sys-0.3.95
+                                       rust-leb128-0.2.6
+                                       rust-leb128fmt-0.1.0
+                                       rust-libc-0.2.186
+                                       rust-log-0.4.29
+                                       rust-memchr-2.8.0
+                                       rust-miniz-oxide-0.8.9
+                                       rust-num-conv-0.2.1
+                                       rust-num-traits-0.2.19
+                                       rust-object-0.37.3
+                                       rust-once-cell-1.21.4
+                                       rust-ordered-float-5.3.0
+                                       rust-percent-encoding-2.3.2
+                                       rust-pico-args-0.5.0
+                                       rust-powerfmt-0.2.0
+                                       rust-prettyplease-0.2.37
+                                       rust-proc-macro2-1.0.106
+                                       rust-purl-0.1.6
+                                       rust-quote-1.0.45
+                                       rust-r-efi-6.0.0
+                                       rust-ref-cast-1.0.25
+                                       rust-ref-cast-impl-1.0.25
+                                       rust-regex-1.12.3
+                                       rust-regex-automata-0.4.14
+                                       rust-regex-syntax-0.8.10
+                                       rust-rustversion-1.0.22
+                                       rust-schemars-0.8.22
+                                       rust-schemars-derive-0.8.22
+                                       rust-semver-1.0.28
+                                       rust-serde-1.0.228
+                                       rust-serde-core-1.0.228
+                                       rust-serde-derive-1.0.228
+                                       rust-serde-derive-internals-0.29.1
+                                       rust-serde-json-1.0.149
+                                       rust-serde-spanned-0.6.9
+                                       rust-smallvec-1.15.1
+                                       rust-spdx-0.13.4
+                                       rust-strum-0.28.0
+                                       rust-strum-macros-0.28.0
+                                       rust-syn-2.0.117
+                                       rust-thiserror-2.0.18
+                                       rust-thiserror-impl-2.0.18
+                                       rust-time-0.3.47
+                                       rust-time-core-0.1.8
+                                       rust-time-macros-0.2.27
+                                       rust-toml-0.8.23
+                                       rust-toml-datetime-0.6.11
+                                       rust-toml-edit-0.22.27
+                                       rust-topological-sort-0.2.2
+                                       rust-unicode-ident-1.0.24
+                                       rust-unicode-xid-0.2.6
+                                       rust-uuid-1.23.1
+                                       rust-wasip2-1.0.3+wasi-0.2.9
+                                       rust-wasip3-0.4.0+wasi-0.3.0-rc-2026-01-06
+                                       rust-wasm-bindgen-0.2.118
+                                       rust-wasm-bindgen-macro-0.2.118
+                                       rust-wasm-bindgen-macro-support-0.2.118
+                                       rust-wasm-bindgen-shared-0.2.118
+                                       rust-wasm-encoder-0.244.0
+                                       rust-wasm-gen-0.1.4
+                                       rust-wasm-metadata-0.244.0
+                                       rust-wasmparser-0.207.0
+                                       rust-wasmparser-0.244.0
+                                       rust-which-8.0.2
+                                       rust-winnow-0.7.15
+                                       rust-wit-bindgen-0.51.0
+                                       rust-wit-bindgen-0.57.1
+                                       rust-wit-bindgen-core-0.51.0
+                                       rust-wit-bindgen-rust-0.51.0
+                                       rust-wit-bindgen-rust-macro-0.51.0
+                                       rust-wit-component-0.244.0
+                                       rust-wit-parser-0.244.0
+                                       rust-xml-rs-0.8.28
+                                       rust-zmij-1.0.21))
                      (cargo-bloat =>
                                   (list rust-aho-corasick-1.1.3
                                    rust-binfarce-0.2.1
