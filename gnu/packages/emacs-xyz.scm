@@ -41245,6 +41245,31 @@ menu with switches, sub-menus, and prefix-argument support.  One definition,
 two uses: direct key dispatch and popup help.")
     (license license:gpl3+)))
 
+(define-public emacs-forgejo
+  (package
+    (name "emacs-forgejo")
+    (version "0.1.2")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://codeberg.org/thanosapollo/emacs-forgejo")
+                    (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1fcyxv4swymjqmx5dhicjjg8k84649scmpn48mfblcl0gy2hsphj"))))
+    (build-system emacs-build-system)
+    (arguments
+     (list #:lisp-directory "lisp"))
+    (propagated-inputs (list emacs-keymap-popup emacs-markdown-mode))
+    (home-page "https://codeberg.org/thanosapollo/emacs-forgejo")
+    (synopsis "Emacs front-end for Forgejo instances")
+    (description "This package provides an Emacs front-end for Forgejo
+instances such as Codeberg or self-hosted servers.  Browse, filter, and
+manage issues and pull requests from Emacs.  All API responses are cached
+in a local SQLite database for fast offline re-display.")
+    (license license:gpl3+)))
+
 (define-public emacs-ebdb-i18n-chn
   (package
     (name "emacs-ebdb-i18n-chn")
