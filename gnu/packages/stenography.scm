@@ -119,8 +119,10 @@
             (lambda* (#:key outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
                      (share-folder (string-append out "/share/"))
-                     (icons-dir (string-append share-folder "/icons/hicolor/128x128/apps/"))
-                     (applications-dir (string-append share-folder "/applications")))
+                     (icons-dir (string-append share-folder
+                                               "/icons/hicolor/128x128/apps/"))
+                     (applications-dir (string-append share-folder
+                                                      "/applications")))
                 (install-file "plover/assets/plover.png" icons-dir)
                 (install-file "linux/plover.desktop" applications-dir)
                 (substitute* (string-append applications-dir "/plover.desktop")
@@ -131,8 +133,8 @@
               (let* ((out (assoc-ref outputs "out"))
                      (rules (string-append out "/lib/udev/rules.d")))
                 (mkdir-p rules)
-                (call-with-output-file
-                    (string-append rules "/99-plover-uinput.rules")
+                (call-with-output-file (string-append rules
+                                                      "/99-plover-uinput.rules")
                   (lambda (port)
                     (display
                      (string-append
