@@ -407,7 +407,7 @@
            libzip
            oniguruma
            openldap
-           openssl
+           openssl-3.0
            pcre2
            postgresql
            readline
