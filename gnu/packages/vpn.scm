@@ -1524,3 +1524,56 @@ up after VPN disconnection), however it does not otherwise alter your
     (synopsis "AmneziaWG Linux kernel module")
     (description "Linux kernel module for Amnezia Wireguard support.")
     (license license:gpl2)))
+
+(define-public amneziawg-tools
+  (package
+    (inherit wireguard-tools)
+    (name "amneziawg-tools")
+    (version "1.0.20260223")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/amnezia-vpn/amneziawg-tools")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "05jyfqdbk9km0dahmddif7dghp1zslz458yd2hf18fha456qrii6"))))
+    (inputs (list openresolv
+                  coreutils
+                  go-github-com-amnezia-vpn-amneziawg-go
+                  bash-minimal
+                  procps
+                  iproute
+                  iptables))
+    (build-system gnu-build-system)
+    (arguments
+     `(#:make-flags (list ,(string-append "CC="
+                                          (cc-for-target))
+                          "--directory=src"
+                          "WITH_BASHCOMPLETION=yes"
+                          "WITH_WGQUICK=yes"
+                          (string-append "PREFIX="
+                                         (assoc-ref %outputs "out"))
+                          (string-append "SYSCONFDIR=no-thanks"))
+       #:tests? #f
+       #:phases (modify-phases %standard-phases
+                  (delete 'configure)
+                  (add-after 'install 'install-contrib-docs
+                    (lambda* (#:key outputs #:allow-other-keys)
+                      (let* ((out (assoc-ref outputs "out"))
+                             (doc (string-append out
+                                                 "/share/doc/amneziawg-tools")))
+                        (copy-recursively "contrib/" doc))))
+                  (add-after 'install 'wrap-awg-quick
+                    (lambda* (#:key inputs outputs #:allow-other-keys)
+                      (wrap-program (string-append (assoc-ref outputs "out")
+                                                   "/bin/awg-quick")
+                        `("PATH" ":" prefix
+                          (,(dirname (search-input-file inputs "/sbin/ip"))
+                           ,(dirname (search-input-file inputs "/sbin/iptables"))
+                           ,(dirname (search-input-file inputs "/sbin/sysctl"))
+                           ,(dirname (search-input-file inputs "/sbin/resolvconf"))
+                           ,(dirname (search-input-file inputs "/bin/amneziawg-go"))
+                           ,(dirname (search-input-file inputs "/bin/cp"))))))))))
+    (synopsis "AmneziaWG fork of wireguard-tools")))
