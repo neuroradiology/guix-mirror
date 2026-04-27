@@ -1806,6 +1806,35 @@ use case for these are for command-line applications but alternate progress
 bar writers can be supplied for alternate environments.")
     (license license:expat)))
 
+(define-public go-github-com-amnezia-vpn-amneziawg-go
+  (package
+    (name "go-github-com-amnezia-vpn-amneziawg-go")
+    (version "0.2.17")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/amnezia-vpn/amneziawg-go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1fs4f68b0r4nfxx5w04j57vf9vnkdzd8vi12fmivbqhn72sjp3fw"))))
+    (native-inputs (list go-golang-org-x-net go-golang-org-x-sys
+                         go-golang-org-x-crypto))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:import-path "github.com/amnezia-vpn/amneziawg-go"))
+    (home-page "https://github.com/amnezia-vpn/amneziawg-go")
+    (synopsis "Go Implementation of AmneziaWG")
+    (description
+     "AmneziaWG is a contemporary version of the WireGuard protocol.  It's a
+fork of WireGuard-Go and offers protection against detection by Deep Packet
+Inspection (DPI) systems.  At the same time, it retains the simplified
+architecture and high performance of the original.")
+    (license license:expat)))
+
 (define-public go-github-com-anacrolix-dms
   (package
     (name "go-github-com-anacrolix-dms")
