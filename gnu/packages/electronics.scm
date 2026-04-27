@@ -2855,7 +2855,7 @@ GUI for sigrok.")
       (build-system pyproject-build-system)
       (arguments
        (list
-        #:tests? #f ; Tests require binary PDKs to run.
+        ;; #:tests? #f ; Tests are currently borked.
         #:phases
         #~(modify-phases %standard-phases
             (add-before 'build 'patch-sources
@@ -2870,7 +2870,10 @@ GUI for sigrok.")
                            (search-input-file inputs "bin/ngspice")))
                   (("magic_exe = None")
                    (format #f "magic_exe = ~s"
-                           (search-input-file inputs "bin/magic"))))
+                           (search-input-file inputs "bin/magic")))
+                  (("lvs_exe = None")
+                   (format #f "lvs_exe = ~s"
+                           (search-input-file inputs "bin/netgen"))))
                 (substitute* "compiler/globals.py"
                   (("VERSION = .*")
                    (format #f "VERSION = ~s\n" #$version))
@@ -2890,12 +2893,20 @@ GUI for sigrok.")
               (lambda* (#:key inputs #:allow-other-keys)
                 (substitute* "Makefile"
                   (("/bin/bash")
-                   (search-input-file inputs "bin/bash"))))))))
+                   (search-input-file inputs "bin/bash")))))
+            (replace 'check
+              (lambda* (#:key tests? #:allow-other-keys)
+                (when tests?
+                  (chdir "compiler/tests")
+                  (setenv "OPENRAM_HOME" "/tmp")
+                  (invoke "make" "scn4m_subm" "-j" (number->string (parallel-job-count)))
+                  (exit -1)))))))
       (native-inputs (list python-setuptools-scm))
       (inputs (list ciel
                     klayout
                     magic
                     ngspice
+                    netgen
                     python-httpx
                     python-pcpp
                     python-rich
