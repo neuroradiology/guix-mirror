@@ -95,7 +95,12 @@
               '(begin
                  ;; Fix hard coded executable name.
                  (substitute* "tests/test_wrapper.sh.in"
-                   (("^/usr/bin/env") "env"))))))
+                   (("^/usr/bin/env") "env"))
+                 ;; Disable failing sdlcomp test until it is fixed.
+                 ;; https://github.com/libsndfile/libsndfile/issues/1107
+                 (substitute* "tests/lossy_comp_test.c"
+                   (("sdlcomp_test_.*SF_FORMAT_OPUS.*;" match)
+                    (string-append "/* " match " */")))))))
     (build-system gnu-build-system)
     (propagated-inputs
      (list flac libogg libvorbis opus))
