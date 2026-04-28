@@ -836,7 +836,6 @@ different data arrays similar to those available in the numdiff software.")
            openblas
            opencl-headers
            openexr
-           openmpi
            openjpeg
            protobuf
            python
