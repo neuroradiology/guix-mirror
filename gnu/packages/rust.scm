@@ -2347,7 +2347,7 @@ ar = \"" (search-input-file inputs (string-append "/bin/" #$(ar-for-target targe
            (modify-inputs propagated-inputs
              (prepend
               (make-mingw-w64
-                (string-take target (string-index target #\-))
+                target
                 #:with-winpthreads? #t)))
            (package-propagated-inputs base-rust)))
       (native-inputs
@@ -2356,7 +2356,7 @@ ar = \"" (search-input-file inputs (string-append "/bin/" #$(ar-for-target targe
                              #:libc (cross-libc target)))
          (prepend (if (target-mingw? target)
                       (make-mingw-w64
-                        (string-take target (string-index target #\-))
+                        target
                         #:with-winpthreads? #t)
                       (cross-libc target)))
          (prepend (cross-binutils target))))
