@@ -15906,16 +15906,24 @@ Features:
     (build-system go-build-system)
     (arguments
      (list
-      ;; "non-constant format string in call to fmt.Sprintf"
       #:test-flags
-      #~(list "-vet=off" "-skip" "TestSpawn")
-      #:import-path "github.com/tailscale/goexpect"))
+      #~(list "-vet=off" )
+      #:import-path "github.com/tailscale/goexpect"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-tests
+            (lambda* (#:key import-path #:allow-other-keys)
+              (substitute* (string-append "src/" import-path "/expect_test.go")
+                (("/bin/true") (which "true"))
+                (("/bin/false") (which "false"))
+                (("/bin/cat") (which "cat"))))))))
     (propagated-inputs (list go-golang-org-x-crypto
                              go-github-com-ziutek-telnet
                              go-github-com-google-goterm))
     (home-page "https://github.com/tailscale/goexpect")
-    (synopsis "Go version of the classic TCL Expect")
-    (description "This package is a Go version of the classic TCL Expect.")
+    (synopsis "Classic TCL Expect implementation in Golang")
+    (description "This package provides the classic
+@acronym{Tool Command Language,TCL} Expect implementation in Golang.")
     (license license:bsd-3)))
 
 (define-public go-github-com-tdewolff-minify-v2
