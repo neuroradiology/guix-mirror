@@ -3719,6 +3719,10 @@ tools such as Merlin to perform project-wide occurrences queries.")))
                       (when tests?
                         (invoke "dune" "runtest" "-p"
                                 "merlin,dot-merlin-reader")))))))
+    (native-search-paths
+     (list (search-path-specification
+            (variable "EMACSLOADPATH")
+            (files '("share/emacs/site-lisp")))))
     (propagated-inputs (list ocaml-merlin-lib ocaml-yojson ocaml-index))
     (native-inputs (list ocaml-dot-merlin-reader ;required for tests
                          ocaml-ppxlib ocaml-mdx jq))
