@@ -16050,7 +16050,6 @@ create and publish the new containers based on the desired platforms.")
     (build-system go-build-system)
     (arguments
      (list
-      #:tests? #f ;Tests require root privileges
       #:import-path "github.com/tailscale/netlink"))
     (propagated-inputs (list go-golang-org-x-sys
                              go-github-com-vishvananda-netns))
