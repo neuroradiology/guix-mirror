@@ -501,9 +501,9 @@ sudo herd restart guix-daemon
 @end example
 
 Se você estiver usando Guix em outra distro, execute @command{info
-\"(guix.pt_BR) Atualizando o guix\"} ou visite
-@uref{https://guix.gnu.org/manual/devel/en/html_node/Upgrading-Guix.html} a
-fim de aprender como atualizar o Guix.
+\"(guix.pt_BR) Atualizando o Guix\"} ou visite
+@uref{https://guix.gnu.org/manual/devel/pt-br/html_node/Atualizando-o-Guix.html}
+a fim de aprender como atualizar o Guix.
 
 Esta vulnerabilidade está situada no construtor de derivação
 @code{builtin:download}: qualquer um com acesso ao daemon pode engenhar um
@@ -594,8 +594,8 @@ intermediárias agora estão hospedadas em
 acompanhar o repositório anteriormente, modifique a URL do repositório
 fornecedor adequadamente no arquivo @file{.git/config} do repositório clone.
 
-Veja @samp{info \"(guix)Translating Guix\"} para mais informação sobre como as
-traduções são organizadas.")))
+Veja @samp{info \"(guix.pt_BR) Traduzindo o Guix\"} para mais informação sobre
+como as traduções são organizadas.")))
 
  (entry (commit "4aff8591836e3b4125dcbed651efc8607de53280")
         (title
@@ -701,13 +701,13 @@ sudo herd restart guix-daemon
 @end example
 
 Se você estiver usando Guix em outra distro, execute @command{info
-\"(guix.pt_BR) Atualizando o guix\"} ou visite
+\"(guix.pt_BR) Atualizando o Guix\"} ou visite
 @uref{https://guix.gnu.org/manual/devel/pt-br/html_node/Atualizando-o-Guix.html}
 a fim de aprender como atualizar o Guix.
 
 A raiz da vulnerabilidade estava na capacidade de um processo de construção de
 uma @dfn{derivação de ponto fixo} contrabandear um descritor de arquivo para o
-Armazém ou para o programa setuid para um processo externo @i{via} um socket
+armazém ou para o programa setuid para um processo externo @i{via} um socket
 abstrato de domínio Unix.  Veja
 @uref{https://codeberg.org/guix/guix/pulls/788} para mais informação.")))
 
@@ -757,8 +757,8 @@ pacote provisionando @file{/etc/bashrc.d/bash_completion.sh}.  Se sua
 configuração @code{operating-system} não inclui @code{%base-services} e
 @code{%desktop-services}, você pode adicionar @code{(service
 etc-bashrc-d-service-type)} a seus serviços, de forma que a completação do
-Bash continue funcionando para novos usuários.  Veja @samp{info \"(guix)
-Service Reference\"} para informação e exemplos adicionais.")
+Bash continue funcionando para novos usuários.  Veja @samp{info \"(guix.pt_BR)
+Referência de Service\"} para informação e exemplos adicionais.")
          (zh "您现在可在 Guix 中使用新服务 @code{etc-profile-d-service-type}
 和 @code{etc-bashrc-d-service-type} 配置和扩展 shell。这些服务接受一个必须具有
 @file{.sh} 文件扩展名的类文件对象列表。
@@ -1073,7 +1073,7 @@ Por ora, isto é opcional e desabilitado por padrão: você tem que modificar
 para @code{#f}.  Quando você fizer isso, todos os arquivos em
 @file{/gnu/store}, @file{/var/guix}, etc. terá sua posse mudada para o usuário
 @code{guix-daemon} (em vez de @code{root}); isto pode levar um tempo,
-especialmente se o Armazém for grande.  Para aprender mais sobre isso, execute:
+especialmente se o armazém for grande.  Para aprender mais sobre isso, execute:
 
 @example
 info guix --index-search=guix-service-type
@@ -1861,25 +1861,25 @@ consertada.  Mais notoriamente, ela permitia a qualquer usuário alterar o
 resultado de qualquer construção local, mesmo se ela ocorrer dentro de um
 contêiner.  As únicas exigências para explorar essa vulnerabilidade são a
 capacidade de iniciar uma derivação e a capacidade de executar código
-arbitrário com acesso ao Armazém no espaço de nomes do PID raiz na na máquina
+arbitrário com acesso ao armazém no espaço de nomes do PID raiz na na máquina
 onde a construção acontece.  Isto limita largamente a vulnerabilidade para
 sistemas multiusuário.
 
 Esta vulnerabilidade é causada pelo fato que @command{guix-daemon} não
 modifica o pertencimento e as permissões nas saídas de construções
-mal-sucedidas quando as move para o Armazém, e é também causada por haver uma
+mal-sucedidas quando as move para o armazém, e é também causada por haver uma
 janela de tempo entre quando se move a saída de construções bem-sucedidas para
-o Armazém e quando se mudam seus pertencimentos e permissões.  Por causa
+o armazém e quando se mudam seus pertencimentos e permissões.  Por causa
 disso, uma construção pode criar um binário com ambos os bits setuid e setgid
 definidos e torná-lo visível ao mundo exterior uma vez que a construção se
-encerra.  Neste ponto quaisquer processos que podem acessar o Armazém podem
+encerra.  Neste ponto quaisquer processos que podem acessar o armazém podem
 executá-lo e obter privilégios de usuário de construção.  Daqui, qualquer
 processo pertencente a este usuário de construção pode ser manipulado vai
 procfs e sinais à vontade, permitindo ao atancante controlar a saída de suas
 construções.
 
 Te aconselhamos a atualizar o @command{guix-daemon}.  Execute @command{info
-\"(guix.pt_BR) Atualizando o guix\"} para mais info sobre como fazer isso.
+\"(guix.pt_BR) Atualizando o Guix\"} para mais info sobre como fazer isso.
 Adicionalmente, se existir qualquer risco de um construtor já ter criado estes
 binários setuid (por exemplo, por acicente), execute @command{guix gc} para
 remover todas as saídas de construções fracassadas.
@@ -2272,14 +2272,14 @@ simplificado.  O comando é útil para autores de canais e para desenvolvedores
 interessados em validar a procedência de seus códigos.
 
 No seu primeiro uso, @command{guix git authenticate} agora anotará o commit e
-o assinador (a @dfn{introduction}) no arquivo @file{.git/config} de seu
+o assinante (a @dfn{introduction}) no arquivo @file{.git/config} de seu
 repositório de forma que você não tenha que passá-los pela linha de comando em
 execuções seguintes.  Ele também instalará ganchos (@i{hook}) de
 pré-instalação e pós-instalação, a não ser que sejam encontrados ganchos
 pré-existentes.
 
-Execute @command{info \"(guix.pt_BR) Invocando guix authenticate\"} para mais
-info.")))
+Execute @command{info \"(guix.pt_BR) Invocando guix git authenticate\"} para
+mais info.")))
 
  (entry (commit "238a74c7dfd1469af064b445abcee38fd7408d5b")
         (title
@@ -2439,7 +2439,7 @@ estendido com arquivos de configuração de hardware para eudev (nomeados
          (en "Daemon vulnerability allowing store corruption has been fixed")
          (de "Schwachstelle im Daemon behoben, durch die der Store verfälscht werden konnte")
          (fr "Une faille du démon permettant de corrompre le dépôt a été corrigée")
-         (pt "Vulnerabilidade no daemon permitindo corrupção do Armazém foi consertada"))
+         (pt "Vulnerabilidade no daemon permitindo corrupção do armazém foi consertada"))
         (body
          (en "A vulnerability in the build daemon, @command{guix-daemon}, was
 identified and fixed.  The vulnerability would allow unprivileged users to
@@ -2518,9 +2518,9 @@ sudo herd restart guix-daemon
 @end example
 
 Se você usa Guix em outra distro, execute @command{info \"(guix.pt_BR)
-Atualizando Guix\"} ou visite
-@uref{https://guix.gnu.org/manual/devel/en/html_node/Upgrading-Guix.html} para
-aprender como atualizar o Guix.
+Atualizando o Guix\"} ou visite
+@uref{https://guix.gnu.org/manual/devel/pt-br/html_node/Atualizando-o-Guix.html}
+para aprender como atualizar o Guix.
 
 Veja @uref{https://issues.guix.gnu.org/69728} para mais informação sobre essa
 questão.")))
@@ -2599,8 +2599,8 @@ guix pack --format=docker --max-layers=N --symlink=/usr/bin/hello=bin/hello hell
 сведений.")
          (pt "Imagens Docker empilhadas já podem ser produzidas pelo comando
 @command{guix pack --format=docker --max-layers=N}, fornecendo uma imagem
-Docker com boa parte dos caminhos do Armazém em sua própria camada a fim de
-melhorar o compartilhamento entre imagens.  A imagem é realizada no Armazém
+Docker com boa parte dos caminhos do armazém em sua própria camada a fim de
+melhorar o compartilhamento entre imagens.  A imagem é realizada no armazém
 GNU como um tarball compactado com gzip.  Eis um exemplo simples que gera uma
 imagem Docker empilhada para o pacote @code{hello}:
 
@@ -2611,8 +2611,8 @@ guix pack --format=docker --max-layers=N --symlink=/usr/bin/hello=bin/hello hell
 O comando @command{guix system image} agora pode produzir uma imagem Docker
 empilhada passando @code{--max-layers=N}.
 
-Veja @command{info \"(guix) Invoking guix pack\"} e
-@command{info \"(guix) System Images\"} para mais informação.")))
+Veja @command{info \"(guix.pt_BR) Invocando guix pack\"} e @command{info
+\"(guix.pt_BR) Imagens do sistema\"} para mais informação.")))
 
  (entry (commit "953c65ffdd43c02c934518fb7a1c68542584b223")
         (title
@@ -2773,7 +2773,7 @@ guix locate ls
 @end example
 
 Correntemente o comando se apóia em informação puramente local.  Portanto, é
-incapaz de encontrar pacotes que ainda não alcançaram teu Armazém.  Esta
+incapaz de encontrar pacotes que ainda não alcançaram teu armazém.  Esta
 limitação será superada em uma revisão futura.
 
 Execute @command{info \"(guix.pt_BR) Invocando guix locate\"} para mais
@@ -4280,7 +4280,7 @@ Atualizando o Guix\"} para instruções.")))
          (en "Improved static networking support on Guix System")
          (de "Bessere Unterstützung für statische Netzwerkanbindungen auf Guix System")
          (fr "Meilleure prise en charge des réseaux statiques sur Guix System")
-         (pt "Improved static networking support on Guix System"))
+         (pt "Suporte a rede estática no Sistema Guix"))
         (body
          (en "Support for declarative static networking setup on Guix System
 has been improved.  It now allows you to list IPv4 and IPv6 addresses in
@@ -4374,7 +4374,7 @@ rotas de maneira flexível, semelhante ao que você fatia com o comando
 @end lisp
 
 O procedimento @code{static-networking-service} permanece disponível mas está
-depreciado.  Execute @command{info \"(guix.pt_BR) Networking Setup\"} para mais
+depreciado.  Execute @command{info \"(guix) Networking Setup\"} para mais
 informação.")))
 
  (entry (commit "52cb5cf5b852117b5151a67af187d80764849ad3")
@@ -4561,8 +4561,7 @@ Dê uma olhada nas ações e argumentos disponíveis:
 guix home --help
 @end example
 
-Veja @command{info \"(guix.pt_BR) Home Configuration\"} para mais
-informação.")
+Veja @command{info \"(guix) Home Configuration\"} para mais informação.")
          (ru "Guix Home отделился от проекта rde и теперь является частью
 Guix.  Новая команда @command{guix home} даёт возможность пользователям
 управлять их пакетами и конфигурациями (дотфайлами) для них в декларативном
@@ -5065,7 +5064,8 @@ Linux de @uref{https://www.kernel.org/doc/Documentation/sysctl/fs.txt,
 Isto não é inteiramente correto.  Explorar a falha em tais sistemas é mais
 difícil, mas não impossível.  Para evitar surpresas desagradáveis,
 aconselhamos todos os usuários a atualizar @command{guix-daemon}.  Execute
-@command{info \"(guix.pt_BR) Atualizando Guix\"} para info sobre como fazer isso.  Veja
+@command{info \"(guix.pt_BR) Atualizando o Guix\"} para info sobre como fazer
+isso.  Veja
 @uref{https://guix.gnu.org/en/blog/2021/risk-of-local-privilege-escalation-via-guix-daemon/}
 para mais informação sobre esta falha.")))
 
@@ -5205,9 +5205,9 @@ construção, incluindo o hardlink, para o usuário.  Neste ponto, o usuário te
 acesso ao arquivo alvo.
 
 Te aconselhamos a atualizar o @command{guix-daemon}.  Execute @command{info
-\"(guix.pt_BR) Atualizando Guix\"}, para info sobre como fazer isso.  Veja
+\"(guix.pt_BR) Atualizando o Guix\"}, para info sobre como fazer isso.  Veja
 @uref{https://issues.guix.gnu.org/47229} para mais informação sobre esta
-falha."))))
+falha.")))
 
  (entry (commit "77c2f4e2068ebec3f384c826c5a99785125ff72c")
         (title
@@ -5665,7 +5665,7 @@ publish\"} para mais info.
 
 A fim de poder buscar substitutos comprimidos com zstd (se os servidores de
 substitutos que você escolheu os fornecer), você precisa atualizar seu daemon.
-Execute @command{info \"(guix.pt_BR) Atualizando Guix\"} para aprender como
+Execute @command{info \"(guix.pt_BR) Atualizando o Guix\"} para aprender como
 fazer isso.")))
 
  (entry (commit "e38d90d497e19e00263fa28961c688a433154386")
@@ -6200,7 +6200,7 @@ a las dependencias implícitas")
                (de "Paketumwandlungen betreffen jetzt auch implizite Eingaben")
                (fr "Les transformations de paquets s'appliquent aux
 dépendances implicites")
-               (en "Transformações de pacotes agora se aplicam a entradas implícitas"))
+               (pt "Transformações de pacotes agora se aplicam a entradas implícitas"))
         (body
          (en "Package transformation options such as @option{--with-branch},
 @option{--with-input}, and so on now apply to implicit inputs---previously
@@ -6624,7 +6624,7 @@ voorbeelden.")
          (pt "A geração do arquivo de configuração do GRUB produzido de uma
 delcaração de sistema operacional agora leva em conta o uso de um subvolume
 Btrfs para a partição que abriga @file{/gnu/store}.  Execute o comando
-@command{info \"(guix.pt_BR) Sistema de arquivos btrfs\"} para mais informação
+@command{info \"(guix.pt_BR) Sistema de arquivos Btrfs\"} para mais informação
 e exemplos.")))
 
  (entry (commit "6456232164890dbf5aa20394ee24637feb4b7b9e")
@@ -6786,7 +6786,7 @@ guix graph --path libreoffice libunistring
 Lancez @code{info \"(guix.fr) Invoquer guix graph\"} pour en savoir plus.")
          (pt "O comando @command{guix graph} tem uma nova opção
 @option{--path} que o instrui a exibir o caminho mais curto entre dois
-pacotes, derivações, ou itens do Armazém.  Por exemplo, o comando abaixo exibe
+pacotes, derivações, ou itens do armazém.  Por exemplo, o comando abaixo exibe
 o caminho mais curto do pacote @code{libreoffice} até @code{libunistring}:
 
 @example
