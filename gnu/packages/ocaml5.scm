@@ -1331,7 +1331,7 @@ simple (yet expressive) query language to select the tests to run.")
 (define %dune-base
   (package
     (name "ocaml5-dune-base")
-    (version "3.19.1")
+    (version "3.22.2")
     (source
      (origin
        (method git-fetch)
@@ -1340,7 +1340,7 @@ simple (yet expressive) query language to select the tests to run.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "01ys792jnld5yihhyirwkk4jlqm59bk0vrqjvvk5xjn8pp26vryq"))))
+        (base32 "0gnv5926xmvsna0bvgymj1rr9awkrc9krij6zbjnx90mcf091bsv"))))
     (build-system dune-build-system)
     (home-page "https://github.com/ocaml/dune")
     (synopsis "OCaml build system")
