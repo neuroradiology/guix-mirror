@@ -2509,107 +2509,102 @@ built on dwl — crafted for speed, flexibility, and a customizable desktop expe
 
 (define-public niri
   (package
-   (name "niri")
-   (version "25.11")
-   (source (origin
-             (method git-fetch)
-             (uri (git-reference
-                   (url "https://github.com/YaLTeR/niri")
-                   (commit (string-append "v" version))))
-             (file-name (git-file-name name version))
-             (sha256
-              (base32
-               "0752qm245wc2gak0jhp0fnr0rdj3z54m2h97k3cxbjym9pcn658n"))))
-   (build-system cargo-build-system)
-   (arguments
-    (list #:install-source? #f
-          #:cargo-install-paths ''(".")
-          #:modules
-          '((ice-9 match)
-            (guix build utils)
-            (guix build cargo-build-system))
-          #:phases
-          #~(modify-phases %standard-phases
-              (add-after 'unpack 'use-guix-vendored-dependencies
-                (lambda _
-                  (substitute* "Cargo.toml"
-                    (("# version =.*")
-                     "version = \"*\"")
-                    (("git.*optional")
-                     "version = \"*\", optional")
-                    (("^git = .*")
-                     ""))))
-              (add-after 'unpack 'patch-references
-                (lambda* (#:key inputs #:allow-other-keys)
-                  (substitute* "src/main.rs"
-                    (("dbus-update-activation-environment" cmd)
-                     (search-input-file inputs (in-vicinity "bin" cmd))))))
-              (add-after 'unpack 'set-environment
-                (lambda _
-                  (setenv "RUSTFLAGS"
-                          (string-join
-                           '("-C" "link-arg=-lEGL"
-                             "-C" "link-arg=-lwayland-client")
-                           " "))
-                  (setenv "NIRI_BUILD_VERSION_STRING"
-                          #$(package-version this-package))
-                  ;; For tests.
-                  (setenv "RAYON_NUM_THREADS" "1")
-                  (setenv "XDG_RUNTIME_DIR" "/tmp")))
-              (add-after 'install 'install-extras
-                (lambda _
-                  (substitute* "resources/niri.desktop"
-                    (("niri-session")
-                     (string-append #$output "/bin/niri --session")))
-                  (install-file
-                   "resources/niri.desktop"
-                   (in-vicinity #$output "share/wayland-sessions"))
-                  (install-file
-                   "resources/niri-portals.conf"
-                   (in-vicinity #$output "share/xdg-desktop-portal"))))
-              (add-after 'install 'install-completions
-                (lambda* (#:key native-inputs #:allow-other-keys)
-                  (for-each
-                   (match-lambda
-                     ((shell . path)
-                      (mkdir-p (in-vicinity #$output (dirname path)))
-                      (let ((binary
-                             (if #$(%current-target-system)
-                                 (search-input-file native-inputs "bin/niri")
-                                 (in-vicinity #$output "bin/niri"))))
-                        (with-output-to-file (in-vicinity #$output path)
-                          (lambda _
-                            (invoke binary "completions" shell))))))
-                   '(("bash"    . "share/bash-completion/completions/niri")
-                     ("elvish"  . "share/elvish/lib/niri")
-                     ("fish"    . "share/fish/vendor_completions.d/niri.fish")
-                     ("nushell" . "share/nushell/vendor/autoload/niri")
-                     ("zsh"     . "share/zsh/site-functions/_niri"))))))))
-   (native-inputs
-    (append
-     (if (%current-target-system)
-         (list this-package)
-         '())
-     (list pkg-config)))
-   (inputs
-    (cons* clang
-           dbus
-           libdisplay-info
-           libinput-minimal
-           libseat
-           libxkbcommon
-           mesa
-           pango
-           pipewire
-           wayland
-           (cargo-inputs 'niri)))
-   (home-page "https://github.com/YaLTeR/niri")
-   (synopsis "Scrollable-tiling Wayland compositor")
-   (description
-    "Niri is a scrollable-tiling Wayland compositor which arranges windows in a
+    (name "niri")
+    (version "26.04")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/niri-wm/niri")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "05h9pahlmlfahif7cby3742cxgqi5nv7p3xyz9n9gpfhsdzgih94"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-install-paths ''(".")
+      #:modules '((ice-9 match)
+                  (guix build utils)
+                  (guix build cargo-build-system))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'use-guix-vendored-dependencies
+            (lambda _
+              (substitute* "Cargo.toml"
+                (("# version =.*\n")
+                 "version = \"*\"\n")
+                (("git.*optional")
+                 "version = \"*\", optional")
+                (("^git = .*\n")
+                 "")
+                (("^rev = .*\n")
+                 ""))))
+          (add-after 'unpack 'patch-references
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "src/main.rs"
+                (("dbus-update-activation-environment" cmd)
+                 (search-input-file inputs
+                                    (in-vicinity "bin" cmd))))))
+          (add-after 'unpack 'set-environment
+            (lambda _
+              (setenv "RUSTFLAGS"
+                      (string-join '("-C" "link-arg=-lEGL" "-C"
+                                     "link-arg=-lwayland-client") " "))
+              (setenv "NIRI_BUILD_VERSION_STRING"
+                      #$(package-version this-package))
+              ;; For tests.
+              (setenv "RAYON_NUM_THREADS" "1")
+              (setenv "XDG_RUNTIME_DIR" "/tmp")))
+          (add-after 'install 'install-extras
+            (lambda _
+              (substitute* "resources/niri.desktop"
+                (("niri-session")
+                 (string-append #$output "/bin/niri --session")))
+              (install-file "resources/niri.desktop"
+                            (in-vicinity #$output "share/wayland-sessions"))
+              (install-file "resources/niri-portals.conf"
+                            (in-vicinity #$output "share/xdg-desktop-portal"))))
+          (add-after 'install 'install-completions
+            (lambda* (#:key native-inputs #:allow-other-keys)
+              (for-each (match-lambda
+                          ((shell . path) (mkdir-p (in-vicinity #$output
+                                                                (dirname path)))
+                           (let ((binary (if #$(%current-target-system)
+                                             (search-input-file native-inputs
+                                                                "bin/niri")
+                                             (in-vicinity #$output "bin/niri"))))
+                             (with-output-to-file (in-vicinity #$output path)
+                               (lambda _
+                                 (invoke binary "completions" shell))))))
+                        '(("bash" . "share/bash-completion/completions/niri")
+                          ("elvish" . "share/elvish/lib/niri")
+                          ("fish" . "share/fish/vendor_completions.d/niri.fish")
+                          ("nushell" . "share/nushell/vendor/autoload/niri")
+                          ("zsh" . "share/zsh/site-functions/_niri"))))))))
+    (native-inputs (append (if (%current-target-system)
+                               (list this-package)
+                               '())
+                           (list pkg-config)))
+    (inputs (cons* clang
+                   dbus
+                   libdisplay-info
+                   libinput-minimal
+                   libseat
+                   libxkbcommon
+                   mesa
+                   pango
+                   pipewire
+                   wayland
+                   (cargo-inputs 'niri)))
+    (home-page "https://github.com/niri-wm/niri")
+    (synopsis "Scrollable-tiling Wayland compositor")
+    (description
+     "Niri is a scrollable-tiling Wayland compositor which arranges windows in a
 scrollable format.  It is considered stable for daily use and performs most
 functions expected of a Wayland compositor.")
-   (license license:gpl3+)))
+    (license license:gpl3+)))
 
 (define-public polybar
   (package

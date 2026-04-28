@@ -1034,6 +1034,25 @@ extensions, such as @code{wlr-protocols} and @code{plasma-wayland-protocols}.")
             "0h1q1jgyg76axr8h95nv8sg29l15iqnyfr5qfl5rk2wc7iw04avl"))))
        (inputs (cargo-inputs 'rust-smithay-0.7.0.20d2dac))))))
 
+(define-public rust-smithay-0.7.0.ff5fa7d
+  (let ((commit "ff5fa7df392cecfba049ffed55cdaa4e98a8e7ef"))
+    (hidden-package
+     (package
+       (inherit rust-smithay-0.6.0.ede2707)
+       (name "rust-smithay")
+       (version (git-version "0.7.0" "0" commit))
+       (source
+        (origin
+          (method git-fetch)
+          (uri (git-reference
+                 (url "https://github.com/Smithay/smithay")
+                 (commit commit)))
+          (file-name (git-file-name name version))
+          (sha256
+           (base32
+            "1dfksva7hizx675vh128ibrbf6ggjh2a01jm41qgb0dgyi6wcpsd"))))
+       (inputs (cargo-inputs 'rust-smithay-0.7.0.ff5fa7d))))))
+
 (define inspired-github-color-scheme-for-rust-syntect-5
   (let ((version "1.3.0"))
     (origin
