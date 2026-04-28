@@ -280,6 +280,7 @@ Hurd-minimal package which are needed for both glibc and GCC.")
      (substitute-keyword-arguments arguments
        ((#:configure-flags flags ''())
         `(cons* "--enable-kdb"          ;enable kernel debugger
+                "--enable-ncpus=8"      ;8 CPUs should be enough for anyore
                 "--disable-net-group"
                 "--disable-pcmcia-group"
                 "--disable-wireless-group"
