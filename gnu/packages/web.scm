@@ -3087,6 +3087,65 @@ language known as SASS.")
                                                     "0830pjcvhzxh6yixj82x5k5r1xnadjqzi16kp53213icbly0r9ma")))))))
     (properties '((hidden? . #t)))))
 
+(define-public safsaf
+  (let ((commit "d592ef1138f3a78a32594b4e97dcd7f90e05fc53")
+        (revision "1"))
+    (package
+    (name "safsaf")
+    (version (git-version "0.1" revision commit))
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://forge.cbaines.net/cbaines/safsaf.git")
+                    (commit commit)))
+              (sha256
+               (base32
+                "1p3g1cbq6r20zg1jfwgv9sjmnsv2rk6is0zaghykrlhv6m4xcxff"))
+              (file-name (git-file-name name version))))
+    (build-system gnu-build-system)
+    (native-inputs
+     (list pkg-config
+           autoconf
+           automake
+           guile-3.0-latest
+           guile-lib
+           guile-fibers
+           guile-knots
+           guile-webutils
+           guile-documenta
+           guile-json-4
+           guile-gcrypt))
+    (inputs
+     (list guile-3.0-latest))
+    (propagated-inputs
+     (list guile-fibers
+           guile-knots
+           guile-webutils
+           guile-json-4
+           guile-gcrypt))
+    (home-page "https://cbaines.codeberg.page/safsaf/")
+    (synopsis "Web framework for GNU Guile")
+    (description
+     "Safsaf is a web framework for GNU Guile, built on Guile Fibers using the
+Guile Knots web server.  It features include:
+@itemize
+@item Request routing
+@item Middleware for logging, CORS, CSRF protection, sessions (signed
+cookies), security headers, trailing-slash normalization, exception handling
+@item Request helpers for form body parsing, multipart parsing, query strings,
+cookies
+@item Response helpers for HTML/SXML, JSON, redirects, plain text, static
+files with Last-Modified / Cache-Control
+@item Server-Sent Events (SSE): streaming text/event-stream responses with
+keepalives and Last-Event-ID replay
+@item Declarative parameter parsing with built-in processors, CSRF
+integration, and error inspection
+@item Internationalisation: gettext-style t / tn helpers backed by an
+in-Scheme catalog loaded from .po files, with a locale handler wrapper that
+selects per-request from route params, cookie, or Accept-Language
+@end itemize")
+    (license license:lgpl3+))))
+
 
 (define-public perl-apache-logformat-compiler
   (package
