@@ -790,7 +790,8 @@ function, use target-hurd64? or system-hurd64? instead."
        ;; The "-32" doesn't mean TARGET is 32-bit, as "x86_64-w64-mingw32"
        ;; is a valid triplet (see the (gnu ci) module) and 'w64' and 'x86_64'
        ;; are 64-bit.
-       (string-suffix? "-mingw32" target)))
+       (or (string-suffix? "-mingw32" target)
+           (string-suffix? "-mingw32ucrt" target))))
 
 (define* (target-x86-32? #:optional (target (or (%current-target-system)
                                                 (%current-system))))
