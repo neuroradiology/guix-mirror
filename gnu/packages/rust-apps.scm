@@ -3980,6 +3980,29 @@ colorschemes like Catppuccin, Gruvbox, and Nord, and can generate standalone
 HALD CLUT files for use with external tools.")
     (license license:expat)))
 
+(define-public lutgen-studio
+  (package
+    (name "lutgen-studio")
+    (version "0.3.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "lutgen-studio" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "14w93187g8ijcfxp8n05rz7f1d8yc0clydw5mdj1s27qgn7slpgr"))))
+    (build-system cargo-build-system)
+    (inputs (cargo-inputs 'lutgen-studio))
+    (arguments (list #:install-source? #f))
+    (home-page "https://lut.sh")
+    (synopsis "GUI for applying color palettes to images and wallpapers")
+    (description
+     "Graphical application for generating and applying @acronym{LUT, Look-Up
+Table} color transformations to images and wallpapers.  It provides a visual
+interface for previewing and applying popular colorschemes like Catppuccin,
+Gruvbox, and Nord.")
+    (license license:expat)))
+
 (define-public rbw
   (package
     (name "rbw")
