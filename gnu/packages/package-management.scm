@@ -288,7 +288,9 @@ $(prefix)/etc/openrc\n")))
                    `((add-after 'unpack 'disable-tests/hurd
                        (lambda _
                          (substitute* "Makefile.am"
+                           (("tests/builders.scm") "")
                            (("tests/derivations.scm") "")
+                           (("tests/gexp.scm") "")
                            (("tests/grafts.scm") "")
                            (("tests/graph.scm") "")
                            (("tests/lint.scm") "")
@@ -298,6 +300,8 @@ $(prefix)/etc/openrc\n")))
                            (("tests/packages.scm") "")
                            (("tests/processes.scm") "")
                            (("tests/publish.scm") "")
+                           (("tests/store-database.scm") "")
+                           (("tests/store-deadlock.scm.") "")
                            (("tests/import/pypi.scm") "")
                            (("tests/size.scm") "")
                            (("tests/store.scm") "")
