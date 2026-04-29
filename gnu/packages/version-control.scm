@@ -1451,32 +1451,6 @@ write native speed custom Git applications in any language with bindings.")
   ;; Default version of libgit2.
   libgit2-1.9)
 
-(define-public libgit2-1.3
-  (package
-    (inherit libgit2-1.5)
-    (version "1.3.2")
-    (source (origin
-              (inherit (package-source libgit2-1.5))
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/libgit2/libgit2")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name "libgit2" version))
-              (sha256
-               (base32
-                "1dngga8jq419z6ps65wpmh2jihcf70k6r98pb1m1yiwj7qqh9792"))))
-    (arguments
-     (substitute-keyword-arguments (package-arguments libgit2-1.5)
-       ((#:phases _ '%standard-phases)
-        `(modify-phases %standard-phases
-           ;; Run checks more verbosely, unless we are cross-compiling.
-           (replace 'check
-             (lambda* (#:key (tests? #t) #:allow-other-keys)
-               (if tests?
-                   (invoke "./libgit2_clar" "-v" "-Q")
-                   ;; Tests may be disabled if cross-compiling.
-                   (format #t "Test suite not run.~%"))))))))))
-
 (define-public git-issue
   (let ((commit "d056998566d30235072b97982756ff607e9ecce9")
         (revision "0"))
@@ -3791,7 +3765,7 @@ a built-in wiki, built-in file browsing, built-in tickets system, etc.")
                  (list this-package)
                  '())
              (list pkg-config)))
-    (inputs (cons* libgit2-1.3 libssh2 libsodium openssl (cargo-inputs 'pijul)))
+    (inputs (cons* libgit2-1.5 libssh2 libsodium openssl (cargo-inputs 'pijul)))
     (home-page "https://nest.pijul.com/pijul/pijul")
     (synopsis "Distributed version control system")
     (description "This package provides pijul, a sound and fast distributed
