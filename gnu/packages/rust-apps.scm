@@ -3953,6 +3953,33 @@ PNG and JPEG) into vector graphics (SVG).")
 runs a command whenever it detects modifications.")
     (license license:asl2.0)))
 
+(define-public lutgen-cli
+  (package
+    (name "lutgen-cli")
+    (version "1.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "lutgen-cli" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "00a3a73gh23vqh7b54cmd8hvc0l0m6rignyd7m7z2g5g27ag190v"))))
+    (build-system cargo-build-system)
+    (inputs (cargo-inputs 'lutgen-cli))
+    (arguments
+     (list #:install-source? #f
+           #:cargo-test-flags
+           ;; Test tries to write a manpage to a non-existent directory.
+           ''("--" "--skip" "generate_docs")))
+    (home-page "https://lut.sh")
+    (synopsis "Apply color palettes to images using interpolated LUTs")
+    (description
+     "Command-line tool for generating and applying @acronym{LUT, Look-Up
+Table} color transformations to images and wallpapers.  It supports popular
+colorschemes like Catppuccin, Gruvbox, and Nord, and can generate standalone
+HALD CLUT files for use with external tools.")
+    (license license:expat)))
+
 (define-public rbw
   (package
     (name "rbw")
