@@ -437,10 +437,17 @@ instrumentation
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "12i9a3fgr0dwkb36iwqz8chxm1bc4pkkqcpl9bd7sng8f84g1hjm"))))
+                "12i9a3fgr0dwkb36iwqz8chxm1bc4pkkqcpl9bd7sng8f84g1hjm"))
+              (modules '((guix build utils)))
+              ; Do not attempt to install /var.
+              (snippet #~(substitute* "Makefile.am"
+                            (("install-exec-local:")
+                              "install-exec-local-disabled:")))))
     (build-system gnu-build-system)
     (arguments
-     (list #:configure-flags #~'("--disable-static")
+     (list #:configure-flags #~'("--disable-static"
+                                 "--localstatedir=/var"
+                                 "--sysconfdir=/etc")
            #:phases #~(modify-phases %standard-phases
                         (add-before 'bootstrap 'fix-version-gen
                           (lambda _
