@@ -36997,11 +36997,99 @@ Extra configuration parameters as a list of strings.
 @node High Availability Services
 @subsection High Availability Services
 
+The @code{(gnu services high-availability)} module provides a service for the
+Corosync Cluster Engine as well as a RabbitMQ message broker service.
+
+@cindex Clustering software
+
+@anchor{Corosync}
+@subsubheading Corosync
+@defvar corosync-service-type
+
+Service type for the @uref{https://corosync.github.io/corosync/,Corosync
+Cluster Engine}. The value for this service type is a
+@code{<corosync-configuration>} record.
+
+Corosync is commonly used in conjunction with
+@uref{https://clusterlabs.org/projects/pacemaker/,Pacemaker}. At time of
+writing, no Guix service for Pacemaker exists.
+
+The @code{corosync} Shepherd service supports the following actions:
+@enumerate
+@item
+@code{herd configuration corosync}: prints out the path to the configuration
+file.
+@item
+@code{herd reload corosync}: Hot-reloads the configuration file.
+@end enumerate
+
+An example that configures a two-node cluster with shared mutual key
+authentication is shown below.
+
+@lisp
+(define %corosync-configuration-file
+  (plain-file "corosync.conf" "
+totem @{
+  version: 2
+  cluster_name: guix
+  crypto_hash: sha512
+  crypto_cipher: aes256
+@}
+logging @{
+  to_syslog: yes
+  timestamp: off
+@}
+quorum @{
+  provider: corosync_votequorum
+@}
+nodelist @{
+  node @{
+    name: alpha
+    nodeid: 1
+    ring0_addr: 10.0.0.1
+    # You should configure additional addresses for redundancy.
+    # ring1_addr: 192.168.0.1
+  @}
+  node @{
+    name: beta
+    nodeid: 2
+    ring0_addr: 10.0.0.2
+  @}
+@}
+"))
+
+(service corosync-service-type
+         (corosync-configuration
+           (config-file %corosync-configuration-file)))
+@end lisp
+
+Using mutual node authentication is strongly recommended. The configuration
+file above will cause Corosync to use the key in @code{/etc/corosync/authkey}
+to authenticate nodes with each other. A key can be generated with the
+@code{corosync-keygen} program. All nodes in the cluster must have the same
+key.
+
+@end defvar
+
+@deftp {Data Type} corosync-configuration
+This data type represents the configuration for Corosync.
+
+@table @asis
+@item @code{corosync} (default: @code{corosync})
+The Corosync package to use.
+
+@item @code{config-file} (default: @code{%default-corosync-config-file})
+
+The Corosync configuration determines cluster member nodes and their
+addresses. The default configuration file only configures the local node.
+
+See also @url{https://linux.die.net/man/5/corosync.conf, @code{man
+corosync.conf}}.
+@end table
+@end deftp
+
 @cindex Message broker
 @cindex Message streaming
-The @code{(gnu services high-availability)} module provides RabbitMQ
-message broker service.
-
 @anchor{RabbitMQ}
 @subsubheading RabbitMQ
 

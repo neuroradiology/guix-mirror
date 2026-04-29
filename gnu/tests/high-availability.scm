@@ -19,16 +19,97 @@
 
 (define-module (gnu tests high-availability)
   #:use-module (gnu tests)
+  #:use-module (gnu packages high-availability)
   #:use-module (gnu system)
   #:use-module (gnu system file-systems)
   #:use-module (gnu system shadow)
   #:use-module (gnu system vm)
   #:use-module (gnu services)
+  #:use-module (gnu services base)
   #:use-module (gnu services high-availability)
   #:use-module (gnu services networking)
   #:use-module (guix gexp)
   #:use-module (guix store)
-  #:export (%test-rabbitmq))
+  #:export (%test-corosync %test-rabbitmq))
+
+(define %corosync-os
+  (simple-operating-system
+    (service static-networking-service-type
+             (list %qemu-static-networking))
+    (service corosync-service-type)))
+
+(define* (run-corosync-test)
+  "Run tests in %COROSYNC-OS."
+
+  (define os
+    (marionette-operating-system
+      %corosync-os
+      #:imported-modules '((gnu services herd))))
+
+  (define vm
+    (virtual-machine
+     (operating-system os)
+     (memory-size 512)))
+
+  (define test
+    (with-imported-modules '((gnu build marionette))
+      #~(begin
+          (use-modules (srfi srfi-64)
+                       (gnu build marionette)
+                       (ice-9 rdelim))
+
+          (define marionette
+            (make-marionette (list #$vm)))
+
+          (mkdir #$output)
+          (chdir #$output)
+
+          (test-runner-current (system-test-runner #$output))
+          (test-begin "corosync")
+
+          (test-assert "Network is up"
+            (marionette-eval
+             '(begin
+                (use-modules (gnu services herd))
+                (start-service 'networking))
+             marionette))
+
+          (test-assert "Service is running"
+            (marionette-eval
+             '(begin
+                (use-modules (gnu services herd))
+                (match (start-service 'corosync)
+                  (#f #f)
+                  (('service response-parts ...)
+                   (match (assq-ref response-parts 'running)
+                     ((#t) #t)
+                     ((pid) pid)))))
+             marionette))
+
+          (test-assert "Corosync directory exists"
+            (marionette-eval
+             '(file-exists? "/var/lib/corosync/")
+             marionette))
+
+          ; It will take a moment for Corosync to create this file. Normally,
+          ; this should be very quick, but have a long wait period in case of
+          ; a slow or busy machine.
+          (test-assert "Corosync ringid exists"
+            (marionette-eval
+              '(begin
+                 (define (loop tries)
+                   (if (file-exists? "/var/lib/corosync/ringid_1")
+                       #t
+                       (if (< tries 30)
+                           (begin (sleep 1) (loop (+ tries 1)))
+                           #f)))
+                  (loop 0))
+             marionette))
+
+          (test-end))))
+
+  (gexp->derivation "corosync-test" test))
+
 
 (define %rabbitmq-config-file
   (plain-file "rabbitmq.conf" "
@@ -98,8 +179,15 @@ listeners.tcp.2 = ::1:15672
 
   (gexp->derivation "rabbitmq-test" test))
 
+(define %test-corosync
+  (system-test
+   (name "corosync")
+   (description "Test corosync service startup.")
+   (value (run-corosync-test))))
+
 (define %test-rabbitmq
   (system-test
    (name "rabbitmq")
    (description "Connect to a running RABBITMQ server.")
    (value (run-rabbitmq-test))))
+

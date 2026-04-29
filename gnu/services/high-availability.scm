@@ -34,7 +34,85 @@
                                    rabbitmq-configuration-rabbitmq
                                    rabbitmq-configuration-config-file
                                    rabbitmq-configuration-plugins
-                                   rabbitmq-service-type))
+                                   rabbitmq-service-type
+                                   corosync-configuration
+                                   corosync-configuration-config-file
+                                   corosync-configuration-corosync
+                                   corosync-service-type))
+
+(define %default-corosync-config-file
+  (plain-file "corosync.conf" "
+totem {
+  version: 2
+  cluster_name: guix
+}
+logging {
+  to_syslog: yes
+  timestamp: off
+}
+quorum {
+  provider: corosync_votequorum
+}
+nodelist {
+  node {
+    name: node1
+    nodeid: 1
+    ring0_addr: 127.0.0.1
+  }
+}
+"))
+
+(define (corosync-activation config)
+    (with-imported-modules '((guix build utils))
+      #~(begin
+          (use-modules (guix build utils))
+          (let ((srv-directories (list
+                                  ; For the authkey
+                                  "/etc/corosync"
+                                  "/var/lib/corosync")))
+            (for-each mkdir-p srv-directories)))))
+
+(define-record-type* <corosync-configuration> corosync-configuration
+                     make-corosync-configuration
+  corosync-configuration?
+  (corosync corosync-configuration-corosync
+            (default corosync))
+  (config-file corosync-configuration-config-file
+               (default %default-corosync-config-file)))
+
+(define (corosync-shepherd-service config)
+  (match-record config <corosync-configuration>
+    (corosync config-file)
+    (with-imported-modules
+      (source-module-closure '((gnu build shepherd)))
+      (list
+        (shepherd-service
+          (provision '(corosync))
+          (documentation "Run the Corosync Cluster Engine.")
+          (requirement '(user-processes networking))
+          (modules '((gnu build shepherd)))
+          (start
+            #~(make-forkexec-constructor
+                (list #$(file-append corosync "/sbin/corosync")
+                      "-c" #$config-file
+                      "-f")))
+          (stop #~(make-kill-destructor))
+          (actions (list (shepherd-configuration-action config-file)
+                         (shepherd-signal-action
+                          'reload SIGHUP
+                          #:documentation "Reload the configuration file."
+                          #:message "Corosync has been asked to \
+reload its configuration."))))))))
+
+(define corosync-service-type
+  (service-type
+    (name 'corosync)
+    (description "Run the Corosync Cluster Engine.")
+    (extensions (list (service-extension shepherd-root-service-type
+                                         corosync-shepherd-service)
+                      (service-extension activation-service-type
+                                         corosync-activation)))
+    (default-value (corosync-configuration))))
 
 ;; By default, start on local ipv4 and ipv6 interfaces only, see also:
 ;;
