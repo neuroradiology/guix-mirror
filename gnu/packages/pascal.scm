@@ -29,10 +29,13 @@
   #:use-module (guix gexp)
   #:use-module (guix utils)
   #:use-module (guix build-system gnu)
+  #:use-module (guix build-system trivial)
   #:use-module (gnu packages)
   #:use-module (gnu packages base)
+  #:use-module (gnu packages bash)
   #:use-module (gnu packages bootstrap)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages cross-base)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gtk)
@@ -43,6 +46,77 @@
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
   #:use-module (ice-9 match))
+
+(define-public tp2cc
+  (package
+    (name "tp2cc")
+    (version "2.3.24")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/daym/tp2cc.git")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1ahmaimgxbz5pcv9q3x2clps3jr81qj0ivbjlmhgqiwcb75xxvkz"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:test-target "check"
+           #:make-flags
+           #~(let ((cc #$(cond
+                           ((target-x86-64?)
+                            "i686-linux-gnu-gcc")
+                           (else
+                            (cc-for-target))))
+                    (cxx #$(cond
+                            ((target-x86-64?)
+                             "i686-linux-gnu-g++")
+                            (else
+                             (cxx-for-target))))
+                    (san (string-append
+                          "-fsanitize=address,undefined"
+                          " -fno-omit-frame-pointer"
+                          " -fno-sanitize-recover=address,undefined")))
+               (list (string-append "CC=" cc)
+                     (string-append "CXX=" cxx)
+                     (string-append "CFLAGS="
+                                    "-std=gnu11 -O2 -g -Wall -Wextra -Wpedantic "
+                                    san)
+                     (string-append "CXXFLAGS="
+                                    "-std=c++20 -O2 -g -Wall -Wextra -Wpedantic "
+                                    "-Wno-unused-parameter "
+                                    san)
+                     ;; Sanitizer requires that (for example on powerpc-linux).
+                     "LDLIBS=-latomic"
+                     (string-append "PREFIX=" (assoc-ref %outputs "out"))))
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'build 'fail-on-ub
+                 (lambda _
+                   (setenv "ASAN_OPTIONS"
+                           "detect_leaks=0:halt_on_error=1:abort_on_error=1:print_stacktrace=1")
+                   (setenv "UBSAN_OPTIONS"
+                           "halt_on_error=1:print_stacktrace=1")))
+               (replace 'configure
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   (substitute* '("include/tp2cc_rt/prelude.h"
+                                  "tests/test_runtime.cc")
+                     (("/bin/sh")
+                      (string-append (assoc-ref inputs "bash-minimal")
+                                     "/bin/sh"))))))))
+    (inputs
+     (list bash-minimal))
+    (native-inputs
+     (cond ((target-x86-64?)
+            (list (cross-gcc-toolchain "i686-linux-gnu")))
+           (else
+            '())))
+    (synopsis "1998-Turbo Pascal to C++ compiler")
+    (description "This package provides a Pascal compiler for 1998-era
+Turbo Pascal, written in C++.")
+    (home-page "https://github.com/daym/tp2cc/")
+    (license license:expat)))
 
 (define %fpc-version "3.2.2")
 (define %fpc-release-date "2021/05/19")
