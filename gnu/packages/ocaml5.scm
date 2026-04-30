@@ -387,18 +387,24 @@ compatibility with older compiler to use these new features in their code.")
 (define-public ocaml-cmdliner
   (package
     (name "ocaml5-cmdliner")
-    (version "1.3.0")
+    (version "2.1.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "https://erratique.ch/software/cmdliner/releases/"
-                           "cmdliner-" version ".tbz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://erratique.ch/repos/cmdliner/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1fwc2rj6xfyihhkx4cn7zs227a74rardl262m2kzch5lfgsq10cf"))))
-    (build-system dune-build-system)
+        (base32 "1ll9zc88sg1cjr0kgaqkkvi0850bagmwjs3f5b1fykicb6fwf78h"))))
+    (build-system ocaml-build-system)
     (inputs (list ocaml-result))
     (arguments
-     `(#:tests? #f))
+     `(#:tests? #f
+       #:make-flags ,#~(list (string-append "PREFIX=" #$output))
+       #:phases
+       (modify-phases %standard-phases
+         (delete 'configure))))
     (home-page "https://erratique.ch/software/cmdliner")
     (synopsis "Declarative definition of command line interfaces for OCaml")
     (description
