@@ -1389,9 +1389,11 @@ interface with CI pipeline UIs.")
                            "source/TeXmacs-" version "-src.tar.gz"))
        (sha256
         (base32 "0q3k0asf31mm2jl7fi7244sk6c9lprf434cj4c5h2ycfpayjg8dk"))))
-    (build-system qt-build-system)
+    (build-system gnu-build-system)
     (native-inputs
-     (list pkg-config xdg-utils))       ;for xdg-icon-resource
+     (list pkg-config
+           texinfo
+           xdg-utils))       ;for xdg-icon-resource
     (inputs
      (list freetype
            gnutls
@@ -1400,9 +1402,9 @@ interface with CI pipeline UIs.")
            libxcrypt
            perl
            python-wrapper
-           qtbase-5
-           qtsvg-5
-           qtwayland-5
+           qtbase
+           qtsvg
+           qtwayland
            sqlite))
     (arguments
      (list
