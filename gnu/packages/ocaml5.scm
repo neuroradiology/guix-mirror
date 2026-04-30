@@ -553,14 +553,16 @@ and 4 (random based) according to RFC 4122.")
 (define-public ocaml-uutf
   (package
     (name "ocaml5-uutf")
-    (version "1.0.3")
+    (version "1.0.4")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "http://erratique.ch/software/uutf/releases/"
-                           "uutf-" version ".tbz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://erratique.ch/repos/uutf/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0s05r8ggp1g97zq4rnvbxzj22pv8ld0k5wsdw662jw0y7mhsawl7"))))
+        (base32 "11lhq13l2njjbv071bxi8fcwndqqb7xy43389wja16xgqjviw2s7"))))
     (build-system ocaml-build-system)
     (arguments
      `(#:tests? #f
@@ -578,7 +580,7 @@ work character by character without blocking on IO.  Decoders perform character
 position tracking and support newline normalization.
 
 Functions are also provided to fold over the characters of UTF encoded OCaml
-string values and to directly encode characters in OCaml Buffer.t values.")
+string values and to directly encode characters in OCaml @code{Buffer.t} values.")
     (license license:isc)))
 
 (define-public ocaml-fmt
