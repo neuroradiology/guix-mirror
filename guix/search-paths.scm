@@ -2,6 +2,7 @@
 ;;; Copyright © 2013, 2014, 2015, 2017, 2018 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2022 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2023 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -21,6 +22,7 @@
 (define-module (guix search-paths)
   #:use-module (guix records)
   #:use-module (guix build utils)
+  #:use-module (guix gexp)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
   #:use-module (ice-9 match)
@@ -32,6 +34,7 @@
             search-path-specification-separator
             search-path-specification-file-type
             search-path-specification-file-pattern
+            search-path-specification-exclusions
 
             $CPLUS_INCLUDE_PATH
             $C_INCLUDE_PATH
@@ -79,7 +82,9 @@
   (file-type    search-path-specification-file-type ;symbol
                 (default 'directory))
   (file-pattern search-path-specification-file-pattern ;#f | string
-                (default #f)))
+                (default #f))
+  (exclusions   search-path-specification-exclusions ;list of file-likes
+                (default '())))
 
 (define $CPLUS_INCLUDE_PATH
   (search-path-specification
@@ -211,8 +216,8 @@ corresponds to the arguments expected by `set-path-environment-variable'."
   ;; Note that this sexp format is used both by build systems and in
   ;; (guix profiles), so think twice before you change it.
   (match spec
-    (($ <search-path-specification> variable files separator type pattern)
-     `(,variable ,files ,separator ,type ,pattern))))
+    (($ <search-path-specification> variable files separator type pattern exclusions)
+     `(,variable ,files ,separator ,type ,pattern ,exclusions))))
 
 (define (sexp->search-path-specification sexp)
   "Convert SEXP, which is as returned by 'search-path-specification->sexp', to

@@ -3,6 +3,7 @@
 ;;; Copyright © 2018 Mark H Weaver <mhw@netris.org>
 ;;; Copyright © 2020 Brendan Tildesley <mail@brendan.scot>
 ;;; Copyright © 2021, 2022 Maxim Cournoyer <maxim.cournoyer@gmail.com>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -140,7 +141,7 @@ a child process; PID 1 then becomes responsible for reaping child processes."
                                              input-directories)))
 
   (for-each (match-lambda
-             ((env-var (files ...) separator type pattern)
+             ((env-var (files ...) separator type pattern exclusions)
               (set-path-environment-variable env-var files
                                              input-directories
                                              #:separator separator
@@ -151,7 +152,7 @@ a child process; PID 1 then becomes responsible for reaping child processes."
   (when native-search-paths
     ;; Search paths for native inputs, when cross building.
     (for-each (match-lambda
-               ((env-var (files ...) separator type pattern)
+               ((env-var (files ...) separator type pattern exclusions)
                 (set-path-environment-variable env-var files
                                                native-input-directories
                                                #:separator separator

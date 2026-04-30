@@ -12,6 +12,7 @@
 ;;; Copyright © 2023 Simon Tournier <zimon.toutoune@gmail.com>
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2024 David Elsing <david.elsing@posteo.net>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -2025,13 +2026,34 @@ error reporting."
                                                        (package-native-search-paths
                                                         p))
                                                       (_ '()))
-                                                    inputs))))
+                                                    inputs)))
+                           (lowered-paths
+                            (mapm %store-monad
+                                  (lambda (path)
+                                    (mlet* %store-monad
+                                        ((exclusions -> (search-path-specification-exclusions path))
+                                         (lowerd (mapm %store-monad
+                                                       (lambda (exclusion)
+                                                         (if (file-like? exclusion)
+                                                             (lower-object exclusion system)
+                                                             (return exclusion)))
+                                                       exclusions))
+                                         (outs -> (map (lambda (low)
+                                                         (if (derivation? low)
+                                                             (derivation->output-path low)
+                                                             low))
+                                                       lowerd)))
+                                      (return
+                                       (search-path-specification
+                                         (inherit path)
+                                         (exclusions outs)))))
+                                  paths)))
         ;; It's possible that INPUTS contains packages that are not 'eq?' but
         ;; that lead to the same derivation.  Delete those duplicates to avoid
         ;; issues down the road, such as duplicate entries in '%build-inputs'.
         (apply (bag-build bag) (bag-name bag)
                (delete-duplicates input-drvs input=?)
-               #:search-paths paths
+               #:search-paths lowered-paths
                #:outputs (bag-outputs bag) #:system system
                (bag-arguments bag)))))
 
