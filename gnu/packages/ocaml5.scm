@@ -582,14 +582,16 @@ string values and to directly encode characters in OCaml Buffer.t values.")
 (define-public ocaml-fmt
   (package
     (name "ocaml5-fmt")
-    (version "0.9.0")
+    (version "0.11.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "http://erratique.ch/software/fmt/releases/fmt-"
-                           version ".tbz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://erratique.ch/repos/fmt/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0q8j2in2473xh7k4hfgnppv9qy77f2ih89yp6yhpbp92ba021yzi"))))
+        (base32 "074qjqgxz1xcn83c0ckxdn59n0ddpzd5m9wpbdap5ggcdz9g83ch"))))
     (build-system ocaml-build-system)
     (native-inputs (list ocamlbuild ocaml-topkg opaline))
     (propagated-inputs (list ocaml-cmdliner ocaml-stdlib-shims))
@@ -601,7 +603,7 @@ string values and to directly encode characters in OCaml Buffer.t values.")
                      (delete 'configure))))
     (home-page "https://erratique.ch/software/fmt")
     (synopsis "OCaml Format pretty-printer combinators")
-    (description "Fmt exposes combinators to devise Format pretty-printing
+    (description "Fmt exposes combinators to devise @code{Format} pretty-printing
 functions.")
     (license license:isc)))
 
