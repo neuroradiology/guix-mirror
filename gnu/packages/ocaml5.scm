@@ -525,14 +525,16 @@ immutability.")
 (define-public ocaml-uuidm
   (package
     (name "ocaml5-uuidm")
-    (version "0.9.8")
+    (version "0.9.10")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "http://erratique.ch/software/uuidm/"
-                           "releases/uuidm-" version ".tbz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://erratique.ch/repos/uuidm/")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "1cr6xlzla9fmd587lfhzac0icifspjnqi9f4cdafshj3jn85nrpw"))))
+        (base32 "1g1bxip7h7m3hgwqmray31idbjfgr5pakn55finn81kdw8y8lfrf"))))
     (build-system ocaml-build-system)
     (arguments
      `(#:build-flags (list "build" "--tests" "true" "--with-cmdliner" "true")
