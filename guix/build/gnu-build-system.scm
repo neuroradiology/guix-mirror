@@ -142,22 +142,28 @@ a child process; PID 1 then becomes responsible for reaping child processes."
 
   (for-each (match-lambda
              ((env-var (files ...) separator type pattern exclusions)
-              (set-path-environment-variable env-var files
-                                             input-directories
-                                             #:separator separator
-                                             #:type type
-                                             #:pattern pattern)))
+              (let ((filtered-dirs (remove (lambda (dir)
+                                             (member dir exclusions))
+                                           input-directories)))
+                (set-path-environment-variable env-var files
+                                               filtered-dirs
+                                               #:separator separator
+                                               #:type type
+                                               #:pattern pattern))))
             search-paths)
 
   (when native-search-paths
     ;; Search paths for native inputs, when cross building.
     (for-each (match-lambda
                ((env-var (files ...) separator type pattern exclusions)
-                (set-path-environment-variable env-var files
-                                               native-input-directories
-                                               #:separator separator
-                                               #:type type
-                                               #:pattern pattern)))
+                (let ((filtered-dirs (remove (lambda (dir)
+                                               (member dir exclusions))
+                                             native-input-directories)))
+                  (set-path-environment-variable env-var files
+                                                 filtered-dirs
+                                                 #:separator separator
+                                                 #:type type
+                                                 #:pattern pattern))))
               native-search-paths)))
 
 (define* (install-locale #:key
