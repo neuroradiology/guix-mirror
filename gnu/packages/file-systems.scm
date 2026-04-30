@@ -1145,12 +1145,13 @@ transaction log.
                     (use-modules (guix build utils)
                                  (ice-9 ftw)
                                  (srfi srfi-26))
-                    (let ((sbin (string-append #$output "/sbin"))
-                          (fsck "jfs_fsck"))
-                      (mkdir-p sbin)
+                    (let* ((sbin (string-append #$output "/sbin"))
+                           (fsck "jfs_fsck")
+                           (fsck-bin
+                            (search-input-file %build-inputs (string-append "/sbin/" fsck))))
+                       (mkdir-p sbin)
                       (with-directory-excursion sbin
-                        (install-file (string-append #$jfsutils/static "/sbin/" fsck)
-                                      ".")
+                        (install-file fsck-bin ".")
                         (remove-store-references fsck)
                         (chmod fsck #o555))
                       #t))))
