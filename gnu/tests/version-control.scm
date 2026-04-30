@@ -38,6 +38,7 @@
   #:use-module (guix modules)
   #:export (%test-cgit
             %test-git-http
+            %test-git-http-root
             %test-gitolite
             %test-gitile))
 
@@ -251,10 +252,12 @@ HTTP-PORT."
     (with-imported-modules '((gnu build marionette)
                              (guix build utils))
       #~(begin
-          (use-modules (srfi srfi-64)
+          (use-modules (srfi srfi-11) (srfi srfi-64)
                        (rnrs io ports)
                        (gnu build marionette)
-                       (guix build utils))
+                       (guix build utils)
+                       (web client)
+                       (web response))
 
           (define marionette
             (make-marionette (list #$vm)))
@@ -285,6 +288,14 @@ HTTP-PORT."
               (call-with-input-file "/tmp/clone/README"
                 get-string-all)))
 
+          ;; Non-git paths must not be served.
+          (test-equal "non-git path rejected"
+            404
+            (let-values (((response body)
+                          (http-get
+                           "http://localhost:8080/git/test/HEAD")))
+              (response-code response)))
+
           (test-end))))
 
   (gexp->derivation "git-http" test))
@@ -294,6 +305,95 @@ HTTP-PORT."
    (name "git-http")
    (description "Connect to a running Git HTTP server.")
    (value (run-git-http-test))))
+
+
+;;;
+;;; Git HTTP with root URI path.
+;;;
+
+(define %git-nginx-root-configuration
+  (nginx-configuration
+   (server-blocks
+    (list
+     (nginx-server-configuration
+      (listen '("19418"))
+      (ssl-certificate #f)
+      (ssl-certificate-key #f)
+      (locations
+       (list (git-http-nginx-location-configuration
+              (git-http-configuration
+               (export-all? #t)
+               (uri-path "/"))))))))))
+
+(define %git-http-root-os
+  (simple-operating-system
+   (service dhcpcd-service-type)
+   (service fcgiwrap-service-type)
+   (service nginx-service-type %git-nginx-root-configuration)
+   %test-repository-service))
+
+(define* (run-git-http-root-test
+          #:optional (http-port 19418))
+  (define os
+    (marionette-operating-system
+     %git-http-root-os
+     #:imported-modules '((gnu services herd)
+                          (guix combinators))))
+
+  (define vm
+    (virtual-machine
+     (operating-system os)
+     (port-forwardings `((8080 . ,http-port)))))
+
+  (define test
+    (with-imported-modules '((gnu build marionette)
+                             (guix build utils))
+      #~(begin
+          (use-modules (srfi srfi-11) (srfi srfi-64)
+                       (rnrs io ports)
+                       (gnu build marionette)
+                       (guix build utils)
+                       (web client)
+                       (web response))
+
+          (define marionette
+            (make-marionette (list #$vm)))
+
+          (test-runner-current (system-test-runner #$output))
+          (test-begin "git-http-root")
+
+          (test-assert "nginx running"
+            (wait-for-file "/var/run/nginx/pid" marionette))
+
+          (test-assert "Git test repository"
+            (marionette-eval
+             '(file-exists? "/srv/git/test")
+             marionette))
+
+          (test-assert "fcgiwrap listens"
+            (wait-for-tcp-port 9000 marionette))
+
+          ;; Clone via root URI path (no /git/ prefix).
+          (test-equal "clone"
+            '#$README-contents
+            (begin
+              (invoke #$(file-append git "/bin/git")
+                      "clone" "-v"
+                      "http://localhost:8080/test"
+                      "/tmp/clone")
+              (call-with-input-file "/tmp/clone/README"
+                get-string-all)))
+
+          (test-end))))
+
+  (gexp->derivation "git-http-root" test))
+
+(define %test-git-http-root
+  (system-test
+   (name "git-http-root")
+   (description
+    "Connect to a Git HTTP server with root URI path.")
+   (value (run-git-http-root-test))))
 
 
 ;;;
