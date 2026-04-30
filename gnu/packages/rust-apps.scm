@@ -53,6 +53,7 @@
 ;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2026 Daniel Martins <email@danielfm.me>
 ;;; Copyright © 2026 Yappaholic <sav.boyar@gmail.com>
+;;; Copyright © 2026 Murilo <murilo@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -96,6 +97,7 @@
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages emacs)
   #:use-module (gnu packages engineering)
+  #:use-module (gnu packages file)
   #:use-module (gnu packages fontutils)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages haskell-xyz)
@@ -136,6 +138,7 @@
   #:use-module (gnu packages tls)
   #:use-module (gnu packages tree-sitter)
   #:use-module (gnu packages version-control)
+  #:use-module (gnu packages web)
   #:use-module (gnu packages webkit)
   #:use-module (gnu packages video)
   #:use-module (gnu packages xdisorg)
@@ -5309,6 +5312,83 @@ and users are in full control of their data and workflow.")
 It supports taxonomies, shortcodes, and live reloading.")
     (home-page "https://www.getzola.org/")
     (license license:expat)))
+
+(define-public yazi
+  (package
+    (name "yazi")
+    (version "26.5.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/sxyazi/yazi")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "08zjkj5vj5qimjcj8n8pzdm84qirkxjykpckhd9z1yfv09ksmmmi"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-install-paths ''("yazi-cli"
+                               "yazi-fm")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'configure 'generate-completions
+            (lambda _
+              ;; Generate completions
+              (setenv "YAZI_GEN_COMPLETIONS" "1")))
+          (add-after 'generate-completions 'override-jemalloc
+            (lambda _
+              ;; This flag is needed when not using the bundled jemalloc.
+              ;; https://github.com/tikv/jemallocator/issues/19
+              (setenv "CARGO_FEATURE_UNPREFIXED_MALLOC_ON_SUPPORTED_PLATFORMS"
+               "1")
+              ;; Override jemalloc
+              (setenv "JEMALLOC_OVERRIDE"
+                      (string-append #$(this-package-input "jemalloc")
+                                     "/lib/libjemalloc.so"))))
+          (add-after 'install 'install-extra
+            (lambda _
+              (let* ((share (string-append #$output "/share"))
+                     (applications (string-append share "/applications"))
+                     (bash-completions-dir
+                       (string-append share "/bash-completion/completions"))
+                     (elv-completions-dir
+                       (string-append share "/elvish/lib"))
+                     (fish-completions-dir
+                       (string-append share "/fish/vendor_completions.d"))
+                     (nu-completions-dir
+                       (string-append share "/nushell/vendor/autoload")))
+                (install-file "assets/yazi.desktop" applications)
+                (for-each mkdir-p (list bash-completions-dir
+                                        elv-completions-dir
+                                        fish-completions-dir
+                                        nu-completions-dir))
+                (copy-file "yazi-boot/completions/yazi.bash"
+                           (string-append bash-completions-dir "/yazi"))
+                (copy-file "yazi-boot/completions/yazi.elv"
+                           (string-append elv-completions-dir "/yazi"))
+                (copy-file "yazi-boot/completions/yazi.fish"
+                           (string-append fish-completions-dir "/yazi.fish"))
+                (copy-file "yazi-boot/completions/yazi.nu"
+                           (string-append nu-completions-dir "/yazi.nu")))))
+          (add-after 'install-extra 'wrap-required
+            (lambda _
+              (wrap-program (string-append #$output "/bin/yazi")
+                `("PATH" ":" prefix
+                  (,(string-append #$(this-package-input "file") "/bin")))))))))
+    (native-inputs (list pkg-config))
+    (inputs (cons* file
+                   jemalloc
+                   (cargo-inputs 'yazi)))
+    (home-page "https://yazi-rs.github.io")
+    (synopsis "Blazing fast terminal file manager")
+    (description
+     "Yazi (duck in Chinese) is a terminal file manager written
+in Rust, based on non-blocking async I/O.  It aims to provide an efficient,
+user-friendly, and customizable file management experience.")
+    (license (list license:expat))))
 
 (define-public zoxide
   (package
