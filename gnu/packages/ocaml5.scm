@@ -1690,8 +1690,13 @@ about.")
     (arguments
      (substitute-keyword-arguments (package-arguments %dune-lib-base)
        ((#:package _ #f) "stdune")))
-    (propagated-inputs (list ocaml-dune-dyn ocaml-pp))
-    (native-inputs (list ocaml-ppx-expect ocaml-dune-xdg ocaml-dune-chrome-trace))
+    (propagated-inputs (list ocaml-base
+                             ocaml-csexp
+                             ocaml-dune-dyn
+                             ocaml-dune-fs-io
+                             ocaml-dune-ordering
+                             ocaml-pp
+                             ocaml-dune-top-closure))
     (synopsis "Unstable standard library from Dune")
     (description
      "This library implements the standard functions used by Dune.")))
