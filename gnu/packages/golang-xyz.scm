@@ -25541,15 +25541,19 @@ suffix comparison, rather than the string-based or tree-based approaches.")
     (build-system go-build-system)
     (arguments
      (list
-      #:parallel-tests? #f
-      #:import-path "github.com/syncthing/notify"))
+      #:import-path "github.com/syncthing/notify"
+      ;; XXX: Tests are time sensitive in parallel or single thread and may
+      ;; fail a periodically.
+      ;; See: <https://github.com/syncthing/syncthing/issues/9612>.
+      #:test-flags #~(list "-skip" "TestRecreated|TestWatcherInotify")))
     (propagated-inputs
      (list go-golang-org-x-sys))
     (home-page "https://github.com/syncthing/notify")
     (synopsis "File system event notification library")
     (description
      "This package provides @code{notify}, a file system event notification
-library in Go.")
+library in Go.  It's an alternative fork of
+@url{https://github.com/rjeczalik/notify}.")
     (license license:expat)))
 
 (define-public go-github-com-syndtr-gocapability
