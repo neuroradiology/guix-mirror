@@ -1671,6 +1671,18 @@ about.")
     (synopsis "Dune file system operations")
     (description "This library is a collection of file system operations in OCaml.")))
 
+(define-public ocaml-dune-top-closure
+  (package
+    (inherit %dune-lib-base)
+    (name "ocaml5-dune-top-closure")
+    (build-system dune-build-system)
+    (arguments
+     (substitute-keyword-arguments (package-arguments %dune-lib-base)
+       ((#:package _ #f) "top-closure")))
+    (propagated-inputs (list ocaml-base))
+    (synopsis "Dune topological closure")
+    (description "This library is a generic topological closure in OCaml.")))
+
 (define-public ocaml-stdune
   (package
     (inherit %dune-lib-base)
