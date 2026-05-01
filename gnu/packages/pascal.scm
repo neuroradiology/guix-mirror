@@ -1643,3 +1643,170 @@ the prefixes.")
   (fpc-os-variant "go32v2"
                   #:cross-targets
                   (list (fpc-cross-target "i386" "go32v2" "i686-linux-gnu-" "binutils-i686" "i386" "386"))))
+
+(define-public fpc-win64
+  (fpc-os-variant "win64"
+                  #:cross-targets
+                  (list (fpc-cross-target "x86_64" "win64" "x86_64-linux-gnu-" "binutils-x86_64" "x86_64" "x64"))))
+
+(define-public p2c
+  (package
+    (name "p2c")
+    (version "2.02")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "http://users.fred.net/tds/lab/p2c/p2c-"
+                                  version ".zip"))
+              (sha256
+               (base32
+                "17q6s0vbz298pks80bxf4r6gm8kwbrml1q3vfs6g6yj75sqj58xs"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              "CFLAGS=-Wno-implicit-function-declaration"
+              (string-append "HOMEDIR=" #$output "/lib/p2c")
+              (string-append "INCDIR=" #$output "/include/p2c")
+              (string-append "BINDIR=" #$output "/bin")
+              (string-append "LIBDIR=" #$output "/lib")
+              (string-append "MANDIR=" #$output "/share/man/man1")
+              "MANFILE=p2c.man.inst")
+      #:test-target "test"
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-before 'build 'mkdir
+            (lambda _
+              (mkdir-p (string-append #$output "/share/man"))
+              (mkdir-p (string-append #$output "/lib"))
+              (mkdir-p (string-append #$output "/bin"))
+              (mkdir-p (string-append #$output "/include"))))
+          (add-before 'build 'chdir
+            (lambda _ (chdir "src"))))))
+    (native-inputs
+     (list perl unzip which))
+    (synopsis "Convert Pascal programs to C programs")
+    (description "This package provides @command{p2c}, a program to convert
+Pascal source code to C source code, and @command{p2cc}, a compiler for
+Pascal programs.")
+    (home-page "http://users.fred.net/tds/lab/p2c/")
+    (license license:gpl2+)))
+
+(define-public lazarus
+  (package
+    (name "lazarus")
+    (version "4.6")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url
+                     "https://gitlab.com/freepascal.org/lazarus/lazarus.git")
+                    (commit (string-append "lazarus_"
+                                           (string-join (string-split version
+                                                                      #\.)
+                                                        "_")))))
+              (file-name (string-append name "-" version "-checkout"))
+              (sha256
+               (base32
+                "1mkimvd5hiwlsxpjwqnhd7lwb0x2icnf9ks09wza7j5xaq7xjswy"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:tests? #f ;No tests exist
+           #:make-flags #~(list (string-append "INSTALL_PREFIX="
+                                               #$output)
+                                "LCL_PLATFORM=qt6")
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure)
+               ;; lcl/interfaces/qt6/cbindings/ ships the C++ source of
+               ;; libQt6Pas -- the Qt6 C-ABI bridge that LCL's qt6
+               ;; widgetset calls into.  Build it with qmake6 and stage
+               ;; the library so the IDE finds it at runtime.
+               (add-before 'build 'build-qt6pas
+                 (lambda _
+                   (with-directory-excursion "lcl/interfaces/qt6/cbindings"
+                     (invoke "qmake6" "Qt6Pas.pro"
+                             (string-append "PREFIX=" #$output))
+                     (invoke "make" "-j"
+                             (number->string (parallel-job-count))))))
+               (replace 'build
+                 (lambda* (#:key inputs make-flags #:allow-other-keys)
+                   (let* ((qt6pas-build
+                           (string-append (getcwd)
+                                          "/lcl/interfaces/qt6/cbindings"))
+                          (qt6pas-runtime
+                           (string-append #$output "/lib"))
+                          (input-libs
+                           (map (lambda (x)
+                                  (string-append (assoc-ref inputs x) "/lib"))
+                                '("qtbase" "libx11")))
+                          ;; Link against the build tree so the linker
+                          ;; resolves libQt6Pas now; bake the final
+                          ;; $out/lib into RUNPATH so the installed
+                          ;; binary finds it at runtime.
+                          (fpc-args
+                           (append (map (lambda (d)
+                                          (string-append "-Fl" d))
+                                        (cons qt6pas-build input-libs))
+                                   (map (lambda (d)
+                                          (string-append "-k-rpath=" d))
+                                        (cons qt6pas-runtime input-libs)))))
+                     (setenv "LAZARUS_LIBPATHS"
+                             (string-join fpc-args " "))
+                     (setenv "MAKEFLAGS"
+                             (string-append "LHELP_OPT="
+                                            (string-join fpc-args "\\ "))))
+                   (apply invoke "make" "bigide" make-flags)))
+               (add-after 'install 'wrap-qt
+                 (lambda* (#:key inputs #:allow-other-keys)
+                   ;; Qt6 apps load their platform plugins
+                   ;; (libqxcb.so, libqwayland.so, ...) from
+                   ;; QT_PLUGIN_PATH; each qt input has its plugins
+                   ;; under lib/qt6/plugins/.  Wrap lazarus-ide so the
+                   ;; wayland/xcb platform plugins are found at runtime.
+                   (let ((plugin-path
+                          (string-join
+                           (map (lambda (i)
+                                  (string-append (assoc-ref inputs i)
+                                                 "/lib/qt6/plugins"))
+                                '("qtbase" "qtsvg" "qtwayland"))
+                           ":")))
+                     (for-each
+                      (lambda (prog)
+                        (wrap-program (string-append #$output "/bin/" prog)
+                          `("QT_PLUGIN_PATH" ":" prefix (,plugin-path))))
+                      '("lazarus-ide" "startlazarus")))))
+               (add-after 'install 'install-qt6pas
+                 (lambda _
+                   ;; qmake's `make install' tries to copy libQt6Pas.so
+                   ;; into Qt's install prefix (read-only store path);
+                   ;; place it under $out/lib/ instead.
+                   (let ((src "lcl/interfaces/qt6/cbindings")
+                         (dst (string-append #$output "/lib")))
+                     (mkdir-p dst)
+                     (for-each
+                      (lambda (f)
+                        (let ((sf (string-append src "/" f))
+                              (df (string-append dst "/" f)))
+                          (if (eq? 'symlink (stat:type (lstat sf)))
+                              (symlink (readlink sf) df)
+                              (copy-file sf df))))
+                      '("libQt6Pas.so"
+                        "libQt6Pas.so.6"
+                        "libQt6Pas.so.6.2"
+                        "libQt6Pas.so.6.2.10"))))))))
+    (native-inputs (list fpc pkg-config qtbase qttools))
+    (inputs (list qtbase qtsvg qtwayland libx11))
+    (synopsis "Integrated development environment for Pascal")
+    (description "This package provides an integrated development environment
+for Pascal.")
+    (home-page "https://www.lazarus-ide.org/")
+    ;; Some Android stuff is under asl2.0. Some artwork is under CC-BY-SA-3
+    ;; or CC-BY-SA-4.
+    ;; Some components are under MIT expat.
+    ;; The Freetype components are under Freetype license.
+    ;; A lot of components are under LGPL-2+.
+    ;; synedit and turbopower_ipro are under MPL-1.1
+    ;; PascalScript is under a zlib-like license.
+    (license (list license:gpl2+ license:lgpl2.0+))))
