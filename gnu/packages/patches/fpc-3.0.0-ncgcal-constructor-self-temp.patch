@@ -1,0 +1,44 @@
+Back-ported from upstream FPC commit d2a7f17d8c (svn r32990,
+2016-01-23, Sven Barth), "Fix for Mantis #29372".  Present in FPC
+3.0.2 and 3.0.4 but not in 3.0.0.
+
+Original commit message:
+
+    tchcallnode.release_para_temps: don't release temps of a
+    constructor's self parameter
+
+Symptom on x86_64: compiling code that uses record-constructor return
+values -- e.g. `Result := TRect.Create(0,0,0,0)' in a class function
+(FPC 3.2.2's rtl/inc/typshrd.inc:257) -- triggers internalerror
+2007020810 from tgobj.pas:653.  Root cause: the self parameter of a
+record constructor is the implicit return location, but 3.0.0's codegen
+only skipped freeing temps marked `vo_is_funcret'.  The self temp is
+marked `vo_is_self' instead, so it was freed mid-call; a later read at
+the same stack offset finds a `tt_free' entry in the temp list and
+raises the IE.  (For class constructors the self param is a pointer,
+so freeing it is safe -- hence the `vardef.typ <> objectdef' guard,
+which restricts the skip to record constructors.)
+
+The Mantis #29372 test case (tw29372.pp, added in the same upstream
+commit) reproduces the bug with two record constructors passed as
+`const' arguments: on x86_64 the second constructor's temp gets
+allocated in the first's freed slot, silently corrupting the caller.
+
+--- a/compiler/ncgcal.pas
++++ b/compiler/ncgcal.pas
+@@ -612,7 +612,14 @@ implementation
+                begin
+                  { don't release the funcret temp }
+                  if not(assigned(ppn.parasym)) or
+-                    not(vo_is_funcret in ppn.parasym.varoptions) then
++                    not(
++                      (vo_is_funcret in ppn.parasym.varoptions) or
++                      (
++                        (vo_is_self in ppn.parasym.varoptions) and
++                        (procdefinition.proctypeoption=potype_constructor) and
++                        (ppn.parasym.vardef.typ<>objectdef)
++                      )
++                    )then
+                    location_freetemp(current_asmdata.CurrAsmList,ppn.left.location);
+                  { process also all nodes of an array of const }
+                  hp:=ppn.left;
