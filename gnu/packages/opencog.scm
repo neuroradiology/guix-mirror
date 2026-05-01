@@ -258,68 +258,7 @@ for the AtomSpace hypergraph database.")
       (synopsis "OpenCog network server")
       (description "The OpenCog Cogserver is a network and job server for the
 OpenCog framework.")
-      (license license:agpl3))))
-
-
-(define-public opencog
-  ;; There are no recent releases.
-  (let ((commit "ceac90507610cb2d0ee98f97a2086865292b1204")
-        (revision "1"))
-    (package
-      (name "opencog")
-      (version (git-version "0.1.4" revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://github.com/opencog/opencog")
-                      (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "1j8wv910fvrmph370wv5pv2f4bc2s9vl6i7bw3pkmwbdhxkhjbhm"))))
-      (build-system cmake-build-system)
-      (arguments
-       (list
-        #:configure-flags
-        #~(list (string-append "-DGUILE_INCLUDE_DIR=" #$guile-2.2
-                               "/include/guile/2.2/")
-                (string-append "-DGUILE_SITE_DIR=" #$output
-                               "/share/guile/site/2.2/"))
-        #:modules '((guix build cmake-build-system)
-                    ((guix build gnu-build-system) #:prefix gnu:)
-                    (guix build utils))
-        #:phases
-        #~(modify-phases %standard-phases
-            (replace 'check
-              (lambda* (#:key tests? #:allow-other-keys #:rest args)
-                (when tests?
-                  (apply (assoc-ref gnu:%standard-phases 'check)
-                         #:tests? tests? #:test-target "tests" args)
-                  (for-each invoke
-                            (find-files "tests" "UTest$"))))))))
-      (inputs
-       `(("attention" ,attention)
-         ("atomspace" ,atomspace)
-         ("boost" ,boost)
-         ("cogserver" ,cogserver)
-         ("cogutil" ,cogutil)
-         ("gmp" ,gmp)
-         ("guile" ,guile-2.2)
-         ("libuuid" ,util-linux "lib")
-         ("link-grammar" ,link-grammar)))
-      (native-inputs
-       `(("cxxtest" ,cxxtest)
-         ("python" ,python-minimal)
-         ("pkg-config" ,pkg-config)))
-      (home-page "https://github.com/opencog/attention/")
-      (synopsis "Framework for integrated artificial intelligence")
-      (description "OpenCog is a framework for developing AI systems,
-especially appropriate for integrative multi-algorithm systems, and artificial
-general intelligence systems.  It currently contains a functional core
-framework, and a number of cognitive agents at varying levels of completion,
-some already displaying interesting and useful functionalities alone and in
-combination.")
-      (license license:agpl3))))
+       (license license:agpl3))))
 
 (define-public agi-bio
   ;; There are no releases.
