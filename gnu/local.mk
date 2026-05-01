@@ -1342,6 +1342,23 @@ dist_patch_DATA =						\
   %D%/packages/patches/foxi-fix-build.patch			\
   %D%/packages/patches/fp16-implicit-double.patch		\
   %D%/packages/patches/fp16-system-libraries.patch		\
+  %D%/packages/patches/fpc-2.6.0-aoptobj-tpaiprop-create-drop-reintroduce.patch	\
+  %D%/packages/patches/fpc-2.6.0-avoid-packed-aggregate-access.patch	\
+  %D%/packages/patches/fpc-2.6.0-crefs-trefitem-getcopy-drop-reintroduce.patch	\
+  %D%/packages/patches/fpc-2.6.0-drop-charset-usage.patch	\
+  %D%/packages/patches/fpc-2.6.0-drop-heapstatus-debug-reporting.patch	\
+  %D%/packages/patches/fpc-2.6.0-dynamic-spill-temp-array.patch	\
+  %D%/packages/patches/fpc-2.6.0-node-getcopy-self-var-arg.patch	\
+  %D%/packages/patches/fpc-2.6.0-parser-local-verbosity-carrier.patch	\
+  %D%/packages/patches/fpc-2.6.0-replace-array-of-const-calls-with-string-concat.patch	\
+  %D%/packages/patches/fpc-2.6.0-resolve-compilerwidechar-size.patch	\
+  %D%/packages/patches/fpc-2.6.0-use-compiler-inline-ids-for-typedfile.patch	\
+  %D%/packages/patches/fpc-2.6.0-use-cutils-align.patch	\
+  %D%/packages/patches/fpc-2.6.0-use-first-char-address-for-byte-buffer.patch	\
+  %D%/packages/patches/fpc-2.6.0-use-local-allfilesmask.patch	\
+  %D%/packages/patches/fpc-2.6.0-use-pchar-subtraction-for-objdump-symbol-name.patch	\
+  %D%/packages/patches/fpc-2.6.0-use-runtime-sizeof-for-pointer-width-conditionals.patch	\
+  %D%/packages/patches/fpc-2.6.0-use-system-paramstr.patch	\
   %D%/packages/patches/fpc-reproducibility.patch		\
   %D%/packages/patches/fpc-glibc-2.34-compat.patch		\
   %D%/packages/patches/fritzing-0.9.6-fix-types.patch		\

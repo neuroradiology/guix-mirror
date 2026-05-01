@@ -1,0 +1,466 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-05-01
+Subject: Avoid packed lvalue hazards in the translated bootstrap
+License: expat
+
+tp2cc can safely lower scalar reads through packed subrecords, but it still
+must not bind C++ references to packed storage for mutable lvalues, indexed
+aggregate elements, or `var`-like updates.
+
+Keep serialized/on-disk records packed, but route the remaining unsafe access
+patterns through aligned carriers.  Use an explicit typed pointer carrier for
+PE optional-header `DataDirectory` indexing.  Copy packed `init_settings`
+fields before passing them to setter `var` parameters.  Copy
+`init_settings.alignment` before mutating its fields and assign the whole
+subrecord back.  Copy the scanner's `current_settings` fields before passing
+them to the same setter family.
+
+For in-memory-only metadata, remove unnecessary packing in
+`compiler/i386/daopt386.pas` optimizer `TContent` and
+`compiler/x86/aasmcpu.pas` `TInsProp` / `tinsentry`.
+
+This does not change PPU or object-file formats. It only avoids forming C++
+references to misaligned packed subobjects in the translated bootstrap.
+
+--- a/compiler/i386/daopt386.pas
++++ b/compiler/i386/daopt386.pas
+@@ -81,7 +81,13 @@
+ {the possible states of a flag}
+   TFlagContents = (F_Unknown, F_notSet, F_Set);
+ 
+-  TContent = Packed Record
++  { was `packed record` -- depacked for the tp2cc C++ bootstrap. This is
++    in-memory optimizer state, not an on-disk format, and several later
++    optimizer passes dereference `MemWrite` / `StartMod` through these
++    per-register slots. Keeping it packed turns those ordinary nested
++    accesses into packed-subobject misalignment hazards for the translated
++    bootstrap. }
++  TContent = Record
+       {start and end of block instructions that defines the
+        content of this register.}
+                StartMod: tai;
+--- a/compiler/ogcoff.pas
++++ b/compiler/ogcoff.pas
+@@ -42,9 +42,11 @@
+     type
+        tcoffpedatadir = packed record
+          vaddr : longword;
+          size  : longword;
+        end;
++       tcoffpedatadirarray = array[0..PE_DATADIR_ENTRIES-1] of tcoffpedatadir;
++       ptcoffpedatadirarray = ^tcoffpedatadirarray;
+        tcoffheader = packed record
+          mach   : word;
+          nsects : word;
+          time   : longword;
+@@ -2254,12 +2256,14 @@
+         procedure UpdateDataDir(const secname:string;idx:longint);
+         var
+           exesec : TExeSection;
++          datadirs : ptcoffpedatadirarray;
+         begin
+           exesec:=FindExeSection(secname);
+           if assigned(exesec) then
+             begin
+-              peoptheader.DataDirectory[idx].vaddr:=exesec.mempos;
+-              peoptheader.DataDirectory[idx].size:=exesec.Size;
++              datadirs:=ptcoffpedatadirarray(@peoptheader.DataDirectory);
++              datadirs^[idx].vaddr:=exesec.mempos;
++              datadirs^[idx].size:=exesec.Size;
+            end;
+         end;
+ 
+@@ -2268,6 +2272,7 @@
+           exesec: TExeSection;
+           objsec, iat_start, iat_end, ilt_start: TObjSection;
+           i: longint;
++          datadirs : ptcoffpedatadirarray;
+         begin
+           exesec:=FindExeSection('.idata');
+           if exesec=nil then
+@@ -2293,16 +2298,17 @@
+                   end;
+             end;
+ 
+-          peoptheader.DataDirectory[PE_DATADIR_IDATA].vaddr:=exesec.mempos;
++          datadirs:=ptcoffpedatadirarray(@peoptheader.DataDirectory);
++          datadirs^[PE_DATADIR_IDATA].vaddr:=exesec.mempos;
+           if Assigned(ilt_start) then
+-            peoptheader.DataDirectory[PE_DATADIR_IDATA].size:=ilt_start.mempos-exesec.mempos
++            datadirs^[PE_DATADIR_IDATA].size:=ilt_start.mempos-exesec.mempos
+           else  { should not happen }
+-            peoptheader.DataDirectory[PE_DATADIR_IDATA].size:=exesec.Size;
++            datadirs^[PE_DATADIR_IDATA].size:=exesec.Size;
+ 
+           if Assigned(iat_start) and Assigned(iat_end) then
+             begin
+-              peoptheader.DataDirectory[PE_DATADIR_IMPORTADDRESSTABLE].vaddr:=iat_start.mempos;
+-              peoptheader.DataDirectory[PE_DATADIR_IMPORTADDRESSTABLE].size:=iat_end.mempos-iat_start.mempos;
++              datadirs^[PE_DATADIR_IMPORTADDRESSTABLE].vaddr:=iat_start.mempos;
++              datadirs^[PE_DATADIR_IMPORTADDRESSTABLE].size:=iat_end.mempos-iat_start.mempos;
+             end;
+         end;
+ 
+@@ -2313,6 +2319,7 @@
+           tlssymbol: TObjSymbol;
+           callbackexesymbol: TExeSymbol;
+           callbacksymbol: TObjSymbol;
++          datadirs : ptcoffpedatadirarray;
+         begin
+           { according to GNU ld,
+             the callback routines should be placed into .CRT$XL*
+@@ -2328,9 +2335,10 @@
+           if assigned(tlsexesymbol) then
+             begin
+               tlssymbol:=tlsexesymbol.ObjSymbol;
+-              peoptheader.DataDirectory[PE_DATADIR_TLS].vaddr:=tlssymbol.address;
++              datadirs:=ptcoffpedatadirarray(@peoptheader.DataDirectory);
++              datadirs^[PE_DATADIR_TLS].vaddr:=tlssymbol.address;
+               { sizeof(TlsDirectory) is different on host and target when cross-compiling }
+-              peoptheader.DataDirectory[PE_DATADIR_TLS].size:=TLSDIR_SIZE;
++              datadirs^[PE_DATADIR_TLS].size:=TLSDIR_SIZE;
+               if IsSharedLibrary then
+                 begin
+                   { Here we should reset __FPC_tls_callbacks value to nil }
+@@ -2943,6 +2951,7 @@
+         i         : longint;
+         found     : boolean;
+         sechdr    : tCoffSecHdr;
++        datadirs  : ptcoffpedatadirarray;
+ {$ifdef win32}
+         p : pointer;
+ {$endif win32}
+@@ -2981,6 +2990,7 @@
+         end;
+         { Read optheader }
+         DLLreader.Read(peheader,sizeof(tcoffpeoptheader));
++        datadirs:=ptcoffpedatadirarray(@peheader.DataDirectory);
+         { Section headers }
+         found:=false;
+         for i:=1 to header.nsects do
+@@ -2992,8 +3002,8 @@
+                 Comment(V_Error,'Error reading coff file '+DLLName);
+                 exit;
+               end;
+-            if (sechdr.rvaofs<=peheader.DataDirectory[PE_DATADIR_EDATA].vaddr) and
+-               (peheader.DataDirectory[PE_DATADIR_EDATA].vaddr<sechdr.rvaofs+sechdr.vsize) then
++            if (sechdr.rvaofs<=datadirs^[PE_DATADIR_EDATA].vaddr) and
++               (datadirs^[PE_DATADIR_EDATA].vaddr<sechdr.rvaofs+sechdr.vsize) then
+               begin
+                 found:=true;
+                 break;
+@@ -3005,7 +3015,7 @@
+             exit;
+           end;
+         { Process edata }
+-        DLLReader.Seek(sechdr.datapos+peheader.DataDirectory[PE_DATADIR_EDATA].vaddr-sechdr.rvaofs);
++        DLLReader.Seek(sechdr.datapos+datadirs^[PE_DATADIR_EDATA].vaddr-sechdr.rvaofs);
+         DLLReader.Read(expdir,sizeof(expdir));
+         for i:=0 to expdir.NumNames-1 do
+           begin
+--- a/compiler/x86/aasmcpu.pas
++++ b/compiler/x86/aasmcpu.pas
+@@ -204,7 +204,11 @@
+         Ch_MRAX, Ch_MRCX, Ch_MRDX, Ch_MRBX, Ch_MRSP, Ch_MRBP, Ch_MRSI, Ch_MRDI
+       );
+ 
+-      TInsProp = packed record
++      { was `packed record` -- depacked for the tp2cc C++ bootstrap. This is
++        optimizer metadata, not an on-disk format, and its change-array is
++        only consulted in memory. Keeping it packed forces aggregate indexed
++        access through a packed subobject for no file-format benefit. }
++      TInsProp = record
+         Ch : Array[1..MaxInsChanges] of TInsChange;
+       end;
+ 
+@@ -219,7 +223,13 @@
+     type
+       TOperandOrder = (op_intel,op_att);
+ 
+-      tinsentry=packed record
++      { was `packed record` -- depacked for the tp2cc C++ bootstrap. This
++        instruction-table entry is in-memory-only, and packing it misaligns
++        the `longint` operand-type array. tp2cc lowers that array to a C++
++        aggregate carrier whose indexed element access binds references to
++        the underlying elements; keeping this record packed therefore turns
++        normal operand-table lookups into misaligned-reference UB. }
++      tinsentry=record
+         opcode  : tasmop;
+         ops     : byte;
+         optypes : array[0..2] of longint;
+--- a/compiler/options.pas
++++ b/compiler/options.pas
+@@ -501,6 +501,18 @@
+   j,l   : longint;
+   d,s   : TCmdStr;
+   unicodemapping : punicodemap;
++  proccallopt : tproccalloption;
++  cputypeopt : tcputype;
++  fputypeopt : tfputype;
++  minfpconstprecopt : tfloattype;
++  debugswitchesopt : tdebugswitches;
++  optimizerswitchesopt : toptimizerswitches;
++  dowpoptimizerswitchesopt : twpoptimizerswitches;
++  genwpoptimizerswitchesopt : twpoptimizerswitches;
++  asmmodeopt : tasmmode;
++{$if defined(arm) or defined(avr)}
++  controllertypeopt : tcontrollertype;
++{$endif defined(arm) or defined(avr)}
+ begin
+   if opt='' then
+    exit;
+@@ -624,7 +636,9 @@
+                     'c' :
+                        begin
+-                         if not SetAktProcCall(upper(copy(more,j+1,length(more)-j)),init_settings.defproccall) then
++                         proccallopt:=init_settings.defproccall;
++                         if not SetAktProcCall(upper(copy(more,j+1,length(more)-j)),proccallopt) then
+                           IllegalPara(opt);
++                         init_settings.defproccall:=proccallopt;
+                          break;
+                        end;
+ {$ifdef cpufpemu}
+@@ -639,15 +653,19 @@
+                     'f' :
+                       begin
+                         s:=upper(copy(more,j+1,length(more)-j));
+-                        if not(SetFpuType(s,init_settings.fputype)) then
++                        fputypeopt:=init_settings.fputype;
++                        if not(SetFpuType(s,fputypeopt)) then
+                           IllegalPara(opt);
++                        init_settings.fputype:=fputypeopt;
+                         FPUSetExplicitly:=True;
+                         break;
+                       end;
+                     'F' :
+                        begin
+-                         if not SetMinFPConstPrec(copy(more,j+1,length(more)-j),init_settings.minfpconstprec) then
++                         minfpconstprecopt:=init_settings.minfpconstprec;
++                         if not SetMinFPConstPrec(copy(more,j+1,length(more)-j),minfpconstprecopt) then
+                            IllegalPara(opt);
++                         init_settings.minfpconstprec:=minfpconstprecopt;
+                          break;
+                        end;
+                     'g' :
+@@ -693,8 +711,10 @@
+                     'p' :
+                       begin
+                         s:=upper(copy(more,j+1,length(more)-j));
+-                        if not(Setcputype(s,init_settings.cputype)) then
++                        cputypeopt:=init_settings.cputype;
++                        if not(Setcputype(s,cputypeopt)) then
+                           IllegalPara(opt);
++                        init_settings.cputype:=cputypeopt;
+                         CPUSetExplicitly:=true;
+                         break;
+                       end;
+@@ -1015,8 +1035,10 @@
+                        end;
+                      'o' :
+                        begin
+-                         if not UpdateDebugStr(copy(more,j+1,length(more)),init_settings.debugswitches) then
++                         debugswitchesopt:=init_settings.debugswitches;
++                         if not UpdateDebugStr(copy(more,j+1,length(more)),debugswitchesopt) then
+                            IllegalPara(opt);
++                         init_settings.debugswitches:=debugswitchesopt;
+                          break;
+                        end;
+                      'p' :
+@@ -1153,7 +1175,8 @@
+                       include(init_settings.optimizerswitches,cs_opt_size);
+                     'p' :
+                       begin
+-                        if not Setcputype(copy(more,j+1,length(more)),init_settings.optimizecputype) then
++                        cputypeopt:=init_settings.optimizecputype;
++                        if not Setcputype(copy(more,j+1,length(more)),cputypeopt) then
+                           begin
+                             OptCPUSetExplicitly:=true;
+                             { Give warning for old i386 switches }
+@@ -1163,12 +1186,15 @@
+                             else
+                               IllegalPara(opt);
+                           end;
++                        init_settings.optimizecputype:=cputypeopt;
+                         break;
+                       end;
+                     'o' :
+                       begin
+-                        if not UpdateOptimizerStr(copy(more,j+1,length(more)),init_settings.optimizerswitches) then
++                        optimizerswitchesopt:=init_settings.optimizerswitches;
++                        if not UpdateOptimizerStr(copy(more,j+1,length(more)),optimizerswitchesopt) then
+                          IllegalPara(opt);
++                        init_settings.optimizerswitches:=optimizerswitchesopt;
+                         break;
+                       end;
+                     '-' :
+@@ -1187,14 +1213,18 @@
+                       Message2(option_obsolete_switch_use_new,'-Ou','-Oouncertain');
+                     'w' :
+                       begin
+-                        if not UpdateWpoStr(copy(more,j+1,length(more)),init_settings.dowpoptimizerswitches) then
++                        dowpoptimizerswitchesopt:=init_settings.dowpoptimizerswitches;
++                        if not UpdateWpoStr(copy(more,j+1,length(more)),dowpoptimizerswitchesopt) then
+                           IllegalPara(opt);
++                        init_settings.dowpoptimizerswitches:=dowpoptimizerswitchesopt;
+                         break;
+                       end;
+                     'W' :
+                       begin
+-                        if not UpdateWpoStr(copy(more,j+1,length(more)),init_settings.genwpoptimizerswitches) then
++                        genwpoptimizerswitchesopt:=init_settings.genwpoptimizerswitches;
++                        if not UpdateWpoStr(copy(more,j+1,length(more)),genwpoptimizerswitchesopt) then
+                           IllegalPara(opt);
++                        init_settings.genwpoptimizerswitches:=genwpoptimizerswitchesopt;
+                         break;
+                       end;
+                     else
+@@ -1238,6 +1268,8 @@
+           'R' :
+             begin
+-               if not SetAsmReadMode(More,init_settings.asmmode) then
++               asmmodeopt:=init_settings.asmmode;
++               if not SetAsmReadMode(More,asmmodeopt) then
+                  IllegalPara(opt);
++               init_settings.asmmode:=asmmodeopt;
+             end;
+           's' :
+@@ -1607,8 +1639,10 @@
+                         if (target_info.system in systems_embedded) then
+                           begin
+                             s:=upper(copy(more,j+1,length(more)-j));
+-                            if not(SetControllerType(s,init_settings.controllertype)) then
++                            controllertypeopt:=init_settings.controllertype;
++                            if not(SetControllerType(s,controllertypeopt)) then
+                               IllegalPara(opt);
++                            init_settings.controllertype:=controllertypeopt;
+                             break;
+                           end
+                         else
+@@ -2418,6 +2452,7 @@
+   env: ansistring;
+   i : tfeature;
+   abi : tabi;
++  alignment : talignmentinfo;
+ begin
+   option:=coption.create;
+   disable_configfile:=false;
+@@ -2885,9 +2920,16 @@
+-  UpdateAlignment(init_settings.alignment,target_info.alignment);
++  alignment:=init_settings.alignment;
++  UpdateAlignment(alignment,target_info.alignment);
++  init_settings.alignment:=alignment;
+   if (cs_opt_size in current_settings.optimizerswitches) then
+    begin
+-     init_settings.alignment.procalign:=1;
+-     init_settings.alignment.jumpalign:=1;
+-     init_settings.alignment.loopalign:=1;
++     { tsettings is packed for PPU token recording; copy the nested
++       alignment record before updating its fields for the tp2cc bootstrap. }
++     alignment:=init_settings.alignment;
++     alignment.procalign:=1;
++     alignment.jumpalign:=1;
++     alignment.loopalign:=1;
++     init_settings.alignment:=alignment;
+    end;
+ 
+-  UpdateAlignment(init_settings.alignment,option.paraalignment);
++  alignment:=init_settings.alignment;
++  UpdateAlignment(alignment,option.paraalignment);
++  init_settings.alignment:=alignment;
+--- a/compiler/scandir.pas
++++ b/compiler/scandir.pas
+@@ -196,16 +196,21 @@
+     procedure dir_asmmode;
+       var
+         s : string;
++        asmmodeopt : tasmmode;
+       begin
+         current_scanner.skipspace;
+         s:=current_scanner.readid;
+         If Inside_asm_statement then
+           Message1(scan_w_no_asm_reader_switch_inside_asm,s);
+         if s='DEFAULT' then
+          current_settings.asmmode:=init_settings.asmmode
+         else
+-         if not SetAsmReadMode(s,current_settings.asmmode) then
+-           Message1(scan_e_illegal_asmmode_specifier,s);
++         begin
++           asmmodeopt:=current_settings.asmmode;
++           if not SetAsmReadMode(s,asmmodeopt) then
++             Message1(scan_e_illegal_asmmode_specifier,s);
++           current_settings.asmmode:=asmmodeopt;
++         end;
+       end;
+ 
+ {$if defined(m68k) or defined(arm)}
+@@ -374,9 +379,13 @@
+ 
+     procedure dir_fputype;
++      var
++        fputypeopt : tfputype;
+       begin
+         current_scanner.skipspace;
+         undef_system_macro('FPU'+fputypestr[current_settings.fputype]);
+-        if not(SetFPUType(upper(current_scanner.readcomment),current_settings.fputype)) then
++        fputypeopt:=current_settings.fputype;
++        if not(SetFPUType(upper(current_scanner.readcomment),fputypeopt)) then
+           comment(V_Error,'Illegal FPU type');
++        current_settings.fputype:=fputypeopt;
+         def_system_macro('FPU'+fputypestr[current_settings.fputype]);
+      end;
+@@ -811,20 +820,23 @@
+ 
+     procedure dir_optimization;
+       var
+         hs : string;
++        optimizerswitchesopt : toptimizerswitches;
+       begin
+         current_scanner.skipspace;
+         { Support also the ON and OFF as switch }
+         hs:=current_scanner.readid;
+         if (hs='ON') then
+           current_settings.optimizerswitches:=level2optimizerswitches
+         else if (hs='OFF') then
+           current_settings.optimizerswitches:=[]
+         else if (hs='DEFAULT') then
+           current_settings.optimizerswitches:=init_settings.optimizerswitches
+         else
+           begin
+-            if not UpdateOptimizerStr(hs,current_settings.optimizerswitches) then
++            optimizerswitchesopt:=current_settings.optimizerswitches;
++            if not UpdateOptimizerStr(hs,optimizerswitchesopt) then
+               Message1(scan_e_illegal_optimization_specifier,hs);
++            current_settings.optimizerswitches:=optimizerswitchesopt;
+           end;
+       end;
+@@ -862,9 +874,13 @@
+ 
+ 
+     procedure dir_minfpconstprec;
++      var
++        minfpconstprecopt : tfloattype;
+       begin
+         current_scanner.skipspace;
+-        if not SetMinFPConstPrec(current_scanner.readid,current_settings.minfpconstprec) then
++        minfpconstprecopt:=current_settings.minfpconstprec;
++        if not SetMinFPConstPrec(current_scanner.readid,minfpconstprecopt) then
+           Message1(scan_e_illegal_minfpconstprec, pattern);
++        current_settings.minfpconstprec:=minfpconstprecopt;
+       end;
+ 
+@@ -1338,11 +1354,14 @@
+     procedure dir_codealign;
+       var
+         s : string;
++        alignment : talignmentinfo;
+       begin
+         current_scanner.skipspace;
+         s:=current_scanner.readcomment;
+-        if not(UpdateAlignmentStr(s,current_settings.alignment)) then
++        alignment:=current_settings.alignment;
++        if not(UpdateAlignmentStr(s,alignment)) then
+           message(scanner_e_illegal_alignment_directive);
++        current_settings.alignment:=alignment;
+       end;
+ 
+     procedure dir_codepage;

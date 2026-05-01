@@ -45,6 +45,7 @@
   #:use-module (gnu packages qt)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
+  #:use-module (srfi srfi-1)
   #:use-module (ice-9 match))
 
 (define-public tp2cc
@@ -120,6 +121,822 @@ Turbo Pascal, written in C++.")
 
 (define %fpc-version "3.2.2")
 (define %fpc-release-date "2021/05/19")
+
+;; FPC's CPU identifier, used in `-d<cpu>', target-triple directory
+;; names, and macro defines.  Call inside a gexp via `#$' (or a
+;; quasiquote via `,') so the cond evaluates at package-lowering time,
+;; when %current-system is bound.
+(define (fpc-cpu-name)
+  (cond ((target-x86-32?)  "i386")
+        ((target-x86-64?)  "x86_64")
+        ((target-aarch64?) "aarch64")
+        ((target-ppc32?)   "powerpc")
+        ((target-ppc64le?) "powerpc64")
+        ((target-arm32?)   "arm")
+        (else (error "FPC: unsupported target CPU"))))
+
+;; The compiler binary FPC names after the CPU (`ppc386', `ppcppc',
+;; `ppcx64', ...).  compiler_cycle writes this into compiler/ in the
+;; build tree; `make install' drops it under lib/fpc/<ver>/, and we
+;; symlink it into bin/.
+(define (fpc-native-ppc)
+  (string-append
+   "ppc"
+   (cond ((target-x86-32?)  "386")
+         ((target-x86-64?)  "x64")
+         ((target-aarch64?) "a64")
+         ((target-ppc32?)   "ppc")
+         ((target-ppc64le?) "ppc64")
+         ((target-arm32?)   "arm")
+         (else (error "FPC: unsupported target CPU")))))
+
+;; <cpu>-<os> as FPC writes it, used in unit directories
+;; (rtl/units/<triple>), intermediate bin/<triple>/, and stamp
+;; filenames (build-stamp.<triple>).
+(define (fpc-target-triple)
+  (string-append (fpc-cpu-name)
+                 "-linux"))
+
+(define %fpc-linux-cross-targets
+  '(("i386"      "linux" "i686-linux-gnu-"        "binutils-i686"    "i386"      "386")
+    ("x86_64"    "linux" "x86_64-linux-gnu-"      "binutils-x86_64"  "x86_64"    "x64")
+    ("aarch64"   "linux" "aarch64-linux-gnu-"     "binutils-aarch64" "aarch64"   "a64")
+    ("arm"       "linux" "arm-linux-gnueabihf-"   "binutils-arm"     "arm"       "arm")
+    ("powerpc"   "linux" "powerpc-linux-gnu-"     "binutils-ppc"     "powerpc"   "ppc")
+    ("powerpc64" "linux" "powerpc64le-linux-gnu-" "binutils-ppc64le" "powerpc64" "ppc64")))
+
+(define (fpc-cross-target-output target)
+  (list-ref target 4))
+
+(define (fpc-cross-target cpu os prefix label output suffix)
+  (list cpu os prefix label output suffix))
+
+(define (fpc-cross-target/no-binutils cpu os output suffix)
+  (fpc-cross-target cpu os "" #f output suffix))
+
+(define (fpc-cross-target-outputs targets)
+  (delete-duplicates (map fpc-cross-target-output targets)))
+
+(define (fpc-retarget-cross-target target os)
+  (match target
+    ((cpu _ prefix label output suffix)
+     (list cpu os prefix label output suffix))))
+
+(define (fpc-linux-os-cross-targets os cpus)
+  (map (lambda (target) (fpc-retarget-cross-target target os))
+       (filter (lambda (target)
+                 (member (fpc-cross-target-output target) cpus))
+               %fpc-linux-cross-targets)))
+
+(define (scheme-object->string obj)
+  (call-with-output-string
+    (lambda (port)
+      (write obj port))))
+
+;;; The tp2cc-built fpc-2.6.0 stage1 is restricted to CPUs that this
+;;; bootstrap path can translate and build directly.  On x86_64 hosts it
+;;; intentionally starts as the 32-bit sibling compiler, ppc386; fpc-3.0.0
+;;; performs the later ppc386 -> ppcx64 transition.  These helpers name
+;;; the stage1 compiler and target triple.
+
+(define (fpc-stage1-cpu-name)
+  (cond ((target-x86?)
+         "i386")
+        ((target-ppc32?)
+         "powerpc")
+        ((target-arm32?)
+         "arm")
+        (else
+         (error "FPC stage1: unsupported host CPU"))))
+
+(define (fpc-stage1-ppc)
+  (string-append
+   "ppc"
+   (cond ((target-x86?)
+          "386")
+         ((target-ppc32?)
+          "ppc")
+         ((target-arm32?)
+          "arm")
+         (else
+          (error "FPC stage1: unsupported host CPU")))))
+
+(define (fpc-stage1-target-triple)
+  (string-append (fpc-stage1-cpu-name)
+                 "-linux"))
+
+;; CPU-specific subset of fpc-2.6.0's `def_system_macro' calls in
+;; compiler/options.pas: the i386, powerpc, and arm blocks plus matching
+;; endian defines, default cputype/fputype strings, and the
+;; `{$if defined(x86) or defined(arm)}' INTERNAL_BACKTRACE /
+;; pocall_register REGCALL macros.  The ARM entry builds the stage1
+;; compiler as ARMEL/EABI; fpc-2.6.0's EABI path then selects FPUSOFT
+;; unless a different FPU is explicitly requested.  CPU-independent macros
+;; stay at the call site.
+(define (fpc-stage1-cpu-defines)
+  (cond ((target-x86?)
+         '("-dI386"
+           "-dCPU86" "-dCPU87" "-dCPU386"
+           "-dCPUI386" "-dCPU32"
+           "-dFPC_HAS_TYPE_EXTENDED"
+           "-dFPC_HAS_RESOURCES"
+           "-dINTERNAL_BACKTRACE" "-dREGCALL"
+           "-dCPUPENTIUM" "-dFPUX87"
+           "-dENDIAN_LITTLE" "-dFPC_LITTLE_ENDIAN"))
+        ((target-ppc32?)
+         '("-dPOWERPC"
+           "-dCPUPOWERPC" "-dCPUPOWERPC32" "-dCPU32"
+           "-dFPC_INCLUDE_SOFTWARE_INT64_TO_DOUBLE"
+           "-dFPC_CURRENCY_IS_INT64" "-dFPC_COMP_IS_INT64"
+           "-dCPUPPC604" "-dFPUSTANDARD"
+           "-dENDIAN_BIG" "-dFPC_BIG_ENDIAN"))
+        ((target-arm32?)
+         ;; Build the compiler source in the ARMEL personality so its target
+         ;; info defaults to EABI.  `FPC_ABI_EABI' and `FPUSOFT' mirror what
+         ;; fpc-2.6.0 defines after processing -CaEABI with no explicit -Cf.
+         '("-dARM" "-dCPU32"
+           "-dCPUARM" "-dCPUARMEL" "-dFPC_ARMEL" "-dFPC_ABI_EABI"
+           "-dFPC_INCLUDE_SOFTWARE_INT64_TO_DOUBLE"
+           "-dFPC_CURRENCY_IS_INT64" "-dFPC_COMP_IS_INT64"
+           "-dCPUARMV3" "-dFPUSOFT"
+           "-dENDIAN_LITTLE" "-dFPC_LITTLE_ENDIAN"))
+        (else
+         (error "fpc-stage1-cpu-defines: unsupported host CPU"))))
+
+
+;; FPC bootstrap entry point.  tp2cc translates fpc-2.6.0's own
+;; Pascal source to C++; that C++ binary (stage1) is just complete
+;; enough to recompile the Pascal source against fpc's own RTL,
+;; producing the first FPC compiler for `fpc-stage1-cpu-name'.  On
+;; x86_64 this is intentionally ppc386, not ppcx64; fpc-3.0.0 performs
+;; that cross-CPU transition.  Everything downstream (fpc-3.0.0,
+;; fpc-3.2.2) bootstraps from this.
+;;
+;; fpc-2.6.0 is the earliest version whose RTL accepts VER2_6+ (its own
+;; version) and whose compiler understands constref, {$modeswitch}, and
+;; the "deprecated 'reason'" hint directive used by later RTLs.  It is
+;; chosen for source-language compatibility; Makefile and linker-script
+;; bootstrap bugs are handled in the stages where they are exercised.
+(define-public fpc-2.6.0
+  (package
+    (name "fpc")
+    (version "2.6.0")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append
+                    "mirror://sourceforge/freepascal/Source/"
+                    version "/fpc-" version ".source.tar.gz"))
+              (sha256
+               (base32
+                "13sbgkm08ykrfj7mma56plfbja4cm1qsn8ismisngs3cplcf3zxi"))
+              (patches
+               (search-patches "fpc-2.6.0-aoptobj-tpaiprop-create-drop-reintroduce.patch"
+                               "fpc-2.6.0-avoid-packed-aggregate-access.patch"
+                               "fpc-2.6.0-crefs-trefitem-getcopy-drop-reintroduce.patch"
+                               "fpc-2.6.0-drop-charset-usage.patch"
+                               "fpc-2.6.0-drop-heapstatus-debug-reporting.patch"
+                               "fpc-2.6.0-dynamic-spill-temp-array.patch"
+                               "fpc-2.6.0-node-getcopy-self-var-arg.patch"
+                               "fpc-2.6.0-parser-local-verbosity-carrier.patch"
+                               "fpc-2.6.0-replace-array-of-const-calls-with-string-concat.patch"
+                               "fpc-2.6.0-resolve-compilerwidechar-size.patch"
+                               "fpc-2.6.0-use-compiler-inline-ids-for-typedfile.patch"
+                               "fpc-2.6.0-use-cutils-align.patch"
+                               "fpc-2.6.0-use-first-char-address-for-byte-buffer.patch"
+                               "fpc-2.6.0-use-local-allfilesmask.patch"
+                               "fpc-2.6.0-use-pchar-subtraction-for-objdump-symbol-name.patch"
+                               "fpc-2.6.0-use-runtime-sizeof-for-pointer-width-conditionals.patch"
+                               "fpc-2.6.0-use-system-paramstr.patch"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:tests? #f
+           #:modules '((ice-9 match)
+                       (ice-9 rdelim)
+                       (guix build gnu-build-system)
+                       (guix build utils))
+           #:make-flags
+           #~(list (string-append "CPU_TARGET=" #$(fpc-stage1-cpu-name))
+                   "OS_TARGET=linux"
+                   "BINUTILSPREFIX=")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'clean-bootstrap-artifacts
+                 (lambda _
+                   (for-each delete-file (find-files "." "\\.s$"))
+                   (for-each delete-file (find-files "." "\\.a$"))
+                   (for-each delete-file (find-files "." "\\.o$"))
+                   (for-each delete-file (find-files "." "\\.ppu$"))))
+               (add-after 'unpack 'patch-release-date
+                 (lambda _
+                   (substitute* "compiler/version.pas"
+                     (("\\{\\$I %DATE%\\}")
+                      "'unknown'"))))
+               (add-after 'unpack 'make-samplecfg-dummy
+                 (lambda _
+                   ;; samplecfg invokes fpcmkcfg to create fpc.cfg.  The
+                   ;; upstream script doesn't do error checking--so the build
+                   ;; would continue after that invocation failed since the
+                   ;; commawnd is missing (since it doesn't get built were
+                   ;; since it depends on fcl-base, fcl-process and on a
+                   ;; template library--seems excessive).
+                   ;; But that config file is not required for bootstrapping
+                   ;; anyway, so just make it not fail here.
+                   (substitute* "compiler/utils/samplecfg"
+                     (("^HOSTOS=.*$" line)
+                      (string-append "exit 0\n" line)))))
+               (delete 'configure)
+               (add-before 'build 'bootstrap-compiler
+                 (lambda* (#:key inputs native-inputs make-flags #:allow-other-keys)
+                   (let* ((source-dir (getcwd))
+                          (stage0-dir "bootstrap")
+                          (stage1-dir (string-append source-dir "/" stage0-dir "/stage1"))
+                          (all-native (or native-inputs inputs))
+                          (tp2cc (string-append (assoc-ref all-native "tp2cc")
+                                                "/bin/tp2cc"))
+                          (runtime-libdir (string-append (assoc-ref all-native "tp2cc")
+                                                         "/lib"))
+                          (msg-file (string-append source-dir "/compiler/msg/errore.msg"))
+                          (cxx #$(cond
+                                   ((target-x86-64?)
+                                    "i686-linux-gnu-g++")
+                                   (else
+                                    (cxx-for-target))))
+                          (san "-fsanitize=address,undefined -fno-omit-frame-pointer")
+                          (cxxflags
+                           (string-append
+                            "-O0 -g"
+                            ;; Build the translated stage1 as a
+                            ;; position-independent executable so ASan can
+                            ;; reserve its shadow mapping instead of
+                            ;; colliding with a fixed compiler image.
+                            " -Wno-narrowing -std=gnu++20 -fPIE"
+                                          " -I" (assoc-ref all-native "tp2cc")
+                                          "/include " san))
+                          (compiler-dir-flags
+                           (append
+                            (list (string-append "-Fu" source-dir "/compiler")
+                                  (string-append "-Fi" source-dir "/compiler")
+                                  (string-append "-Fu" source-dir "/compiler/"
+                                                 #$(fpc-stage1-cpu-name))
+                                  (string-append "-Fi" source-dir "/compiler/"
+                                                 #$(fpc-stage1-cpu-name)))
+                            ;; x86 has a shared compiler/x86 subdir
+                            ;; (i386, x86_64); powerpc has compiler/ppcgen
+                            ;; (powerpc).
+                            (let ((shared #$(cond ((target-x86?)
+                                                   "x86")
+                                                  ((target-ppc32?)
+                                                   "ppcgen")
+                                                  (else #f))))
+                              (if (and shared
+                                       (file-exists?
+                                        (string-append source-dir
+                                                       "/compiler/" shared)))
+                                  (list (string-append "-Fu" source-dir
+                                                       "/compiler/" shared)
+                                        (string-append "-Fi" source-dir
+                                                       "/compiler/" shared))
+                                  '()))
+                            (list (string-append "-Fu" source-dir "/compiler/systems")
+                                  (string-append "-Fi" source-dir "/compiler/systems")))))
+                     (setenv "ASAN_OPTIONS"
+                             "malloc_context_size=5:quarantine_size_mb=16:halt_on_error=1:abort_on_error=1:print_stacktrace=1:detect_leaks=0")
+                     (setenv "UBSAN_OPTIONS"
+                             "halt_on_error=1:print_stacktrace=1")
+                     (let* ((xtc (assoc-ref all-native "cross-gcc-toolchain"))
+                            (wrap-dir (string-append source-dir "/.nativebin"))
+                            (binutils-dir
+                             (if xtc
+                                 wrap-dir
+                                 (dirname (search-input-file all-native "/bin/as")))))
+                       (when xtc
+                         (mkdir-p wrap-dir)
+                         (for-each
+                          (lambda (tool)
+                            (match (find-files
+                                    (string-append xtc "/bin")
+                                    (string-append "-gnu-" tool "$"))
+                              ((prefixed)
+                               (symlink prefixed
+                                        (string-append wrap-dir "/" tool)))))
+                          '("as" "ld" "ar" "ranlib")))
+                       (setenv "PATH" (string-append binutils-dir ":"
+                                                     (getenv "PATH"))))
+                     (mkdir-p stage1-dir)
+                     ;; Define every conditional-compile macro fpc-2.6.0's
+                     ;; option parser auto-defines for the host CPU /
+                     ;; linux build.  fpc would add these at runtime via
+                     ;; `def_system_macro' (compiler/options.pas)
+                     ;;
+                     ;; Sources (compiler/options.pas):
+                     ;;   - target shortname and extradefines: TargetOptions
+                     ;;   - endian/abi/feature/cpu/fpu macros: same procedure
+                     ;;   - global VER*, FPC_*, FPC_HAS_TYPE_*,
+                     ;;     FPC_HAS_FEATURE_*: read_arguments
+                     ;;   - FPC_LINK_STATIC default: top of file
+                     ;;
+                     ;; -dNoDbgDwarf forces the dwarf debug-info
+                     ;; backend off (it would use array-of-const parsing
+                     ;; tp2cc doesn't yet handle).
+                     (apply invoke tp2cc "emit-all"
+                            (append
+                             (list "-m" ; create Makefile
+                                   "-dFPC"
+                                   "-dEXTERN_MSG"
+                                   "-dVER2" "-dVER2_6" "-dVER2_6_0"
+                                   "-dLINUX" "-dUNIX" "-dHASUNIX"
+                                   "-dPARAOUTFILE"
+                                   "-dRESSTRSECTIONS"
+                                   "-dFPC_HASFIXED64BITVARIANT"
+                                   "-dFPC_HASINTERNALOLEVARIANT2VARIANTCAST"
+                                   "-dFPC_HAS_VARSETS"
+                                   "-dFPC_HAS_VALGRINDBOOL"
+                                   "-dFPC_HAS_STR_CURRENCY"
+                                   "-dFPC_REAL2REAL_FIXED"
+                                   "-dFPC_STRTOCHARARRAYPROC"
+                                   "-dFPC_STRTOSHORTSTRINGPROC"
+                                   "-dFPC_OBJFPC_EXTENDED_IF"
+                                   "-dFPC_HAS_OPERATOR_ENUMERATOR"
+                                   "-dFPC_HAS_CONSTREF"
+                                   "-dFPC_STATICRIPFIXED"
+                                   "-dFPC_HAS_UNICODESTRING"
+                                   "-dFPC_RTTI_PACKSET1"
+                                   "-dFPC_HAS_CEXTENDED"
+                                   "-dFPC_HAS_INTERNAL_SAR"
+                                   "-dFPC_HAS_MEMBAR"
+                                   "-dFPC_SETBASE_USED"
+                                   "-dSTR_CONCAT_PROCS"
+                                   "-dFPC_HAS_FEATURE_SUPPORT"
+                                   "-dFPC_HAS_TYPE_DOUBLE"
+                                   "-dFPC_HAS_TYPE_SINGLE"
+                                   "-dFPC_LINK_STATIC"
+                                   "-dFPC_HAS_FEATURE_HEAP"
+                                   "-dFPC_HAS_FEATURE_INITFINAL"
+                                   "-dFPC_HAS_FEATURE_RTTI"
+                                   "-dFPC_HAS_FEATURE_CLASSES"
+                                   "-dFPC_HAS_FEATURE_EXCEPTIONS"
+                                   "-dFPC_HAS_FEATURE_EXITCODE"
+                                   "-dFPC_HAS_FEATURE_ANSISTRINGS"
+                                   "-dFPC_HAS_FEATURE_WIDESTRINGS"
+                                   "-dFPC_HAS_FEATURE_TEXTIO"
+                                   "-dFPC_HAS_FEATURE_CONSOLEIO"
+                                   "-dFPC_HAS_FEATURE_FILEIO"
+                                   "-dFPC_HAS_FEATURE_RANDOM"
+                                   "-dFPC_HAS_FEATURE_VARIANTS"
+                                   "-dFPC_HAS_FEATURE_OBJECTS"
+                                   "-dFPC_HAS_FEATURE_DYNARRAYS"
+                                   "-dFPC_HAS_FEATURE_THREADING"
+                                   "-dFPC_HAS_FEATURE_COMMANDARGS"
+                                   "-dFPC_HAS_FEATURE_PROCESSES"
+                                   "-dFPC_HAS_FEATURE_STACKCHECK"
+                                   ;"-dFPC_HAS_FEATURE_DYNLIBS"
+                                   "-dFPC_WIDESTRING_EQUAL_UNICODESTRING"
+                                   "-dNoDbgDwarf"
+                                   "-dNOTARGETAMIGA" "-dNOTARGETBEOS"
+                                   "-dNOTARGETFREEBSD" "-dNOTARGETGO32V1"
+                                   "-dNOTARGETGO32V2" "-dNOTARGETOS2"
+                                   "-dNOTARGETPALMOS" "-dNOTARGETQNX"
+                                   "-dNOTARGETSUNOS" "-dNOTARGETWIN32"
+                                   "-dNOTARGETNETBSD" "-dNOTARGETOPENBSD"
+                                   "-dNOTARGETDARWIN" "-dNOTARGETNETWARE"
+                                   "-dNOTARGETEMX")
+                             '#$(fpc-stage1-cpu-defines)
+                             ;; x86 CPUs get inline rol/ror, bsf/bsr,
+                             ;; and abs_long support.
+                             '#$(cond ((target-x86?)
+                                       '("-dFPC_HAS_INTERNAL_ROX"
+                                         "-dFPC_HAS_INTERNAL_BSX"
+                                         "-dFPC_HAS_INTERNAL_ABS_LONG"))
+                                      ((target-arm32?)
+                                       '("-dFPC_HAS_INTERNAL_ROX"))
+                                      ((target-ppc32?)
+                                       '("-dFPC_HAS_INTERNAL_ROX"
+                                         "-dFPC_HAS_INTERNAL_ABS_LONG"))
+                                      (else '()))
+                             compiler-dir-flags
+                             (list (string-append "-Fi" source-dir "/rtl/inc")
+                                   (string-append "-Fi" source-dir "/rtl/"
+                                                  #$(fpc-stage1-cpu-name))
+                                   (string-append "-Fi" source-dir "/rtl/linux")
+                                   (string-append "-Fi" source-dir "/rtl/linux/"
+                                                  #$(fpc-stage1-cpu-name))
+                                   (string-append "-Fi" source-dir "/rtl/unix")
+                                   (string-append "-Fi" source-dir "/rtl/objpas")
+                                   (string-append "-Fi" source-dir
+                                                  "/rtl/objpas/sysutils")
+                                   (string-append source-dir "/compiler/pp.pas")
+                                   stage1-dir)))
+                     (call-with-output-file
+                         (string-append stage1-dir "/fpc.cfg")
+                       (lambda (port)
+                         (format port "\
+; generated during the Guix bootstrap of FPC 2.6.0
+-d~a
+-dEXTERN_MSG
+~a\
+-Sg
+-Fi~a/rtl/inc
+-Fi~a/rtl/~a
+-Fi~a/rtl/linux
+-Fi~a/rtl/linux/~a
+-Fi~a/rtl/unix
+-Fi~a/rtl/objpas
+-Fi~a/rtl/objpas/sysutils
+-Fu~a/rtl/inc
+-Fu~a/rtl/linux
+-Fu~a/rtl/~a
+-Fu~a/rtl/linux/~a
+-Fu~a/rtl/unix
+-Fu~a/rtl/objpas"
+                                 (string-upcase #$(fpc-stage1-cpu-name))
+                                 #$(if (target-arm32?)
+                                       "-CaEABI\n"
+                                       "")
+                                 source-dir
+                                 source-dir #$(fpc-stage1-cpu-name)
+                                 source-dir
+                                 source-dir #$(fpc-stage1-cpu-name)
+                                 source-dir
+                                 source-dir
+                                 source-dir
+                                 source-dir
+                                 source-dir
+                                 source-dir #$(fpc-stage1-cpu-name)
+                                 source-dir #$(fpc-stage1-cpu-name)
+                                 source-dir
+                                 source-dir)))
+                     (copy-file msg-file (string-append stage1-dir "/errore.msg"))
+                     (with-directory-excursion stage1-dir
+                       (invoke "make"
+                               (string-append "CXX=" cxx)
+                               (string-append "CXXFLAGS=" cxxflags)
+                               (string-append "LDFLAGS=-pie " san
+                                              " -L" runtime-libdir)
+                               "LDLIBS=-ltp2cc_rt -lm -latomic" ; atomic for ASAN
+                               "-j" (number->string (parallel-job-count))))
+                     (setenv "PPC_CONFIG_PATH" stage1-dir)
+                     (setenv "FPCDIR" source-dir)
+                     ;; FPC 2.6.0 only uses internal sysinit units for
+                     ;; i386-linux/i386-win32 (compiler/systems.pas:
+                     ;; systems_internal_sysinit).  Its Linux RTL makefile
+                     ;; likewise defines SYSINIT_UNITS only for ARCH=i386;
+                     ;; x86_64 is commented out, and arm/powerpc do not get
+                     ;; these units.  On x86_64 Guix hosts this stage1 is still
+                     ;; an i386 compiler, so it follows the i386 path.
+                     ;;
+                     ;; Build the sysinit unit as an RTL unit, like upstream
+                     ;; does, then let normal program compilation load that PPU
+                     ;; when pmodules.pas injects it late.  Do not use -Fa for
+                     ;; this: -Fa is an autoload-unit option and would add
+                     ;; si_prc early, before the compiler adds it again for
+                     ;; system_i386_linux.
+                     (when #$(target-x86?)
+                       (let ((sysinit-unit "si_prc"))
+                         (let ((sysinit-dir
+                                (string-append source-dir
+                                               "/stage1-sysinit-units")))
+                           (mkdir-p sysinit-dir)
+                           (invoke (string-append stage1-dir "/pp")
+                                   "-B" "-a" "-s"
+                                   (string-append "-FE" sysinit-dir)
+                                   (string-append "-FU" sysinit-dir)
+                                   (string-append source-dir "/rtl/linux/"
+                                                  sysinit-unit ".pp"))
+                           (with-directory-excursion sysinit-dir
+                             (invoke "sh" "ppas.sh")))))
+                     ;; fpc-2.6.0's compiler_cycle invokes $DATA2INC to
+                     ;; regenerate codepage tables, etc.  Build it now,
+                     ;; using stage1 against its own cfg.  At this point we
+                     ;; only have RTL source paths, not installed startup
+                     ;; objects.  Build it in a scratch directory: non-sysinit
+                     ;; targets link with the local prt0.o, while i386 also
+                     ;; gets the prebuilt si_prc unit on -Fu so the compiler's
+                     ;; late internal-sysinit injection can load the PPU.
+                     (let* ((data2inc-out
+                             (string-append source-dir "/utils/data2inc")))
+                       (mkdir-p "stage1-data2inc")
+                       (with-directory-excursion "stage1-data2inc"
+                         (apply invoke "as"
+                                (append (if #$(string=? (fpc-stage1-cpu-name)
+                                                        "i386")
+                                            '("--32")
+                                            '())
+                                        (list "-o" "prt0.o"
+                                              (string-append "../rtl/linux/"
+                                                             #$(fpc-stage1-cpu-name)
+                                                             "/prt0.as"))))
+                         (apply invoke (string-append stage1-dir "/pp")
+                                (append
+                                 (list "-a" "-s" "-FE." "-FU.")
+                                 (if #$(target-x86?)
+                                     (list (string-append
+                                            "-Fu" source-dir
+                                            "/stage1-sysinit-units"))
+                                     '())
+                                 (list "../utils/data2inc.pp")))
+                         ;; This generates "data2inc".
+                         (invoke "sh" "ppas.sh")
+                         (copy-file "data2inc" data2inc-out))
+                       (setenv "DATA2INC" data2inc-out))
+                     ;; compiler_cycle adds -n to its recursive FPC command
+                     ;; lines, so stage1 ignores fpc.cfg there.  Keep FPC's
+                     ;; supported arm-linux target layout, but force ARMEL/EABI
+                     ;; so the generated RTL uses EABI syscalls and not FPA.
+                     (let ((arm32? #$(target-arm32?)))
+                       (apply invoke "make"
+                              (append
+                               (list (string-append "FPC=" stage1-dir "/pp"))
+                               (if arm32?
+                                   (list "OPT=-CaEABI -dFPC_ARMEL -dCPUARMEL"
+                                         "LOCALOPT=-CaEABI -dFPC_ARMEL -dCPUARMEL"
+                                         "RTLOPT=-CaEABI -dFPC_ARMEL -dCPUARMEL")
+                                   '())
+                               (list "compiler_cycle"
+                                     "NOWPOCYCLE=1")
+                               make-flags))))))
+               (replace 'build
+                 (lambda* (#:key make-flags #:allow-other-keys)
+                   (match (find-files
+                           "compiler"
+                           "^ppc(386|x64|a64|arm|ppc|ppc64|8086|m68k|sparc|sparc64|mips|mipsel|avr|jvm)$")
+                     ((fpc)
+                      (let* ((fpc-arg (string-append "FPC=" (getcwd)
+                                                     "/" fpc))
+                             ;; utils/fpcm invokes the compiler with `-n`, so
+                             ;; it ignores fpc.cfg.  Keep these utility builds
+                             ;; in the same ARMEL mode as the RTL.
+                             (flags (append
+                                     (if #$(target-arm32?)
+                                         '("OPT=-CaEABI -dFPC_ARMEL -dCPUARMEL"
+                                           "LOCALOPT=-CaEABI -dFPC_ARMEL -dCPUARMEL"
+                                           "RTLOPT=-CaEABI -dFPC_ARMEL -dCPUARMEL")
+                                         '())
+                                     make-flags)))
+                        (apply invoke "make" "-C" "compiler/utils" "all"
+                               fpc-arg flags)
+                        (apply invoke "make" "-C" "utils/fpcm" "all"
+                               "RELEASE=1" fpc-arg flags))))))
+               (replace 'install
+                 (lambda* (#:key outputs make-flags #:allow-other-keys)
+                   (let ((out (assoc-ref outputs "out")))
+                     (match (find-files
+                             "compiler"
+                             "^ppc(386|x64|a64|arm|ppc|ppc64|8086|m68k|sparc|sparc64|mips|mipsel|avr|jvm)$")
+                       ((fpc)
+                        (let* ((fpc-abs (string-append (getcwd)
+                                                       "/" fpc))
+                               (name (basename fpc))
+                               (extra
+                                (list (string-append "FPC=" fpc-abs)
+                                      (string-append "INSTALL_PREFIX="
+                                                     out)))
+                               ;; `make install` can recurse through the same
+                               ;; utility makefiles, so keep the forced ARMEL
+                               ;; mode here too.
+                               (flags (append
+                                       extra
+                                       (if #$(target-arm32?)
+                                           '("OPT=-CaEABI -dFPC_ARMEL -dCPUARMEL"
+                                             "LOCALOPT=-CaEABI -dFPC_ARMEL -dCPUARMEL"
+                                             "RTLOPT=-CaEABI -dFPC_ARMEL -dCPUARMEL")
+                                           '())
+                                       make-flags)))
+                          (apply invoke "make" "installbase"
+                                 flags)
+                          (apply invoke "make" "-C" "compiler/utils"
+                                 "install"
+                                 flags)
+                          (apply invoke "make" "-C" "utils/fpcm" "install"
+                                 "RELEASE=1" flags)
+                          (match (find-files (string-append out "/lib/fpc")
+                                             "^[0-9]" #:directories? #t)
+                            ((verdir)
+                             (symlink (string-append verdir "/" name)
+                                      (string-append out "/bin/" name))
+                             (let ((cfg-dir (string-append out "/lib/fpc/etc")))
+                               (mkdir-p cfg-dir)
+                               (invoke (string-append verdir "/samplecfg")
+                                       verdir
+                                       cfg-dir))
+                             (let ((cfg (string-append out "/lib/fpc/etc/fpc.cfg")))
+                               ;; The sample fpc.cfg does not exist here:
+                               ;; samplecfg needs fpcmkcfg to generate it,
+                               ;; and fpcmkcfg depends on FCL packages that
+                               ;; this bootstrap compiler deliberately does
+                               ;; not build.  The block is still here in case
+                               ;; we need to reinstate it later.
+                               (when (and #$(target-arm32?)
+                                          (file-exists? cfg))
+                                 (let ((tmp (string-append (getcwd)
+                                                           "/fpc.cfg.samplecfg")))
+                                   (copy-file cfg tmp)
+                                   (call-with-output-file cfg
+                                     (lambda (port)
+                                       (display "# default ARM ABI for Guix armhf\n-CaEABI\n\n"
+                                                port)
+                                       (display (call-with-input-file tmp read-string)
+                                                port)))))))))))))))))
+    (native-inputs
+     `(("tp2cc" ,tp2cc)
+       ,@(cond ((target-x86-64?)
+                `(("cross-gcc-toolchain"
+                   ,(cross-gcc-toolchain "i686-linux-gnu"))))
+               (else
+                '()))))
+    (supported-systems '("armhf-linux"
+                         "i686-linux" "x86_64-linux"
+                         "powerpc-linux"))
+    (synopsis "Free Pascal bootstrap entry point")
+    (description "This package provides the FreePascal compiler that
+bootstraps from tp2cc and serves as the entry point of the FPC bootstrap
+chain.  Everything downstream (fpc-3.0.0, fpc-3.2.2) bootstraps from
+this.")
+    (home-page "https://www.freepascal.org/")
+    (license license:gpl2+)))
+
+;; fpc-3.0.0's VER gate accepts VER2_4 or later--fpc-2.6.0 is enough.
+(define-public fpc-3.0.0
+  (package
+    (inherit fpc-2.6.0)
+    (name "fpc")
+    (version "3.0.0")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append
+                    "mirror://sourceforge/freepascal/Source/"
+                    version "/fpc-" version ".source.tar.gz"))
+              (sha256
+               (base32
+                "1pg29gjc6gi820pc8idjb24nmy9mqi12kg73rwdh3f7srri4hda6"))
+              (patches
+               (search-patches
+                "fpc-3.0.0-ncgcal-constructor-self-temp.patch"))))
+    (native-inputs
+     (list fpc-2.6.0))
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:make-flags _)
+        #~(list (string-append "CPU_TARGET=" #$(fpc-cpu-name))
+                "OS_TARGET=linux"
+                "BINUTILSPREFIX="))
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (replace 'bootstrap-compiler
+              (lambda* (#:key inputs make-flags #:allow-other-keys)
+                (let* ((fpc-in (assoc-ref inputs "fpc"))
+                       (ppc (match (find-files
+                                    (string-append fpc-in "/bin")
+                                    "^ppc")
+                              ((bin)
+                               bin)))
+                       (bootstrap-rtl
+                        (match (find-files
+                                (string-append fpc-in "/lib/fpc")
+                                "^strings\\.ppu$")
+                          ((strings)
+                           (dirname strings)))))
+                  (apply invoke ppc
+                         (append
+                          (if #$(target-arm32?)
+                              '("-CfSOFT" "-dFPUSOFT")
+                              '())
+                          (list (string-append "-Fu" bootstrap-rtl)
+                                "-FEutils/"
+                                "utils/data2inc.pp")))
+                  (setenv "DATA2INC"
+                          (string-append (getcwd)
+                                         "/utils/data2inc"))
+                  ;; This is now the 32-bit-sibling -> native transition
+                  ;; stage on x86_64: fpc-2.6.0 provides ppc386, and this
+                  ;; compiler_cycle must produce ppcx64.  The generated
+                  ;; compiler/Makefile clears FPC in that cross-CPU branch,
+                  ;; which makes recursive make search for a non-existent
+                  ;; bootstrap compiler instead of using our explicit ppc386.
+                  (substitute* "compiler/Makefile"
+                    (("^cycle: override FPC=\n")
+                     "")
+                    (("^override FPC=\n")
+                     ""))
+                  ;; fpc-3.0.0 still has the old x86_64 linker-script bug:
+                  ;; after setting the executable base to 0x0400000, it emits
+                  ;; another `. = 0 + SIZEOF_HEADERS;' line and clobbers the
+                  ;; base below Linux's mmap_min_addr.
+                  (substitute* "compiler/systems/t_linux.pas"
+                    (("^      add\\('  \\. = 0 \\+  SIZEOF_HEADERS;'\\);\n")
+                     ""))
+                  ;; fpc-3.0.0 compiler/Makefile.fpc runs an extra WPO cycle
+                  ;; unless NOWPOCYCLE is set.  That tags the freshly built RTL
+                  ;; PPUs with compiler/pp2.wpo, but this intermediate package
+                  ;; later compiles fpcmake directly without that feedback file.
+                  ;; Skip WPO here; we need a consistent bootstrap compiler, not
+                  ;; an optimized one.
+                  (apply invoke "make"
+                         (append
+                          (list (string-append "FPC=" ppc))
+                          (if #$(target-arm32?)
+                              '("OPT=-CfSOFT -dFPUSOFT"
+                                "LOCALOPT=-CfSOFT -dFPUSOFT"
+                                "RTLOPT=-CfSOFT -dFPUSOFT")
+                              '())
+                          (list "compiler_cycle"
+                                "NOWPOCYCLE=1")
+                          make-flags)))))
+            ;; fpc-3.x's utils/fpcm make target builds fpmake via the
+            ;; fpmkunit package, which drags in a build-order graph we do
+            ;; not need for this intermediate compiler.  Build only the
+            ;; fpcmake program directly below: fpc-3.2.2 needs it, but
+            ;; compiler_cycle already produced ppc<target> and RTL, and
+            ;; compiler/utils is enough to emit the fpc driver.
+            (replace 'build
+              (lambda _
+                (let ((fpc (string-append (getcwd)
+                                          "/compiler/"
+                                          #$(fpc-native-ppc))))
+                  (invoke "make" "-C" "compiler/utils" "all"
+                          (string-append "FPC=" fpc))
+                  ;; fpc-3's utils/fpcm builds via fpmake, which
+                  ;; pulls in the fpmkunit package and its own
+                  ;; build-order graph.  For the intermediate
+                  ;; stage we only need fpcmake.pp -- it uses just
+                  ;; getopts and sysutils (both in RTL) and its local
+                  ;; fpcm* units -- so compile it directly and
+                  ;; drop fpmake out of the picture.
+                  (with-directory-excursion "utils/fpcm"
+                    (apply invoke fpc
+                           (append
+                            (list "-Ur" "-Xs" "-O2" "-n"
+                                  (string-append "-Fu../../rtl/units/"
+                                                 #$(fpc-target-triple))
+                                  "-FE."
+                                  (string-append "-d" #$(fpc-cpu-name))
+                                  "-dRELEASE")
+                            ;; This direct compile uses -n, so it cannot
+                            ;; inherit the ARM soft-float mode from fpc.cfg.
+                            ;; Keep it ABI-compatible with the RTL that
+                            ;; bootstrap-compiler just built.
+                            (if #$(target-arm32?)
+                                '("-CfSOFT" "-dFPUSOFT")
+                                '())
+                            (list "fpcmake.pp")))
+                    ;; Top-level Makefile.fpc normally points FPCMAKE at
+                    ;; utils/fpcm/fpcmake when cross-compiling, otherwise at
+                    ;; utils/fpcm/bin/$(SOURCESUFFIX)/fpcmake.  Keep the
+                    ;; latter path populated too, so recursive make targets
+                    ;; that use the native-source suffix can find the directly
+                    ;; built fpcmake.
+                    (mkdir-p (string-append "bin/" #$(fpc-target-triple)))
+                    (copy-file "fpcmake"
+                               (string-append "bin/" #$(fpc-target-triple)
+                                              "/fpcmake")))
+                  ;; installbase -> buildbase -> $(BUILDSTAMP) would
+                  ;; otherwise trigger another compiler_cycle run
+                  ;; that rm's the compiler before trying to use it.
+                  ;; The bootstrap-compiler phase already produced
+                  ;; every artefact installbase needs; satisfy the
+                  ;; stamp dependency manually.
+                  (invoke "touch"
+                          (string-append "base.build-stamp."
+                                         #$(fpc-target-triple))
+                          (string-append "build-stamp."
+                                         #$(fpc-target-triple))))))
+            (replace 'install
+              (lambda* (#:key outputs #:allow-other-keys)
+                (let ((out (assoc-ref outputs "out"))
+                      (fpc (string-append (getcwd)
+                                          "/compiler/"
+                                          #$(fpc-native-ppc))))
+                  ;; SNAPSHOT=1 flips INSTALLTARGET from `distinstall`
+                  ;; to `install` (Makefile.fpc:120-130); the
+                  ;; simpler `install` target still invokes fpcmake
+                  ;; to regenerate Makefiles.  Point FPCMAKE at our
+                  ;; directly-built fpcmake from the build phase.
+                  (invoke "make" "installbase" "SNAPSHOT=1"
+                          (string-append "FPC=" fpc)
+                          (string-append "FPCMAKE="
+                                         (getcwd)
+                                         "/utils/fpcm/fpcmake")
+                          (string-append "INSTALL_PREFIX=" out))
+                  (invoke "make" "-C" "compiler/utils" "install"
+                          (string-append "FPC=" fpc)
+                          (string-append "INSTALL_PREFIX=" out))
+                  ;; Also install our directly-built fpcmake.
+                  ;; fpc-3.2.2's build phase invokes $out/bin/fpcmake
+                  ;; before `make build`.
+                  (install-file "utils/fpcm/fpcmake"
+                                (string-append out "/bin"))
+                  (match (find-files (string-append out "/lib/fpc")
+                                     "^[0-9]" #:directories? #t)
+                    ((verdir)
+                     (symlink (string-append verdir "/"
+                                             #$(fpc-native-ppc))
+                              (string-append out "/bin/"
+                                             #$(fpc-native-ppc)))
+                     (let ((cfg-dir (string-append out "/lib/fpc/etc")))
+                       (mkdir-p cfg-dir)
+                       (invoke (string-append verdir "/samplecfg")
+                               verdir
+                               cfg-dir)))))))))))
+    (synopsis "Free Pascal bootstrap stepping-stone toward fpc 3.2")))
 
 ;;; FIXME: Bootstrap properly; these are prebuilt binaries.
 (define fpc-bootstrap-aarch64
