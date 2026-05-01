@@ -1750,6 +1750,7 @@ This library offers no backwards compatibility guarantees.")))
      (substitute-keyword-arguments (package-arguments %dune-lib-base)
        ((#:package _ #f) "dune-rpc")))
     (propagated-inputs (list ocaml-csexp
+                             ocaml-dune-ocamlc-loc
                              ocaml-dune-ordering
                              ocaml-dune-dyn
                              ocaml-dune-xdg
