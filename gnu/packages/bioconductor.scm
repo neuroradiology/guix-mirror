@@ -14819,13 +14819,13 @@ tools either included in speaq or available elsewhere on CRAN.")
 (define-public r-spectra
   (package
     (name "r-spectra")
-    (version "1.20.1")
+    (version "1.22.0")
     (source (origin
               (method url-fetch)
               (uri (bioconductor-uri "Spectra" version))
               (sha256
                (base32
-                "0qxil7dinx9kwm7zhzk5s0aa3kn3svkx30inqcnzpa1hyxslrzgg"))))
+                "19310y9g2jp3a75a1k4yb4b8n306b7pbhycwjgwrhpvn2xxz5lz4"))))
     (properties
      '((upstream-name . "Spectra")
        ;; Avoid dependency cycle.
@@ -14835,6 +14835,7 @@ tools either included in speaq or available elsewhere on CRAN.")
     (arguments (list #:tests? #false))
     (propagated-inputs (list r-biocgenerics
                              r-biocparallel
+                             r-data-table
                              r-fs
                              r-iranges
                              r-metabocoreutils
@@ -14843,6 +14844,7 @@ tools either included in speaq or available elsewhere on CRAN.")
                              r-s4vectors))
     (native-inputs (list r-devtools
                          r-knitr
+                         r-msdatahub
                          r-patrick
                          r-rhdf5
                          r-testthat
