@@ -1638,3 +1638,8 @@ the prefixes.")
                      ,(cross-binutils "i686-linux-android"))
                     ("binutils-android-x86_64"
                      ,(cross-binutils "x86_64-linux-android")))))
+
+(define-public fpc-go32v2
+  (fpc-os-variant "go32v2"
+                  #:cross-targets
+                  (list (fpc-cross-target "i386" "go32v2" "i686-linux-gnu-" "binutils-i686" "i386" "386"))))
