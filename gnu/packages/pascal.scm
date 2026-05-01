@@ -948,24 +948,6 @@ this.")
      (base32
       "0lalar6qk04acb2j8p6654hlz0yj6zdab046zi82zf5mnvwp155k"))))
 
-(define fpc-bootstrap-i386
-  (origin
-    (method url-fetch)
-    (uri (string-append "mirror://sourceforge/freepascal/Linux/"
-                        %fpc-version "/fpc-" %fpc-version ".i386-linux.tar"))
-    (sha256
-     (base32
-      "0n4r85dsr86zlk7r4hbd4nj14sda6rwgdgzxg4gj4q981fn80agn"))))
-
-(define fpc-bootstrap-powerpc
-  (origin
-    (method url-fetch)
-    (uri (string-append "mirror://sourceforge/freepascal/Linux/"
-                        %fpc-version "/fpc-" %fpc-version ".powerpc-linux.tar"))
-    (sha256
-     (base32
-      "1zhdypm99bzs5706g4nxwajiadv82jwd87cr300lrivy1rzj5h4a"))))
-
 (define fpc-bootstrap-powerpc64le
   (origin
     (method url-fetch)
@@ -975,19 +957,115 @@ this.")
      (base32
       "12p3lmi1vn7agpw4pipp6ra8r85319sjcvbzh7z6kangmry7vic3"))))
 
-(define fpc-bootstrap-x86_64
-  (origin
-    (method url-fetch)
-    (uri (string-append "mirror://sourceforge/freepascal/Linux/"
-                        %fpc-version "/fpc-" %fpc-version ".x86_64-linux.tar"))
-    (sha256
-     (base32
-      "10qywczzz4qlcmmzxb7axnvwniq76ky130vd8iv6ljskll4c7njs"))))
+(define fpc-bootstrap-aarch64-pkg
+  (package
+    (name "fpc-binary-aarch64")
+    (version %fpc-version)
+    (source fpc-bootstrap-aarch64)
+    (build-system trivial-build-system)
+    (supported-systems '("aarch64-linux"))
+    (native-inputs (list tar gzip))
+    (arguments
+     (list
+      #:modules '((guix build utils))
+      #:builder
+      #~(begin
+          (use-modules (guix build utils))
+          (let ((out #$output)
+                (src #$(package-source this-package)))
+            (setenv "PATH"
+                    (string-append
+                     #$(this-package-native-input "tar") "/bin:"
+                     #$(this-package-native-input "gzip") "/bin"))
+            (mkdir-p out)
+            (with-directory-excursion out
+              ;; Outer tar contains a single `fpc-<ver>.aarch64-linux/'
+              ;; directory with three nested archives.
+              (invoke "tar" "xf" src)
+              (with-directory-excursion
+                  (string-append "fpc-" #$version ".aarch64-linux")
+                ;; base.tar.gz and utils-fpcm.tar.gz are *members* of
+                ;; binary.tar; this call extracts them as files.
+                (invoke "tar" "xf" "binary.aarch64-linux.tar"
+                        "base.aarch64-linux.tar.gz"
+                        "utils-fpcm.aarch64-linux.tar.gz")
+                ;; Now unpack them into $out itself (parent of cwd).
+                (invoke "tar" "xf" "base.aarch64-linux.tar.gz" "-C" "..")
+                (invoke "tar" "xf" "utils-fpcm.aarch64-linux.tar.gz"
+                        "-C" ".."))
+              (delete-file-recursively
+               (string-append "fpc-" #$version ".aarch64-linux")))
+            ;; The fpc driver locates ppc<cpu> via PATH; symlink it so
+            ;; the layout matches a source-built FPC install.
+            (symlink (string-append out "/lib/fpc/" #$version "/ppca64")
+                     (string-append out "/bin/ppca64"))))))
+    (home-page "https://www.freepascal.org")
+    (synopsis "FPC 3.2.2 prebuilt binary distribution (aarch64)")
+    (description "Upstream-built FPC 3.2.2 binary for aarch64.  Used
+as the native-input seed for fpc-3.2.2 on aarch64, where the
+FPC bootstrap chain starts at fpc-2.6.0 and cannot run.")
+    (license license:gpl2+)))
 
-(define-public fpc
+(define fpc-bootstrap-powerpc64le-pkg
+  (package
+    (name "fpc-binary-powerpc64le")
+    (version %fpc-version)
+    (source fpc-bootstrap-powerpc64le)
+    (build-system trivial-build-system)
+    (supported-systems '("powerpc64le-linux"))
+    (native-inputs (list tar gzip))
+    (arguments
+     (list
+      #:modules '((guix build utils))
+      #:builder
+      #~(begin
+          (use-modules (guix build utils))
+          (let ((out #$output)
+                (src #$(package-source this-package)))
+            (setenv "PATH"
+                    (string-append
+                     #$(this-package-native-input "tar") "/bin:"
+                     #$(this-package-native-input "gzip") "/bin"))
+            (mkdir-p out)
+            (with-directory-excursion out
+              ;; Outer tar contains a single `fpc-<ver>.powerpc64-linux/'
+              ;; directory with three nested archives.
+              (invoke "tar" "xf" src)
+              (with-directory-excursion
+                  (string-append "fpc-" #$version ".powerpc64-linux")
+                ;; base.tar.gz and utils-fpcm.tar.gz are *members* of
+                ;; binary.tar; this call extracts them as files.
+                (invoke "tar" "xf" "binary.powerpc64-linux.tar"
+                        "base.powerpc64-linux.tar.gz"
+                        "utils-fpcm.powerpc64-linux.tar.gz")
+                ;; Now unpack them into $out itself (parent of cwd).
+                (invoke "tar" "xf" "base.powerpc64-linux.tar.gz" "-C" "..")
+                (invoke "tar" "xf" "utils-fpcm.powerpc64-linux.tar.gz"
+                        "-C" ".."))
+              (delete-file-recursively
+               (string-append "fpc-" #$version ".powerpc64-linux")))
+            ;; The fpc driver locates ppc<cpu> via PATH; symlink it so
+            ;; the layout matches a source-built FPC install.
+            (symlink (string-append out "/lib/fpc/" #$version "/ppcppc64")
+                     (string-append out "/bin/ppcppc64"))))))
+    (home-page "https://www.freepascal.org")
+    (synopsis "FPC 3.2.2 prebuilt binary distribution (powerpc64le)")
+    (description "Upstream-built FPC 3.2.2 binary for powerpc64le.  Used
+as the native-input seed for fpc-3.2.2 on powerpc64le, where the
+FPC bootstrap chain starts at fpc-2.6.0 and cannot run.")
+    (license license:gpl2+)))
+
+;; fpc-3.2.2's VER gate accepts VER3_0+, so fpc-3.0.0 is enough on the
+;; arches the FPC bootstrap chain reaches; on aarch64 and powerpc64le
+;; we fall back to the prebuilt-binary wrappers above.  This is the end
+;; of the bootstrap chain and a full-feature package, so the build/install
+;; phases need doc/man handling, glibc-path patching, full `make build',
+;; and an ld-wrapper -- the minimal compiler-only phases inherited from
+;; fpc-3.0.0 are not enough.
+(define-public fpc-3.2.2
   (package
     (name "fpc")
-    (version %fpc-version)
+    (version "3.2.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://sourceforge/freepascal/Source/"
@@ -997,7 +1075,11 @@ this.")
                (base32
                 "07qna2pvlpa7j0i2wdixjxpizdvffv51nbr1waczk0xv8cq9kvw5"))
               (patches (search-patches "fpc-reproducibility.patch"
-                                       "fpc-glibc-2.34-compat.patch"))
+                                       "fpc-glibc-2.34-compat.patch"
+                                       "fpc-3.2.2-i386-soft-fpux80-bestrealrec.patch"
+                                       "fpc-3.2.2-arm-soft-fpux80-system.patch"
+                                       "fpc-3.2.2-unix-exepath-fpcdir.patch"
+                                       "fpc-3.2.2-fpc-prefer-cross-native-os.patch"))
               (modules '((guix build utils)))
               (snippet
                '(begin
@@ -1011,57 +1093,72 @@ this.")
                   (rename-file "install-man" "install/man")
                   (delete-file "fpcsrc/tests/utils/dosbox/exitcode.exe")))))
     (build-system gnu-build-system)
+;; i686/x86_64/powerpc/armhf are reached by the FPC bootstrap chain
+;; starting at fpc-2.6.0 (tp2cc translates the 2.6.0 compiler from
+;; portable C++); aarch64 and powerpc64le bootstrap from the
+;; prebuilt-binary wrappers defined above.
     (supported-systems '("i686-linux" "x86_64-linux"
                          "powerpc-linux" "powerpc64le-linux"
+                         "armhf-linux"
                          "aarch64-linux"))
+    ;; The native compiler goes in "out".  Each per-CPU cross layout
+    ;; lives in its own ~280-300 MB output so users install only what
+    ;; they need.
+    ;; Install a per-CPU output into a profile to cross-compile: the
+    ;; profile's symlink farm puts its /bin/ppcross<cpu> on PATH so
+    ;; the native `fpc' driver can findexe it; the exec'd cross
+    ;; compiler then finds its own RTL via the ExePath-FPCDIR patch
+    ;; (see fpc-3.2.2-unix-exepath-fpcdir.patch).  All six per-CPU
+    ;; outputs are always declared; the host CPU's output gets a
+    ;; redundant native-to-native cross layout, which is harmless.
+    (outputs '("out" "i386" "x86_64" "aarch64" "arm" "powerpc" "powerpc64"))
     (inputs
      (list expat glibc ncurses zlib))
     (native-inputs
-     ;; FPC is built with FPC, so we need bootstrap binaries.
-     `(("fpc-binary" ,(match (or (%current-target-system)
-                                 (%current-system))
-                       ("aarch64-linux" fpc-bootstrap-aarch64)
-                       ("i686-linux" fpc-bootstrap-i386)
-                       ("powerpc-linux" fpc-bootstrap-powerpc)
-                       ("powerpc64le-linux" fpc-bootstrap-powerpc64le)
-                       ("x86_64-linux" fpc-bootstrap-x86_64)
-                       ;; XXX: Wrong, but innocuous so long
-                       ;; `supported-systems' is kept in sync.
-                       (_ fpc-bootstrap-x86_64)))))
+     ;; "fpc" uses the FPC bootstrap chain on every arch reachable
+     ;; from fpc-2.6.0 through fpc-3.0.0 (i686, x86_64, powerpc,
+     ;; armhf).  On aarch64 and powerpc64le we fall back to the
+     ;; upstream prebuilt-binary tarballs wrapped above.
+     ;;
+     ;; Plus one cross-binutils input per per-CPU output so we can assemble
+     ;; and link RTL for every target Guix builds here.  FPC's own codegen is
+     ;; multi-target; we only need the target's `as' and `ld'.  The host CPU's
+     ;; entry can be redundant, but keeping the table uniform simplifies the
+     ;; cross-install loop.  `#:implicit-cross-inputs? #f' (below) stops
+     ;; gnu-build-system from dragging cross-gcc/cross-libc in -- FPC doesn't
+     ;; use them.
+     `(("fpc" ,(match (or (%current-target-system)
+                          (%current-system))
+                 ("aarch64-linux" fpc-bootstrap-aarch64-pkg)
+                 ("powerpc64le-linux" fpc-bootstrap-powerpc64le-pkg)
+                 (_ fpc-3.0.0)))
+       ("binutils-i686"    ,(cross-binutils "i686-linux-gnu"))
+       ("binutils-x86_64"  ,(cross-binutils "x86_64-linux-gnu"))
+       ("binutils-aarch64" ,(cross-binutils "aarch64-linux-gnu"))
+       ("binutils-arm"     ,(cross-binutils "arm-linux-gnueabihf"))
+       ("binutils-ppc"     ,(cross-binutils "powerpc-linux-gnu"))
+       ("binutils-ppc64le" ,(cross-binutils "powerpc64le-linux-gnu"))))
     (arguments
      `(#:tests? #f ; no tests available
+       #:implicit-cross-inputs? #f
+       ;; The per-CPU outputs include .o/.ppu files for CPUs other than the
+       ;; build host.  The host's `strip' warns "Unable to recognise the
+       ;; format of the input file" for each foreign object.  They are
+       ;; FPC-compiler artefacts, not ELF from the host toolchain, so skip
+       ;; stripping altogether.
+       #:strip-binaries? #f
+       #:modules ((ice-9 match)
+                  (ice-9 textual-ports)
+                  (srfi srfi-1)
+                  (guix build gnu-build-system)
+                  (guix build utils))
        #:phases
-       (let ((fpc-bootstrap-path
-              (string-append (getcwd) "/" ,name "-" ,version "/fpc-bin"))
-             (arch ,(cond
-                      ((target-aarch64?) "aarch64")
-                      ((target-x86-32?) "i386")
-                      ((target-ppc32?) "powerpc")
-                      ((target-ppc64le?) "powerpc64")
-                      ((target-x86-64?) "x86_64")
-                      (else "unknown"))))
+       (let ((arch ,(fpc-cpu-name))
+             ;; (fpc-CPU-name OS-name binutils-prefix input-label output-name ppc-suffix)
+             ;; ppc-suffix matches what FPC uses internally to name the
+             ;; compiler binary (ppcross<suffix>), see compiler/utils/fpc.pp.
+             (cross-targets ',%fpc-linux-cross-targets))
          (modify-phases %standard-phases
-           (add-after 'unpack 'unpack-bin
-             (lambda* (#:key inputs #:allow-other-keys)
-               (mkdir-p fpc-bootstrap-path)
-               (with-directory-excursion fpc-bootstrap-path
-                 (invoke "tar" "xvf" (assoc-ref inputs "fpc-binary")))))
-           (add-after 'unpack-bin 'install-bin
-             (lambda* (#:key inputs #:allow-other-keys)
-               (with-directory-excursion
-                 (string-append fpc-bootstrap-path "/fpc-" ,version "."
-                                arch "-linux")
-                 (let ((binary-tarball
-                        (string-append "binary." arch "-linux.tar"))
-                       (compiler-tarball
-                        (string-append "base." arch "-linux.tar.gz"))
-                       (fpcmake-tarball
-                        (string-append "utils-fpcm." arch "-linux.tar.gz")))
-                   ;; Only the base compiler and fpcmake are needed.
-                   (invoke "tar" "xvf" binary-tarball compiler-tarball
-                           fpcmake-tarball)
-                   (invoke "tar" "xvf" compiler-tarball "-C..")
-                   (invoke "tar" "xvf" fpcmake-tarball "-C..")))))
            (add-after 'patch-source-shebangs 'patch-inline-shebangs
              (lambda _
                (substitute* "fpcsrc/compiler/cscript.pas"
@@ -1103,49 +1200,325 @@ this.")
                    "if (isdll) then")))
                (substitute* "fpcsrc/compiler/options.pas"
                  (("exepath\\+'../etc/'")
-                  (string-append "'" (assoc-ref outputs "out") "/etc'")))))
+                  (string-append "'" (assoc-ref outputs "out") "/etc'")))
+               (substitute* '("fpcsrc/Makefile.fpc" "fpcsrc/Makefile")
+                 ;; Keep the options needed to bootstrap fpcmake separate
+                 ;; from BUILDOPTS.  fpcmake regenerates fpcsrc/Makefile
+                 ;; from Makefile.fpc during the build, and crossinstall
+                 ;; also uses BUILDOPTS for the final target RTL/packages,
+                 ;; where ARM-only flags such as -CfSOFT are invalid for
+                 ;; targets like i386.
+                 (("BUILDOPTS=FPC=\\$\\(PPNEW\\) FPCFPMAKE=\\$\\(FPCFPMAKENEW\\) RELEASE=1 'OPT=\\$\\(OPTNEW\\)'")
+                  (string-append
+                   "BUILDOPTS=FPC=$(PPNEW) FPCFPMAKE=$(FPCFPMAKENEW) RELEASE=1 'OPT=$(OPTNEW)'\n"
+                   "FPCMBOOTSTRAPOPT=$(OPTNEW)\n"
+                   "FPCMBOOTSTRAPOPTS=FPC=$(PPNEW) FPCFPMAKE=$(FPCFPMAKENEW) RELEASE=1 'OPT=$(FPCMBOOTSTRAPOPT)'"))
+                 (("\\$\\(MAKE\\) -C utils/fpcm bootstrap \\$\\(BUILDOPTS\\)")
+                  "$(MAKE) -C utils/fpcm bootstrap $(FPCMBOOTSTRAPOPTS)"))))
            (replace 'build
-             (lambda* (#:key inputs #:allow-other-keys)
-               (let* ((fpc-bin (string-append fpc-bootstrap-path "/bin"))
-                      (fpc (string-append fpc-bin "/fpc"))
-                      (fpcmake (string-append fpc-bin "/fpcmake")))
-                 ;; The fpc binary needs to run the ppc[arch] binary (which
-                 ;; does the actual compiling) in this directory.
-                 (setenv "PATH"
-                        (string-append (getenv "PATH") ":"
-                                       fpc-bootstrap-path
-                                       "/lib/fpc/" ,version))
+             (lambda* (#:key inputs make-flags #:allow-other-keys)
+              (let* ((fpc-bin (string-append (assoc-ref inputs "fpc")
+                                             "/bin"))
+                     (fpc (string-append fpc-bin "/fpc"))
+                     (fpcmake (string-append fpc-bin "/fpcmake"))
+                     (glibc-lib (string-append (assoc-ref inputs "glibc")
+                                               "/lib"))
+                     ;; Extract OS_TARGET from make-flags so fpcmake can
+                     ;; regenerate Makefiles for a requested native build
+                     ;; triple.  The base package defaults to linux; the
+                     ;; fpc-os-variant packages keep "out" Linux-hosted and
+                     ;; vary the cross-install target rows plus fpc.cfg's
+                     ;; default -T<os>.
+                      (os (or (any (lambda (flag)
+                                     (and (string-prefix? "OS_TARGET="
+                                                          flag)
+                                          (substring flag 10)))
+                                   make-flags)
+                              "linux"))
+                      ;; fpc-3.0.0, the bootstrap compiler on armhf, can only
+                      ;; load its soft-float RTL, so cycle level 1 must compile
+                      ;; through -CfSOFT/-dFPUSOFT.  The compiler we are
+                      ;; building is fpc-3.2.2, though, and it must be compiled
+                      ;; with FPC_ARMHF so its Linux/ARM target is EABIHF and
+                      ;; defaults to VFP instead of the obsolete FPA opcodes.
+                     (flags (append
+                             (if ,(target-arm32?)
+                                 (list "OPT=-dFPC_ARMHF"
+                                       "LOCALOPTLEVEL1=-CfSOFT -dFPUSOFT"
+                                       "RTLOPTLEVEL1=-CfSOFT -dFPUSOFT"
+                                       (string-append "FPCMAKEOPT=-Fl"
+                                                      glibc-lib)
+                                       (string-append "COMPILER_LIBRARYDIR="
+                                                      glibc-lib))
+                                 '())
+                             make-flags)))
+                 (setenv "PATH" (string-append fpc-bin ":" (getenv "PATH")))
                  (setenv "FPC" fpc)
-                 ;; Specify target operating system using "-T" option
-                 (invoke fpcmake (string-append "-T" arch "-linux"))
-                 (invoke "make" "build" "NOGDB=1"))))
+                 (invoke fpcmake (string-append "-T" arch "-" os))
+                 ;; The release makefiles compile RTL with -n, so ARM
+                 ;; cannot inherit the soft-float mode from fpc.cfg.
+                 (apply invoke "make" "build" "NOGDB=1" flags))))
            (replace 'install
-             (lambda* (#:key outputs #:allow-other-keys)
+             (lambda* (#:key inputs outputs make-flags #:allow-other-keys)
                (let* ((out (assoc-ref outputs "out"))
-                     ;; This is the suffix of the ppc[arch] binary.
-                     (suffix ,(cond
-                                ((target-aarch64?) "a64")
-                                ((target-x86-32?) "386")
-                                ((target-ppc32?) "ppc")
-                                ((target-ppc64le?) "ppc64")
-                                ((target-x86-64?) "x64")
-                                (else "")))
-                     (ppc (string-append "ppc" suffix)))
-                 (invoke "make" "install" "NOGDB=1"
-                         (string-append "INSTALL_PREFIX=" out))
+                      (glibc-lib (string-append (assoc-ref inputs "glibc")
+                                                "/lib"))
+                      (suffix ,(cond
+                                 ((target-aarch64?) "a64")
+                                 ((target-arm32?) "arm")
+                                 ((target-x86-32?) "386")
+                                 ((target-ppc32?) "ppc")
+                                 ((target-ppc64le?) "ppc64")
+                                 ((target-x86-64?) "x64")
+                                 (else "")))
+                      (ppc (string-append "ppc" suffix))
+                      (flags (append
+                              (if ,(target-arm32?)
+                                  (list "OPT=-dFPC_ARMHF"
+                                        "LOCALOPTLEVEL1=-CfSOFT -dFPUSOFT"
+                                        "RTLOPTLEVEL1=-CfSOFT -dFPUSOFT"
+                                        (string-append "FPCMAKEOPT=-Fl"
+                                                       glibc-lib)
+                                        (string-append "COMPILER_LIBRARYDIR="
+                                                       glibc-lib))
+                                  '())
+                              make-flags)))
+                 (apply invoke "make" "install" "NOGDB=1"
+                        (string-append "INSTALL_PREFIX=" out)
+                        flags)
                  ;; Remove files that fail RUNPATH validation.
                  ;; TODO: Fix it instead.
-                 (delete-file (string-append out "/lib/libpas2jslib.so"))
-                 ;; Add a symlink to the ppc[arch] binary so fpc works.
+                 (let ((pas2js (string-append out "/lib/libpas2jslib.so")))
+                   (when (file-exists? pas2js) (delete-file pas2js)))
+                 ;; Symlink the ppc[arch] binary so `fpc' finds it.
                  (symlink (string-append out "/lib/fpc/" ,version "/" ppc)
                           (string-append out "/bin/" ppc))
                  ;; Install the example configuration file.
-                 (mkdir (string-append out "/etc"))
+                 ;; fpc.cfg's -Fu entries reference <out>/lib/fpc/<ver>/
+                 ;; (via $FPCVERSION), which is correct for the native
+                 ;; target.  Cross targets are not named in fpc.cfg;
+                 ;; they are reached because the native `fpc' driver
+                 ;; findexe's ppcross<cpu> from PATH, where a profile's
+                 ;; symlink farm makes each loaded per-CPU output's
+                 ;; /bin/ppcross<cpu> visible.  The exec'd cross
+                 ;; compiler then locates its own RTL via
+                 ;; fpc-3.2.2-unix-exepath-fpcdir.patch.
+                 (mkdir-p (string-append out "/etc"))
                  (invoke
                    (string-append out "/lib/fpc/" ,version "/samplecfg")
                    (string-append out "/lib/fpc/" ,version)
                    (string-append out "/etc")))))
-           (add-after 'install 'wrap
+           ;; Build and install the RTL, ppcross<cpu>, and fpmkinst metadata
+           ;; for each per-CPU output, including the intentionally redundant
+           ;; native-to-native output.
+           ;; FPC's install layout keeps target files under
+           ;; lib/fpc/<ver>/{ppcross<cpu>, units/<cpu>-<os>/,
+           ;; fpmkinst/<cpu>-<os>/}.  Each per-CPU output also
+           ;; symlinks /bin/ppcross<cpu> -> /lib/fpc/<ver>/ppcross<cpu>
+           ;; so a profile that loads the output places ppcross<cpu>
+           ;; on PATH for the native `fpc' driver to findexe.  Inside
+           ;; the exec'd cross compiler, /proc/self/exe resolves
+           ;; through profile symlinks to this output's store path,
+           ;; and the ExePath-FPCDIR patch points FpcDir at
+           ;; <per-cpu-out>/lib/fpc/<ver>/, where the
+           ;; units/<cpu>-<os>/rtl/ tree lives.
+           (add-after 'install 'install-cross-targets
+             (lambda* (#:key inputs outputs make-flags #:allow-other-keys)
+               (let* ((out (assoc-ref outputs "out"))
+                      (fpcmake (string-append out "/bin/fpcmake"))
+                      ;; OS variants can replace the whole target-row
+                      ;; list without touching the shared base package.
+                      (cross-targets
+                       (or (and=> (getenv "FPC_VARIANT_CROSS_TARGETS")
+                                  (lambda (s)
+                                    (call-with-input-string s read)))
+                           cross-targets)))
+                 (for-each
+                  (match-lambda
+                    ((cpu os prefix label output-name ppc-suffix)
+                     (let* ((triple (string-append cpu "-" os))
+                            (cross-out (assoc-ref outputs output-name))
+                            (binutils-bin
+                             (and label
+                                  (string-append
+                                   (assoc-ref inputs label)
+                                   "/bin")))
+                            (x86-target?
+                             (member cpu '("i386" "x86_64")))
+                            (x86-soft-x80?
+                             (and x86-target?
+                                  (not (member arch
+                                               '("i386" "x86_64")))))
+                            (x86-soft-x80-flag
+                             (if x86-soft-x80?
+                                 "-dFPC_SOFT_FPUX80"
+                                 ""))
+                            ;; On ARM hosts, the native bootstrap cycle and
+                            ;; fpcmake bootstrap must stay soft-float.
+                            (arm-soft-float-bootstrap-flags
+                             (if ,(target-arm32?)
+                                 (list
+                                  "FPCMBOOTSTRAPOPT=-CfSOFT -dFPUSOFT"
+                                  "LOCALOPTLEVEL1=-CfSOFT -dFPUSOFT"
+                                  "RTLOPTLEVEL1=-CfSOFT -dFPUSOFT"
+                                  (string-append
+                                   "LOCALOPTLEVEL2=-CfSOFT -dFPUSOFT"
+                                   (if x86-soft-x80?
+                                       (string-append
+                                        " " x86-soft-x80-flag
+                                        " -dFPC_SOFT_FPUX80_IN_SYSTEM")
+                                       ""))
+                                  (string-append
+                                   "RTLOPTLEVEL2=-CfSOFT -dFPUSOFT"
+                                   (if x86-soft-x80?
+                                       (string-append
+                                        " " x86-soft-x80-flag)
+                                       "")))
+                                 '()))
+                            ;; For x86 cross compilers on hosts without native
+                            ;; 80-bit Extended, add soft-x80 to the compiler
+                            ;; build only.  RTLOPT must not get it.
+                            (x86-soft-x80-compiler-flags
+                             (if (and (not ,(target-arm32?))
+                                      x86-soft-x80?)
+                                 (list (string-append "LOCALOPTLEVEL2="
+                                                      x86-soft-x80-flag))
+                                 '()))
+                            (armhf-target-flags
+                             (if (and (string=? cpu "arm")
+                                      (string=? os "linux"))
+                                 '("OPT=-dFPC_ARMHF"
+                                   "CROSSOPT=-CaEABIHF -CfVFPV3_D16")
+                                 '())))
+                       ;; Skip CPUs not declared as outputs by this package
+                       ;; variant.  fpc-os-variant derives its outputs from
+                       ;; the variant's target rows, so an omitted row returns
+                       ;; #f here instead of breaking with INSTALL_PREFIX=#f.
+                       (when cross-out
+                       (when binutils-bin
+                         (setenv "PATH" (string-append binutils-bin ":"
+                                                       (getenv "PATH"))))
+                       ;; The Makefiles in the source tree were
+                       ;; fpcmake-generated for the native target
+                       ;; only.  Re-run fpcmake so the generated
+                       ;; Makefile supports BOTH the native triple
+                       ;; (which `make crossinstall' needs for its
+                       ;; internal CROSSCYCLEBOOTSTRAP=1 native-RTL
+                       ;; rebuild) AND the current cross target.
+                       ;; fpcmake takes a single comma-separated list
+                       ;; after -T; repeating -T just overwrites it.
+                       (invoke fpcmake "-r"
+                               (string-append "-T" ,(fpc-target-triple)
+                                              "," triple))
+                       ;; When CPU_SOURCE == CPU_TARGET, fpc's
+                       ;; Makefile short-circuits the cross branch of
+                       ;; compiler_cycle: the main build phase already
+                       ;; produced compiler/ppc<suffix>, not
+                       ;; compiler/ppcross<suffix>.  `make crossinstall'
+                       ;; nevertheless insists on installing
+                       ;; ppcross<suffix>.  Pre-copy it so the install
+                       ;; step can find the file.  Doing it before
+                       ;; crossinstall (rather than renaming the
+                       ;; installed tree afterwards) lets the Makefile
+                       ;; drive its own install layout uniformly.
+                       (let ((ppc (string-append (getcwd)
+                                                 "/fpcsrc/compiler/ppc"
+                                                 ppc-suffix))
+                             (ppcross (string-append
+                                       (getcwd)
+                                       "/fpcsrc/compiler/ppcross"
+                                       ppc-suffix)))
+                         (when (and (file-exists? ppc)
+                                    (not (file-exists? ppcross)))
+                           (copy-file ppc ppcross)))
+                       ;; Bypass fpcbuild's top-level Makefile: its
+                       ;; `crossinstall' target runs `installbase' at
+                       ;; the top level, which for OS_TARGET in
+                       ;; {win64, wince, msdos} unconditionally copies
+                       ;; Windows-native helper .exe tools from
+                       ;; `install/crossbin*/' -- directories that
+                       ;; only exist in FPC's Windows release pipeline
+                       ;; and are missing from the source tarball.
+                       ;; fpcsrc/Makefile's `crossinstall' is just
+                       ;; `make install CROSSINSTALL=1' and installs
+                       ;; the Pascal artefacts uniformly for any OS.
+                       (apply invoke "make" "-C" "fpcsrc" "crossinstall"
+                              "NOGDB=1"
+                              (string-append "CPU_TARGET=" cpu)
+                              (string-append "OS_TARGET=" os)
+                              (string-append "BINUTILSPREFIX=" prefix)
+                              (string-append "INSTALL_PREFIX=" cross-out)
+                              (append
+                               arm-soft-float-bootstrap-flags
+                               x86-soft-x80-compiler-flags
+                               ;; The arm-linux cross output is Guix's
+                               ;; armhf target.  The binutils prefix selects
+                               ;; tools only; FPC itself must be built with
+                               ;; ARMHF target info and must compile target
+                               ;; RTL/packages with EABIHF plus a VFP FPU.
+                               armhf-target-flags))
+                       ;; libpas2jslib.so fails guix's RUNPATH check
+                       ;; (same problem as in the main install phase).
+                       ;; Drop it from the per-arch output too.
+                       (let ((pas2js (string-append cross-out
+                                                    "/lib/libpas2jslib.so")))
+                         (when (file-exists? pas2js)
+                           (delete-file pas2js)))
+                       ;; Put the cross compiler on PATH.  fpc driver
+                       ;; calls `findexe("ppcross<suffix>")' (see
+                       ;; fpc.pp:254) and only finds it through PATH --
+                       ;; without this symlink it falls through to
+                       ;; ppc<suffix> and fails with "ppc<cpu> can't be
+                       ;; executed".
+                       (let ((bin (string-append cross-out "/bin"))
+                             (ppcross (string-append "ppcross"
+                                                     ppc-suffix)))
+                         (mkdir-p bin)
+                         (symlink (string-append cross-out "/lib/fpc/"
+                                                 ,version "/" ppcross)
+                                  (string-append bin "/" ppcross)))))))
+                  cross-targets))))
+           ;; Tell the compiler which binutils prefix to use per target,
+           ;; so that a user who has also installed the corresponding
+           ;; cross-binutils package (e.g. arm-linux-gnueabihf-binutils)
+           ;; gets the right `as' and `ld' without extra flags.
+           (add-after 'install-cross-targets 'configure-cross-binutils
+             (lambda* (#:key outputs #:allow-other-keys)
+               (let* ((out (assoc-ref outputs "out"))
+                      (cfg (string-append out "/etc/fpc.cfg"))
+                      (port (open-file cfg "a"))
+                      (cross-targets
+                       (or (and=> (getenv "FPC_VARIANT_CROSS_TARGETS")
+                                  (lambda (s)
+                                    (call-with-input-string s read)))
+                           cross-targets)))
+                 (format port "~%~%")
+                 (format port "# --- Cross-binutils prefixes -----~%")
+                 (format port "# Install the matching cross-binutils~%")
+                 (format port "# package into the same profile, e.g.~%")
+                 (format port "#   guix install arm-linux-gnueabihf-binutils~%")
+                 (for-each
+                  (match-lambda
+                    ((cpu _ prefix label . _)
+                     ;; Skip the host CPU: its native binutils
+                     ;; (`ld', `as', ...) are already on the user's
+                     ;; PATH via gcc-toolchain under their unprefixed
+                     ;; names.  Emitting `-XP<host-prefix>-' would
+                     ;; make fpc look for `<host-prefix>-ld' instead,
+                     ;; which is only provided by a separately
+                     ;; installed cross-binutils package.  Cross CPUs
+                     ;; still get a prefix so `fpc -P<cpu>' routes to
+                     ;; the matching cross-binutils when present.
+                     (unless (or (string=? cpu arch)
+                                 (not label))
+                       (let ((macro (string-append "CPU"
+                                                   (string-upcase cpu))))
+                         (format port "#IFDEF ~a~%" macro)
+                         (format port "-XP~a~%" prefix)
+                         (format port "#ENDIF~%")))))
+                  cross-targets)
+                 (close-port port))))
+           (add-after 'install-cross-targets 'wrap
              (lambda* (#:key inputs outputs #:allow-other-keys)
                (let* ((out (assoc-ref outputs "out"))
                       (fpc (string-append out "/bin/fpc"))
@@ -1155,177 +1528,24 @@ this.")
                    `("PATH" ":" prefix (,(string-append ld "/bin")))
                    `("LIBRARY_PATH" ":" prefix
                      (,(string-append glibc "/lib")))))))))))
-    ;; fpc invokes gcc, so make sure LIBRARY_PATH et.al are set.
-    ;(native-search-paths (package-native-search-paths gcc))
     (home-page "https://www.freepascal.org")
-    (synopsis "The Free Pascal Compiler")
+    (synopsis "Free Pascal Compiler")
     (description
-     "Free Pascal is a professional Object Pascal compiler.  It supports the
-Turbo Pascal 7.0, Delphi, and Mac Pascal dialects.  Free Pascal also supports
-many useful extensions to the Pascal programming language.")
-    ;; The majority of the software included is licensed under the GPLv2
-    ;; or later.  For more licensing details, see the appropriate files in
-    ;; the install/doc directory of the source distribution.
+     "This package provides Free Pascal, a professional Object Pascal
+compiler.  It supports the Turbo Pascal 7.0, Delphi, and Mac Pascal
+dialects.
+
+The native compiler (for the build system's CPU) lives in the default
+@code{out} output.  Cross targets ship in separate outputs -- install
+e.g. @code{fpc:x86_64} alongside @code{fpc:out} to cross-compile Pascal
+source to x86_64-linux with @code{fpc -Px86_64}.  The matching
+cross-binutils must be installed separately --
+@code{binutils-cross-i686-linux-gnu}, @code{binutils-cross-x86_64-linux-gnu},
+@code{binutils-cross-aarch64-linux-gnu},
+@code{binutils-cross-arm-linux-gnueabihf},
+@code{binutils-cross-powerpc-linux-gnu}, or
+@code{binutils-cross-powerpc64le-linux-gnu}; @file{fpc.cfg} already knows
+the prefixes.")
     (license license:gpl2+)))
 
-(define-public p2c
-  (package
-    (name "p2c")
-    (version "2.02")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "http://users.fred.net/tds/lab/p2c/p2c-"
-                                  version ".zip"))
-              (sha256
-               (base32
-                "17q6s0vbz298pks80bxf4r6gm8kwbrml1q3vfs6g6yj75sqj58xs"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:make-flags
-      #~(list (string-append "CC=" #$(cc-for-target))
-              "CFLAGS=-Wno-implicit-function-declaration"
-              (string-append "HOMEDIR=" #$output "/lib/p2c")
-              (string-append "INCDIR=" #$output "/include/p2c")
-              (string-append "BINDIR=" #$output "/bin")
-              (string-append "LIBDIR=" #$output "/lib")
-              (string-append "MANDIR=" #$output "/share/man/man1")
-              "MANFILE=p2c.man.inst")
-      #:test-target "test"
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (add-before 'build 'mkdir
-            (lambda _
-              (mkdir-p (string-append #$output "/share/man"))
-              (mkdir-p (string-append #$output "/lib"))
-              (mkdir-p (string-append #$output "/bin"))
-              (mkdir-p (string-append #$output "/include"))))
-          (add-before 'build 'chdir
-            (lambda _ (chdir "src"))))))
-    (native-inputs
-     (list perl unzip which))
-    (synopsis "Convert Pascal programs to C programs")
-    (description "This package provides @command{p2c}, a program to convert
-Pascal source code to C source code, and @command{p2cc}, a compiler for
-Pascal programs.")
-    (home-page "http://users.fred.net/tds/lab/p2c/")
-    (license license:gpl2+)))
-
-(define-public lazarus
-  (package
-    (name "lazarus")
-    (version "4.6")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url
-                     "https://gitlab.com/freepascal.org/lazarus/lazarus.git")
-                    (commit (string-append "lazarus_"
-                                           (string-join (string-split version
-                                                                      #\.)
-                                                        "_")))))
-              (file-name (string-append name "-" version "-checkout"))
-              (sha256
-               (base32
-                "1mkimvd5hiwlsxpjwqnhd7lwb0x2icnf9ks09wza7j5xaq7xjswy"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list #:tests? #f ;No tests exist
-           #:make-flags #~(list (string-append "INSTALL_PREFIX="
-                                               #$output)
-                                "LCL_PLATFORM=qt6")
-           #:phases
-           #~(modify-phases %standard-phases
-               (delete 'configure)
-               ;; lcl/interfaces/qt6/cbindings/ ships the C++ source of
-               ;; libQt6Pas -- the Qt6 C-ABI bridge that LCL's qt6
-               ;; widgetset calls into.  Build it with qmake6 and stage
-               ;; the library so the IDE finds it at runtime.
-               (add-before 'build 'build-qt6pas
-                 (lambda _
-                   (with-directory-excursion "lcl/interfaces/qt6/cbindings"
-                     (invoke "qmake6" "Qt6Pas.pro"
-                             (string-append "PREFIX=" #$output))
-                     (invoke "make" "-j"
-                             (number->string (parallel-job-count))))))
-               (replace 'build
-                 (lambda* (#:key inputs make-flags #:allow-other-keys)
-                   (let* ((qt6pas-build
-                           (string-append (getcwd)
-                                          "/lcl/interfaces/qt6/cbindings"))
-                          (qt6pas-runtime
-                           (string-append #$output "/lib"))
-                          (input-libs
-                           (map (lambda (x)
-                                  (string-append (assoc-ref inputs x) "/lib"))
-                                '("qtbase" "libx11")))
-                          ;; Link against the build tree so the linker
-                          ;; resolves libQt6Pas now; bake the final
-                          ;; $out/lib into RUNPATH so the installed
-                          ;; binary finds it at runtime.
-                          (fpc-args
-                           (append (map (lambda (d)
-                                          (string-append "-Fl" d))
-                                        (cons qt6pas-build input-libs))
-                                   (map (lambda (d)
-                                          (string-append "-k-rpath=" d))
-                                        (cons qt6pas-runtime input-libs)))))
-                     (setenv "LAZARUS_LIBPATHS"
-                             (string-join fpc-args " "))
-                     (setenv "MAKEFLAGS"
-                             (string-append "LHELP_OPT="
-                                            (string-join fpc-args "\\ "))))
-                   (apply invoke "make" "bigide" make-flags)))
-               (add-after 'install 'wrap-qt
-                 (lambda* (#:key inputs #:allow-other-keys)
-                   ;; Qt6 apps load their platform plugins
-                   ;; (libqxcb.so, libqwayland.so, ...) from
-                   ;; QT_PLUGIN_PATH; each qt input has its plugins
-                   ;; under lib/qt6/plugins/.  Wrap lazarus-ide so the
-                   ;; wayland/xcb platform plugins are found at runtime.
-                   (let ((plugin-path
-                          (string-join
-                           (map (lambda (i)
-                                  (string-append (assoc-ref inputs i)
-                                                 "/lib/qt6/plugins"))
-                                '("qtbase" "qtsvg" "qtwayland"))
-                           ":")))
-                     (for-each
-                      (lambda (prog)
-                        (wrap-program (string-append #$output "/bin/" prog)
-                          `("QT_PLUGIN_PATH" ":" prefix (,plugin-path))))
-                      '("lazarus-ide" "startlazarus")))))
-               (add-after 'install 'install-qt6pas
-                 (lambda _
-                   ;; qmake's `make install' tries to copy libQt6Pas.so
-                   ;; into Qt's install prefix (read-only store path);
-                   ;; place it under $out/lib/ instead.
-                   (let ((src "lcl/interfaces/qt6/cbindings")
-                         (dst (string-append #$output "/lib")))
-                     (mkdir-p dst)
-                     (for-each
-                      (lambda (f)
-                        (let ((sf (string-append src "/" f))
-                              (df (string-append dst "/" f)))
-                          (if (eq? 'symlink (stat:type (lstat sf)))
-                              (symlink (readlink sf) df)
-                              (copy-file sf df))))
-                      '("libQt6Pas.so"
-                        "libQt6Pas.so.6"
-                        "libQt6Pas.so.6.2"
-                        "libQt6Pas.so.6.2.10"))))))))
-    (native-inputs (list fpc pkg-config qtbase qttools))
-    (inputs (list qtbase qtsvg qtwayland libx11))
-    (synopsis "Integrated development environment for Pascal")
-    (description "This package provides an integrated development environment
-for Pascal.")
-    (home-page "https://www.lazarus-ide.org/")
-    ;; Some Android stuff is under asl2.0. Some artwork is under CC-BY-SA-3
-    ;; or CC-BY-SA-4.
-    ;; Some components are under MIT expat.
-    ;; The Freetype components are under Freetype license.
-    ;; A lot of components are under LGPL-2+.
-    ;; synedit and turbopower_ipro are under MPL-1.1
-    ;; PascalScript is under a zlib-like license.
-    (license (list license:gpl2+ license:lgpl2.0+))))
+(define-public fpc fpc-3.2.2)

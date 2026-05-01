@@ -1,0 +1,73 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-05-01
+Subject: Guix-compatible compiler lookup in profile
+License: expat
+
+On Unix, the compiler hardcodes FPCDIR to /usr/local/lib/fpc/<ver>/ or
+/usr/lib/fpc/<ver>/ when the FPCDIR environment variable is unset, and
+never falls back to an ExePath-based lookup the way it does on other
+platforms.  That breaks multi-output / union-style installations (e.g.,
+Guix profiles or Nix profiles) where the RTL is union-merged under a
+profile's lib/fpc/<ver>/ tree.
+
+Try ExePath-based lookups first.  Two candidates are needed because on
+Linux `paramstr(0)' is resolved via /proc/self/exe (so ExePath is the
+realpath of the binary, not its symlink location): (1) ExePath itself,
+which matches FPC's usual install layout where ppc<cpu> sits at
+<install>/lib/fpc/<ver>/; (2) ExePath/../lib/fpc/<ver>/ for the
+traditional <install>/bin/ppc<cpu> arrangement.  Falls back to the
+/usr/local/lib or /usr/lib hardcoded path when neither candidate has
+units/ or rtl/.
+
+--- a/fpcsrc/compiler/options.pas
++++ b/fpcsrc/compiler/options.pas
+@@ -3905,25 +3905,43 @@
+         UnitSearchPath.AddPath(GetEnvironmentVariable(target_info.unit_env),false);
+     end;
+
+-{$ifdef Unix}
+   fpcdir:=FixPath(GetEnvironmentVariable('FPCDIR'),false);
++  { Try ExePath-based lookups before falling back to the platform's
++    default install path.  This lets multi-output / union-style
++    installations (Guix, Nix, relocatable bundles) resolve the RTL
++    from the directory tree containing the compiler binary.  On
++    Linux paramstr(0) is resolved via /proc/self/exe, so ExePath is
++    the real store directory -- which for FPC is typically
++    <install>/lib/fpc/<ver>/ (where the ppc<cpu> binary lives).  Try
++    that first, then the traditional <install>/bin/ppc<cpu> layout. }
++  if fpcdir='' then
++    begin
++      fpcdir:=ExePath;
++      if not(PathExists(fpcdir+'units',true)) and
++         not(PathExists(fpcdir+'rtl',true)) then
++        fpcdir:='';
++    end;
++  if fpcdir='' then
++    begin
++      fpcdir:=ExePath+'../lib/fpc/'+version_string+'/';
++      if not(PathExists(fpcdir+'units',true)) and
++         not(PathExists(fpcdir+'rtl',true)) then
++        fpcdir:='';
++    end;
+   if fpcdir='' then
+     begin
++{$ifdef Unix}
+       if PathExists('/usr/local/lib/fpc/'+version_string,true) then
+         fpcdir:='/usr/local/lib/fpc/'+version_string+'/'
+       else
+         fpcdir:='/usr/lib/fpc/'+version_string+'/';
+-    end;
+ {$else unix}
+-  fpcdir:=FixPath(GetEnvironmentVariable('FPCDIR'),false);
+-  if fpcdir='' then
+-    begin
+       fpcdir:=ExePath+'../';
+       if not(PathExists(fpcdir+'units',true)) and
+          not(PathExists(fpcdir+'rtl',true)) then
+         fpcdir:=fpcdir+'../';
+-    end;
+ {$endif unix}
++    end;
+   { first try development RTL, else use the default installation path }
+   if not disable_configfile then
+     begin

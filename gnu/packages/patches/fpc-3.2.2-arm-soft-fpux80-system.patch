@@ -1,0 +1,26 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-05-02
+Subject: Avoid linking sfpux80 twice when System already embeds softfpu
+License: expat
+
+On ARM Linux, the System unit embeds the softfpu implementation.  When
+building an i386 cross compiler on such a host with -dFPC_SOFT_FPUX80,
+compiler/assemble.pas also pulls in the sfpux80 unit, and the linker sees
+the same soft-float helpers once from system.o and once from sfpux80.o.
+
+Allow the compiler build to define FPC_SOFT_FPUX80_IN_SYSTEM to keep the
+soft-x80 code path but avoid adding sfpux80 as a separate unit when the
+helpers are already present in System.
+
+--- a/fpcsrc/compiler/assemble.pas
++++ b/fpcsrc/compiler/assemble.pas
+@@ -257,7 +257,9 @@ Implementation
+ {$if defined(cpuextended) and defined(FPC_HAS_TYPE_EXTENDED)}
+ {$else}
+ {$ifdef FPC_SOFT_FPUX80}
++{$ifndef FPC_SOFT_FPUX80_IN_SYSTEM}
+       sfpux80,
++{$endif FPC_SOFT_FPUX80_IN_SYSTEM}
+ {$endif FPC_SOFT_FPUX80}
+ {$endif}
+       cscript,fmodule,verbose,

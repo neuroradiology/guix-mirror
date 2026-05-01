@@ -1,0 +1,39 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-05-01
+Subject: Avoid using TExtended80Rec alias if not using 80-bit Extended feature
+License: expat
+
+When building an i386 cross compiler on a host whose native FPC has no
+real 80-bit Extended type, FPC requires -dFPC_SOFT_FPUX80 for the
+compiler sources.  That path uses sfpux80 for soft 80-bit output, and
+compiler/nadd.pas deliberately disables the only current bestrealrec use
+under FPC_SOFT_FPUX80.
+
+compiler/i386/cpuinfo.pas still unconditionally aliases bestrealrec to
+TExtended80Rec for FPC 3.x, so the alias is type-checked even though it is
+not used in the soft-x80 compiler build.  On ARM Linux the host RTL unit
+does not export TExtended80Rec unless it was built with FPC_SOFT_FPUX80;
+building the ARM RTL with that define is not usable because system.o then
+embeds the same soft-float helpers that compiler/assemble.pas links via
+sfpux80.o, producing duplicate symbols.
+
+Match x86_64/cpuinfo.pas' fallback style for the soft-x80 case: keep
+TExtended80Rec when the host really has it, otherwise use TDoubleRec for
+the unused bestrealrec alias.
+
+--- a/fpcsrc/compiler/i386/cpuinfo.pas
++++ b/fpcsrc/compiler/i386/cpuinfo.pas
+@@ -31,7 +31,13 @@
+ Type
+    bestreal = extended;
+ {$if FPC_FULLVERSION>20700}
++{$ifdef FPC_HAS_TYPE_EXTENDED}
+    bestrealrec = TExtended80Rec;
++{$else}
++{$ifdef FPC_SOFT_FPUX80}
++   bestrealrec = TDoubleRec;
++{$endif FPC_SOFT_FPUX80}
++{$endif FPC_HAS_TYPE_EXTENDED}
+ {$endif FPC_FULLVERSION>20700}
+    ts32real = single;
+    ts64real = double;

@@ -1360,6 +1360,10 @@ dist_patch_DATA =						\
   %D%/packages/patches/fpc-2.6.0-use-runtime-sizeof-for-pointer-width-conditionals.patch	\
   %D%/packages/patches/fpc-2.6.0-use-system-paramstr.patch	\
   %D%/packages/patches/fpc-3.0.0-ncgcal-constructor-self-temp.patch	\
+  %D%/packages/patches/fpc-3.2.2-fpc-prefer-cross-native-os.patch  \
+  %D%/packages/patches/fpc-3.2.2-arm-soft-fpux80-system.patch  \
+  %D%/packages/patches/fpc-3.2.2-i386-soft-fpux80-bestrealrec.patch    \
+  %D%/packages/patches/fpc-3.2.2-unix-exepath-fpcdir.patch \
   %D%/packages/patches/fpc-reproducibility.patch		\
   %D%/packages/patches/fpc-glibc-2.34-compat.patch		\
   %D%/packages/patches/fritzing-0.9.6-fix-types.patch		\

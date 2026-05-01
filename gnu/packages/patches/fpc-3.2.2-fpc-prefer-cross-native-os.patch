@@ -1,0 +1,94 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-05-01
+Subject: Prefer cross to native
+License: expat
+
+The fpc driver (fpcsrc/compiler/utils/fpc.pp) picks `ppcross<cpu>'
+instead of `ppc<cpu>' only when -P names a *CPU* different from the
+host -- OS mismatch is never considered.  So on x86_64-linux
+compiling with `-Twin64' (CPU matches, OS differs), the driver
+dispatches to the native `ppcx64'.
+
+A single ppc<cpu> binary contains every OS backend for its CPU, so
+`ppcx64 -Twin64' can emit win64 code fine; what it *cannot* do is
+find win64 units.  FPC locates RTL via ExePath, which on Linux comes
+from /proc/self/exe (see rtl/linux/system.pp) -- and /proc/self/exe
+resolves symlinks.  A Guix/Nix profile entry
+  profile/bin/ppcx64 -> store/<out>/bin/ppcx64
+  store/<out>/bin/ppcx64 -> store/<out>/lib/fpc/<ver>/ppcx64
+therefore makes ExePath = store/<out>/lib/fpc/<ver>/, *not* the
+profile path.  In a split-output install, <out> only holds the
+host-OS RTL (units/<cpu>-linux/); the cross-OS RTL lives alongside
+`ppcross<cpu>' in a separate per-CPU output.  `ppcx64' looks in the
+wrong tree and reports "can't find unit system".
+
+Fix: when no -P selected a cross compiler, check whether
+`ppcross<host-cpu>' is reachable via the driver's search path
+(extrapath, ExePath-dir, $PATH -- all of which honour the profile's
+union-merge so a loaded per-CPU output is visible here).  If so, use
+it -- its ExePath resolves, through symlinks, to the per-CPU output
+that actually contains the cross units.  If it isn't reachable (no
+per-CPU output loaded in the current profile), `ppcbin' is left
+pointing at the native `ppc<host-cpu>' and behaviour is unchanged.
+
+Note: for base fpc, the per-CPU output for the host CPU contains a
+ppcross<cpu> that is functionally identical to the native ppc<cpu>
+(same binary, OS=linux units installed alongside), so preferring it
+is a no-op there; the behaviour only matters for OS-variant packages
+(fpc-win64 etc.) where the per-CPU output carries cross-OS units.
+
+--- a/fpcsrc/compiler/utils/fpc.pp
++++ b/fpcsrc/compiler/utils/fpc.pp
+@@ -109,6 +109,8 @@
+   var
+      s              : ansistring;
+      cpusuffix,
++     hostcpusuffix,
++     crossbin,
+      processorname,
+      ppcbin,
+      versionStr,
+@@ -117,6 +119,7 @@
+      i : longint;
+      errorvalue     : Longint;
+   begin
++     crossbin      :='';
+      setlength(ppccommandline,paramcount);
+      ppccommandlinelen:=0;
+      cpusuffix     :='';        // if not empty, signals attempt at cross
+@@ -167,6 +170,9 @@
+      processorname:='mips';
+   {$endif mips}
+ {$endif not mipsel}
++     { Host CPU suffix, derived from the default ppcbin above
++       (`ppc<hostcpusuffix>').  Used below for ppcross<cpu> lookup. }
++     hostcpusuffix:=copy(ppcbin,4,length(ppcbin)-3);
+      versionstr:='';                      { Default is just the name }
+      if ParamCount = 0 then
+        begin
+@@ -280,7 +286,24 @@
+
+      if versionstr<>'' then
+        ppcbin:=ppcbin+'-'+versionstr;
+-     { find the full path to the specified exe }
++     { When no explicit -P selected a cross compiler, prefer
++       `ppcross<host-cpu>' if it is available on PATH or in
++       ExePath.  Multi-output installs (Guix, Nix) place the
++       OS-specific cross RTL in the output alongside
++       ppcross<cpu>, not next to the native ppc<cpu>; selecting
++       the cross binary when present routes ExePath-based unit
++       lookup to the output that actually has the cross units.
++       When no cross compiler exists we leave `ppcbin' unchanged
++       and the native compiler is used as before. }
++     if cpusuffix='' then
++       begin
++         crossbin:='ppcross'+hostcpusuffix;
++         if versionstr<>'' then
++           crossbin:=crossbin+'-'+versionstr;
++         if findexe(crossbin) then
++           ppcbin:=crossbin;
++       end;
++     { find the full path to the specified exe if not already resolved }
+      if not findexe(ppcbin) then
+         begin
+           if cpusuffix<>'' Then
