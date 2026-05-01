@@ -1549,3 +1549,92 @@ the prefixes.")
     (license license:gpl2+)))
 
 (define-public fpc fpc-3.2.2)
+
+;; Build a variant of `fpc' that targets OS instead of linux.  Rebuilds
+;; the RTL with OS_TARGET=OS and prepends `-T<os>' to etc/fpc.cfg so that
+;; the fpc driver (itself a Linux binary) defaults to OS before any
+;; $fpctarget-dependent search paths are expanded.
+;;
+;; The default CPU set is the base fpc output set (i386, x86_64, aarch64,
+;; arm, powerpc, powerpc64), since those are the CPUs for which we build
+;; cross RTL in the base package.  OS variants with smaller or different
+;; support override this with explicit cross-target rows, chosen from
+;; fpc-3.2.2's OS x CPU matrix in the fpcbuild source tree
+;; (fpcbuild-3.2.2/fpcsrc/utils/fpcm/fpcmmain.pp:115-160).
+(define (fpc-os-cpus _os)
+  '("i386" "x86_64" "aarch64" "arm" "powerpc" "powerpc64"))
+
+(define* (fpc-os-variant os #:key cpus cross-targets native-inputs-extra)
+  ;; An fpc-os-variant's "out" contains a Linux-hosted fpc driver,
+  ;; fpcmake, and native compiler inherited from the base package; only
+  ;; its fpc.cfg default target is changed below.
+  ;;
+  ;; The per-target-CPU outputs contain ppcross<cpu> cross-compilers
+  ;; and RTL targeting <cpu>-<os>.
+  ;; A profile built with fpc-<os>:out plus a per-target-CPU output thus
+  ;; provides a Linux-native toolchain defaulting to OS_TARGET=<os> (via
+  ;; the -T<os> line prepended to fpc.cfg by `set-default-target-os').
+  (let* ((variant-cross-targets
+          (or cross-targets
+              (fpc-linux-os-cross-targets os (or cpus (fpc-os-cpus os)))))
+         (variant-outputs
+          (or cpus
+              (fpc-cross-target-outputs variant-cross-targets))))
+    (package
+      (inherit fpc)
+      (name (string-append "fpc-" os))
+      (outputs (cons "out" variant-outputs))
+      (native-inputs
+       (append (package-native-inputs fpc)
+               (or native-inputs-extra '())))
+      (arguments
+       (substitute-keyword-arguments arguments
+         ((#:modules mods '())
+          `((ice-9 textual-ports)
+            ,@mods))
+         ((#:phases phases)
+          #~(modify-phases #$phases
+              ;; Tell the shared cross-install logic which exact
+              ;; target rows this OS variant wants, so odd targets can
+              ;; stay isolated here instead of changing the base fpc
+              ;; package.
+              (add-before 'install-cross-targets 'set-fpc-variant-cross-targets
+                (lambda _
+                  (setenv "FPC_VARIANT_CROSS_TARGETS"
+                          #$(scheme-object->string variant-cross-targets))))
+              (add-after 'wrap 'set-default-target-os
+                (lambda* (#:key outputs #:allow-other-keys)
+                  ;; Prepend -T<os> to fpc.cfg: FPC substitutes
+                  ;; $fpctarget in -Fu/-Fl/-FD lines at parse time using
+                  ;; whatever -T/-P state is current when each line is
+                  ;; read.  Appending -T<os> at the end leaves the
+                  ;; earlier -Fu entries baked with the Linux default
+                  ;; ($fpctarget = <host>-linux), so a compile aimed at
+                  ;; <os> still tries to load RTL from units/<host>-linux/.
+                  (let* ((cfg (string-append (assoc-ref outputs "out")
+                                             "/etc/fpc.cfg"))
+                         (prefix (format #f
+                                         "# default target OS for fpc-~a~%-T~a~%~%"
+                                         #$os #$os))
+                         (existing (call-with-input-file cfg get-string-all)))
+                    (call-with-output-file cfg
+                      (lambda (port)
+                        (display prefix port)
+                        (display existing port)))))))))))))
+
+(define-public fpc-android
+  (fpc-os-variant "android"
+                  #:cross-targets
+                  (list (fpc-cross-target "i386" "android" "i686-linux-android-" "binutils-android-i686" "i386" "386")
+                        (fpc-cross-target "x86_64" "android" "x86_64-linux-android-" "binutils-android-x86_64" "x86_64" "x64")
+                        (fpc-cross-target "aarch64" "android" "aarch64-linux-android-" "binutils-android-aarch64" "aarch64" "a64")
+                        (fpc-cross-target "arm" "android" "arm-linux-androideabi-" "binutils-android-arm" "arm" "arm"))
+                  #:native-inputs-extra
+                  `(("binutils-android-arm"
+                     ,(cross-binutils "arm-linux-androideabi"))
+                    ("binutils-android-aarch64"
+                     ,(cross-binutils "aarch64-linux-android"))
+                    ("binutils-android-i686"
+                     ,(cross-binutils "i686-linux-android"))
+                    ("binutils-android-x86_64"
+                     ,(cross-binutils "x86_64-linux-android")))))
