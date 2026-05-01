@@ -1659,6 +1659,18 @@ about.")
     (synopsis "Dune dynamic types")
     (description "This library represents dynamic types in OCaml.")))
 
+(define-public ocaml-dune-fs-io
+  (package
+    (inherit %dune-lib-base)
+    (name "ocaml5-dune-fs-io")
+    (build-system dune-build-system)
+    (arguments
+     (substitute-keyword-arguments (package-arguments %dune-lib-base)
+       ((#:package _ #f) "fs-io")))
+    (propagated-inputs (list ocaml-base))
+    (synopsis "Dune file system operations")
+    (description "This library is a collection of file system operations in OCaml.")))
+
 (define-public ocaml-stdune
   (package
     (inherit %dune-lib-base)
