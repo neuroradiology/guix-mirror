@@ -1703,6 +1703,13 @@ Create a bundle of PACKAGE.\n"))
   (synopsis "create application bundles")
 
   (with-error-handling
+    (if (zero? (length args))
+      ((display (G_ "guix pack: missing package name"))
+       (newline)
+       (display (G_ "Try 'guix pack --help' for more information."))
+       (newline)
+       (exit 0)))
+
     (define opts
       (parse-command-line args %options (list %default-options)))
 
