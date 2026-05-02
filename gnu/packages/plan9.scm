@@ -39,6 +39,41 @@
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xorg))
 
+(define-public 9pfs
+  (package
+    (name "9pfs")
+    (version "0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ftrvxmtrx/9pfs")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1fxyrny1alsbg1dr2pav3sz85s3amxiizklj8p3wsfmw08hjhgrm"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list #:tests? #f                  ;no tests
+           #:phases
+           #~(modify-phases %standard-phases
+               (delete 'configure))     ;no configure script
+           #:make-flags
+           #~(list
+              "DESTDIR="
+              (string-append "CC=" #$(cc-for-target))
+              (string-append "PREFIX=" (assoc-ref %outputs "out")))))
+    (native-inputs
+     (list pkg-config))
+    (inputs
+     (list fuse-2))
+    (synopsis "FUSE file system client for 9P services")
+    (home-page "https://github.com/ftrvxmtrx/9pfs")
+    (description
+     "@command{9pfs} mounts a 9P service using the FUSE file system driver.
+It is a replacement for @command{9pfuse} from @code{plan9port}.")
+    (license (list license:isc license:expat))))
+
 (define-public diod
   (package
     (name "diod")
