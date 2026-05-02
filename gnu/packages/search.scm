@@ -17,6 +17,7 @@
 ;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
+;;; Copyright © Zheng Junjie <z572@z572.online>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -38,6 +39,7 @@
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
+  #:use-module (gnu packages c)
   #:use-module (gnu packages check)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages databases)
@@ -67,6 +69,7 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages sphinx)
+  #:use-module (gnu packages textutils)
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages web)
@@ -77,6 +80,7 @@
   #:use-module (guix build-system meson)
   #:use-module (guix build-system perl)
   #:use-module (guix build-system pyproject)
+  #:use-module (guix build-system cargo)
   #:use-module (guix download)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
@@ -473,6 +477,83 @@ decompression.")
 search into applications, using either the provided command line and CGI
 interfaces, or a C API.")
     (license license:lgpl2.1+)))
+
+(define-public meilisearch
+  (package
+    (name "meilisearch")
+    (version "1.42.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/meilisearch/meilisearch")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "0jy2hix8jvg5z5g4gharv6ff9sa1rjw95mxfxzykkgsljcx9bnsp"))
+              (modules '((guix build utils)))
+              (snippet
+               #~(begin
+                   (substitute* "crates/milli/Cargo.toml"
+                     (("git = \"https://github.com/meilisearch/bbqueue\"")
+                      "version = \"0.5.1\"")
+                     (("git = \".*/hf-hub.git\", branch = \"rust_tls\"")
+                      "version = \"0.3.2\""))))))
+    (build-system cargo-build-system)
+    (arguments
+     (list #:install-source? #f
+           #:cargo-install-paths ''("crates/meilisearch" "crates/meilitool")
+           ;; some tests failed because "Too many open files", and some tests
+           ;; require network to download assets
+           #:tests? #f
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'make-offline-build-work
+                 (lambda _
+                   ;; avoid build.rs download assets
+                   (substitute* "Cargo.toml"
+                     (("    \"crates/benchmarks\",")
+                      ""))
+                   (with-directory-excursion "crates"
+                     ;; enable mini-dashboard Will attempt to download assets
+                     ;; at build time
+                     (substitute* "meilisearch/Cargo.toml"
+                       ((", \"mini-dashboard\"")
+                        ""))
+                     ;; TODO: enable japanese and korean, lindera-unidic and
+                     ;; lindera-ko-dic try download assets
+                     (substitute* (list "milli/Cargo.toml"
+                                        "meilisearch-types/Cargo.toml"
+                                        "meilisearch/Cargo.toml")
+                       (("^(japanese|korean).*")
+                        ""))
+                     (substitute* "milli/Cargo.toml"
+                       (("all-tokenizations = \\[\"charabia/default\"]")
+                        "all-tokenizations = [\"charabia/chinese\",
+ \"charabia/hebrew\",
+ \"charabia/thai\",
+ \"charabia/greek\",
+ \"charabia/khmer\",
+ \"charabia/vietnamese\",
+ \"charabia/swedish-recomposition\",
+ \"charabia/turkish\",
+ \"charabia/german-segmentation\"]")))))
+               (add-after 'unpack 'default-disable-telemetry
+                 (lambda _
+                   (substitute* "crates/meilisearch/src/option.rs"
+                     (("#\\[clap[(]long, env = MEILI_NO_ANALYTICS[)]]")
+                      "#[clap(long, default_value_t= true, \
+env = MEILI_NO_ANALYTICS)]")))))))
+    (native-inputs (list pkg-config))
+    (inputs (cons* oniguruma
+                   mimalloc
+                   `(,zstd "lib")
+                   (cargo-inputs 'meilisearch)))
+    (home-page "https://www.meilisearch.com")
+    (synopsis "A search engine that into your apps, websites, and workflow")
+    (description
+     "Meilisearch helps you shape a delightful search experience in a snap,
+offering features that work out of the box to speed up your workflow.")
+    (license license:expat)))
 
 (define-public mlocate
   (package
