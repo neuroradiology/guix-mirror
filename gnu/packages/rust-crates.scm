@@ -8749,6 +8749,10 @@
   (crate-source "dns-update" "0.2.5"
                 "0pqv8d6klfr843rj9ds2cmwpq7fcd2d80md6xg3dqwm9xh6mcdzf"))
 
+(define rust-dns-update-0.2.6
+  (crate-source "dns-update" "0.2.6"
+                "1zpxk14dah94674mwmhih7y6gi9d00xdrq3gwh63x7qfmwivr847"))
+
 (define rust-doc-comment-0.3.3
   (crate-source "doc-comment" "0.3.3"
                 "043sprsf3wl926zmck1bm7gw0jq50mb76lkpk49vasfr6ax1p97y"))
@@ -20432,6 +20436,10 @@
 (define rust-mail-parser-0.11.2
   (crate-source "mail-parser" "0.11.2"
                 "15w8zl8xmczfqqy5wlhspj9yw3x4wmp0lgk89jx96xb949jksapq"))
+
+(define rust-mail-parser-0.11.3
+  (crate-source "mail-parser" "0.11.3"
+                "1mziczvxpbrv5svyjm1ic658qfdjgbzxv5yahc2jn771kh7458nq"))
 
 (define rust-mail-send-0.5.2
   (crate-source "mail-send" "0.5.2"
@@ -94404,7 +94412,7 @@
                                 rust-dirs-sys-0.5.0
                                 rust-displaydoc-0.2.5
                                 rust-dlv-list-0.5.2
-                                rust-dns-update-0.2.5
+                                rust-dns-update-0.2.6
                                 rust-dsa-0.6.3
                                 rust-dunce-1.0.5
                                 rust-dyn-clone-1.0.20
@@ -94594,7 +94602,7 @@
                                 rust-lzma-rust2-0.16.2
                                 rust-mail-auth-0.8.0
                                 rust-mail-builder-0.4.4
-                                rust-mail-parser-0.11.2
+                                rust-mail-parser-0.11.3
                                 rust-maplit-1.0.2
                                 rust-matchers-0.2.0
                                 rust-maybe-async-0.2.10
