@@ -1052,6 +1052,38 @@ It also includes runtime support libraries for these languages.")
      (substitute-keyword-arguments arguments
        ((#:phases phases #~%standard-phases)
         #~(modify-phases #$phases
+            (add-after 'unpack 'hide-gcc-c++-headers-for-target-libstdc++
+              (lambda* (#:key native-inputs inputs #:allow-other-keys)
+                (use-modules (srfi srfi-1))
+                (let* ((inputs (or native-inputs inputs))
+                       (gcc (assoc-ref inputs "gcc"))
+                       (libstdc++ (assoc-ref inputs "libstdc++"))
+                       (cplus-path
+                        (string-join
+                         (remove (lambda (path)
+                                   (or (string-prefix? gcc path)
+                                       (string-prefix? libstdc++ path)))
+                                 (string-split
+                                  (or (getenv "CPLUS_INCLUDE_PATH") "")
+                                  #\:))
+                         ":"))
+                       (cplus-export
+                        (string-append
+                         "\tCPLUS_INCLUDE_PATH=" cplus-path
+                         "; export CPLUS_INCLUDE_PATH; \\\n")))
+                  ;; Target libstdc++ already supplies its in-tree C++ headers
+                  ;; explicitly.  Do not let the bootstrap compiler or
+                  ;; standalone libstdc++ header inputs add another C++ wrapper
+                  ;; layer in front of libc's C headers.
+                  (substitute* "Makefile.in"
+                    (("^RAW_CXX_TARGET_EXPORTS = ")
+                     (string-append
+                      "RAW_CXX_TARGET_EXPORTS = \\\n"
+                      cplus-export))
+                    (("\tmodule_srcdir=libstdc\\+\\+-v3; \\\\\n")
+                     (string-append
+                      "\tmodule_srcdir=libstdc++-v3; \\\n"
+                      cplus-export))))))
             (add-after 'install 'adjust-modules-file
               ;; Avoid cycle dependencies
               (lambda* (#:key outputs #:allow-other-keys)
