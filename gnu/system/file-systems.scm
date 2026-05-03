@@ -306,7 +306,10 @@ string obtained can be used as the option field of a <file-system> record."
   "Return true if FS has the 'needed-for-boot?' flag set, or if it holds the
 store--e.g., if FS is the root file system."
   (or (%file-system-needed-for-boot? fs)
-      (and (file-prefix? (file-system-mount-point fs) (%store-prefix))
+      (and (any (cut file-prefix? (file-system-mount-point fs) <>)
+                (list (%store-prefix)
+                      "/var/guix"
+                      "/etc"))
            (not (memq 'bind-mount (file-system-flags fs))))))
 
 (define (file-system->spec fs)
