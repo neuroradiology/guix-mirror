@@ -1006,23 +1006,23 @@ JupyterLab-like applications from a more limited scope.")
 (define-public python-jupyter-events
   (package
     (name "python-jupyter-events")
-    (version "0.10.0")
+    (version "0.12.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "jupyter_events" version))
        (sha256
-        (base32 "08jyhj16drl3hg594gr677bc5q991lpd4khlhb3jx26csclq42v7"))))
+        (base32 "1wvccfagbyxqp763jncsv5xjlfaadvzca8szyd95fcqqfbvjbzzs"))))
     (build-system pyproject-build-system)
     (arguments
      ;; This passes the whole command line to shutil.which, instead of just
      ;; the executable.
      (list #:test-flags '(list "--ignore=tests/test_cli.py")))
-    (propagated-inputs (list python-jsonschema
-                             python-json-logger
+    (propagated-inputs (list python-json-logger
+                             python-jsonschema
+                             python-packaging
                              python-pyyaml
                              python-referencing
-                             python-rich
                              python-rfc3339-validator
                              python-rfc3986-validator
                              python-traitlets))
@@ -1030,7 +1030,8 @@ JupyterLab-like applications from a more limited scope.")
                          python-hatchling
                          python-pytest
                          python-pytest-asyncio
-                         python-pytest-console-scripts))
+                         python-pytest-console-scripts
+                         python-rich))
     (home-page "https://pypi.org/project/jupyter-events/")
     (synopsis "Jupyter Event System library")
     (description "Jupyter Events enables Jupyter Python
