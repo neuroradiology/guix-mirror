@@ -116,6 +116,16 @@
       (display "@ substituter-succeeded baz\n" port)
       (list first (get-status)))))
 
+(test-equal "compute-status, stray download-succeeded"
+  (build-status)
+  (let ((port get-status
+              (build-event-output-port (lambda (event status)
+                                         (compute-status event status
+                                                         #:current-time
+                                                         (const 'now))))))
+    (display "@ download-succeeded bar http://example.org/bar 999\n" port)
+    (get-status)))
+
 (test-equal "build-output-port, UTF-8"
   '((build-log #f "lambda is λ!\n"))
   (let ((port get-status (build-event-output-port cons '()))
