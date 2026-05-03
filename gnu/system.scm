@@ -997,8 +997,7 @@ of PROVENANCE-SERVICE-TYPE to its services."
 
 (define %default-issue
   ;; Default contents for /etc/issue.
-  "
-This is the GNU system.  Welcome.\n")
+  "Welcome to the GNU Guix system \\n on \\l\n")
 
 (define-deprecated (local-host-aliases host-name)
   local-host-entries
