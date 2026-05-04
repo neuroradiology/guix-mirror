@@ -1617,6 +1617,27 @@ as a simple local version control mechanism.")
 opinionated version control system based on Git repository format.")
     (license license:gpl3+)))
 
+(define-public emacs-vc-fossil
+  (package
+    (name "emacs-vc-fossil")
+    (version "20230504")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/venks1/emacs-fossil.git")
+             (commit "4a4a3e4df83ba2f1ea8bfd8aa7e9f9b2c1c32ca9")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0djsi68v075zza6c9jgim3bf8zfjhi44mn350jxcs5yibph8n9ni"))))
+    (build-system emacs-build-system)
+    (home-page "https://github.com/venks1/emacs-fossil")
+    (synopsis "VC backend for the Fossil SCM")
+    (description
+     "This package provides a VC backend for the Fossil software
+configuration management system.")
+    (license license:gpl3+)))
+
 (define-public emacs-telephone-line
   (package
     (name "emacs-telephone-line")
