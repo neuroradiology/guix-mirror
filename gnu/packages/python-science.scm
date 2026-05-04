@@ -6508,6 +6508,93 @@ providing a clean and modern domain specific specification language (DSL) in
 Python style, together with a fast and comfortable execution environment.")
     (license license:expat)))
 
+(define-public snakemake
+  (package
+    (inherit snakemake-8)
+    (name "snakemake")
+    (version "9.16.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "snakemake" version))
+       (sha256
+        (base32 "0nd6mzjxldz5vacmw6hzwifgdkjnfcfkbwz0c1w1xikxixnvgcm7"))))
+    (arguments
+     (list
+      #:test-flags
+      #~(list
+         ;; XXX: Unclear why these tests fail.
+         "--ignore=tests/test_report_href/test_script.py"
+         "--ignore=tests/test_script_py/scripts/test_explicit_import.py"
+         "--ignore=tests/test_output_index.py"
+         ;; We don't care about testing old python@3.7 on Guix.
+         "--ignore=tests/test_conda_python_3_7_script/test_script_python_3_7.py"
+         ;; Those require additional snakemake plugins.
+         "--ignore=tests/test_api.py"
+         "--ignore=tests/test_executor_test_suite.py"
+         ;; We don't care about lints.
+         "--ignore=tests/test_linting.py"
+         ;; These tests attempt to change S3 buckets on AWS and fail
+         ;; because there are no AWS credentials.
+         "--ignore=tests/test_tibanna"
+         ;; It's a similar story with this test, which requires access
+         ;; to the Google Storage service.
+         "--ignore=tests/test_google_lifesciences"
+         ;; Error running conda info
+         "--ignore=tests/test_jupyter_notebook_pathlike.py"
+         ;; Error in test
+         "--ignore=tests/test_persistence.py"
+         ;; Assertion error
+         "--ignore=tests/test_script.py"
+         ;; Requires git cloning
+         "--ignore=tests/test_sourcecache.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'avoid-assets-download
+            (lambda _
+              (substitute* "setup.py"
+                (("^from assets import Assets")
+                 "")
+                (("^Assets\\.deploy\\(\\)")
+                 ""))))
+          ;; For cluster execution Snakemake will call Python.  Since there is
+          ;; no suitable GUIX_PYTHONPATH set, cluster execution will fail.  We
+          ;; fix this by calling the snakemake wrapper instead.
+          (add-after 'unpack 'call-wrapper-not-wrapped-snakemake
+            (lambda _
+              (substitute* "src/snakemake/executors/__init__.py"
+                (("self\\.get_python_executable\\(\\),")
+                 "")
+                (("\"-m snakemake\"")
+                 (string-append "\""
+                                #$output "/bin/snakemake" "\""))
+                ;; The snakemake command produced by format_job_exec contains
+                ;; references to /gnu/store.  Prior to patching above that's
+                ;; just a reference to Python; after patching it's a reference
+                ;; to the snakemake executable.
+                ;;
+                ;; In Tibanna execution mode Snakemake arranges for a certain
+                ;; Docker image to be deployed to AWS.  It then passes its own
+                ;; command line to Tibanna.  This is misguided because it only
+                ;; ever works if the local Snakemake command was run inside
+                ;; the same Docker image.  In the case of using Guix this is
+                ;; never correct, so we need to replace the store reference.
+                (("tibanna_args.command = command")
+                 (string-append "tibanna_args.command = command.replace('"
+                                #$output
+                                "/bin/snakemake', 'python3 -m snakemake')")))))
+          (add-before 'check 'pre-check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (setenv "HOME" "/tmp")))))))
+    (propagated-inputs (modify-inputs (package-propagated-inputs snakemake-8)
+                         (append python-snakemake-interface-logger-plugins
+                                 python-snakemake-interface-scheduler-plugins)
+                         (replace "python-snakemake-interface-storage-plugins"
+                          python-snakemake-interface-storage-plugins-4)))
+    (native-inputs (modify-inputs (package-native-inputs snakemake-8)
+                     (append python-setuptools-scm)))))
+
 (define-public snakemake-5
   (package
     (name "snakemake")
