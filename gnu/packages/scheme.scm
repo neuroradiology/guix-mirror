@@ -549,17 +549,18 @@ in Scheme, and a runtime library which allows Pre-Scheme code to run as Scheme."
         (base32 "08iw6jfvn4l09j52p28s9f8x551590pv300nc0cfg0isrkax6hsj"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:configure-flags
-       ;; According to the ./configure script, this makes the build slower and
-       ;; use >= 1 GB memory, but makes Gambit much faster.
-       '("--enable-single-host")
-       ;; Gambit info pages in gambit-v4_9_7.tgz come with invalid contents.
-       ;; We need to build our own gambit.info.
-       ,#~(modify-phases %standard-phases
-            (add-after 'build 'build-info
-              (lambda _
-                (system* "makeinfo" "./doc/gambit.txi"
-                         "-o" "./doc"))))))
+     (list #:configure-flags
+           ;; According to the ./configure script, this makes the build slower
+           ;; and use >= 1 GB memory, but makes Gambit much faster.
+           #~(list "--enable-single-host")
+           ;; Gambit info pages in gambit-v4_9_7.tgz come with invalid contents.
+           ;; We need to build our own gambit.info.
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'build 'build-info
+                 (lambda _
+                   (delete-file "doc/gambit.info")
+                   (invoke "make" "-C" "doc" "info"))))))
     (native-inputs (list texinfo))
     (home-page "http://www.gambitscheme.org/")
     (synopsis "Efficient Scheme interpreter and compiler")
