@@ -6390,7 +6390,7 @@ of pluggable tools to help the programmer in various ways.  Some example tools
 are source structure, project manager, interactive help, workspace...")
     (license license:bsd-2)))
 
-(define-public snakemake
+(define-public snakemake-8
   (package
     (name "snakemake")
     (version "8.30.0")
