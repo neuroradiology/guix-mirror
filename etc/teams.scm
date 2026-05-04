@@ -1661,6 +1661,11 @@ the \"texlive\" importer."
                        "tok")
   electronics)
 
+(define-member (person "Yappaholic"
+                       "sav.boyar@gmail.com"
+                       "Yappaholic")
+  kernel)
+
 
 (define (find-team name)
   (or (hash-ref %teams (string->symbol name))
