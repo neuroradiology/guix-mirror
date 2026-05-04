@@ -2288,7 +2288,7 @@ functions.")
 (define-public go-github-com-aws-aws-sdk-go-v2
   (package
     (name "go-github-com-aws-aws-sdk-go-v2")
-    (version "1.41.1")
+    (version "1.41.7")
     (source
      (origin
        (method git-fetch)
@@ -2297,7 +2297,7 @@ functions.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "04cv6g96hhmjl6snql6a909grq4yxyjk95a3dzk6mpihvg79q47p"))
+        (base32 "1j68835z0dgzxwf3m4gfir50wi6r30yx3g78y63x55sdg2imbhsk"))
        ;; XXX: It contains a lot of sub packages defined with go.mod, consider
        ;; to pack them separately.
        (modules '((guix build utils)))
@@ -2325,6 +2325,7 @@ functions.")
                             "feature/s3/manager"
                             "internal/configsources"
                             "internal/endpoints/v2"
+                            "service/cloudwatchlogs"
                             "service/iam"
                             "service/kms"
                             "service/s3"
