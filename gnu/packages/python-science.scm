@@ -3547,7 +3547,7 @@ its executor plugins.")
 (define-public python-snakemake-interface-report-plugins
   (package
     (name "python-snakemake-interface-report-plugins")
-    (version "1.1.0")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch)
@@ -3557,7 +3557,7 @@ its executor plugins.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0i6z9vk6nv2m3jsym0glrb7h9isdlfza2yq14vbqcslybdi9ykfa"))))
+        (base32 "15nyvncblqf2fkl14ppjlsjn6sa6b586fsi36n0fz1fsqdmwj863"))))
     (build-system pyproject-build-system)
     (arguments
      (list
