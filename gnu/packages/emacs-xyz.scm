@@ -1573,6 +1573,28 @@ control system, integrating it with Emacs's built-in version control
 framework.")
     (license license:gpl3+)))
 
+(define-public emacs-vc-backup
+  (package
+    (name "emacs-vc-backup")
+    (version "1.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/pkal/vc-backup.el.git")
+             (commit "28412c81c3b046616fd8edf82d05bb2d83d0c306")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xdxl54zlvcim14czh34mdb0pa73viv1sqfgw8zzqyb5gjjng3rz"))))
+    (build-system emacs-build-system)
+    (propagated-inputs (list emacs-compat))
+    (home-page "https://codeberg.org/pkal/vc-backup.el")
+    (synopsis "VC backend for versioned backups")
+    (description
+     "This package provides a VC backend that uses versioned backup files
+as a simple local version control mechanism.")
+    (license license:gpl3+)))
+
 (define-public emacs-telephone-line
   (package
     (name "emacs-telephone-line")
