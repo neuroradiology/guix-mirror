@@ -3679,6 +3679,22 @@ its software deployment plugins.")
 Snakemake and its storage plugins.")
     (license license:expat)))
 
+(define-public python-snakemake-interface-storage-plugins-4
+  (package
+    (inherit python-snakemake-interface-storage-plugins-3)
+    (name "python-snakemake-interface-storage-plugins")
+    (version "4.3.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url (string-append "https://github.com/snakemake/"
+                                 "snakemake-interface-storage-plugins"))
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1jqc8wlnnj25sma0xv441hww8sxacnx5jsd5pisdznhcd9gmhn4i"))))))
+
 (define-public python-snakemake-executor-plugin-slurm-jobstep
   (package
     (name "python-snakemake-executor-plugin-slurm-jobstep")
