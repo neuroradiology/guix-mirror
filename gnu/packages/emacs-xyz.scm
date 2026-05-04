@@ -1595,6 +1595,28 @@ framework.")
 as a simple local version control mechanism.")
     (license license:gpl3+)))
 
+(define-public emacs-vc-got
+  (package
+    (name "emacs-vc-got")
+    (version "1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/omar-polo/vc-got.git")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "006fansniplx494jj818xn3nl6gxydgj8rk3jcbmkdpb221b7y7y"))))
+    (build-system emacs-build-system)
+    (arguments (list #:tests? #f)) ;no test suite
+    (home-page "https://projects.omarpolo.com/vc-got.html")
+    (synopsis "VC backend for Game of Trees VCS")
+    (description
+     "This package provides a VC backend for Game of Trees (got), an
+opinionated version control system based on Git repository format.")
+    (license license:gpl3+)))
+
 (define-public emacs-telephone-line
   (package
     (name "emacs-telephone-line")
