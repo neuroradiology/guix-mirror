@@ -3455,7 +3455,7 @@ proportional-integral-derivative} controller.")
 (define-public python-snakemake-interface-common
   (package
     (name "python-snakemake-interface-common")
-    (version "1.17.4")
+    (version "1.23.0")
     (source
      (origin
        (method git-fetch)
@@ -3464,7 +3464,7 @@ proportional-integral-derivative} controller.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "19fyqs048zdvrmq5sdayzch850kwsyv2x6xn57cjjzcm4zpjrh9w"))))
+        (base32 "1m6a7a81s999wgdfhvq8065aw6x4qr1ya811fsgjim57k6sf8yqg"))))
     (build-system pyproject-build-system)
     (arguments
      (list #:phases
@@ -3473,8 +3473,8 @@ proportional-integral-derivative} controller.")
                  (lambda* (#:key tests? #:allow-other-keys)
                    (when tests?
                      (invoke "python3" "tests/tests.py")))))))
-    (native-inputs (list python-poetry-core python-pytest))
-    (propagated-inputs (list python-argparse-dataclass python-configargparse))
+    (native-inputs (list python-setuptools python-pytest))
+    (propagated-inputs (list python-argparse-dataclass python-configargparse python-packaging))
     (home-page "https://github.com/snakemake/snakemake-interface-common")
     (synopsis "Common functions and classes for Snakemake and its plugins")
     (description "This package provides common functions and classes
