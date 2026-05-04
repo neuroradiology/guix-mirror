@@ -1550,6 +1550,29 @@ repositories through the
 server}.  The main advantage compared to @code{vc-hg} is speed.")
     (license license:gpl3+)))
 
+(define-public emacs-vc-jj
+  (package
+    (name "emacs-vc-jj")
+    (version "0.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://codeberg.org/emacs-jj-vc/vc-jj.el")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0wqvfw2mgzppq1r81iw3dnr0dfwvhsn7s0q4bg24njzg5zfr6zm2"))))
+    (build-system emacs-build-system)
+    (propagated-inputs (list emacs-compat))
+    (home-page "https://codeberg.org/emacs-jj-vc/vc-jj.el")
+    (synopsis "VC backend for the Jujutsu version control system")
+    (description
+     "This package provides a VC backend for the Jujutsu (jj) version
+control system, integrating it with Emacs's built-in version control
+framework.")
+    (license license:gpl3+)))
+
 (define-public emacs-telephone-line
   (package
     (name "emacs-telephone-line")
