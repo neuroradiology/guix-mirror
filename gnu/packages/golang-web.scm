@@ -5114,6 +5114,79 @@ supported plugins.")
 containernetworking team.")
     (license license:asl2.0)))
 
+(define-public go-github-com-containers-gvisor-tap-vsock
+  (package
+    (name "go-github-com-containers-gvisor-tap-vsock")
+    (version "0.8.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/containers/gvisor-tap-vsock")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1xz710dmy58gngd0qizjw8g9nkraksqald8vzhwc5h36dqkc8nrf"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (delete-file-recursively "vendor")
+            ;; Submodules with their own go.mod files and packed as separated
+            ;; packages:
+            ;;
+            ;; - github.com/containers/gvisor-tap-vsock/tools
+            (delete-file-recursively "tools")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/containers/gvisor-tap-vsock"
+      #:test-flags
+      #~(list "-skip"
+              (string-join
+                ;; Received unexpected error:
+                ;; listen unix /tmp/guix-.../test.sock: bind: invalid argument
+               (list "TestNotificationSender_Success"
+                     ;; Requires network
+                     "TestSuite"
+                     "TestDNS")
+               "|"))))
+    (native-inputs (list go-github-com-stretchr-testify))
+    (propagated-inputs (list go-github-com-apparentlymart-go-cidr
+                             go-github-com-containers-winquit
+                             go-github-com-coreos-stream-metadata-go
+                             go-github-com-dustin-go-humanize
+                             go-github-com-foxcpp-go-mockdns
+                             go-github-com-google-gopacket
+                             go-github-com-inetaf-tcpproxy
+                             go-github-com-insomniacslk-dhcp
+                             go-github-com-linuxkit-virtsock
+                             go-github-com-mdlayher-vsock
+                             ;; go-github-com-microsoft-go-winio ;Windows only
+                             go-github-com-miekg-dns
+                             go-github-com-onsi-ginkgo
+                             go-github-com-onsi-gomega
+                             go-github-com-opencontainers-go-digest
+                             go-github-com-sirupsen-logrus
+                             go-github-com-songgao-packets
+                             go-github-com-songgao-water
+                             go-github-com-vishvananda-netlink
+                             go-golang-org-x-crypto
+                             go-golang-org-x-mod
+                             go-golang-org-x-sync
+                             go-golang-org-x-sys
+                             go-gopkg-in-yaml-v3
+                             go-gvisor-dev-gvisor))
+    (home-page "https://github.com/containers/gvisor-tap-vsock")
+    (synopsis "Network stack based on gVisor written in Go")
+    (description
+     "This package provides a replacement for
+@url{https://gitlab.com/qemu-project/libslirp,libslirp} and
+@url{https://github.com/moby/vpnkit,VPNKit}, written in pure Go.  It is based
+on the network stack of
+@url{https://github.com/google/gvisor/tree/master/pkg/tcpip,@code{gVisor}}.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-coreos-go-iptables
   (package
     (name "go-github-com-coreos-go-iptables")
