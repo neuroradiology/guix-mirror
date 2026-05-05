@@ -777,6 +777,7 @@ GNU_SYSTEM_MODULES =				\
   %D%/services/pam-mount.scm			\
   %D%/services/power.scm			\
   %D%/services/science.scm			\
+  %D%/services/search.scm			\
   %D%/services/security.scm			\
   %D%/services/security-token.scm		\
   %D%/services/shepherd.scm			\
@@ -890,6 +891,7 @@ GNU_SYSTEM_MODULES =				\
   %D%/tests/reconfigure.scm			\
   %D%/tests/rsync.scm				\
   %D%/tests/samba.scm				\
+  %D%/tests/search.scm				\
   %D%/tests/sddm.scm				\
   %D%/tests/security.scm			\
   %D%/tests/security-token.scm			\

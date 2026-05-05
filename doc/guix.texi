@@ -444,6 +444,7 @@ Services
 * Virtualization Services::     Virtualization services.
 * Version Control Services::    Software version control servers.
 * Game Services::               Game servers.
+* Search Services::             Search and indexing services.
 * PAM Mount Service::           Service to mount volumes when logging in.
 * Guix Services::               Services relating specifically to Guix.
 * Linux Services::              Services tied to the Linux kernel.
@@ -20057,6 +20058,7 @@ declaration.
 * Virtualization Services::     Virtualization services.
 * Version Control Services::    Software version control servers.
 * Game Services::               Game servers.
+* Search Services::             Search and indexing services.
 * PAM Mount Service::           Service to mount volumes when logging in.
 * Guix Services::               Services relating specifically to Guix.
 * Linux Services::              Services tied to the Linux kernel.
@@ -44657,6 +44659,13 @@ The wesnoth server package to use.
 The port to bind the server to.
 @end table
 @end deftp
+
+@node Search Services
+@subsection Search Services
+
+@subsubheading Meilisearch service
+@cindex meilisearch
+@cindex search engine
 
 
 @node PAM Mount Service
