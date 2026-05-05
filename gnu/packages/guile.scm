@@ -379,11 +379,9 @@ without requiring the source code to be rewritten.")
               (snippet '(for-each delete-file
                                   (find-files "prebuilt" "\\.go$")))))
 
-    ;; Build with the bundled mini-GMP to avoid interference with GnuTLS' own
-    ;; use of GMP via Nettle: <https://issues.guix.gnu.org/46330>.
     (propagated-inputs
      (modify-inputs (package-propagated-inputs guile-2.2)
-       (delete "gmp" "libltdl")))
+       (delete "libltdl")))
     (arguments
      (substitute-keyword-arguments (package-arguments guile-2.0)
        ;; Guile 3.0.9 is bit-reproducible when built in parallel, thanks to
@@ -411,7 +409,6 @@ without requiring the source code to be rewritten.")
                               " -Wno-error=implicit-function-declaration"
                               " -Wno-error=incompatible-pointer-types"))
                         #~())
-                 "--enable-mini-gmp"
                  '("--disable-static")))
        ((#:phases phases)
         #~(modify-phases #$phases
@@ -603,9 +600,7 @@ without requiring the source code to be rewritten.")
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
-           #~'("--disable-silent-rules"
-               "--enable-mini-gmp")               ;for Guile >= 3.0.6
-
+           #~'("--disable-silent-rules")
            #:phases
            #~(modify-phases %standard-phases
                (add-before 'build 'chdir
