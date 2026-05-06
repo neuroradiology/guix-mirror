@@ -8973,13 +8973,13 @@ provided for those who need a drop-in replacement for Markdown.pl.")
 (define-public ghc-pandoc-server
   (package
     (name "ghc-pandoc-server")
-    (version "0.1.0.11")
+    (version "0.1.2")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "pandoc-server" version))
        (sha256
-        (base32 "1686kl05pr6bqrmg5dda1d7m9dmk0c087fpg54r9v5iy1x732gws"))))
+        (base32 "1igs9fkbid824pj2bxgwk4s485fgc8sn9qqcbafyybfs571qqw1x"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "pandoc-server")))
     (inputs (list ghc-pandoc
