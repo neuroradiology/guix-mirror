@@ -15577,13 +15577,13 @@ provided.")
 (define-public ghc-citeproc
   (package
     (name "ghc-citeproc")
-    (version "0.9.0.1")
+    (version "0.13")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "citeproc" version))
        (sha256
-        (base32 "1s1gdd7piwssp5b6bwbfyp9sfna052v3rayav7di44yapm5dazmr"))))
+        (base32 "1dvpb2yh4z84xcw95pdzfmwlll6bdz0in382ilhwd3jhd7jy4b67"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "citeproc")))
     (inputs (list ghc-safe
