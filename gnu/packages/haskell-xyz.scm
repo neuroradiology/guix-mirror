@@ -15276,13 +15276,13 @@ for compilers with @code{PolyKinds}.")
 (define-public ghc-typst
   (package
     (name "ghc-typst")
-    (version "0.8.0.2")
+    (version "0.9.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "typst" version))
        (sha256
-        (base32 "1q17vy9x5g64zzw5156bdh3mippin6ygkc3yqk0mbffkrfdcn21m"))))
+        (base32 "013li974rqm125k8kj12mc1j84pzqx4k9rf3nci57mfv4z6wb36v"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "typst")))
     (inputs (list ghc-typst-symbols
