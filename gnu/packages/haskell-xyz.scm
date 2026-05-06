@@ -18039,13 +18039,13 @@ attention to the TOML 1.0.0 semantics for defining tables.")
 (define-public ghc-hslua-typing
   (package
     (name "ghc-hslua-typing")
-    (version "0.1.1")
+    (version "0.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-typing" version))
        (sha256
-        (base32 "0k09g97ysi5db6a3rdfj2j6wsb12dbhvnbcgqvy686mpa6rwg6j4"))))
+        (base32 "0wsvvfdpca6chd0y9birzylg2ljv2a5p4zb4nl4xgra426lzmkh4"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-typing")))
     (inputs (list ghc-hslua-core ghc-hslua-marshalling))
