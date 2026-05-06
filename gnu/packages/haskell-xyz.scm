@@ -5945,13 +5945,13 @@ already been loaded before the loader can be added.")
 (define-public ghc-hslua-module-text
   (package
     (name "ghc-hslua-module-text")
-    (version "1.1.1")
+    (version "1.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-module-text" version))
        (sha256
-        (base32 "16635kdanaiwn5rdmkaga6d9jhw8zrvhpnqsyqm0zap98n6b146b"))))
+        (base32 "0bnnmi165msx79rp50d429h4cfmar4x1j6adk17hxjm6ph2nzb0m"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-module-text")))
     (inputs (list ghc-hslua-core ghc-hslua-packaging ghc-hslua-marshalling))
