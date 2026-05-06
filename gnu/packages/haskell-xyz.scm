@@ -17701,13 +17701,13 @@ scripting language <https://lua.org Lua>.")
 (define-public ghc-hslua-module-version
   (package
     (name "ghc-hslua-module-version")
-    (version "1.1.1")
+    (version "1.2.0.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-module-version" version))
        (sha256
-        (base32 "0h0a4gk17bi7hh34yh5dva7zz1pyc5b8lm8kij5ri3jnsm259r29"))))
+        (base32 "1aakzdk1jvvwx0caa8nbvfwp2ysqhd5nvanyqy8xjz5cj5jwk0l5"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-module-version")))
     (inputs (list ghc-hslua-core ghc-hslua-marshalling ghc-hslua-packaging))
