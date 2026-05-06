@@ -11903,13 +11903,13 @@ colored text.")
 (define-public ghc-skylighting
   (package
     (name "ghc-skylighting")
-    (version "0.14.6")
+    (version "0.14.7")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "skylighting" version))
        (sha256
-        (base32 "1g73jsxq4ybbghiqyrs3aly5km90qsmp2yvyp399hr7f7pjkpqza"))))
+        (base32 "07q087vryki5dklha90bh7v36a70rf8ii3k1ggdgfnms1b76ppq5"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "skylighting")))
     (inputs (list ghc-skylighting-core
