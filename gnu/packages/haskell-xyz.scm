@@ -17625,13 +17625,13 @@ executable provided in a default Lua installation.")
 (define-public ghc-hslua-module-zip
   (package
     (name "ghc-hslua-module-zip")
-    (version "1.1.4")
+    (version "1.2.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-module-zip" version))
        (sha256
-        (base32 "1ij2rmy8m4pw7k7w5vvb3g934kms60vhzhhp8kryknbi6bsg8lsy"))))
+        (base32 "0nv665shbsg8v27gvlgz18y0cgvy20aflkdqlcs89sm5lxw8wjnq"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-module-zip")))
     (inputs (list ghc-hslua-core
