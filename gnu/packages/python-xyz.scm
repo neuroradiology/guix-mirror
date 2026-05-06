@@ -8944,13 +8944,13 @@ and convert DDL to BigQuery JSON schema.")
 (define-public python-jsonschema
   (package
     (name "python-jsonschema")
-    (version "4.23.0")
+    (version "4.26.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "jsonschema" version))
        (sha256
-        (base32 "1i3b4sckkc3v8vckqa11xbrj695qzrzsfzrkclra6lb3ybz9f56p"))))
+        (base32 "09p35g5zmagzm6dri1gz314jxk7wydqf2z2vzhdsmn7s5rz709hc"))))
     (build-system pyproject-build-system)
     (arguments
      (list
