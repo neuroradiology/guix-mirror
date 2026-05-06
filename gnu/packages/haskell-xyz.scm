@@ -8888,13 +8888,13 @@ code.  It was designed for use in @code{Pandoc}.")
 (define-public ghc-pandoc
   (package
     (name "ghc-pandoc")
-    (version "3.7.0.2")
+    (version "3.9.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "pandoc" version))
        (sha256
-        (base32 "1l33amh5dkbxbgicvk4hh231b8x36fb90jlpxmgqwfqldk7j3lmz"))))
+        (base32 "0v1b3n9sn25kblhnzn1p0l5pv0raj93byx75jqbssnj854qshik4"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "pandoc")))
     (inputs (list ghc-xml
@@ -8904,6 +8904,7 @@ code.  It was designed for use in @code{Pandoc}.")
                   ghc-juicypixels
                   ghc-aeson
                   ghc-aeson-pretty
+                  ghc-asciidoc
                   ghc-attoparsec
                   ghc-base64-bytestring
                   ghc-blaze-html
