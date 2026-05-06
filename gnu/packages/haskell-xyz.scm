@@ -17652,13 +17652,13 @@ archives.")
 (define-public ghc-hslua-objectorientation
   (package
     (name "ghc-hslua-objectorientation")
-    (version "2.3.1")
+    (version "2.5.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-objectorientation" version))
        (sha256
-        (base32 "1avxiqcr2k4wdi3da1h4qwis589xvvdz0abggcklbigjc08vf90q"))))
+        (base32 "1rj2ciyvp2b5bnkv0059cjc9358n5dy6whzsyri33qs85zza2bq3"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-objectorientation")))
     (inputs (list ghc-hslua-core ghc-hslua-marshalling ghc-hslua-typing))
