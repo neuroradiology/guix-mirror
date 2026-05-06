@@ -12862,13 +12862,13 @@ dependency.")
 (define-public ghc-texmath
   (package
     (name "ghc-texmath")
-    (version "0.12.10.3")
+    (version "0.13.1.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "texmath" version))
        (sha256
-        (base32 "0xpv5zxaixn2kkc3kn547jg7rkg6bl2mrmxiwvxf2r0qgj4kmr2p"))))
+        (base32 "0ws4zqzd5n63mf6622gvimgj23gr4khicx655dcjjm18ypfd9886"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "texmath")))
     (inputs (list ghc-syb ghc-xml ghc-pandoc-types ghc-typst-symbols ghc-split))
