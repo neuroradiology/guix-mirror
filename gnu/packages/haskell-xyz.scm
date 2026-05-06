@@ -17678,13 +17678,13 @@ archives.")
 (define-public ghc-hslua-packaging
   (package
     (name "ghc-hslua-packaging")
-    (version "2.3.1")
+    (version "2.4.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-packaging" version))
        (sha256
-        (base32 "0wr1az0mq0q4xk0x4an0sxsnnjvpcfhcgqdlmp23yylzkbbaxp1n"))))
+        (base32 "1kg6fn70zpq44zabca1d4mijqqfpyn3lp6zacbhcbmk67109yxll"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-packaging")))
     (inputs (list ghc-hslua-core ghc-hslua-marshalling
