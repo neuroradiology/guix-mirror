@@ -180,6 +180,7 @@
 ;;; Copyright © 2025 Isidor Zeuner <guix@quidecco.pl>
 ;;; Copyright © 2025 Andy Tai <atai@atai.org>
 ;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
+;;; Copyright © 2026 Reza Housseini <reza@housseini.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -263,6 +264,7 @@
   #:use-module (gnu packages maths)
   #:use-module (gnu packages messaging)
   #:use-module (gnu packages monitoring)
+  #:use-module (gnu packages mpi)
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages networking)
@@ -7072,6 +7074,45 @@ openmicroscopy/omero-blitz/~a/omero-blitz-~a-python.zip"
       (description "This package provides Python bindings to the OMERO.blitz
 server.")
       (license license:gpl2))))
+
+(define-public python-openpmd-api
+  (package
+    (name "python-openpmd-api")
+    ;; This can be removed when version 0.17.1 is released
+    (properties '((commit . "ec8251eaa80ecc7182f83de2180d020f42978046")
+                  (revision . "0")))
+    (version (git-version "0.17.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/openPMD/openPMD-api")
+             (commit (assoc-ref properties 'commit))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1y9jz1igjwcrxh5w31q0dmzb9hpizbmg4yzma14ca3pcs0na4mqc"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DopenPMD_SUPERBUILD=OFF")))
+    (native-inputs (list catch2 python-numpy))
+    (inputs (list hdf5
+                  nlohmann-json
+                  openmpi
+                  pybind11
+                  python
+                  toml11))
+    (propagated-inputs (list python-mpi4py))
+    (home-page "https://openpmd-api.readthedocs.io/")
+    (synopsis "C++ & Python API for Scientific I/O")
+    (description
+     "openPMD is an open meta-data schema that provides meaning and
+self-description for data sets in science and engineering. See the openPMD
+standard for details of this schema.")
+    (license (list license:gpl3 license:lgpl3))))
 
 (define-public python-openpyxl
   (package
