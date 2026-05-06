@@ -18001,13 +18001,13 @@ attention to the TOML 1.0.0 semantics for defining tables.")
 (define-public ghc-hslua-module-doclayout
   (package
     (name "ghc-hslua-module-doclayout")
-    (version "1.2.0.1")
+    (version "1.2.1.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-module-doclayout" version))
        (sha256
-        (base32 "139l4sh9pllm0zjgv3w7scbpd0cgn23r95fdlchavsdfwkpvcx17"))))
+        (base32 "06bbpxcpsrlxrf59appi49qq6qd8nfqgspfp0dx2xyzczgk5h863"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-module-doclayout")))
     (inputs (list ghc-doclayout ghc-hslua))
