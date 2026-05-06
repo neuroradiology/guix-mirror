@@ -40882,6 +40882,10 @@
   (crate-source "yoke-derive" "0.8.2"
                 "13l5y5sz4lqm7rmyakjbh6vwgikxiql51xfff9hq2j485hk4r16y"))
 
+(define rust-yrs-0.26.0
+  (crate-source "yrs" "0.26.0"
+                "1pslgpbdnz4czzhxc96gihg1pjplr23fymwdqphlg6czhqnjylc9"))
+
 (define rust-yubico-ng-0.14.1
   (crate-source "yubico_ng" "0.14.1"
                 "0z46a111hvhj1rdy4pk34sz4zaf3ammxwi5iakpbi3vbnksq36cj"))
@@ -76361,6 +76365,63 @@
                                    rust-wit-parser-0.244.0
                                    rust-zerocopy-0.8.48
                                    rust-zerocopy-derive-0.8.48
+                                   rust-zmij-1.0.21))
+                     (pycrdt =>
+                             (list rust-arc-swap-1.9.1
+                                   rust-async-lock-3.4.2
+                                   rust-async-trait-0.1.89
+                                   rust-bitflags-2.11.1
+                                   rust-bumpalo-3.20.2
+                                   rust-cfg-if-1.0.4
+                                   rust-concurrent-queue-2.5.0
+                                   rust-crossbeam-utils-0.8.21
+                                   rust-dashmap-6.1.0
+                                   rust-event-listener-5.4.1
+                                   rust-event-listener-strategy-0.5.4
+                                   rust-fastrand-2.4.1
+                                   rust-getrandom-0.3.4
+                                   rust-hashbrown-0.14.5
+                                   rust-heck-0.5.0
+                                   rust-itoa-1.0.18
+                                   rust-js-sys-0.3.97
+                                   rust-libc-0.2.186
+                                   rust-lock-api-0.4.14
+                                   rust-memchr-2.8.0
+                                   rust-once-cell-1.21.4
+                                   rust-parking-2.2.1
+                                   rust-parking-lot-core-0.9.12
+                                   rust-pin-project-lite-0.2.17
+                                   rust-portable-atomic-1.13.1
+                                   rust-proc-macro2-1.0.106
+                                   rust-pyo3-0.28.3
+                                   rust-pyo3-build-config-0.28.3
+                                   rust-pyo3-ffi-0.28.3
+                                   rust-pyo3-macros-0.28.3
+                                   rust-pyo3-macros-backend-0.28.3
+                                   rust-quote-1.0.45
+                                   rust-r-efi-5.3.0
+                                   rust-redox-syscall-0.5.18
+                                   rust-rustversion-1.0.22
+                                   rust-scopeguard-1.2.0
+                                   rust-serde-1.0.228
+                                   rust-serde-core-1.0.228
+                                   rust-serde-derive-1.0.228
+                                   rust-serde-json-1.0.149
+                                   rust-smallstr-0.3.1
+                                   rust-smallvec-1.15.1
+                                   rust-syn-2.0.117
+                                   rust-target-lexicon-0.13.5
+                                   rust-thiserror-2.0.18
+                                   rust-thiserror-impl-2.0.18
+                                   rust-unicode-ident-1.0.24
+                                   rust-wasip2-1.0.3+wasi-0.2.9
+                                   rust-wasm-bindgen-0.2.120
+                                   rust-wasm-bindgen-macro-0.2.120
+                                   rust-wasm-bindgen-macro-support-0.2.120
+                                   rust-wasm-bindgen-shared-0.2.120
+                                   rust-windows-link-0.2.1
+                                   rust-wit-bindgen-0.57.1
+                                   rust-yrs-0.26.0
                                    rust-zmij-1.0.21))
                      (python-bed-reader =>
                                         (list rust-adler2-2.0.1
