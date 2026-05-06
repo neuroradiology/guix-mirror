@@ -11805,13 +11805,13 @@ provided.  Skylighting is intended to be the successor to highlighting-kate.")
 (define-public ghc-skylighting-format-blaze-html
   (package
     (name "ghc-skylighting-format-blaze-html")
-    (version "0.1.1.3")
+    (version "0.1.2")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "skylighting-format-blaze-html" version))
        (sha256
-        (base32 "1rjjfcnq1395zmgxv123yy3khia7swrhcr77h8lg4h5jxgm2rs24"))))
+        (base32 "13jcjpdsi29cw2kwghiczh0l3k49da03crlwjfrrq0zxmkkc07mi"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "skylighting-format-blaze-html")))
     (inputs (list ghc-skylighting-core ghc-blaze-html))
