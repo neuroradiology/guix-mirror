@@ -55063,6 +55063,7 @@
                                  rust-anstyle-parse-0.2.7
                                  rust-anstyle-query-1.1.5
                                  rust-anstyle-wincon-3.0.11
+                                 rust-anyhow-1.0.102
                                  rust-assert-matches-1.5.0
                                  rust-autocfg-1.5.0
                                  rust-bitflags-2.10.0
@@ -55077,6 +55078,9 @@
                                  rust-clap-lex-0.7.7
                                  rust-colorchoice-1.0.4
                                  rust-cpufeatures-0.2.17
+                                 rust-crossbeam-deque-0.8.6
+                                 rust-crossbeam-epoch-0.9.18
+                                 rust-crossbeam-utils-0.8.21
                                  rust-crypto-common-0.1.7
                                  rust-digest-0.10.7
                                  rust-dirs-6.0.0
@@ -55093,6 +55097,7 @@
                                  rust-globset-0.4.18
                                  rust-hashbrown-0.16.1
                                  rust-heck-0.5.0
+                                 rust-ignore-0.4.25
                                  rust-is-terminal-polyfill-1.70.2
                                  rust-itertools-0.14.0
                                  rust-jobserver-0.1.34
@@ -55135,10 +55140,12 @@
                                  rust-rust-embed-8.11.0
                                  rust-rust-embed-impl-8.11.0
                                  rust-rust-embed-utils-8.11.0
+                                 rust-rustc-version-0.4.1
                                  rust-same-file-1.0.6
                                  rust-scc-2.4.0
                                  rust-scopeguard-1.2.0
                                  rust-sdd-3.0.10
+                                 rust-semver-1.0.28
                                  rust-serde-1.0.228
                                  rust-serde-core-1.0.228
                                  rust-serde-derive-1.0.228
@@ -55150,6 +55157,7 @@
                                  rust-siphasher-1.0.2
                                  rust-smallvec-1.15.1
                                  rust-strsim-0.11.1
+                                 rust-strum-macros-0.28.0
                                  rust-syn-2.0.114
                                  rust-thiserror-2.0.18
                                  rust-thiserror-impl-2.0.18
