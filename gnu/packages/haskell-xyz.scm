@@ -17229,13 +17229,13 @@ to load the package. . <http://www.inf.puc-rio.br/~roberto/lpeg/>")
 (define-public ghc-pandoc-lua-marshal
   (package
     (name "ghc-pandoc-lua-marshal")
-    (version "0.3.1")
+    (version "0.3.2.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "pandoc-lua-marshal" version))
        (sha256
-        (base32 "0869amr9w5s90dha694vy6rwfni7p1wp9dyjyyk2jvh8h22gcpr0"))))
+        (base32 "04gakgcyqj5pjnfv4xnfsbkskfbq2lnc2in8g06hffp55cnz0p1a"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "pandoc-lua-marshal")))
     (inputs (list ghc-aeson
