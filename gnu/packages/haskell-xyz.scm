@@ -9002,13 +9002,13 @@ provided for those who need a drop-in replacement for Markdown.pl.")
 (define-public ghc-pandoc-lua-engine
   (package
     (name "ghc-pandoc-lua-engine")
-    (version "0.4.3")
+    (version "0.5.2")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "pandoc-lua-engine" version))
        (sha256
-        (base32 "1s5g1mvl13pa411kyd2jp5jz0lw8alxqpv984nnfnq17d2nj4mkw"))))
+        (base32 "08lg5qsacgll5yvbh28r4x79hzhl7vm6jn8xw5wrqf9wgd7rbblk"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "pandoc-lua-engine")))
     (inputs (list ghc-aeson
@@ -9031,9 +9031,6 @@ provided for those who need a drop-in replacement for Markdown.pl.")
                   ghc-pandoc-types))
     (native-inputs (list ghc-tasty ghc-tasty-golden ghc-tasty-hunit
                          ghc-tasty-lua))
-    (arguments
-     `(#:cabal-revision ("2"
-                         "0a00gmr5ymp5jl6dp6f1qcmyxcqz1nqp2d4y6x1342zhqsi1zs8s")))
     (home-page "https://pandoc.org")
     (synopsis "Lua engine to power custom pandoc conversions")
     (description
