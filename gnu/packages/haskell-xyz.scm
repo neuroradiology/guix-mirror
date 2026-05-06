@@ -15783,13 +15783,13 @@ at runtime.")
 (define-public ghc-hslua-module-path
   (package
     (name "ghc-hslua-module-path")
-    (version "1.1.1")
+    (version "1.2.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-module-path" version))
        (sha256
-        (base32 "035q8ll2bkm25m4q24zby35gy6ihrg21qlqmmk6af8rz09kjyal0"))))
+        (base32 "03xqvg0278lvc644yzbc8gafdm1nmhm56h29gsvmx7yqki31h97j"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-module-path")))
     (inputs (list ghc-hslua-core ghc-hslua-marshalling ghc-hslua-packaging))
