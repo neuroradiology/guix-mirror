@@ -3394,13 +3394,13 @@ Dual to @code{Traversable}.")
 (define-public ghc-djot
   (package
     (name "ghc-djot")
-    (version "0.1.2.2")
+    (version "0.1.4")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "djot" version))
        (sha256
-        (base32 "17fqnzacnnraij9lwca25761sn5gaxjd42vnpmd397fdzd5dm6fh"))))
+        (base32 "03qlk8r62j6nsjbbyp8510gn29vg3i2s4vq0p0qyr2679y5i6v8h"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "djot")))
     (inputs (list ghc-doclayout))
