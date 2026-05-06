@@ -200,11 +200,13 @@ As a result, the S-expression will be approximate if GEXP has references."
                          ((not (record? thing)) ; a S-exp
                           thing)
                          ((serializable-plain-file? thing)
-                          `(plain-file ,(plain-file-name thing)
-                                       ,(plain-file-content thing)))
+                          (list 'unquote (plain-file
+                                          ,(plain-file-name thing)
+                                          ,(plain-file-content thing))))
                          ((serializable-local-file? thing)
-                          `(local-file ,(local-file-file thing)
-                                       ,(local-file-name thing)))
+                          (list 'unquote (local-file
+                                          ,(local-file-file thing)
+                                          ,(local-file-name thing))))
                          (#true
                           ;; Simply returning 'thing' won't work in some
                           ;; situations; see 'write-gexp' below.
