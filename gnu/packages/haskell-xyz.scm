@@ -9040,13 +9040,13 @@ provided for those who need a drop-in replacement for Markdown.pl.")
 (define-public pandoc
   (package
     (name "pandoc")
-    (version "3.7.0.2")
+    (version "3.9.0.2")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "pandoc-cli" version))
        (sha256
-        (base32 "0g9x7h2aimiffnv03pcvai64kpwxykz18kd126x92lpsdjwclkgz"))))
+        (base32 "084q8f3y9p2a4vjaqir56r35fjb277i6pkwn1kl3r7xgqjw3a1bj"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "pandoc-cli")))
     (arguments
