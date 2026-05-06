@@ -11768,13 +11768,13 @@ enumerations.")
 (define-public ghc-skylighting-core
   (package
     (name "ghc-skylighting-core")
-    (version "0.14.6")
+    (version "0.14.7")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "skylighting-core" version))
        (sha256
-        (base32 "1zvdgrqqr9xlbnrrp2lbrxqdbpjl11j13qbpibp5rl3y5azqn89y"))))
+        (base32 "1gbxmdfmbjpnwva9r4vak3c98prpplk0zqcsh5lwpda389xvqkz0"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "skylighting-core")))
     (inputs (list ghc-aeson
@@ -11792,9 +11792,6 @@ enumerations.")
                          ghc-quickcheck
                          ghc-diff
                          ghc-pretty-show))
-    (arguments
-     `(#:cabal-revision ("1"
-                         "0yz5yjvllkxwjzdg7jhm7ma8lv7ymwy3cl4myv0j4krgp30lcdc8")))
     (home-page "https://github.com/jgm/skylighting")
     (synopsis "Syntax highlighting library")
     (description
