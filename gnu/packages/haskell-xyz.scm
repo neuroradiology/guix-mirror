@@ -5920,17 +5920,17 @@ described in @url{https://www.lua.org/}.")
 (define-public ghc-hslua-module-system
   (package
     (name "ghc-hslua-module-system")
-    (version "1.1.3")
+    (version "1.3.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua-module-system" version))
        (sha256
-        (base32 "0skdgb21x2zdyv1m3ai4n8axnk85i3s08pvsrkjwwsfcr7v3r432"))))
+        (base32 "1fwglklhxb56135ki8c6rf61c0pq28m1myrfkdb8wvi51hhyb5pf"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua-module-system")))
     (inputs (list ghc-hslua-core ghc-hslua-packaging ghc-hslua-marshalling
-                  ghc-temporary))
+                  ghc-hslua-list ghc-temporary))
     (native-inputs (list ghc-tasty ghc-tasty-hunit ghc-tasty-lua))
     (home-page "https://github.com/hslua/hslua")
     (synopsis "Lua module wrapper around Haskell's System module")
