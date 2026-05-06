@@ -15257,13 +15257,13 @@ for compilers with @code{PolyKinds}.")
 (define-public ghc-typst-symbols
   (package
     (name "ghc-typst-symbols")
-    (version "0.1.8.1")
+    (version "0.1.9.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "typst-symbols" version))
        (sha256
-        (base32 "1va29x72r0w0bms7wfsrhbnfn8cha1ghbaj33y62kflm50k9hwrg"))))
+        (base32 "0pqjdmyclljsybipcmyas4pifggndf47bvahnpcaflnw9db73j63"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "typst-symbols")))
     (home-page "https://github.com/jgm/typst-symbols")
