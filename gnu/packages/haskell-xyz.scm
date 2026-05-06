@@ -5887,13 +5887,13 @@ handler built in.")
 (define-public ghc-hslua
   (package
     (name "ghc-hslua")
-    (version "2.3.1")
+    (version "2.5.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "hslua" version))
        (sha256
-        (base32 "096x45rz1czsnilpn3my5vyafw9dn8qdnmf0apz0q3y3wa4840j9"))))
+        (base32 "13wj85dhb6zkn98y9ddg9fgqrvw12cz3r91cxnlhhqlajjm5iawx"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "hslua")))
     (inputs (list ghc-hslua-aeson
