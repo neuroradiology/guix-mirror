@@ -422,6 +422,26 @@ colored output using the ansi-terminal package.")
 style.")
     (license license:bsd-3)))
 
+(define-public ghc-asciidoc
+  (package
+    (name "ghc-asciidoc")
+    (version "0.1.0.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "asciidoc" version))
+       (sha256
+        (base32 "0djdvr06xs77c5gp57s13r96zpgbdglb6ay53ql4mlm4120d1v4p"))))
+    (build-system haskell-build-system)
+    (properties '((usptream-name . "asciidoc")))
+    (inputs (list ghc-aeson ghc-attoparsec ghc-optparse-applicative
+                  ghc-pretty-show ghc-tagsoup))
+    (native-inputs (list ghc-tasty ghc-tasty-golden ghc-tasty-hunit))
+    (home-page "https://github.com/jgm/asciidoc-hs")
+    (synopsis "AsciiDoc parser")
+    (description "This package provides a parser for AsciiDoc syntax.")
+    (license license:bsd-3)))
+
 (define-public ghc-aspell-pipe
   (package
     (name "ghc-aspell-pipe")
