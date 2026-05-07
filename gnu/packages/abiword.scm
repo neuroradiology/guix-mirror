@@ -105,14 +105,14 @@
               ;; aiksaurus, grammar, wpg, gda, wordperfect, psion, mathview.
               (string-append
                "--enable-plugins="
-               "applix " "babelfish " "bmp " "clarisworks " "collab " "command "
-               "docbook " "eml " "epub " "freetranslation " "garble " "gdict "
-               "gimp " "goffice " "google " "grammar " "hancom " "hrtext "
-               "iscii " "kword " "latex " "loadbindings " "mht " "mif "
-               "mswrite " "opendocument " "openwriter " "openxml " "opml "
-               "ots " "paint " "passepartout " "pdb " "pdf " "presentation "
-               "s5 " "sdw " "t602 " "urldict " "wikipedia " "wordperfect "
-               "wml " "wpg " "xslfo")
+               "aiksaurus " "applix " "babelfish " "bmp " "clarisworks "
+               "collab " "command " "docbook " "eml " "epub " "freetranslation "
+               "garble " "gdict " "gimp " "goffice " "google " "grammar "
+               "hancom " "hrtext " "iscii " "kword " "latex " "loadbindings "
+               "mht " "mif " "mswrite " "opendocument " "openwriter " "openxml "
+               "opml " "ots " "paint " "passepartout " "pdb " "pdf "
+               "presentation " "s5 " "sdw " "t602 " "urldict " "wikipedia "
+               "wordperfect " "wml " "wpg " "xslfo")
               (string-append "--with-gir-dir="
                              #$output "/share/gir-1.0")
               (string-append "--with-typelib-dir="
@@ -125,7 +125,8 @@
             (lambda _
               (patch-shebang "autogen-common.sh"))))))
     (inputs
-     (list aspell
+     (list aiksaurus
+           aspell
            boost
            enchant-1.6                  ; grammar and spell require version <2
            fontconfig
