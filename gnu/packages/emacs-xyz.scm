@@ -28135,7 +28135,9 @@ the pipeline, featuring the support for running @code{emacsclient}.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "09mcnl4piynzynjad7zy35rp6qn35xh1zrfc7kyws8qmii3561db"))))
+          (base32 "09mcnl4piynzynjad7zy35rp6qn35xh1zrfc7kyws8qmii3561db"))
+         (patches (search-patches
+                   "emacs-jupyter-fix-session-with-random-ports.patch"))))
       (build-system emacs-build-system)
       (arguments (list #:tests? #f))    ;tests require a working jupyter
       (propagated-inputs

@@ -1,0 +1,14 @@
+diff --git a/jupyter-env.el b/jupyter-env.el
+index 8775d12..a857eec 100644
+--- a/jupyter-env.el
++++ b/jupyter-env.el
+@@ -157,8 +157,7 @@ The session can be used to write a connection file, see
+     ;; the new process is launched.  We call python directly to avoid this.
+     (let ((process (start-file-process
+                     "jupyter-session-with-random-ports" (current-buffer)
+-                    (jupyter-locate-python) "-c"
+-                    "from jupyter_client.kernelapp import main; main()")))
++                    jupyter-executable "kernel")))
+       (set-process-query-on-exit-flag process nil)
+       (jupyter-with-timeout
+           (nil jupyter-long-timeout
