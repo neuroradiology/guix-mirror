@@ -39,6 +39,7 @@
   #:use-module (gnu packages gnupg)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages image)
+  #:use-module (gnu packages libreoffice)
   #:use-module (gnu packages ots)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -108,7 +109,7 @@
                "latex " "loadbindings " "mht " "mif " "mswrite " "opendocument "
                "openwriter " "openxml " "opml " "ots " "paint " "passepartout "
                "pdb " "pdf " "presentation " "s5 " "sdw " "t602 " "urldict "
-               "wikipedia " "wml " "xslfo")
+               "wikipedia " "wordperfect " "wml " "xslfo")
               (string-append "--with-gir-dir="
                              #$output "/share/gir-1.0")
               (string-append "--with-typelib-dir="
@@ -135,6 +136,7 @@
            libjpeg-turbo
            libpng
            (librsvg-for-system)
+           libwpd
            libxft
            libxml2
            libxslt
