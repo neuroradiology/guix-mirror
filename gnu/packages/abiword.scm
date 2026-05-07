@@ -86,9 +86,10 @@
       #:tests? #f
       #:configure-flags
       #~(list "--enable-clipart"
+              "--enable-emacs-keybindings"
               "--enable-introspection"
-              "--enable-scripting"
               "--enable-templates"
+              "--enable-vi-keybindings"
               ;; INFO: rsvg is disabled, since Abiword supports it directly,
               ;; and its BS is broken.
               ;;
