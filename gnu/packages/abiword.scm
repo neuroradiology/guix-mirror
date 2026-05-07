@@ -40,6 +40,7 @@
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages image)
   #:use-module (gnu packages libreoffice)
+  #:use-module (gnu packages language)
   #:use-module (gnu packages ots)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -89,6 +90,7 @@
       #~(list "--enable-clipart"
               "--enable-emacs-keybindings"
               "--enable-introspection"
+              "--enable-spell"
               "--enable-templates"
               "--enable-vi-keybindings"
               ;; INFO: rsvg is disabled, since Abiword supports it directly,
@@ -105,11 +107,12 @@
                "--enable-plugins="
                "applix " "babelfish " "bmp " "clarisworks " "collab " "command "
                "docbook " "eml " "epub " "freetranslation " "garble " "gdict "
-               "gimp " "goffice " "google " "hancom " "hrtext " "iscii " "kword "
-               "latex " "loadbindings " "mht " "mif " "mswrite " "opendocument "
-               "openwriter " "openxml " "opml " "ots " "paint " "passepartout "
-               "pdb " "pdf " "presentation " "s5 " "sdw " "t602 " "urldict "
-               "wikipedia " "wordperfect " "wml " "wpg " "xslfo")
+               "gimp " "goffice " "google " "grammar " "hancom " "hrtext "
+               "iscii " "kword " "latex " "loadbindings " "mht " "mif "
+               "mswrite " "opendocument " "openwriter " "openxml " "opml "
+               "ots " "paint " "passepartout " "pdb " "pdf " "presentation "
+               "s5 " "sdw " "t602 " "urldict " "wikipedia " "wordperfect "
+               "wml " "wpg " "xslfo")
               (string-append "--with-gir-dir="
                              #$output "/share/gir-1.0")
               (string-append "--with-typelib-dir="
@@ -124,7 +127,7 @@
     (inputs
      (list aspell
            boost
-           enchant
+           enchant-1.6                  ; grammar and spell require version <2
            fontconfig
            fribidi
            goffice
@@ -134,6 +137,7 @@
            libglade
            libgsf
            libjpeg-turbo
+           link-grammar
            libpng
            (librsvg-for-system)
            libwpd
