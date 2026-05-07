@@ -93,16 +93,19 @@
               "--enable-spell"
               "--enable-templates"
               "--enable-vi-keybindings"
-              ;; INFO: rsvg is disabled, since Abiword supports it directly,
-              ;; and its BS is broken.
-              ;;
-              ;; INFO: wmf was removed from Guix at
-              ;; d17e085a59534a333cb8db028579fd0e6ec7f89b because of the huge
-              ;; CVE count and abandonment; see
-              ;; <https://lists.gnu.org/archive/html/guix-devel/2017-05/msg00478.html>
-              ;;
-              ;; TODO: The following plugins have unresolved dependencies:
-              ;; aiksaurus, grammar, wpg, gda, wordperfect, psion, mathview.
+              ;; Status of plugin implementation:
+              ;; - rsvg is disabled, since Abiword supports it directly, and
+              ;;   its BS is broken.
+              ;; - wmf requires libwmf, removed from Guix at
+              ;;   d17e085a59534a333cb8db028579fd0e6ec7f89b because of the huge
+              ;;   CVE count and abandonment; see
+              ;;   <https://lists.gnu.org/archive/html/guix-devel/2017-05/msg00478.html>
+              ;; - gda requires libgda, removed from Guix at
+              ;;   7f638c8ea137086424d98d98e42b09f904f6e203 because it does not
+              ;;   build.
+              ;; - mathview requires libmathview, archived since 2019-02-14:
+              ;;   https://github.com/khaledhosny/libmathview
+              ;; - TODO: psion has unsolved dependencies.
               (string-append
                "--enable-plugins="
                "aiksaurus " "applix " "babelfish " "bmp " "clarisworks "
