@@ -28255,6 +28255,10 @@
   (crate-source "rpassword" "7.5.1"
                 "1zk6pww7ww1lavi6iky1r01g0zlhk2ign481bc0c66dx69qwc095"))
 
+(define rust-rpassword-7.5.2
+  (crate-source "rpassword" "7.5.2"
+                "0r1dam1iwx862mpwadk0px0hkyj0pq858c4q1dpgb3kkv4iv5ias"))
+
 (define rust-rpds-1.1.0
   (crate-source "rpds" "1.1.0"
                 "194hjbsicmgqi3dyllqrz09mmhh597m2j9l49lr16cyfscambqd0"))
@@ -95356,7 +95360,7 @@
                                     rust-cpufeatures-0.3.0
                                     rust-crc32fast-1.5.0
                                     rust-crypto-common-0.2.1
-                                    rust-digest-0.11.2
+                                    rust-digest-0.11.3
                                     rust-dirs-6.0.0
                                     rust-dirs-sys-0.5.0
                                     rust-displaydoc-0.2.5
@@ -95396,7 +95400,6 @@
                                     rust-idna-adapter-1.2.2
                                     rust-indexmap-2.14.0
                                     rust-ipnet-2.12.0
-                                    rust-iri-string-0.7.12
                                     rust-is-terminal-0.4.17
                                     rust-is-terminal-polyfill-1.70.2
                                     rust-itoa-1.0.18
@@ -95405,7 +95408,7 @@
                                     rust-jni-sys-0.4.1
                                     rust-jni-sys-macros-0.4.1
                                     rust-jobserver-0.1.34
-                                    rust-js-sys-0.3.97
+                                    rust-js-sys-0.3.98
                                     rust-libc-0.2.186
                                     rust-libredox-0.1.16
                                     rust-litemap-0.8.2
@@ -95434,7 +95437,7 @@
                                     rust-redox-users-0.5.2
                                     rust-reqwest-0.13.3
                                     rust-ring-0.17.14
-                                    rust-rpassword-7.5.1
+                                    rust-rpassword-7.5.2
                                     rust-rtoolbox-0.0.5
                                     rust-rustc-hash-2.1.2
                                     rust-rustc-version-0.4.1
@@ -95473,10 +95476,10 @@
                                     rust-tinystr-0.8.3
                                     rust-tinyvec-1.11.0
                                     rust-tinyvec-macros-0.1.1
-                                    rust-tokio-1.52.1
+                                    rust-tokio-1.52.2
                                     rust-tokio-rustls-0.26.4
                                     rust-tower-0.5.3
-                                    rust-tower-http-0.6.8
+                                    rust-tower-http-0.6.10
                                     rust-tower-layer-0.3.3
                                     rust-tower-service-0.3.3
                                     rust-tracing-0.1.44
@@ -95493,12 +95496,12 @@
                                     rust-want-0.3.1
                                     rust-wasi-0.11.1+wasi-snapshot-preview1
                                     rust-wasip2-1.0.3+wasi-0.2.9
-                                    rust-wasm-bindgen-0.2.120
-                                    rust-wasm-bindgen-futures-0.4.70
-                                    rust-wasm-bindgen-macro-0.2.120
-                                    rust-wasm-bindgen-macro-support-0.2.120
-                                    rust-wasm-bindgen-shared-0.2.120
-                                    rust-web-sys-0.3.97
+                                    rust-wasm-bindgen-0.2.121
+                                    rust-wasm-bindgen-futures-0.4.71
+                                    rust-wasm-bindgen-macro-0.2.121
+                                    rust-wasm-bindgen-macro-support-0.2.121
+                                    rust-wasm-bindgen-shared-0.2.121
+                                    rust-web-sys-0.3.98
                                     rust-web-time-1.1.0
                                     rust-webpki-root-certs-1.0.7
                                     rust-winapi-util-0.1.11
