@@ -109,7 +109,7 @@
                "latex " "loadbindings " "mht " "mif " "mswrite " "opendocument "
                "openwriter " "openxml " "opml " "ots " "paint " "passepartout "
                "pdb " "pdf " "presentation " "s5 " "sdw " "t602 " "urldict "
-               "wikipedia " "wordperfect " "wml " "xslfo")
+               "wikipedia " "wordperfect " "wml " "wpg " "xslfo")
               (string-append "--with-gir-dir="
                              #$output "/share/gir-1.0")
               (string-append "--with-typelib-dir="
@@ -137,6 +137,7 @@
            libpng
            (librsvg-for-system)
            libwpd
+           libwpg
            libxft
            libxml2
            libxslt
