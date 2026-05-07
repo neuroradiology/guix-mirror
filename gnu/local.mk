@@ -1003,6 +1003,8 @@ dist_patch_DATA =						\
   %D%/packages/patches/agda-stdlib-use-runhaskell.patch	\
   %D%/packages/patches/agg-am_c_prototype.patch			\
   %D%/packages/patches/agg-2.5-gcc8.patch			\
+  %D%/packages/patches/aiksaurus-1.2.1-format-security.patch	\
+  %D%/packages/patches/aiksaurus-1.2.1-gcc44.patch		\
   %D%/packages/patches/akonadi-paths.patch		\
   %D%/packages/patches/akonadi-not-relocatable.patch		\
   %D%/packages/patches/akonadi-timestamps.patch		\

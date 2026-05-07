@@ -182,6 +182,45 @@ becoming a state of the art word processor, with lots of features useful for
 your daily work, personal needs, or for just some good old typing fun.")
     (license license:gpl2+)))
 
+(define-public aiksaurus
+  (let ((commit "c897e56c757df065463d50322b2590dfec0af067")
+        (revision "1"))
+    (package
+      (name "aiksaurus")
+      (version (git-version "1.2.2" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/AbiWord/aiksaurus")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0minl5vk8jf6jpkfgvg177kpax9n58qlyq0wjhjwnjshpssrb27a"))
+         (patches
+          (search-patches "aiksaurus-1.2.1-format-security.patch"
+                          "aiksaurus-1.2.1-gcc44.patch"))))
+      (build-system glib-or-gtk-build-system)
+      (arguments
+       (list
+        #:configure-flags
+        #~(list "CXXFLAGS=-std=c++14")))
+      (native-inputs
+       (list autoconf
+             automake
+             intltool
+             libtool
+             pkg-config))
+      (inputs
+       (list gtk+))
+      (home-page "https://github.com/AbiWord/aiksaurus")
+      (synopsis "Thesaurus library")
+      (description
+       "Aiksaurus is a set of libraries and applications which provide a
+thesaurus (currently English only, based on Guttenburg's Moby thesaurus) using
+native GUI on several platforms")
+      (license license:gpl2+))))
+
 (define-public wv
   (package
     (name "wv")
