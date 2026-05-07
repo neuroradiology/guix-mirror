@@ -9,7 +9,7 @@
 # Copyright © 2020 Daniel Brooks <db48x@db48x.net>
 # Copyright © 2021 Jakub Kądziołka <kuba@kadziolka.net>
 # Copyright © 2021 Chris Marusich <cmmarusich@gmail.com>
-# Copyright © 2021, 2022, 2023 Maxim Cournoyer <maxim@guixotic.coop>
+# Copyright © 2021-2023, 2026 Maxim Cournoyer <maxim@guixotic.coop>
 # Copyright © 2022 Prafulla Giri <prafulla.giri@protonmail.com>
 # Copyright © 2023 Andrew Tropin <andrew@trop.in>
 # Copyright © 2020 David A. Redick <david.a.redick@gmail.com>
@@ -51,7 +51,18 @@
 # allow copying over /var/guix or /gnu.  This can be useful when the
 # installation required the user to extract Guix packs under /gnu to
 # satisfy its dependencies.
-
+#
+# GUIX_BYPASS_MOUNT_UNIT
+#
+# In case /gnu/store is a mount point before installation (perhaps mounted
+# from a larger partition), setting this will cause the systemd
+# gnu-store.mount unit to be bypassed, which is necessary otherwise systemd
+# recursively unmounts a mount point [0], causing /gnu/store to be empty by the
+# time guix-system runs.  This should only be used in throw-away environments,
+# such as while bootstrapping Guix System on foreign distribution.
+#
+# [0]  https://github.com/systemd/systemd/issues/11301
+#
 # shellcheck shell=bash
 
 # shellcheck disable=2268 # try to support vintage shells
@@ -637,7 +648,22 @@ sys_enable_guix_daemon()
 
               # Install after guix-daemon.service to avoid a harmless warning.
               # systemd .mount units must be named after the target directory.
-	      install_unit gnu-store.mount
+              if [ -v GUIX_BYPASS_MOUNT_UNIT ]; then
+                  # TODO: Replace with 'systemctl edit --stdin guix-daemon'
+                  # when that option becomes available in all major systemd
+                  # distributions (first released with 256).
+                  local d=/etc/systemd/system
+                  mkdir -p "$d/guix-daemon.service.d"
+                  cat > "$d/guix-daemon.service.d/override.conf" <<EOF
+[Unit]
+Before=
+[Service]
+ExecStartPre=
+ExecStartPost=
+EOF
+              else
+              	      install_unit gnu-store.mount
+              fi
 
               systemctl daemon-reload &&
                   systemctl start guix-daemon &&
@@ -725,6 +751,12 @@ sys_delete_guix_daemon()
                 _msg_info "removing gnu-store.mount"
                 rm -f /etc/systemd/system/gnu-store.mount
             fi
+
+            if [ -d /etc/systemd/system/guix-daemon.d ]; then
+                _msg_info "removing guix-daemon.service.d directory"
+                rm -rf /etc/systemd/system/guix-daemon.d
+            fi
+
             systemctl daemon-reload
             ;;
 
