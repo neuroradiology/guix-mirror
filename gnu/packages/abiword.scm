@@ -116,14 +116,9 @@
       #~(list "gtk_update_icon_cache=true")
       #:phases
       #~(modify-phases %standard-phases
-          ;; FIXME: Use #:bootstrap-scripts instead.
-          (add-before 'bootstrap 'bootstrap-common
+          (add-before 'bootstrap 'patch-shebang-autogen-common
             (lambda _
-              (substitute* "autogen-common.sh"
-                (("/bin/sh")
-                 (string-append
-                  #$(this-package-native-input "bash-minimal")
-                  "/bin/sh"))))))))
+              (patch-shebang "autogen-common.sh"))))))
     (inputs
      (list aspell
            boost
