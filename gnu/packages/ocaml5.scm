@@ -2510,6 +2510,28 @@ ppx_yojson_conv, a PPX deriver that can be used to convert ocaml types
 to a Yojson.Safe value.")
     (license license:expat)))
 
+(define-public ocaml-ppx-yojson-conv
+  (package
+    (name "ocaml5-ppx-yojson-conv")
+    (version "0.17.1")
+    (source
+     (janestreet-git-origin "ppx_yojson_conv" version
+      "1cpl74k2ic3y0mv0r4jakspy4l7jg3xw9a2ffvqj0yyabwvsx3a0"))
+    (build-system dune-build-system)
+    (propagated-inputs (list ocaml-base
+                             ocaml-capitalization
+                             ocaml-ppx-js-style
+                             ocaml-ppx-yojson-conv-lib
+                             ocaml-ppxlib))
+    (properties `((upstream-name . "ppx_yojson_conv")))
+    (home-page "https://github.com/janestreet/ppx_yojson_conv")
+    (synopsis "PPX deriver to generate Yojson conversion functions")
+    (description
+     "This PPX deriver generates conversion functions from arbitrary
+OCaml types to Yojson.Safe values.")
+    (license license:expat)))
+
+
 (define-public ocaml-ppx-compare
   (package
     (name "ocaml5-ppx-compare")
