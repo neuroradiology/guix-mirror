@@ -6347,7 +6347,7 @@ NetSurf project.")
 (define-public iter-vitae
   (package
     (name "iter-vitae")
-    (version "0.5.1")
+    (version "0.8.0")
     (source
      (origin
        (method git-fetch)
@@ -6356,24 +6356,26 @@ NetSurf project.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "08rak4lq732mil2q7mlqm6dh57s2k1n94isrshj3k3ahspcdl1p3"))))
+        (base32 "1b24w109477zpm6bz5msdqmcp3h19rr6gky3i8vpsq296l9wqlza"))))
     (arguments
-     `(#:source-directory "src"
-       #:phases (modify-phases %standard-phases
-                  (add-before 'build 'install-program-files
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (let ((bin (string-append (assoc-ref outputs "out")
-                                                "/bin"))
-                            (share (string-append (assoc-ref outputs "out")
-                                                  "/share")))
-                        (install-file "resources/help.txt"
-                                      (string-append share "/resources"))
-                        (install-file "resources/css/iter-vitae.olive.min.css"
-                                          (string-append share "/resources/css"))
-                        (install-file "scripts/iter-vitae" bin)
-                        (install-file "scripts/log.bash"
-                                      (string-append share "/scripts/"))
-                        (chmod (string-append bin "/iter-vitae") #o755)))))))
+     (list
+      #:source-directory "src"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'install-program-files
+            (lambda _
+              (let ((bin (string-append #$output "/bin"))
+                    (share (string-append #$output "/share")))
+                (install-file "resources/help.txt"
+                              (string-append share "/resources"))
+                (install-file "resources/css/iter-vitae.olive.min.css"
+                              (string-append share "/resources/css"))
+                (install-file "resources/css/fatum.olive.min.css"
+                              (string-append share "/resources/css"))
+                (install-file "scripts/iter-vitae" bin)
+                (install-file "scripts/log.bash"
+                              (string-append share "/scripts/"))
+                (chmod (string-append bin "/iter-vitae") #o755)))))))
     (build-system guile-build-system)
     (native-inputs (list guile-3.0))
     (inputs (list guile-3.0 bash-minimal))
