@@ -74,12 +74,32 @@
        (patches
         (search-patches "abiword-explictly-cast-bools.patch"))))
     (build-system glib-or-gtk-build-system)
-    (arguments                   ;; NOTE: rsvg is disabled, since Abiword
-     (list #:configure-flags        ;; supports it directly, and its BS is broken.
-           #~(list                    ;; wmf was removed from Guix for security.
-              "--enable-clipart"     ;; TODO: The following plugins have unresolved
-              "--enable-templates"   ;; dependencies: aiksaurus, grammar, wpg, gda,
-              (string-append         ;; wordperfect, psion, mathview.
+    (arguments
+     (list
+      ;; INFO: Tests are failing:
+      ;;
+      ;;   Gtk-CRITICAL **: gtk_settings_get_for_screen: assertion
+      ;;   'GDK_IS_SCREEN (screen)' failed GLib-GObject-CRITICAL **:
+      ;;   g_object_get_qdata: assertion 'G_IS_OBJECT (object)' failed
+      ;;
+      ;; Manually starting the X server before the test phase did not help.
+      #:tests? #f
+      #:configure-flags
+      #~(list "--enable-clipart"
+              "--enable-introspection"
+              "--enable-scripting"
+              "--enable-templates"
+              ;; INFO: rsvg is disabled, since Abiword supports it directly,
+              ;; and its BS is broken.
+              ;;
+              ;; INFO: wmf was removed from Guix at
+              ;; d17e085a59534a333cb8db028579fd0e6ec7f89b because of the huge
+              ;; CVE count and abandonment; see
+              ;; <https://lists.gnu.org/archive/html/guix-devel/2017-05/msg00478.html>
+              ;;
+              ;; TODO: The following plugins have unresolved dependencies:
+              ;; aiksaurus, grammar, wpg, gda, wordperfect, psion, mathview.
+              (string-append
                "--enable-plugins="
                "applix " "babelfish " "bmp " "clarisworks " "collab " "command "
                "docbook " "eml " "epub " "freetranslation " "garble " "gdict "
@@ -88,33 +108,22 @@
                "openwriter " "openxml " "opml " "ots " "paint " "passepartout "
                "pdb " "pdf " "presentation " "s5 " "sdw " "t602 " "urldict "
                "wikipedia " "wml " "xslfo")
-              "--enable-introspection"
-              "--enable-scripting"
               (string-append "--with-gir-dir="
-                             #$output
-                             "/share/gir-1.0")
+                             #$output "/share/gir-1.0")
               (string-append "--with-typelib-dir="
-                             #$output
-                             "/lib/girepository-1.0"))
-           ;; tests fail with: Gtk-CRITICAL **: gtk_settings_get_for_screen:
-           ;;                  assertion 'GDK_IS_SCREEN (screen)' failed
-           ;;                  GLib-GObject-CRITICAL **: g_object_get_qdata:
-           ;;                  assertion 'G_IS_OBJECT (object)' failed
-           ;; Manually starting the X server before the test phase did not help
-           ;; the tests to pass.
-           #:tests? #f
-           #:phases
-           #~(modify-phases %standard-phases
-               ;; FIXME: Use #:bootstrap-scripts instead.
-               (add-before 'bootstrap 'bootstrap-common
-                 (lambda _
-                   (substitute* "autogen-common.sh"
-                     (("/bin/sh")
-                      (string-append
-                       #$(this-package-native-input "bash-minimal")
-                       "/bin/sh"))))))
-           #:make-flags
-           #~(list "gtk_update_icon_cache=true")))
+                             #$output "/lib/girepository-1.0"))
+      #:make-flags
+      #~(list "gtk_update_icon_cache=true")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; FIXME: Use #:bootstrap-scripts instead.
+          (add-before 'bootstrap 'bootstrap-common
+            (lambda _
+              (substitute* "autogen-common.sh"
+                (("/bin/sh")
+                 (string-append
+                  #$(this-package-native-input "bash-minimal")
+                  "/bin/sh"))))))))
     (inputs
      (list aspell
            boost
