@@ -2188,4 +2188,22 @@ toolchain.  Among other features it provides
          (replace "zig" `(,base "zig1")))))))
 
 
+(define zig-0.15.2-3236
+  (let ((commit "24fdd5b7a4c1c8b5deb5b56756b9dbc8e08c86a8")
+        (revision "3236")
+        (base zig-0.15.2-2808))
+    (package
+      (inherit base)
+      (name "zig")
+      (version (git-version "0.15.2" revision commit))
+      (source (zig-source
+               version commit
+               "0m5sj165wf4imq4fj7bsb38y49il5cagx1vw0slb5jmcls2wri6s"))
+      ;; zig1
+      (arguments (package-arguments zig-0.10.0-747))
+      (native-inputs
+       (modify-inputs native-inputs
+         (replace "zig" `(,base "out")))))))
+
+
 (define-public zig zig-0.13)
