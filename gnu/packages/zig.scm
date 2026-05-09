@@ -2098,4 +2098,22 @@ toolchain.  Among other features it provides
                     ,@(clang-compiler-cpu-architectures "21"))))))
 
 
+(define zig-0.15.2-867
+  (let ((commit "c55e83eab1369373fe6db5072802c2fc1c4d7ebc")
+        (revision "867")
+        (base zig-0.15.2-301))
+    (package
+      (inherit base)
+      (name "zig")
+      (version (git-version "0.15.2" revision commit))
+      (source (zig-source
+               version commit
+               "0jk0qzcikk6kxvfsl44rrqzjdz9m7lyhi9vzn0vg2m3wid68n8pj"))
+      ;; zig1
+      (arguments (package-arguments zig-0.10.0-747))
+      (native-inputs
+       (modify-inputs native-inputs
+         (replace "zig" `(,base "out")))))))
+
+
 (define-public zig zig-0.13)
