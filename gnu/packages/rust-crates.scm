@@ -4457,6 +4457,10 @@
   (crate-source "cc" "1.2.61"
                 "0vawvnrrsmi8dygavq3wx085cmlp10sp3fhld5842rlqkqsr0vfi"))
 
+(define rust-cc-1.2.62
+  (crate-source "cc" "1.2.62"
+                "164zsxcy2zzvbbh1qpbrsssz8kmria41j4agih47sal3y1cyip51"))
+
 (define rust-cc-traits-2.0.0
   (crate-source "cc-traits" "2.0.0"
                 "1db2m7drl9w3yda4ybxvhykz45krqrlapcg16wkm4jpg67ph60q6"))
@@ -17849,9 +17853,22 @@
   (crate-source "jpegxl-rs" "0.11.2+libjxl-0.11.1"
                 "1h1kf1l7cpw5q1k2sribyjhnqkp55qai8clwidkcal6bs3fn6l47"))
 
+(define rust-jpegxl-src-0.11.4 #f)
+
 (define rust-jpegxl-sys-0.11.2+libjxl-0.11.1
   (crate-source "jpegxl-sys" "0.11.2+libjxl-0.11.1"
-                "1w72ikccaj0ri31x6bgs6z1dys1bjhpzjixblj4xq842iqwg1bpx"))
+                "1w72ikccaj0ri31x6bgs6z1dys1bjhpzjixblj4xq842iqwg1bpx"
+                #:snippet
+                '(begin
+                   (substitute* "Cargo.toml"
+                     (("^vendored = .*") "vendored = []\n"))
+                   (delete-file "build.rs")
+                   (with-output-to-file "build.rs"
+                     (lambda _
+                       (format #t "fn main () {~@
+                        println!(\"cargo:rustc-link-lib=jxl\");~@
+                        println!(\"cargo:rustc-link-lib=jxl_threads\");~@
+                        }~%"))))))
 
 (define rust-js-sys-0.3.61
   (crate-source "js-sys" "0.3.61"
@@ -76911,6 +76928,52 @@
                                           rust-target-lexicon-0.12.11
                                           rust-unicode-ident-1.0.11
                                           rust-version-check-0.9.4))
+                     (python-pillow-jxl-plugin =>
+                                               (list rust-autocfg-1.5.0
+                                                rust-byteorder-1.5.0
+                                                rust-cc-1.2.62
+                                                rust-cfg-if-1.0.4
+                                                rust-cmake-0.1.58
+                                                rust-crunchy-0.2.4
+                                                rust-darling-0.20.11
+                                                rust-darling-core-0.20.11
+                                                rust-darling-macro-0.20.11
+                                                rust-derive-builder-0.20.2
+                                                rust-derive-builder-core-0.20.2
+                                                rust-derive-builder-macro-0.20.2
+                                                rust-find-msvc-tools-0.1.9
+                                                rust-fnv-1.0.7
+                                                rust-half-2.7.1
+                                                rust-heck-0.5.0
+                                                rust-ident-case-1.0.1
+                                                rust-indoc-2.0.7
+                                                rust-jpegxl-rs-0.11.2+libjxl-0.11.1
+                                                rust-jpegxl-src-0.11.4
+                                                rust-jpegxl-sys-0.11.2+libjxl-0.11.1
+                                                rust-libc-0.2.186
+                                                rust-memoffset-0.9.1
+                                                rust-once-cell-1.21.4
+                                                rust-pkg-config-0.3.33
+                                                rust-portable-atomic-1.13.1
+                                                rust-proc-macro2-1.0.106
+                                                rust-pyo3-0.27.2
+                                                rust-pyo3-build-config-0.27.2
+                                                rust-pyo3-ffi-0.27.2
+                                                rust-pyo3-macros-0.27.2
+                                                rust-pyo3-macros-backend-0.27.2
+                                                rust-python3-dll-a-0.2.15
+                                                rust-quote-1.0.45
+                                                rust-rustversion-1.0.22
+                                                rust-shlex-1.3.0
+                                                rust-strsim-0.11.1
+                                                rust-syn-2.0.117
+                                                rust-target-lexicon-0.13.5
+                                                rust-thiserror-2.0.18
+                                                rust-thiserror-impl-2.0.18
+                                                rust-unicode-ident-1.0.24
+                                                rust-unindent-0.2.4
+                                                rust-zerocopy-0.8.48
+                                                rust-zerocopy-derive-0.8.48))
                      (python-polars-runtime-32 =>
                                                (list rust-adler2-2.0.1
                                                 rust-adler32-1.2.0
