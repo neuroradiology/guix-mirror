@@ -2069,4 +2069,33 @@ toolchain.  Among other features it provides
     (properties `((max-silent-time . 9600)
                   ,@(clang-compiler-cpu-architectures "20")))))
 
+;;;
+;;; Bootstrap path for Zig 0.16.
+;;;
+
+(define zig-0.15.2-301
+  (let ((commit "4aa35160ebeb86aad3431791d57f9bd53c9079f8")
+        (revision "301")
+        (base zig-0.15))
+    (package
+      (inherit base)
+      (name "zig")
+      (version (git-version "0.15.2" revision commit))
+      (source (zig-source
+               version commit
+               "1cx08vdqa43bz516kbipi7bfn2i0qghrg44ilv2b2azxdmaqkzjy"))
+      ;; zig2
+      (arguments (package-arguments zig-0.10.0-851))
+      (inputs
+       (modify-inputs inputs
+         (replace "clang" clang-21)
+         (replace "lld" lld-21)))
+      (native-inputs
+       (modify-inputs native-inputs
+         (replace "llvm" llvm-21)
+         (replace "zig" `(,base "zig1"))))
+      (properties `((max-silent-time . 9600)
+                    ,@(clang-compiler-cpu-architectures "21"))))))
+
+
 (define-public zig zig-0.13)
