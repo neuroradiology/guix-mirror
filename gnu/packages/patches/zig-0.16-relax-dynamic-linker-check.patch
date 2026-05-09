@@ -1,0 +1,29 @@
+Work around Zig 0.16's --dynamic-linker regression.
+
+This is a temporary downstream workaround for
+https://codeberg.org/ziglang/zig/issues/31760, a regression between Zig 0.15.2
+and 0.16.0 where `--dynamic-linker` is rejected for shared-library style
+sub-compilations with `LldCannotSpecifyDynamicLinkerForSharedLibraries`.
+
+@andrewrk's guidance on that issue is that `--dynamic-linker` is meant
+to be informational: it tells the compiler the target dynamic linker path, but
+does not imply that a dynamic linker must be present for every output mode.
+
+This patch should be dropped once the upstream fix is available in Guix.
+
+diff --git a/src/Compilation/Config.zig b/src/Compilation/Config.zig
+index 3687db7b8e..90003ddce7 100644
+--- a/src/Compilation/Config.zig
++++ b/src/Compilation/Config.zig
+@@ -430,7 +430,10 @@ pub fn resolve(options: Options) ResolveError!Config {
+             if (link_mode == .dynamic) return error.DynamicLinkingWithLldRequiresSharedLibraries;
+         },
+         .Lib => if (use_lld and options.resolved_target.is_explicit_dynamic_linker) {
+-            return error.LldCannotSpecifyDynamicLinkerForSharedLibraries;
++            // Work around ziglang/zig#31760 in Zig 0.16.  The
++            // `--dynamic-linker` flag is meant to be informational rather than
++            // a reason to reject shared-library style sub-compilations.
++            // return error.LldCannotSpecifyDynamicLinkerForSharedLibraries;
+         },
+         .Obj => if (options.resolved_target.is_explicit_dynamic_linker) {
+             return error.ObjectFilesCannotSpecifyDynamicLinker;

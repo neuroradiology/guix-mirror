@@ -1,0 +1,416 @@
+From 99cf056c91e6ebc7c81a860c81bfe50e5550906e Mon Sep 17 00:00:00 2001
+From: Alex Korzh <alex@korzh.me>
+Date: Fri, 24 Apr 2026 11:10:42 +0200
+Subject: [PATCH] Use system paths.
+
+---
+ lib/compiler/aro/aro/Compilation.zig |  3 ++
+ lib/compiler/aro/aro/Driver.zig      | 36 ++++++++++++++++++-
+ lib/compiler/build_runner.zig        |  6 ++--
+ lib/compiler/libc.zig                |  2 +-
+ lib/std/Build.zig                    |  2 +-
+ lib/std/Build/Module.zig             | 13 +++++++
+ lib/std/zig.zig                      | 12 +++++++
+ lib/std/zig/system.zig               | 33 +++++++++++++++++
+ lib/std/zig/system/NativePaths.zig   | 54 ++++++++++++++++++++++++++++
+ src/main.zig                         | 26 +++++++-------
+ 10 files changed, 170 insertions(+), 17 deletions(-)
+
+diff --git a/lib/compiler/aro/aro/Compilation.zig b/lib/compiler/aro/aro/Compilation.zig
+index 94fc6ead72..b632b442dd 100644
+--- a/lib/compiler/aro/aro/Compilation.zig
++++ b/lib/compiler/aro/aro/Compilation.zig
+@@ -50,6 +50,9 @@ pub const Environment = struct {
+     /// TODO: not implemented yet
+     library_path: ?[]const u8 = null,
+ 
++    // GUIX-specific behaviour
++    cross_library_path: ?[]const u8 = null,
++
+     /// List of directories to be searched as if specified with -I, but after any paths given with -I options on the command line
+     /// Used regardless of the language being compiled
+     /// TODO: not implemented yet
+diff --git a/lib/compiler/aro/aro/Driver.zig b/lib/compiler/aro/aro/Driver.zig
+index 051e084622..5d51673e23 100644
+--- a/lib/compiler/aro/aro/Driver.zig
++++ b/lib/compiler/aro/aro/Driver.zig
+@@ -1,3 +1,4 @@
++const builtin_ = @import("builtin");
+ const std = @import("std");
+ const mem = std.mem;
+ const Allocator = mem.Allocator;
+@@ -1082,7 +1083,7 @@ fn parseTarget(d: *Driver, arch_os_abi: []const u8, opt_cpu_features: ?[]const u
+         }
+     }
+ 
+-    const zig_target = std.zig.system.resolveTargetQuery(d.comp.io, query) catch |e|
++    const zig_target = resolveTargetQueryWithEnvironment(d.comp.io, query, d.comp.environment) catch |e|
+         return d.fatal("unable to resolve target: {s}", .{errorDescription(e)});
+ 
+     if (query.isNative()) {
+@@ -1100,6 +1101,39 @@ fn parseTarget(d: *Driver, arch_os_abi: []const u8, opt_cpu_features: ?[]const u
+     };
+ }
+ 
++pub fn resolveTargetQueryWithEnvironment(
++    io: std.Io,
++    query: Target.Query,
++    environment: Compilation.Environment,
++) std.zig.system.DetectError!std.Target {
++    var target = try std.zig.system.resolveTargetQuery(io, query);
++    if (query.dynamic_linker == null) {
++        const standard_linker = Target.DynamicLinker.standard(
++            target.cpu,
++            target.os,
++            target.abi,
++        );
++        if (standard_linker.get()) |standard_linker_path| {
++            if (builtin_.os.tag != .windows and builtin_.os.tag != .wasi) {
++                if (environment.cross_library_path orelse environment.library_path) |library_path| {
++                    const linker_basename = std.fs.path.basename(standard_linker_path);
++                    var buffer: [std.fs.max_path_bytes]u8 = undefined;
++                    var it = mem.tokenizeScalar(u8, library_path, ':');
++                    while (it.next()) |dir| {
++                        const linker_fullpath = std.fmt.bufPrint(&buffer, "{s}{s}{s}", .{ dir, std.fs.path.sep_str, linker_basename }) catch "";
++                        const guix_path_len = std.Io.Dir.cwd().realPathFile(io, linker_fullpath, &buffer) catch 0;
++                        if (guix_path_len != 0 and guix_path_len <= 255) {
++                            target.dynamic_linker.set(buffer[0..guix_path_len]);
++                            break;
++                        }
++                    }
++                }
++            }
++        }
++    }
++    return target;
++}
++
+ pub fn fatal(d: *Driver, comptime fmt: []const u8, args: anytype) error{ FatalError, OutOfMemory } {
+     var sf = std.heap.stackFallback(1024, d.comp.gpa);
+     var allocating: std.Io.Writer.Allocating = .init(sf.get());
+diff --git a/lib/compiler/build_runner.zig b/lib/compiler/build_runner.zig
+index 2e3581c7cc..cb56016f7c 100644
+--- a/lib/compiler/build_runner.zig
++++ b/lib/compiler/build_runner.zig
+@@ -75,6 +75,8 @@ pub fn main(init: process.Init.Minimal) !void {
+         .handle = try cwd.createDirPathOpen(io, global_cache_root, .{}),
+     };
+ 
++    const env_map = try init.environ.createMap(arena);
++
+     var graph: std.Build.Graph = .{
+         .io = io,
+         .arena = arena,
+@@ -85,12 +87,12 @@ pub fn main(init: process.Init.Minimal) !void {
+             .cwd = try process.currentPathAlloc(io, arena),
+         },
+         .zig_exe = zig_exe,
+-        .environ_map = try init.environ.createMap(arena),
++        .environ_map = env_map,
+         .global_cache_root = global_cache_directory,
+         .zig_lib_directory = zig_lib_directory,
+         .host = .{
+             .query = .{},
+-            .result = try std.zig.system.resolveTargetQuery(io, .{}),
++            .result = try std.zig.system.resolveTargetQueryWithEnv(io, .{}, &env_map),
+         },
+         .time_report = false,
+     };
+diff --git a/lib/compiler/libc.zig b/lib/compiler/libc.zig
+index 8ca53fefc9..4bafc13ed8 100644
+--- a/lib/compiler/libc.zig
++++ b/lib/compiler/libc.zig
+@@ -67,7 +67,7 @@ pub fn main(init: std.process.Init) !void {
+     const target_query = std.zig.parseTargetQueryOrReportFatalError(gpa, .{
+         .arch_os_abi = target_arch_os_abi,
+     });
+-    const target = std.zig.resolveTargetQueryOrFatal(io, target_query);
++    const target = std.zig.resolveTargetQueryOrFatalWithEnv(io, target_query, environ_map);
+ 
+     if (print_includes) {
+         const libc_installation: ?*LibCInstallation = libc: {
+diff --git a/lib/std/Build.zig b/lib/std/Build.zig
+index 75f82457b2..94c9cbd0ad 100644
+--- a/lib/std/Build.zig
++++ b/lib/std/Build.zig
+@@ -2709,7 +2709,7 @@ pub fn resolveTargetQuery(b: *Build, query: Target.Query) ResolvedTarget {
+     const io = b.graph.io;
+     return .{
+         .query = query,
+-        .result = std.zig.system.resolveTargetQuery(io, query) catch
++        .result = std.zig.system.resolveTargetQueryWithEnv(io, query, &b.graph.environ_map) catch
+             @panic("unable to resolve target query"),
+     };
+ }
+diff --git a/lib/std/Build/Module.zig b/lib/std/Build/Module.zig
+index 077c255a50..413ba319c8 100644
+--- a/lib/std/Build/Module.zig
++++ b/lib/std/Build/Module.zig
+@@ -603,6 +603,19 @@ pub fn appendZigProcessFlags(
+                 } else {
+                     try zig_args.append("--no-dynamic-linker");
+                 }
++            } else {
++                const resolved_dynamic_linker = target.result.dynamic_linker;
++                const standard_dynamic_linker = std.Target.DynamicLinker.standard(
++                    target.result.cpu,
++                    target.result.os,
++                    target.result.abi,
++                );
++                if (!resolved_dynamic_linker.eql(standard_dynamic_linker)) {
++                    if (resolved_dynamic_linker.get()) |dynamic_linker_path| {
++                        try zig_args.append("--dynamic-linker");
++                        try zig_args.append(dynamic_linker_path);
++                    }
++                }
+             }
+         }
+     }
+diff --git a/lib/std/zig.zig b/lib/std/zig.zig
+index 0dcd947046..c9fab90758 100644
+--- a/lib/std/zig.zig
++++ b/lib/std/zig.zig
+@@ -675,6 +675,15 @@ pub fn resolveTargetQueryOrFatal(io: Io, target_query: std.Target.Query) std.Tar
+         std.process.fatal("unable to resolve target: {s}", .{@errorName(err)});
+ }
+ 
++pub fn resolveTargetQueryOrFatalWithEnv(
++    io: Io,
++    target_query: std.Target.Query,
++    environ_map: *const std.process.Environ.Map,
++) std.Target {
++    return std.zig.system.resolveTargetQueryWithEnv(io, target_query, environ_map) catch |err|
++        std.process.fatal("unable to resolve target: {s}", .{@errorName(err)});
++}
++
+ pub fn parseTargetQueryOrReportFatalError(
+     allocator: Allocator,
+     opts: std.Target.Query.ParseOptions,
+@@ -763,6 +772,9 @@ pub const EnvVar = enum {
+     CPLUS_INCLUDE_PATH,
+     LIBRARY_PATH,
+     CC,
++    CROSS_C_INCLUDE_PATH,
++    CROSS_CPLUS_INCLUDE_PATH,
++    CROSS_LIBRARY_PATH,
+ 
+     // Terminal integration
+     NO_COLOR,
+diff --git a/lib/std/zig/system.zig b/lib/std/zig/system.zig
+index 61f78093d6..984c1f183f 100644
+--- a/lib/std/zig/system.zig
++++ b/lib/std/zig/system.zig
+@@ -527,6 +527,39 @@ pub fn resolveTargetQuery(io: Io, query: Target.Query) DetectError!Target {
+     return result;
+ }
+ 
++pub fn resolveTargetQueryWithEnv(
++    io: Io,
++    query: Target.Query,
++    environ_map: *const std.process.Environ.Map,
++) DetectError!Target {
++    var target = try resolveTargetQuery(io, query);
++    if (query.dynamic_linker == null) {
++        const standard_linker = Target.DynamicLinker.standard(
++            target.cpu,
++            target.os,
++            target.abi,
++        );
++        if (standard_linker.get()) |standard_linker_path| {
++            if (builtin.os.tag != .windows and builtin.os.tag != .wasi) {
++                if (std.zig.EnvVar.CROSS_LIBRARY_PATH.get(environ_map) orelse std.zig.EnvVar.LIBRARY_PATH.get(environ_map)) |library_path| {
++                    const linker_basename = fs.path.basename(standard_linker_path);
++                    var buffer: [fs.max_path_bytes]u8 = undefined;
++                    var it = mem.tokenizeScalar(u8, library_path, ':');
++                    while (it.next()) |dir| {
++                        const linker_fullpath = std.fmt.bufPrint(&buffer, "{s}{s}{s}", .{ dir, fs.path.sep_str, linker_basename }) catch "";
++                        const guix_path_len = Io.Dir.cwd().realPathFile(io, linker_fullpath, &buffer) catch 0;
++                        if (guix_path_len != 0 and guix_path_len <= 255) {
++                            target.dynamic_linker.set(buffer[0..guix_path_len]);
++                            break;
++                        }
++                    }
++                }
++            }
++        }
++    }
++    return target;
++}
++
+ fn updateCpuFeatures(
+     set: *Target.Cpu.Feature.Set,
+     all_features_list: []const Target.Cpu.Feature,
+diff --git a/lib/std/zig/system/NativePaths.zig b/lib/std/zig/system/NativePaths.zig
+index ead8eb2f70..1dc0879680 100644
+--- a/lib/std/zig/system/NativePaths.zig
++++ b/lib/std/zig/system/NativePaths.zig
+@@ -23,6 +23,52 @@ pub fn detect(
+     var self: NativePaths = .{ .arena = arena };
+     var is_nix = false;
+ 
++    if (isGuix(environ_map)) {
++        if (std.zig.EnvVar.CROSS_C_INCLUDE_PATH.get(environ_map)) |cross_c_path| {
++            var it = mem.tokenizeScalar(u8, cross_c_path, ':');
++            while (it.next()) |dir| {
++                try self.addIncludeDir(dir);
++            }
++        }
++
++        if (std.zig.EnvVar.CROSS_CPLUS_INCLUDE_PATH.get(environ_map)) |cross_cplus_path| {
++            var it = mem.tokenizeScalar(u8, cross_cplus_path, ':');
++            while (it.next()) |dir| {
++                try self.addIncludeDir(dir);
++            }
++        }
++
++        if (std.zig.EnvVar.CROSS_LIBRARY_PATH.get(environ_map)) |cross_lib_path| {
++            var it = mem.tokenizeScalar(u8, cross_lib_path, ':');
++            while (it.next()) |dir| {
++                try self.addLibDir(dir);
++            }
++        }
++        if (!isCrossGuix(environ_map)) {
++            if (std.zig.EnvVar.C_INCLUDE_PATH.get(environ_map)) |c_include_path| {
++                var it = mem.tokenizeScalar(u8, c_include_path, ':');
++                while (it.next()) |dir| {
++                    try self.addIncludeDir(dir);
++                }
++            }
++
++            if (std.zig.EnvVar.CPLUS_INCLUDE_PATH.get(environ_map)) |cplus_include_path| {
++                var it = mem.tokenizeScalar(u8, cplus_include_path, ':');
++                while (it.next()) |dir| {
++                    try self.addIncludeDir(dir);
++                }
++            }
++
++            if (std.zig.EnvVar.LIBRARY_PATH.get(environ_map)) |library_path| {
++                var it = mem.tokenizeScalar(u8, library_path, ':');
++                while (it.next()) |dir| {
++                    try self.addLibDir(dir);
++                }
++            }
++        }
++        return self;
++    }
++
+     if (std.zig.EnvVar.NIX_CFLAGS_COMPILE.get(environ_map)) |nix_cflags_compile| {
+         is_nix = true;
+         var it = mem.tokenizeScalar(u8, nix_cflags_compile, ' ');
+@@ -242,3 +288,11 @@ pub fn addWarningFmt(self: *NativePaths, comptime fmt: []const u8, args: anytype
+ pub fn addRPath(self: *NativePaths, s: []const u8) !void {
+     try self.rpaths.append(self.arena, s);
+ }
++
++pub fn isCrossGuix(environ_map: *const process.Environ.Map) bool {
++    return std.zig.EnvVar.CROSS_LIBRARY_PATH.get(environ_map) != null;
++}
++
++pub fn isGuix(environ_map: *const process.Environ.Map) bool {
++    return isCrossGuix(environ_map) or std.zig.EnvVar.LIBRARY_PATH.get(environ_map) != null;
++}
+diff --git a/src/main.zig b/src/main.zig
+index 0395a21a5f..47a958773a 100644
+--- a/src/main.zig
++++ b/src/main.zig
+@@ -368,7 +368,7 @@ fn mainArgs(
+         return cmdInit(gpa, arena, io, cmd_args);
+     } else if (mem.eql(u8, cmd, "targets")) {
+         dev.check(.targets_command);
+-        const host = std.zig.resolveTargetQueryOrFatal(io, .{});
++        const host = std.zig.resolveTargetQueryOrFatalWithEnv(io, .{}, environ_map);
+         var stdout_writer = Io.File.stdout().writer(io, &stdout_buffer);
+         try @import("print_targets.zig").cmdTargets(arena, io, cmd_args, &stdout_writer.interface, &host);
+         return stdout_writer.interface.flush();
+@@ -378,7 +378,7 @@ fn mainArgs(
+         return;
+     } else if (mem.eql(u8, cmd, "env")) {
+         dev.check(.env_command);
+-        const host = std.zig.resolveTargetQueryOrFatal(io, .{});
++        const host = std.zig.resolveTargetQueryOrFatalWithEnv(io, .{}, environ_map);
+         var stdout_writer = Io.File.stdout().writer(io, &stdout_buffer);
+         try @import("print_env.zig").cmdEnv(
+             arena,
+@@ -3979,7 +3979,7 @@ fn createModule(
+         }
+ 
+         const target_query = std.zig.parseTargetQueryOrReportFatalError(arena, target_parse_options);
+-        const target = std.zig.resolveTargetQueryOrFatal(io, target_query);
++        const target = std.zig.resolveTargetQueryOrFatalWithEnv(io, target_query, environ_map);
+         break :t .{
+             .result = target,
+             .is_native_os = target_query.isNativeOs(),
+@@ -4085,9 +4085,10 @@ fn createModule(
+         }
+ 
+         // Trigger native system library path detection if necessary.
+-        if (create_module.sysroot == null and
+-            resolved_target.is_native_os and resolved_target.is_native_abi and
+-            create_module.want_native_include_dirs)
++        if (std.zig.system.NativePaths.isCrossGuix(environ_map) or
++            create_module.sysroot == null and
++                resolved_target.is_native_os and resolved_target.is_native_abi and
++                create_module.want_native_include_dirs)
+         {
+             var paths = std.zig.system.NativePaths.detect(arena, io, target, environ_map) catch |err|
+                 fatal("unable to detect native system paths: {t}", .{err});
+@@ -4537,7 +4538,7 @@ fn runOrTest(
+         _ = try io.lockStderr(&.{}, .no_color);
+         const err = process.replace(io, .{ .argv = argv.items, .environ_map = environ_map });
+         io.unlockStderr();
+-        try warnAboutForeignBinaries(io, arena, arg_mode, target, link_libc);
++        try warnAboutForeignBinaries(io, arena, arg_mode, target, link_libc, environ_map);
+         const cmd = try std.mem.join(arena, " ", argv.items);
+         fatal("the following command failed to execve with '{t}':\n{s}", .{ err, cmd });
+     } else if (!process.can_spawn) {
+@@ -4568,7 +4569,7 @@ fn runOrTest(
+     });
+ 
+     const term = term_result catch |err| {
+-        try warnAboutForeignBinaries(io, arena, arg_mode, target, link_libc);
++        try warnAboutForeignBinaries(io, arena, arg_mode, target, link_libc, environ_map);
+         const cmd = try std.mem.join(arena, " ", argv.items);
+         fatal("the following command failed with {t}:\n{s}", .{ err, cmd });
+     };
+@@ -5195,7 +5196,7 @@ fn cmdBuild(gpa: Allocator, arena: Allocator, io: Io, args: []const []const u8,
+                     .arch_os_abi = triple,
+                 });
+                 break :t .{
+-                    .result = std.zig.resolveTargetQueryOrFatal(io, target_query),
++                    .result = std.zig.resolveTargetQueryOrFatalWithEnv(io, target_query, environ_map),
+                     .is_native_os = false,
+                     .is_native_abi = false,
+                     .is_explicit_dynamic_linker = false,
+@@ -5203,7 +5204,7 @@ fn cmdBuild(gpa: Allocator, arena: Allocator, io: Io, args: []const []const u8,
+             }
+         }
+         break :t .{
+-            .result = std.zig.resolveTargetQueryOrFatal(io, .{}),
++            .result = std.zig.resolveTargetQueryOrFatalWithEnv(io, .{}, environ_map),
+             .is_native_os = true,
+             .is_native_abi = true,
+             .is_explicit_dynamic_linker = false,
+@@ -5758,7 +5759,7 @@ fn jitCmdInner(
+ ) !void {
+     const target_query: std.Target.Query = .{};
+     const resolved_target: Package.Module.ResolvedTarget = .{
+-        .result = std.zig.resolveTargetQueryOrFatal(io, target_query),
++        .result = std.zig.resolveTargetQueryOrFatalWithEnv(io, target_query, environ_map),
+         .is_native_os = true,
+         .is_native_abi = true,
+         .is_explicit_dynamic_linker = false,
+@@ -6780,9 +6781,10 @@ fn warnAboutForeignBinaries(
+     arg_mode: ArgMode,
+     target: *const std.Target,
+     link_libc: bool,
++    environ_map: *const std.process.Environ.Map,
+ ) !void {
+     const host_query: std.Target.Query = .{};
+-    const host_target = std.zig.resolveTargetQueryOrFatal(io, host_query);
++    const host_target = std.zig.resolveTargetQueryOrFatalWithEnv(io, host_query, environ_map);
+ 
+     switch (std.zig.system.getExternalExecutor(io, &host_target, target, .{ .link_libc = link_libc })) {
+         .native => return,
+-- 
+2.52.0
+
