@@ -5727,6 +5727,39 @@ source files.  A neutral variety of English is used by default, but a US or UK
 locale can be selected.")
     (license license:expat)))
 
+(define-public go-github-com-clipperhouse-uax29-v2
+  (package
+    (name "go-github-com-clipperhouse-uax29-v2")
+    (version "2.7.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/clipperhouse/uax29")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0p18s46jd4ryqp036cyv4j6ys67706kihw0fj5ym98xf1m2mdsgg"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            ;; Simplify dependencies by removing certain tests
+            (delete-file-recursively "internal/gen")
+            (delete-file-recursively "graphemes/comparative")))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/clipperhouse/uax29/v2"))
+    (native-inputs
+     (list go-github-com-blevesearch-segment))
+    (home-page "https://github.com/clipperhouse/uax29")
+    (synopsis "Tokenizer based on Unicode text segmentation (UAX #29)")
+    (description
+     "Tokenizes (splits) words, sentences and graphemes, based on
+@url{https://unicode.org/reports/tr29/, Unicode text segmentation} (UAX #29),
+for Unicode 17.")
+    (license license:expat)))
+
 (define-public go-github-com-cloudwego-iasm
   (package
     (name "go-github-com-cloudwego-iasm")
