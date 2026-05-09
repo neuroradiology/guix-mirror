@@ -28,6 +28,7 @@
 ;;; Copyright © 2024 jgart <jgart@dismail.de>
 ;;; Copyright © 2025 Kjartan Oli Agustsson <kjartanoli@outlook.com>
 ;;; Copyright © 2025 mstenek <mstenek@disroot.org>
+;;; Copyright © 2026 Zheng Junjie <z572@z572.online>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -46,6 +47,7 @@
 
 (define-module (gnu packages backup)
   #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system go)
@@ -86,6 +88,7 @@
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages guile)
   #:use-module (gnu packages guile-xyz)
+  #:use-module (gnu packages jemalloc)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages mcrypt)
   #:use-module (gnu packages ncurses)
@@ -475,6 +478,60 @@ Rdup itself does not backup anything, it only print a list of absolute
 file names to standard output.  Auxiliary scripts are needed that act on this
 list and implement the backup strategy.")
     (license license:gpl3+)))
+
+(define-public rustic
+  (package
+    (name "rustic")
+    (version "0.11.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "rustic-rs" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1v9wzzqn2jr8bq4pwl1ajmsy6wigsig9ls8hsz5rp4vvfhkd6ipr"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; jemalloc needs unbundling for tikv-jemallocator-sys
+          (add-before 'build 'override-jemalloc
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; This flag is needed when not using the bundled jemalloc.
+              ;; https://github.com/tikv/jemallocator/issues/19
+              (setenv
+               "CARGO_FEATURE_UNPREFIXED_MALLOC_ON_SUPPORTED_PLATFORMS" "1")
+              (setenv "JEMALLOC_OVERRIDE"
+                      (search-input-file inputs "/lib/libjemalloc.so")))))))
+    (native-inputs (list pkg-config))
+    (inputs (cons* jemalloc
+                   `(,zstd "lib")
+                   (cargo-inputs 'rustic)))
+    (home-page "https://rustic.cli.rs/")
+    (synopsis "Encrypted, deduplicated backups")
+    (description
+     "Rustic is a encrypted, deduplicated backups
+
+Features are:
+@itemize
+@item Backup data is deduplicated and encrypted.
+@item Backup storage can be local or cloud storages, including cold storages.
+@item Allows multiple clients to concurrently access a backup repository using
+lock-free operations.
+@item Backups by default are append-only on the repository.
+@item The operations are robustly designed and can be safely aborted and
+efficiently resumed.
+@item Snapshot organization is possible by hostname, backup paths, label and
+tags.  Also a rich set of metadata is saved with each snapshot.
+@item Retention policies and cleaning of old backups can be highly customized.
+@item Follow-up backups only process changed files, but still create a complete
+backup snapshot.
+@item In-place restore only modifies files which are changed.
+@item Uses config files for easy configuration of all every-day commands.
+@end itemize")
+    (license (list license:asl2.0 license:expat))))
 
 (define-public snapraid
   (package
