@@ -5557,7 +5557,7 @@ to use Linux' inotify mechanism, which allows file accesses to be monitored.")
 (define-public kmod
   (package
     (name "kmod")
-    (version "29")
+    (version "34")
     (source (origin
               (method url-fetch)
               (uri
@@ -5565,21 +5565,38 @@ to use Linux' inotify mechanism, which allows file accesses to be monitored.")
                               "kmod-" version ".tar.xz"))
               (sha256
                (base32
-                "0am54mi5rk72g5q7k6l6f36gw3r9vwgjmyna43ywcjhqmakyx00b"))
+                "16hl2c1q5aw6m31a5iwk8fgiap0qx9q02lka5d1vs7qmhi28irqj"))
               (patches (search-patches "kmod-module-directory.patch"))))
-    (build-system gnu-build-system)
+    (build-system meson-build-system)
     (arguments
-     (list #:configure-flags #~(list "--with-xz" "--with-zlib" "--with-zstd"
-                                     "--disable-test-modules")
+     (list #:configure-flags
+           #~(list "-Dxz=enabled"
+                   "-Dzlib=enabled"
+                   "-Dzstd=enabled"
+                   "-Dopenssl=enabled"
+                   "-Dbuild-tests=true")
            #:phases
            #~(modify-phases %standard-phases
                (add-after 'unpack 'disable-tests
                  (lambda _
-                   ;; XXX: These tests need '--sysconfdir=/etc' to pass.
-                   (substitute* "Makefile.in"
-                     (("testsuite/test-modprobe") "")
-                     (("testsuite/test-depmod") "")
-                     (("testsuite/test-blacklist") ""))))
+                   (substitute* "meson.build"
+                     (("sysconfdir, ") ""))
+                   (substitute* "testsuite/meson.build"
+                     ((", create_rootfs") "")
+                     ;; XXX: These tests need '--sysconfdir=/etc' to pass.
+                     (("'test-modprobe',") "")
+                     (("'test-depmod',") "")
+                     (("'test-blacklist',") "")
+                     ;; These tests need module building
+                     (("'test-dependencies',") "")
+                     (("'test-init',") "")
+                     (("'test-initstate',") "")
+                     (("'test-loaded',") "")
+                     (("'test-modinfo',") "")
+                     (("'test-new-module',") "")
+                     (("'test-util',") "")
+                     (("'test-weakdep',") "")
+                     (("'test-testsuite',") ""))))
                (add-after 'install 'install-modprobe&co
                  (lambda _
                    (for-each (lambda (tool)
@@ -5587,8 +5604,8 @@ to use Linux' inotify mechanism, which allows file accesses to be monitored.")
                                         (string-append #$output "/bin/" tool)))
                              '("insmod" "rmmod" "lsmod" "modprobe"
                                "modinfo" "depmod")))))))
-    (native-inputs (list pkg-config zstd)) ;zstd needed for tests
-    (inputs (list xz zlib `(,zstd "lib")))
+    (native-inputs (list pkg-config scdoc zstd)) ;zstd needed for tests
+    (inputs (list xz zlib `(,zstd "lib") openssl))
     (supported-systems (remove target-hurd? %supported-systems))
     (home-page "https://www.kernel.org/")
     (synopsis "Kernel module tools")
