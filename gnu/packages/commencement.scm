@@ -2825,15 +2825,15 @@ memoized as a function of '%current-system'."
   ;; because we don't need the stand-alone Info reader.
   ;; Also, use (%BOOT0-INPUTS) to avoid building Perl once more.
   (package
-    (inherit texinfo)
-    (source (bootstrap-origin (package-source texinfo)))
+    (inherit texinfo-7)
+    (source (bootstrap-origin (package-source texinfo-7)))
     (native-inputs '())
     (inputs `(,@(%boot0-inputs)
               ("perl" ,perl-boot0)))
     (arguments
      `(#:implicit-inputs? #f
        #:guile ,%bootstrap-guile
-
+       #:configure-flags '("--disable-perl-xs")
        ;; Some of Texinfo 6.1's tests would fail with "Couldn't set UTF-8
        ;; character type in locale" but we don't have a UTF-8 locale at this
        ;; stage, so skip them.
