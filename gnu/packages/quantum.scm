@@ -1,6 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2024 Michal Atlas <michal_atlas+git@posteo.net>
 ;;; Copyright © 2024, 2025 Guillaume Le Vaillant <glv@posteo.net>
+;;; Copyright © 2026 Akiyoshi Suda <code@akiyoshisuda.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -19,13 +20,115 @@
 
 (define-module (gnu packages quantum)
   #:use-module (gnu packages)
+  #:use-module (gnu packages check)
+  #:use-module (gnu packages graphviz)
   #:use-module (gnu packages lisp-check)
   #:use-module (gnu packages lisp-xyz)
+  #:use-module (gnu packages maths)
+  #:use-module (gnu packages openstack)
+  #:use-module (gnu packages python-build)
+  #:use-module (gnu packages python-check)
+  #:use-module (gnu packages python-science)
+  #:use-module (gnu packages python-xyz)
+  #:use-module (gnu packages rust)
   #:use-module (guix build-system asdf)
+  #:use-module (guix build-system cargo)
+  #:use-module (guix build-system pyproject)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages))
+
+(define-public python-qiskit
+  (package
+    (name "python-qiskit")
+    (version "2.4.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Qiskit/qiskit")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0rbsvrl16kms68cq6jkgy7m0qfn8zqg39k5k8xqpjgwzjrm614k3"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      ;; Matplotlib visualization tests are unstable:
+      ;; - https://github.com/Qiskit/qiskit/issues/2968
+      ;; - https://github.com/Qiskit/qiskit/issues/7691
+      #~(list "--exclude-regex" "test\\.python\\.visualization\\.test_gate_map.*")
+      #:imported-modules
+      (append %cargo-build-system-modules
+              %pyproject-build-system-modules)
+      #:modules '(((guix build cargo-build-system)
+                   #:prefix cargo:)
+                  (guix build pyproject-build-system)
+                  (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each
+               (lambda (phase)
+                 (format #t "Running cargo phase: ~a~%" phase)
+                 (apply (assoc-ref cargo:%standard-phases phase)
+                        #:cargo-target #$(cargo-triplet) args))
+               '(unpack-rust-crates
+                 configure
+                 check-for-pregenerated-files
+                 patch-cargo-checksums))))
+          (add-before 'check 'pre-check
+            (lambda _
+              (delete-file-recursively "qiskit")
+              (setenv "MPLCONFIGDIR" "/tmp")
+              (setenv "XDG_CACHE_HOME" "/tmp")
+              (setenv "QISKIT_TEST_CAPTURE_STREAMS" "1")
+              (setenv "QISKIT_PARALLEL" "FALSE")
+              (setenv "QISKIT_IGNORE_USER_SETTINGS" "TRUE"))))))
+    (propagated-inputs
+     (list python-dill
+           python-numpy
+           python-rustworkx
+           python-scipy
+           python-stevedore
+           python-typing-extensions))
+    (native-inputs
+     (append (list graphviz
+                   python-cvxpy
+                   python-fixtures
+                   python-ipython
+                   python-matplotlib
+                   python-pillow
+                   python-pydot
+                   python-pylatexenc
+                   python-seaborn
+                   python-setuptools
+                   python-setuptools-rust
+                   python-stestr
+                   python-sympy
+                   python-testtools
+                   rust
+                   `(,rust "cargo")
+                   z3)
+             (or (and=> (%current-target-system)
+                        (compose list make-rust-sysroot))
+                 '())))
+    (inputs (cargo-inputs 'python-qiskit))
+    (synopsis "Open-source SDK for working with quantum computers")
+    (description
+     "@code{qiskit} is an open-source SDK for working with quantum
+computers at the level of extended quantum circuits, operators, and
+primitives.  This library is the core component of Qiskit, which
+contains the building blocks for creating and working with quantum
+circuits, quantum operators, and primitive functions (Sampler and
+Estimator).  It also contains a transpiler that supports optimizing
+quantum circuits, and a quantum information toolbox for creating
+advanced operators.")
+    (home-page "https://www.ibm.com/quantum/qiskit")
+    (license license:asl2.0)))
 
 (define-public sbcl-rpcq
   (package
