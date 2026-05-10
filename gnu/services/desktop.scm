@@ -2668,7 +2668,7 @@ applications needing access to be root.")
 
          ;; NetworkManager and its applet.
          (service network-manager-service-type)
-         (service wpa-supplicant-service-type)    ;needed by NetworkManager
+         (service iwd-service-type)    ;needed by NetworkManager
          (simple-service 'network-manager-applet
                          profile-service-type
                          (list network-manager-applet))
