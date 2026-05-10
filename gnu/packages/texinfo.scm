@@ -46,7 +46,7 @@
   #:use-module (gnu packages perl-compression)
   #:use-module (gnu packages readline))
 
-(define-public texinfo-7
+(define-public texinfo
   (package
     (name "texinfo")
     (version "7.3")
@@ -137,11 +137,10 @@ their source and the command-line Info reader.  The emphasis of the language
 is on expressing the content semantically, avoiding physical markup commands.")
     (license gpl3+)))
 
-(define-public texinfo texinfo-7)
 
 (define-public texinfo-6
   (package
-    (inherit texinfo-7)
+    (inherit texinfo)
     (version "6.8")
     (source (origin
               (method url-fetch)

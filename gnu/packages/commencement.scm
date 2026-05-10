@@ -2825,8 +2825,8 @@ memoized as a function of '%current-system'."
   ;; because we don't need the stand-alone Info reader.
   ;; Also, use (%BOOT0-INPUTS) to avoid building Perl once more.
   (package
-    (inherit texinfo-7)
-    (source (bootstrap-origin (package-source texinfo-7)))
+    (inherit texinfo)
+    (source (bootstrap-origin (package-source texinfo)))
     (native-inputs '())
     (inputs `(,@(%boot0-inputs)
               ("perl" ,perl-boot0)))
