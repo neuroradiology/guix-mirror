@@ -970,12 +970,12 @@ makeinfo OPTIONS."
                         (mkdir-p (string-append #$output "/"
                                                 (normalize language)))
                         (setenv "LANGUAGE" language)
-                        (apply invoke #$(file-append texinfo-7 "/bin/makeinfo")
+                        (apply invoke #$(file-append texinfo "/bin/makeinfo")
                                "-o" (string-append #$output "/"
                                                    (normalize language)
                                                    "/html_node")
                                opts)
-                        (apply invoke #$(file-append texinfo-7 "/bin/makeinfo")
+                        (apply invoke #$(file-append texinfo "/bin/makeinfo")
                                "--no-split"
                                "-o"
                                (string-append #$output "/"
@@ -1031,7 +1031,7 @@ makeinfo OPTIONS."
                      grep
                      sed
                      tar
-                     texinfo-7
+                     texinfo
                      (texlive-local-tree
                       (list
                        texlive-epsf
@@ -1097,7 +1097,7 @@ makeinfo OPTIONS."
                                            "~%~%Failed to produce \
 PDF for language '~a'!~%~%"
                                            language)))
-                         (apply invoke #$(file-append texinfo-7 "/bin/texi2any")
+                         (apply invoke #$(file-append texinfo "/bin/texi2any")
                                 "--pdf" "-o"
                                 (string-append #$output "/"
                                                (normalize language)
@@ -1427,7 +1427,7 @@ commit date (an integer)."
                                  (string-append #+tar "/bin:"
                                                 #+xz "/bin:"
                                                 #+zstd "/bin:"
-                                                #+texinfo-7 "/bin"))
+                                                #+texinfo "/bin"))
                          (invoke "tar" "xf" #$(package-source guile))
                          (mkdir-p (string-append #$output "/en/html_node"))
 
