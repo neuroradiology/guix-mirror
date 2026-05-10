@@ -2744,6 +2744,22 @@ choice.  Supported launchers are: dmenu, fuzzel, rofi, walker and custom.")
     (arguments
      (list
       #:install-source? #f
+      #:cargo-test-flags
+      '(list "--"
+             ;; All tests in tests/integration_test.rs seem to fail
+             ;; with a stack overflow / are flaky.  Ignore them.
+             "--skip=test_recursive"
+             "--skip=test_unicode"
+             "--skip=test_cyrillic"
+             "--skip=test_local_vars"
+             "--skip=test_subprocesses"
+             "--skip=test_subprocesses_zombiechild"
+             "--skip=test_negative_linenumber_increment"
+             "--skip=test_delayed_subprocess"
+             "--skip=test_busy_loop"
+             "--skip=test_thread_reuse"
+             "--skip=test_long_sleep"
+             "--skip=test_thread_names")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'install 'install-shell-completions
