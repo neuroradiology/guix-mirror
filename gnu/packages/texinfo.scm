@@ -46,7 +46,7 @@
   #:use-module (gnu packages perl-compression)
   #:use-module (gnu packages readline))
 
-(define-public texinfo
+(define-public texinfo-6
   (package
     (name "texinfo")
     (version "6.8")
@@ -110,7 +110,7 @@ is on expressing the content semantically, avoiding physical markup commands.")
 
 (define-public texinfo-7
   (package
-    (inherit texinfo)
+    (inherit texinfo-6)
     (version "7.3")
     (source (origin
               (method url-fetch)
@@ -161,8 +161,10 @@ is on expressing the content semantically, avoiding physical markup commands.")
                     `("PERL5LIB" prefix
                       ,(cons* (dirname zip) mods))))))))))))
 
+(define-public texinfo texinfo-7)
+
 (define-public texinfo-5
-  (package (inherit texinfo)
+  (package (inherit texinfo-6)
     (version "5.2")
     (source (origin
               (method url-fetch)
@@ -178,7 +180,7 @@ is on expressing the content semantically, avoiding physical markup commands.")
   ;; the dependency on Perl that 'makeinfo' drags.
   ;; Texinfo version must be at least 7.0, which fixed crashes in a pt_BR
   ;; locale; see <https://git.savannah.gnu.org/cgit/texinfo.git/plain/NEWS>.
-  (package/inherit texinfo-7
+  (package/inherit texinfo
     (name "info-reader")
     (arguments
      (append
