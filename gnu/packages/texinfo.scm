@@ -46,57 +46,86 @@
   #:use-module (gnu packages perl-compression)
   #:use-module (gnu packages readline))
 
-(define-public texinfo-6
+(define-public texinfo-7
   (package
     (name "texinfo")
-    (version "6.8")
+    (version "7.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnu/texinfo/texinfo-"
                                   version ".tar.xz"))
-              (patches (search-patches "texinfo-headings-single.patch"))
               (sha256
                (base32
-                "1i7yb7mrp3inz25zbzv2pllr4y7d58v818f1as7iz8mw53nm7dwf"))))
+                "0bn7ckhxjqrgfvxz122vr5z9bs26bpfxyr2jp1rriyhwynq4xxsi"))))
     (build-system gnu-build-system)
     (arguments
-     ;; When cross-compiling, the package is configured twice: once with the
-     ;; native compiler and once with the cross-compiler. During the configure
-     ;; with the native compiler, the environment is reset. This leads to
-     ;; multiple environment variables missing. Do not reset the environment
-     ;; to prevent that.
-     `(#:phases
-       (if ,(%current-target-system)
-            (modify-phases %standard-phases
-              (add-before 'configure 'fix-cross-configure
-                (lambda _
-                  (substitute* "configure"
-                    (("env -i")
-                     "env "))
-                  #t)))
-            %standard-phases)
+     (list
+      #:configure-flags
+      #~(list "--with-external-Unicode-EastAsianWidth"
+              "--with-external-Text-Unidecode"
+              "--with-external-libintl-perl"
+              #$@(if (%current-target-system)
+                     ;; tries to build for the native perl
+                     '("--disable-perl-xs")
+                     '())
+              #$@(if (%current-target-system)
+                     '("texinfo_cv_sys_iconv_converts_euc_cn=yes")
+                     '()))
+      ;; XXX: Work around <https://issues.guix.gnu.org/59616>.
+      #:tests? (and (not (target-hurd?))
+                    (not (%current-target-system)))
 
-       ,@(if (%current-target-system)
-             (list #:configure-flags #~'("texinfo_cv_sys_iconv_converts_euc_cn=yes"))
-             '())
-
-       ;; XXX: Work around <https://issues.guix.gnu.org/59616>.
-       #:tests? ,(and (not (target-hurd?))
-                      (not (%current-target-system)))))
-    (inputs (list ncurses perl))
-
-    ;; When cross-compiling, texinfo will build some of its own binaries with
-    ;; the native compiler. This means ncurses is needed both in both inputs
-    ;; and native-inputs.  Some of its tests require extra locales such as
-    ;; fr_FR.UTF-8.
-    (native-inputs (list perl ncurses (libc-utf8-locales-for-target)))
-
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; When cross-compiling, the package is configured twice: once with the
+          ;; native compiler and once with the cross-compiler. During the configure
+          ;; with the native compiler, the environment is reset. This leads to
+          ;; multiple environment variables missing. Do not reset the environment
+          ;; to prevent that.
+          #$@(if (%current-target-system)
+                 '((add-before 'configure 'fix-cross-configure
+                     (lambda _
+                       (substitute* "configure"
+                         (("env -i")
+                          "env ")))))
+                 '())
+          (add-after 'install 'wrap-program
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (bin (string-append out "/bin"))
+                     (program (string-append bin "/texi2any"))
+                     (zip (car (find-files
+                                (assoc-ref inputs "perl-archive-zip")
+                                (lambda (file stat)
+                                  (and (eq? 'directory (stat:type stat))
+                                       (string=? (basename file)
+                                                 "Archive")))
+                                #:directories? #t)))
+                     (mods (map (lambda (mod)
+                                  (string-append (assoc-ref inputs mod)
+                                                 "/lib/perl5/site_perl"))
+                                '("perl-unicode-eastasianwidth"
+                                  "perl-text-unidecode" "perl-libintl-perl"))))
+                (wrap-program program
+                  `("PERL5LIB" prefix
+                    ,(cons* (dirname zip) mods)))))))))
+    (native-inputs
+     ;; When cross-compiling, texinfo will build some of its own binaries with
+     ;; the native compiler. This means ncurses is needed both in both inputs
+     ;; and native-inputs.  Some of its tests require extra locales such as
+     ;; fr_FR.UTF-8.
+     (list perl ncurses (libc-utf8-locales-for-target)
+           perl-unicode-eastasianwidth perl-text-unidecode
+           perl-libintl-perl))
+    (inputs (list ncurses perl
+                  perl-archive-zip  ;needed for 'tex2any --epub3'
+                  perl-unicode-eastasianwidth perl-text-unidecode
+                  perl-libintl-perl))
     (native-search-paths
      ;; This is the variable used by the standalone Info reader.
      (list (search-path-specification
-            (variable "INFOPATH")
-            (files '("share/info")))))
-
+             (variable "INFOPATH")
+             (files '("share/info")))))
     (home-page "https://www.gnu.org/software/texinfo/")
     (synopsis "The GNU documentation format")
     (description
@@ -108,60 +137,39 @@ their source and the command-line Info reader.  The emphasis of the language
 is on expressing the content semantically, avoiding physical markup commands.")
     (license gpl3+)))
 
-(define-public texinfo-7
+(define-public texinfo texinfo-7)
+
+(define-public texinfo-6
   (package
-    (inherit texinfo-6)
-    (version "7.3")
+    (inherit texinfo-7)
+    (version "6.8")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnu/texinfo/texinfo-"
                                   version ".tar.xz"))
+              (patches (search-patches "texinfo-headings-single.patch"))
               (sha256
                (base32
-                "0bn7ckhxjqrgfvxz122vr5z9bs26bpfxyr2jp1rriyhwynq4xxsi"))))
-    (native-inputs (modify-inputs (package-native-inputs texinfo)
-              (append perl-unicode-eastasianwidth perl-text-unidecode
-                      perl-libintl-perl)))
-    (inputs (modify-inputs (package-inputs texinfo)
-              (append perl-archive-zip  ;needed for 'tex2any --epub3'
-                      perl-unicode-eastasianwidth perl-text-unidecode
-                      perl-libintl-perl)))
+                "1i7yb7mrp3inz25zbzv2pllr4y7d58v818f1as7iz8mw53nm7dwf"))))
     (arguments
-     (substitute-keyword-arguments arguments
-       ((#:configure-flags flags
-         ''())
-        #~(cons* "--with-external-Unicode-EastAsianWidth"
-                 "--with-external-Text-Unidecode"
-                 "--with-external-libintl-perl"
-                 #$@(if (%current-target-system)
-                        ;; tries to build for the native perl
-                        '("--disable-perl-xs")
-                        '())
-                 #$flags))
-       ((#:phases phases #~%standard-phases)
-        #~(modify-phases #$phases
-            (add-after 'install 'wrap-program
-              (lambda* (#:key inputs outputs #:allow-other-keys)
-                (let* ((out (assoc-ref outputs "out"))
-                       (bin (string-append out "/bin"))
-                       (program (string-append bin "/texi2any"))
-                       (zip (car (find-files
-                                  (assoc-ref inputs "perl-archive-zip")
-                                  (lambda (file stat)
-                                    (and (eq? 'directory (stat:type stat))
-                                         (string=? (basename file)
-                                                   "Archive")))
-                                  #:directories? #t)))
-                       (mods (map (lambda (mod)
-                                    (string-append (assoc-ref inputs mod)
-                                                   "/lib/perl5/site_perl"))
-                                  '("perl-unicode-eastasianwidth"
-                                    "perl-text-unidecode" "perl-libintl-perl"))))
-                  (wrap-program program
-                    `("PERL5LIB" prefix
-                      ,(cons* (dirname zip) mods))))))))))))
+     `(#:phases
+       (if ,(%current-target-system)
+           (modify-phases %standard-phases
+             (add-before 'configure 'fix-cross-configure
+               (lambda _
+                 (substitute* "configure"
+                   (("env -i")
+                    "env "))
+                 #t)))
+           %standard-phases)
 
-(define-public texinfo texinfo-7)
+       ,@(if (%current-target-system)
+             (list #:configure-flags #~'("texinfo_cv_sys_iconv_converts_euc_cn=yes"))
+             '())
+       #:tests? ,(and (not (target-hurd?))
+                      (not (%current-target-system)))))
+    (inputs (list ncurses perl))
+    (native-inputs (list perl ncurses (libc-utf8-locales-for-target)))))
 
 (define-public texinfo-5
   (package (inherit texinfo-6)
