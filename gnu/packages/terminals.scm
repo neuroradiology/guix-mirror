@@ -1299,6 +1299,9 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
               (invoke "python3" "setup.py" "linux-package"
                       ;; Do not phone home.
                       "--update-check-interval=0"
+                      ;; kittens are command line utilities for kitty.
+                      ;; kittens require go to compile
+                      "--skip-building-kitten"
                       ;; Wayland backend requires EGL, which isn't
                       ;; found out-of-the-box for some reason.
                       (string-append "--egl-library="
@@ -1321,8 +1324,10 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
                     "    def test_box_drawing")))
                 ;; Fails: Permission denied
                 (substitute* "kitty_tests/parser.py"
-                  (("import time")
-                   "import time\nimport unittest\n")
+                  (("from functools import partial" all)
+                   (string-append
+                    all
+                    "\nimport unittest\n"))
                   (("    def test_graphics_command")
                    (string-append
                     "    @unittest.skip('Permission denied')\n"
