@@ -16638,7 +16638,7 @@ interoperate with the libc versions.")
 (define-public go-github-com-kovidgoyal-imaging
   (package
     (name "go-github-com-kovidgoyal-imaging")
-    (version "1.7.1")
+    (version "1.8.20")
     (source
      (origin
        (method git-fetch)
@@ -16647,14 +16647,21 @@ interoperate with the libc versions.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "17ivgnqlwwxbjs2s3w5phxf1n27z8r7an70ih904wrx6gmjkyd94"))))
+        (base32 "0i84gckp0br3ld0gmwv320xrz330x0s5jp7ri5kms4fbzrp14wwz"))))
     (build-system go-build-system)
     (arguments
      (list #:import-path "github.com/kovidgoyal/imaging"))
     (native-inputs
-     (list go-github-com-google-go-cmp))
+     (list go-github-com-google-go-cmp
+           python-wrapper))
     (propagated-inputs
-     (list go-golang-org-x-image))
+     (list go-github-com-kettek-apng
+           go-github-com-kovidgoyal-go-parallel
+           go-github-com-kovidgoyal-go-shm
+           go-github-com-rwcarlsen-goexif
+           go-github-com-stretchr-testify
+           go-golang-org-x-sys
+           go-golang-org-x-image))
     (home-page "https://github.com/kovidgoyal/imaging")
     (synopsis "Simple image processing package for Golang")
     (description
