@@ -1259,6 +1259,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            wayland-protocols-1.42))
     (inputs
      (list cairo
+           font-nerd-symbols
            fontconfig
            freetype
            harfbuzz
