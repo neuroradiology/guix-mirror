@@ -85,6 +85,7 @@
   #:use-module (gnu packages compression)
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages curl)
+  #:use-module (gnu packages digest)
   #:use-module (gnu packages dlang)
   #:use-module (gnu packages docbook)
   #:use-module (gnu packages elf)
@@ -1251,6 +1252,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            libxinerama
            libxkbcommon
            libxrandr
+           xxhash
            ncurses ;; for tic command
            pkg-config
            python-sphinx
