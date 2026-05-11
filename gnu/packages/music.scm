@@ -3295,7 +3295,7 @@ MIDI files, based on libsmf.")
 (define-public frescobaldi
   (package
     (name "frescobaldi")
-    (version "4.0.5")
+    (version "4.0.6")
     (source
      (origin
        (method git-fetch)
@@ -3304,7 +3304,7 @@ MIDI files, based on libsmf.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "01pkj0drz2cmn907m15871f5rvgkp30ajy6cydxpisyklpq2qlm7"))))
+        (base32 "1kwa1sbrql23873ssjzb5q2rfhgann1ryxczp5dq7wiy7lmf62r2"))))
     (build-system pyproject-build-system)
     (arguments
      (list
