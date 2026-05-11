@@ -4141,7 +4141,7 @@ configuration files that can be used for specific audio hardware.")
 (define-public alsa-lib
   (package
     (name "alsa-lib")
-    (version "1.2.11")
+    (version "1.2.15.3")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4149,7 +4149,7 @@ configuration files that can be used for specific audio hardware.")
                     name "-" version ".tar.bz2"))
               (sha256
                (base32
-                "0kdvjlknc50fwfdkxj0z12xbz21skb3gnwlh6lvsvycmp5ljygwz"))))
+                "07l6prq8j35cqix7by3xldvhh797cm73dcldmgkssb2q9mhrs1vv"))))
     (build-system gnu-build-system)
     (arguments
      '(#:configure-flags (list (string-append "LDFLAGS=-Wl,-rpath="
