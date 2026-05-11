@@ -4437,7 +4437,7 @@ engineering.")
      (list gtk+
            gcr-3
            gnupg
-           gpgme
+           gpgme-1
            openldap
            openssh
            avahi
@@ -12496,7 +12496,7 @@ higher level porcelain stuff.")
     (inputs
      (list bash-minimal
            glib
-           gpgme
+           gpgme-1
            gsettings-desktop-schemas
            gspell
            gtk+
@@ -14159,7 +14159,7 @@ or @acronym{RDP, Remote Desktop Protocol}.")
               (substitute* "meson.build"
                 (("(gtk_update_icon_cache|update_desktop_database): true" _ key)
                  (string-append key ": false"))))))))
-    (inputs (list gpgme
+    (inputs (list gpgme-1
                   glib
                   libadwaita))
     (native-inputs (list blueprint-compiler

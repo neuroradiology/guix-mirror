@@ -1908,7 +1908,7 @@ ca495991b7852b855"))
            freetype
            gdk-pixbuf
            glib
-           gpgme
+           gpgme-1
            gtk+
            hunspell
            icu4c-77

@@ -4559,7 +4559,7 @@ to separate the structure of documents from the data they contain.")
     (native-inputs
      (list extra-cmake-modules kdoctools pkg-config))
     (inputs
-     (list gpgme
+     (list gpgme-1
            kauth
            kcodecs
            kconfig
@@ -4604,7 +4604,7 @@ the passwords on KDE work spaces.")
     (native-inputs
      (list extra-cmake-modules kdoctools-5))
     (inputs
-     (list gpgme
+     (list gpgme-1
            kauth-5
            kcodecs-5
            kconfig-5

@@ -2793,7 +2793,7 @@ for Go.")
     ;; limitation of go-build-system, see alternative proposal:
     ;; <https://codeberg.org/guix/guix/pulls/88>.
     (propagated-inputs
-     (list gpgme
+     (list gpgme-1
            pkg-config))
     (home-page "https://github.com/proglottis/gpgme")
     (synopsis "Go bindings for GPGME")

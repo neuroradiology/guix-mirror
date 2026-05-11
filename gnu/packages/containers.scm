@@ -813,7 +813,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
     (inputs
      (list bash-minimal
            btrfs-progs
-           gpgme
+           gpgme-1
            libassuan
            libseccomp
            libselinux))
@@ -952,7 +952,7 @@ being rootless and not requiring any daemon to be running.")
                   btrfs-progs
                   eudev
                   glib
-                  gpgme
+                  gpgme-1
                   libassuan
                   libseccomp
                   lvm2))

@@ -288,7 +288,7 @@ mail client.")
     (inputs
      (list gdbm
            gnutls
-           gpgme
+           gpgme-1
            gsasl
            guile-3.0
            libgcrypt ;gnutls support depends on libgcrypt
@@ -743,7 +743,7 @@ aliasing facilities to work just as they would on normal mail.")
     (inputs
      (list cyrus-sasl
            gdbm
-           gpgme
+           gpgme-1
            libidn2
            ncurses
            openssl
@@ -802,7 +802,7 @@ operating systems.")
     (inputs
      (list cyrus-sasl
            gdbm
-           gpgme
+           gpgme-1
            ncurses
            gnutls
            openssl ; for S/MIME
@@ -942,7 +942,7 @@ It adds a large amount of new and improved features to Mutt.")
            libtool
            vala
            which))                      ; to find libtool, &c.
-    (inputs (list glib gpgme zlib))
+    (inputs (list glib gpgme-1 zlib))
     (home-page "https://spruce.sourceforge.net/gmime/")
     (synopsis "MIME message parser and creator library")
     (description
@@ -1942,7 +1942,7 @@ compresses it.")
             glib
             gnupg
             gnutls
-            gpgme
+            gpgme-1
             gsettings-desktop-schemas
             gtk+
             gumbo-parser
@@ -4189,7 +4189,7 @@ tools and applications:
            gdk-pixbuf
            gmime
            gnutls
-           gpgme
+           gpgme-1
            gtk+
            gtksourceview-4
            gtkspell3

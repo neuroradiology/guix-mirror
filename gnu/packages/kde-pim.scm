@@ -581,7 +581,7 @@ PIM data into Akonadi for use in KDE PIM applications.")
            akonadi-mime
            boost
            breeze-icons
-           gpgme
+           gpgme-1
            grantleetheme
            kcmutils
            kcontacts
@@ -785,7 +785,7 @@ information.")
            akonadi-mime
            akonadi-search
            boost
-           gpgme
+           gpgme-1
            grantleetheme
            kcalendarcore
            kcmutils
@@ -1294,7 +1294,7 @@ package.")
            akonadi-contacts
            boost
            breeze-icons ;; default icon set
-           gpgme
+           gpgme-1
            grantleetheme
            karchive
            kcodecs
@@ -1552,7 +1552,7 @@ protocol for querying and modifying directory services running over TCP/IP.")
            kdoctools))
     (inputs
      (list boost
-           gpgme
+           gpgme-1
            kcmutils
            kcodecs
            kconfig
@@ -1614,7 +1614,7 @@ and retrieving certificates from LDAP servers.")
            akonadi-mime
            akonadi-search
            boost
-           gpgme
+           gpgme-1
            grantleetheme
            kaddressbook
            kbookmarks
@@ -1788,7 +1788,7 @@ KMail.")
     (inputs
      (list akonadi-contacts
            boost
-           gpgme
+           gpgme-1
            grantleetheme
            karchive
            kcodecs
@@ -1972,7 +1972,7 @@ using a Qt/KMime C++ API.")
      (list akonadi-contacts
            akonadi-search
            boost
-           gpgme
+           gpgme-1
            grantleetheme
            karchive
            kcalendarcore
@@ -2634,7 +2634,7 @@ various Google services.")
      (list extra-cmake-modules kdoctools qttools))
     (inputs
      (list boost
-           gpgme
+           gpgme-1
            kcodecs
            kcompletion
            kconfig
@@ -2648,7 +2648,7 @@ various Google services.")
            kpimtextedit
            qgpgme))
     (propagated-inputs
-     (list gpgme qgpgme))
+     (list gpgme-1 qgpgme))
     (arguments
      (list
       #:qtbase qtbase
@@ -2753,7 +2753,7 @@ is a Sieve parser and interpreter library for KDE.")
                   akonadi-mime
                   akonadi-search
                   breeze-icons
-                  gpgme
+                  gpgme-1
                   grantleetheme
                   kcalendarcore
                   kcalendarsupport

@@ -151,7 +151,7 @@ online pastebin services.")
     (inputs (list brotli
                   bzip2
                   gnutls/dane
-                  gpgme
+                  gpgme-1
                   libidn2
                   libmicrohttpd
                   libpsl

@@ -1405,7 +1405,7 @@ Encryption to Gajim.")
            (librsvg-for-system)
            glib
            glib-networking
-           gpgme
+           gpgme-1
            gsettings-desktop-schemas
            gspell                       ;for spell-check support
            gstreamer                    ;for A/V support
@@ -1985,7 +1985,7 @@ protocol allows.")
         "--enable-enchant"
         "--enable-aspell")))
     (inputs
-     (list gpgme
+     (list gpgme-1
            libotr
            aspell
            enchant-1.6
@@ -2133,7 +2133,7 @@ are both supported).")
      (list curl
            expat
            glib
-           gpgme
+           gpgme-1
            gtk+-2
            libgcrypt
            libnotify

@@ -367,7 +367,7 @@ following features:
             cups
             gamin
             dbus
-            gpgme
+            gpgme-1
             gnutls
             jansson
             libarchive

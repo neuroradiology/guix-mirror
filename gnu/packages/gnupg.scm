@@ -435,7 +435,7 @@ libskba (working with X.509 certificates and CMS data).")
                (substitute* "checks/Makefile.in"
                  (("/bin/sh") (which "sh"))))))))))
 
-(define-public gpgme
+(define-public gpgme-1
   (package
     (name "gpgme")
     (version "1.24.1")
@@ -472,7 +472,7 @@ and every application benefits from this.")
 
 (define-public qgpgme-qt5
   (package
-    (inherit gpgme)
+    (inherit gpgme-1)
     (name "qgpgme-qt5")
     (arguments
      `(#:phases
@@ -485,7 +485,7 @@ and every application benefits from this.")
                (symlink (string-append gpgme "/lib/libgpgme.la")
                         "src/libgpgme.la"))
              (chdir "lang/qt"))))))
-    (propagated-inputs (list gpgme))    ;required by QGpgmeConfig.cmake
+    (propagated-inputs (list gpgme-1))    ;required by QGpgmeConfig.cmake
     (native-inputs
      (modify-inputs native-inputs
        (prepend pkg-config)))
@@ -501,7 +501,7 @@ gpgpme starting with version 1.7.")
 
 (define-public qgpgme
   (package
-    (inherit gpgme)
+    (inherit gpgme-1)
     (name "qgpgme")
     (arguments
      `(#:phases
@@ -514,7 +514,7 @@ gpgpme starting with version 1.7.")
                (symlink (string-append gpgme "/lib/libgpgme.la")
                         "src/libgpgme.la"))
              (chdir "lang/qt"))))))
-    (propagated-inputs (list gpgme))    ;required by QGpgmeConfig.cmake
+    (propagated-inputs (list gpgme-1))    ;required by QGpgmeConfig.cmake
     (native-inputs
      (modify-inputs native-inputs
        (prepend pkg-config)))
@@ -610,10 +610,10 @@ interface (FFI) of Guile.")
               (substitute* "setup.py"
                 (("cc") (which "gcc"))))))))
     (inputs
-     (list gpgme))
+     (list gpgme-1))
     (native-inputs
      (list swig-4.0 python-setuptools))
-    (home-page (package-home-page gpgme))
+    (home-page (package-home-page gpgme-1))
     (synopsis "Python bindings for GPGME GnuPG cryptography library")
     (description "This package provides Python bindings to the GPGME GnuPG
 cryptographic library.  It is developed in the GPGME source code, and then
@@ -644,7 +644,7 @@ distributed separately.")
            python-pytest
            python-setuptools))
     (inputs
-     (list gpgme))
+     (list gpgme-1))
     (home-page "https://github.com/jhenstridge/pygpgme")
     (synopsis "Python module for working with OpenPGP messages")
     (description
@@ -1173,7 +1173,7 @@ however, pgpdump produces more detailed and easier to understand output.")
     (inputs
      (list bash-minimal
            gnupg
-           gpgme
+           gpgme-1
            libassuan
            libgpg-error
            gtk+))

@@ -981,7 +981,7 @@ chroot image.
     (inputs
      (list bdb
            bzip2
-           gpgme
+           gpgme-1
            libarchive
            xz
            zlib))

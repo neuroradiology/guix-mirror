@@ -1339,7 +1339,7 @@ tarballs.")
      (list glib
            gnupg
            gnutls
-           gpgme
+           gpgme-1
            json-glib
            vala))
     (home-page "https://github.com/hughsie/libjcat")

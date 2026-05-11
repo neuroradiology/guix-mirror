@@ -462,7 +462,7 @@ terminal in the Pantheon desktop.")
     (propagated-inputs
      ;; Sideload needs these in the environment to fetch data securely from
      ;; Flatpak remotes.
-     (list gnupg gpgme))
+     (list gnupg gpgme-1))
     (native-inputs
      (list desktop-file-utils ;for update-desktop-database
            gettext-minimal

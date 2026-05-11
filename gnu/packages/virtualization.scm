@@ -2584,7 +2584,7 @@ Open Container Initiative (OCI) image layout and its tagged images.")
            libostree
            lvm2
            glib
-           gpgme))
+           gpgme-1))
     (arguments
      (list
       #:make-flags

@@ -2631,7 +2631,7 @@ for packaging and deployment of cross-compiled Windows applications.")
            e2fsprogs
            fuse-2
            glib
-           gpgme
+           gpgme-1
            libarchive
            libsoup-minimal
            util-linux))
@@ -2775,7 +2775,7 @@ cp -r /tmp/locale/*/en_US.*")))
                              ;; `flatpak.pc'.
                              curl
                              dconf
-                             gpgme
+                             gpgme-1
                              json-glib
                              libarchive
                              libseccomp

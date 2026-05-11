@@ -1140,7 +1140,7 @@ os.putenv('URE_BOOTSTRAP', \
            gnupg
            gobject-introspection
            gperf
-           gpgme
+           gpgme-1
            graphite2
            gst-plugins-base
            gtk+

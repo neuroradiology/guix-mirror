@@ -1255,7 +1255,7 @@ and its highly optimized now for efficient performance.")
       (list nss
             (list util-linux "lib")
             glib
-            gpgme)))
+            gpgme-1)))
     (arguments
      `(#:tests? #f ; not sure how tests are supposed to pass, even when run manually
        #:phases
