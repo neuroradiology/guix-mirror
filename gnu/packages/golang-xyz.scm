@@ -16560,6 +16560,58 @@ EXIF metadata. It's an alternative fork of
 @url{https://github.com/edwvee/exiffix} maintained by Kitty community.")
     (license license:expat)))
 
+(define-public go-github-com-kovidgoyal-go-parallel
+  (package
+    (name "go-github-com-kovidgoyal-go-parallel")
+    (version "1.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kovidgoyal/go-parallel")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zy34cghw78r2kkfjbvrsdrbll1p4p4figi466x6cd1gw03waf0i"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/kovidgoyal/go-parallel"))
+    (propagated-inputs (list go-github-com-google-go-cmp))
+    (home-page "https://github.com/kovidgoyal/go-parallel")
+    (synopsis "go-parallel")
+    (description
+     "Utility functions to make running code in parallel easier and safer.  Panics in
+go routines are turned into regular errors, instead of crashing the program.")
+    (license license:bsd-3)))
+
+(define-public go-github-com-kovidgoyal-go-shm
+  (package
+    (name "go-github-com-kovidgoyal-go-shm")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kovidgoyal/go-shm")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "11in63r0ib7r5fp92ac33srkhdqqfydz5yf5izv9zf7683nzsvg4"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/kovidgoyal/go-shm"))
+    (propagated-inputs (list go-golang-org-x-sys))
+    (home-page "https://github.com/kovidgoyal/go-shm")
+    (synopsis #f)
+    (description
+     "This package provides tools to create and manage shared memory (POSIX Shared
+memory) across all Unix variants.  Pure Go, no external dependencies.
+Implements Go versions of @code{shm_open()} and @code{shm_unlink()} that
+interoperate with the libc versions.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-kovidgoyal-imaging
   (package
     (name "go-github-com-kovidgoyal-imaging")
