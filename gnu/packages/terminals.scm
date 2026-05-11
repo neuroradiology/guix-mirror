@@ -1227,7 +1227,8 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "0yh8b3bjbgghfb6166zr3dvsi3jb4c9dc1dk7kxah89pp11c3s67"))
-       (patches (search-patches "kitty-fix-wayland-protocols.patch"))
+       ;; TODO: Is a new kitty-wayland patch necessary?
+       ;; (patches (search-patches "kitty-fix-wayland-protocols.patch"))
        (modules '((guix build utils)))
        (snippet
         '(begin
