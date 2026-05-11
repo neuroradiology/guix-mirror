@@ -6523,6 +6523,47 @@ warnings, ranging from unneeded memory allocations to misuses of the API,
 including @i{fix-its} for automatic refactoring.")
     (license license:lgpl2.0+)))
 
+(define-public qbs
+  (package
+    (name "qbs")
+    (version "2.4.2")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "mirror://qt/qbs/"
+                                  version "/qbs-src-" version ".tar.gz"))
+              (sha256
+               (base32
+                "1lc61vd1hl7zbhghq8gmvdmhy0fk46qpwj8mpkhqk03wqlrq858f"))))
+    (build-system qt-build-system)
+    (arguments
+     (list
+      #:qtbase qtbase
+      #:tests? #f
+      #:configure-flags
+      #~(list "-DWITH_TESTS=OFF"
+              "-DQBS_INSTALL_PREFIX=/")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'fix-qt5compat-includes
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((qt5c (assoc-ref inputs "qt5compat")))
+                (setenv "CPLUS_INCLUDE_PATH"
+                        (string-append
+                         qt5c "/include/qt6" ":"
+                         (or (getenv "CPLUS_INCLUDE_PATH") "")))))))))
+    (inputs
+     (list qtbase qt5compat))
+    (native-inputs
+     (list pkg-config))
+    (home-page "https://qbs.io")
+    (synopsis "Qt Build Suite, a build automation tool")
+    (description
+     "Qbs (Qt Build Suite) is a build automation tool designed to conveniently
+manage the build process of software projects across multiple platforms.  Qbs
+can be used for any software project, regardless of programming language,
+toolkit, or libraries used.")
+    (license license:lgpl3+)))
+
 (define-public qt-creator
   (package
     (name "qt-creator")
