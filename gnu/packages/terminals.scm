@@ -78,6 +78,7 @@
   #:use-module (guix packages)
   #:use-module (guix utils)
   #:use-module (gnu packages)
+  #:use-module (gnu packages assembly)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
@@ -1256,6 +1257,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            ncurses ;; for tic command
            pkg-config
            python-sphinx
+           simde
            wayland-protocols-1.42))
     (inputs
      (list cairo
