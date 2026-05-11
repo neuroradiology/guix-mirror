@@ -517,6 +517,13 @@ which will be used as a snippet in origin."
    "19yc4g5fdibfqbn49ggywk9k2by78s8lrsjp1cx2lagb1dvxnv42"
    "0.24.1"))
 
+(define-public rust-tree-sitter-c-0.24.1
+  (tree-sitter-crate
+   "c" "C"
+   "19yc4g5fdibfqbn49ggywk9k2by78s8lrsjp1cx2lagb1dvxnv42"
+   "0.24.1"
+   #:cargo-package-inputs (cargo-inputs 'rust-tree-sitter-c-0.24.1)))
+
 (define-public tree-sitter-cairo
   (tree-sitter-grammar
    "cairo" "Cairo"
