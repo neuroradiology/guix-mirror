@@ -1249,6 +1249,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
     (build-system gnu-build-system)
     (native-inputs
      (list dbus
+           go-1.26
            mesa
            libxcursor
            libxi
@@ -1266,6 +1267,10 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            font-nerd-symbols
            fontconfig
            freetype
+           go-github-com-alecthomas-chroma-v2
+           go-github-com-bmatcuk-doublestar-v4
+           go-github-com-klauspost-compress
+           go-github-com-kovidgoyal-imaging
            harfbuzz
            lcms
            libcanberra
