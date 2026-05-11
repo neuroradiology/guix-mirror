@@ -412,7 +412,7 @@ library included in the stdlib, and supports GIF, TIFF and PDF.")
 (define-public go-github-com-klauspost-compress
   (package
     (name "go-github-com-klauspost-compress")
-    (version "1.18.0")
+    (version "1.18.6")
     (source
      (origin
        (method git-fetch)
@@ -421,7 +421,7 @@ library included in the stdlib, and supports GIF, TIFF and PDF.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1vpk98rkfc67pniqj7xvxm2b275xwzav8rnca06023py769rlkyy"))))
+        (base32 "1p85mwyz4nivk8k5fkxzdvz9g16idkbv3r0r1rqxx8lhr3a97kw1"))))
     (build-system go-build-system)
     (arguments
      (list
