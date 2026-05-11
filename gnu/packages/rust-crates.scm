@@ -25,6 +25,7 @@
   #:use-module (guix git-download)
   #:use-module (guix build-system cargo)
   #:use-module ((gnu packages rust-sources) #:prefix package:)
+  #:use-module ((gnu packages tree-sitter) #:prefix tree-sitter:)
   #:export (lookup-cargo-inputs))
 
 ;;;
@@ -35420,11 +35421,8 @@
   (crate-source "tree-sitter-c" "0.23.4"
                 "0wcwdvp8k9qsyfb5zpa9cq05kc5dp0fx11wysvv2xp452nzv3lmg"))
 
-;; TODO: Regenerate src/parser.c from grammar.js using tree-sitter generate
-;; as a native-input, then delete the shipped copy.
 (define rust-tree-sitter-c-0.24.1
-  (crate-source "tree-sitter-c" "0.24.1"
-                "01r7f8fcls4dalhlrm4jqi473fyja9sib5l5zrckl219067ssfhs"))
+  tree-sitter:rust-tree-sitter-c-0.24.1)
 
 ;; TODO: Regenerate src/parser.c from grammar.js using tree-sitter generate
 ;; as a native-input, then delete the shipped copy.
@@ -35433,8 +35431,7 @@
                 "0a0p6ww48g96frfnmzcbx57wyxd2nwqff4i9h406pvazlmbypcm9"))
 
 (define rust-tree-sitter-c-sharp-0.23.1
-  (crate-source "tree-sitter-c-sharp" "0.23.1"
-                "1c7w6wvjc54k6kh0qrlspm9ksr4y10aq4fv6b0bkaibvrb66mw37"))
+  tree-sitter:rust-tree-sitter-c-sharp-0.23.1)
 
 (define rust-tree-sitter-c-sharp-0.23.5
   (crate-source "tree-sitter-c-sharp" "0.23.5"
