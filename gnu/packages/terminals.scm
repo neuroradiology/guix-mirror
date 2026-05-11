@@ -1258,7 +1258,8 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            python-sphinx
            wayland-protocols-1.42))
     (inputs
-     (list fontconfig
+     (list cairo
+           fontconfig
            freetype
            harfbuzz
            lcms
@@ -1276,6 +1277,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
           (delete 'configure)   ;no configure script
           (replace 'build
             (lambda* (#:key inputs #:allow-other-keys)
+              (setenv "HOME" "/tmp")    ;for cache directory for fontconfig
               ;; Don't fail on deprecation warnings from GCC or when not using
               ;; sizeof in one of the two arguments of calloc
               (setenv "CFLAGS"
