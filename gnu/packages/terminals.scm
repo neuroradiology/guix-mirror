@@ -1303,7 +1303,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
                       "--update-check-interval=0"
                       ;; kittens are command line utilities for kitty.
                       ;; kittens require go to compile
-                      "--skip-building-kitten"
+                      ;; "--skip-building-kitten"
                       ;; Wayland backend requires EGL, which isn't
                       ;; found out-of-the-box for some reason.
                       (string-append "--egl-library="
