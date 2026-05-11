@@ -620,6 +620,13 @@ which will be used as a snippet in origin."
    "0w6xdb8m38brhin0bmqsdqggdl95xqs3lbwq7azm5gg94agz9qf1"
    "0.23.1"))
 
+(define-public rust-tree-sitter-c-sharp-0.23.1
+  (tree-sitter-crate
+   "c-sharp" "C#"
+   "0w6xdb8m38brhin0bmqsdqggdl95xqs3lbwq7azm5gg94agz9qf1"
+   "0.23.1"
+   #:cargo-package-inputs (cargo-inputs 'rust-tree-sitter-c-sharp-0.23.1)))
+
 (define-public tree-sitter-css
   (tree-sitter-grammar
    "css" "CSS"

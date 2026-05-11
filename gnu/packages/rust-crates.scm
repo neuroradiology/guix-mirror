@@ -91797,6 +91797,19 @@
                                                  rust-tree-sitter-language-0.1.7
                                                  rust-unicode-ident-1.0.24
                                                  rust-zmij-1.0.21))
+                     (rust-tree-sitter-c-sharp-0.23.1 =>
+                                                      (list
+                                                       rust-aho-corasick-1.1.4
+                                                       rust-cc-1.2.61
+                                                       rust-find-msvc-tools-0.1.9
+                                                       rust-memchr-2.8.0
+                                                       rust-regex-1.12.3
+                                                       rust-regex-automata-0.4.14
+                                                       rust-regex-syntax-0.8.10
+                                                       rust-shlex-1.3.0
+                                                       rust-streaming-iterator-0.1.9
+                                                       rust-tree-sitter-0.24.7
+                                                       rust-tree-sitter-language-0.1.7))
                      (rust-xremap =>
                                   (list rust-aho-corasick-1.1.4
                                    rust-android-system-properties-0.1.5
