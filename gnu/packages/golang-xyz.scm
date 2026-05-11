@@ -16030,6 +16030,28 @@ ruby's @code{geokit} and @code{geokit-rails} gems, and aims to make working
 with geographical data a little bit easier in golang.")
     (license license:expat)))
 
+(define-public go-github-com-kettek-apng
+  (package
+    (name "go-github-com-kettek-apng")
+    (version "0.0.0-20250827064933-2bb5f5fcf253")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kettek/apng")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mrhmxyc1w55jxh3rnxpj9m3ln7cb13w8kzwci48z3p8hnjn5bm9"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/kettek/apng"))
+    (home-page "https://github.com/kettek/apng")
+    (synopsis "APNG golang library")
+    (description "Package apng implements an APNG image decoder.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-kevinburke-ssh-config
   (package
     (name "go-github-com-kevinburke-ssh-config")
