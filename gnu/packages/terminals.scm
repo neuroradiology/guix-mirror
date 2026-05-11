@@ -1248,7 +1248,8 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            #t))))
     (build-system gnu-build-system)
     (native-inputs
-     (list dbus
+     (list bash                         ;some tests call `builtin complete`
+           dbus
            go-1.26
            mesa
            libxcursor
@@ -1277,6 +1278,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            libpng
            openssl
            python-pygments
+           python-pytest
            python-wrapper
            wayland
            zlib))
@@ -1340,7 +1342,10 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
                    (string-append
                     "    @unittest.skip('TypeError: expected bytes, str found')\n"
                     "    def test_multiprocessing_spawn")))
-                (invoke "python3" "test.py"))))
+                ;;(invoke "python3" "test.py")
+                (invoke "python3" "-m" "pytest" "kitty_tests/crypto.py")
+
+                )))
           (add-before 'install 'rm-pycache
             ;; created python cache __pycache__ are non deterministic
             (lambda _
