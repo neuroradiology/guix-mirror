@@ -1216,7 +1216,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
 (define-public kitty
   (package
     (name "kitty")
-    (version "0.21.2")
+    (version "0.46.2")
     (home-page "https://sw.kovidgoyal.net/kitty/")
     (source
      (origin
@@ -1226,7 +1226,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0y0mg8rr18mn0wzym7v48x6kl0ixd5q387kr5jhbdln55ph2jk9d"))
+        (base32 "0yh8b3bjbgghfb6166zr3dvsi3jb4c9dc1dk7kxah89pp11c3s67"))
        (patches (search-patches "kitty-fix-wayland-protocols.patch"))
        (modules '((guix build utils)))
        (snippet
