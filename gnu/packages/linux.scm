@@ -4188,7 +4188,7 @@ MIDI functionality to the Linux-based operating system.")
 (define-public alsa-utils
   (package
     (name "alsa-utils")
-    (version "1.2.11")
+    (version "1.2.15.2")
     (source (origin
               (method url-fetch)
               (uri (string-append
@@ -4196,7 +4196,7 @@ MIDI functionality to the Linux-based operating system.")
                     name "-" version ".tar.bz2"))
               (sha256
                (base32
-                "19r8qi6b7sd2p1mhxfqrp18wrgjw5s6rp5ygimb1w59zi0xcmils"))))
+                "0fhsks3a6dziz2i8q205j83q23li0pvm27n3q0z12hhrn2zszaks"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -4214,7 +4214,8 @@ MIDI functionality to the Linux-based operating system.")
                  "true\n")))))))
     (native-inputs
      (list docbook-xml-4.2 docbook-xsl xmlto
-           gettext-minimal))
+           gettext-minimal
+           pkg-config))
     (inputs
      (list libsamplerate ncurses alsa-lib))
     (home-page "http://www.alsa-project.org/")
