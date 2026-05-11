@@ -1264,6 +1264,7 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            lcms
            libcanberra
            libpng
+           openssl
            python-pygments
            python-wrapper
            wayland
