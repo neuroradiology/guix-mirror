@@ -13,6 +13,7 @@
 ;;; Copyright © 2025 Evgenii Klimov <eugene.dev@lipklim.org>
 ;;; Copyright © 2025 Felipe Silva <git@felipeqq2.rocks>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Efraim Flashner <efraim@flashner.co.il>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -37,6 +38,7 @@
   #:use-module (gnu packages icu4c)
   #:use-module (gnu packages node)
   #:use-module (gnu packages python-build)
+  #:use-module (gnu packages rust)
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system pyproject)
@@ -270,6 +272,102 @@ which will be used as a snippet in origin."
       (synopsis synopsis)
       (description description)
       (license license))))
+
+(define* (tree-sitter-crate
+          name text hash version
+          #:key
+          (commit (string-append "v" version))
+          (repository-url
+           (format #f "https://github.com/tree-sitter/tree-sitter-~a" name))
+          (grammar-directories '("."))
+          (cargo-package-crates #~'(#$(format #f "tree-sitter-~a" name)))
+          (cargo-package-inputs '())
+          (article "a")
+          (inputs '())
+          (get-cleanup-snippet tree-sitter-delete-generated-files)
+          (license license:expat))
+  "Returns a rust package for Tree-sitter grammar.  NAME will be used with
+tree-sitter- prefix to generate package name and also for generating
+REPOSITORY-URL value if it's not specified explicitly, TEXT is a string which
+will be used in description and synopsis. GET-CLEANUP-SNIPPET is a function,
+it receives GRAMMAR-DIRECTORIES as an argument and should return a G-exp,
+which will be used as a snippet in origin."
+  (let* ((multiple? (> (length grammar-directories) 1))
+         (grammar-names (string-append text " grammar" (if multiple? "s" "")))
+         (synopsis (string-append "Tree-sitter " grammar-names))
+         (description
+          (string-append "This package provides "
+                         (if multiple? "" article) (if multiple? "" " ")
+                         grammar-names " for the Tree-sitter library."))
+         (name (string-append "rust-tree-sitter-" name)))
+   (hidden-package
+    (package
+      (name name)
+      (version version)
+      (home-page repository-url)
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                      (url repository-url)
+                      (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256 (base32 hash))
+                (snippet
+                 (get-cleanup-snippet grammar-directories))))
+      (build-system tree-sitter-build-system)
+      (arguments
+       (list
+        #:grammar-directories grammar-directories
+        #:imported-modules
+        (append %cargo-build-system-modules
+                %tree-sitter-build-system-modules)
+        #:modules
+        '(((guix build cargo-build-system) #:prefix cargo:)
+          (guix build tree-sitter-build-system)
+          (guix build utils))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'prepare-cargo-build-system
+              (lambda args
+                (for-each (lambda (phase)
+                            (format #t "Running cargo phase: ~a~%" phase)
+                            (apply (assoc-ref cargo:%standard-phases phase)
+                                   #:cargo-target #$(cargo-triplet)
+                                   args))
+                          '(unpack-rust-crates
+                            configure
+                            check-for-pregenerated-files
+                            patch-cargo-checksums))))
+            (add-after 'build 'regenerate-bindings
+              (lambda _
+                (invoke "tree-sitter" "init" "--update")))
+            ;; Some phases we don't need when building the rust package.
+            (delete 'avoid-node-gyp-rebuild)
+            (delete 'install-js)
+            (replace 'install
+              (lambda args
+                 (for-each (lambda (phase)
+                             (format #t "Running cargo phase: ~a~%" phase)
+                             (apply (assoc-ref cargo:%standard-phases phase)
+                                    #:skip-build? #t
+                                    #:cargo-package-crates #$cargo-package-crates
+                                    args))
+                           '(package
+                             install)))))))
+      (inputs (if (promise? inputs)
+                  (force inputs)
+                  inputs))
+      (native-inputs
+       (append
+        (list rust
+              `(,rust "cargo"))
+        cargo-package-inputs
+        (or (and=> (%current-target-system)
+                   (compose list make-rust-sysroot))
+            '())))
+      (synopsis synopsis)
+      (description description)
+      (license license)))))
 
 ;;; Language grammars (sort alphabetically)
 
