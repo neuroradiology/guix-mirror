@@ -3,6 +3,7 @@
 ;;; Copyright © 2016 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2018 Alex Vong <alexvong1995@gmail.com>
 ;;; Copyright © 2020, 2021 Julien Lepiller <julien@lepiller.eu>
+;;; Copyright © 2026 Constantin Tarasov <tarcv@proton.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -25,6 +26,7 @@
   #:use-module (guix build maven plugin)
   #:use-module (ice-9 match)
   #:use-module (sxml simple)
+  #:use-module (sxml transform)
   #:export (ant-build-javadoc
             generate-plugin.xml
             generate-pom.xml
@@ -35,6 +37,22 @@
 
 (define* (ant-build-javadoc #:key (target "javadoc") (make-flags '())
                             #:allow-other-keys)
+  (with-atomic-file-replacement
+   "build.xml"
+   (lambda (in out)
+     (sxml->xml
+      (pre-post-order
+       (xml->sxml in #:trim-whitespace? #t)
+       `(;; Add '-notimestamp' argument to javadoc task as otherwise its output
+         ;; is not reproducible.
+         (javadoc . ,(lambda (tag . kids)
+                       `(,tag
+                         ,@kids
+                         (arg (@ (value "-notimestamp"))))))
+         ;; Ignore everything else
+         (*default* . ,(lambda (tag . kids) `(,tag ,@kids)))
+         (*text*    . ,(lambda (_ txt) txt))))
+      out)))
   (apply invoke `("ant" ,target ,@make-flags)))
 
 (define* (install-jars jar-directory)
