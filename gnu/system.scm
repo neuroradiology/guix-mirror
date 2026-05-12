@@ -852,7 +852,9 @@ bookkeeping."
                                   (operating-system-firmware os)))))))
 
 (define (hurd-default-essential-services os)
-  (let ((host-name    (operating-system-host-name os))
+  (let ((root-fs      (root-file-system-service))
+        (boot-fs      (boot-file-system-service os))
+        (host-name    (operating-system-host-name os))
         (hosts-file   (%operating-system-hosts-file os))
         (entries      (operating-system-directory-base-entries os)))
     (cons* (service system-service-type entries)
@@ -870,7 +872,7 @@ bookkeeping."
           (account-service (append (operating-system-accounts os)
                                    (operating-system-groups os))
                            (operating-system-skeletons os))
-          (root-file-system-service)
+          root-fs
           (service file-system-service-type '())
           (service fstab-service-type
                    (filter file-system-needed-for-boot?
@@ -884,6 +886,7 @@ bookkeeping."
               (service hosts-service-type
                        (local-host-entries host-name)))
           (service profile-service-type (operating-system-packages os))
+          boot-fs
           (swap-services os))))
 
 (define* (operating-system-services os)
