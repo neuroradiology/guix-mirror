@@ -3948,7 +3948,26 @@ supports the propositional fragment of PDDL2.2.")
                                               "/lib/libgmsh.so")))
                   (substitute* "api/gmsh.py"
                     (("find_library\\(\"gmsh\"\\)")
-                   (simple-format #f "\"~a\"" libgmsh)))))))))
+                     (simple-format #f "\"~a\"" libgmsh))))))
+          (add-after 'install 'install-pkg-config
+            (lambda _
+              (let* ((pkgconfig-dir (string-append #$output "/lib/pkgconfig"))
+                     (pc-file (string-append pkgconfig-dir "/gmsh.pc")))
+                (mkdir-p pkgconfig-dir)
+                (call-with-output-file pc-file
+                  (lambda (port)
+                    (format port "\
+prefix=~a
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: Gmsh
+Description: Three-dimensional finite element mesh generator
+Version: ~a
+Libs: -L${libdir} -lgmsh
+Cflags: -I${includedir}
+" #$output #$version)))))))))
     (inputs
      (list fltk
            fontconfig
