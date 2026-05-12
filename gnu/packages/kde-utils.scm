@@ -344,7 +344,7 @@ your computer.")
                 "1pjcd57k0jjg4ykj9yblhrbr5x4ffy274i5bdp3jjn0z90ygi8d7"))))
     (build-system qt-build-system)
     (native-inputs (list extra-cmake-modules))
-    (inputs (list gpgme
+    (inputs (list gpgme-2
                   kauth
                   karchive
                   kcoreaddons
