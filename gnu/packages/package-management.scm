@@ -128,6 +128,8 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages ruby-check)
   #:use-module (gnu packages ruby-xyz)
+  #:use-module (gnu packages rust)
+  #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages ssh)
@@ -142,6 +144,7 @@
   #:use-module (gnu packages xorg)
   #:use-module (gnu packages version-control)
   #:autoload   (guix build-system channel) (channel-build-system)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system glib-or-gtk)
@@ -1954,6 +1957,107 @@ enabling fast package management functionality in Python applications.")
      "The conda-libmamba-solver package provides a fast solver backend for
 Conda based on the libmamba library.  It significantly speeds up dependency
 resolution compared to the classic solver.")
+    (license license:bsd-3)))
+
+(define-public python-py-rattler
+  (package
+    (name "python-py-rattler")
+    (version "0.23.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/conda/rattler")
+             (commit (string-append "py-rattler-v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "03ci9m31shcrxfnrn5jsjhybgmzb5qrnifiy9qnnwb9vm10zd0hr"))
+       ;; (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (delete-file "crates/rattler/resources/launcher64.exe")))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build utils)
+                  (guix build pyproject-build-system))
+      #:imported-modules (append %cargo-build-system-modules
+                                 %pyproject-build-system-modules)
+      ;; #:out-of-source? #f              ;For the tests.
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each
+               (lambda (phase)
+                 (format #t "Running cargo phase: ~a~%" phase)
+                 (apply (assoc-ref cargo:%standard-phases phase)
+                        #:vendor-dir "../guix-vendor"
+                        #:cargo-target #$(cargo-triplet)
+                        ;; #:skip-build? #t
+                        #:cargo-package-flags
+                        '("--no-metadata" "--no-verify" "--exclude-lockfile")
+                         #:cargo-package-crates
+                         '(
+                           ;; "coalesced_map"
+                           ;; "file_url"
+                           ;; "path_resolver"
+                           "rattler"
+                           ;; "rattler_cache"
+                           "rattler_conda_types"
+                           "rattler_config"
+                           "rattler_digest"
+                           ;; "rattler_git"
+                           "rattler_index"
+                           ;; "rattler_libsolv_c"
+                           "rattler_lock"
+                           ;; "rattler_macros"
+                           ;; "rattler_menuinst"
+                           "rattler_networking"
+                           "rattler_package_streaming"
+                           ;; "rattler_prefix_guard"
+                           "rattler_pty"
+                           ;; "rattler_redaction"
+                           "rattler_repodata_gateway"
+                           "rattler_s3"
+                           ;; "rattler_sandbox"
+                           "rattler_shell"
+                           "rattler_solve"
+                           ;; "rattler_upload"
+                           "rattler_virtual_packages"
+                           ;; "simple_spawn_blocking"
+                           )
+                          args))
+               '(unpack-rust-crates
+                 configure
+                 check-for-pregenerated-files
+                 patch-cargo-checksums
+                 package))))
+          (add-after 'prepare-cargo-build-system 'chdir
+            (lambda _
+              (chdir "py-rattler")))
+          (add-after 'chdir 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("maturin~=1\\.9\\.0")
+                 "maturin")))))))
+    (native-inputs
+     (append
+      (list maturin
+            python-wrapper
+            ;; python-jinja2
+            python-pytest
+            rust
+            `(,rust "cargo"))
+      (or (and=> (%current-target-system)
+                 (compose list make-rust-sysroot))
+          '())))
+    (inputs (cargo-inputs 'py-rattler))
+    (home-page "https://github.com/conda/rattler")
+    (synopsis "A Rust library to work with the conda ecosystem")
+    (description
+     "This package provides a Rust library to work with the conda ecosystem.")
     (license license:bsd-3)))
 
 (define-public conda
