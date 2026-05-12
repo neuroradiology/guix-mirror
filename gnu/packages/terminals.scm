@@ -784,6 +784,75 @@ calling @code{malloc} during normal running state, allowing it to be used in
 embedded kernel situations.")
     (license license:expat)))
 
+(define-public ratty
+  (package
+    (name "ratty")
+    (version "0.4.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "ratty" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0m5714hv58gvahg2h1g2wg1fr9d7ri6fcsfb5bcfcaxkx76bk0ai"))))
+    (build-system cargo-build-system)
+    (native-inputs (list pkg-config))
+    (inputs
+     (cons* fontconfig
+            mesa
+            wayland
+            vulkan-loader
+            libx11
+            libxcursor
+            libxext
+            libxft
+            libxi
+            libxinerama
+            libxkbcommon
+            libxmu
+            libxpresent
+            libxrandr
+            libxscrnsaver
+            libxtst
+            (cargo-inputs 'ratty)))
+    (arguments
+     (list
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'configure 'fix-font-path
+            (lambda _
+              (with-directory-excursion "guix-vendor/rust-sctk-adwaita-0.10.1.tar.zst/"
+                (substitute* "src/title/ab_glyph_renderer.rs"
+                  (("Cantarell-Regular.ttf") "/dev/null")))))
+          (add-after 'configure 'add-absolute-library-references
+            ;; See rationale for this phase in Alacritty.
+            (lambda* (#:key inputs vendor-dir #:allow-other-keys)
+              (define shared-library-regex
+                (string-join
+                 (list "libvulkan\\.so(\\.[0-9]+)*"
+                       "libxkbcommon\\.so"
+                       "libxkbcommon-x11\\.so"
+                       "libX[[:alpha:]]*\\.so")
+                 "|"))
+              (substitute* (find-files vendor-dir "\\.rs$")
+                ((shared-library-regex all)
+                 (search-input-file inputs (string-append "lib/" all))))))
+          (add-after 'install 'install-config
+            (lambda _
+              (install-file "config/ratty.toml" (in-vicinity #$output "etc"))))
+          (add-after 'install 'install-assets
+            (lambda _
+              (let ((assets-path (in-vicinity #$output "/share/assets/objects")))
+                (mkdir-p assets-path)
+                (copy-recursively "assets/objects/" assets-path)))))))
+    (home-page "https://github.com/orhun/ratty")
+    (synopsis "GPU-rendered terminal emulator with inline 3D graphics")
+    (description "Ratty is a GPU-rendered terminal emulator that supports
+inline 3D graphics.  It is inspired by TempleOS and built with Rust and
+Ratatui.")
+    (license license:expat)))
+
 (define-public cool-retro-term
     (package
       (name "cool-retro-term")
