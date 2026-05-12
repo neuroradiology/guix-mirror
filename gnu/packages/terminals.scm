@@ -1303,6 +1303,8 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
               ;; sizeof in one of the two arguments of calloc
               (setenv "CFLAGS"
                       (string-append "-Wno-error=deprecated-declarations "
+                                     "-Wno-error=pedantic "
+                                     "-Wno-error=variadic-macros "
                                      "-Wno-error=calloc-transposed-args"))
               ;; The "kitty" sub-directory must be writable prior to
               ;; configuration (e.g., un-setting updates).
