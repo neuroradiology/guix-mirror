@@ -1284,8 +1284,17 @@ terminal with other users over the Internet.  tmate is a fork of tmux.")
            zlib))
     (arguments
      (list
+      #:imported-modules `(,@%gnu-build-system-modules
+                           ,@%go-build-system-modules)
+      #:modules '((guix build gnu-build-system)
+                  ((guix build go-build-system) #:prefix go:)
+                  (guix build utils))
       #:phases
       #~(modify-phases %standard-phases
+          (add-before 'unpack 'setup-go-environment
+            (assoc-ref go:%standard-phases 'setup-go-environment))
+          ;; (add-after 'unpack 'fix-embed-files
+          ;;   (assoc-ref go:%standard-phases 'fix-embed-files))
           (delete 'configure)   ;no configure script
           (replace 'build
             (lambda* (#:key inputs #:allow-other-keys)
