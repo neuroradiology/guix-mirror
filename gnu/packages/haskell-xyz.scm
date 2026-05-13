@@ -8502,6 +8502,37 @@ security issues.  Please make sure that the nonces generated via this
 package are usable on your design.")
     (license license:bsd-3)))
 
+(define-public ghc-nonempty-containers
+  (package
+    (name "ghc-nonempty-containers")
+    (version "0.3.5.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "nonempty-containers" version))
+       (sha256
+        (base32 "1dpapwar5392222zr9hz78swk8x7514jmxsf58ak0a6ha9c3ir89"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "nonempty-containers")))
+    (inputs (list ghc-aeson
+                  ghc-comonad
+                  ghc-invariant
+                  ghc-nonempty-vector
+                  ghc-semigroupoids
+                  ghc-these
+                  ghc-vector))
+    (native-inputs (list ghc-hedgehog ghc-hedgehog-fn ghc-tasty
+                         ghc-tasty-hedgehog))
+    (home-page "https://github.com/mstksg/nonempty-containers#readme")
+    (synopsis "Non-empty variants of containers data types, with full API")
+    (description
+     "Efficient and optimized non-empty versions of types from
+@code{containers}.  Attempts a faithful port (with under-the-hood
+optimizations) of the full @code{containers} API.  Also contains a convenient
+typeclass abstraction for converting between non-empty and possibly-empty
+variants.")
+    (license license:bsd-3)))
+
 (define-public ghc-nonempty-vector
   (package
     (name "ghc-nonempty-vector")
