@@ -525,6 +525,9 @@ rm -f /servers/socket/1
 # Note: this /hurd gets substituted
 settrans --create /servers/socket/1 /hurd/pflocal
 
+# Increase chances of having pipes on second boot
+sync
+
 # parse multiboot arguments
 for i in \"$@\"; do
     case $i in
