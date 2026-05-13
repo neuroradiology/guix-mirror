@@ -459,6 +459,9 @@ Hurd-minimal package which are needed for both glibc and GCC.")
 # Remove this script when Linux and the Hurd have xattr patches.
 PATH=@PATH@
 
+# fsck needs PATH to find fsck.ext2
+export PATH
+
 # Work around a race condition (probably in the root translator).
 for i in $(seq 100000); do :; done
 
@@ -466,7 +469,19 @@ for i in $(seq 100000); do :; done
 fsysopts / --update --readonly
 
 if test -f /etc/fstab; then
-    fsck --all --preen --verbose
+    ## The Hurd's fsck (sutils/fsck.c) does not work.
+    # fsck --all --preen --verbose
+    ## Like Debian, use fsck from util-linux.
+    ## Guix's fstab lacks <dump> and <pass> fields that both
+    ## fsck's need for -A,--all.
+    # fsck -A -C -p
+    ## So we specify the root device explicitly instead.
+    ## We may not have pipes, so we use bash pattern substitution.
+    root=$(fsysopts /)
+    device=${root/*:device:/}
+    part_suffix=${root/* part:/}
+    part=${part_suffix/:*/}
+    fsck -C -p -v /dev/${device}s${part}
 else
     echo \"No /etc/fstab found, ignoring...\"
 fi
@@ -581,16 +596,19 @@ exec ${system}/rc \"$@\"
                               "sutils/MAKEDEV.sh"
                               "sutils/losetup.sh")
                  (("^PATH=.*")
-                  (string-append "PATH=" out "/bin"
+                  (string-append "PATH="
+                                 util-linux "/sbin" ;fsck
+                                 ":" out "/bin"
                                  ":" out "/sbin"
                                  ":" coreutils "/bin"
                                  ":" e2fsprogs "/sbin"
                                  ":" grep "/bin"
                                  ":" sed "/bin"
-                                 ":" util-linux "/sbin\n"))
+                                 "\n"))
                  (("/sbin/") (string-append out "/sbin/"))
                  (("/libexec/") (string-append out "/libexec/"))
                  (("/hurd/") (string-append out "/hurd/")))
+               ;; Note: hurd's fsck is not used
                (substitute* "sutils/fsck.c"
                  (("/sbin/") (in-vicinity e2fsprogs "sbin/"))))))
          (add-after 'patch-shebangs 'patch-libexec-shebangs
@@ -723,7 +741,8 @@ exec ${system}/rc \"$@\"
        ("e2fsprogs" ,e2fsprogs)                  ;for fsck.ext2
        ("sed" ,sed)
        ("grep" ,grep)
-       ("util-linux" ,util-linux "static")       ;libuuid.a, for parted
+       ("util-linux" ,util-linux)                ;for fsck
+       ("util-linux:static" ,util-linux "static");libuuid.a, for parted
        ("parted" ,parted)                        ;for rumpdisk
        ("rumpkernel" ,rumpkernel)))
     (native-inputs
