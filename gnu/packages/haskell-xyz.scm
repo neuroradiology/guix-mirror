@@ -7144,6 +7144,39 @@ Kaseorg.")
 vector spaces.")
     (license license:bsd-3)))
 
+(define-public ghc-linear-base
+  (package
+    (name "ghc-linear-base")
+    (version "0.6.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "linear-base" version))
+       (sha256
+        (base32 "0rjqzzrw513nrjf4fmq78mnnz63c1j7wgipqp273klx96iwznbk7"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "linear-base")))
+    (arguments
+     (list
+      #:phases #~(modify-phases %standard-phases
+                   ;; Haddock generation fails for this package.
+                   (delete 'haddock))))
+    (inputs (list ghc-hashable ghc-linear-generics ghc-storable-tuple
+                  ghc-vector ghc-primitive))
+    (native-inputs (list ghc-inspection-testing
+                         ghc-tasty-inspection-testing
+                         ghc-hedgehog
+                         ghc-tasty
+                         ghc-tasty-hedgehog
+                         ghc-mmorph))
+    (home-page "https://github.com/tweag/linear-base#README")
+    (synopsis "Standard library for linear types")
+    (description "Standard library for the linear types extension to Haskell,
+providing linear variants of common data structures and combinators, IO
+primitives, and tools for writing safe APIs that consume resources exactly
+once.")
+    (license license:expat)))
+
 (define-public ghc-linear-generics
   (package
     (name "ghc-linear-generics")
