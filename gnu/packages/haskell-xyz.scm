@@ -8414,6 +8414,25 @@ security issues.  Please make sure that the nonces generated via this
 package are usable on your design.")
     (license license:bsd-3)))
 
+(define-public ghc-nonempty-vector
+  (package
+    (name "ghc-nonempty-vector")
+    (version "0.2.4")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "nonempty-vector" version))
+       (sha256
+        (base32 "0rqw8yp6i60m4ka0fgkl9mdrmnl0r5knr1znwdv7wl32g3xrwbg3"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "nonempty-vector")))
+    (inputs (list ghc-primitive ghc-vector))
+    (native-inputs (list ghc-quickcheck ghc-tasty ghc-tasty-quickcheck))
+    (home-page "https://github.com/emilypi/nonempty-vector")
+    (synopsis "Non-empty vectors")
+    (description "Performant, non-empty mutable and immutable vectors.")
+    (license license:bsd-3)))
+
 (define-public ghc-numeric-extras
   (package
     (name "ghc-numeric-extras")
