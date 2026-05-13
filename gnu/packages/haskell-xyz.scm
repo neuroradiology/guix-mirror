@@ -7144,6 +7144,35 @@ Kaseorg.")
 vector spaces.")
     (license license:bsd-3)))
 
+(define-public ghc-linear-generics
+  (package
+    (name "ghc-linear-generics")
+    (version "0.2.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "linear-generics" version))
+       (sha256
+        (base32 "0093ywl8s8k92b50li28gcmqc616f6l7jkv7vslkvqzn42yrvbq2"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "linear-generics")))
+    (inputs (list ghc-th-abstraction))
+    (native-inputs (list ghc-hspec ghc-hspec-discover))
+    (arguments
+     `(#:cabal-revision ("4"
+                         "1wxb2r70bn1rhs771jlq08q1wvaf7risn6y931snaxa0xwi6a4zq")))
+    (home-page "https://github.com/linear-generics/linear-generics")
+    (synopsis "Generic programming library for generalised deriving")
+    (description
+     "This package offers a version of @code{GHC.Generics} with two important
+improvements: the @code{to}, @code{from}, @code{to1}, and @code{from1}
+methods have multiplicity-polymorphic types, allowing them to be used with
+either traditional Haskell code or linearly typed code; and the
+representations used for @code{Generic1} are modified slightly so that
+@code{to1} and @code{from1} never need to use @code{fmap}, which can greatly
+improve performance.")
+    (license license:bsd-3)))
+
 (define-public ghc-listlike
   (package
     (name "ghc-listlike")
