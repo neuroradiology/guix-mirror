@@ -4556,6 +4556,32 @@ specific Windows, Mac, and Linux file system event notification.")
 are available since @@base-4.17@@ in GHC.Generics'.")
     (license license:bsd-3)))
 
+(define-public ghc-generic-data
+  (package
+    (name "ghc-generic-data")
+    (version "1.1.0.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "generic-data" version))
+       (sha256
+        (base32 "1dfs728nbkilzfmdk6gnjk7wdk1habqn35pb071zcmcp8ll0lzpj"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "generic-data")))
+    (inputs (list ghc-ap-normalize ghc-base-orphans ghc-show-combinators
+                  ghc-contravariant))
+    (native-inputs (list ghc-tasty ghc-tasty-hunit ghc-generic-lens
+                         ghc-one-liner))
+    (arguments
+     `(#:cabal-revision ("1"
+                         "0f2aijk70cb01p8yzbg5jq4gawnaryg8qnb1jx4xx92mfmn673p8")))
+    (home-page "https://github.com/Lysxia/generic-data#readme")
+    (synopsis "Deriving instances with @code{GHC.Generics} and related utilities")
+    (description
+     "Generic implementations of standard type classes.  Operations on generic
+representations to help using @code{GHC.Generics}.")
+    (license license:expat)))
+
 (define-public ghc-generic-deriving
   (package
     (name "ghc-generic-deriving")
