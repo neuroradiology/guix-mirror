@@ -8605,6 +8605,29 @@ native tuples; whereas the primary purpose of @code{Only} is to provide the
 traditionally so named type-wrapper for attaching typeclass instances.")
     (license license:bsd-3)))
 
+(define-public ghc-one-liner
+  (package
+    (name "ghc-one-liner")
+    (version "2.1.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "one-liner" version))
+       (sha256
+        (base32 "0fy43ms9p0yyvxz0kl2if8qypy1f9wnzrwrxarp1idspgcsv6n7p"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "one-liner")))
+    (inputs (list ghc-contravariant ghc-bifunctors ghc-profunctors ghc-tagged
+                  ghc-linear-base))
+    (native-inputs (list ghc-hunit))
+    (home-page "https://github.com/sjoerdvisscher/one-liner")
+    (synopsis "Constraint-based generics")
+    (description
+     "Write short and concise generic instances of type classes.  @code{one-liner}
+is particularly useful for writing default implementations of type class
+methods.")
+    (license license:bsd-3)))
+
 (define-public ghc-opengl
   (package
     (name "ghc-opengl")
