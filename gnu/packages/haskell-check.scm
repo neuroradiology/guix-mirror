@@ -935,6 +935,29 @@ To get started quickly, see the examples:
 @uref{https://github.com/hedgehogqa/haskell-hedgehog/tree/master/hedgehog-example}")
     (license license:bsd-3)))
 
+(define-public ghc-hedgehog-fn
+  (package
+    (name "ghc-hedgehog-fn")
+    (version "1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "hedgehog-fn" version))
+       (sha256
+        (base32 "05drd7jsz54kgwxr5z9vifmql6xif7ma7878qddw2nss5s6wa2qp"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "hedgehog-fn")))
+    (inputs (list ghc-contravariant ghc-hedgehog))
+    (arguments
+     `(#:cabal-revision ("5"
+                         "0d0vs3f7d81jvaf3may90fdj36bss4n817ww04483w2q6wcw99bz")))
+    (home-page "https://github.com/qfpl/hedgehog-fn")
+    (synopsis "Function generation for @code{hedgehog}")
+    (description
+     "Generating shrinkable, showable functions with @code{hedgehog}.  See
+@code{Hedgehog.Function} for example usages.")
+    (license license:bsd-3)))
+
 ;; Deprecated. Don’t use.
 (define-public cabal-doctest
   (package
