@@ -33,6 +33,7 @@
 ;;; Copyright © 2022 jgart <jgart@dismail.de>
 ;;; Copyright © 2023 Josselin Poiret <dev@jpoiret.xyz>
 ;;; Copyright © 2023 zamfofex <zamfofex@twdb.moe>
+;;; Copyright © 2026 Justin Veilleux <terramorpha@cock.li>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -3760,6 +3761,33 @@ asynchronous exceptions.")
 chars.  Unfortunately, there's no possibility to read or write something to the
 outer world in an encoding other than ascii due to the lack of support for
 encodings.  This library should help with that.")
+    (license license:bsd-3)))
+
+(define-public ghc-enummapset
+  (package
+    (name "ghc-enummapset")
+    (version "0.7.3.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "enummapset" version))
+       (sha256
+        (base32 "0w3hvypj14j7k8kfzrahyv7v35yj60jjyjv4klvnbw05a10hbj3l"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "enummapset")))
+    (inputs (list ghc-aeson))
+    (native-inputs (list ghc-hunit ghc-quickcheck ghc-test-framework
+                         ghc-test-framework-hunit
+                         ghc-test-framework-quickcheck2))
+    (arguments
+     `(#:cabal-revision ("1"
+                         "1815z4vq9k5jab7x95s0qjkmfdrks6ivn2jqrhnm18ljwz60xax8")))
+    (home-page "https://github.com/Mikolaj/enummapset")
+    (synopsis "@code{IntMap} and @code{IntSet} with @code{Enum} keys/elements")
+    (description
+     "This package contains simple wrappers around @code{Data.IntMap} and
+@code{Data.IntSet} with @code{Enum} keys and elements respectively.
+Especially useful for @code{Int}s wrapped with @code{newtype}.")
     (license license:bsd-3)))
 
 (define-public ghc-equivalence
