@@ -44,7 +44,7 @@
 (define-public agda
   (package
     (name "agda")
-    (version "2.7.0.1")
+    (version "2.8.0")
     (source
      (origin
        (method git-fetch)
@@ -53,9 +53,8 @@
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1dh9fi8lwjv9rk6zik2bwjgqln0f0d36m3hm9m3zmmk4fby4rsi2"))
-       (patches (search-patches "agda-libdirs-env-variable.patch"
-                                "agda-use-sphinx-5.patch"))))
+        (base32 "0201x9f6v0s6fma9ybbwrkgwjilizj5n24kcwj3pg6rf9dzy1jya"))
+       (patches (search-patches "agda-libdirs-env-variable.patch"))))
     (build-system haskell-build-system)
     (inputs
      (list ghc-aeson
@@ -67,16 +66,22 @@
            ghc-case-insensitive
            ghc-data-hash
            ghc-edit-distance
+           ghc-enummapset
            ghc-equivalence
+           ghc-filelock
+           ghc-filemanip
+           ghc-generic-data
            ghc-gitrev
            ghc-happy
            ghc-hashable
            ghc-hashtables
            ghc-monad-control
            ghc-murmur-hash
+           ghc-nonempty-containers
            ghc-parallel
            ghc-peano
            ghc-pqueue
+           ghc-process-extras
            ghc-regex-tdfa
            ghc-split
            ghc-strict
@@ -117,7 +122,20 @@
                      (with-directory-excursion "_build_texinfo"
                        (setenv "infodir" (string-append #$output
                                                         "/share/info"))
-                       (invoke "make" "install-info"))))))))
+                       (invoke "make" "install-info")))))
+               (add-after 'install 'build-lib
+                 (lambda _
+                   (use-modules (ice-9 popen)
+                                (ice-9 rdelim))
+                   (let* ((agda-bin (string-append #$output "/bin/agda"))
+                          (port (open-input-pipe
+                                 (string-append agda-bin
+                                                " --print-agda-data-dir")))
+                          (data-dir (read-line port)))
+                     (close-pipe port)
+                     (with-directory-excursion
+                         (string-append data-dir "/lib/prim")
+                       (invoke agda-bin "--build-library"))))))))
     (search-paths
      (list (search-path-specification
             (variable "AGDA_LIBDIRS")

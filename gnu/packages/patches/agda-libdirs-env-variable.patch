@@ -1,20 +1,29 @@
 From 457bc7438a4f0801dbf332fa2369248bddf5da0c Mon Sep 17 00:00:00 2001
-Message-Id: <457bc7438a4f0801dbf332fa2369248bddf5da0c.1678309546.git.dev@jpoiret.xyz>
 From: Josselin Poiret <dev@jpoiret.xyz>
 Date: Wed, 8 Mar 2023 18:31:52 +0100
 Subject: [PATCH] Add environment variable for library directories
 
 AGDA_LIBDIRS is a new environment colon-separated variable for site libraries.
 Agda will look for .agda-lib files directly inside direct descendants of these.
+
+Rebased onto 2.8.0.
 ---
- src/full/Agda/Interaction/Library.hs | 16 ++++++++++++++--
- 1 file changed, 14 insertions(+), 2 deletions(-)
+ src/full/Agda/Interaction/Library.hs | 17 +++++++++++++++--
+ 1 file changed, 15 insertions(+), 2 deletions(-)
 
 diff --git a/src/full/Agda/Interaction/Library.hs b/src/full/Agda/Interaction/Library.hs
-index 09c1f2a82..774cc3e74 100644
+index 907ec80702..306553ed98 100644
 --- a/src/full/Agda/Interaction/Library.hs
 +++ b/src/full/Agda/Interaction/Library.hs
-@@ -323,13 +323,25 @@ getInstalledLibraries overrideLibFile = mkLibM [] $ do
+@@ -62,6 +62,7 @@ import qualified Data.Set as Set
+ import qualified Data.Text as T
+
+ import System.Directory
++import System.Environment
+ import System.FilePath
+ import System.IO.Error ( isPermissionError )
+
+@@ -381,13 +382,25 @@ getInstalledLibraries overrideLibFile = mkLibM [] $ do
          raiseErrors' [ LibrariesFileNotFound theOverrideLibFile ]
          return []
        Right file -> do
@@ -39,11 +48,6 @@ index 09c1f2a82..774cc3e74 100644
 +          subDirs <- filterM doesDirectoryExist =<< map (dir </>) <$> listDirectory dir
 +          subFiles <- mapM (\dir -> map (dir </>) <$> listDirectory dir) subDirs
 +          return $ concatMap (filter (List.isSuffixOf ".agda-lib")) subFiles
- 
+
  -- | Parse the given library files.
  --
-
-base-commit: 183534bc41af5a53daf685122997dc98883f2be2
--- 
-2.39.1
-
