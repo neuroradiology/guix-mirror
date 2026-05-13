@@ -406,6 +406,30 @@ cursor, and changing the title.")
 colored output using the ansi-terminal package.")
     (license license:bsd-3)))
 
+(define-public ghc-ap-normalize
+  (package
+    (name "ghc-ap-normalize")
+    (version "0.1.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "ap-normalize" version))
+       (sha256
+        (base32 "1212zxc4qn6msk0w13yhrza2qjs79h78misllb4chng75jqi61l2"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "ap-normalize")))
+    ;; The test suite uses inspection-testing to assert on exact optimized
+    ;; compiler output. Test breakage doesn't imply a bug.
+    (arguments (list #:tests? #f))
+    (native-inputs (list ghc-inspection-testing))
+    (home-page "http://hackage.haskell.org/package/ap-normalize")
+    (synopsis "Self-normalizing applicative expressions")
+    (description
+     "An applicative functor transformer to normalize expressions using
+@code{(<$>)}, @code{(<*>)}, and @code{pure} into a linear list of actions.
+See @code{ApNormalize} to get started.")
+    (license license:expat)))
+
 (define-public ghc-appar
   (package
     (name "ghc-appar")
@@ -18379,4 +18403,3 @@ providing boxed wrappers for @code{ByteArray} and
 ;;; of a merge conflict, place them above by existing packages with similar
 ;;; functionality or similar names.
 ;;;
-
