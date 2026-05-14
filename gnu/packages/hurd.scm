@@ -481,7 +481,10 @@ if test -f /etc/fstab; then
     device=${root/*:device:/}
     part_suffix=${root/* part:/}
     part=${part_suffix/:*/}
-    fsck -C -p -v /dev/${device}s${part}
+    # fsck -C -p -v /dev/${device}s${part}
+    ## Avoid UNEXPECTED INCONSISTENCY; RUN fsck MANUALLY.
+    ##  (i.e., without -a or -p options)
+    fsck -C -f -y -v /dev/${device}s${part}
 else
     echo \"No /etc/fstab found, ignoring...\"
 fi
