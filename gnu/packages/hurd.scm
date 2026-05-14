@@ -458,73 +458,7 @@ Hurd-minimal package which are needed for both glibc and GCC.")
 # XXX Guile needs pipe support for its finalizer thread, to start.
 # Remove this script when Linux and the Hurd have xattr patches.
 PATH=@PATH@
-
-# XXX Work around a race condition (probably in the root translator).
-for i in $(seq 100000); do :; done
-
-# This is necessary to make stat / return the correct device ids.
-# As / should be read-only at this point, this should be a no-op.
-fsysopts / --update --readonly
-
-if test -f /etc/fstab; then
-    fsck --all --preen --verbose
-else
-    echo \"No /etc/fstab found, ignoring...\"
-fi
-
-case $? in
-# Successful completion
-0)
-    fsysopts / --writable
-    ;;
-# Filesystem modified (but ok now)
-1)
-    fsysopts / --writable
-    ;;
-# Filesystem modified, filesystem should be restarted
-# Ideally we would only restart the filesystem
-2 | 3)
-    # Note: this /sbin gets substituted
-    /sbin/reboot
-    ;;
-# Fsck couldn't fix it.
-4 | 5 | 8 | 9)
-    echo \"Automatic boot failed... help!\"
-    exit 1
-    ;;
-# Signal that really interrupted something
-20 | 130 | 131)
-    echo \"Boot interrupted\"
-    exit 1
-    ;;
-# Special `let fsck finish' interruption (SIGQUIT)
-12)
-    echo \"Boot interrupted (filesystem checks complete)\"
-    exit 1
-    ;;
-# Oh dear.
-*)
-    echo \"Unknown error during fsck (exit status $?)\"
-    exit 1
-    ;;
-esac
-
-# Create seed file to avoid
-# /gnu/store/...-hurd-x.y.z/hurd/random: Warning: Failed to read random seed file /var/lib/random-seed: No such file or directory
-mkdir -p /var/lib
-seq 1000 > /var/lib/random-seed
-
-# The random translators, especially /dev/urandom, need to be non-passive
-# When they exist in the file-system and reference /var/lib/random-seed
-# while / is read-only. console-run will hang.
-settrans --create --active /dev/random /hurd/random --seed-file /var/lib/random-seed
-settrans --create --active /dev/urandom /hurd/random --seed-file /var/lib/random-seed --fast
-
-# Only after this we can run guile.
-mkdir -p /servers/socket
-rm -f /servers/socket/1
-# Note: this /hurd gets substituted
-settrans --create /servers/socket/1 /hurd/pflocal
+export PATH
 
 # parse multiboot arguments
 for i in \"$@\"; do
@@ -534,6 +468,17 @@ for i in \"$@\"; do
             ;;
     esac
 done
+
+echo 'trying to mount tmpfs /servers/socket'
+settrans --active /servers/socket /hurd/storeio -T copy zero:32M
+echo 'making e2fs'
+mke2fs -F -b 4096 /servers/socket
+settrans --active --orphan /servers/socket /hurd/ext2fs /servers/socket
+echo 'mount attempt done'
+
+echo 'creating pflocal server for boot guile'
+# Note: this /hurd gets substituted
+settrans --create /servers/socket/1 /hurd/pflocal
 
 echo Starting ${system}/rc...
 exec ${system}/rc \"$@\"
