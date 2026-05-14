@@ -87,14 +87,23 @@ Return the value associated with OPTION, or #f on failure."
        (let ((mount-point (scope file-name)))
          (set-translator mount-point command mode)))))
 
+  (define* (touch-if-not-exists file #:optional (mode #o666))
+    (unless (file-exists? (scope file))
+      (call-with-output-file (scope file)
+        (lambda (port)
+          (display file port)   ;avoid hard-linking
+          (chmod port mode)))))
+
   (mkdir-p (scope "dev"))
+  (mkdir-p (scope "servers"))
+  (mkdir-p (scope "servers/socket"))
+  ;; TODO: Set the 'gnu.translator' extended attribute for passive translator
+  ;; settings?
+  (mkdir-p (scope "servers/bus/pci"))
+
   ;; XXX: We must have `/dev/console` otherwise `console-run` tries to
   ;; create it while the file-system is still read-only.
-  (for-each (lambda (file)
-              (call-with-output-file (scope file)
-                (lambda (port)
-                  (display file port)   ;avoid hard-linking
-                  (chmod port #o666))))
+  (for-each touch-if-not-exists
             '("dev/console"
               ;; XXX What about vcs?
               ;; Don't create /dev/null etc just yet; the store
@@ -106,48 +115,10 @@ Return the value associated with OPTION, or #f on failure."
               ;; "dev/urandom"
               ))
 
-  (mkdir-p (scope "servers"))
-  (for-each (lambda (file)
-              (call-with-output-file (scope (string-append "servers/" file))
-                (lambda (port)
-                  (display file port)   ;avoid hard-linking
-                  (chmod port #o444))))
-            '("startup"
-              "exec"
-              "proc"
-              "password"
-              "default-pager"
-              "crash-dump-core"
-              "kill"
-              "suspend"))
-
-  (mkdir-p (scope "servers/socket"))
-  (mkdir-p (scope "servers/bus/pci"))
-
-  ;; Set the 'gnu.translator' extended attribute for passive translator
-  ;; settings for pipes (servers/socet/1) and mount information (proc/mounts).
-  ;; Pipes are needed for guile-3.0.11 to startup, this enables moving
-  ;; "runsystem" to guile.
-  ;; XXX TODO: Set more passive xattr translators?
-  (define servers
-    `(
-      ;; ("servers/bus/pci"         ("/hurd/pci-arbiter"))
-      ;; ("servers/crash-dump-core" ("/hurd/crash" "--dump-core"))
-      ;; ("servers/crash-kill"      ("/hurd/crash" "--kill"))
-      ;; ("servers/crash-suspend"   ("/hurd/crash" "--suspend"))
-      ;; ("servers/password"        ("/hurd/password"))
-      ;; PIPE -- for running runsystem as Guile
-      ("servers/socket/1"        (,(in-vicinity hurd "pflocal")))
-      ;; /servers/socket/2 and /26 are created by 'static-networking-service'.
-      ;; XXX: Spawn pfinet without arguments on these nodes so that a DHCP
-      ;; client has someone to talk to?
-      ("proc"                    (,(in-vicinity hurd "procfs") "--stat-mode=444"))))
-
-  (for-each scope-set-translator servers)
-
-  (define devices
-    '())
-  (for-each scope-set-translator devices))
+  ;; hurd will not make it to early guile unless these exist.
+  (for-each (lambda (file) (touch-if-not-exists file #o444))
+            '("servers/startup"
+              "servers/exec")))
 
 (define (passive-translator-xattr? file-name)
   "Return true if FILE-NAME has an extended @code{gnu.translator} attribute
@@ -214,6 +185,17 @@ needed."
           #f
           (apply throw args)))))
 
+(define (debug-system* . args)
+  (format (current-error-port) "executing: ~a\n" args)
+  (let ((exit-value (apply system* args)))
+    (format (current-error-port) "exit-value: ~a\n" exit-value)
+    exit-value))
+
+(define* (set-active-translator node command #:optional (translator-args '()))
+  (zero? (apply debug-system* (append `("settrans" "--active" ,node)
+                                      translator-args
+                                      command))))
+
 (define* (set-hurd-device-translators #:optional (root "/"))
   "Make some of the device nodes needed on GNU/Hurd."
 
@@ -228,45 +210,9 @@ needed."
        (let ((mount-point (scope file-name)))
          (set-translator mount-point command mode)))))
 
-  (define (mkdir* dir)
-    (let ((dir (scope dir)))
-      (unless (file-exists? dir)
-        (mkdir-p dir))))
-
-  ;; (define random-seed "/var/lib/random-seed")
-
-  ;; ;; Create seed file to avoid
-  ;; ;; /gnu/store/...-hurd-x.y.z/hurd/random: Warning: Failed to read random seed file /var/lib/random-seed: No such file or directory
-  ;; (let ((file (scope random-seed)))
-  ;;   (mkdir-p (dirname file))
-  ;;   (call-with-output-file file
-  ;;     (lambda (port)
-  ;;       (display (iota 1000) port)
-  ;;       (chmod port #o600))))
-
-  (define servers
-    '(("servers/bus/pci"         ("/hurd/pci-arbiter"))
-      ("servers/crash-dump-core" ("/hurd/crash" "--dump-core"))
-      ("servers/crash-kill"      ("/hurd/crash" "--kill"))
-      ("servers/crash-suspend"   ("/hurd/crash" "--suspend"))
-      ("servers/password"        ("/hurd/password"))
-      ("servers/socket/1"        ("/hurd/pflocal"))
-      ;; /servers/socket/2 and /26 are created by 'static-networking-service'.
-      ;; XXX: Spawn pfinet without arguments on these nodes so that a DHCP
-      ;; client has someone to talk to?
-      ("proc"                    ("/hurd/procfs" "--stat-mode=444"))))
-
   (define devices
     `(("dev/full"    ("/hurd/null"     "--full")            #o666)
       ("dev/null"    ("/hurd/null")                         #o666)
-      ;; The random translators, especially /dev/urandom, need to be non-passive
-      ;; When they exist in the file-system and reference /var/lib/random-seed
-      ;; while / is read-only. console-run will hang.
-      ;; ("dev/random"  ("/hurd/random"   "--seed-file" ,random-seed)
-      ;;                                                       #o644)
-      ;; ("dev/urandom"  ("/hurd/random"   "--seed-file" ,random-seed
-      ;;                 "--fast")
-      ;;  #o644)
       ("dev/zero"    ("/hurd/storeio"  "--store-type=zero") #o666)
 
       ("dev/console" ("/hurd/term"     "/dev/console" "device" "console"))
@@ -276,7 +222,6 @@ needed."
       ("dev/shm"     ("/hurd/tmpfs"    "--mode=1777" "50%") #o644)
       ("dev/time"    ("/hurd/storeio"  "--no-cache" "time") #o644)
 
-      ("dev/vcs"     ("/hurd/console"))
       ("dev/tty"     ("/hurd/magic"    "tty")               #o666)
 
       ;; 'fd_to_filename' in libc expects it.
@@ -291,30 +236,6 @@ needed."
                       "eth1")
                                                             #o660)
 
-      ;; Create a number of ttys; syslogd writes to tty12 by default.
-      ;; FIXME: Creating /dev/tty12 leads the console client to switch to
-      ;; tty12 when syslogd starts, which is confusing for users.  Thus, do
-      ;; not create tty12.
-      ,@(map (lambda (n)
-               (let ((n (number->string n)))
-                 `(,(string-append "dev/tty" n)
-                   ("/hurd/term" ,(string-append "/dev/tty" n)
-                    "hurdio" ,(string-append "/dev/vcs/" n "/console"))
-                   #o666)))
-             (iota 11 1))
-
-      ,@(append-map (lambda (n)
-                      (let ((n (number->string n)))
-                        `((,(string-append "dev/ptyp" n)
-                           ("/hurd/term" ,(string-append "/dev/ptyp" n)
-                            "pty-master" ,(string-append "/dev/ttyp" n))
-                           #o666)
-
-                          (,(string-append "dev/ttyp" n)
-                           ("/hurd/term" ,(string-append "/dev/ttyp" n)
-                            "pty-slave" ,(string-append "/dev/ptyp" n))
-                           #o666))))
-                    (iota 10 0))
       ,@(append-map (lambda (n)
                       (let* ((n (number->string n))
                              (disk (string-append "hd" n))
@@ -344,9 +265,6 @@ needed."
                                  (iota 4 1)))))
                     (iota 4 0))))
 
-  (for-each scope-set-translator servers)
-  (mkdir* "dev/vcs/1")
-  (mkdir* "dev/vcs/2")
   (when (file-exists? (scope "dev/console"))
     (rename-file (scope "dev/console") (scope "dev/console-")))
   (for-each scope-set-translator devices)
@@ -354,16 +272,90 @@ needed."
   (false-if-EEXIST (symlink "/dev/fd/0" (scope "dev/stdin")))
   (false-if-EEXIST (symlink "/dev/fd/1" (scope "dev/stdout")))
   (false-if-EEXIST (symlink "/dev/fd/2" (scope "dev/stderr")))
-  (false-if-EEXIST (symlink "crash-dump-core" (scope "servers/crash")))
   (false-if-EEXIST (symlink "/dev/rumpdisk" (scope "dev/disk")))
-  (false-if-EEXIST (symlink "/dev/netdde" (scope "dev/net")))
-  (false-if-EEXIST (symlink "/servers/socket/2" (scope "servers/socket/inet")))
-  (false-if-EEXIST (symlink "/servers/socket/26" (scope "servers/socket/inet6")))
+  (false-if-EEXIST (symlink "/dev/netdde" (scope "dev/net"))))
+
+(define* (finalize-rootfs #:optional (root "/"))
+  "Finish creating the root files system hierarchy after it's been remounted."
+  (define (scope dir)
+    (string-append root (if (string-suffix? "/" root) "" "/") dir))
+
+  (define scope-set-translator
+    (match-lambda
+      ((file-name command)
+       (scope-set-translator (list file-name command #o600)))
+      ((file-name command mode)
+       (let ((mount-point (scope file-name)))
+         (set-translator mount-point command mode)))))
+
+  (define (mkdir* dir)
+    (let ((dir (scope dir)))
+      (unless (file-exists? dir)
+        (mkdir-p dir))))
+
+  (define random-seed "/var/lib/random-seed")
+
+  (define devices
+    `(("dev/random"  ("/hurd/random"   "--seed-file" ,random-seed)
+                                                            #o644)
+      ("dev/urandom"  ("/hurd/random"   "--seed-file" ,random-seed
+                       "--fast")                            #o644)
+
+      ("dev/vcs"     ("/hurd/console"))
+      ;; Create a number of ttys; syslogd writes to tty12 by default.
+      ;; FIXME: Creating /dev/tty12 leads the console client to switch to
+      ;; tty12 when syslogd starts, which is confusing for users.  Thus, do
+      ;; not create tty12.
+      ,@(map (lambda (n)
+               (let ((n (number->string n)))
+                 `(,(string-append "dev/tty" n)
+                   ("/hurd/term" ,(string-append "/dev/tty" n)
+                    "hurdio" ,(string-append "/dev/vcs/" n "/console"))
+                   #o666)))
+             (iota 11 1))
+
+      ,@(append-map (lambda (n)
+                      (let ((n (number->string n)))
+                        `((,(string-append "dev/ptyp" n)
+                           ("/hurd/term" ,(string-append "/dev/ptyp" n)
+                            "pty-master" ,(string-append "/dev/ttyp" n))
+                           #o666)
+
+                          (,(string-append "dev/ttyp" n)
+                           ("/hurd/term" ,(string-append "/dev/ttyp" n)
+                            "pty-slave" ,(string-append "/dev/ptyp" n))
+                           #o666))))
+                    (iota 10 0))))
+
+  (define servers
+    '(("servers/acpi"            ("/hurd/acpi"))
+      ("servers/bus/pci"         ("/hurd/pci-arbiter"))
+      ("servers/crash-dump-core" ("/hurd/crash" "--dump-core"))
+      ("servers/crash-kill"      ("/hurd/crash" "--kill"))
+      ("servers/crash-suspend"   ("/hurd/crash" "--suspend"))
+      ("servers/default-pager"   ("/hurd/proxy-defpager"))
+      ("servers/password"        ("/hurd/password"))
+      ("servers/socket/1"        ("/hurd/pflocal"))
+      ;; /servers/socket/2 and /26 are created by 'static-networking-service'.
+      ;; XXX: Spawn pfinet without arguments on these nodes so that a DHCP
+      ;; client has someone to talk to?
+      ("servers/shutdown"        ("/hurd/shutdown"))
+      ("proc"                    ("/hurd/procfs" "--stat-mode=444"))))
+
+  (format #t "Setting up essential translators...\n")
+  (mkdir* "dev/vcs/1")
+  (mkdir* "dev/vcs/2")
+  (for-each scope-set-translator devices)
+  (for-each scope-set-translator servers)
 
   ;; Make sure /var/run/mtab is a symlink to /proc/mounts.
   (false-if-exception (delete-file (scope "var/run/mtab")))
   (mkdir* (scope "var/run"))
-  (symlink "/proc/mounts" (scope "var/run/mtab")))
+  (symlink "/proc/mounts" (scope "var/run/mtab"))
+
+  (false-if-EEXIST (symlink "crash-dump-core" (scope "servers/crash")))
+  (false-if-EEXIST (symlink "/servers/socket/2" (scope "servers/socket/inet")))
+  (false-if-EEXIST (symlink "/servers/socket/26" (scope "servers/socket/inet6"))))
 
 
 (define* (boot-hurd-system #:key (on-error 'debug))
@@ -379,39 +371,73 @@ XXX TODO: move bits to (new?) (hurd?) (activation?) services
 XXX TODO: use Linux xattr/setxattr to remove (settrans in) /libexec/RUNSYSTEM
 
 "
-
   (display "Welcome, this is GNU's early boot Guile.\n")
   (display "Use 'gnu.repl' for an initrd REPL.\n\n")
 
   (call-with-error-handling
    (lambda ()
-
      (let* ((args    (command-line))
             (system  (find-long-option "gnu.system" args))
             (to-load (find-long-option "gnu.load" args))
             (profile (string-append system "/profile"))
             (bin     (string-append profile "/bin"))
-            (sbin    (string-append profile "/sbin")))
+            (sbin    (string-append profile "/sbin"))
+            (hurd    (string-append profile "/hurd")))
 
        (setenv "PATH" (string-append bin ":" sbin))
+
+       (format #t "Creating ramdisk for /dev...\n")
+       (if (and (set-active-translator "/dev"
+                                       `(,(string-append hurd "/storeio")
+                                         "-T" "copy" "zero:8M" ))
+                (zero? (debug-system* (string-append sbin "/mke2fs")
+                                      "-F" "-b" "4096" "/dev"))
+                (set-active-translator "/dev"
+                                       `(,(string-append hurd "/ext2fs") "/dev")
+                                       '("--orphan")))
+           (set-hurd-device-translators)
+           (begin
+             (format #t "Error: couldn't create ramdisk.\n")
+             (start-repl)))
+
+       (format #t "Checking root file system...")
+       (match (ash (debug-system* (string-append sbin "fsck")
+                                  "-fy" "/dev/wd0s1")
+                   -8)
+         (0 (format #t "clean\n"))
+         (1 (format #t "cleaned\n"))
+         ((or 2 3)
+          (format #t "cleaned, rebooting...\n")
+          (reboot))
+         ((or 4 5 8 9)
+          (format #t "Error: root file system could not be cleaned!\n")
+          (start-repl))
+         ((or 20 130 131)
+          (format #t "Warning: interrupted while cleaning root file system.\n")
+          (start-repl))
+         (12
+          (format #t "Warning: TODO: got `let fsck finish' exit code.\n")
+          (start-repl))
+         (other
+          (format #t "Warning: got unknown exit code from fsck: ~a\n" other)))
+
+       (unless (zero? (debug-system* (string-append bin "/fsysopts")
+                                     "/" "--writable"))
+         (format #t "Error: couldn't make / writable.\n")
+         (start-repl))
 
        (when (file-exists? "/var/run/shepherd/socket")
          (format #t "Removing stale shepherd socket...\n")
          (delete-file "/var/run/shepherd/socket"))
 
-       (unless (file-exists? "/servers/startup")
-         (format #t "Creating essential device nodes...\n")
-         (make-hurd-device-nodes))
-
-       (let ((profile/hurd (readlink* (string-append profile "/hurd"))))
+       (let ((profile/hurd (readlink* hurd)))
          (when (file-exists? "/hurd")
            (format #t "Removing stale /hurd link\n")
            (delete-file "/hurd"))
          (format #t "Linking /hurd from ~a...\n" profile/hurd)
          (symlink profile/hurd "/hurd"))
 
-       (format #t "Setting-up essential translators...\n")
-       (set-hurd-device-translators)
+       (finalize-rootfs)
 
        (format #t "Starting pager...\n")
        (unless (zero? (system* "/hurd/mach-defpager"))
