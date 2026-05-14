@@ -458,27 +458,37 @@ Hurd-minimal package which are needed for both glibc and GCC.")
 # XXX Guile needs pipe support for its finalizer thread, to start.
 # Remove this script when Linux and the Hurd have xattr patches.
 PATH=@PATH@
+export PATH
 
-fsysopts / --update --readonly
+echo 'trying to mount tmpfs /tmp'
+settrans --active /dev /hurd/storeio -T copy zero:32M
+echo 'making e2fs'
+mke2fs -F -b 4096 /dev
+settrans --active --orphan /dev /hurd/ext2fs /dev
+echo 'mount attempt done'
 
 if test -f /etc/fstab; then
+    echo \"checking filesystems...\"
     fsck --all --preen --verbose
 else
-    echo \"No /etc/fstab found, ignoring...\"
+    echo \"Warning:  no /etc/fstab found, ignoring...\"
 fi
 
 case $? in
 # Successful completion
 0)
+    echo \"filesystem clean.\"
     fsysopts / --writable
     ;;
 # Filesystem modified (but ok now)
 1)
+    echo \"filesystem repaired.\"
     fsysopts / --writable
     ;;
 # Filesystem modified, filesystem should be restarted
 # Ideally we would only restart the filesystem
 2 | 3)
+    echo \"filesystem repair requires reboot.\"
     # Note: this /sbin gets substituted
     /sbin/reboot
     ;;
@@ -508,12 +518,6 @@ esac
 # /gnu/store/...-hurd-x.y.z/hurd/random: Warning: Failed to read random seed file /var/lib/random-seed: No such file or directory
 mkdir -p /var/lib
 seq 1000 > /var/lib/random-seed
-
-# The random translators, especially /dev/urandom, need to be non-passive
-# When they exist in the file-system and reference /var/lib/random-seed
-# while / is read-only. console-run will hang.
-settrans --create --active /dev/random /hurd/random --seed-file /var/lib/random-seed
-settrans --create --active /dev/urandom /hurd/random --seed-file /var/lib/random-seed --fast
 
 # Only after this we can run guile.
 mkdir -p /servers/socket
