@@ -81,7 +81,7 @@
   ;; allow init_t to read and execute guix files
   (allow init_t
          guix_profiles_t
-         (lnk_file (read)))
+         (lnk_file (read watch)))
   (allow init_t
          guix_daemon_exec_t
          (file (execute)))
@@ -90,13 +90,19 @@
          (process (transition)))
   (allow init_t
          guix_store_content_t
-         (lnk_file (read)))
+         (lnk_file (read watch)))
+  (allow init_t
+         guix_store_content_t
+	 (dir (watch)))
   (allow init_t
          guix_store_content_t
          (file (open read execute)))
   (allow init_t
          guix_profiles_t
-         (dir (setattr)))
+         (dir (setattr watch)))
+  (allow init_t 
+         guix_daemon_conf_t 
+	 (dir (watch)))
 
   ;; guix-daemon needs to know the names of users
   (allow guix_daemon_t
