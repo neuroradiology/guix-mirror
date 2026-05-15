@@ -88,3 +88,24 @@ implementing kernel thread schedulers in BPF and dynamically loading them.")
     (description
      "This package provides Scheduler designed to prioritize locality and scalability.")
     (license license:gpl2)))
+
+(define-public scx-bpfland
+  (package
+    (name "scx-bpfland")
+    (version "1.1.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "scx_bpfland" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "10b20i94fnkiwwd3nasjpabb7chbq6g4hy5vda336bmrprw7qgn2"))))
+    (build-system cargo-build-system)
+    (inputs (scx-inputs 'scx-bpfland))
+    (home-page "https://github.com/sched-ext/scx")
+    (synopsis
+     "Vruntime-based sched_ext scheduler that prioritizes interactive workloads.")
+    (description
+     "This package provides a vruntime-based sched_ext scheduler that prioritizes
+interactive workloads.")
+    (license license:gpl2)))
