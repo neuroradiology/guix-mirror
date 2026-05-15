@@ -109,3 +109,27 @@ implementing kernel thread schedulers in BPF and dynamically loading them.")
      "This package provides a vruntime-based sched_ext scheduler that prioritizes
 interactive workloads.")
     (license license:gpl2)))
+
+(define-public scx-flash
+  (package
+    (name "scx-flash")
+    (version "1.1.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "scx_flash" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1pwzpdivhrargn4bcnk3wd1aqgh6ylbq4a3hsl4znydmfp4xf0nz"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f))
+    (inputs (scx-inputs 'scx-flash))
+    (home-page "https://github.com/sched-ext/scx")
+    (synopsis
+     "scheduler designed for multimedia and real-time audio processing workloads.")
+    (description
+     "This package provides a scheduler designed for multimedia and real-time audio
+processing workloads.")
+    (license license:gpl2)))
