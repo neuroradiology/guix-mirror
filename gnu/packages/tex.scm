@@ -66265,7 +66265,7 @@ upgrade smoothly to the new support structure.")
                 "0l0q0n4mn7x1i55b8fmy1vl43y0hp1p7842jmdp6gc0n8c48d158"))))
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
-    (propagated-inputs (list texlive-luatexbase))
+    (propagated-inputs (list texlive-luatexbase texlive-xkeyval))
     (home-page "https://ctan.org/pkg/luatexja")
     (synopsis "Typeset Japanese with Lua(La)TeX")
     (description
