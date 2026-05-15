@@ -338,6 +338,7 @@ also known as DXTn or DXTC) for Mesa.")
     (propagated-inputs
      ;; The following are in the Requires.private field of gl.pc.
      (list libdrm
+           libglvnd
            libvdpau
            libx11
            libxdamage
@@ -423,6 +424,7 @@ panfrost,r300,r600,svga,softpipe,lima,llvmpipe,tegra,v3d,vc4,virgl,zink"))
          ;; omx requires libomxil-bellagio
          "-Dplatforms=x11,wayland"
          "-Dglx=dri"               ;Thread Local Storage, improves performance
+         "-Dglvnd=enabled"
          ;; "-Dopencl=true"
          ;; "-Domx=true"
 
@@ -583,6 +585,12 @@ panfrost,r300,r600,svga,softpipe,lima,llvmpipe,tegra,v3d,vc4,virgl,zink"))
                   (format #f "util_dl_open(\"~a\")"
                           (search-input-file inputs
                                              "lib/libvulkan.so.1")))))))
+         (add-after 'install 'fix-egl-vendor-icd
+           (lambda _
+             (substitute* (string-append #$output
+                            "/share/glvnd/egl_vendor.d/50_mesa.json")
+               (("libEGL_mesa\\.so\\.." all)
+                (string-append #$output "/lib/" all)))))
          (add-after 'install 'split-outputs
            (lambda _
              (let ((out #$output)
