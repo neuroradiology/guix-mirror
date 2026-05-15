@@ -1,0 +1,64 @@
+;;; GNU Guix --- Functional package management for GNU
+;;; Copyright © 2026 Yappaholic <sav.boyar@gmail.com>
+;;;
+;;; This file is part of GNU Guix.
+;;;
+;;; GNU Guix is free software; you can redistribute it and/or modify it
+;;; under the terms of the GNU General Public License as published by
+;;; the Free Software Foundation; either version 3 of the License, or (at
+;;; your option) any later version.
+;;;
+;;; GNU Guix is distributed in the hope that it will be useful, but
+;;; WITHOUT ANY WARRANTY; without even the implied warranty of
+;;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;;; GNU General Public License for more details.
+;;;
+;;; You should have received a copy of the GNU General Public License
+;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
+(define-module (gnu packages scx)
+  #:use-module (guix packages)
+  #:use-module (guix build-system cargo)
+  #:use-module ((guix licenses)
+                #:prefix license:)
+  #:use-module (gnu packages compression)
+  #:use-module (gnu packages elf)
+  #:use-module (gnu packages pkg-config)
+  #:use-module (gnu packages linux)
+  #:use-module (gnu packages llvm)
+  #:use-module (gnu packages rust-crates)
+  #:use-module (guix download))
+
+(define-public scx-lavd
+  (package
+    (name "scx-lavd")
+    (version "1.1.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "scx_lavd" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "00ayxxwx93qgfk249v780w2vc166br16jpsknc56cjjwamyz437p"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f))
+    (inputs (cons*
+             ;; Note: clang < 16 loses high 32 bits of 64 bit enums when
+             ;; compiling BPF
+             clang-21
+             libbpf
+             elfutils
+             zlib
+             `(,zstd "lib")
+             bpftool
+             pkg-config
+     	     (cargo-inputs 'scx-lavd)))
+    (home-page "https://github.com/sched-ext/scx")
+    (synopsis
+     "Latency-criticality Aware Virtual Deadline (LAVD) scheduler based on sched_ext, which is a Linux kernel feature which enables implementing kernel thread schedulers in BPF and dynamically loading them.")
+    (description
+"This package provides a Latency-criticality Aware Virtual Deadline (LAVD)
+scheduler based on sched_ext, which is a Linux kernel feature which enables
+implementing kernel thread schedulers in BPF and dynamically loading them.")
+    (license license:gpl2)))
