@@ -28,6 +28,19 @@
   #:use-module (gnu packages rust-crates)
   #:use-module (guix download))
 
+(define (scx-inputs name)
+  (cons*
+   ;; Note: clang < 16 loses high 32 bits of 64 bit enums when
+   ;; compiling BPF
+   clang-21
+   libbpf
+   elfutils
+   zlib
+   `(,zstd "lib")
+   bpftool
+   pkg-config
+   (cargo-inputs name)))
+
 (define-public scx-lavd
   (package
     (name "scx-lavd")
@@ -43,17 +56,7 @@
     (arguments
      (list
       #:install-source? #f))
-    (inputs (cons*
-             ;; Note: clang < 16 loses high 32 bits of 64 bit enums when
-             ;; compiling BPF
-             clang-21
-             libbpf
-             elfutils
-             zlib
-             `(,zstd "lib")
-             bpftool
-             pkg-config
-     	     (cargo-inputs 'scx-lavd)))
+    (inputs (scx-inputs 'scx-lavd))
     (home-page "https://github.com/sched-ext/scx")
     (synopsis
      "Latency-criticality Aware Virtual Deadline (LAVD) scheduler based on sched_ext, which is a Linux kernel feature which enables implementing kernel thread schedulers in BPF and dynamically loading them.")
@@ -61,4 +64,27 @@
 "This package provides a Latency-criticality Aware Virtual Deadline (LAVD)
 scheduler based on sched_ext, which is a Linux kernel feature which enables
 implementing kernel thread schedulers in BPF and dynamically loading them.")
+    (license license:gpl2)))
+
+(define-public scx-beerland
+  (package
+    (name "scx-beerland")
+    (version "1.1.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "scx_beerland" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0zk7nd2lncv44sms12lrsf34qb6pm0g6sphiyvzkmlwmcf9lj1ac"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f))
+    (inputs (scx-inputs 'scx-beerland))
+    (home-page "https://github.com/sched-ext/scx")
+    (synopsis
+     "Scheduler designed to prioritize locality and scalability.")
+    (description
+     "This package provides Scheduler designed to prioritize locality and scalability.")
     (license license:gpl2)))
