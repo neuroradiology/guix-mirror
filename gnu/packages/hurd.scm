@@ -535,7 +535,10 @@ exec ${system}/rc \"$@\"
                  (("/libexec/") (string-append out "/libexec/"))
                  (("/hurd/") (string-append out "/hurd/")))
                (substitute* "sutils/fsck.c"
-                 (("/sbin/") (in-vicinity e2fsprogs "sbin/"))))))
+                 (("/sbin/") (in-vicinity e2fsprogs "sbin/")))
+               (substitute* "utils/remap.sh"
+                 ;; let the $PATH sort it out.
+                 (("/bin/settrans") "settrans")))))
          (add-after 'patch-shebangs 'patch-libexec-shebangs
            (lambda* (#:key inputs outputs #:allow-other-keys)
              ;; XXX: Since the 'patch-shebangs' phase doesn't traverse
