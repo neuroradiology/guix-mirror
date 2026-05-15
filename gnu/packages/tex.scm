@@ -76753,6 +76753,7 @@ Engineers (IEEE) format.")
                 "1i5bcknc69dngs5m4fpw8r675r9mh3bbcwxf5a7ivi5nahin8q72"))))
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
+    (propagated-inputs (list texlive-luatexja texlive-filehook))
     (home-page "https://ctan.org/pkg/jlreq")
     (synopsis
      "Japanese document class based on requirements for Japanese text layout")
