@@ -52,7 +52,7 @@
 ;;; Copyright © 2018-2025 Nicolas Goaziou <mail@nicolasgoaziou.fr>
 ;;; Copyright © 2018 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2018, 2019, 2021, 2023 Clément Lassieur <clement@lassieur.org>
-;;; Copyright © 2018-2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2018-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2018 Luther Thompson <lutheroto@gmail.com>
 ;;; Copyright © 2018 Vagrant Cascadian <vagrant@debian.org>
 ;;; Copyright © 2015, 2018 Pjotr Prins <pjotr.guix@thebird.nl>
@@ -3983,7 +3983,7 @@ Markdown.  It also includes initial support for Google-formatted docstrings.")
 (define-public python-mysql-connector-python
   (package
     (name "python-mysql-connector-python")
-    (version "8.0.33")
+    (version "9.7.0")
     ;; The archive on PyPi does not contain a build system
     (source (origin
               (method url-fetch)
@@ -3992,79 +3992,23 @@ Markdown.  It also includes initial support for Google-formatted docstrings.")
                                   version "-src.tar.gz"))
               (sha256
                (base32
-                "00j9xgd43yzx5yiijnlmpaqpa58m5lscjglsgzg48dibhr69br0l"))))
+                "03f58ggqgqpid0p4ld8hasbs4y86x7l7p8k1d8ghkcs3zs1rbx2z"))))
     (build-system python-build-system)
     (arguments
      (list
-      ;; tests: 1371 passed
-      #:configure-flags
-      #~(list (string-append "--with-mysql-capi="
-                             #$(this-package-input "mysql"))
-              (string-append "--with-protobuf-include-dir="
-                             #$(this-package-input "protobuf")
-                             "/include/google/protobuf")
-              (string-append "--with-protobuf-lib-dir="
-                             #$(this-package-input "protobuf")
-                             "/lib")
-              (string-append "--with-protoc="
-                             #$(this-package-input "protobuf")
-                             "/bin/protoc"))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'compatibility
+          (add-after 'unpack 'chdir
             (lambda _
-              (substitute* "src/mysql_capi.c"
-                (("res = mysql_options\\(&self->session, MYSQL_OPT_LOAD_DATA_LOCAL_DIR.*")
-                 "res = 0;")
-                (("mysql_options\\(&self->session, MYSQL_OPT_LOAD_DATA_LOCAL_DIR.*")
-                 "")
-                (("mysql_options\\(&self->session, MYSQL_OPT_TLS_CIPHERSUITES.*")
-                 "")
-                ;; The C API does not have mysql_bind_param, so we produce an
-                ;; error here.
-                (("status = mysql_bind_param.*") "status = 1;"))
-              ;; See https://github.com/protocolbuffers/protobuf/issues/9943
-              (substitute* "src/mysqlxpb/mysqlxpb.cc"
-                (("google::protobuf::string") "std::string"))))
+              ;; Our protobuf is too old for the mysqlx dev API, so use the
+              ;; classic one without the C modules.
+              (chdir "mysql-connector-python")))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
                 ;; Some of these tests might be failing due to the build
                 ;; container's restrictions, others are due to the version
                 ;; mismatch.
-                (substitute* "tests/cext/test_cext_api.py"
-                  (("def test_change_user") "def _do_not_test_change_user")
-                  (("def test_get_character_set_info")
-                   "def _do_not_test_get_character_set_info"))
-                (substitute* "tests/test_bugs.py"
-                  (("def test_change_user") "def _do_not_test_change_user")
-                  (("def test_lost_connection") "def _do_not_test_lost_connection")
-                  (("def test_kill_query") "def _do_not_test_kill_query")
-                  ;; These all fail because of expired certificates.
-                  (("def test_cext_verify_server_certificate")
-                   "def _do_not_test_cext_verify_server_certificate")
-                  (("def test_pure_verify_server_certificate")
-                   "def _do_not_test_pure_verify_server_certificate")
-                  (("def test_verify_server_name_cext_cnx")
-                   "def _do_not_test_verify_server_name_cext_cnx")
-                  (("def test_verify_server_name_pure_cnx")
-                   "def _do_not_test_verify_server_name_pure_cnx"))
-                (substitute* "tests/test_connection.py"
-                  (("def test_allow_local_infile_in_path")
-                   "def _do_not_test_allow_local_infile_in_path")
-                  ;; This fails because of expired certificates.
-                  (("def test_connect_with_unix_socket")
-                   "def _do_not_test_connect_with_unix_socket"))
-                (substitute* "tests/test_mysqlx_connection.py"
-                  ;; This fails because of expired certificates.
-                  (("def test_ssl_connection")
-                   "def _do_not_test_ssl_connection")
-                  ;; ValueError: Invalid IPv6 URL
-                  (("def test_connection_uri")
-                   "def _do_not_test_connection_uri"))
-                (substitute* "tests/test_constants.py"
-                  (("def test_deprecated")
-                   "def _do_not_test_deprecated"))
                 (mkdir-p "/tmp/datadir")
                 (invoke "python3" "unittests.py"
                         "--verbosity=3"
@@ -4072,8 +4016,7 @@ Markdown.  It also includes initial support for Google-formatted docstrings.")
                         "--keep"
                         "--mysql-topdir=/tmp/datadir"
                         "--unix-socket=/tmp/datadir")))))))
-    (propagated-inputs (list python-protobuf))
-    (inputs (list mysql protobuf-3.20 openssl-1.1 zlib))
+    (inputs (list mysql openssl zlib `(,zstd "lib")))
     (home-page "https://dev.mysql.com/doc/connector-python/en/index.html")
     (synopsis "MySQL driver written in Python")
     (description "MySQL Connector/Python enables Python programs to access
