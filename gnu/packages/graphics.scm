@@ -3014,7 +3014,7 @@ Some feature highlights:
 (define-public valentina
   (package
     (name "valentina")
-    (version "0.7.53")
+    (version "1.0.0")
     (source
      (origin
        (method url-fetch)
@@ -3022,7 +3022,7 @@ Some feature highlights:
              "https://gitlab.com/smart-pattern/valentina/-/archive/v"
              version "/valentina-v" version ".tar.gz"))
        (sha256
-        (base32 "01rbyvzilax8136y4fzbrnjgz5884waf8fhm24iw7wvm7h1ar7ky"))))
+        (base32 "1jazq187ib5dn10jzcx2vl3f938833i2pdgrgkc1m1zgsa74jy9f"))))
     (build-system gnu-build-system)
     (arguments
      (list
