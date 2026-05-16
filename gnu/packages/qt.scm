@@ -6526,14 +6526,14 @@ including @i{fix-its} for automatic refactoring.")
 (define-public qbs
   (package
     (name "qbs")
-    (version "2.4.2")
+    (version "3.2.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://qt/qbs/"
                                   version "/qbs-src-" version ".tar.gz"))
               (sha256
                (base32
-                "1lc61vd1hl7zbhghq8gmvdmhy0fk46qpwj8mpkhqk03wqlrq858f"))))
+                "0700xffwjjnx9m8h11b9kvv37pfmha03aqvk7ydyf94y3cij8mr4"))))
     (build-system qt-build-system)
     (arguments
      (list
