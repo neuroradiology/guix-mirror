@@ -3,7 +3,7 @@ exec guile --no-auto-compile -e main -s "$0" "$@"
 !#
 ;;;; test-driver.scm - Guile test driver for Automake testsuite harness
 
-(define script-version "2026-03-21.02") ;UTC
+(define script-version "2026-05-13.13") ;UTC
 
 ;;; Copyright © 2015, 2016 Mathieu Lirzin <mthl@gnu.org>
 ;;; Copyright © 2021 Maxim Cournoyer <maxim@guixotic.coop>
@@ -184,7 +184,7 @@ called to do the final reporting."
           (test-display "actual-value" (result 'actual-value)))
         (when (result? 'actual-error)
           (test-display "actual-error" (result 'actual-error) #:pretty? #t))
-        (format #t "result: ~a~%" (result->string (result 'result-kind)))
+        (format #t "result: ~a~%" (result->string (test-result-kind* runner)))
         (newline))
 
       (format trs-port ":test-result: ~A ~A [~,3fs]~%"
