@@ -11045,6 +11045,7 @@ the superuser to make device nodes.")
        (uri (string-append "https://deb.debian.org/debian/pool/main/f/"
                            "fakeroot/fakeroot_" version ".orig.tar.gz"))
        (file-name (string-append name "-" version ".tar.gz"))
+       (patches (search-patches "fakeroot-xattr.patch"))
        (sha256
         (base32 "1nw4i3cih9r1q1fvmwxwxgnykkvc18pqyp21ry7vhwcpx3xn1shf"))
        (modules '((guix build utils)
