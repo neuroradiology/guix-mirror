@@ -8,6 +8,7 @@
 ;;; Copyright © 2022 Pavel Shlyak <p.shlyak@pantherx.org>
 ;;; Copyright © 2022, 2025 Denis 'GNUtoo' Carikli <GNUtoo@cyberdimension.org>
 ;;; Copyright © 2023 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2026 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -106,7 +107,9 @@ turn doesn't take any constant overhead into account, force a 1-MiB minimum."
         (uuid (partition-uuid partition))
         (journal-options "lazy_itable_init=1,lazy_journal_init=1"))
     (apply invoke
-           `("fakeroot" "mke2fs" "-t" ,fs "-d" ,root
+           ;; Fakeroot breaks handling of xattrs.
+           ;; See <https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1136815>.
+           `("unshare" "--map-root-user" "mke2fs" "-t" ,fs "-d" ,root
              "-L" ,label
              ,@(if uuid
                    `("-U" ,(uuid->string uuid))
