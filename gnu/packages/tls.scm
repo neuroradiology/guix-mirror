@@ -749,14 +749,14 @@ kilobytes of RAM.")
 (define-public libressl
   (package
     (name "libressl")
-    (version "4.2.1")
+    (version "4.3.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://openbsd/LibreSSL/"
                                   "libressl-" version ".tar.gz"))
               (sha256
                (base32
-                "02ypmfsixjh6l24gfnsaapx0vl3i8004b1jc3xwym21mb1c2yp3d"))))
+                "0l7sl05w38yfs18il1asf894svpc8akkbavgh8cm8zafw6n45ny2"))))
     (outputs (list "out" "debug"))
     (build-system gnu-build-system)
     (arguments
