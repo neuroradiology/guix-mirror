@@ -50,7 +50,8 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages onc-rpc)
-  #:use-module (gnu packages xorg) ;libpciaccess
+  #:use-module (gnu packages xorg)      ;libpciaccess
+  #:use-module (gnu services hurd-startup)
   #:use-module (guix git-download)
   #:use-module (ice-9 match))
 
@@ -399,264 +400,234 @@ Hurd-minimal package which are needed for both glibc and GCC.")
                                        "hurd-startup.patch"))))
     (version (package-version hurd-headers))
     (arguments
-     `(#:tests? #f                      ;no "check" target
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'prepare-addons
-           (lambda* (#:key native-inputs inputs #:allow-other-keys)
-             ;; First we import the things we want from dde.
-             (for-each make-file-writable (find-files "."))
-             (let ((dde (assoc-ref (or native-inputs inputs) "dde-sources")))
-               (for-each (lambda (dir)
-                           (copy-recursively
-                            (string-append dde "/" dir ) dir))
-                         '("libmachdevdde" "libddekit" "libdde_linux26")))
-             ;; And we add some as subdirs so that they're built by the main
-             ;; Makefile. libdde_linux26 is built later in its own phase.
-             (substitute* "Makefile"
-               (("libbpf ")
-                "libbpf libmachdevdde libddekit "))))
-         (add-after 'unpack 'find-tirpc
-           (lambda* (#:key inputs #:allow-other-keys)
-             (for-each (lambda (var)
-                         (setenv var
-                                 (string-append
-                                  (search-input-directory inputs
-                                                          "include/tirpc")
-                                  ":" (or (getenv var) ""))))
-                       '("CROSS_C_INCLUDE_PATH" "C_INCLUDE_PATH"
-                         "CROSS_CPATH" "CPATH"))
-             #t))
-         (add-after 'unpack 'fix-rpc-headers
-           (lambda _
-             (substitute* "nfs/mount.c"
-               (("#undef (TRUE|FALSE)") "")
-               (("#include <rpc/pmap_prot.h>" m)
-                (string-append  "#include <rpc/xdr.h>\n" m)))
-             (substitute* '("nfsd/cache.c")
-               (("#undef (TRUE|FALSE)") ""))
-             (substitute* '("nfsd/loop.c"
-                            "nfsd/main.c"
-                            "nfsd/ops.c")
-               (("#include <rpc/pmap_prot.h>" m)
-                (string-append "#include <rpc/types.h>\n#include <rpc/xdr.h>\n" m)))
-             #t))
-         (add-before 'build 'pre-build
-           (lambda _
-             ;; Don't change the ownership of any file at this time.
-             (substitute* '("daemons/Makefile" "utils/Makefile")
-               (("-o root -m 4755") ""))
-             #t))
-         (add-after 'unpack 'create-runsystem
-           (lambda _
-             ;; XXX Work towards having startup.c invoke the Guile rc
-             (delete-file "daemons/runsystem.sh")
-             (with-output-to-file "daemons/runsystem.sh"
-               (lambda _
-                 (display "#! /bin/bash
-
-# XXX Guile needs pipe support for its finalizer thread, to start.
-# Remove this script when Linux and the Hurd have xattr patches.
-PATH=@PATH@
-export PATH
-
-# parse multiboot arguments
-for i in \"$@\"; do
-    case $i in
-        (gnu.system=*)
-            system=${i#gnu.system=}
-            ;;
-    esac
-done
-
-echo 'trying to mount tmpfs /servers/socket'
-settrans --active /servers/socket /hurd/storeio -T copy zero:32M
-echo 'making e2fs'
-mke2fs -F -b 4096 /servers/socket
-settrans --active --orphan /servers/socket /hurd/ext2fs /servers/socket
-echo 'mount attempt done'
-
-echo 'creating pflocal server for boot guile'
-# Note: this /hurd gets substituted
-settrans --create /servers/socket/1 /hurd/pflocal
-
-echo Starting ${system}/rc...
-exec ${system}/rc \"$@\"
-")))))
-         (add-before 'build 'set-file-names
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out  (assoc-ref outputs "out"))
-                    (bash (assoc-ref inputs "bash-minimal"))
-                    (coreutils (assoc-ref inputs "coreutils"))
-                    (sed  (assoc-ref inputs "sed"))
-                    (grep (assoc-ref inputs "grep"))
-                    (util-linux (assoc-ref inputs "util-linux"))
-                    (e2fsprogs (assoc-ref inputs "e2fsprogs")))
-               (substitute* '("daemons/runttys.c" "daemons/getty.c" "utils/login.c")
-                 (("/bin/login")
-                  (string-append out "/bin/login"))
-                 (("/bin/bash") (string-append bash "/bin/bash")))
-               (substitute* '("startup/startup.c" "config/ttys")
-                 (("/libexec/")
-                  (string-append out "/libexec/")))
-               (substitute* '("utils/uptime.sh")
-                 (("/bin/w")
-                  (string-append out "/bin/w")))
-               ;; Upon first boot the /hurd symlink does not exist; it is
-               ;; created during activation: Hard-code the .../hurd store file
-               ;; name.
-               (substitute* '("boot/boot.c"
-                              "daemons/console-run.c"
-                              "startup/startup.c"
-                              "sutils/swapon.c"
-                              "tmpfs/tmpfs.c")
-                 (("/hurd/")
-                  (string-append out "/hurd/"))
-                 (("/sbin/")
-                  (string-append out "/sbin/")))
-               (substitute* '("libdiskfs/boot-start.c"
-                              "libdiskfs/opts-std-startup.c")
-                 (("_HURD_STARTUP")
-                  (string-append "\"" out "/hurd/startup\"")))
-               (substitute* '("daemons/runsystem.sh"
-                              "utils/fakeroot.sh"
-                              "utils/remap.sh"
-                              "sutils/MAKEDEV.sh"
-                              "sutils/losetup.sh")
-                 (("^PATH=.*")
-                  (string-append "PATH=" out "/bin"
-                                 ":" out "/sbin"
-                                 ":" coreutils "/bin"
-                                 ":" e2fsprogs "/sbin"
-                                 ":" grep "/bin"
-                                 ":" sed "/bin"
-                                 ":" util-linux "/sbin\n"))
-                 (("/sbin/") (string-append out "/sbin/"))
-                 (("/libexec/") (string-append out "/libexec/"))
-                 (("/hurd/") (string-append out "/hurd/")))
-               (substitute* "sutils/fsck.c"
-                 (("/sbin/") (in-vicinity e2fsprogs "sbin/")))
-               (substitute* "utils/remap.sh"
-                 ;; let the $PATH sort it out.
-                 (("/bin/settrans") "settrans")))))
-         (add-after 'patch-shebangs 'patch-libexec-shebangs
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             ;; XXX: Since the 'patch-shebangs' phase doesn't traverse
-             ;; /libexec, do it here.
-             (let* ((out  (assoc-ref outputs "out"))
-                    (bash (assoc-ref inputs "bash-minimal"))
-                    (path (list (string-append bash "/bin"))))
-               (for-each (lambda (file)
-                           (patch-shebang file path))
-                         (find-files (string-append out "/libexec"))))))
-         (add-after 'build 'build-libdde-linux
-          (lambda* (#:key inputs native-inputs #:allow-other-keys)
-            (let ((arch ,(match (or (%current-target-system)
-                                    (%current-system))
-                           ((? target-x86-32?)
-                            "x86")
-                           ((? target-x86-64?)
-                            "amd64")
-                           (_
-                            ;; XXX: Cross-compiling this package to an
-                            ;; unsupported system.
-                            "UNSUPPORTED_SYSTEM"))))
-              (when ,(target-hurd64?)
-                (let ((dir "libdde_linux26/build/include"))
-                  (mkdir-p (string-append dir "/x86"))
+     (list
+      #:tests? #f                       ;no "check" target
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-addons
+            (lambda* (#:key native-inputs inputs #:allow-other-keys)
+              ;; First we import the things we want from dde.
+              (for-each make-file-writable (find-files "."))
+              (let ((dde (assoc-ref (or native-inputs inputs) "dde-sources")))
+                (for-each (lambda (dir)
+                            (copy-recursively
+                             (string-append dde "/" dir ) dir))
+                          '("libmachdevdde" "libddekit" "libdde_linux26")))
+              ;; And we add some as subdirs so that they're built by the main
+              ;; Makefile. libdde_linux26 is built later in its own phase.
+              (substitute* "Makefile"
+                (("libbpf ")
+                 "libbpf libmachdevdde libddekit "))))
+          (add-after 'unpack 'find-tirpc
+            (lambda* (#:key inputs #:allow-other-keys)
+              (for-each (lambda (var)
+                          (setenv var
+                                  (string-append
+                                   (search-input-directory inputs
+                                                           "include/tirpc")
+                                   ":" (or (getenv var) ""))))
+                        '("CROSS_C_INCLUDE_PATH" "C_INCLUDE_PATH"
+                          "CROSS_CPATH" "CPATH"))))
+          (add-after 'unpack 'fix-rpc-headers
+            (lambda _
+              (substitute* "nfs/mount.c"
+                (("#undef (TRUE|FALSE)") "")
+                (("#include <rpc/pmap_prot.h>" m)
+                 (string-append  "#include <rpc/xdr.h>\n" m)))
+              (substitute* '("nfsd/cache.c")
+                (("#undef (TRUE|FALSE)") ""))
+              (substitute* '("nfsd/loop.c"
+                             "nfsd/main.c"
+                             "nfsd/ops.c")
+                (("#include <rpc/pmap_prot.h>" m)
+                 (string-append "#include <rpc/types.h>\n#include <rpc/xdr.h>\n" m)))))
+          (add-before 'build 'pre-build
+            (lambda _
+              ;; Don't change the ownership of any file at this time.
+              (substitute* '("daemons/Makefile" "utils/Makefile")
+                (("-o root -m 4755") ""))))
+          (add-after 'configure 'create-runsystem
+            (lambda _
+              (substitute* "daemons/Makefile"
+                ((" runsystem.sh") "")
+                (("^runsystem: runsystem.sh.*") ""))
+              (delete-file "daemons/runsystem.sh")
+              (symlink #$%hurd-runsystem-script "daemons/runsystem")))
+          (add-before 'build 'set-file-names
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((out  (assoc-ref outputs "out"))
+                     (bash (assoc-ref inputs "bash-minimal"))
+                     (coreutils (assoc-ref inputs "coreutils"))
+                     (sed  (assoc-ref inputs "sed"))
+                     (grep (assoc-ref inputs "grep"))
+                     (util-linux (assoc-ref inputs "util-linux"))
+                     (e2fsprogs (assoc-ref inputs "e2fsprogs")))
+                (substitute* '("daemons/runttys.c"
+                               "daemons/getty.c"
+                               "utils/login.c")
+                  (("/bin/login")
+                   (string-append out "/bin/login"))
+                  (("/bin/bash") (string-append bash "/bin/bash")))
+                (substitute* '("startup/startup.c" "config/ttys")
+                  (("/libexec/")
+                   (string-append out "/libexec/")))
+                (substitute* '("utils/uptime.sh")
+                  (("/bin/w")
+                   (string-append out "/bin/w")))
+                ;; Upon first boot the /hurd symlink does not exist; it is
+                ;; created during activation: Hard-code the .../hurd store file
+                ;; name.
+                (substitute* '("boot/boot.c"
+                               "daemons/console-run.c"
+                               "startup/startup.c"
+                               "sutils/swapon.c"
+                               "tmpfs/tmpfs.c")
+                  (("/hurd/")
+                   (string-append out "/hurd/"))
+                  (("/sbin/")
+                   (string-append out "/sbin/")))
+                (substitute* '("libdiskfs/boot-start.c"
+                               "libdiskfs/opts-std-startup.c")
+                  (("_HURD_STARTUP")
+                   (string-append "\"" out "/hurd/startup\"")))
+                (substitute* '("utils/fakeroot.sh"
+                               "utils/remap.sh"
+                               "sutils/MAKEDEV.sh"
+                               "sutils/losetup.sh")
+                  (("^PATH=.*")
+                   (string-append "PATH=" out "/bin"
+                                  ":" out "/sbin"
+                                  ":" coreutils "/bin"
+                                  ":" e2fsprogs "/sbin"
+                                  ":" grep "/bin"
+                                  ":" sed "/bin"
+                                  ":" util-linux "/sbin\n"))
+                  (("/sbin/") (string-append out "/sbin/"))
+                  (("/libexec/") (string-append out "/libexec/"))
+                  (("/hurd/") (string-append out "/hurd/")))
+                (substitute* "sutils/fsck.c"
+                  (("/sbin/") (in-vicinity e2fsprogs "sbin/")))
+                (substitute* "utils/remap.sh"
+                  ;; let the $PATH sort it out.
+                  (("/bin/settrans") "settrans")))))
+          (add-after 'patch-shebangs 'patch-libexec-shebangs
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              ;; XXX: Since the 'patch-shebangs' phase doesn't traverse
+              ;; /libexec, do it here.
+              (let* ((out  (assoc-ref outputs "out"))
+                     (bash (assoc-ref inputs "bash-minimal"))
+                     (path (list (string-append bash "/bin"))))
+                (for-each (lambda (file)
+                            (patch-shebang file path))
+                          (find-files (string-append out "/libexec"))))))
+          (add-after 'build 'build-libdde-linux
+            (lambda* (#:key inputs native-inputs #:allow-other-keys)
+              (let ((arch #$(match (or (%current-target-system)
+                                       (%current-system))
+                              ((? target-x86-32?)
+                               "x86")
+                              ((? target-x86-64?)
+                               "amd64")
+                              (_
+                               ;; XXX: Cross-compiling this package to an
+                               ;; unsupported system.
+                               "UNSUPPORTED_SYSTEM"))))
+                (when #$(target-hurd64?)
+                  (let ((dir "libdde_linux26/build/include"))
+                    (mkdir-p (string-append dir "/x86"))
+                    (format #t "symlink ~a -> ~a\n"
+                            (string-append dir "/x86/amd64") "x86")
+                    (symlink "x86" (string-append dir "/amd64"))
+                    (format #t "symlink ~a -> ~a\n"
+                            (string-append dir "/amd64/asm-x86_64") "asm-x86")
+                    (symlink "asm-x86" (string-append dir "/amd64/asm-x86_64"))))
+                (invoke (string-append (assoc-ref (or native-inputs inputs) "make")
+                                       "/bin/make")
+                        ;; XXX There can be a race condition because subdirs
+                        ;; aren't interdependent targets in the Makefile.
+                        "-j1" "-C" "libdde_linux26"
+                        (string-append "SHELL="
+                                       (assoc-ref (or native-inputs inputs) "bash")
+                                       "/bin/bash")
+                        (string-append "CC="
+                                       #$(cc-for-target))
+                        (string-append
+                         "WARNINGS="
+                         " -Wno-error=declaration-missing-parameter-type"
+                         " -Wno-error=implicit-function-declaration"
+                         " -Wno-error=implicit-int"
+                         " -Wno-error=int-conversion"
+                         " -Wno-error=strict-prototypes")
+                        (string-append "ARCH=" arch)))))
+          (add-after 'install 'install-goodies
+            (lambda* (#:key inputs native-inputs outputs #:allow-other-keys)
+              ;; Install additional goodies.
+              ;; TODO: Build & install *.msgids for rpctrace.
+              (let* ((out (assoc-ref outputs "out"))
+                     (datadir (string-append out "/share/hurd"))
+                     (arch #$(match (or (%current-target-system)
+                                        (%current-system))
+                               ((? target-x86-32?)
+                                "x86")
+                               ((? target-x86-64?)
+                                "amd64")
+                               (_
+                                ;; XXX: Cross-compiling this package to an
+                                ;; unsupported system.
+                                "UNSUPPORTED_SYSTEM")))
+                     (dir (string-append out "/share/libdde_linux26/build/include")))
+                (mkdir-p dir)
+                (when #$(target-hurd64?)
+                  (mkdir-p (string-append dir "/amd64"))
                   (format #t "symlink ~a -> ~a\n"
-                          (string-append dir "/x86/amd64") "x86")
-                  (symlink "x86" (string-append dir "/amd64"))
+                          (string-append dir "/amd64/asm-x86_64")
+                          "x86")
+                  (symlink "x86" (string-append dir "/amd46")))
+                (invoke (string-append (assoc-ref (or native-inputs inputs) "make")
+                                       "/bin/make")
+                        "-C" "libdde_linux26" "install"
+                        (string-append "SHELL="
+                                       (assoc-ref (or native-inputs inputs) "bash")
+                                       "/bin/bash")
+                        (string-append "INSTALLDIR=" dir)
+                        (string-append "ARCH=" arch))
+                (when #$(target-hurd64?)
                   (format #t "symlink ~a -> ~a\n"
-                          (string-append dir "/amd64/asm-x86_64") "asm-x86")
-                  (symlink "asm-x86" (string-append dir "/amd64/asm-x86_64"))))
-              (invoke (string-append (assoc-ref (or native-inputs inputs) "make")
-                                     "/bin/make")
-                      ;; XXX There can be a race condition because subdirs
-                      ;; aren't interdependent targets in the Makefile.
-                      "-j1" "-C" "libdde_linux26"
-                      (string-append "SHELL="
-                                     (assoc-ref (or native-inputs inputs) "bash")
-                                     "/bin/bash")
-                      (string-append "CC="
-                                     ,(cc-for-target))
-                      (string-append
-                       "WARNINGS="
-                       " -Wno-error=declaration-missing-parameter-type"
-                       " -Wno-error=implicit-function-declaration"
-                       " -Wno-error=implicit-int"
-                       " -Wno-error=int-conversion"
-                       " -Wno-error=strict-prototypes")
-                      (string-append "ARCH=" arch)))))
-         (add-after 'install 'install-goodies
-          (lambda* (#:key inputs native-inputs outputs #:allow-other-keys)
-            ;; Install additional goodies.
-            ;; TODO: Build & install *.msgids for rpctrace.
-            (let* ((out (assoc-ref outputs "out"))
-                   (datadir (string-append out "/share/hurd"))
-                   (arch ,(match (or (%current-target-system)
-                                     (%current-system))
-                            ((? target-x86-32?)
-                             "x86")
-                            ((? target-x86-64?)
-                             "amd64")
-                            (_
-                             ;; XXX: Cross-compiling this package to an
-                             ;; unsupported system.
-                             "UNSUPPORTED_SYSTEM")))
-                   (dir (string-append out "/share/libdde_linux26/build/include")))
-              (mkdir-p dir)
-              (when ,(target-hurd64?)
-                (mkdir-p (string-append dir "/amd64"))
-                (format #t "symlink ~a -> ~a\n"
-                        (string-append dir "/amd64/asm-x86_64")
-                        "x86")
-                (symlink "x86" (string-append dir "/amd46")))
-              (invoke (string-append (assoc-ref (or native-inputs inputs) "make")
-                                     "/bin/make")
-                      "-C" "libdde_linux26" "install"
-                      (string-append "SHELL="
-                                     (assoc-ref (or native-inputs inputs) "bash")
-                                     "/bin/bash")
-                      (string-append "INSTALLDIR=" dir)
-                      (string-append "ARCH=" arch))
-              (when ,(target-hurd64?)
-                (format #t "symlink ~a -> ~a\n"
-                        (string-append dir "/amd64/asm-x86_64")
-                        "asm-x86")
-                (symlink "asm-x86" (string-append dir "/amd64/asm-x86_64")))
-              ;; Install the fancy UTF-8 motd.
-              (mkdir-p (string-append out "/etc"))
-              (copy-file "console/motd.UTF8"
-                         (string-append out "/etc/motd"))
+                          (string-append dir "/amd64/asm-x86_64")
+                          "asm-x86")
+                  (symlink "asm-x86" (string-append dir "/amd64/asm-x86_64")))
+                ;; Install the fancy UTF-8 motd.
+                (mkdir-p (string-append out "/etc"))
+                (copy-file "console/motd.UTF8"
+                           (string-append out "/etc/motd"))
 
-              ;; Install the BDF font for use by the console client.
-              (copy-file (assoc-ref inputs "unifont")
-                         "unifont.gz")
-              (invoke "gunzip" "unifont.gz")
-              (mkdir-p datadir)
-              (copy-file "unifont"
-                         (string-append datadir "/vga-system.bdf"))))))
-       #:configure-flags
-       ,#~(list (string-append "LDFLAGS=-Wl,-rpath="
-                               #$output "/lib"
-                               ;; Linking with librump.so
-                               " -Wl,--as-needed")
-                "--enable-static-progs=ext2fs,iso9660fs,rumpdisk,pci-arbiter,acpi"
-                "--disable-ncursesw"
-                "--without-libbz2"
-                "--without-libz"
-                ;; This is needed to pass the configure check for
-                ;; clnt_create
-                "ac_func_search_save_LIBS=-ltirpc"
-                "ac_cv_search_clnt_create=false"
-                "CFLAGS=-fcommon")))
+                ;; Install the BDF font for use by the console client.
+                (copy-file (assoc-ref inputs "unifont")
+                           "unifont.gz")
+                (invoke "gunzip" "unifont.gz")
+                (mkdir-p datadir)
+                (copy-file "unifont"
+                           (string-append datadir "/vga-system.bdf"))))))
+      #:configure-flags
+      #~(list (string-append "LDFLAGS=-Wl,-rpath="
+                             #$output "/lib"
+                             ;; Linking with librump.so
+                             " -Wl,--as-needed")
+              "--enable-static-progs=ext2fs,iso9660fs,rumpdisk,pci-arbiter,acpi"
+              "--disable-ncursesw"
+              "--without-libbz2"
+              "--without-libz"
+              ;; This is needed to pass the configure check for
+              ;; clnt_create
+              "ac_func_search_save_LIBS=-ltirpc"
+              "ac_cv_search_clnt_create=false"
+              "CFLAGS=-fcommon")))
     (build-system gnu-build-system)
     (inputs
-     `(("libacpica" ,libacpica)                  ;for hurd/acpi.static
-       ("libgcrypt" ,libgcrypt)                  ;for /hurd/random
-       ("libdaemon" ,libdaemon)                  ;for /bin/console --daemonize
-       ("libxcrypt" ,libxcrypt)                  ;for password hashing
+     `(("libacpica" ,libacpica)         ;for hurd/acpi.static
+       ("libgcrypt" ,libgcrypt)         ;for /hurd/random
+       ("libdaemon" ,libdaemon)         ;for /bin/console --daemonize
+       ("libxcrypt" ,libxcrypt)         ;for password hashing
        ("unifont" ,unifont)
        ("libpciaccess" ,libpciaccess-static)
 
@@ -666,16 +637,16 @@ exec ${system}/rc \"$@\"
        ;; Tools for the /libexec/* scripts.
        ("bash-minimal" ,bash-minimal)
        ("coreutils" ,coreutils)
-       ("e2fsprogs" ,e2fsprogs)                  ;for fsck.ext2
+       ("e2fsprogs" ,e2fsprogs)         ;for fsck.ext2
        ("sed" ,sed)
        ("grep" ,grep)
-       ("util-linux" ,util-linux "static")       ;libuuid.a, for parted
-       ("parted" ,parted)                        ;for rumpdisk
+       ("util-linux" ,util-linux "static") ;libuuid.a, for parted
+       ("parted" ,parted)                  ;for rumpdisk
        ("rumpkernel" ,rumpkernel)))
     (native-inputs
      `(("autoconf" ,autoconf)
        ("automake" ,automake)
-       ("libgcrypt" ,libgcrypt)                   ;for 'libgcrypt-config'
+       ("libgcrypt" ,libgcrypt)         ;for 'libgcrypt-config'
        ("mig" , (if (%current-target-system)
                     (cross-mig (%current-target-system))
                     mig))

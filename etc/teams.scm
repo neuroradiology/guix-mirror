@@ -17,6 +17,7 @@ exec $pre_inst_env_maybe guix repl -- "$0" "$@"
 ;;; Copyright © 2025-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2025 jgart <jgart@dismail.de>
 ;;; Copyright © 2026 Denis 'GNUtoo' Carikli <GNUtoo@cyberdimension.org>
+;;; Copyright © 2026 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -815,6 +816,7 @@ the haskell-build-system."
                       "gnu/system/images/hurd.scm"
                       "gnu/build/hurd-boot.scm"
                       "gnu/services/hurd.scm"
+                      "gnu/services/hurd-startup.scm"
                       "gnu/packages/hurd.scm")))
 
 (define-team installer

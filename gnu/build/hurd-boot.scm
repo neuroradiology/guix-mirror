@@ -442,17 +442,11 @@ needed."
 
 
 (define* (boot-hurd-system #:key (on-error 'debug))
-  "This procedure is meant to be called from an early RC script.
-
-Install the relevant passive translators on the first boot.  Then, run system
-activation by using the kernel command-line options 'gnu.system' and 'gnu.load';
-starting the Shepherd.
+  "This procedure is called from the RUNSYSTEM script.
 
 XXX TODO: see linux-boot.scm:boot-system.
 XXX TODO: add proper file-system checking, mounting
 XXX TODO: move bits to (new?) (hurd?) (activation?) services
-XXX TODO: use Linux xattr/setxattr to remove (settrans in) /libexec/RUNSYSTEM
-
 "
 
   (display "Welcome, this is GNU's early boot Guile.\n")

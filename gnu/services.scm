@@ -1,7 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2015-2024 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2016 Chris Marusich <cmmarusich@gmail.com>
-;;; Copyright © 2020 Jan (janneke) Nieuwenhuizen <janneke@gnu.org>
+;;; Copyright © 2020, 2026 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2020, 2021 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2021 raid5atemyhomework <raid5atemyhomework@protonmail.com>
 ;;; Copyright © 2020 Christine Lemmer-Webber <cwebber@dustycloud.org>
@@ -50,6 +50,7 @@
   #:use-module (gnu packages gnome)
   #:use-module (gnu packages hurd)
   #:use-module (gnu packages linux)
+  #:use-module (gnu services hurd-startup)
   #:use-module (gnu system privilege)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-9)
@@ -118,7 +119,6 @@
             activation-service-type
             activation-service->script
             %linux-bare-metal-service
-            %hurd-rc-script
             %hurd-startup-service
             special-files-service-type
             extra-special-file
@@ -827,41 +827,25 @@ system directory."
                   activation-service-type
                   %linux-kernel-activation))
 
-(define %hurd-rc-script
-  ;; The RC script to be started upon boot.
-  (program-file "rc"
-                (with-imported-modules (source-module-closure
-                                        '((guix build utils)
-                                          (gnu build hurd-boot)
-                                          (guix build syscalls)))
-                  #~(begin
-                      (use-modules (guix build utils)
-                                   (gnu build hurd-boot)
-                                   (guix build syscalls)
-                                   (ice-9 match)
-                                   (system repl repl)
-                                   (srfi srfi-1)
-                                   (srfi srfi-26))
-                      (boot-hurd-system)))))
-
-(define (hurd-rc-entry rc)
-  "Return, as a monadic value, an entry for the RC script in the system
+(define (hurd-runsystem-entry runsystem)
+  "Return, as a monadic value, an entry for the RUNSYSTEM script in the system
 directory."
-  (mlet %store-monad ((rc (lower-object rc)))
-    (return `(("rc" ,rc)))))
+  (mlet %store-monad ((rc (lower-object runsystem)))
+    (return `(("runsystem" ,runsystem)))))
 
 (define hurd-startup-service-type
   ;; The service that creates the initial SYSTEM/rc startup file.
   (service-type (name 'startup)
                 (extensions
-                 (list (service-extension system-service-type hurd-rc-entry)))
-                (default-value %hurd-rc-script)
-                (description "This service creates an @file{rc} script in the
-system; that script is responsible for booting the Hurd.")))
+                 (list (service-extension system-service-type
+                                          hurd-runsystem-entry)))
+                (default-value %hurd-runsystem-script)
+                (description "This service creates an @file{runsystem} script
+in the system; that script is responsible for booting the Hurd.")))
 
 (define %hurd-startup-service
-  ;; The service that produces the RC script.
-  (service hurd-startup-service-type %hurd-rc-script))
+  ;; The service that produces the RUNSYSTEM script.
+  (service hurd-startup-service-type %hurd-runsystem-script))
 
 (define special-files-service-type
   ;; Service to install "special files" such as /bin/sh and /usr/bin/env.
