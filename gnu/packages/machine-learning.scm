@@ -1084,7 +1084,7 @@ algorithm.")
 (define-public openmm
   (package
     (name "openmm")
-    (version "8.4.0")
+    (version "8.5.1")
     (source
      (origin
        (method git-fetch)
@@ -1094,7 +1094,7 @@ algorithm.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0lb1idyaas550fp6j8ykiy37lykkm7wzz5na70z27hj4m1m1sgdw"))))
+         "13xgcfp58cpx87sm3g38dsk2749jr9krawgqiawcflpswcc10sk0"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -1130,7 +1130,7 @@ algorithm.")
     (propagated-inputs
      (list python-numpy))
     (native-inputs
-     (list doxygen gfortran opencl-headers python-cython swig-4.0))
+     (list doxygen gfortran opencl-headers python-cython swig-4.4))
     (home-page "https://github.com/openmm/openmm/")
     (synopsis "Toolkit for molecular simulation")
     (description
