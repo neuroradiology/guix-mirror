@@ -63,6 +63,7 @@
   #:use-module (gnu packages build-tools)
   #:use-module (gnu packages check)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages dns)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gperf)
@@ -2119,3 +2120,57 @@ from within Lua programs.")
 
 (define-public lua5.4-lsqlite3
   (make-lua-lsqlite3 "lua5.4-lsqlite3" lua-5.4 lua5.4-lunitx))
+
+(define (make-lua-unbound name lua)
+  (package
+    (name name)
+    (version "1.1.0")
+    (source (origin
+              (method url-fetch)
+              (uri "https://code.zash.se/dl/luaunbound/luaunbound-1.1.0.tar.gz")
+              (file-name (string-append "unbound-v" version ".tar.gz"))
+              (sha256
+               (base32
+                "0i02m7ivbjgj3271yvpac5pvm01nrynsff1pgp6d8qfc3r35jq93"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f ;no test suite
+      #:make-flags
+      #~(list
+         (string-append "CC=" #$(cc-for-target))
+         (string-append "LUA_VERSION=" #$(version-major+minor (package-version lua)))
+         (string-append "MYLDFLAGS=-L" #$unbound "/lib")
+         (string-append "DESTDIR=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-after 'unpack 'fix-lua-libdir
+            (lambda _
+              (substitute* "GNUmakefile"
+                (("^LUA_LIBDIR.*")
+                 (string-append "LUA_LIBDIR=/lib/lua/" #$(version-major+minor (package-version lua)) "\n"))))))))
+    (native-inputs (list pkg-config))
+    (inputs (list lua unbound))
+    (home-page "https://www.zash.se/luaunbound.html")
+    (synopsis "Unbound binding for Lua")
+    (description "This is a binding to libunbound for Lua, allowing both
+asynchronous and DNSSEC-secured DNS lookups of arbitrary DNS record types.
+
+It was created because Prosody needs an asynchronous DNS library with support
+for SRV records, and the ones found at the time did one or the other, or was
+missing DNSSEC that allowed implementing DANE.
+
+It originated out of a need in the XMPP server software Prosody for an
+async-capable resolver library supporting SRV records, as well as a desire to
+experiment with DNSSEC and new DNS records.")
+    (license license:expat)))
+
+(define-public lua-unbound
+  (make-lua-unbound "lua-unbound" lua))
+
+(define-public lua5.2-unbound
+  (make-lua-unbound "lua5.2-unbound" lua-5.2))
+
+(define-public lua5.4-unbound
+  (make-lua-unbound "lua5.4-unbound" lua-5.4))
