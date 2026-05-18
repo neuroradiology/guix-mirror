@@ -567,8 +567,8 @@ complexity of working with shared libraries across platforms.")
     (home-page "https://www.gnu.org/software/libtool/")))
 
 (define-public config
-  (let ((revision "1")
-        (commit "c8ddc8472f8efcadafc1ef53ca1d863415fddd5f"))
+  (let ((revision "2")
+        (commit "a2287c3041a3f2a204eb942e09c015eab00dc7dd"))
     (package
       (name "config")
       (version (git-version "0.0.0" revision commit)) ;no release tag
@@ -580,7 +580,7 @@ complexity of working with shared libraries across platforms.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "0x6ycvkmmhhhag97wsf0pw8n5fvh12rjvrck90rz17my4ys16qwv"))))
+                  "0995rdyqr1wcw9vsixrrxi6013dwy29qb8pgyg76m0fx0ak2pw1i"))))
       (build-system gnu-build-system)
       (arguments
        `(#:phases (modify-phases %standard-phases
