@@ -53711,6 +53711,29 @@ server, as an alist of strings of the form @code{'("@var{variable}" .
 "@var{value}")}.  The server must also support it, and the server must
 be configured to accept those environment variables.
 
+@item @code{local-forward} (type: maybe-forward-address-list)
+The list of TCP ports or Unix-domain sockets to be forwarded from the
+remote machine to the specified destinations on the host machine.  Each
+element in the list is a @code{forward-address} value.
+
+@deftp {Data Type} forward-address
+Available @code{forward-address} fields are:
+
+@table @asis
+@item @code{origin} (type: forward-origin)
+Specifies the origin of the forwarded connection.  Can be either a
+number @var{port}, a pair @code{'(@var{bind_address}
+. @var{port})}, or a string representing a Unix domain socket path.
+
+@item @code{destination} (type: forward-destination)
+Specifies the origin of the forwarded connection.  Can be either a pair
+@code{'(@var{bind_address} . @var{port})} or a string
+representing a Unix domain socket path.
+
+@end table
+
+@end deftp
+
 @item @code{extra-content} (default: @code{""}) (type: raw-configuration-string)
 Extra content appended as-is to this @code{Host} block in
 @file{~/.ssh/config}.

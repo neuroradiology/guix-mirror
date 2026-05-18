@@ -82,6 +82,9 @@
             proxy-jump-user
             proxy-command
             proxy-command->string
+            forward-address
+            forward-address-origin
+            forward-address-destination
 
             home-openssh-service-type
             home-ssh-agent-service-type))
@@ -185,6 +188,21 @@
 
 (define-maybe string-alist)
 
+;; For LocalForward: allowed to be a socket path, a port, or a bind_address:port pair
+(define (forward-origin? x)
+  (or (string? x)
+      (natural-number? x)
+      (and (pair? x)
+           (string? (car x))
+           (natural-number? (cdr x)))))
+
+;; For LocalForward: allowed to be a socket path or a host:port pair
+(define (forward-destination? x)
+  (or (string? x)
+      (and (pair? x)
+           (string? (car x))
+           (natural-number? (cdr x)))))
+
 (define-record-type <proxy-command>
   (proxy-command command)
   proxy-command?
@@ -232,6 +250,40 @@
   (unless (maybe-string? value)
     (configuration-field-error (source-properties->location properties) 'proxy-command value))
   value))
+
+(define-configuration/no-serialization forward-address
+  (origin
+   forward-origin
+   "Specifies the origin of the forwarded connection.  Can be either a number
+@var{port}, a pair @code{'(@var{bind_address} . @var{port})},
+or a string representing a Unix domain socket path.")
+  (destination
+   forward-destination
+   "Specifies the origin of the forwarded connection.  Can be either a pair
+@code{'(@var{bind_address} . @var{port})} or a string representing a
+Unix domain socket path."))
+
+(define (address->string origin)
+  (cond
+   ((string? origin) origin)
+   ((natural-number? origin) (number->string origin))
+   ((pair? origin) (string-append
+                    (car origin)
+                    ":"
+                    (number->string (cdr origin))))))
+
+(define (forward-address->string address)
+  (match-record address <forward-address>
+    (origin destination)
+    (string-append (address->string origin) " " (address->string destination))))
+
+(define (forward-address-list? x)
+  (every forward-address? x))
+
+(define (serialize-forward-address-list field value)
+  (serialize-string-list field (map forward-address->string value)))
+
+(define-maybe forward-address-list)
 
 (define ssh-match-keywords
   '(canonical final exec host originalhost user localuser))
@@ -343,6 +395,11 @@ accept those environment variables.")
 server, as an alist of strings of the form @code{'(\"@var{variable}\"
 . \"@var{value}\")}.  The server must also support it, and the server must be
 configured to accept those environment variables.")
+  (local-forward
+   maybe-forward-address-list
+   "The list of TCP ports or Unix-domain sockets to be forwarded from the
+remote machine to the specified destinations on the host machine.  Each
+element in the list is a @code{forward-address} value.")
   (extra-content
    (raw-configuration-string "")
    "Extra content appended as-is to this @code{Host} block in
