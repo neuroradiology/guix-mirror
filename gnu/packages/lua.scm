@@ -348,6 +348,9 @@ some projects.")))
 (define-public lua5.2-expat
   (make-lua-expat "lua5.2-expat" lua-5.2))
 
+(define-public lua5.4-expat
+  (make-lua-expat "lua5.4-expat" lua-5.4))
+
 (define (make-lua-socket name lua)
   (package
     (name name)
