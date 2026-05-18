@@ -6935,9 +6935,9 @@ can also directly record to WebM or MP4 if you prefer.")
               (substitute* "requirements.txt"
                 (("httpx.*")
                  "httpx\n"))))
-          (add-before 'check 'configure-tests
+          (add-before 'sanity-check 'configure-tests
             (lambda _
-              (setenv "HOME" (getcwd)))))))
+              (setenv "HOME" "/tmp"))))))
     (native-inputs
      (list python-dbus-1.2
            python-pygobject
