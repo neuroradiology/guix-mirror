@@ -38,7 +38,6 @@
   #:use-module (gnu packages icu4c)
   #:use-module (gnu packages node)
   #:use-module (gnu packages python-build)
-  #:use-module (gnu packages rust)
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system pyproject)
@@ -273,102 +272,6 @@ which will be used as a snippet in origin."
       (description description)
       (license license))))
 
-(define* (tree-sitter-crate
-          name text hash version
-          #:key
-          (commit (string-append "v" version))
-          (repository-url
-           (format #f "https://github.com/tree-sitter/tree-sitter-~a" name))
-          (grammar-directories '("."))
-          (cargo-package-crates #~'(#$(format #f "tree-sitter-~a" name)))
-          (cargo-package-inputs '())
-          (article "a")
-          (inputs '())
-          (get-cleanup-snippet tree-sitter-delete-generated-files)
-          (license license:expat))
-  "Returns a rust package for Tree-sitter grammar.  NAME will be used with
-tree-sitter- prefix to generate package name and also for generating
-REPOSITORY-URL value if it's not specified explicitly, TEXT is a string which
-will be used in description and synopsis. GET-CLEANUP-SNIPPET is a function,
-it receives GRAMMAR-DIRECTORIES as an argument and should return a G-exp,
-which will be used as a snippet in origin."
-  (let* ((multiple? (> (length grammar-directories) 1))
-         (grammar-names (string-append text " grammar" (if multiple? "s" "")))
-         (synopsis (string-append "Tree-sitter " grammar-names))
-         (description
-          (string-append "This package provides "
-                         (if multiple? "" article) (if multiple? "" " ")
-                         grammar-names " for the Tree-sitter library."))
-         (name (string-append "rust-tree-sitter-" name)))
-   (hidden-package
-    (package
-      (name name)
-      (version version)
-      (home-page repository-url)
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url repository-url)
-                      (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256 (base32 hash))
-                (snippet
-                 (get-cleanup-snippet grammar-directories))))
-      (build-system tree-sitter-build-system)
-      (arguments
-       (list
-        #:grammar-directories grammar-directories
-        #:imported-modules
-        (append %cargo-build-system-modules
-                %tree-sitter-build-system-modules)
-        #:modules
-        '(((guix build cargo-build-system) #:prefix cargo:)
-          (guix build tree-sitter-build-system)
-          (guix build utils))
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'prepare-cargo-build-system
-              (lambda args
-                (for-each (lambda (phase)
-                            (format #t "Running cargo phase: ~a~%" phase)
-                            (apply (assoc-ref cargo:%standard-phases phase)
-                                   #:cargo-target #$(cargo-triplet)
-                                   args))
-                          '(unpack-rust-crates
-                            configure
-                            check-for-pregenerated-files
-                            patch-cargo-checksums))))
-            (add-after 'build 'regenerate-bindings
-              (lambda _
-                (invoke "tree-sitter" "init" "--update")))
-            ;; Some phases we don't need when building the rust package.
-            (delete 'avoid-node-gyp-rebuild)
-            (delete 'install-js)
-            (replace 'install
-              (lambda args
-                 (for-each (lambda (phase)
-                             (format #t "Running cargo phase: ~a~%" phase)
-                             (apply (assoc-ref cargo:%standard-phases phase)
-                                    #:skip-build? #t
-                                    #:cargo-package-crates #$cargo-package-crates
-                                    args))
-                           '(package
-                             install)))))))
-      (inputs (if (promise? inputs)
-                  (force inputs)
-                  inputs))
-      (native-inputs
-       (append
-        (list rust
-              `(,rust "cargo"))
-        cargo-package-inputs
-        (or (and=> (%current-target-system)
-                   (compose list make-rust-sysroot))
-            '())))
-      (synopsis synopsis)
-      (description description)
-      (license license)))))
-
 ;;; Language grammars (sort alphabetically)
 
 (define-public tree-sitter-actionscript
@@ -517,13 +420,6 @@ which will be used as a snippet in origin."
    "19yc4g5fdibfqbn49ggywk9k2by78s8lrsjp1cx2lagb1dvxnv42"
    "0.24.1"))
 
-(define-public rust-tree-sitter-c-0.24.1
-  (tree-sitter-crate
-   "c" "C"
-   "19yc4g5fdibfqbn49ggywk9k2by78s8lrsjp1cx2lagb1dvxnv42"
-   "0.24.1"
-   #:cargo-package-inputs (cargo-inputs 'rust-tree-sitter-c-0.24.1)))
-
 (define-public tree-sitter-cairo
   (tree-sitter-grammar
    "cairo" "Cairo"
@@ -619,13 +515,6 @@ which will be used as a snippet in origin."
    "c-sharp" "C#"
    "0w6xdb8m38brhin0bmqsdqggdl95xqs3lbwq7azm5gg94agz9qf1"
    "0.23.1"))
-
-(define-public rust-tree-sitter-c-sharp-0.23.1
-  (tree-sitter-crate
-   "c-sharp" "C#"
-   "0w6xdb8m38brhin0bmqsdqggdl95xqs3lbwq7azm5gg94agz9qf1"
-   "0.23.1"
-   #:cargo-package-inputs (cargo-inputs 'rust-tree-sitter-c-sharp-0.23.1)))
 
 (define-public tree-sitter-css
   (tree-sitter-grammar
@@ -2408,3 +2297,80 @@ to generate the package name.  When TESTS? is true, tests are enabled."
 (define-public python-tree-sitter-rust
   (python-tree-sitter-grammar
    tree-sitter-rust))
+
+;;; Cargo Bindings
+
+(define* (cargo-tree-sitter-grammar
+          pkg
+          #:key
+          (cargo-package-crates `(list (format #f "~a" ,(package-name pkg))))
+          (cargo-package-inputs '()))
+  "Returns a package for Cargo bindings of a Tree-sitter grammar.  PKG is a
+package for a Tree-sitter grammar; its name will be used with rust- prefix
+to generate the package name.  When TESTS? is true, tests are enabled."
+ (hidden-package
+  (package
+    (inherit pkg)
+    (outputs '("out"))
+    (name (string-append "rust-" (package-name pkg)))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:cargo-package-crates cargo-package-crates
+      #:imported-modules
+      (append %cargo-build-system-modules
+              %tree-sitter-build-system-modules)
+      #:modules
+      '((guix build cargo-build-system)
+        ((guix build tree-sitter-build-system) #:prefix tree-sitter:)
+        (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'patch-cargo-checksums 'prepare-tree-sitter-build-system
+            (lambda args
+              (for-each (lambda (phase)
+                          (format #t "Running tree-sitter phase: ~a~%" phase)
+                          (apply (assoc-ref tree-sitter:%standard-phases phase)
+                                 #:grammar-directories '(".")
+                                 args))
+                        '(set-home
+                          patch-dependencies
+                          delete-lockfiles
+                          configure
+                          build))
+              ;; Then we need to regenerate the bindings
+              (format #t "Regnerating the tree-sitter bindings: ~%")
+              (invoke "tree-sitter" "init" "--update")
+              (for-each (lambda (phase)
+                          (format #t "Running tree-sitter phase: ~a~%" phase)
+                          (apply (assoc-ref tree-sitter:%standard-phases phase)
+                                 #:grammar-directories '(".")
+                                 args))
+                        '(check repack)))))))
+    (native-inputs
+     (append
+       (list node
+             tree-sitter
+             tree-sitter-cli)
+       cargo-package-inputs
+       (package-native-inputs pkg)))
+    (description
+     (string-append (package-description pkg)
+                    (P_ "\n\nThis variant provides Cargo bindings."))))))
+
+(define-public rust-tree-sitter-c-0.24.1
+  (cargo-tree-sitter-grammar
+    (tree-sitter-grammar
+     "c" "C"
+     "19yc4g5fdibfqbn49ggywk9k2by78s8lrsjp1cx2lagb1dvxnv42"
+     "0.24.1")
+    #:cargo-package-inputs (cargo-inputs 'rust-tree-sitter-c-0.24.1)))
+
+(define-public rust-tree-sitter-c-sharp-0.23.1
+  (cargo-tree-sitter-grammar
+    (tree-sitter-grammar
+     "c-sharp" "C#"
+     "0w6xdb8m38brhin0bmqsdqggdl95xqs3lbwq7azm5gg94agz9qf1"
+     "0.23.1")
+    #:cargo-package-inputs (cargo-inputs 'rust-tree-sitter-c-sharp-0.23.1)))
