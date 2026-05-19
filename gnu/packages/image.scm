@@ -2982,86 +2982,115 @@ by AOM, including with alpha.")
 Format) file format decoder and encoder.")
     (license license:lgpl3+)))
 
+(define libjxl-testdata
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/libjxl/testdata")
+          (commit "ff8d743aaba05b3014f17e5475e576242fa979fc")))
+    (sha256
+     (base32 "05nba2h0m74n5f9jzl3vzvnj74fj3si09ncwk2dqg41qdc49d1ng"))))
+
 (define-public libjxl
   (package
     (name "libjxl")
-    (version "0.11.1")
+    (version "0.11.2")
     (outputs (list "out" "pixbuf-loader"))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/libjxl/libjxl")
-             (commit (string-append "v" version))
-             (recursive? #t)))
+             (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1wfxzrhj8a19z6x47ib1qbmgyg56jsxjs955xcvqhdkrx8l2271r"))
-       (modules '((guix build utils)))
-       (snippet
-        ;; Delete the bundles that will not be used.
-        '(begin
-           (for-each (lambda (directory)
-                       (delete-file-recursively
-                        (string-append "third_party/" directory)))
-                     '("brotli" "googletest" "highway" "lcms" "libjpeg-turbo"
-                       "libpng" "zlib"))))))
+        (base32 "0a6fg2v81rqsbrzi97x1d7wadcikh2fizr64rsza668cwvsk631q"))))
     (build-system cmake-build-system)
     (arguments
-     `(#:modules ((guix build cmake-build-system)
+     (list
+      #:modules '((guix build cmake-build-system)
                   (guix build utils)
                   (srfi srfi-26))
-       #:configure-flags
-       (list "-DJPEGXL_FORCE_SYSTEM_GTEST=true"
-             "-DJPEGXL_FORCE_SYSTEM_BROTLI=true"
-             "-DJPEGXL_FORCE_SYSTEM_LCMS2=true"
-             "-DJPEGXL_FORCE_SYSTEM_HWY=true"
-             "-DJPEGXL_BUNDLE_LIBPNG=false"
-             "-DJPEGXL_ENABLE_PLUGINS=true")
+      #:configure-flags
+      #~(list "-DJPEGXL_FORCE_SYSTEM_GTEST=true"
+              "-DJPEGXL_FORCE_SYSTEM_BROTLI=true"
+              "-DJPEGXL_FORCE_SYSTEM_LCMS2=true"
+              "-DJPEGXL_FORCE_SYSTEM_HWY=true"
+              "-DJPEGXL_BUNDLE_LIBPNG=false"
+              "-DJPEGXL_ENABLE_PLUGINS=true")
        #:phases
-       (modify-phases %standard-phases
-         ,@(cond
-             ((target-riscv64?)
-              '((add-after 'unpack 'fix-atomic
-                  (lambda _
-                    (substitute* "lib/jxl/enc_xyb.cc"
-                      (("#include \"lib/jxl/enc_xyb.h\"" a)
-                       (string-append a "\n#include <atomic>")))))))
-             ((target-x86-32?)
-              '((add-after 'unpack 'loosen-test-parameter
-                  (lambda _
-                    ;; This test fails likely due to a floating point
-                    ;; rounding difference.
-                    (substitute* "lib/jxl/color_management_test.cc"
-                      (("8\\.7e-4") "8.7e-3"))))))
-             (#t '()))
+       #~(modify-phases %standard-phases
+           #$@(cond
+                ((target-riscv64?)
+                 #~((add-after 'unpack 'fix-atomic
+                      (lambda _
+                        (substitute* "lib/jxl/enc_xyb.cc"
+                          (("#include \"lib/jxl/enc_xyb.h\"" a)
+                           (string-append a "\n#include <atomic>")))))))
+                ((target-x86-32?)
+                 #~((add-after 'unpack 'loosen-test-parameter
+                      (lambda _
+                        ;; This test fails likely due to a floating point
+                        ;; rounding difference.
+                        (substitute* "lib/jxl/color_management_test.cc"
+                          (("8\\.7e-4") "8.7e-3"))))))
+                (#t '()))
+         (add-after 'unpack 'patch-dependencies
+           (lambda* (#:key inputs #:allow-other-keys)
+             (with-directory-excursion "third_party"
+               ;; HACK: Create dummy files to pretend the bundled sjpeg and
+               ;; skcms exist.
+               (apply invoke "touch"
+                      '("sjpeg/CMakeLists.txt"
+                        "sjpeg/COPYING"
+                        "skcms/skcms.h"
+                        "skcms/LICENSE"))
+               (substitute* "CMakeLists.txt"
+                 (("include\\(skcms\\.cmake\\)")
+                  "find_library(SKCMS_LIB NAMES skcms REQUIRED)")
+                 (("include\\(sjpeg\\.cmake\\)")
+                  "find_package(sjpeg REQUIRED)")))
+             (with-directory-excursion "lib"
+               (substitute* "jxl_cms.cmake"
+                 (("target_link_skcms\\(jxl_cms\\)")
+                  "target_link_libraries(jxl_cms PRIVATE ${SKCMS_LIB})"))
+               (substitute* "jxl_extras.cmake"
+                 (("\\.\\.\\/third_party\\/sjpeg\\/src")
+                  (dirname (search-input-file inputs "src/sjpegi.h")))))))
+         (add-after 'unpack 'unpack-testdata
+           (lambda _
+             (rmdir "testdata")
+             (copy-recursively #$libjxl-testdata "testdata")))
          (add-after 'install 'split
-           (lambda* (#:key outputs #:allow-other-keys)
-              (let* ((out            (assoc-ref outputs "out"))
-                     (out:pixbuf     (assoc-ref outputs "pixbuf-loader"))
-                     (thumbnailer    (string-append
-                                      out
-                                      "/share/thumbnailers/jxl.thumbnailer"))
-                     (thumbnailer*   (string-append
-                                      out:pixbuf
-                                      "/share/thumbnailers/jxl.thumbnailer"))
-                     (pixbuf-loader  (string-append
-                                      out
-                                      "/lib/gdk-pixbuf-2.0/2.10.0/loaders/"
-                                      "libpixbufloader-jxl.so"))
-                     (pixbuf-loader* (string-append
-                                      out:pixbuf
-                                      "/lib/gdk-pixbuf-2.0/2.10.0/loaders/"
-                                      "libpixbufloader-jxl.so")))
+           (lambda _
+             (let* ((thumbnailer    (string-append
+                                     #$output
+                                     "/share/thumbnailers/jxl.thumbnailer"))
+                    (thumbnailer*   (string-append
+                                     #$output:pixbuf
+                                     "/share/thumbnailers/jxl.thumbnailer"))
+                    (pixbuf-loader  (string-append
+                                     #$output
+                                     "/lib/gdk-pixbuf-2.0/2.10.0/loaders/"
+                                     "libpixbufloader-jxl.so"))
+                    (pixbuf-loader* (string-append
+                                     #$output:pixbuf
+                                     "/lib/gdk-pixbuf-2.0/2.10.0/loaders/"
+                                     "libpixbufloader-jxl.so")))
 
-                (for-each (lambda (old new)
-                            (install-file old (dirname new))
-                            (delete-file old)
-                            (chmod new #o555))
-                          (list thumbnailer pixbuf-loader)
-                          (list thumbnailer* pixbuf-loader*))))))))
+               (for-each (lambda (old new)
+                           (install-file old (dirname new))
+                           (delete-file old)
+                           (chmod new #o555))
+                         (list thumbnailer pixbuf-loader)
+                         (list thumbnailer* pixbuf-loader*))))))))
     (native-inputs
-     (list asciidoc doxygen googletest pkg-config python))
+     (list asciidoc
+           doxygen
+           googletest
+           pkg-config
+           python
+           (package-source sjpeg))) ;for sjpegi.h
     (inputs
      (list freeglut
            gdk-pixbuf
@@ -3074,6 +3103,8 @@ Format) file format decoder and encoder.")
            libpng
            libwebp
            openexr
+           sjpeg
+           skcms
            zlib))
     ;; These are in Requires.private of libjxl.pc.
     (propagated-inputs
