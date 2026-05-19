@@ -95,7 +95,8 @@ IPv4 and IPv6.  ONC RPC is notably used by the network file system (NFS).")
       (uri (string-append "mirror://sourceforge/" name "/" name "/"
                           version "/"
                           name "-" version ".tar.bz2"))
-      (patches (search-patches "rpcbind-CVE-2017-8779.patch"))
+      (patches (search-patches "rpcbind-hurd.patch"
+                               "rpcbind-CVE-2017-8779.patch"))
       (sha256
        (base32 "1r9x1rajj3xsjgk2jsqc61dh5vqhvnv3cj9ksxj8k3lii71k4hcn"))))
     (build-system gnu-build-system)
