@@ -41,10 +41,19 @@
     (name "example")
     (extra-content "Foo bar\nBaz qux\n"))))
 
-(test-equal "empty extra-content produces no extra output"
+(test-equal "unset fields produce no output"
   "Host example\n"
+  ;; Regression: unset maybe-symbol fields (e.g. control-master) must not
+  ;; appear as "ControlMaster %unset-marker%" in the output.
   (serialize-openssh-host
    (openssh-host
     (name "example"))))
+
+(test-equal "control-master field is serialized when set"
+  "Host example\n  ControlMaster auto\n"
+  (serialize-openssh-host
+   (openssh-host
+    (name "example")
+    (control-master 'auto))))
 
 (test-end)

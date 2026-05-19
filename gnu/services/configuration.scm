@@ -8,6 +8,7 @@
 ;;; Copyright © 2022 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2023 Bruno Victal <mirai@makinata.eu>
 ;;; Copyright © 2024 Herman Rimm <herman@rimm.ee>
+;;; Copyright © 2026 Sam Morris <scmorris.dev@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -187,7 +188,7 @@ The G-expression can then be serialized to disk by using something like
                  (stem? val)))
            #,@(if serialize?
                   (list #'(define (serialize-maybe-stem field-name val)
-                            (if (stem? val)
+                            (if (maybe-value-set? val)
                                 (serialize-stem field-name val)
                                 "")))
                   '()))))))
