@@ -88,7 +88,7 @@ IPv4 and IPv6.  ONC RPC is notably used by the network file system (NFS).")
 (define-public rpcbind
   (package
     (name "rpcbind")
-    (version "1.2.6")
+    (version "1.2.8")
     (source
      (origin
       (method url-fetch)
@@ -97,13 +97,15 @@ IPv4 and IPv6.  ONC RPC is notably used by the network file system (NFS).")
                           name "-" version ".tar.bz2"))
       (patches (search-patches "rpcbind-CVE-2017-8779.patch"))
       (sha256
-       (base32 "1pp8xvprsfz8nlmmvxf829gilx0ibb08bfs3lhisxrfai5j784sn"))))
+       (base32 "1r9x1rajj3xsjgk2jsqc61dh5vqhvnv3cj9ksxj8k3lii71k4hcn"))))
     (build-system gnu-build-system)
     (arguments
      `(#:configure-flags
-       `("--with-systemdsystemunitdir=no" "--enable-warmstarts")))
+       `("--with-systemdsystemunitdir=no"
+         "--enable-warmstarts"
+         "--with-statedir=/var/run/rpcbind")))
     (inputs
-     (list libnsl libtirpc))
+     (list libtirpc))
     (native-inputs
      (list pkg-config))
     (home-page "http://rpcbind.sourceforge.net/")
