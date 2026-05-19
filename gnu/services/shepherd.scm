@@ -265,7 +265,8 @@ DEFAULT is given, use it as the service's default value."
 (define* (shepherd-timer provision schedule command
                          #:key
                          (requirement '())
-                         (documentation %default-timer-documentation))
+                         (documentation %default-timer-documentation)
+                         (actions (list shepherd-trigger-action)))
   "Return a Shepherd service with the given PROVISION periodically running
 COMMAND, a list-valued gexp, according to SCHEDULE, a string in Vixie cron
 syntax or a gexp providing a Shepherd calendar event.  DOCUMENTATION is the
@@ -282,7 +283,7 @@ string that appears when running 'herd doc SERVICE'."
              #:wait-for-termination? #t))
    (stop #~(make-timer-destructor))
    (documentation documentation)
-   (actions (list shepherd-trigger-action))))
+   (actions actions)))
 
 (define (assert-valid-graph services)
   "Raise an error if SERVICES does not define a valid shepherd service graph,
