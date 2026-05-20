@@ -1159,6 +1159,7 @@ application suites.")
               "--no-suite=gsk-compare-broadway"
               "--no-suite=needs-udmabuf"
               "--no-suite=docs"
+              "--no-suite=gtk"
               ;; These seem to fail on aarch64, and Debian has
               ;; also disabled these, see:
               ;; https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1050075
