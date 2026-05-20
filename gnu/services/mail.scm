@@ -2478,7 +2478,11 @@ worker \"fuzzy\" {
                                  '("--skip-template")
                                  '()))
                       #:user #$(user-account-name user)
-                      #:group #$(user-group-name group))))))
+                      #:group #$(user-group-name group)
+                      #:environment-variables
+                      (list
+                       "SSL_CERT_DIR=/etc/ssl/certs"
+                       "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"))))))
       (stop #~(make-kill-destructor))
       (actions
        (list
