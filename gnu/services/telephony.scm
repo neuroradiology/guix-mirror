@@ -108,7 +108,128 @@
             mumble-server-public-registration-configuration-password
             mumble-server-public-registration-configuration-hostname
 
-            mumble-server-service-type))
+            mumble-server-service-type
+
+            turnserver-lt-cred-mech
+            turnserver-lt-cred-mech?
+            turnserver-lt-cred-mech-user
+
+            turnserver-auth-secret
+            turnserver-auth-secret?
+            turnserver-auth-secret-static-auth-secret
+
+            turnserver-configuration
+            turnserver-configuration?
+            turnserver-configuration-coturn
+            turnserver-configuration-user
+            turnserver-configuration-group
+            turnserver-configuration-listening-device
+            turnserver-configuration-listening-port
+            turnserver-configuration-tls-listening-port
+            turnserver-configuration-alt-listening-port
+            turnserver-configuration-alt-tls-listening-port
+            turnserver-configuration-tcp-proxy-port
+            turnserver-configuration-listening-ip
+            turnserver-configuration-aux-server
+            turnserver-configuration-udp-self-balance
+            turnserver-configuration-relay-device
+            turnserver-configuration-relay-ip
+            turnserver-configuration-external-ip
+            turnserver-configuration-relay-threads
+            turnserver-configuration-cpus
+            turnserver-configuration-min-port
+            turnserver-configuration-max-port
+            turnserver-configuration-sock-buf-size
+            turnserver-configuration-verbose
+            turnserver-configuration-fingerprint
+            turnserver-configuration-prometheus
+            turnserver-configuration-prometheus-username-labels
+            turnserver-configuration-prometheus-port
+            turnserver-configuration-server-name
+            turnserver-configuration-oauth
+            turnserver-configuration-userdb
+            turnserver-configuration-psql-userdb
+            turnserver-configuration-mysql-userdb
+            turnserver-configuration-secret-key-file
+            turnserver-configuration-mongo-userdb
+            turnserver-configuration-redis-userdb
+            turnserver-configuration-redis-statsdb
+            turnserver-configuration-realm
+            turnserver-configuration-check-origin-consistency
+            turnserver-configuration-user-quota
+            turnserver-configuration-total-quota
+            turnserver-configuration-max-bps
+            turnserver-configuration-bps-capacity
+            turnserver-configuration-no-udp
+            turnserver-configuration-no-tcp
+            turnserver-configuration-no-tls
+            turnserver-configuration-no-dtls
+            turnserver-configuration-no-udp-relay
+            turnserver-configuration-no-tcp-relay
+            turnserver-configuration-stale-nonce
+            turnserver-configuration-max-allocate-lifetime
+            turnserver-configuration-channel-lifetime
+            turnserver-configuration-permission-lifetime
+            turnserver-configuration-cert
+            turnserver-configuration-pkey
+            turnserver-configuration-raw-public-keys
+            turnserver-configuration-pkey-pwd
+            turnserver-configuration-cipher-list
+            turnserver-configuration-CA-file
+            turnserver-configuration-ec-curve-name
+            turnserver-configuration-dh566
+            turnserver-configuration-dh1066
+            turnserver-configuration-dh-file
+            turnserver-configuration-no-stdout-log
+            turnserver-configuration-log-file
+            turnserver-configuration-syslog-facility
+            turnserver-configuration-simple-log
+            turnserver-configuration-new-log-timestamp
+            turnserver-configuration-new-log-timestamp-format
+            turnserver-configuration-log-binding
+            turnserver-configuration-alternate-server
+            turnserver-configuration-tls-alternate-server
+            turnserver-configuration-stun-only
+            turnserver-configuration-no-software-attribute
+            turnserver-configuration-no-stun
+            turnserver-configuration-rest-api-separator
+            turnserver-configuration-allow-loopback-peers
+            turnserver-configuration-no-multicast-peers
+            turnserver-configuration-max-allocate-timeout
+            turnserver-configuration-denied-peer-ip
+            turnserver-configuration-allowed-peer-ip
+            turnserver-configuration-pidfile
+            turnserver-configuration-secure-stun
+            turnserver-configuration-mobility
+            turnserver-configuration-allocation-default-address-family
+            turnserver-configuration-cli
+            turnserver-configuration-cli-ip
+            turnserver-configuration-cli-port
+            turnserver-configuration-cli-password
+            turnserver-configuration-web-admin
+            turnserver-configuration-web-admin-ip
+            turnserver-configuration-web-admin-port
+            turnserver-configuration-web-admin-listen-on-workers
+            turnserver-configuration-acme-redirect
+            turnserver-configuration-server-relay
+            turnserver-configuration-cli-max-output-sessions
+            turnserver-configuration-rfc5780
+            turnserver-configuration-stun-backward-compatibility
+            turnserver-configuration-respond-http-unsupported
+            turnserver-configuration-include-reason-string
+
+            coturn-service-type))
+
+(define (port? x)
+  (and (number? x)
+       (and (>= x 0) (<= x 65535))))
+
+(define list-of-ports?
+  (list-of port?))
+
+(define-maybe number)
+(define-maybe port)
+(define-maybe list-of-ports)
 
 
 ;;;
@@ -210,7 +331,7 @@ SET-ACCOUNT-DETAILS."
              (tfilter-maybe-value jami-account-object)
              (tmap (lambda (field)
                      (let* ((name (field-name->account-detail
-                                  (configuration-field-name field)))
+                                   (configuration-field-name field)))
                             (value ((configuration-field-serializer field)
                                     name ((configuration-field-getter field)
                                           jami-account-object))))
@@ -1105,6 +1226,800 @@ Or set public-registration to #f"))))))))
 (define-deprecated/public-alias
   murmur-service-type
   mumble-server-service-type)
+
+
+;;;
+;;; Coturn server.
+;;;
+
+;; https://github.com/coturn/coturn/blob/master/examples/etc/turnserver.conf
+
+(define (strip-trailing-?-character field-name)
+  "Drop rightmost '?' character"
+  (let ((str (symbol->string field-name)))
+    (if (string-suffix? "?" str)
+        (string->symbol (string-drop-right str 1))
+        field-name)))
+
+(define (serialize-field field-name val)
+  (format #f "~a=~a~%" field-name val))
+
+(define serialize-string serialize-field)
+
+(define (serialize-list-of-strings field-name val)
+  (apply string-append (map (lambda (v) (serialize-string field-name v)) val)))
+
+(define (serialize-boolean field-name val)
+  (serialize-field (strip-trailing-?-character field-name)
+                   (if val "true" "false")))
+
+(define serialize-number serialize-field)
+(define serialize-port serialize-number)
+
+(define-configuration turnserver-lt-cred-mech
+  (user
+   maybe-list-of-strings
+   "Static user accounts."))
+
+(define-configuration turnserver-auth-secret
+  (static-auth-secret
+   maybe-string
+   "Static authentication secret value for TURN REST API only.
+
+If not set, then the turn server will try to use the \"dynamic\" value in the
+turn_secret table in the user database (if present).  The database-stored
+value can be changed on-the-fly by a separate program, so this is why that
+mode is considered \"dynamic\"."))
+
+(define (auth-mech? val)
+  (or (eq? 'no-auth)
+      (turnserver-lt-cred-mech? val)
+      (turnserver-auth-secret? val)))
+
+(define (serialize-auth-mech _ val)
+  (match val
+    ('no-auth "no-auth\n")
+    ((? turnserver-lt-cred-mech? val)
+     #~(string-append
+        "lt-cred-mech\n"
+        #$(serialize-configuration val turnserver-lt-cred-mech-fields)))
+    ((? turnserver-auth-secret? val)
+     #~(string-append
+        "use-auth-secret\n"
+        #$(serialize-configuration val turnserver-auth-secret-fields)))))
+
+(define-configuration turnserver-configuration
+  (coturn
+   (file-like coturn)
+   "The @code{coturn} package to use."
+   (serializer empty-serializer))
+
+  (user
+   (string "turnserver")
+   "User name to run the process.
+
+After the initialization, the turnserver process will attempt to change the
+current user ID to that user."
+   (serializer empty-serializer))
+
+  (group
+   (string "turnserver")
+   "Group name to run the process.
+
+After the initialization, the turnserver process will attempt to change the
+current group ID to that group."
+   (serializer empty-serializer))
+
+  (authentication
+   (auth-mech 'no-auth)
+   "Authentification mechanism that will be used by the TURN server. Default
+is @code{no-auth}, allowing anonymous access.")
+
+  (verbose maybe-boolean "Verbose mode.")
+
+  (listening-device
+   maybe-string
+   "Listener interface device (optional, Linux only).  NOT RECOMMENDED.")
+
+  (listening-port
+   maybe-port
+   "TURN listener port for UDP and TCP. Default is 3478.
+
+TLS and DTLS sessions can connect to the \"plain\" TCP and UDP port(s), too -
+if allowed by configuration.")
+
+  (tls-listening-port
+   maybe-port
+   "TURN listener port for TLS. Default is 5349.
+
+Plain TCP and UDP sessions can connect to the TLS & DTLS port(s), too - if
+allowed by configuration.  The TURN server \"automatically\" recognizes the
+type of traffic.  Actually, two listening endpoints (the \"plain\" one and the
+\"tls\" one) are equivalent in terms of functionality; but Coturn keeps both
+endpoints to satisfy the RFC 5766 specification.")
+
+  (alt-listening-port
+   maybe-port
+   "Alternative listening port for UDP and TCP listeners; default (or zero)
+value means \"listening port plus one\".
+
+This is needed for RFC 5780 support (STUN extension specification, NAT
+behavior discovery).  The TURN Server supports RFC 5780 only if it is started
+with more than one listening IP address of the same family (IPv4 or IPv6).
+RFC 5780 is supported only by UDP protocol, other protocols are listening to
+that endpoint only for \"symmetry\".")
+
+  (alt-tls-listening-port
+   maybe-port
+   "Alternative listening port for TLS and DTLS protocols.  Default (or zero)
+value means \"TLS listening port plus one\".")
+
+  (tcp-proxy-port
+   maybe-port
+   "Some network setups will require using a TCP reverse proxy in front of the
+STUN server.  If the proxy port option is set a single listener is started on
+the given port that accepts connections using the
+@url{https://www.haproxy.org/download/1.8/doc/proxy-protocol.txt,haproxy proxy
+protocol v2.}")
+
+  (listening-ip
+   maybe-list-of-strings
+   "Listener IP addresses of relay server.  If no IP is specified, then all
+IPv4 system IPs will be used for listening.")
+
+  (aux-server
+   maybe-list-of-strings
+   "Auxiliary STUN/TURN server listening endpoint.
+
+Auxiliary servers have almost full TURN and STUN functionality.  They do not
+have alternative ports, do not support STUN RFC 5780 functionality (CHANGE
+REQUEST), and never return an ALTERNATIVE-SERVER reply.
+
+Valid formats are @code{\"1.2.3.4:5555\"} for IPv4 and @code{\"[1:2::3:4]:5555\"} for
+IPv6.")
+
+  (udp-self-balance
+   maybe-boolean
+   "Automatically balance UDP traffic over auxiliary servers (if configured).
+The load balancing is using the ALTERNATE-SERVER mechanism.  The TURN client
+must support 300 ALTERNATE-SERVER response for this
+functionality (recommended for older Linuxes only).")
+
+  (relay-device
+   maybe-string
+   "Relay interface device for relay sockets (optional, Linux only).  NOT
+RECOMMENDED.")
+
+  (relay-ip
+   maybe-list-of-strings
+   "Relay address (the local IP address that will be used to relay the packets
+to the peer).
+
+The same IP(s) can be used as both listening IP(s) and relay IP(s).  If no
+relay IP(s) specified, then the turnserver will apply the default policy: it
+will decide itself which relay addresses to be used, and it will always be
+using the client socket IP address as the relay IP address of the TURN
+session (if the requested relay address family is the same as the family of
+the client socket).")
+
+  (external-ip
+   maybe-list-of-strings
+   "TURN Server public/private address mapping, if the server is behind NAT.
+
+In that situation, that IP will be reported as relay IP address of all
+allocations.  This scenario works only in a simple case when one single relay
+address is be used, and no RFC5780 functionality is required.  That single
+relay address must be mapped by NAT to the external IP.  The
+@code{external-ip} value, if not empty, is returned in XOR-RELAYED-ADDRESS
+field.  For that external IP, NAT must forward ports directly (relayed port
+12345 must be always mapped to the same external port 12345).
+
+In the more complex case, when more than one IP address is involved, that
+option must be used several times, with each entry of the form @var{public-ip}
+or @var{private-ip}, to map all involved addresses.  RFC5780 NAT discovery
+STUN functionality will work correctly, if the addresses are mapped properly,
+even when the TURN server itself is behind a NAT.
+
+By default, this value is empty, and no address mapping is used.")
+
+  (relay-threads
+   maybe-number
+   "Number of relay threads to handle the established connections (in addition
+to authentication thread and the listener thread).  If explicitly set to 0 the
+application runs the relay process in a single thread, in the same thread with
+the listener process (the authentication thread will still be a separate
+thread).
+
+If this parameter is not set, then a default OS-dependent thread pattern
+algorithm will be employed.
+
+In the older systems (Linux kernel before 3.9), the number of UDP threads is
+always one thread per network listening endpoint - including the auxiliary
+endpoints - unless 0 (zero) or 1 (one) value is set.")
+
+  (cpus
+   maybe-number
+   "Override system CPU count detection. Defaults to auto-detection.
+
+Useful in virtualized/containerized environments where the system reports the
+host CPU count instead of the allocated container CPUs.  This affects the
+default number of relay threads when @code{relay-threads} is not explicitly
+specified.")
+
+  (min-port
+   maybe-port
+   "Lower bound of the UDP relay endpoints. The default value is 49152.")
+
+  (max-port
+   maybe-port
+   "Upper bound of the UDP relay endpoints. The default value is 65535.")
+
+  (sock-buf-size
+   maybe-number
+   "Socket buffer size (in bytes). The default value is 2097152, or 2MiB.")
+
+  (fingerprint
+   maybe-boolean
+   "Use fingerprints in TURN messages.
+
+By default the fingerprints are off.")
+
+  ;; TODO: break into separate sub-configuration
+  (prometheus
+   maybe-boolean
+   "Enable Prometheus exporter.
+
+If enabled, @code{turnserver} will expose an endpoint with statistics in the
+Prometheus format. This endpoint is listening on a different port to not
+conflict with other configurations.  You can simply run the TURN server and
+access the @samp{/metrics} endpoint on the @code{prometheus-port} port.")
+
+  (prometheus-username-labels?
+   maybe-boolean
+   "Enable labeling Prometheus traffic metrics with client usernames.
+
+Labeling with client usernames is disabled by default, because this may cause
+memory leaks when using authentication with ephemeral usernames (for example,
+when using the TURN REST API).")
+
+  (prometheus-port
+   maybe-port
+   "Prometheus listener port. The default value is 9641.")
+
+  (server-name
+   maybe-string
+   "Server name used for the OAuth authentication purposes.  The default value
+is the realm name.")
+
+  (oauth?
+   maybe-boolean
+   "Allow OAuth authentication.")
+
+  (userdb
+   (string "/var/db/turndb")
+   "SQLite database file name. The default value is @code{/var/db/turndb}.")
+
+  (psql-userdb
+   maybe-string
+   "PostgreSQL database connection string, in the case that you are using
+PostgreSQL as the user database.
+
+This database can be used for the long-term credential mechanism and it can
+store the secret value for the secret-based timed authentication mechanism
+used with TURN REST API.")
+
+  (mysql-userdb
+   maybe-string
+   "MySQL database connection string in the case that you are using MySQL as
+the user database.
+
+This database can be used for the long-term credential mechanism and it can
+store the secret value for the secret-based timed authentication mechanism
+used with TURN REST API.")
+
+  (secret-key-file
+   maybe-string
+   "If you want to use an encrypted password in the MySQL connection string,
+then set the MySQL password encryption secret key file with this option.")
+
+  (mongo-userdb
+   maybe-string
+   "MongoDB database connection string in the case that you are using MongoDB
+as the user database.
+
+This database can be used for the long-term credential mechanism and it can
+store the secret value for the secret-based timed authentication mechanism
+used with TURN REST API.")
+
+  (redis-userdb
+   maybe-string
+   "Redis database connection string in the case that you are using Redis as
+the user database.
+
+This database can be used for the long-term credential mechanism and it can
+store the secret value for the secret-based timed authentication mechanism
+used with TURN REST API.")
+
+  (redis-statsdb
+   maybe-string
+   "Redis status and statistics database connection string, if used (defaults
+to empty, meaning no Redis statistics database is used).
+
+This database keeps allocations status information, and it can be also used
+for publishing and delivering traffic and allocation event notifications.")
+
+  (realm
+   maybe-string
+   "The default realm to be used for the users when no explicit origin/realm
+relationship is found in the database, or if the TURN server is not using any
+database (just the commands-line settings and the userdb file).
+
+A realm must be used with long-term credentials mechanism or with the TURN
+REST API.  If this value is not specified, the host domain is used as its
+default value.  If the domain name string is empty, or set to \"(None)\", then
+it is initialized as an empty string.")
+
+  (check-origin-consistency?
+   maybe-boolean
+   "If @samp{ORIGIN} was initially used by the session, enforce that all
+requests must have the same main @samp{ORIGIN} attribute value across the
+session.")
+
+  (user-quota
+   maybe-number
+   "Per-user allocation quota.  The default value is 0 (no quota, unlimited
+number of sessions per user).")
+
+  (total-quota
+   maybe-number
+   "Total allocation quota.  The default value is 0 (no quota).")
+
+  (max-bps
+   maybe-number
+   "Max bytes-per-second bandwidth a TURN session is allowed to handle (input
+and output network streams are treated separately).
+
+Anything above that limit will be dropped or temporarily suppressed (within
+the available buffer limits).")
+
+  (bps-capacity
+   maybe-number
+   "Maximum server capacity.  Total bytes-per-second bandwidth the TURN server
+is allowed to allocate for the sessions, combined (input and output network
+streams are treated separately).")
+
+  (no-udp?
+   maybe-boolean
+   "Disable UDP listener.")
+
+  (no-tcp?
+   maybe-boolean
+   "Disable TCP listener.")
+
+  (no-tls?
+   maybe-boolean
+   "Disable TLS listener.")
+
+  (no-dtls?
+   maybe-boolean
+   "Disable DTLS listener.")
+
+  (no-udp-relay?
+   maybe-boolean
+   "Disable UDP relay endpoints.")
+
+  (no-tcp-relay?
+   maybe-boolean
+   "Disable TCP relay endpoints.")
+
+  (stale-nonce
+   maybe-number
+   "The client nonce lifetime, in seconds.  After that delay, the client will
+get a 438 error and will have to re-authenticate itself.
+
+The default value is 600 seconds (10 minutes).  0 is unlimited lifetime.")
+
+  (max-allocate-lifetime
+   maybe-number
+   "Maximum allocation time before it has to be refreshed, in seconds.
+
+The default value is 3600 seconds (1 hour).")
+
+  (channel-lifetime
+   maybe-number
+   "The channel's lifetime, in seconds. This should only be changed for
+development purposes.
+
+Default value is 600 seconds (10 minutes).")
+
+  (permission-lifetime
+   maybe-number
+   "The permission lifetime, in seconds. This should only be changed for
+development purposes.
+
+Default value is 300 seconds (5 minutes).")
+
+  (cert
+   maybe-string
+   "Certificate file name, in PEM file format.")
+
+  (pkey
+   maybe-string
+   "Private key file nam, in PEM file format.")
+
+  (raw-public-keys
+   maybe-boolean
+   "Raw public keys support.")
+
+  (pkey-pwd
+   maybe-string
+   "Private key file password, if it is in encoded format.")
+
+  (cipher-list
+   maybe-string
+   "Allowed OpenSSL cipher list for TLS/DTLS connections.  The default value
+is @code{\"DEFAULT\"}.")
+
+  (CA-file
+   maybe-string
+   "CA file name in OpenSSL format.  This option forces the TURN server to
+verify the client SSL certificates.
+
+By default, this is not set: There is no default value, and the client
+certificate is not checked.")
+
+  (ec-curve-name
+   maybe-string
+   "The curve name for the elliptic curve cipher. By default, an optimal curve
+will be automatically selected.")
+
+  (dh566?
+   maybe-boolean
+   "Use a 566 bits predefined DH TLS key.  The default size of the key is 2066
+bits.")
+
+  (dh1066?
+   maybe-boolean
+   "Use a 1066 bits predefined DH TLS key.  The default size of the key is
+2066 bits.")
+
+  (dh-file
+   maybe-string
+   "Custom DH TLS key, stored in PEM format.  When specified, fields
+@code{dh566?} and @code{dh1066?} are ignored.")
+
+  (no-stdout-log?
+   maybe-boolean
+   "Prevent logging messages to stdout.
+
+By default, all log messages go to both stdout and to the configured log
+file.")
+
+  (log-file
+   (string "syslog")
+   "Log file name, defaults to syslog.
+
+The special values @code{stdout} and @code{syslog} will send all logs to the
+standard output and the system log, respectively.")
+
+  (syslog-facility
+   maybe-string
+   "Set syslog facility for syslog messages.  Default values is ''.")
+
+  (simple-log?
+   maybe-boolean
+   "This flag means that no log file rollover will be used, and the log file
+name will be constructed as-is, without PID and date appendage.  This option
+can be used, for example, together with the logrotate tool.")
+
+  (new-log-timestamp
+   maybe-boolean
+   "Enable full ISO-8601 timestamp in all logs.")
+
+  (new-log-timestamp-format
+   maybe-string
+   "Set timestamp format (in strftime(1) format).  Depends on
+new-log-timestamp to be enabled.")
+
+  (log-binding?
+   maybe-boolean
+   "Enable binding logging and UDP endpoint logs in verbose log mode. Disabled
+by default to avoid DoS attacks.")
+
+  (alternate-server
+   maybe-list-of-strings
+   "\"Redirection\" mode.
+
+The value of this option will be the address of the alternate server for UDP &
+TCP service in the form of @code{<ip>[:<port>]}.  The server will send this
+value in the attribute ALTERNATE-SERVER, with error 300, on ALLOCATE request,
+to the client.  Client will receive only values with the same address family
+as the client network endpoint address family.
+
+See RFC 5389 and RFC 5766 for the description of ALTERNATE-SERVER
+functionality.  The client must use the obtained value for subsequent TURN
+communications.
+
+If more than one alternate-server option is provided, then the functionality
+can be more accurately described as \"load-balancing\" than a mere
+\"redirection\".  If the port number is omitted, then the default port number
+3478 for the UDP/TCP protocols will be used.
+
+Multiple alternate servers can be set.  They will be used in the round-robin
+manner.  All servers in the pool are considered of equal weight and the load
+will be distributed equally.  A alternate TURN server address can be used more
+than one time with the alternate-server option, so this can emulate
+\"weighting\" of the servers.")
+
+  (tls-alternate-server
+   maybe-string
+   "Alternative server for TLS & DTLS services in form of @code{<ip>:<port>}.
+If the port number is omitted, then the default port number 5349 for the
+TLS/DTLS protocols will be used.
+
+See the previous option for the functionality description.")
+
+  (stun-only?
+   maybe-boolean
+   "Suppress TURN functionality, only STUN requests will be processed. Run as
+STUN server only, all TURN requests will be ignored.")
+
+  (no-software-attribute?
+   maybe-boolean
+   "Hide software version.
+
+Revealing the specific software version of the agent through the SOFTWARE
+attribute might allow them to become more vulnerable to attacks against
+software that is known to contain security holes.")
+
+  (no-stun?
+   maybe-boolean
+   "Suppress STUN functionality, only TURN requests will be processed.  Run as
+TURN server only, all STUN requests will be ignored.")
+
+  (rest-api-separator
+   maybe-string
+   "Timestamp/username separator symbol (character) in TURN REST API.  The
+default value is ':'.")
+
+  (allow-loopback-peers?
+   maybe-boolean
+   "Allow peers on the loopback addresses (127.x.x.x and ::1).
+
+This is an extra security measure.  Allow it only for testing in a development
+environment!  In production, it adds a possible security vulnerability, so for
+security reasons it's not allowed with an empty cli-password.")
+
+  (no-multicast-peers?
+   maybe-boolean
+   "Disallow peers on well-known broadcast addresses (224.0.0.0 and above, and
+FFXX:*).  This is an extra security measure.")
+
+  (max-allocate-timeout
+   maybe-number
+   "Maximum time, in seconds, allowed for full allocation establishment.
+Default is 60 seconds.")
+
+  (denied-peer-ip
+   maybe-list-of-strings
+   "Ban specific IP addresses or ranges of IP addresses.
+
+This can be used when you do not want users of the TURN server to be able to
+access machines reachable by the TURN server, but would otherwise be
+unreachable from the internet (e.g.  when the turn server is sitting behind a
+NAT)")
+
+  (allowed-peer-ip
+   maybe-list-of-strings
+   "Allow specific IP addresses or ranges of IP addresses.
+
+If an IP address is specified as both allowed and denied, then the IP address
+is considered to be allowed.  This is useful when you wish to ban a range of
+IP addresses, except for a few specific IPs within that range.")
+
+  (pidfile
+   maybe-string
+   "File name to store the pid of the process.  Default is /var/run/turnserver.pid.")
+
+  (secure-stun?
+   maybe-boolean
+   "Require authentication of the STUN Binding request.  By default, the
+clients are allowed anonymous access to the STUN Binding functionality.")
+
+  (mobility?
+   maybe-boolean
+   "Mobility with ICE (MICE) specification support.")
+
+  (allocation-default-address-family
+   maybe-string
+   "TURN server allocates address family according TURN client requested
+address family.
+
+If address family not requested explicitly by the client, then it falls back
+to this default.  The standard RFC explicitly define that this default must be
+IPv4, so use other option values with care!  Possible values: \"ipv4\" or
+\"ipv6\" or \"keep\" \"keep\" sets the allocation default address family
+according to the TURN client allocation request connection address family.")
+
+  ;; TODO: break into separate sub-configuration
+  (cli
+   maybe-boolean
+   "CLI support. Enabled by default.")
+
+  (cli-ip
+   maybe-string
+   "Local system IP address to be used for CLI server endpoint.  Default value
+is 127.0.0.1.")
+
+  (cli-port
+   maybe-number
+   "CLI server port.  Default is 5766.")
+
+  (cli-password
+   maybe-string
+   "CLI access password.  Default is empty (no password).
+
+For the security reasons, it is recommended that you use the encrypted form of
+the password (see the -P flag in the @command{turnadmin} utility).")
+
+  ;; TODO: break into separate sub-configuration
+  (web-admin
+   maybe-boolean
+   "Web-admin support on https.  Disabled by default.
+
+If it is enabled it also enables a http a simple static banner page with a
+small reminder that the admin page is available only on https.  Not supported
+if no-tls option used")
+
+  (web-admin-ip
+   maybe-string
+   "Local system IP address to be used for Web-admin server endpoint.  Default
+value is 127.0.0.1.")
+
+  (web-admin-port
+   maybe-port
+   "Web-admin server port.  Default is 8080.")
+
+  (web-admin-listen-on-workers?
+   maybe-boolean
+   "Web-admin server listen on STUN/TURN worker threads.
+
+By default it is disabled for security reasons!  (Not recommended in any
+production environment!)")
+
+  (acme-redirect
+   maybe-string
+   "Redirect ACME, i.e.  HTTP GET requests matching
+'^/.well-known/acme-challenge/(.*)' to '<URL>$1'.
+
+Default is '', i.e.  no special handling for such requests.")
+
+  (server-relay?
+   maybe-boolean
+   "Server relay.  NON-STANDARD AND DANGEROUS OPTION.
+
+Only for those applications when you want to run server applications on the
+relay endpoints.  This option eliminates the IP permissions check on the
+packets incoming to the relay endpoints.")
+
+  (cli-max-output-sessions
+   maybe-number
+   "Maximum number of output sessions in ps CLI command.  The default value is
+256.")
+
+  (rfc5780
+   maybe-boolean
+   "RFC5780 (NAT behavior discovery). This option is disabled by default.
+
+Originally, if there are more than one listener address from the same address
+family, then by default the NAT behavior discovery feature enabled.  This
+option disables the original behavior, because the NAT behavior discovery adds
+extra attributes to response, and this increase the possibility of an
+amplification attack.  Strongly encouraged to keep this option off to decrease
+gain factor in STUN binding responses.")
+
+  (stun-backward-compatibility
+   maybe-boolean
+   "Enable handling old STUN Binding requests and disable MAPPED-ADDRESS
+attribute in binding response (use only the XOR-MAPPED-ADDRESS).
+
+It's strongly encouraged to keep this option off to decrease gain factor in
+STUN binding responses.")
+
+  (respond-http-unsupported?
+   maybe-boolean
+   "Return an HTTP/S response when an HTTP/S connection is made to a TCP port
+otherwise only supporting STUN/TURN.
+
+This may be useful for debugging and diagnosing connection problems.  A \"400
+Not supported\" response is currently returned.")
+
+  (include-reason-string?
+   maybe-boolean
+   "Include descriptive reason strings in STUN/TURN error responses.
+
+By default, only the standard reason phrase for the error code is sent (e.g.
+\"Unauthorized\", \"Forbidden\").  Enabling this option adds detailed error
+descriptions (e.g.  \"User name is too long\", \"Wrong Transport Field\")
+which may aid debugging but can also expose internal server information.
+Disabled by default."))
+
+(define (turnserver-account config)
+  (list (user-group
+          (name (turnserver-configuration-group config))
+          (system? #t))
+        (user-account
+          (name (turnserver-configuration-user config))
+          (group (turnserver-configuration-group config))
+          (system? #t)
+          (comment "Coturn daemon user")
+          (home-directory "/var/empty"))))
+
+(define (coturn-activation config)
+  (let ((db-filename (turnserver-configuration-userdb config))
+        (turnadmin
+         (file-append
+          (turnserver-configuration-coturn config) "/bin/turnadmin")))
+    (with-imported-modules '((guix build utils))
+      #~(begin
+          (use-modules (guix build utils))
+          (unless (file-exists? #$db-filename)
+            (mkdir-p (dirname #$db-filename))
+            ;; This will list the admins of the TURN server, which is a no-op,
+            ;; except it also creates the empty database schema (which we need
+            ;; to start the least-authority-wrapper).
+            (invoke #$turnadmin "-b" #$db-filename "-l"))))))
+
+(define (coturn-shepherd-service config)
+  (let* ((turnserver.conf
+          (mixed-text-file
+           "turnserver.conf"
+           (serialize-configuration config turnserver-configuration-fields)))
+         (turnserver
+          (least-authority-wrapper
+           (file-append (turnserver-configuration-coturn config) "/bin/turnserver")
+           #:name "turnserver"
+           #:user #$(turnserver-configuration-user config)
+           #:group #$(turnserver-configuration-group config)
+           #:mappings (list
+                       (file-system-mapping
+                         (source (turnserver-configuration-userdb config))
+                         (target source))
+                       (file-system-mapping
+                         (source (file-append nss-certs "/etc/ssl/certs"))
+                         (target "/etc/ssl/certs"))
+                       (file-system-mapping
+                         (source turnserver.conf)
+                         (target source)))
+           #:namespaces (delq 'net %namespaces))))
+    (list
+     (shepherd-service
+       (provision '(coturn turnserver))
+       (requirement '(networking syslogd user-processes))
+       (start #~(make-forkexec-constructor
+                 (list #$turnserver "-c" #$turnserver.conf)))
+       (stop #~(make-kill-destructor))))))
+
+(define coturn-service-type
+  (service-type
+    (name 'coturn)
+    (default-value (turnserver-configuration))
+    (extensions
+     (list (service-extension shepherd-root-service-type
+                              coturn-shepherd-service)
+           (service-extension activation-service-type coturn-activation)
+           (service-extension profile-service-type
+                              (compose list turnserver-configuration-coturn))
+           (service-extension account-service-type turnserver-account)))
+    (description "Run the Coturn daemon (@command{turnserver}), an
+implementation of a TURN and STUN Server.  The TURN Server is a VoIP media
+traffic NAT traversal server and gateway.")))
+
+(define (generate-turnserver-documentation)
+  (generate-documentation
+   `((turnserver-configuration
+      ,turnserver-configuration-fields))
+   'turnserver-configuration))
 
 ;; Local Variables:
 ;; eval: (put 'with-retries 'scheme-indent-function 2)
