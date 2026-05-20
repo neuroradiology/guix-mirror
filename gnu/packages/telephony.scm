@@ -988,7 +988,7 @@ telephony functionality into custom Telegram clients.")
 (define-public coturn
   (package
     (name "coturn")
-    (version "4.7.0")
+    (version "4.11.0")
     (source
      (origin
        (method git-fetch)
@@ -997,7 +997,7 @@ telephony functionality into custom Telegram clients.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "13pldggbfhz5pdid1fxsf5amv69amizwalx2pzlv2w9ga1x2dwly"))))
+        (base32 "02cl9a0i5jx0hy8qy7awlxhd0l1v92glyz0idws4nc0d4plzfs1i"))))
     (inputs
      (list openssl
            sqlite
