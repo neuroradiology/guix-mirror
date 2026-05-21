@@ -590,8 +590,10 @@ headers compressed with QPACK.")
     (arguments
      (list #:test-flags #~(list "--ignore=tests/test_benchmark.py")))
     (native-inputs
-     (list python-pytest
+     (list python-hypothesis
+           python-pytest
            python-pytest-benchmark
+           python-pytest-timeout
            python-setuptools
            python-setuptools-scm))
     (home-page "https://github.com/miurahr/pyppmd")
