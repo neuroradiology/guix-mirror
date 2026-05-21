@@ -110,6 +110,26 @@ implementing kernel thread schedulers in BPF and dynamically loading them.")
 interactive workloads.")
     (license license:gpl2)))
 
+(define-public scx-cosmos
+  (package
+    (name "scx-cosmos")
+    (version "1.1.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "scx_cosmos" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0bdqshkx40apdniq6s8a6kfzyy9vyydpb5bivqlf6jicdncbfg4a"))))
+    (build-system cargo-build-system)
+    (inputs (scx-inputs 'scx-cosmos))
+    (home-page "https://github.com/sched-ext/scx")
+    (synopsis
+     "Lightweight scheduler optimized for preserving task-to-CPU locality")
+    (description
+     "This package provides Lightweight scheduler optimized for preserving task-to-CPU locality.")
+    (license license:gpl2)))
+
 (define-public scx-flash
   (package
     (name "scx-flash")
