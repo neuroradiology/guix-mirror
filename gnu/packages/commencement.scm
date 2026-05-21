@@ -255,7 +255,7 @@ pure Scheme to Tar and decompression in one easy step.")
                    (format #t "Creating gash/commands/testb.scm~%")
                    (copy-file "gash/commands/test.scm"
                               "gash/commands/testb.scm")
-                   (substitute* "gash/commands/testb.scm"
+                   (substitute-file "gash/commands/testb.scm"
                      (("gash commands test")
                       "gash commands testb")
                      (("apply test [(]cdr")
@@ -267,7 +267,7 @@ pure Scheme to Tar and decompression in one easy step.")
                                          target)
                                  (copy-file "scripts/template.in"
                                             target)
-                                 (substitute* target
+                                 (substitute-file target
                                    (("@UTILITY@") script))))
                              '("awk" "basename" "cat" "chmod" "cmp" "command"
                                "compress" "cp" "cut" "diff" "dirname" "env"
@@ -277,7 +277,7 @@ pure Scheme to Tar and decompression in one easy step.")
                                "true" "uname" "uniq" "wc" "which"))
                    (format #t "Creating scripts/[.in~%")
                    (copy-file "scripts/template.in" "scripts/[.in")
-                   (substitute* "scripts/[.in"
+                   (substitute-file "scripts/[.in"
                      (("@UTILITY@")
                       "testb"))
                    (delete-file "scripts/template.in")))
@@ -472,14 +472,14 @@ MesCC-Tools), and finally M2-Planet.")
           (replace 'build
             (lambda _
               ;; TODO: GUILE_LOAD_PATH is leaking. We need to clean it.
-              (substitute* "kaem.run"
+              (substitute-file "kaem.run"
                 (("cp bin/mes-m2 bin/mes" all)
                  (string-append "GUILE_LOAD_PATH=/fubar\n" all)))
               (invoke "gash" "bootstrap.sh")))
           (delete 'check)
           (replace 'install
             (lambda* (#:key outputs #:allow-other-keys)
-              (substitute* "install.sh" ; show some progress
+              (substitute-file "install.sh" ; show some progress
                 ((" -xf") " -xvf")
                 (("^( *)((cp|mkdir|tar) [^']*[^\\])\n" all space cmd)
                  (string-append space "echo '" cmd "'\n"
@@ -565,7 +565,7 @@ MesCC-Tools), and finally M2-Planet.")
                      (interpreter "/lib/mes-loader")
                      (mes #$(this-package-native-input "mes"))
                      (mescc (string-append mes "/bin/mescc")))
-                (substitute* "conftest.c"
+                (substitute-file "conftest.c"
                   (("volatile") ""))
                 (setenv "prefix" out)
                 (setenv "GUILE_LOAD_PATH"
@@ -579,7 +579,7 @@ MesCC-Tools), and finally M2-Planet.")
                         "--tccdir=."))))
           (replace 'build
             (lambda _
-              (substitute* "bootstrap.sh" ; Show some progress
+              (substitute-file "bootstrap.sh" ; Show some progress
                 (("^( *)((cp|ls|mkdir|rm|[.]/tcc|[.]/[$][{program_prefix[}]tcc) [^\"]*[^\\])\n" all space cmd)
                  (string-append space "echo \"" cmd "\"\n"
                                 space cmd "\n")))
@@ -595,7 +595,7 @@ MesCC-Tools), and finally M2-Planet.")
               ))
           (replace 'install
             (lambda _
-              (substitute* "install.sh" ; Show some progress
+              (substitute-file "install.sh" ; Show some progress
                 (("^( *)((cp|ls|mkdir|rm|tar|./[$][{PROGRAM_PREFIX[}]tcc) [^\"]*[^\\])\n" all space cmd)
                  (string-append space "echo \"" cmd "\"\n"
                                 space cmd "\n")))
@@ -636,7 +636,7 @@ MesCC-Tools), and finally M2-Planet.")
          (delete 'configure)
          (add-after 'unpack 'scripted-patch
            (lambda _
-             (substitute* "util.c"
+             (substitute-file "util.c"
                (("^char [*]strlwr" all) (string-append all "_tcc_cannot_handle_dupe")))))
          (replace 'build
            (lambda _
@@ -697,12 +697,12 @@ MesCC-Tools), and finally M2-Planet.")
        (modify-phases %standard-phases
          (add-after 'unpack 'scripted-patch
            (lambda _
-             (substitute* "build.sh.in"
+             (substitute-file "build.sh.in"
                (("@LIBOBJS@") "getloadavg.o")
                (("@REMOTE@") "stub"))))
          (add-after 'configure 'configure-fixup
            (lambda _
-             (substitute* "make.h"
+             (substitute-file "make.h"
                (("^extern long int lseek.*" all) (string-append "// " all)))))
          (replace 'build
            (lambda _
@@ -748,7 +748,7 @@ MesCC-Tools), and finally M2-Planet.")
        (modify-phases %standard-phases
          (add-after 'unpack 'scripted-patch
            (lambda* (#:key inputs #:allow-other-keys)
-             (substitute* "libtcc.c"
+             (substitute-file "libtcc.c"
                (("s->alacarte_link = 1;" all)
                 (string-append all "
     s->static_link = 1;")))))
@@ -870,7 +870,7 @@ MesCC-Tools), and finally M2-Planet.")
          (add-after 'unpack 'scripted-patch
            (lambda _
              ;; avoid another segfault
-             (substitute* "pch.c"
+             (substitute-file "pch.c"
                (("while [(]p_end >= 0[)]" all)
                 "p_end = -1;\nwhile (0)"))))
          ;; FIXME: no compressing gzip yet
@@ -1167,9 +1167,9 @@ ac_cv_c_float_format='IEEE (little-endian)'
                    (let* ((out (assoc-ref %outputs "out"))
                           (bash (assoc-ref %build-inputs "bash"))
                           (shell (string-append bash "/bin/bash")))
-                     (substitute* "config.make"
+                     (substitute-file "config.make"
                        (("INSTALL = scripts/") "INSTALL = $(..)./scripts/"))
-                     (substitute* "config.make"
+                     (substitute-file "config.make"
                        (("INSTALL = scripts/") "INSTALL = $(..)./scripts/")
                        (("BASH = ") (string-append
                                      "SHELL = " shell "
@@ -1619,7 +1619,7 @@ ac_cv_c_float_format='IEEE (little-endian)'
 
                   ;; avoid -fstack-protector
                   (setenv "libc_cv_ssp" "false")
-                  (substitute* "configure"
+                  (substitute-file "configure"
                     (("/bin/pwd") "pwd")))))
             (replace 'install
               (lambda* (#:key outputs make-flags #:allow-other-keys)
@@ -1629,7 +1629,7 @@ ac_cv_c_float_format='IEEE (little-endian)'
                   (copy-recursively kernel-headers out))))
             (add-before 'configure 'remove-bashism
               (lambda _
-                (substitute* "sysdeps/unix/make-syscalls.sh"
+                (substitute-file "sysdeps/unix/make-syscalls.sh"
                   (("\\$[{]vdso_symver//\\./_[}]")
                    "$(echo $vdso_symver | sed -e 's/\\./_/g')"))))
             (replace 'configure
@@ -1652,14 +1652,14 @@ SHELL := " shell "
 ")
                              Makefile)
                     (close Makefile))
-                  (substitute* "../Makefile"
+                  (substitute-file "../Makefile"
                     (("^SHELL := /bin/sh") (string-append "SHELL := " shell)))
-                  (substitute* "../Makeconfig"
+                  (substitute-file "../Makeconfig"
                     (("^SHELL := /bin/sh") (string-append "SHELL := " shell)))
-                  (substitute* "../elf/Makefile"
+                  (substitute-file "../elf/Makefile"
                     (("^SHELL := /bin/sh") (string-append "SHELL := " shell)))
                   (invoke "make" (string-append (getcwd) "/sysd-sorted" ))
-                  (substitute* "sysd-sorted"
+                  (substitute-file "sysd-sorted"
                     ((" sunrpc") " ")
                     ((" nis") " ")))))))))))
 
@@ -1685,7 +1685,7 @@ SHELL := " shell "
                     ;; 'po/de.po'.  If we ever remove the bootstrap
                     ;; Guile or add pure-Scheme regex to Gash, this can
                     ;; be removed.
-                    (substitute* '("catgets/Makefile"
+                    (substitute-file '("catgets/Makefile"
                                    "intl/Makefile")
                       (("de\\.po") "en_GB.po"))))
                 (replace 'install
@@ -1901,7 +1901,7 @@ exec " gcc "/bin/" program
         ;; release tarball.  See: https://bugs.gnu.org/36150
         (snippet
          '(begin
-            (substitute* "Makefile.in"
+            (substitute-file "Makefile.in"
               (("^  abs_srcdir='\\$\\(abs_srcdir\\)'.*" previous-line)
                (string-append
                 previous-line
@@ -2109,18 +2109,18 @@ exec " gcc "/bin/" program
                      ;; to incorrect handling of the [:alpha:] regexp character
                      ;; class.  Ignore it.
                      ((or "x86_64-linux" "i686-linux")
-                      '(substitute* "gnulib-tests/Makefile"
+                      '(substitute-file "gnulib-tests/Makefile"
                          (("^XFAIL_TESTS =")
                           "XFAIL_TESTS = test-fnmatch ")))
                      ("armhf-linux"
-                      '(substitute* "gnulib-tests/Makefile"
+                      '(substitute-file "gnulib-tests/Makefile"
                          (("^XFAIL_TESTS =")
                           "XFAIL_TESTS = test-fnmatch ")
                          (("test-pthread-thread\\$\\(EXEEXT\\)") "")))
                      (_
                       ;; XXX: The pthread tests are known to fail at least on
                       ;; ARM; skip them.
-                      '(substitute* "gnulib-tests/Makefile"
+                      '(substitute-file "gnulib-tests/Makefile"
                          (("test-pthread\\$\\(EXEEXT\\)") "")
                          (("test-pthread-thread\\$\\(EXEEXT\\)") "")
                          (("test-pthread_sigmask1\\$\\(EXEEXT\\)") "")
@@ -2310,7 +2310,7 @@ exec " gcc "/bin/" program
                        ;; XXX: The crude gcc-cross-wrapper causes "g++ -v" to
                        ;; fail, which in turn confuses the configure script.
                        (lambda _
-                         (substitute* "libstdc++-v3/configure"
+                         (substitute-file "libstdc++-v3/configure"
                            (("g\\+\\+ -v") "true"))))))))
              (_ (package-arguments lib)))
 
@@ -2476,7 +2476,7 @@ exec " gcc "/bin/" program
                     #~((add-after 'unpack 'patch-system.h
                          (lambda _
                            ;; Avoid: missing binary operator before token "("
-                           (substitute* "gcc/system.h"
+                           (substitute-file "gcc/system.h"
                              (("#ifndef SIZE_MAX" all)
                               (string-append "#define SIZE_MAX (ULONG_MAX)\n"
                                              all))))))
@@ -2488,9 +2488,9 @@ exec " gcc "/bin/" program
                            ;;  install: cannot stat '.libs/libcc1.so.0.0.0':
                            ;;  No such file or directory
                            ;;convince gcc harder to not build a shared libcc1
-                           (substitute* "Makefile.def"
+                           (substitute-file "Makefile.def"
                              (("module= libcc1; [^;]*;") "module= libcc1;"))
-                           (substitute* "Makefile.in"
+                           (substitute-file "Makefile.in"
                              (("(--target=[$][{]target_alias[}]) --enable-shared \\\\"
                                all target)
                               (string-append target " \\"))))))
@@ -2501,12 +2501,12 @@ exec " gcc "/bin/" program
                       (lambda* (#:key inputs #:allow-other-keys)
                         ;; libcc1.so NEEDs libgcc_s.so, so provide one here
                         ;; to placate the 'validate-runpath' phase.
-                        (substitute* "libcc1/Makefile.in"
+                        (substitute-file "libcc1/Makefile.in"
                           (("la_LDFLAGS =")
                            (string-append "la_LDFLAGS = -Wl,-rpath="
                                           (assoc-ref inputs "gcc") "/lib")))
                         ;; XXX: "g++ -v" is broken (see also libstdc++ above).
-                        (substitute* "libcc1/configure"
+                        (substitute-file "libcc1/configure"
                           (("g\\+\\+ -v") "true")))))
                  (_ #~(add-before 'configure 'return-true
                         (lambda _ #t))))
@@ -2564,7 +2564,7 @@ exec " gcc "/bin/" program
                     ;; (broken spec file), so disable it.
                     (add-before 'configure 'disable-pthreads
                       (lambda _
-                        (substitute* "Configure"
+                        (substitute-file "Configure"
                           (("^libswanted=(.*)pthread" _ before)
                            (string-append "libswanted=" before)))))))
                ;; Do not configure with '-Dusethreads' since pthread
@@ -2679,7 +2679,7 @@ memoized as a function of '%current-system'."
                  (lambda _
                    ;; Pacify version checks so it works with the bootstrap
                    ;; toolchain, since we are not building the full kernel.
-                   (substitute* "scripts/min-tool-version.sh"
+                   (substitute-file "scripts/min-tool-version.sh"
                      (("echo 5\\.1\\.0")  ;GCC
                       "echo 4.8.4")
                      (("echo 2\\.25\\.0") ;binutils
@@ -2882,7 +2882,7 @@ memoized as a function of '%current-system'."
                 '(begin
                    ;; Delete the bundled copy of libexpat.
                    (delete-file-recursively "Modules/expat")
-                   (substitute* "Modules/Setup.dist"
+                   (substitute-file "Modules/Setup.dist"
                      ;; Link Expat instead of embedding the bundled one.
                      (("^#pyexpat.*") "pyexpat pyexpat.c -lexpat\n"))
                    ;; Delete windows binaries
@@ -2907,14 +2907,14 @@ memoized as a function of '%current-system'."
        (modify-phases %standard-phases
          (add-before 'configure 'patch-lib-shells
            (lambda _
-             (substitute* '("Lib/subprocess.py"
+             (substitute-file '("Lib/subprocess.py"
                             "Lib/distutils/tests/test_spawn.py"
                             "Lib/test/support/__init__.py"
                             "Lib/test/test_subprocess.py")
                (("/bin/sh") (which "sh")))))
          (add-before 'configure 'disable-modules
            (lambda _
-             (substitute* "setup.py"
+             (substitute-file "setup.py"
                ;; Disable ctypes, since it requires libffi.
                (("extensions\\.append\\(ctypes\\)") "")
                ;; Prevent the 'ossaudiodev' extension from being
@@ -2931,7 +2931,7 @@ memoized as a function of '%current-system'."
                `((add-before 'build 'fix-regen
                    (lambda* (#:key inputs #:allow-other-keys)
                      (let ((libc (assoc-ref inputs "libc")))
-                       (substitute* "Lib/plat-generic/regen"
+                       (substitute-file "Lib/plat-generic/regen"
                          (("/usr/include/")
                           (string-append libc "/include/")))))))
                '())
@@ -2940,7 +2940,7 @@ memoized as a function of '%current-system'."
                    (lambda* _
                      ;; with glibc 2.41 libm headers conflict with
                      ;; mathmodule.c for sinpi
-                     (substitute* "Modules/mathmodule.c"
+                     (substitute-file "Modules/mathmodule.c"
                        (("sinpi") "m_sinpi")))))
                '()))))
     (native-search-paths
@@ -3004,7 +3004,7 @@ memoized as a function of '%current-system'."
 
                      ;; Tell 'libpthread' where to find 'libihash' on Hurd systems.
                      ,@(if (system-hurd?)
-                           '((substitute* '("sysdeps/mach/Makefile"
+                           '((substitute-file '("sysdeps/mach/Makefile"
                                             "sysdeps/mach/hurd/Makefile")
                                (("LDLIBS-pthread.so =.*")
                                 (string-append "LDLIBS-pthread.so = "
@@ -3143,7 +3143,7 @@ exec ~a/bin/~a-~a -B~a/lib -Wl,-dynamic-linker -Wl,~a/~a \"$@\"~%"
                   ;; Some test programs require pthreads, which we don't have.
                   (add-before 'configure 'no-test-programs
                     (lambda _
-                      (substitute* "tests/Makefile.in"
+                      (substitute-file "tests/Makefile.in"
                         (("^PROGRAMS =.*$")
                          "PROGRAMS =\n")))))))))
 
@@ -3360,7 +3360,7 @@ exec ~a/bin/~a-~a -B~a/lib -Wl,-dynamic-linker -Wl,~a/~a \"$@\"~%"
                    ;; hides system include directories, not those on
                    ;; CPLUS_INCLUDE_PATH.  See discussion at
                    ;; <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=100017>.
-                   (substitute* "libstdc++-v3/src/c++17/Makefile.in"
+                   (substitute-file "libstdc++-v3/src/c++17/Makefile.in"
                      (("AM_CXXFLAGS = ")
                       (string-append "CPLUS_INCLUDE_PATH = "
                                      (string-join
@@ -3508,7 +3508,7 @@ exec ~a/bin/~a-~a -B~a/lib -Wl,-dynamic-linker -Wl,~a/~a \"$@\"~%"
                  (name "coreutils")))
               ;; Use the final Guile, linked against the
               ;; final libc with working iconv, so that
-              ;; 'substitute*' works well when touching
+              ;; 'substitute-file' works well when touching
               ;; test files in Gettext.
               ))
 
