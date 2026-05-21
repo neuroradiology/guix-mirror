@@ -995,13 +995,18 @@ end of a line; by itself it won't match the terminating newline of a line."
 
 (define-syntax substitute-impl
   (syntax-rules ()
-    ((substitute* file ((regexp match-var ...) body ...) ...)
+    ((substitute* file strict? ((regexp match-var ...) body ...) ...)
      (let ()
        (define (substitute-one-file file-name)
          (substitute
           file-name
           (list (cons regexp
                       (lambda (l m+)
+                        (when (and strict? (= 0 (length m+)))
+                          (error
+                           (format #f
+                                   "regexp \"~a\" does not match in file \"~a\""
+                                   regexp file-name)))
                         ;; Iterate over matches M+ and return the
                         ;; modified line based on L.
                         (let loop ((m* m+)  ; matches
