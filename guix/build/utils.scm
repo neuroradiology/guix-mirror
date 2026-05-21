@@ -1034,7 +1034,7 @@ end of a line; by itself it won't match the terminating newline of a line."
           (substitute-one-file f)))))))
 
 (define-syntax substitute*
-  (syntax-rules ()
+  (lambda (x)
     "Substitute REGEXP in FILE by the string returned by BODY.  BODY is
 evaluated with each MATCH-VAR bound to the corresponding positional regexp
 sub-expression.  For example:
@@ -1057,9 +1057,17 @@ Alternatively, FILE may be a list of file names, in which case they are
 all subject to the substitutions.
 
 Be careful about using '$' to match the end of a line; by itself it won't
-match the terminating newline of a line."
-    ((substitute* file ((regexp match-var ...) body ...) ...)
-     (substitute-impl file ((regexp match-var ...) body ...) ...))))
+match the terminating newline of a line.
+
+This function is deprecated in favour of @code{substitute-file}, since it is silently fails when REGEXP does not match."
+    ;; Can’t use (guix diagnostics) from this module.
+    (format (current-error-port)
+            "warning: '~a' is deprecated, use '~a' instead~%"
+            'substitute*
+            'substitute-file)
+    (syntax-case x ()
+      ((substitute* file ((regexp match-var ...) body ...) ...)
+       #'(substitute-impl file #f ((regexp match-var ...) body ...) ...)))))
 
 (define-syntax substitute-file
   (syntax-rules ()
