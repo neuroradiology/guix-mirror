@@ -208,7 +208,7 @@ needed."
         (let ((errno (system-error-errno (cons key args))))
           (format (current-error-port) "~a: ~a\n"
                   (strerror errno) file-name)
-          (format (current-error-port) "Ignoring...Good Luck!\n"))))))
+          (apply throw key args))))))
 
 (define-syntax-rule (false-if-EEXIST exp)
   "Evaluate EXP but return #f if it raises to 'system-error with EEXIST."
