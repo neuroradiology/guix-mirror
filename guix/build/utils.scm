@@ -103,6 +103,7 @@
             with-atomic-file-replacement
             substitute
             substitute*
+            substitute-file
             dump-port
             set-file-time
             patch-shebang
@@ -1059,6 +1060,43 @@ Be careful about using '$' to match the end of a line; by itself it won't
 match the terminating newline of a line."
     ((substitute* file ((regexp match-var ...) body ...) ...)
      (substitute-impl file ((regexp match-var ...) body ...) ...))))
+
+(define-syntax substitute-file
+  (syntax-rules ()
+    "Substitute REGEXP in FILE by the string returned by BODY.  BODY is
+evaluated with each MATCH-VAR bound to the corresponding positional regexp
+sub-expression.  For example:
+
+  (substitute-file file
+     ((\"hello\")
+      \"good morning\\n\")
+     ((\"foo([a-z]+)bar(.*)$\" all letters end)
+      (string-append \"baz\" letters end)))
+
+Here, anytime a line of FILE contains \"hello\", it is replaced by \"good
+morning\".  Anytime a line of FILE matches the second regexp, ALL is bound to
+the complete match, LETTERS is bound to the first sub-expression, and END is
+bound to the last one.
+
+When one of the MATCH-VAR is `_', no variable is bound to the corresponding
+match substring.
+
+Alternatively, FILE may be a list of file names, in which case they are
+all subject to the substitutions.
+
+If any of REGEXP does not match any of FILE, throw an error. This can be disabled with the strict? keyword:
+
+  (substitute-file (list file1 file2)
+     #:strict? #f
+     ((\"hello\")
+      \"good morning\\n\"))
+
+Be careful about using '$' to match the end of a line; by itself it won't
+match the terminating newline of a line."
+    ((substitute-file file ((regexp match-var ...) body ...) ...)
+     (substitute-impl file #t ((regexp match-var ...) body ...) ...))
+    ((substitute-file file #:strict? strict? ((regexp match-var ...) body ...) ...)
+     (substitute-impl file strict? ((regexp match-var ...) body ...) ...))))
 
 
 ;;;
