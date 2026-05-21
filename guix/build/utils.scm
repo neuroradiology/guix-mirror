@@ -993,31 +993,8 @@ end of a line; by itself it won't match the terminating newline of a line."
     ((let-matches index match () body ...)
      (begin body ...))))
 
-(define-syntax substitute*
+(define-syntax substitute-impl
   (syntax-rules ()
-    "Substitute REGEXP in FILE by the string returned by BODY.  BODY is
-evaluated with each MATCH-VAR bound to the corresponding positional regexp
-sub-expression.  For example:
-
-  (substitute* file
-     ((\"hello\")
-      \"good morning\\n\")
-     ((\"foo([a-z]+)bar(.*)$\" all letters end)
-      (string-append \"baz\" letters end)))
-
-Here, anytime a line of FILE contains \"hello\", it is replaced by \"good
-morning\".  Anytime a line of FILE matches the second regexp, ALL is bound to
-the complete match, LETTERS is bound to the first sub-expression, and END is
-bound to the last one.
-
-When one of the MATCH-VAR is `_', no variable is bound to the corresponding
-match substring.
-
-Alternatively, FILE may be a list of file names, in which case they are
-all subject to the substitutions.
-
-Be careful about using '$' to match the end of a line; by itself it won't
-match the terminating newline of a line."
     ((substitute* file ((regexp match-var ...) body ...) ...)
      (let ()
        (define (substitute-one-file file-name)
@@ -1049,6 +1026,34 @@ match the terminating newline of a line."
           (for-each substitute-one-file files))
          ((? string? f)
           (substitute-one-file f)))))))
+
+(define-syntax substitute*
+  (syntax-rules ()
+    "Substitute REGEXP in FILE by the string returned by BODY.  BODY is
+evaluated with each MATCH-VAR bound to the corresponding positional regexp
+sub-expression.  For example:
+
+  (substitute* file
+     ((\"hello\")
+      \"good morning\\n\")
+     ((\"foo([a-z]+)bar(.*)$\" all letters end)
+      (string-append \"baz\" letters end)))
+
+Here, anytime a line of FILE contains \"hello\", it is replaced by \"good
+morning\".  Anytime a line of FILE matches the second regexp, ALL is bound to
+the complete match, LETTERS is bound to the first sub-expression, and END is
+bound to the last one.
+
+When one of the MATCH-VAR is `_', no variable is bound to the corresponding
+match substring.
+
+Alternatively, FILE may be a list of file names, in which case they are
+all subject to the substitutions.
+
+Be careful about using '$' to match the end of a line; by itself it won't
+match the terminating newline of a line."
+    ((substitute* file ((regexp match-var ...) body ...) ...)
+     (substitute-impl file ((regexp match-var ...) body ...) ...))))
 
 
 ;;;
@@ -1168,7 +1173,7 @@ FILE are kept unchanged."
                                                   "patch-shebang: ~a: changing `~a' to `~a'~%"
                                                   file (string-append interp " " arg1) bin)
                                           (patch p bin rest))
-                                      (begin 
+                                      (begin
                                         (format (current-error-port)
                                                 "patch-shebang: ~a: changing `~a' to `~a'~%"
                                                 file interp bin)
