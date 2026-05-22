@@ -14792,6 +14792,27 @@ enforced method signatures and consistent documentation.")
 releases.")
     (license license:expat)))
 
+(define-public python-jaraco-stream
+  (package
+    (name "python-jaraco-stream")
+    (version "3.0.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jaraco/jaraco.stream")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0jsmyh37m78gfk70n3j5k5djh6pajn96sbkfi987sjil3r3ix854"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-more-itertools))
+    (native-inputs (list python-pytest python-setuptools python-setuptools-scm))
+    (home-page "https://github.com/jaraco/jaraco.stream")
+    (synopsis "routines for dealing with data streams")
+    (description "routines for dealing with data streams.")
+    (license license:expat)))
+
 (define-public python-jaraco-vcs
   (package
     (name "python-jaraco-vcs")
