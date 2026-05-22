@@ -2704,6 +2704,30 @@ Codeberg, a member of the ``Owners'' team can run:
 applications settings page}, granting read/write access to the
 @samp{organization} permission.
 
+@subsection Maintainers
+
+The project maintainers are the team of people responsible for:
+
+@enumerate
+@item
+Enforcing GNU and Guix policies, such as the project’s commitment to be
+released under a copyleft free software license (GPLv3+) and to follow
+the Free System Distribution Guidelines (FSDG).
+
+@item
+Enforcing our code of conduct: maintainers are the contact point for
+anyone who wants to report abuse.
+
+@item
+Making decisions, about code or anything, when consensus cannot be
+reached and a decision is needed.
+@end enumerate
+
+The team can be reached privately at @email{guix-maintainers@@gnu.org}.
+
+Notes for the regular meetings can be found in the
+@uref{https://codeberg.org/guix/maintenance/src/branch/master/doc/maintainers/meetings,maintenance repository}.
+
 @node Making Decisions
 @section Making Decisions
 
