@@ -15067,6 +15067,25 @@ finding unresolved symbols in Python code and their corresponding imports.")
 enforced method signatures and consistent documentation.")
     (license license:expat)))
 
+(define-public python-jaraco-logging
+  (package
+    (name "python-jaraco-logging")
+    (version "3.4.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "jaraco_logging" version))
+       (sha256
+        (base32 "1yvmnyq120sqfcbzvqrcjk5a35jqh0fqbvfnn6gfcz27d21xrmp7"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-tempora))
+    (native-inputs (list python-pytest python-setuptools python-setuptools-scm))
+    (home-page "https://github.com/jaraco/jaraco.logging")
+    (synopsis "Support for Python's logging facility")
+    (description "This package allows soliciting log-level info from
+command-line parameters.")
+    (license license:expat)))
+
 (define-public python-jaraco-packaging
   (package
     (name "python-jaraco-packaging")
