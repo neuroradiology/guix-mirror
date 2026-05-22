@@ -43,6 +43,7 @@
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 James Smith <jsubuntuxp@disroot.org>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Jan Wielkiewicz <tona_kosmicznego_smiecia@interia.pl>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -725,14 +726,15 @@ typically encountered in feature film production.")
 (define-public blender
   (package
     (name "blender")
-    (version "3.6.23")                   ;4.2.x+ requires Python >= 3.12
+    (version "4.5.10")
     (source (origin
-              (method url-fetch)
-              (uri (string-append "https://download.blender.org/source/"
-                                  "blender-" version ".tar.xz"))
+              (method git-fetch/lfs) ;Needs LFS because .blender files are dummies
+              (uri (git-reference
+                     (url "https://projects.blender.org/blender/blender.git")
+                     (commit (string-append "v" version))))
               (sha256
                (base32
-                "16ah70kqznxz60n39d4hnlnwh1vi7xn9kx37di708n03l5bn6mmw"))))
+                "1v0dyqx4vh90vvvw7ac3lr0warnj6s2bhazjaq8ix7ak7pbg1bd5"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -776,20 +778,39 @@ typically encountered in feature film production.")
                                "/site-packages/")))
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'install-assets
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let ((datafiles-input #$(this-package-input "blender-assets")))
+                (copy-recursively datafiles-input "./release/datafiles/assets"))))
+          (add-after 'install 'link-python-binary
+            (lambda* (#:key outputs #:allow-other-keys)
+              (let* ((out (assoc-ref outputs "out"))
+                     (blender-dir (string-append out "/share/blender/"
+                                                 #$(version-major+minor version)))
+                     (blender-python-dir (string-append blender-dir "/python")))
+                ;; 1. Ensure the parent directory (.../share/blender/4.5) exists
+                (mkdir-p blender-dir)
+                ;; 2. Symlink the ENTIRE python input prefix directly as the "python" folder
+                (symlink #$(this-package-input "python")
+                         blender-python-dir))))
           (add-after 'install 'wrap-bin
             (lambda* (#:key outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
                      (python-path (getenv "GUIX_PYTHONPATH")))
-                (wrap-program (string-append out "/bin/blender")
-                  `("GUIX_PYTHONPATH" ":" prefix (,python-path)))))))))
+                (if python-path
+                    (wrap-program (string-append out "/bin/blender")
+                      `("GUIX_PYTHONPATH" ":" prefix (,python-path))))))))))
+    (native-inputs (list pkg-config))
     (inputs
      (list bash-minimal
+           blender-assets
            boost
            bullet
            eigen
            embree
            ffmpeg-6
            fftw
+           fftwf
            freetype-with-brotli
            glew
            glog
@@ -817,6 +838,9 @@ typically encountered in feature film production.")
            pugixml
            python
            python-numpy-1
+           shaderc
+           vulkan-headers
+           vulkan-loader
            zlib
            `(,zstd "lib")))
     (home-page "https://www.blender.org/")
