@@ -1558,6 +1558,55 @@ supports:
 @end itemize")
     (license license:expat)))
 
+(define-public python-irc
+  (package
+    (name "python-irc")
+    (version "20.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jaraco/irc")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1x7n52sz5dq94mbg20qy1lf2ar3zbka6d3m55w3p1bj2j7fbhakq"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags ''("-k" "not project") ; Top level treated as test.
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install-data
+            (lambda _
+              (for-each
+               (lambda (file)
+                 (install-file
+                  (string-append "irc/" file)
+                  (string-append #$output "/lib/python3.11/site-packages/irc")))
+               '("codes.txt" "rfc2812.txt")))))))
+    (propagated-inputs (list python-importlib-metadata
+                             python-importlib-resources
+                             python-jaraco-collections
+                             python-jaraco-functools
+                             python-jaraco-logging
+                             python-jaraco-stream
+                             python-jaraco-text
+                             python-more-itertools
+                             python-pytz
+                             python-tempora))
+    (native-inputs (list python-pygments
+                         python-pytest
+                         python-pytest-checkdocs
+                         python-pytest-enabler
+                         ruff
+                         python-setuptools
+                         python-setuptools-scm))
+    (home-page "https://github.com/jaraco/irc")
+    (synopsis "IRC (Internet Relay Chat) protocol library for Python")
+    (description "IRC (Internet Relay Chat) protocol library for Python.")
+    (license license:expat)))
+
 (define-public python-id
   (package
     (name "python-id")
