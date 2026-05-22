@@ -8,7 +8,7 @@
 # Copyright © 2017 Leo Famulari <leo@famulari.name>
 # Copyright © 2017 Ricardo Wurmus <rekado@elephly.net>
 # Copyright © 2017, 2020, 2023, 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
-# Copyright © 2017 Arun Isaac <arunisaac@systemreboot.net>
+# Copyright © 2017, 2026 Arun Isaac <arunisaac@systemreboot.net>
 # Copyright © 2018 Nikita <nikita@n0.is>
 # Copyright © 2018 Julien Lepiller <julien@lepiller.eu>
 # Copyright © 2018 Oleg Pykhalov <go.wigust@gmail.com>
@@ -1272,7 +1272,11 @@ if in_git_p
 
 # Note: the following git commands may fail and produce empty variables,
 # e.g. when working on a work tree in a container.
-GIT_HOOKS_DIR := $(shell git rev-parse --git-path hooks 2>/dev/null)
+
+# We cannot use `git rev-parse --git-path hooks': It would return
+# core.hooksPath when it is configured, and we would be writing to the global
+# hooks path instead of the local per-repository hooks path.
+GIT_HOOKS_DIR := $(shell git rev-parse --git-dir 2>/dev/null)/hooks
 GIT_CONFIG_FILE := $(shell git rev-parse --git-path config 2>/dev/null)
 $(GIT_HOOKS_DIR):
 	if [ -n "$(GIT_HOOKS_DIR)" ]; then mkdir -p "$@"; fi
