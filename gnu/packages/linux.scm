@@ -7598,14 +7598,9 @@ performance mode, and custom scripts.")
      (list
       #:configure-flags
       #~(list
-         ;; Without --disable-documentation, it complains about missing
-         ;; python-sphinx on systems where this package isn't available
-         ;; (because it requires Rust).
-         #$@(if (member (%current-system)
-                        (package-transitive-supported-systems
-                         python-sphinx))
-                '()
-                '("--disable-documentation"))
+         ;; Disable the documentation
+         ;; it requires python-sphinx which depends on rust.
+         "--disable-documentation"
          ;; The ‘Python support’ was never actually installed by previous
          ;; versions of this package, but did prevent cross-compilation.
          "--disable-python")
@@ -7649,11 +7644,6 @@ performance mode, and custom scripts.")
                   `(,zstd "static")))
     (native-inputs
      (append
-      ;; For building documentation.  Since python-sphinx requires Rust, add
-      ;; it conditionally depending on such support.
-      (if (supported-package? python-sphinx)
-          (list python-wrapper python-sphinx python-sphinx-rtd-theme)
-          '())
       (list pkg-config
             acl                                   ;for tests
             lvm2                                  ;for dmsetup
