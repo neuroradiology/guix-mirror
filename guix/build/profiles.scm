@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2015, 2017-2022 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2026 Evgeny Pisemsky <mail@pisemsky.site>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -28,7 +29,8 @@
   #:use-module (ice-9 pretty-print)
   #:re-export (symlink-relative)                  ;for convenience
   #:export (ensure-writable-directory
-            build-profile))
+            build-profile
+            profile->environment))
 
 ;;; Commentary:
 ;;;
@@ -226,6 +228,24 @@ search paths of MANIFEST's entries."
 
     ;; Write 'OUTPUT/etc/profile'.
     (build-etc/profile output search-paths)))
+
+(define (profile->environment profile)
+  "Given a PROFILE path, return its environment as a list of strings of the
+form VARIABLE=VALUE (as in the Guile's 'environ' procedure)."
+  (define manifest
+    (call-with-input-file (in-vicinity profile "manifest") read))
+
+  (define-values (_ search-paths)
+    (manifest-sexp->inputs+search-paths manifest))
+
+  (define spec-value-pairs
+    (evaluate-search-paths search-paths (list profile)))
+
+  (map (match-lambda
+         ((spec . value)
+          (string-append
+           (search-path-specification-variable spec) "=" value)))
+       spec-value-pairs))
 
 ;;; Local Variables:
 ;;; eval: (put 'let-fields 'scheme-indent-function 2)
