@@ -134,7 +134,9 @@ Carnegie Mellon University.")
     (build-system gnu-build-system)
     (arguments
      (list
-      #:configure-flags #~(list "--disable-static")
+      #:configure-flags
+      #~(list "CFLAGS=-g -O2 -Wno-error=int-conversion"
+              "--disable-static")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'set-shell-file-name
