@@ -53,6 +53,7 @@
             home-xdg-user-directories-configuration-download
             home-xdg-user-directories-configuration-music
             home-xdg-user-directories-configuration-pictures
+            home-xdg-user-directories-configuration-projects
             home-xdg-user-directories-configuration-publicshare
             home-xdg-user-directories-configuration-templates
             home-xdg-user-directories-configuration-videos
