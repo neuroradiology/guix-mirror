@@ -23259,8 +23259,8 @@ enable use outside LaTeX source.")
       (license license:gpl3+))))
 
 (define-public emacs-yascroll
-  ;; Tagged 0.2.0 release is very outdated (2020) and does not include a license file.
-  ;; So use a recent up-to-date commit instead.
+  ;; The tagged 0.2.0 release is very outdated (2020) and does not include
+  ;; a license file, so use a recent commit on the default branch instead.
   (let ((commit "95e24b79ee6b9e1d069670902cd526ba1d8e4ac2")
         (revision "0"))
     (package
