@@ -18256,30 +18256,6 @@ specification.")
 is binding LibSass.")
     (license license:expat)))
 
-(define-public python-idna-ssl
-  (package
-    (name "python-idna-ssl")
-    (version "1.0.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/aio-libs/idna-ssl")
-              (commit (string-append "v" version))))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1fj4zkcnx3mk7kbnf4d6pjgv331n17wzpphpwdnmr498ghbsph9k"))))
-    (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))  ;circular dependency with python-aiohttp
-    (native-inputs (list python-setuptools))
-    (propagated-inputs (list python-idna))
-    (home-page "https://github.com/aio-libs/idna-ssl")
-    (synopsis "Support Unicode(idna) domains for Python's @code{ssl} module")
-    (description
-     "This package provides Unicode(idna) domains support for Python's
-@code{ssl} module.  It patches @code{ssl.match_hostname} for that purpose.")
-    (license license:expat)))
-
 ;; It may be removed after 2026-01-24.
 (define-deprecated/public-alias python-path-bootstrap python-path)
 (define-deprecated/public-alias python-pathpy python-path)
