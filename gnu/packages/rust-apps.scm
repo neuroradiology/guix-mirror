@@ -1734,6 +1734,49 @@ repositories.")
     (description "This package provides a fast Terminal UI for git.")
     (license license:expat)))
 
+(define-public harper
+  (package
+    (name "harper")
+    (version "2.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Automattic/harper")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mhk9pj6vl174pl1rvwfj80xviz6yhhcdnzk2qrp6wpxb6x3c07l"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-install-paths
+      ''("harper-cli" "harper-ls")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-custom-libfuzzer-dir
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; Point rust-libfuzzer-sys at Guix's location of libfuzzer
+              (setenv "CUSTOM_LIBFUZZER_PATH"
+                      (search-input-file inputs "/lib/linux/libclang_rt.fuzzer-x86_64.a")))))))
+    (native-inputs
+     (list pkg-config clang llvm))
+    (inputs (cons* clang-runtime ;; For LLVM's libfuzzer
+                   curl
+                   `(,zstd "lib")
+                   (cargo-inputs 'harper)))
+    (home-page "https://writewithharper.com/")
+    (synopsis "Offline, privacy-first grammar checker")
+    (description
+     "Harper is a grammar checker designed to run anywhere there is prose text.
+Harper uses decades of natural language research to analyze exactly how your
+words come together.  If something is off, Harper lets you know.  Harper
+provides a language server @code{harper-ls} which lets you find and correct
+errors in plain-text files in any editor you wish, the same as you would with
+programming languages.")
+    (license license:asl2.0)))
+
 (define-public helvum
   (package
     (name "helvum")
