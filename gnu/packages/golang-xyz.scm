@@ -4130,7 +4130,6 @@ Supported Barcode Types:
 @end itemize")
     (license license:expat)))
 
-;; Depedency of scc
 (define-public go-github-com-boyter-gocodewalker
   (package
     (name "go-github-com-boyter-gocodewalker")
@@ -4153,11 +4152,10 @@ Supported Barcode Types:
     (description
      "Library to help with walking of code directories in Go.
 The problem.  You want to walk the directories of a code repository.
-You want to respect .gitignore and .ignore files, and some are nested.
-This library is the answer.")
+You want to respect @file{.gitignore} and @file{.ignore} files, and some are
+nested.  This library is the answer.")
     (license license:expat)))
 
-;; Depedency of scc
 (define-public go-github-com-boyter-simplecache
   (package
     (name "go-github-com-boyter-simplecache")
