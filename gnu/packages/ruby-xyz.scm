@@ -31,7 +31,7 @@
 ;;; Copyright © 2022-2025 Remco van 't Veer <remco@remworks.net>
 ;;; Copyright © 2022 Taiju HIGASHI <higashi@taiju.info>
 ;;; Copyright © 2023 Yovan Naumovski <yovan@gorski.stream>
-;;; Copyright © 2023, 2024, 2025 gemmaro <gemmaro.dev@gmail.com>
+;;; Copyright © 2023, 2024, 2025, 2026 gemmaro <gemmaro.dev@gmail.com>
 ;;; Copyright © 2023, 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2023, 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2023-2025 Hartmut Goebel <h.goebel@crazy-compilers.com>
@@ -3672,8 +3672,8 @@ two hashes.")
 
 (define-public ruby-hydra-minimal
   ;; No releases yet.
-  (let ((commit "a4cab705a8a281e4356cb6a05a1946443ad9d53b")
-        (revision "1"))
+  (let ((commit "d985443af5ea81f4ca13559380d20e96140de56e")
+        (revision "2"))
     (package
       (name "ruby-hydra-minimal")
       (version (git-version "0.0.0" revision commit))
@@ -3687,18 +3687,11 @@ two hashes.")
                 (patches (search-patches "ruby-hydra-minimal-no-byebug.patch"))
                 (sha256
                  (base32
-                  "1swzab7i4cqk1bck7p5m3bh526jh0v6m9qq720r3270zbjc8x8z3"))))
+                  "0mlc6zw9vwxx4zgxjdpk8qn6ibplm80k6w4axc6k7m1l5dg65jqd"))))
       (build-system ruby-build-system)
       (arguments
        (list
-        #:tests? #f ; Avoid rspec dependency.
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-after 'unpack 'fix-ruby-3.3-build
-              (lambda _
-                (substitute* "lib/hydra.rb"
-                  (("exists\\?")
-                   "exist?")))))))
+        #:tests? #f)) ;avoid rspec dependency.
       (synopsis "Ruby hyphenation patterns")
       (description
        "ruby-hydra-minimal is a Ruby library for working with hyphenation patterns.
