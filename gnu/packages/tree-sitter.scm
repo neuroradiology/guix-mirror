@@ -52,7 +52,7 @@
 (define-public tree-sitter
   (package
     (name "tree-sitter")
-    (version "0.25.3")
+    (version "0.26.9")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -61,7 +61,7 @@
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0cck2wa17figxww7lb508sgwy9sbyqj89vxci07hiscr5sgdx9y5"))
+                "1v8p64axsm3vwqgxk7497694dcn5bzxpi0csn9apwa84h1dn25d2"))
               (modules '((guix build utils)))
               (snippet #~(begin
                            ;; Remove bundled ICU parts
