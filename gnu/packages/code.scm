@@ -477,7 +477,7 @@ cloc can handle a greater variety of programming languages.")
 (define-public scc
   (package
     (name "scc")
-    (version "3.3.5")
+    (version "3.7.0")
     (source
      (origin
        (method git-fetch)
@@ -486,7 +486,7 @@ cloc can handle a greater variety of programming languages.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0fvp9ab65vwn3dn0wm8l63rrp5fz1gpymcxs8yr0h4s5zmrsg9zf"))))
+        (base32 "1kybs8849whpl1rgbgnwcy0z9nb1jzcjdimba91n6zng9ksz9sl0"))))
     (build-system go-build-system)
     (arguments
      (list
