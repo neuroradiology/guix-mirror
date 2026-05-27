@@ -266,6 +266,13 @@
                 (("\\(condition-case nil \\(load-average\\) \\(error\\)\\)"
                   all)
                  (format #f "(and (system-name) ~a)" all)))))
+          ;; Only necessary for 30.* version
+          (add-after 'unpack 'patch-treesit-0.26
+            (lambda* _
+              (substitute* '("src/treesit.c"
+                             "doc/lispref/parsing.texi")
+                (("ts_language_version")
+                 "ts_language_abi_version"))))
           (add-after 'unpack 'patch-program-file-names
             (lambda* (#:key inputs #:allow-other-keys)
               ;; Substitute "sh" command.
