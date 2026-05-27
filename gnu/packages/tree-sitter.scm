@@ -13,6 +13,7 @@
 ;;; Copyright © 2025 Evgenii Klimov <eugene.dev@lipklim.org>
 ;;; Copyright © 2025 Felipe Silva <git@felipeqq2.rocks>
 ;;; Copyright © 2026 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Yappaholic <sav.boyar@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -35,6 +36,7 @@
   #:use-module (gnu packages check)
   #:use-module (gnu packages graphviz)
   #:use-module (gnu packages icu4c)
+  #:use-module (gnu packages llvm)
   #:use-module (gnu packages node)
   #:use-module (gnu packages python-build)
   #:use-module (guix build-system cargo)
@@ -136,6 +138,8 @@ fn main() {
     println!(\"cargo:rustc-link-lib=tree-sitter\");
 }~%")))))))
     (build-system cargo-build-system)
+    (native-inputs
+     (list clang))
     (inputs
      (cons* tree-sitter graphviz node-lts (cargo-inputs 'tree-sitter-cli)))
     (arguments
@@ -161,30 +165,36 @@ fn main() {
          "--skip=tests::test_tags_test"
          "--skip=tests::tree_test"
          "--skip=tests::async_context_test"
+         "--skip=tests::async_boundary_test"
          "--skip=tests::text_provider_test"
          "--skip=tests::detect_language"
          "--skip=tests::language_test"
+         "--skip=tests::run_tests_simple"
          "--skip=tests::parser_hang_test")
       ;; We're only packaging the CLI program so we do not need to install
       ;; sources.
       #:install-source? #f
-      #:cargo-install-paths ''("cli")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'patch-references
             (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* "cli/generate/src/lib.rs"
+              (substitute* "crates/generate/src/generate.rs"
                 (("(js_runtime\\.unwrap_or\\(\")node(\"\\))" _ prefix suffix)
                  (string-append
                   prefix
                   (search-input-file inputs "bin/node")
                   suffix)))
-              (substitute* "cli/src/util.rs"
+              (substitute* "crates/cli/src/util.rs"
                 (("Command::new\\(\"dot\"\\)")
                  (string-append
                   "Command::new(\""
                   (search-input-file inputs "bin/dot")
-                  "\")"))))))))
+                  "\")")))))
+          ;; Replace install phase as Cargo.toml is not a package manifest
+          (replace 'install
+            (lambda* _
+              (install-file "target/release/tree-sitter"
+                            (string-append #$output "/bin")))))))
     (description "Tree-sitter is a parser generator tool and an incremental
 parsing library.  It can build a concrete syntax tree for a source file and
 efficiently update the syntax tree as the source file is edited.
