@@ -39780,6 +39780,38 @@ for linkify-it-py projects.")
 Universal Dependencies data.")
     (license license:gpl3+)))
 
+(define-public python-udtools
+  (package
+    (name "python-udtools")
+    (version "0.2.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/UniversalDependencies/tools")
+              (commit (string-append "py" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "09pdjwzvcjzrfbs8zlby09k3rg0avvpvhxihby18bmkajkl32n1z"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-path
+            (lambda _
+              (chdir "udtools"))))))
+    (propagated-inputs
+     (list python-regex python-udapi))
+    (native-inputs
+     (list python-pytest python-setuptools))
+    (home-page "https://universaldependencies.org/")
+    (synopsis "Tools for Universal Dependencies")
+    (description "Collection of Python scripts for manipulating Universal
+Dependencies.")
+    (license license:gpl2+)))
+
 (define-public python-ujson
   (package
     (name "python-ujson")
