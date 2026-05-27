@@ -129,6 +129,7 @@
   #:use-module (gnu packages linux)
   #:use-module (gnu packages llvm)
   #:use-module (gnu packages logging)
+  #:use-module (gnu packages lua)
   #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages man)
   #:use-module (gnu packages maths)
@@ -168,6 +169,7 @@
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages video)
   #:use-module (gnu packages vim) ;xxd
+  #:use-module (gnu packages vulkan)
   #:use-module (gnu packages web)
   #:use-module (gnu packages webkit)
   #:use-module (gnu packages wine)
@@ -8627,3 +8629,150 @@ including:
 @item Stereo tools
 @end itemize")
     (license license:gpl3+)))
+
+(define-public pipewire
+  (package
+    (name "pipewire")
+    (version "1.6.2")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://gitlab.freedesktop.org/pipewire/pipewire")
+                    (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "01jvq9ck8dhkbmw21jw0frgbgvzwfq1dxkvl3zynrj179kpm4v9w"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list (string-append "-Dudevrulesdir=" #$output "/lib/udev/rules.d")
+              "-Dman=enabled"
+              "-Drlimits-install=false"
+              "-Dsession-managers=[]"
+              "-Dsysconfdir=/etc"
+              "-Dlibsystemd=disabled"
+
+              ;; XXX: link with -Wl,--no-as-needed so that libgcc_s.so.1 does not get dropped
+              ;; Otherwise test_loop will fail with:
+              ;;   libgcc_s.so.1 must be installed for pthread_cancel to work
+              "-Db_asneeded=false")))
+    (native-inputs
+     (list `(,glib "bin")
+           pkg-config
+           doxygen
+           python
+           python-docutils))
+    (inputs (list alsa-lib
+                  avahi
+                  bluez
+                  dbus
+                  eudev
+                  ffmpeg
+                  gst-plugins-base
+                  gstreamer
+                  jack-2
+                  ldacbt
+                  libcamera-minimal
+                  libdrm
+                  libfdk
+                  libfreeaptx
+                  libsndfile
+                  libusb
+                  openssl ; raop sink
+                  libva
+                  pulseaudio
+                  readline ; for pw-cli
+                  sbc
+                  vulkan-headers
+                  vulkan-loader
+                  webrtc-audio-processing))
+    (home-page "https://pipewire.org/")
+    (synopsis "Server and user space API to deal with multimedia pipelines")
+    (description
+     "PipeWire is a project that aims to greatly improve handling of audio and
+video under Linux.  It aims to support the usecases currently handled by both
+PulseAudio and Jack and at the same time provide same level of powerful handling
+of Video input and output.  It also introduces a security model that makes
+interacting with audio and video devices from containerized applications easy,
+with supporting Flatpak applications being the primary goal.  Alongside Wayland
+and Flatpak we expect PipeWire to provide a core building block for the future
+of Linux application development.")
+    (license license:lgpl2.0+)))
+
+(define-public pipewire-minimal
+  ;; Used as libpipewire to reduce closure size and avoid dependency cycles.
+  (hidden-package
+   (package
+     (inherit pipewire)
+     (name "pipewire-minimal")
+     (arguments
+      (list
+       #:configure-flags
+       #~(list "-Dsession-managers=[]"
+               "-Ddbus=disabled"
+               "-Dflatpak=disabled"
+               ;; XXX: Otherwise test_loop will fail with:
+               ;;   libgcc_s.so.1 must be installed for pthread_cancel to work
+               "-Db_asneeded=false")))
+     (native-inputs '())
+     (inputs '()))))
+
+(define-public pipewire-minimal-1.4
+  (package
+    (inherit pipewire-minimal)
+    (name "pipewire")
+    (version "1.4.10")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://gitlab.freedesktop.org/pipewire/pipewire")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "14rsdbcsyyhjh7hvbq3d84f6s0fllvq6vpg39cxcd7l8fn4zc2zw"))))))
+
+(define-public wireplumber
+  (package
+    (name "wireplumber")
+    (version "0.5.12")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url
+              "https://gitlab.freedesktop.org/pipewire/wireplumber.git")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dljz669ywy1lvvn0jh14ymynmbii45q5vay71zajpcg31249dyw"))))
+    (build-system meson-build-system)
+    (arguments
+     `(#:configure-flags '("-Dsystemd=disabled"
+                           "-Dsystem-lua=true")))
+    (native-inputs
+     (list `(,glib "bin")
+           pkg-config python-minimal))
+    (inputs (list dbus elogind glib lua pipewire))
+    (home-page "https://gitlab.freedesktop.org/pipewire/wireplumber")
+    (synopsis "Session / policy manager implementation for PipeWire")
+    (description "WirePlumber is a modular session / policy manager for
+PipeWire and a GObject-based high-level library that wraps PipeWire's API,
+providing convenience for writing the daemon's modules as well as external
+tools for managing PipeWire.")
+    (license license:expat)))
+
+(define-public wireplumber-minimal
+  (let ((base wireplumber))
+    (package
+      (inherit base)
+      (name "wireplumber-minimal")
+      (arguments
+       (substitute-keyword-arguments arguments
+         ((#:configure-flags flags ''())
+          #~(cons "-Delogind=disabled" #$flags))))
+      (inputs
+       (modify-inputs inputs
+         (delete "elogind"))))))
