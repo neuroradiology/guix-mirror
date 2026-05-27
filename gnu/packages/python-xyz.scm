@@ -18335,9 +18335,6 @@ is binding LibSass.")
 @code{ssl} module.  It patches @code{ssl.match_hostname} for that purpose.")
     (license license:expat)))
 
-;; It may be removed after 2026-01-24.
-(define-deprecated/public-alias python-path-bootstrap python-path)
-
 (define-public python-pip-run
   (package
     (name "python-pip-run")
