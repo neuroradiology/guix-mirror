@@ -202,7 +202,7 @@
 ;;
 ;; CODE:
 
-(define %racket-version "9.1") ; Remember to update chez-scheme-for-racket!
+(define %racket-version "9.2") ; Remember to update chez-scheme-for-racket!
 (define %racket-commit
   (string-append "v" %racket-version))
 (define %racket-origin
@@ -212,7 +212,7 @@
           (url "https://github.com/racket/racket")
           (commit %racket-commit)))
     (sha256
-     (base32 "1yc6lkydg32998ajnqws83zakksmbp3hb21spq0sfaq4v7wg2ng6"))
+     (base32 "044isnra5s80xpslksc7x1ig7sqxs3jy7dvzv9yzyi2pm0939086"))
     (file-name (git-file-name "racket" %racket-version))
     (patches (search-patches "racket-chez-scheme-bin-sh.patch"
                              "racket-launcher-config-dir.patch"
@@ -707,13 +707,13 @@ DrRacket IDE, are not included.")
        "class-iop" (base32 "08z57q83cr7wnh6g8ah3hdhmsmf9zp1jfs7yvxv188l3hzvygy5l")
        '("class-iop-lib"))
       (simple-racket-origin
-       "compatibility" (base32 "0q5k4p44sf2y4gl69js11qvicyzqwy16ry74bvj1vrn8i8xws55b")
+       "compatibility" (base32 "14jvklchabd2hfp1ffmwghl4va1xill86s7qixqnzxqqhpi895n2")
        '("compatibility" "compatibility-doc" "compatibility-lib"))
       (simple-racket-origin
        "contract-profile" (base32 "068z8flwcznqg0bjk227i2qapqbciyrckgqf8mvk57gxmr6zh3d3")
        '(("contract-profile" ".")))
       (simple-racket-origin
-       "data" (base32 "11ai6c9h0brbblc6xn045ajj4gyrvbjpk1pqcqm1m0dy9q2rzd4a")
+       "data" (base32 "1lx9lq1wrfcdws60q88gkkx8bxy7igla9p4fjhyij75mk80qm6wh")
        '("data" "data-doc" "data-enumerate-lib" "data-lib"))
       (simple-racket-origin
        "datalog" (base32 "0nf6cy4djpyhfvgpa6yn72apbz9s83gp0qg95pzjd0az4v6qwq1s")
@@ -722,7 +722,7 @@ DrRacket IDE, are not included.")
        "db" (base32 "09f2wysqmgs46nbzmwrhbn6jqnkpj6bsabm6s6kw8qmp6azca9q2")
        '("db" "db-doc" "db-lib"))
       (simple-racket-origin
-       "deinprogramm" (base32 "1zkasf94gzp97q0fhrd065d56zv10h0j0ncmaghzglkmjj8c3vvx")
+       "deinprogramm" (base32 "1mknapza1lcwihiyk0zv087zvgs4nlpz8fa5drwgvnljljj1ncya")
        '("deinprogramm"
          "deinprogramm-doc"
          "deinprogramm-lib"
@@ -735,7 +735,7 @@ DrRacket IDE, are not included.")
        "draw" (base32 "157r861rx2avbjpqhrrxwdqxwf5ksvw38km3pw7rxiwvwh9nys8k")
        '("draw" "draw-doc" "draw-lib"))
       (simple-racket-origin
-       "drracket" (base32 "17sszhx5nd549w7kj6pd3c3cyjps2swbp7rmg36yaxm71pli5gs5")
+       "drracket" (base32 "1qwfiz391zpvpficbs4ijqy5i5lvp1kblyrmk82cyrczg8rn1dg5")
        '("drracket"
          "drracket-core"
          "drracket-core-lib"
@@ -754,7 +754,7 @@ DrRacket IDE, are not included.")
        "eopl" (base32 "0qihajdpwf2q7hbs6fsw6mmmzy57kgzgry3vyp9z8w7ay8df3w15")
        '(("eopl" ".")))
       (simple-racket-origin
-       "errortrace" (base32 "02z80khr4kqhcpq1k3djz7jgkwa31vnacid4qx8naab9dkbcp5x8")
+       "errortrace" (base32 "1wycna39hgzrw09sqn9hn16r5nsrmqddgn2czdyfz94r48zi236a")
        '("errortrace" "errortrace-doc" "errortrace-lib"))
       (simple-racket-origin
        "expeditor" (base32 "1nk88jq0blzcw45fr8nwp024cysplayi3paaay4z824lkn1smzaa")
@@ -771,13 +771,13 @@ DrRacket IDE, are not included.")
        "games" (base32 "13z7fnbr48s98lmfxc0nbfhbqkd4hphymy2r63hqm783xzn6ylzi")
        '(("games" ".")))
       (simple-racket-origin
-       "gui" (base32 "1c47622y5cf1p7nnbycaf53m8vakf55lqzv8byqzj7zcvcsh8s16")
+       "gui" (base32 "0i1nw24xmwidvg41776773s8y258xf3zp2w4qlkzqq0mllyi5kiv")
        '("gui" "gui-doc" "gui-lib" "tex-table"))
       (simple-racket-origin
        "gui-pkg-manager" (base32 "1f0ssg37kdk3xn9js616ns345565q39j9h51wzd99753iqd45m92")
        '("gui-pkg-manager-lib"))
       (simple-racket-origin
-       "htdp" (base32 "02a5zny1njys40jfsi2spw82ar0kkbfddpk10al822ajs1manhak")
+       "htdp" (base32 "1plr01svzbrxasc2y256j1am8dviwhlkyxz1splh5va4isqrswx1")
        '("htdp" "htdp-doc" "htdp-lib"))
       (simple-racket-origin
        "html" (base32 "18n1jnjgzfknc8nv8dppi85nb8q08gqdwkg6hfjk08x0p00anx2x")
@@ -792,7 +792,7 @@ DrRacket IDE, are not included.")
        "lazy" (base32 "0rn8kd0ih7aw6fj1g7jdvi5978a6q4hyd6gbh89nb6j5ijvlgn43")
        '(("lazy" ".")))
       (simple-racket-origin
-       "macro-debugger" (base32 "08qmkrvm3qvac4829izmlwl9qrlsc1f6y8yqiradibhm05k7rwg7")
+       "macro-debugger" (base32 "0x3dy0dksz95pqgllwkv6i2jxvkbcnv9h9zpkjfq8dl304z1bkhp")
        '("macro-debugger" "macro-debugger-text-lib"))
       (simple-racket-origin
        "main-distribution" (base32 "0gk7wrwy0r1yllk827h8awfswngl1lhlq765d6s42y841v33jn0i")
@@ -801,7 +801,7 @@ DrRacket IDE, are not included.")
        "make" (base32 "10852fj30bz5r46c3d99s37fkgy5yh44gb01j29sf3kxnhi0g2sa")
        '(("make" ".")))
       (simple-racket-origin
-       "math" (base32 "1mgqxx9lbwhd8if3mxz7ji2wryvihjmq5imn2316skkvr16yy8mx")
+       "math" (base32 "0rspnhdlgsnmr8i5nvp4lfqd9dvsvkj90f7xsic4imd23ja2zxkw")
        '("math" "math-doc" "math-lib"))
       (simple-racket-origin
        "mysterx" (base32 "11p9jzrafw0hizhl0cs4sxx7rv281185q8hryic2rpk0kzjdyr48")
@@ -882,7 +882,7 @@ DrRacket IDE, are not included.")
        "r5rs" (base32 "06rw7aihq4wdr27nan42mfg13fs9lh8d0hf7m9g8m5vmnkd3h2pn")
        '("r5rs" "r5rs-doc" "r5rs-lib"))
       (simple-racket-origin
-       "r6rs" (base32 "1ildnf12i369drf1j24rclyhhpa9p3zjrfkbkb8ggdrajbwkrvsm")
+       "r6rs" (base32 "19pfv07lgkhjqxvy6k5s7wn26rkibrr0lnnfg9b0qybhxscbgjny")
        '("r6rs" "r6rs-doc" "r6rs-lib"))
       (racket-packages-origin
        "racket-cheat" (origin
@@ -899,7 +899,7 @@ DrRacket IDE, are not included.")
        "racklog" (base32 "0i2jnghb5vqmk2f0cppgggyp73zy1q0dlhpvxrzdxw39skmhmgkc")
        '(("racklog" ".")))
       (simple-racket-origin
-       "rackunit" (base32 "191x4lgxg1bbkimdndg6j562zyxq48l0g21f9j2ln2hmh9s1v065")
+       "rackunit" (base32 "1p3mlhjfwr3522ajr4w76j1hrgsjraz4w02jr6jhfw4slbdrcf6b")
        '("rackunit"
          "rackunit-doc"
          "rackunit-gui"
@@ -915,7 +915,7 @@ DrRacket IDE, are not included.")
        "realm" (base32 "0rlvwyd6rpyl0zda4a5p8dp346fvqzc8555dgfnrhliymkxb6x4g")
        '(("realm" ".")))
       (simple-racket-origin
-       "redex" (base32 "1gg36wpd5kw01dwz353j5xvd2c673aws5l3jn2h2rzqlslk49dw7")
+       "redex" (base32 "0mh88bz681rsvfadsnlbjmbf4vwa8bxn7kkxpq408dri0rdd3wb4")
        '("redex"
          "redex-benchmark"
          "redex-doc"
@@ -930,7 +930,7 @@ DrRacket IDE, are not included.")
        "scheme-lib" (base32 "0pcf0y8rp4qyjhaz5ww5sr5diq0wpcdfrrnask7zapyklzx1jx8x")
        '(("scheme-lib" ".")))
       (simple-racket-origin
-       "scribble" (base32 "1h6rkkbvxa6fwcpv6y5n14y984z4bxlhn04hhv8r7398a6jsldg6")
+       "scribble" (base32 "15yawips0w5k7gvbhsl96m9zyq4m5pi4pn6mvd95czczzgdwanim")
        '("scribble"
          "scribble-doc"
          "scribble-html-lib"
@@ -962,7 +962,7 @@ DrRacket IDE, are not included.")
        "snip" (base32 "10727bi2ybn2ahlkpikdknwfzfsppaw5wkvjmzd380jp1fw91q67")
        '("snip" "snip-lib"))
       (simple-racket-origin
-       "typed-racket" (base32 "1cmp3065fp9lm6rsfml7x5bvnilh1fs9k0511l11qdismz2sndpy")
+       "typed-racket" (base32 "1ga5xks970jb5x90v7jn3mbiq4b600ns154g6gnb6brl2b76iy4s")
        '("source-syntax"
          "typed-racket"
          "typed-racket-compatibility"
@@ -970,10 +970,10 @@ DrRacket IDE, are not included.")
          "typed-racket-lib"
          "typed-racket-more"))
       (simple-racket-origin
-       "srfi" (base32 "07q7wdgnf88z1rq0bfpn4b41abhfswa38c0s2hkn325blk53k4a6")
+       "srfi" (base32 "1m35kfwlm7wy16ncvx3ylhd77pj5p1gp7gkkva6b4df2bzzd00fs")
        '("srfi" "srfi-doc" "srfi-lib" "srfi-lite-lib"))
       (simple-racket-origin
-       "string-constants" (base32 "085anm6s5ghg5bfggavknpr52py1a72qwjihvp0rnxpkf181sn8c")
+       "string-constants" (base32 "0pg19dg9fibqyrrsn3h8f0g44lh5xsz8bqw9n1h56wgcfb0xj192")
        '("string-constants" "string-constants-doc" "string-constants-lib"))
       (simple-racket-origin
        "swindle" (base32 "1q8vdxpzczzwdw2mys2caab45yvadmqkixsr29k8pl03n8dsg8j9")
