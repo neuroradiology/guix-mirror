@@ -45,6 +45,7 @@
 ;;; Copyright © 2025 benjamin wil <hey@benjaminwil.info>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2026 Ignatius Menzies <ignatius.menzies@gmail.com>
+;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1400,13 +1401,16 @@ interface with CI pipeline UIs.")
            libxcrypt
            perl
            python-wrapper
-           qtbase-5
-           qtsvg-5
-           qtwayland-5
+           qt5compat
+           qtsvg
+           qtwayland
            sqlite))
     (arguments
      (list
+      #:qtbase qtbase
       #:tests? #f                       ; no check target
+      #:configure-flags
+      #~(list "-DTEXMACS_GUI=Qt6")
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'unpack 'fix-icon-directory
@@ -1445,6 +1449,11 @@ Octave.  TeXmacs is completely extensible via Guile.")
         (base32 "0f7l1sfbii25gawqsg27m31myvixb3xdxnsg5njlrnmp8xh1rs3v"))
        (patches
         (search-patches "texmacs-wayland-hidpi.patch"))))
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:qtbase _ #f) qtbase-5)
+       ((#:configure-flags flags)
+        #~(delete "-DTEXMACS_GUI=Qt6" #$flags))))
     (inputs
      (list freetype
            guile-3.0
@@ -1506,10 +1515,15 @@ more.")
      (modify-inputs inputs
        ;; Replaced by S7 scheme
        ;; TODO: Maybe unbundle S7
-       (delete "guile")
-       (prepend curl)))
+       (delete "guile" "qt5compat")
+       (replace "qtsvg" qtsvg-5)
+       (replace "qtwayland" qtwayland-5)
+       (prepend curl qtbase-5)))
     (arguments
      (substitute-keyword-arguments arguments
+       ((#:qtbase _ #f) qtbase-5)
+       ((#:configure-flags flags)
+        #~(delete "-DTEXMACS_GUI=Qt6" #$flags))
        ((#:phases orig)
         #~(modify-phases #$orig
             ;; The non-deterministic compression issue is solved in Mogan.
