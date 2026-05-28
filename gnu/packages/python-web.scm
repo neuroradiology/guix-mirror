@@ -2378,7 +2378,7 @@ for adding, removing and dropping callbacks.")
     (build-system pyproject-build-system)
     (arguments
      (list
-      ;; tests: 3045 passed, 32 skipped, 29 xfailed, 2 subtests passed
+      ;; tests: 3046 passed, 31 skipped, 29 xfailed, 2 subtests passed
       #:test-flags
       '(list
         "-o" "addopts=''"               ; Avoid -p pytest_cov.
@@ -2449,7 +2449,6 @@ for adding, removing and dropping callbacks.")
      (list gunicorn-bootstrap
            python-cython
            python-freezegun
-           python-isal
            python-pytest
            python-pytest-mock
            python-pytest-xdist
