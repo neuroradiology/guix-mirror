@@ -3237,15 +3237,16 @@ Under the hood, @code{define-deprecated-package} combines
 (see below), and the @code{deprecated-package} procedure to mark the
 package name as deprecated.
 
-
 @cindex package removal policy
 @anchor{package-removal-policy}
 @item Package removal
 
+How packages may be removed depends on their build status and on their
+position in the package graph.
 @itemize
-@item Removal of not building packages
+@item Removal of packages that do not build
 
-A package that does not build immediately becomes a removal candidate.
+A package that does not build becomes a removal candidate immediately.
 A pull request removing such a package should be filed on Codeberg
 with the @samp{deprecation} label.  Additional justification for the
 (non-)importance, obsolescence etc. of the package is welcome, but not
@@ -3256,29 +3257,25 @@ affected packages.
 
 @item Removal of building packages
 
-There are various reasons while packages may become removal candidates
+There are various reasons why packages may become removal candidates
 although they still build: For instance we may have a newer version of
 the same package in Guix, maintenance has stopped upstream, or the package
 is not adequately maintained in Guix.
 
-@itemize
+@table @asis
 @item
 Removal candidates that are building leaf packages
 
-Leaf packages that by their nature are used mainly as inputs to other
-packages (for instance libraries, but also older compiler versions)
-may be removed following the above process, assuming that there
-is no opposition to the removal or that consensus for the removal
+Leaf packages may be removed following the above process, assuming that
+there is no opposition to the removal or that consensus for the removal
 has been reached.
-
 Leaf packages that are typically installed into user profiles (for
 instance applications, but also packages used in a service) should
 not be removed unless there are particularly good reasons, such as
-security implications, in which case they may be removed following
-the above process.
+security implications.
 
 @item
-Removal candidates that are building packages with dependent packages
+Removal candidates that are building packages with dependents
 
 Removing building packages on which other packages depend causes more
 disruption than removing leaf packages, since at the same time all
@@ -3295,7 +3292,7 @@ and consensus shall be sought about the removal in particular with this
 team.  Reasonable efforts shall be made beforehand to update or otherwise
 preserve dependent packages.
 
-@end itemize
+@end table
 @end itemize
 
 @quotation Note
@@ -3307,20 +3304,19 @@ pull requests with the @samp{deprecation} label}.
 @item Moving packages between modules
 
 When a package is moved from one module to another one, the corresponding
-variable @code{NAME} should be marked as deprecated in the old location
+variable @var{name} should be marked as deprecated in the old location
 for @b{at least six months}, for instance by adding
 @findex define-deprecated/public-alias
 @lisp
-(define-deprecated/public-alias NAME
-  (@@ (gnu packages NEW-MODULE) NAME))
+(define-deprecated/public-alias @var{name}
+  (@@ (gnu packages @var{new-module} @var{name}))
 @end lisp
-in @code{gnu/packages/OLD-MODULE.scm}.
+in @var{gnu/packages/old-module.scm}.
 
 @item Package additions
 
-Care shall be taken when adding packages that these do not already
-fulfill the criteria to become a removal candidate immediately after
-addition.
+Packages submitted for inclusion must not fulfill the criteria to become
+a removal candidate immediately after addition.
 
 
 @cindex service deprecation
