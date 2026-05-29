@@ -5391,3 +5391,28 @@ calculating integer division by using shift, add and multiply instructions.")
     (description "@code{FunctionalPlus} is a header-only library for
 simplifying functional programming in C++.")
     (license license:boost1.0)))
+
+(define-public yato
+  (let ((commit "5b1d2e2ee1ec0aa08b54d45d632c8e3a8419adf2")
+        (revision "0"))
+    (package
+      (name "yato")
+      (version (git-version "1.1" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/agruzdev/Yato")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "1j4gic5fzxxjniwsgqp9fdgk262yirhx63chxslh6y24hvpn4dr2"))
+                (patches (search-patches "yato-install-target.patch"))))
+      (build-system cmake-build-system)
+      (native-inputs (list googletest))
+      (home-page "https://github.com/agruzdev/Yato")
+      (synopsis "STL-styled and STL-compatible C++ utility library")
+      (description "This package provides a collection of abstractions for C++
+development, including containers, ranges, iterators, type traits and other
+tools.")
+      (license license:asl2.0))))
