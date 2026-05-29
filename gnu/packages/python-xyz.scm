@@ -39143,7 +39143,15 @@ Python versions that don't natively support them.")
             (lambda _
               (setenv "HOME" "/tmp"))))
       #:test-flags
-      #~(list "-k" "not test_cli"
+      ;; ``-k`` exclusions beyond ``test_cli``: click 8.4 reworded option and
+      ;; command errors (``No such option: --x`` to ``No such option '--x'.``)
+      ;; and now prints ``Did you mean`` suggestions, so these typer tests that
+      ;; assert the pre-8.4 wording fail.
+      #~(list "-k" (string-append "not test_cli"
+                                  " and not test_typo_suggestion_disabled"
+                                  " and not test_wrong_verbose"
+                                  " and not test_invalid_no_force"
+                                  " and not test_invalid_no_accept")
               "--numprocesses" (number->string (min 8 (parallel-job-count))))))
     (native-inputs
      (list python-coverage      ;this is required in tests
