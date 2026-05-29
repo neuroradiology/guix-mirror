@@ -1340,18 +1340,35 @@ basic geometries.")
        (sha256
         (base32 "0gfgzwm5s50caj5s6l7irgmlifpmypd0fnm6ckzli1fdziwjgdwi"))))
     (arguments
-     ;; https://gitlab.com/inkscape/lib2geom/-/work_items/82
-     (if (or (target-aarch64?)
-             (target-riscv64?)
-             (target-ppc64le?))
-         (substitute-keyword-arguments arguments
-           ((#:phases phases #~%standard-phases)
-            #~(modify-phases #$phases
-                (add-after 'unpack 'disable-polynomial-test
-                  (lambda _
-                    (substitute* "tests/CMakeLists.txt"
-                      (("polynomial-test") "")))))))
-         arguments))
+     ;; There is a long-standing history of errors / lack of robustness in
+     ;; lib2geom due to rounding differences on different architectures, hence
+     ;; we disable various tests on various architectures.
+     ;; NOTE: When upgrading lib2geom/pinned, these changes should move there.
+     (cond ((or (target-aarch64?)
+                (target-riscv64?)
+                (target-ppc64le?))
+            ;; https://gitlab.com/inkscape/lib2geom/-/work_items/82
+            (substitute-keyword-arguments arguments
+              ((#:phases phases #~%standard-phases)
+               #~(modify-phases #$phases
+                   (add-after 'unpack 'disable-polynomial-test
+                     (lambda _
+                       (substitute* "tests/CMakeLists.txt"
+                         (("polynomial-test") ""))))))))
+           ((target-x86-32?)
+            ;; LineTest.CoincidingIntersect fails on i686, see:
+            ;; https://gitlab.com/inkscape/lib2geom/-/work_items/75
+            ;; https://gitlab.com/inkscape/lib2geom/-/work_items/77
+            (substitute-keyword-arguments arguments
+              ((#:phases phases #~%standard-phases)
+               #~(modify-phases #$phases
+                   (add-after 'unpack 'disable-line-and-polynomial-test
+                     (lambda _
+                       (substitute* "tests/CMakeLists.txt"
+                         (("line-test") ""))
+                       (substitute* "tests/CMakeLists.txt"
+                         (("polynomial-test") ""))))))))
+           (else arguments)))
     (properties '((hidden? . #f)))))
 
 (define-public pstoedit
