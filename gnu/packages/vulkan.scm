@@ -259,6 +259,15 @@ translation between LLVM IR and SPIR-V.")
                      '()))
       #:phases
       #~(modify-phases %standard-phases
+          #$@(if (string=? (%current-system) "armhf-linux")
+                 `((add-after 'unpack 'skip-failing-tests
+		     ;; See https://github.com/KhronosGroup/glslang/issues/4180
+                     (lambda _
+		       (invoke
+			"sed" "--in-place"
+			"/multi-threaded test/,/^done$/s/.*/# &/"
+			"Test/runtests"))))
+                 '())
           (replace 'check
             (lambda* (#:key tests? parallel-tests? #:allow-other-keys)
               (when tests?
