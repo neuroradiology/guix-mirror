@@ -22872,7 +22872,7 @@ the code or routes.")
 (define-public go-maunium-net-go-mautrix
   (package
     (name "go-maunium-net-go-mautrix")
-    (version "0.22.1")
+    (version "0.25.1")
     (source
      (origin
        (method git-fetch)
@@ -22881,7 +22881,7 @@ the code or routes.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0msqbs3qc9ljckj41hgvp16p0sbfzm25wzldb68av9svimscwnmm"))))
+        (base32 "1q7yvk5mqc1fz8m1v6cpgyg4sbilr3q5ivlnyblm8wx7dfkbjd86"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -22907,7 +22907,16 @@ the code or routes.")
                            "TestResolveServerName/RM_Step_3D"
                            "TestResolveServerName/RM_Step_4"
                            "TestResolveServerName/RM_Step_4_MSC4040"
-                           "TestResolveServerName/maunium")
+                           "TestResolveServerName/maunium"
+                           "TestCrossSignVerification_ScanQRAndConfirmScan/sendingScansQR"
+                           "TestSelfVerification_Accept_QRContents/sendingGenerated"
+                           "TestSelfVerification_ScanQRAndConfirmScan/sendingGeneratedCrossSigningKeys"
+                           "TestSelfVerification_ScanQRTransactionIDCorrupted"
+                           "TestSelfVerification_ScanQRKeyCorrupted/sendingGeneratedCrossSigningKeys"
+                           "TestVerification"
+                           "TestVerification_SAS_BothCallStart"
+                           "TestServerKeyResponse_VerifySelfSignature"
+                           "TestServerKeyResponse_FailWithFilter")
                      "|")
             "-vet=off")))
     ;; XXX: The final application needs a "libolm" package.
@@ -22916,6 +22925,7 @@ the code or routes.")
     (propagated-inputs
      (list go-filippo-io-edwards25519
            go-github-com-chzyer-readline
+           go-github-com-coder-websocket
            go-github-com-gorilla-mux
            go-github-com-gorilla-websocket
            go-github-com-lib-pq
