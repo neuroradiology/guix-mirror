@@ -15302,6 +15302,62 @@
   (crate-source "jwt-simple" "0.12.15"
                 "119h45m6fqkf8i3y8wv4jy56h8fgbw6h7nckmqcrm2y0kf7larca"))
 
+(define rust-jxl-bitstream-1.1.0
+  (crate-source "jxl-bitstream" "1.1.0"
+                "1zkqlfcfs345lm5za24cwxpnb14vga44d5gnai0fnaby4x9fg05l"))
+
+(define rust-jxl-coding-1.0.1
+  (crate-source "jxl-coding" "1.0.1"
+                "0g4spm38k3wndirn833pqahraq4mkzim1b21n8g6yxsy2b6jp5yd"))
+
+(define rust-jxl-color-0.11.0
+  (crate-source "jxl-color" "0.11.0"
+                "1cl0vs10fi0klnkqhc13jvki5b8x99fcps787rdpa48pihsv25pk"))
+
+(define rust-jxl-frame-0.13.3
+  (crate-source "jxl-frame" "0.13.3"
+                "1cy2jyh00xpi96sriz3gn13gv0ps6n42s0mmc08c1iv9srppr5id"))
+
+(define rust-jxl-grid-0.6.1
+  (crate-source "jxl-grid" "0.6.1"
+                "12b9rbz3g1j4v9l45mgs11g1h8zmhplmg3h986zpc3nnsn9fzq50"))
+
+(define rust-jxl-image-0.13.0
+  (crate-source "jxl-image" "0.13.0"
+                "0rg5zwrwy3mlcijdb978763bb37hr92l1kmv9nlh5ivp4pb55xy5"))
+
+(define rust-jxl-jbr-0.2.1
+  (crate-source "jxl-jbr" "0.2.1"
+                "0ilf443xrilsdngpyddq8kyx4xjpdwng8zsj51w68q66rqmh6pg3"))
+
+(define rust-jxl-modular-0.11.2
+  (crate-source "jxl-modular" "0.11.2"
+                "0g05ls86ksq5syxg276n586klnmysx1zx2clngpdkbwsk0pqnxfs"))
+
+(define rust-jxl-oxide-0.12.5
+  (crate-source "jxl-oxide" "0.12.5"
+                "0wmp6vnigyf1g08pz3mivrp87ar55v5ir09blknw2w7dg0kcv3pf"))
+
+(define rust-jxl-oxide-common-1.0.0
+  (crate-source "jxl-oxide-common" "1.0.0"
+                "0yqmnh6kk7dhsgv3jv4lr68900axanfn6bdv1mz9wfhv0b2r88xn"))
+
+(define rust-jxl-render-0.12.3
+  (crate-source "jxl-render" "0.12.3"
+                "0ba6dwkw7kx2ssqfm3pz68q8zr342r7izkpqn0dw9lwbj403235a"))
+
+(define rust-jxl-threadpool-1.0.0
+  (crate-source "jxl-threadpool" "1.0.0"
+                "1lwrsj6r1cga494vsf81azz6p8k26lajxms827rafxxa62w5xw95"))
+
+(define rust-jxl-vardct-0.11.1
+  (crate-source "jxl-vardct" "0.11.1"
+                "04a51f190i1vy1ijc2fpnmk21wjnvcmvwyf4nqm1firsdn6a2wnf"))
+
+(define rust-jzon-0.12.5
+  (crate-source "jzon" "0.12.5"
+                "0285av95g214gs1zhq72kj865zd1dfbckwz6432mwb549kw8baqp"))
+
 (define rust-k256-0.13.4
   (crate-source "k256" "0.13.4"
                 "06s1lxjp49zgmbxnfdy2kajyklbkl4s3jvdvy0amg552padr3qzn"
