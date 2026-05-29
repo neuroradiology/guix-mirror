@@ -81,6 +81,7 @@
   #:use-module (gnu packages nfs)
   #:use-module (gnu packages enlightenment)
   #:use-module (gnu packages haskell-apps)
+  #:use-module (gnu packages rust-apps)
   #:use-module (guix deprecation)
   #:use-module (guix i18n)
   #:use-module (guix records)
@@ -123,6 +124,12 @@
             gvfs-service-type
 
             colord-service-type
+
+            kanata-configuration
+            kanata-configuration-kanata
+            kanata-configuration-keymaps
+            kanata-configuration?
+            kanata-service-type
 
             kmonad-service-type
             kmonad-configuration
@@ -1022,6 +1029,48 @@ boot, which can be useful when using a bluetooth keyboard or mouse.
                  "Run @command{colord}, a system service with a D-Bus
 interface to manage the color profiles of input and output devices such as
 screens and scanners.")))
+
+
+;;;
+;;; Kanata.
+;;;
+
+(define-configuration/no-serialization kanata-configuration
+  (kanata
+   (package kanata)
+   "The Kanata package to use.")
+  (keymaps
+   (list-of-file-likes '())
+   "A list of Kanata configurations (file-like objects).  See
+@uref{https://github.com/jtroo/kanata/blob/main/docs/config.adoc#linux-only-linux-dev, Kanata
+- Specify device}"))
+
+(define (kanata-shepherd-services config)
+  "Return a shepherd service for each @command{kanata} configuration."
+  (let* ((kanata (file-append (kanata-configuration-kanata config)
+                              "/bin/kanata"))
+         (keymaps (kanata-configuration-keymaps config)))
+    (map (lambda (index keymap)
+           (let ((name (string-append "kanata-" (number->string index))))
+             (shepherd-service
+               (provision (list (string->symbol name)))
+               (requirement '(user-processes udev))
+               (documentation "Run a kanata process.")
+               (start #~(make-forkexec-constructor
+                         (list #$kanata "-c" #$keymap)
+                         #:log-file #$(string-append "/var/log/" name ".log")))
+               (stop #~(make-kill-destructor)))))
+         (iota (length keymaps))
+         keymaps)))
+
+(define kanata-service-type
+  (service-type
+    (name 'kanata)
+    (extensions
+     (list (service-extension shepherd-root-service-type
+                              kanata-shepherd-services)))
+    (description "Run the @command{kanata} daemon, which allows customizing
+and extending the functionalities of different keyboards.")))
 
 
 ;;;

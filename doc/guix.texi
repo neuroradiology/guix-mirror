@@ -27597,6 +27597,34 @@ Package object for GVfs.
 @end table
 @end deftp
 
+@defvar kanata-service-type
+This is the type of the service that runs
+@uref{https://github.com/jtroo/kanata, Kanata}.  Its value is a
+@code{kanata-configuration} object.  This service allows spawning
+@command{kanata} configurations to manage keyboards.
+@end defvar
+
+@c %start of fragment
+
+@deftp {Data Type} kanata-configuration
+Available @code{kanata-configuration} fields are:
+
+@table @asis
+@item @code{kanata} (default: @code{kanata}) (type: package)
+The Kanata package to use.
+
+@item @code{keymaps} (default: @code{()}) (type: list-of-file-likes)
+A list of Kanata configurations (file-like objects).  See
+@uref{https://github.com/jtroo/kanata/blob/main/docs/config.adoc#linux-only-linux-dev,Kanata
+- Specify device}
+
+@end table
+
+@end deftp
+
+
+@c %end of fragment
+
 @defvar kmonad-service-type
 This is the type of the service that runs
 @uref{https://github.com/kmonad/kmonad, KMonad}.  Its value is a
