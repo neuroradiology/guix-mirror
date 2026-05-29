@@ -20377,7 +20377,7 @@ state machine.  See @url{https://raft.github.io/raft.pdf} for more info.")
 (define-public go-go-mau-fi-whatsmeow
   (package
     (name "go-go-mau-fi-whatsmeow")
-    (version "0.0.0-20241215104421-68b0856cce22")
+    (version "0.0.0-20250916115455-914d640cc83c")
     (source
      (origin
        (method git-fetch)
@@ -20386,13 +20386,14 @@ state machine.  See @url{https://raft.github.io/raft.pdf} for more info.")
              (commit (go-version->git-ref version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1y3h132g3w6ihc8jn587wvyha9xm3sinjlr0znqq7krvynz3z8id"))))
+        (base32 "0f73ahkzv4i9dlwzbqkwyv49s7fcm0rcd7vg81sqbr145sa5kqmx"))))
     (build-system go-build-system)
     (arguments
      (list
       #:import-path "go.mau.fi/whatsmeow"))
     (propagated-inputs
-     (list go-github-com-google-uuid
+     (list go-github-com-beeper-argo-go
+           go-github-com-google-uuid
            go-github-com-gorilla-websocket
            go-github-com-rs-zerolog
            go-go-mau-fi-libsignal
