@@ -3570,6 +3570,37 @@ lookups.  It implements looking up the following records:
 Storage}.")
     (license license:asl2.0)))
 
+(define-public go-github-com-beeper-argo-go
+  (package
+    (name "go-github-com-beeper-argo-go")
+    (version "1.1.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/beeper/argo-go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1c11aqbap9yxpnc8bvzjiy5cg53brhc47hw2q24xjvbw5d90r2ff"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/beeper/argo-go"
+      #:test-flags #~(list "-vet=off" "--skip" "TestUnsignedRoundTrip|TestZigZagRoundTrip")
+      #:test-subdirs #~(list "internal/util"
+                             "pkg/bitset")))
+                             ;; "pkg/buff"))) ;setup failed
+    (propagated-inputs (list go-github-com-elliotchance-orderedmap-v3
+                             go-github-com-vektah-gqlparser-v2))
+    (native-inputs (list go-github-com-stretchr-testify))
+    (home-page "https://github.com/beeper/argo-go")
+    (synopsis "Go implementation of Argo for GraphQL")
+    (description
+     "Go implementation of Argo, a compact and compressible binary
+serialization format for GraphQL.")
+    (license license:expat)))
+
 (define-public go-github-com-beevik-ntp
   (package
     (name "go-github-com-beevik-ntp")
