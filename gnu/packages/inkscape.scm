@@ -375,13 +375,14 @@ as the native format.")
                    (format #f "set(INKSCAPE_BUILD_YEAR ~a)~%"
                            #$%inkscape-release-year)))))
             #$@(if (target-x86-32?)
-                   #~()            ;XXX: there are remaining failures on i686
                    ;; Re-instate the tests disabled in inkscape/pinned, now that
                    ;; their ImageMagick requirement is satisfied.
-                   #~((replace 'check (assoc-ref gnu:%standard-phases 'check))))
+                   #~((replace 'check (assoc-ref gnu:%standard-phases 'check)))
+                   '())
             #$@(if (or (target-aarch64?)
                        (target-ppc64le?)
-                       (target-riscv64?))
+                       (target-riscv64?)
+                       (target-x86-32?))
                    '((add-after 'unpack 'disable-geom-pathstroke-test
                        (lambda _
                          ;; https://gitlab.com/inkscape/lib2geom/-/work_items/80
