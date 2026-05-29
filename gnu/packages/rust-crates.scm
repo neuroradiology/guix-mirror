@@ -8849,6 +8849,10 @@
   (crate-source "fast_image_resize" "5.4.0"
                 "0x6naqfm51x9m4bjcyczn8kvm4ymgvs59gzmldsy7yjx9kbib684"))
 
+(define rust-fast-image-resize-6.0.0
+  (crate-source "fast_image_resize" "6.0.0"
+                "0x118h9h3aqz4bbva3mr5wl6hp7cl9bhsni1lc8q938y07jl7p8j"))
+
 (define rust-fast-srgb8-1.0.0
   (crate-source "fast-srgb8" "1.0.0"
                 "18g6xwwh4gnkyx1352hnvwagpv0n4y98yp2llm8vyvwxh487abnx"))
