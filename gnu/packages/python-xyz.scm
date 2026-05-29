@@ -11322,7 +11322,13 @@ and integrated feature-set for programming Python effectively.")
       #:test-flags
       #~(list "--numprocesses" (number->string (min (parallel-job-count) 8))
               ;; Diffs are not equal.
-              "--deselect=tests/test_format.py::test_simple_format")
+              "--deselect=tests/test_format.py::test_simple_format"
+              ;; click 8.4 made ``click.Parameter._parse_decls`` and
+              ;; ``add_to_parser`` abstract; black's ``FakeParameter`` test
+              ;; mock does not implement them and can no longer be instantiated.
+              "--deselect=tests/test_black.py::BlackTestCase::test_read_pyproject_toml"
+              (string-append "--deselect=tests/test_black.py::BlackTestCase"
+                             "::test_read_pyproject_toml_from_stdin"))
       #:phases
       #~(modify-phases %standard-phases
           (add-after 'patch-source-shebangs 'use-absolute-file-names
