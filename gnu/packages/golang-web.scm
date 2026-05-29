@@ -20390,6 +20390,29 @@ lists)
 @end itemize")
     (license license:mpl2.0)))
 
+(define-public go-go-mau-fi-whatsmeow-for-whatscli
+  (let ((commit "02ec817e7cf4012e68826a7384921e590b17eabf")
+        ;; whatscli just compile with this commit
+        (revision "0"))
+    (hidden-package
+     (package (inherit go-go-mau-fi-whatsmeow)
+              (name "go-go-mau-fi-whatsmeow-for-whatscli")
+              (version (git-version "0.0.0" revision commit))
+              (source
+               (origin
+                 (method git-fetch)
+                 (uri (git-reference
+                        (url "https://github.com/tulir/whatsmeow")
+                        (commit commit)))
+                 (file-name (git-file-name name version))
+                 (sha256
+                  (base32 "176nxn3rkgyr71r0m9cfgvf1cr990ji23y6c53dyvfv45iigwg0q"))))
+              (propagated-inputs
+               (modify-inputs (package-propagated-inputs go-go-mau-fi-whatsmeow)
+                 (replace "go-github-com-gorilla-websocket"
+                   go-github-com-coder-websocket)
+                 (append go-github-com-beeper-argo-go)))))))
+
 ;; XXX: This project was archived by the owner on Jul 31, 2023. It is now
 ;; read-only. Consider to remove when nothing depends on it.
 (define-public go-go-opencensus-io
