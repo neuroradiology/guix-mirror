@@ -14566,6 +14566,38 @@ any concurrent code of its own.")
     (propagated-inputs
      (list go-golang-org-x-sync))))
 
+(define-public go-github-com-jackmordaunt-icns
+  (package
+    (name "go-github-com-jackmordaunt-icns")
+    (version "3.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/JackMordaunt/icns")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "04wnxv79b1xbca16kgz98zc929q60lwcgcc6q784lkz2a1clh2z2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jackmordaunt/icns/v3"
+      #:test-flags #~(list "-vet=off")
+      #:test-subdirs #~(list ".")))
+                             ;;"icns/..." ;provides no tests
+                             ;;"internal/..." ;provides no tests
+                             ;; "cmd/icnsify/..." ; missing spf13/afero, spf13/pflag
+                             ;; "cmd/preview/..." ; missing gioui.org, ncruces/zenity")))
+    (propagated-inputs (list go-github-com-nfnt-resize))
+    (home-page "https://github.com/jackmordaunt/icns")
+    (synopsis "Easily create .icns files")
+    (description
+     "With this library you can use pure Go to create icns files from
+any source image, given that you can decode it into an @code{image.Image},
+without any heavyweight dependencies or subprocessing required.")
+    (license license:expat)))
+
 (define-public go-github-com-jacobsa-fuse
   (package
     (name "go-github-com-jacobsa-fuse")
