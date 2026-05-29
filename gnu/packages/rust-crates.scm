@@ -33079,6 +33079,10 @@
   (crate-source "waybackend" "0.6.2"
                 "0dhy98rfkflm5zdd94yv4jrkh4dvp80irsz568i17glyv4pqyvav"))
 
+(define rust-waybackend-scanner-0.10.1
+  (crate-source "waybackend-scanner" "0.10.1"
+                "15adgph0d32p4vpmqs7s16pr8kqfmr1jw675hp3wv5b3v6fkj532"))
+
 (define rust-waybackend-scanner-0.6.2
   (crate-source "waybackend-scanner" "0.6.2"
                 "0zqyp1ac73jvi439gy4nrf652spyr63icfq9mkcjb8p84qkw9jvi"))
