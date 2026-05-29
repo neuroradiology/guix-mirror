@@ -59,7 +59,7 @@
 (define-public mautrix-whatsapp
   (package
     (name "mautrix-whatsapp")
-    (version "0.11.2")
+    (version "0.12.5")
     (source
      (origin
        (method git-fetch)
@@ -68,7 +68,7 @@
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0wn9kldhh865w5mbg3cl61m0db9nr7zl1j8lqs2dixsaihv1lbnx"))))
+        (base32 "0zbknpx7bkx6ddja57iwsbfbmn6wl9ayrfigi0m324pzfki18b0p"))))
     (build-system go-build-system)
     (arguments
      (list
@@ -105,7 +105,13 @@
          ;; go.mau.fi/webp/webp.go:14:12: pattern internal: cannot embed
          ;; directory internal: contains no embeddable files
          ".*\\.c"
-         ".*\\.h")))
+         ".*\\.h"
+         ;; go.mau.fi/whatsmeow/argo/argo.go:16:13: pattern argo-wire-type-store.argo: cannot embed
+         ;; go.mau.fi/whatsmeow/reportingtoken.go:26:12: pattern reportingfields.json: cannot embed
+         ".*\\.argo"
+         ".*\\.go"
+         ;; go.mau.fi/whatsmeow/argo/argo.go:19:13: pattern name-to-queryids.json: cannot embed
+         ".*\\.json")))
     (native-inputs
      (list olm
            go-github-com-gorilla-mux
