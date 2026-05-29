@@ -33075,6 +33075,10 @@
   (crate-source "wax" "0.7.0"
                 "0yrxgb03hbjy7n3cyxlzcpbbqby5ahgp5j0s68q9naql4n0vz30z"))
 
+(define rust-waybackend-0.10.1
+  (crate-source "waybackend" "0.10.1"
+                "099rlki2kx5q7fxx2h2rz8mmd13qqmqz89ybqb25vjr8s2zxyzf0"))
+
 (define rust-waybackend-0.6.2
   (crate-source "waybackend" "0.6.2"
                 "0dhy98rfkflm5zdd94yv4jrkh4dvp80irsz568i17glyv4pqyvav"))
