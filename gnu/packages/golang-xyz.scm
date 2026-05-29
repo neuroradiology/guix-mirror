@@ -29185,6 +29185,29 @@ connections.")
       "This package provides a pretty printing library for Golang values.")
     (license license:expat)))
 
+(define-public go-github-com-zyedidia-clipboard
+  (package
+    (name "go-github-com-zyedidia-clipboard")
+    (version "1.0.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/zyedidia/clipboard")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1nrs2ll6dh31wyzxh2zbykwvpavhlpzysfk6qgfj5s4rz6ck8glz"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/zyedidia/clipboard"
+      #:tests? #f)) ;requires clipboard
+    (home-page "https://github.com/zyedidia/clipboard")
+    (synopsis "Fork of Go standard library @code{atotto/clipboard}")
+    (description "Package clipboard read/write on clipboard.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-zyedidia-clipper
   (package
     (name "go-github-com-zyedidia-clipper")
