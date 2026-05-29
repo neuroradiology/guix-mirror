@@ -3257,10 +3257,10 @@ works on Wayland compositors supporting the wlr-layer-shell protocol.")
     (description "Swaybg is a wallpaper utility for Wayland compositors.")
     (license license:expat))) ; MIT license
 
-(define-public swww
+(define-public awww
   (package
-    (name "swww")
-    (version "0.11.2")
+    (name "awww")
+    (version "0.12.1")
     (source
      (origin
        (method git-fetch)
