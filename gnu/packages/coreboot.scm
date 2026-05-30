@@ -27,6 +27,7 @@
   #:use-module (gnu packages pciutils)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix build-system gnu)
+  #:use-module (guix build-system kconfig)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module (guix packages)
@@ -44,6 +45,62 @@
     (sha256
      (base32
       "0436rr0vibh35phvkxrc939njvrmnfq9xw87y1b0nlllglvq07kk"))))
+
+;; Coreboot uses vboot as git submodule. This should correspond to the vboot
+;; revision used by the Coreboot version defined in %coreboot-version.
+(define %vboot-commit
+  "5c360ef458b0a013d8a6d47724bb0fffb5accbcf")
+
+(define %vboot-origin
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+           (url "https://review.coreboot.org/vboot")
+           (commit %vboot-commit)))
+    (file-name (git-file-name "vboot" %vboot-commit))
+    (sha256
+     (base32
+      "0av9f16d9ph4fz8ra9lgmikvwha0hk682priqsnksi5xyr8755q5"))
+    (snippet
+     #~(begin
+         (use-modules (guix build utils))
+         ;; This contains many binaries with nonfree software. For instance it
+         ;; contains tests/futility/data/bios_link_mp.bin which contains a
+         ;; nonfree Management Engine firmware, and it is not a dummy file: it
+         ;; can be extracted with ifdtool -x and the signatures can be
+         ;; verified with me_cleaner -c. There are also some files that are
+         ;; fine like README or short_junk.bin but deleting them all reduces
+         ;; the risk with unknown files, and it avoids having to re-check the
+         ;; directory when the git revision is updated.
+         (delete-file-recursively "tests/futility/data/")
+         ;; Contains a Coreboot image (bios.expect.bin) that probably contains
+         ;; nonfree software. This directory also has Embedded controller
+         ;; firmwares. All are missing complete and corresponding source
+         ;; code. The RW_FWID might be OK as it only seems to contain version
+         ;; information but here too, deleting the entire directory lowers the
+         ;; maintenance costs.
+         (delete-file-recursively "tests/swap_ec_rw_data/")
+         ;; Contains many files with the .vblock extension. I'm unsure what
+         ;; they are. They could also contain block of code as data. So it's
+         ;; better to remove them until someone can show that it only contains
+         ;; data that is not copyrightable. The
+         ;; tests/preamble_tests/data/dummy_config.txt is OK, and .keyblock
+         ;; .vbprivk and .vbpubk files should be OK as per the README in
+         ;; tests/loemkeys/, but deleting the full directory lowers
+         ;; maintenance costs.
+         (delete-file-recursively "tests/preamble_tests/")
+         ;; These are fmap files which contains various sections and/or
+         ;; data. I've not been able to extract the data with cbfstool though
+         ;; but strings shows things like 'SI_ME' or 'SI_BIOS'.
+         (delete-file "tests/futility/data_fmap.bin")
+         (delete-file "tests/futility/data_fmap2.bin")
+         ;; cbfstool tests/futility/data_fmap3.bin read -r RO_FW -f RO_FW
+         ;; extracts a Zephyr image, but there is no corresponding source code
+         ;; anywhere. cbfstool is available in Coreboot source code in
+         ;; utils/cbfstool.
+         (delete-file "tests/futility/data_fmap3.bin")
+         ;; Unknown
+         (delete-file "tests/testcases/padding_test_vectors.inc")))))
 
 (define-public bincfg
   (package
@@ -244,6 +301,64 @@ Management Engine (ME).  You need to @code{sudo rmmod mei_me} and
 
     ;; This is obviously an Intel thing, plus it requires <cpuid.h>.
     (supported-systems '("x86_64-linux" "i686-linux"))))
+
+(define-public libpayload
+  (package
+    (name "libpayload")
+    (version %coreboot-version)
+    (source %coreboot-origin)
+    (build-system kconfig-build-system)
+    (arguments
+     (list
+      #:tests? #f ; No tests
+      #:make-flags
+      #~(list (string-append "DESTDIR=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'link-vboot-submodule
+            (lambda _
+              (rmdir "3rdparty/vboot")
+              (pk "5c360ef458b0a013d8a6d47724bb0fffb5accbcf")
+              (symlink
+               #$(this-package-native-input
+                  (string-append "vboot-" %vboot-commit "-checkout"))
+               (string-append (getcwd) "/3rdparty/vboot"))))
+          (add-after 'link-vboot-submodule 'fixup-xcompile
+            (lambda _
+              (substitute* "util/xcompile/xcompile"
+                (("/usr/bin/env bash")
+                 (which "bash")))))
+          (add-after 'fixup-xcompile 'chdir
+            (lambda _
+              (chdir "payloads/libpayload"))))))
+    (home-page "https://coreboot.org/")
+    (native-inputs
+     (list %vboot-origin))
+    (synopsis "C library for Coreboot payloads")
+    (description "Libpayload provides common functions like printf or
+malloc.  It also provides an Ncurses implementation.  Under the hood it
+provides:
+@itemize
+@item various serial port drivers and output to CBMEM (coreboot log buffer)
+@item several video drivers
+@item mouse and keyboard support (USB and PS/2)
+@item support decompression and for reading the coreboot filesystem and NVRAM
+@item support for storage devices on ATA, SATA, NVMe, USB.
+@item Timers, PC speaker
+@item PCI and PCIe support
+@item debugging with GDB stub (requires to recompile libpayload)
+@end itemize")
+    ;; See the LICENSES file in payloads/libpayload
+    (license
+     (list
+      license:bsd-3         ; main license
+      license:bsd-2         ; libc/ipchecksum.c, liblz4/lz4.c
+      license:public-domain ; crypto/sha1.c
+      license:x11           ; curses.priv.h, include/curses.h
+      ;; It is also possible to not include the code under the GPLv2 in the
+      ;; final binary with Kconfig options.
+      license:gpl2          ; arch/arm/mem*.S, Kconfig build system
+      license:gpl2+))))     ; arch/x86/string.c
 
 (define-public nvramtool
   (package
