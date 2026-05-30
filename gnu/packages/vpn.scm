@@ -1481,39 +1481,40 @@ up after VPN disconnection), however it does not otherwise alter your
              (url
               "https://github.com/amnezia-vpn/amneziawg-linux-kernel-module")
              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
         (base32 "0ygy87cdmxjb7r6sipkniqi3m0952la2sssissbscnlr6sc6rjs2"))))
     (build-system linux-module-build-system)
     (arguments
-     `(#:tests? #f
-       #:modules ((guix build linux-module-build-system)
+     (list
+      #:tests? #f ;; no test suite
+      #:modules '((guix build linux-module-build-system)
                   (guix build utils)
                   (ice-9 popen)
                   (ice-9 textual-ports))
-       #:phases (modify-phases %standard-phases
-                  (add-before 'build 'change-directory
-                    (λ _
-                       (chdir "./src") #t))
-                  (add-after 'build 'build-patch
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (let* ((patch-builder
-                              "../kernel-tree-scripts/create-patch.sh")
-                             (port (open-input-pipe patch-builder))
-                             (str (get-string-all port)))
-                        (close-pipe port)
-                        (call-with-output-file "wireguard.patch"
-                          (lambda (port)
-                            (format port "~a" str)))) #t))
-                  (add-after 'install 'install-patch
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (install-file "wireguard.patch"
-                                    (assoc-ref %outputs "kernel-patch")) #t))
-
-                  (add-before 'install-license-files 'reset-cwd
-                    (lambda _
-                      (chdir "..") #t)))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'change-directory
+            (lambda _
+              (chdir "src")))
+          (add-after 'build 'build-patch
+            (lambda _
+              (let* ((patch-builder "../kernel-tree-scripts/create-patch.sh")
+                     (port (open-input-pipe patch-builder))
+                     (str (get-string-all port)))
+                (close-pipe port)
+                (call-with-output-file "wireguard.patch"
+                  (lambda (port)
+                    (format port "~a" str))))))
+          (add-after 'install 'install-patch
+            (lambda* (#:key outputs #:allow-other-keys)
+              (install-file "wireguard.patch"
+                            (assoc-ref outputs "kernel-patch"))))
+          (add-before 'install-license-files 'reset-cwd
+            (lambda _
+              (chdir ".."))))))
     (outputs '("out" "kernel-patch"))
     (home-page "https://github.com/amnezia-vpn/amneziawg-linux-kernel-module")
     (synopsis "AmneziaWG Linux kernel module")
-    (description "Linux kernel module for Amnezia Wireguard support.")
+    (description "Linux kernel module for AmneziaWG support.")
     (license license:gpl2)))
