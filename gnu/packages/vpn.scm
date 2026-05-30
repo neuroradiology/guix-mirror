@@ -1533,6 +1533,38 @@ up after VPN disconnection), however it does not otherwise alter your
        (file-name (git-file-name name version))
        (sha256
         (base32 "05jyfqdbk9km0dahmddif7dghp1zslz458yd2hf18fha456qrii6"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:make-flags
+      #~(list (string-append "CC="
+                             #$(cc-for-target))
+              "--directory=src"
+              "WITH_BASHCOMPLETION=yes"
+              "WITH_WGQUICK=yes"
+              (string-append "PREFIX="
+                             #$output)
+              (string-append "SYSCONFDIR=no-thanks"))
+      #:tests? #f ;test suite is meant to be run interactively
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (add-after 'install 'install-contrib-docs
+            (lambda _
+              (copy-recursively "contrib/"
+                                (string-append #$output
+                                               "/share/doc/amneziawg-tools"))))
+          (add-after 'install 'wrap-awg-quick
+            (lambda* (#:key inputs #:allow-other-keys)
+              (wrap-program (string-append #$output "/bin/awg-quick")
+                `("PATH" ":" prefix
+                  (,(dirname (search-input-file inputs "/sbin/ip")) ,(dirname (search-input-file
+                                                                               inputs
+                                                                               "/sbin/iptables"))
+                   ,(dirname (search-input-file inputs "/sbin/sysctl"))
+                   ,(dirname (search-input-file inputs "/sbin/resolvconf"))
+                   ,(dirname (search-input-file inputs "/bin/amneziawg-go"))
+                   ,(dirname (search-input-file inputs "/bin/cp"))))))))))
     (inputs (list openresolv
                   coreutils
                   go-github-com-amnezia-vpn-amneziawg-go
@@ -1540,34 +1572,9 @@ up after VPN disconnection), however it does not otherwise alter your
                   procps
                   iproute
                   iptables))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:make-flags (list ,(string-append "CC="
-                                          (cc-for-target))
-                          "--directory=src"
-                          "WITH_BASHCOMPLETION=yes"
-                          "WITH_WGQUICK=yes"
-                          (string-append "PREFIX="
-                                         (assoc-ref %outputs "out"))
-                          (string-append "SYSCONFDIR=no-thanks"))
-       #:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (delete 'configure)
-                  (add-after 'install 'install-contrib-docs
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (let* ((out (assoc-ref outputs "out"))
-                             (doc (string-append out
-                                                 "/share/doc/amneziawg-tools")))
-                        (copy-recursively "contrib/" doc))))
-                  (add-after 'install 'wrap-awg-quick
-                    (lambda* (#:key inputs outputs #:allow-other-keys)
-                      (wrap-program (string-append (assoc-ref outputs "out")
-                                                   "/bin/awg-quick")
-                        `("PATH" ":" prefix
-                          (,(dirname (search-input-file inputs "/sbin/ip"))
-                           ,(dirname (search-input-file inputs "/sbin/iptables"))
-                           ,(dirname (search-input-file inputs "/sbin/sysctl"))
-                           ,(dirname (search-input-file inputs "/sbin/resolvconf"))
-                           ,(dirname (search-input-file inputs "/bin/amneziawg-go"))
-                           ,(dirname (search-input-file inputs "/bin/cp"))))))))))
-    (synopsis "AmneziaWG fork of wireguard-tools")))
+    (synopsis "AmneziaWG fork of WireGuard tools")
+    (description
+     "This package provides user-space command-line tools for configuring
+AmneziaWG tunnels, a fork of @code{wireguard-tools} with support for the
+AmneziaWG protocol.  AmneziaWG extends WireGuard with protection against
+detection by @acronym{DPI, Deep Packet Inspection} systems.")))
