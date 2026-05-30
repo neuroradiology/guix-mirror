@@ -36,6 +36,7 @@
   #:use-module (guix packages)
   #:use-module (guix download)
   #:use-module (guix git-download)
+  #:use-module (guix utils)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system gnu))
 
@@ -55,7 +56,20 @@
     `(#:configure-flags
       ;; The bundled copies are preferred by default.
       (list "--without-included-zlib"
-            "--without-included-popt")))
+            "--without-included-popt")
+      ,@(if (system-hurd?)
+            '(#:phases
+              (modify-phases %standard-phases
+                ;; The Hurd also lacks RESOLVE_BENEATH
+                (add-after 'unpack 'disable-test
+                  (lambda _
+                    (substitute* '("testsuite/chmod-symlink-race.test"
+                                   "testsuite/chdir-symlink-race.test"
+                                   "testsuite/symlink-dirlink-basis.test"
+                                   "testsuite/bare-do-open-symlink-race.test"
+                                   "testsuite/sender-flist-symlink-leak.test")
+                      (("SunOS\\|OpenBSD" all) (string-append "GNU|" all)))))))
+            '())))
    (native-inputs
     (list perl python)) ;; needed for tests
    (inputs
