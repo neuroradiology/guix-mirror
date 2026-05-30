@@ -5552,18 +5552,18 @@ wireguard peer, and exposes a socks5/http proxy or tunnels on the machine.")
       #:unpack-path "github.com/artem-russkikh/wireproxy-awg"
       #:test-subdirs
       #~(list "../../...")))
-    (native-inputs (list go-github-com-makenowjust-heredoc-v2
+    (native-inputs (list go-github-com-akamensky-argparse
                          go-github-com-amnezia-vpn-amneziawg-go
-                         go-github-com-akamensky-argparse
                          go-github-com-go-ini-ini
                          go-github-com-landlock-lsm-go-landlock
-                         go-gvisor-dev-gvisor
+                         go-github-com-makenowjust-heredoc-v2
                          go-github-com-things-go-go-socks5
                          go-golang-org-x-net
+                         go-gvisor-dev-gvisor
                          go-suah-dev-protect))
     (home-page "https://github.com/artem-russkikh/wireproxy-awg")
-    (synopsis "Amneziawg client that exposes itself as a socks5 proxy")
+    (synopsis "AmneziaWG client that exposes itself as a SOCKS5 proxy")
     (description
      "wireproxy-awg is a completely userspace application that connects to a
-wireguard peer, and exposes a socks5/http proxy or tunnels on the machine.")
+WireGuard peer, and exposes a SOCKS5/HTTP proxy or tunnels on the machine.")
     (license license:isc)))
