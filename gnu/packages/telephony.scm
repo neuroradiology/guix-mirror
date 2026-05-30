@@ -53,6 +53,7 @@
   #:use-module (gnu packages avahi)
   #:use-module (gnu packages audio)
   #:use-module (gnu packages base)
+  #:use-module (gnu packages bdw-gc)
   #:use-module (gnu packages boost)
   #:use-module (gnu packages check)
   #:use-module (gnu packages compression)
@@ -683,60 +684,60 @@ Mumble consists of two applications for separate usage:
                    license:isc)))) ; arc4random
 
 (define-public twinkle
-  (package
-    (name "twinkle")
-    (version "1.10.2")
-    (source
-     (origin
-       (method git-fetch)
-       (uri
-        (git-reference
-         (url "https://github.com/LubosD/twinkle")
-         (commit
-          (string-append "v" version))))
-       (file-name
-        (git-file-name name version))
-       (patches
-        (search-patches "twinkle-bcg729.patch")) ; To support new BCG729 API.
-       (sha256
-        (base32
-         "0s0gi03xwvzp02ah4q6j33r9jx9nbayr6dxlg2ck9pwbay1nq1hx"))))
-    (build-system qt-build-system)
-    (arguments
-     `(#:tests? #f                      ; no test target
-       #:configure-flags
-       (list
-        ;; FIX-ME: Make Twinkle compatible with libre version of iLBC.
-        ;; "-DWITH_ILBC=On"                ; For iLBC Codec Support
-        "-DWITH_ZRTP=On"                ; For ZRTP Support
-        "-DWITH_G729=On"                ; For G729 Codec Support
-        "-DWITH_SPEEX=On")))            ; For Speex Codec Support
-    (native-inputs
-     (list bison flex qttools-5))
-    (inputs
-     (list alsa-lib
-           bcg729
-           zrtpcpp
-           ccrtp
-           file
-           libilbc
-           libsndfile
-           libxml2
-           qtbase-5
-           qtdeclarative-5
-           qtquickcontrols-5
-           qtwayland-5
-           readline
-           speex
-           speexdsp
-           ucommon))
-    (synopsis "Softphone for voice over IP and instant messaging")
-    (description "Twinkle is a softphone for your voice over IP and instant
-messaging communications using the SIP protocol.  You can use it for direct
-IP phone to IP phone communication or in a network using a SIP proxy to route
-your calls and messages.")
-    (home-page "http://twinkle.dolezel.info/")
-    (license license:gpl2+)))
+  (let ((commit "a1c4ba719651cca4d0b34f0b85b6b237ae261dd5")
+        (revision "1"))
+    (package
+      (name "twinkle")
+      (version (git-version "20260530" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri
+          (git-reference
+            (url "https://github.com/LubosD/twinkle")
+            (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "068f3jwr73r4199x0n8dblifafipgsvxihq2s297p21vfrkpamsy"))))
+      (build-system qt-build-system)
+      (arguments
+       `(#:tests? #f                      ; no test target
+         #:configure-flags
+         (list
+          ;; FIX-ME: Make Twinkle compatible with libre version of iLBC.
+          ;; "-DWITH_ILBC=On"                ; For iLBC Codec Support
+          "-DHAVE_LIBATOMIC=-latomic"
+          "-DWITH_ZRTP=On"                ; For ZRTP Support
+          "-DWITH_G729=On"                ; For G729 Codec Support
+          "-DWITH_SPEEX=On")))            ; For Speex Codec Support
+      (native-inputs
+       (list bison flex qttools-5))
+      (inputs
+       (list alsa-lib
+             bcg729
+             zrtpcpp
+             ccrtp
+             file
+             libatomic-ops
+             libilbc
+             libsndfile
+             libxml2
+             qtbase-5
+             qtdeclarative-5
+             qtquickcontrols-5
+             qtwayland-5
+             readline
+             speex
+             speexdsp
+             ucommon))
+      (synopsis "Softphone for voice over IP and instant messaging")
+      (description "Twinkle is a softphone for your voice over IP and instant
+messaging communications using the SIP protocol.  You can use it for
+direct IP phone to IP phone communication or in a network using a SIP
+proxy to route your calls and messages.")
+      (home-page "http://twinkle.dolezel.info/")
+      (license license:gpl2+))))
 
 (define-public pjproject
   (package
