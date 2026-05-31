@@ -29,6 +29,7 @@
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright © 2025 John Kehayias <john@guixotic.coop>
 ;;; Copyright © 2026 Daniel Littlewood <dan@danielittlewood.xyz>
+;;; Copyright © 2026 Yappaholic <sav.boyar@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -266,6 +267,13 @@
                 (("\\(condition-case nil \\(load-average\\) \\(error\\)\\)"
                   all)
                  (format #f "(and (system-name) ~a)" all)))))
+          ;; Only necessary for 30.* version
+          (add-after 'unpack 'patch-treesit-0.26
+            (lambda* _
+              (substitute* '("src/treesit.c"
+                             "doc/lispref/parsing.texi")
+                (("ts_language_version")
+                 "ts_language_abi_version"))))
           (add-after 'unpack 'patch-program-file-names
             (lambda* (#:key inputs #:allow-other-keys)
               ;; Substitute "sh" command.
