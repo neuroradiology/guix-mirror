@@ -157,7 +157,7 @@
 (define-public dlpack
   (package
     (name "dlpack")
-    (version "1.2")
+    (version "1.3")
     (source
      (origin
        (method git-fetch)
@@ -166,7 +166,7 @@
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1zm28s4das0isa5rrh5a1c6iv1k1mcjqgnihbva74s78d52a7hpn"))))
+        (base32 "15wy0hrv2b5mfhy0a4sk1v4lwy55flcvai8hg6q4j70s6s0w30ch"))))
     (build-system cmake-build-system)
     (arguments (list #:tests? #f))      ;No tests.
     (home-page "https://dmlc.github.io/dlpack/latest/")
