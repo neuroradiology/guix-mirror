@@ -5138,6 +5138,62 @@ and users are in full control of their data and workflow.")
      "This package provides a high performance CSV command line toolkit.")
     (license (list license:unlicense license:expat))))
 
+(define-public zellij
+  (package
+    (name "zellij")
+    (version "0.44.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/zellij-org/zellij")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1a6w49gv63l015afy1klxfxw9sr4a309licbar7jdq5f4qx81hdg"))
+       (modules '((guix build utils)))
+       (snippet '(begin
+                   ;; Remove vendored features from all Cargo.toml files
+                   (for-each (lambda (file)
+                               (substitute* file
+                                 ;; Remove "vendored" features
+                                 (("features = \\[([^]]*?)\"vendored\"([^]]*?)\\]"
+                                   all before after)
+                                  (string-append "features = [" before after
+                                                 "]"))
+                                 (("features = \\[\"vendored\"\\]")
+                                  "features = []")
+                                 ;; Remove "vendored_curl" from default features
+                                 (("\"vendored_curl\"[,]?")
+                                  "")
+                                 ;; Remove trailing comma if present after removal
+                                 (("\\[,")
+                                  "[")
+                                 ((",\\]")
+                                  "]")))
+                             (find-files "." "Cargo\\.toml$"))))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'set-env
+            (lambda _
+              (setenv "OPENSSL_NO_VENDOR" "1")
+              ;; Tell curl-sys to use system libcurl
+              (setenv "CURL_SYS_NO_PKG_CONFIG" "0")
+              (setenv "CURL_STATIC" "0"))))))
+    (native-inputs (list pkg-config))
+    (inputs (cons* libssh2 sqlite openssl curl
+                   (cargo-inputs 'zellij)))
+    (home-page "https://zellij.dev")
+    (synopsis "Terminal workspace with batteries included")
+    (description
+     "This package provides a terminal workspace with batteries included.")
+    (license license:expat)))
+
 (define-public zola
   (package
     (name "zola")
