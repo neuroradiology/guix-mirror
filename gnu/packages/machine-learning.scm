@@ -2736,7 +2736,7 @@ and are compatible with its API.")
 (define-public python-thinc
   (package
     (name "python-thinc")
-    (version "8.3.4")
+    (version "8.3.12")
     (source
      (origin
        (method git-fetch)
@@ -2745,7 +2745,7 @@ and are compatible with its API.")
               (commit (string-append "release-v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1iw99sw1ipbpqshny9s9hgc0v7gkcxi50x78s6avli208nixgnp5"))))
+        (base32 "0kmgyxcnwaiw06h123lcn8bkcknacs1hqjbls6wmrv03c00zwxzj"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -2761,6 +2761,7 @@ and are compatible with its API.")
     (propagated-inputs (list python-blis
                              python-catalogue
                              python-confection
+                             python-coverage
                              python-cymem
                              python-murmurhash
                              python-numpy
@@ -2770,7 +2771,7 @@ and are compatible with its API.")
                              python-setuptools
                              python-srsly
                              python-wasabi))
-    (native-inputs (list python-cython-0 python-mock python-pytest
+    (native-inputs (list python-cython python-mock python-pytest
                          python-setuptools))
     (home-page "https://github.com/explosion/thinc")
     (synopsis "Functional take on deep learning")
