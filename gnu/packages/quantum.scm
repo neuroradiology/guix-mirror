@@ -1,6 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2024 Michal Atlas <michal_atlas+git@posteo.net>
 ;;; Copyright © 2024, 2025 Guillaume Le Vaillant <glv@posteo.net>
+;;; Copyright © 2026 Spencer King <spencer.king@wustl.edu>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -19,9 +20,11 @@
 
 (define-module (gnu packages quantum)
   #:use-module (gnu packages)
+  #:use-module (gnu packages check)
   #:use-module (gnu packages lisp-check)
   #:use-module (gnu packages lisp-xyz)
   #:use-module (guix build-system asdf)
+  #:use-module (guix build-system cmake)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module ((guix licenses) #:prefix license:)
@@ -190,3 +193,45 @@ a flexible and efficient simulator for Quil.")
 
 (define-public cl-qvm
   (sbcl-package->cl-source-package sbcl-qvm))
+
+(define-public stim
+  (package
+    (name "stim")
+    (version "1.16.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/quantumlib/Stim")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "02qw118y5fw9fjpn7c5xwh80gkj814pfmkff8y4drqp36qd6v8rk"))))
+    (build-system cmake-build-system)
+    (arguments
+     ;; Not providing a -DSIMD_WIDTH option defaults to using
+     ;; -march=native, which would correspond to the build machine
+     (list
+      #:configure-flags
+      #~'("-DSIMD_WIDTH=64")
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (if tests?
+                  ;; The test binary does not have execute permissions
+                  (chmod "./out/stim_test" #o755)
+                  (invoke "./out/stim_test")))))))
+    (native-inputs (list googletest))
+    (home-page "https://github.com/quantumlib/Stim")
+    (synopsis "Fast stabilizer circuit library")
+    (description
+     "This package provides a tool for high performance simulation and analysis
+ of quantum stabilizer circuits, especially quantum error correction (QEC)
+circuits.")
+    ;; Upstream supports the following compiler options:
+    ;; 64-bit (native): -DSIMD_WIDTH=64
+    ;; SSE: -DSIMD_WIDTH=128
+    ;; AVX: -DSIMD_WIDTH=256
+    (properties '((tunable? . #t)))
+    (license license:asl2.0)))
