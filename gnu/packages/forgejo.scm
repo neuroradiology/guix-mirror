@@ -32,6 +32,8 @@
   #:use-module (gnu packages sqlite)
   #:use-module (gnu packages ssh))
 
+;;; Do not forget running:
+;;; 'make check-system TESTS='forgejo forgejo-mysql forgejo-postgres' when updating.
 (define-public forgejo
   (package
     (name "forgejo")
