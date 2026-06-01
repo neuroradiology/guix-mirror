@@ -65,6 +65,7 @@
   #:use-module (guix gexp)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages)
+  #:use-module (guix deprecation)
   #:use-module (guix download)
   #:use-module (guix git-download)
   #:use-module (guix build-system cargo)
@@ -1204,13 +1205,15 @@ themselves.")
       ;; provided by pciutils.
       #:configure-flags
       #~(list "-Dzlib=enabled"
+              ;; hurd and netdde want a static pciaccess
+              "-Ddefault_library=both"
               (string-append "-Dpci-ids="
                              (assoc-ref %build-inputs "pciutils")
                              "/share/hwdata"))))
     (inputs
      (list pciutils))                   ;for 'pci.ids.gz'
     (propagated-inputs
-     (list zlib))                       ;in Requires.private of pciaccess.pc
+     (list zlib (list zlib "static"))) ;in Requires.private of pciaccess.pc
     (native-inputs
      (list pkg-config))
     (home-page "https://www.x.org/wiki/")
@@ -1218,16 +1221,9 @@ themselves.")
     (description "Xorg Generic PCI access library.")
     (license license:x11)))
 
-;;; A static libpciaccess is required by hurd and netdde.
-(define-public libpciaccess-static
-  (package/inherit libpciaccess
-    (name "libpciaccess-static")
-    (arguments
-     (substitute-keyword-arguments arguments
-       ((#:configure-flags flags)
-        #~(cons "-Ddefault_library=static" #$flags))))
-    (propagated-inputs
-     (list zlib (list zlib "static")))))
+;; XXX: Deprecated on XXXX-XX-XX.
+(define-deprecated/public-alias libpciaccess-static
+  libpciaccess)
 
 (define-public libpthread-stubs
   (package

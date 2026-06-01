@@ -710,7 +710,7 @@ exec ${system}/rc \"$@\"
        ("libdaemon" ,libdaemon)                  ;for /bin/console --daemonize
        ("libxcrypt" ,libxcrypt)                  ;for password hashing
        ("unifont" ,unifont)
-       ("libpciaccess" ,libpciaccess-static)
+       ("libpciaccess" ,libpciaccess)
 
        ;; For NFS support
        ("libtirpc" ,libtirpc/hurd)
@@ -839,7 +839,7 @@ implementing them.")
                  (install-file "netdde" hurd)
                  (install-file "netdde.static" hurd)))))))
       (inputs
-       (list hurd libpciaccess-static zlib `(,zlib "static")))
+       (list hurd libpciaccess zlib `(,zlib "static")))
       (native-inputs
        `(("coreutils" ,coreutils)
          ("gawk" ,gawk)
