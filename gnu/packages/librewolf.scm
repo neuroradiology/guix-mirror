@@ -724,3 +724,69 @@ This is achieved through our privacy and security oriented settings and
 patches.  LibreWolf also aims to remove all the telemetry, data collection and
 annoyances, as well as disabling anti-freedom features like DRM.")
     (license license:mpl2.0)))
+
+(define-public librewolf-all-locales
+  ;; this installs librewolf with all the locales, but increases the directory size from 271MB to 658MB
+
+  ;; another way is to split it into a bunch of language packs but that requires:
+
+  ;;; disabling MOZ_REQUIRE_SIGNING in mozconfig
+
+  ;;; build the lang pack for each language:
+  ;;; ./mach build langpack-zh-CN
+
+  ;;; in about:config setting:
+  ;;; xpinstall.signatures.required to false
+  ;;; extensions.langpacks.signatures.required to false
+  ;;; extensions.autoDisableScopes to 11
+
+  ;;; copying the .xpi language pack files to /lib/librewolf/distribution/extensions/
+
+  ;;; add to policies.json for each language:
+  ;;"langpack-zh-CN@firefox.mozilla.org": {
+  ;;   "installation_mode": "force_installed",
+  ;;   "install_url": "file:///gnu/store/xxxxx-librewolf-version/lib/librewolf/distribution/extensions/langpack-zh-CN@firefox.mozilla.org.xpi"
+  ;; },
+
+  (package
+    (inherit librewolf)
+    (name "librewolf-all-locales")
+    (arguments
+     (substitute-keyword-arguments arguments
+         ((#:phases phases)
+          #~(modify-phases #$phases
+              (replace 'install
+                ;; a bit silly because it compresses it into a tar file
+                ;; that is then immediatelly extracted but I don't see any
+                ;; other way to do a multi-locale build
+                (lambda _
+                  (let* ((build-dir (car (scandir "."
+                                                  (cut string-prefix?
+                                                       "obj-" <>)))))
+                    (invoke
+                     "./mach" "package-multi-locale" "--locales"
+                     "ace" "ach" "af" "ak" "an" "ar" "as" "ast" "az" "be" "bg" "bn"
+                     "bn-BD" "bn-IN" "bo" "bqi" "br" "brx" "bs" "ca" "ca-valencia" "cak"
+                     "ckb" "crh" "cs" "csb" "cy" "da" "de" "dsb" "el" "en-CA" "en-GB"
+                     "en-ZA" "eo" "es-AR" "es-CL" "es-ES" "es-MX" "et" "eu" "fa" "ff"
+                     "fi" "fr" "frp" "fur" "fy-NL" "ga-IE" "gd" "gl" "gn" "gu-IN" "gv"
+                     "he" "hi-IN" "hr" "hsb" "hto" "hu" "hy-AM" "hye" "ia" "id" "ilo"
+                     "is" "it" "ixl" "ja" "ja-JP-mac" "ka" "kab" "kk" "km" "kn" "ko"
+                     "kok" "ks" "ku" "lb" "lg" "lij" "lo" "lt" "ltg" "lv" "mai" "meh"
+                     "mix" "mk" "ml" "mn" "mr" "ms" "my" "nb-NO" "ne-NP" "nl" "nn-NO"
+                     "nr" "nso" "ny" "oc" "or" "pa-IN" "pai" "pbb" "pl" "ppl" "pt-BR"
+                     "pt-PT" "quy" "qvi" "rm" "ro" "ru" "rw" "sah" "sat" "sc" "scn"
+                     "sco" "si" "sk" "skr" "sl" "son" "sq" "sr" "ss" "st" "sv-SE" "sw"
+                     "szl" "ta" "ta-LK" "te" "tg" "th" "tl" "tn" "tr" "trs" "ts" "tsz"
+                     "uk" "ur" "uz" "ve" "vi" "wo" "xcl" "xh" "zam" "zh-CN" "zh-TW" "zu")
+                    (mkdir-p (string-append #$output "/lib"))
+                    (invoke
+                     "tar" "--extract" "--file"
+                     (string-append
+                      build-dir
+                      "/dist/librewolf-" #$(package-version this-package) ".en-US.linux-x86_64.tar.xz")
+                     "--directory" (string-append #$output "/lib"))
+                    (mkdir-p (string-append #$output "/bin"))
+                    (symlink
+                     (string-append #$output "/lib/librewolf/librewolf")
+                     (string-append #$output "/bin/librewolf")))))))))))
