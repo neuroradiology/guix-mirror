@@ -190,11 +190,12 @@
                  (("if [ -f pk.asc ].*") ""))
 
                ;; Stage locales.
+	       ;; put it in the python script because the makefile rm's the directory before the script is run
                (begin
                  (substitute* "scripts/librewolf-patches.py"
-                   (("l10n_dir = Path(\"..\", \"l10n\")")
+                   (("print\\(\"-> Applying LibreWolf locales\"\\)")
                     (string-append
-                     "l10n_dir = \"" #+l10n "\""))))
+                     "print(\"-> Applying LibreWolf locales\")\n    exec(\"cp -r " #+l10n " lw/l10n && chmod -R +w lw/l10n\")"))))
 
                ;; Run the build script
                (invoke "make" "all")
@@ -484,6 +485,23 @@
                      (lambda (flag) (format port "ac_add_options ~a\n" flag))
                      flags)
                     (display "\n" port)))
+
+                ;; uncomment these for faster builds for testing
+                ;; (substitute*
+                ;;     mozconfig
+                ;;   (("export MOZILLA_OFFICIAL=1") "")
+                ;;   (("mk_add_options MOZ_TELEMETRY_REPORTING=0") "")
+                ;;   (("export MOZ_TELEMETRY_REPORTING=") "")
+                ;;   (("mk_add_options MOZ_DATA_REPORTING=0") "")
+                ;;   (("--enable-hardening") "--disable-hardening")
+                ;;   (("--enable-stl-hardening") "--disable-stl-hardening")
+                ;;   (("--enable-optimize") "--disable-optimize")
+                ;;   (("--enable-release") "--disable-release")
+                ;;   (("--enable-rust-simd") "--disable-rust-simd"))
+                ;; (substitute*
+                ;;     (string-append (getcwd) "/toolkit/library/rust/gkrust-features.mozbuild")
+                ;;   (("^gkrust_features \\+= \\[\"glean_disable_upload\"\\]") ""))
+
                 (setenv "MOZCONFIG" mozconfig))
               (invoke "./mach" "configure")))
           (replace 'build
