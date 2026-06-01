@@ -2316,6 +2316,54 @@ help digital designers and project managers understand and improve testbench
 coverage.")
     (license license:isc)))
 
+(define-public naja-slang
+  (let ((commit "1551b56c1e02992663256f1a196ca1e841bb3eeb")
+        (revision "0"))
+    (package
+      (name "naja-slang")
+      (version (git-version "0.0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/najaeda/slang")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "1p9ldz7nkh5w0pgdf89h08rmr58j62bari6jdp35sdc1phj23s3s"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:tests? #f ;; Tests can not be found.
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-before 'build 'prepare-build
+              (lambda _
+                (substitute* "CMakeLists.txt"
+                  ;; Omit parsing of external CMakeLists.txt file.
+                  (("include\\(external/CMakeLists.txt\\)")
+                   "find_package(fmt)")
+                  (("add_subdirectory\\(bindings\\)") ""))
+                (substitute* "source/CMakeLists.txt"
+                  (("Boost::headers") ""))
+                (substitute* '("external/CMakeLists.txt"
+                               "bindings/CMakeLists.txt")
+                  (("FetchContent_MakeAvailable")
+                   "# FetchContent_MakeAvailable"))
+                (setenv "CMAKE_BUILD_PARALLEL_LEVEL" ;; Speed up build.
+                        (number->string (parallel-job-count)))))
+            (replace 'check
+              (lambda* (#:key tests? #:allow-other-keys)
+                (when tests?
+                  (chdir "tests")
+                  (invoke "ctest" "--output-on-failure")))))))
+      (native-inputs (list boost fmt pybind11))
+      (inputs (list python-scikit-build-core))
+      (home-page "https://github.com/najaeda")
+      (synopsis "SystemVerilog compiler and language services")
+      (description "naja-slang is a fork of TODO")
+      (license license:expat))))
+
 (define-public naja-verilog
   ;; Last release from 2024; this revision uses googletest 1.17.0.
   (let ((commit "8a13b5986c765035548775808273d61defcaf738")
