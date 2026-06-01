@@ -22,7 +22,9 @@
 (define-module (gnu home services shells)
   #:use-module (gnu services configuration)
   #:use-module ((gnu services) #:select (%default-bash-aliases))
-  #:autoload   (gnu system shadow) (%default-bashrc %default-zprofile)
+  #:autoload   (gnu system shadow) (%default-bashrc
+                                    %default-bash-profile
+                                    %default-zprofile)
   #:use-module (gnu home services utils)
   #:use-module (gnu home services)
   #:use-module (gnu packages shells)
@@ -421,16 +423,12 @@ another process for example)."))
    `((".bash_profile"
       ,(mixed-text-file
         "bash_profile"
+        (plain-file-content %default-bash-profile)
         "\
-# Set up the system, user profile, and related variables.
-# /etc/profile will be sourced by bash automatically
-# Set up the home environment profile.
-if [ -f ~/.profile ]; then source ~/.profile; fi
 
-# Honor per-interactive-shell startup file
-if [ -f ~/.bashrc ]; then source ~/.bashrc; fi
+# This is the end of the %default-bash-profile.
+
 "
-
         (serialize-field 'bash-profile)
         (serialize-field 'environment-variables)))
 
