@@ -193,7 +193,7 @@ eval \"$(guix package --search-paths \\
 -p /run/current-system/profile)\"
 
 # Prepend setuid programs.
-export PATH=/run/setuid-programs:$PATH
+export PATH=/run/privileged/bin:$PATH
 "))
 
 (define %default-zprofile
