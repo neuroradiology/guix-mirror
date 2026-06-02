@@ -129,7 +129,7 @@ Copyright @copyright{} 2024 Matthew Trzcinski@*
 Copyright @copyright{} 2024 Richard Sent@*
 Copyright @copyright{} 2024 Dariqq@*
 Copyright @copyright{} 2024 Denis 'GNUtoo' Carikli@*
-Copyright @copyright{} 2024 Fabio Natali@*
+Copyright @copyright{} 2024, 2026 Fabio Natali@*
 Copyright @copyright{} 2024 Arnaud Daby-Seesaram@*
 Copyright @copyright{} 2024 Wilko Meyer@*
 Copyright @copyright{} 2024-2025 Nigko Yerden@*
@@ -54289,6 +54289,31 @@ Unclutter package to use.
 
 @item @code{idle-timeout} (default: @code{5}) (type: integer)
 A timeout in seconds after which to hide cursor.
+@end table
+
+@end deftp
+
+@defvar home-autorandr-launcher-service-type
+This is the service type for autorandr-launcher, a daemon which
+listens for X11 RandR events and automatically applies the appropriate
+autorandr display profile when a change is detected (e.g. when a
+monitor is plugged in or unplugged). Its associated value must be a
+@code{home-autorandr-launcher-configuration} record, as shown below.
+
+A typical configuration might look like this:
+
+@lisp
+(service home-autorandr-launcher-service-type)
+@end lisp
+@end defvar
+
+@deftp {Data Type} home-autorandr-launcher-configuration
+The configuration record for
+@code{home-autorandr-launcher-service-type}.
+
+@table @asis
+@item @code{autorandr} (default: @code{autorandr}) (type: file-like)
+The autorandr package to use.
 @end table
 
 @end deftp

@@ -4,6 +4,7 @@
 ;;; Copyright © 2023 conses <contact@conses.eu>
 ;;; Copyright © 2023 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 dan <i@dan.games>
+;;; Copyright © 2026 Fabio Natali <me@fabionatali.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -26,7 +27,7 @@
   #:use-module (gnu services configuration)
   #:use-module (gnu services xorg)
   #:autoload   (gnu packages glib)    (dbus)
-  #:autoload   (gnu packages xdisorg) (darkman redshift unclutter)
+  #:autoload   (gnu packages xdisorg) (autorandr darkman redshift unclutter)
   #:autoload   (gnu packages xorg) (setxkbmap xmodmap)
   #:use-module (guix records)
   #:use-module (guix gexp)
@@ -51,7 +52,10 @@
 
             home-darkman-configuration
             home-darkman-configuration?
-            home-darkman-service-type))
+            home-darkman-service-type
+
+            home-autorandr-launcher-configuration
+            home-autorandr-launcher-service-type))
 
 
 ;;;
@@ -387,6 +391,54 @@ according to time of day.")))
    (description "Run the @code{unclutter} daemon, which, on systems using the
 Xorg graphical display server, automatically hides the cursor after a
 user-defined timeout has expired.")))
+
+
+;;;
+;;; Autorandr.
+;;;
+
+(define-configuration/no-serialization home-autorandr-launcher-configuration
+  (autorandr
+   (file-like autorandr)
+   "The @code{autorandr} package to use."))
+
+(define (home-autorandr-launcher-shepherd-service config)
+  (list
+   (shepherd-service
+    (provision '(autorandr-launcher))
+    ;; Depend on 'x11-display', which sets 'DISPLAY' if an X11 server is
+    ;; available, and fails to start otherwise.
+    (requirement '(x11-display))
+    (modules '((shepherd support) ;for %user-log-dir
+               (srfi srfi-1)
+               (srfi srfi-26)))
+    (start #~(lambda _
+               (fork+exec-command
+                (list
+                 #$(file-append
+                    (home-autorandr-launcher-configuration-autorandr config)
+                    "/bin/autorandr-launcher"))
+                ;; Inherit the 'DISPLAY' variable set by 'x11-display'.
+                #:environment-variables
+                (cons (string-append "DISPLAY=" (getenv "DISPLAY"))
+                      (remove (cut string-prefix? "DISPLAY=" <>)
+                              (default-environment-variables)))
+                #:log-file
+                (string-append %user-log-dir "/autorandr-launcher.log"))))
+    (stop #~(make-kill-destructor)))))
+
+(define home-autorandr-launcher-service-type
+  (service-type
+   (name 'home-autorandr-launcher)
+   (extensions
+    (list
+     (service-extension home-shepherd-service-type
+                        home-autorandr-launcher-shepherd-service)))
+   (default-value (home-autorandr-launcher-configuration))
+   (description "Run the @code{autorandr-launcher} daemon, which listens for
+X11 RandR events and automatically applies the appropriate @code{autorandr}
+display profile when a change is detected (e.g. when a monitor is plugged in
+or unplugged).")))
 
 
 ;;;
