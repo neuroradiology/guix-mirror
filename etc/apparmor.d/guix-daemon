@@ -11,6 +11,7 @@ profile guix-daemon @{guix_storedir}/*-{guix-daemon,guix}-*/bin/guix-daemon flag
   capability sys_admin,
   capability net_admin,
   capability sys_chroot,
+  capability setuid,
   capability setgid,
   capability chown,
   network dgram,
