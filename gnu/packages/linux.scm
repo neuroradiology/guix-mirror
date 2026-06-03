@@ -4352,6 +4352,8 @@ topology configuration files that can be used for specific audio hardware.")
                (symlink ucm2-share (string-append alsa "/ucm2"))
                (symlink topology-share (string-append alsa "/topology")))
              #t)))))
+    (native-inputs
+     (list autoconf automake libtool))
     (inputs
      (list alsa-ucm-conf alsa-topology-conf))
     (home-page "https://www.alsa-project.org/wiki/Main_Page")
@@ -4384,6 +4386,48 @@ Linux-based operating system.")
          (string-append "--with-udev-rules-dir=" #$output "/lib/udev/rules.d"))
       #:phases
       #~(modify-phases %standard-phases
+          (replace 'bootstrap
+            (lambda* (#:key native-inputs inputs #:allow-other-keys)
+              ;; ALSA git sources require special bootstrap because of
+              ;; gettext.  Mimic upstream gitcompile (without the make step).
+              (let* ((gettextize (search-input-file native-inputs "bin/gettextize"))
+                     (libtoolize (search-input-file native-inputs "bin/libtoolize"))
+                     (aclocal    (search-input-file native-inputs "bin/aclocal"))
+                     (autoheader (search-input-file native-inputs "bin/autoheader"))
+                     (automake   (search-input-file native-inputs "bin/automake"))
+                     (autoconf   (search-input-file native-inputs "bin/autoconf"))
+                     (alsa-lib   (assoc-ref inputs "alsa-lib"))
+                     (alsa-aclocal (and alsa-lib
+                                        (string-append alsa-lib "/share/aclocal"))))
+                (copy-file "configure.ac" "configure.ac.backup")
+                (copy-file "Makefile.am" "Makefile.am.ok")
+                ;; Make a local patched copy of gettextize.
+                (copy-file gettextize "gettextize")
+                (substitute* "gettextize"
+                  (("/dev/tty|Press Return") ""))
+                (chmod "gettextize" #o755)
+                (invoke "./gettextize" "-c" "-f" "--no-changelog")
+                (delete-file "gettextize")
+                (copy-file "Makefile.am.ok" "Makefile.am")
+                (copy-file "configure.ac.backup" "configure.ac")
+                (substitute* "m4/Makefile.am"
+                  (("^") "EXTRA_DIST = gettext.m4\n"))
+                ;; Set ACLOCAL_FLAGS to pick up alsa.m4 from the alsa-lib
+                ;; input.
+                (when (and alsa-aclocal
+                           (file-exists?
+                            (string-append alsa-aclocal "/alsa.m4")))
+                  (let ((current (or (getenv "ACLOCAL_FLAGS") "")))
+                    (unless (string-contains current alsa-aclocal)
+                      (setenv "ACLOCAL_FLAGS"
+                              (string-append current " -I " alsa-aclocal)))))
+                (touch "ltconfig")
+                (invoke libtoolize "--force" "--copy" "--automake")
+                (invoke aclocal "-Im4")
+                (invoke autoheader)
+                (invoke automake "--foreign" "--copy" "--add-missing")
+                (touch "depcomp")
+                (invoke autoconf))))
           (add-before 'install 'pre-install
             (lambda _
               ;; Don't try to mkdir /var/lib/alsa.
@@ -4391,8 +4435,14 @@ Linux-based operating system.")
                 (("\\$\\(MKDIR_P\\) .*ASOUND_STATE_DIR.*")
                  "true\n")))))))
     (native-inputs
-     (list docbook-xml-4.2 docbook-xsl xmlto
-           gettext-minimal))
+     (list autoconf
+           automake
+           libtool
+           gettext-minimal
+           docbook-xml-4.2
+           docbook-xsl
+           xmlto
+           pkg-config))
     (inputs
      (list libsamplerate ncurses alsa-lib))
     (home-page "http://www.alsa-project.org/")
@@ -4420,22 +4470,21 @@ Linux-based operating system.")
        (sha256
         (base32 "0izvzdvw3nj69l4a968p9d9xjxfxs7i3bdpj1r4cvm6b8w7j33z8"))))
     (build-system gnu-build-system)
-    ;; TODO: Split libavcodec and speex if possible. It looks like they can not
-    ;; be split, there are references to both in files.
-    ;; TODO: Remove OSS related plugins, they add support to run native
-    ;; ALSA applications on OSS however we do not offer OSS and OSS is
-    ;; obsolete.
+    ;; TODO: Split libavcodec and speex if possible. It looks like they can
+    ;; not be split, there are references to both in files.
+    ;; TODO: Remove OSS related plugins, they add support to run native ALSA
+    ;; applications on OSS however we do not offer OSS and OSS is obsolete.
     (outputs '("out" "pulseaudio" "jack"))
     (native-search-paths
-      (list (search-path-specification
-              (variable "ALSA_PLUGIN_DIR")
-              (files '("lib/alsa-lib"))
-              (separator #f))))
+     (list (search-path-specification
+             (variable "ALSA_PLUGIN_DIR")
+             (files '("lib/alsa-lib"))
+             (separator #f))))
     (arguments
      `(#:configure-flags '(;; Do not install a "local" configuration targeted
-                           ;; for /etc/alsa.  On Guix System plugins are loaded from
-                           ;; the ALSA service, and other distributions likely
-                           ;; won't use these files.
+                           ;; for /etc/alsa.  On Guix System plugins are
+                           ;; loaded from the ALSA service, and other
+                           ;; distributions likely won't use these files.
                            "--with-alsalconfdir=/tmp/noop")
        #:phases
        (modify-phases %standard-phases
@@ -4458,15 +4507,18 @@ Linux-based operating system.")
                            (rename-file file (string-append pualib "/" (basename file))))
                          (find-files out ".*pulse\\.(la|so)"))
                #t))))))
+    (native-inputs
+     (list autoconf
+           automake
+           libtool
+           pkg-config))
     (inputs
      (list alsa-lib
            jack-1
-           speex ; libspeexdsp resampling plugin
-           libsamplerate ; libsamplerate resampling plugin
-           ffmpeg ; libavcodec resampling plugin, a52 plugin
-           pulseaudio)) ; PulseAudio plugin
-    (native-inputs
-     (list pkg-config))
+           speex                    ; libspeexdsp resampling plugin
+           libsamplerate            ; libsamplerate resampling plugin
+           ffmpeg                   ; libavcodec resampling plugin, a52 plugin
+           pulseaudio))             ; PulseAudio plugin
     (home-page "http://www.alsa-project.org/")
     (synopsis "Plugins for the Advanced Linux Sound Architecture (ALSA)")
     (description
