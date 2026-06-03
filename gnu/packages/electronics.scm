@@ -569,7 +569,7 @@ individual low-level driver modules.")
 (define-public eqy
   (package
     (name "eqy")
-    (version "0.65")
+    (version "0.66")
     (source
      (origin
        (method git-fetch)
