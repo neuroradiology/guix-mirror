@@ -29548,7 +29548,14 @@ Defaults to @samp{'()}.
 
 @deftypevr {@code{dovecot-configuration} parameter} plugin-configuration plugin-configuration
 Plug-in configuration, created by the @code{plugin-configuration}
-constructor.
+constructor.  For example, to set the default Sieve script to
+@samp{"default.sieve"}:
+
+@lisp
+(plugin-configuration
+  (plugin-configuration
+    (entries '((sieve_default . "default.sieve")))))
+@end lisp
 @end deftypevr
 
 @deftypevr {@code{dovecot-configuration} parameter} list-of-namespace-configuration namespaces
