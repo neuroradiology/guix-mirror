@@ -6382,7 +6382,17 @@ files.")
                 "18dfglb8i7658nqkf3qj926ndp8lwis2ymdn0xba83wd2mcg919b"))))
     (outputs '("out" "doc"))
     (build-system texlive-build-system)
-    (arguments (list #:link-scripts #~(list "bib2gls.sh" "convertgls2bib.sh")))
+    (arguments
+     (list
+      #:link-scripts #~(list "bib2gls.sh" "convertgls2bib.sh")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'build 'fix-java
+            (lambda _
+              (substitute* (list "scripts/bib2gls/bib2gls.sh"
+                                 "scripts/bib2gls/convertgls2bib.sh")
+                (("java") (which "java"))))))))
+    (inputs (list openjdk))
     (propagated-inputs (list texlive-glossaries-extra))
     (home-page "https://ctan.org/pkg/bib2gls")
     (synopsis
