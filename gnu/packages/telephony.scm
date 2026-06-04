@@ -688,7 +688,7 @@ Mumble consists of two applications for separate usage:
         (revision "1"))
     (package
       (name "twinkle")
-      (version (git-version "20260530" revision commit))
+      (version (git-version "1.10.2" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -702,15 +702,16 @@ Mumble consists of two applications for separate usage:
            "068f3jwr73r4199x0n8dblifafipgsvxihq2s297p21vfrkpamsy"))))
       (build-system qt-build-system)
       (arguments
-       `(#:tests? #f                      ; no test target
-         #:configure-flags
-         (list
-          ;; FIX-ME: Make Twinkle compatible with libre version of iLBC.
-          ;; "-DWITH_ILBC=On"                ; For iLBC Codec Support
-          "-DHAVE_LIBATOMIC=-latomic"
-          "-DWITH_ZRTP=On"                ; For ZRTP Support
-          "-DWITH_G729=On"                ; For G729 Codec Support
-          "-DWITH_SPEEX=On")))            ; For Speex Codec Support
+       (list
+        #:tests? #f                      ; no test target
+        #:configure-flags
+         #~(list
+            ;; FIX-ME: Make Twinkle compatible with libre version of iLBC.
+            ;; "-DWITH_ILBC=On"                ; For iLBC Codec Support
+            "-DHAVE_LIBATOMIC=-latomic"
+            "-DWITH_ZRTP=On"                ; For ZRTP Support
+            "-DWITH_G729=On"                ; For G729 Codec Support
+            "-DWITH_SPEEX=On")))            ; For Speex Codec Support
       (native-inputs
        (list bison flex qttools-5))
       (inputs
@@ -720,7 +721,7 @@ Mumble consists of two applications for separate usage:
              ccrtp
              file
              libatomic-ops
-             libilbc
+             ;; libilbc                        ; For iLBC Codec Support
              libsndfile
              libxml2
              qtbase-5
