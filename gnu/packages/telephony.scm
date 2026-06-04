@@ -721,7 +721,6 @@ Mumble consists of two applications for separate usage:
              ccrtp
              file
              libatomic-ops
-             ;; libilbc                        ; For iLBC Codec Support
              libsndfile
              libxml2
              qtbase-5
