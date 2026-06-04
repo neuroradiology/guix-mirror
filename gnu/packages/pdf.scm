@@ -1877,6 +1877,79 @@ picture of the next slide, as well as the left over time till the end of the
 presentation.  The input files processed by pdfpc are PDF documents.")
     (license license:gpl3+)))
 
+(define-public papis
+  (package
+    (name "papis")
+    (version "0.15.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/papis/papis")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ijy39ixgkzm43nsi6ff1hh3hgbd366dkbkga2qv24alq18g5shv"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "--pyargs" "papis")))
+    (propagated-inputs (list python-arxiv
+                             python-beautifulsoup4
+                             python-bibtexparser-for-cobib
+                             python-click
+                             python-colorama
+                             python-dominate
+                             python-filetype
+                             python-habanero
+                             python-isbnlib
+                             python-lxml
+                             python-platformdirs
+                             python-prompt-toolkit
+                             python-pygments
+                             python-pyparsing
+                             python-doi
+                             python-slugify
+                             python-pyyaml
+                             python-pyyaml
+                             python-requests
+                             python-setuptools))
+    (native-inputs (list python-docutils python-hatchling python-pytest
+                         python-pytest-cov python-sphinx-click))
+    (home-page "https://github.com/papis/papis")
+    (synopsis
+     "Powerful and highly extensible command-line based document and bibliography manager")
+    (description
+     "With Papis, you can search your library for books and
+papers, add documents and notes, import and export to and from
+other formats, and much much more. Papis uses a human-readable
+and easily hackable @code{.yaml} file to store each entry's
+bibliographical data.  It strives to be easy to use while providing
+a wide range of features. And for those who still want more, Papis
+makes it easy to write scripts that extend its features even further.
+
+Features:
+
+@itemize
+@item Add documents and automatically fetch their metadata.
+@item Search by author, title, tags, and so on.
+@item Synchronize your library with whatever software you're
+already using.
+@item Share your documents with colleagues without having to
+force some proprietary service onto them.
+@item Import your data from other bibliography managers.
+@item Export to BibTeX and other formats.
+@item Integrate with your editor with plugins for (Neo)vim
+and Emacs.
+@item TUIs make it easy to get a quick overview of your library.
+@item Use the web app when the CLI doesn't quite cut it (for
+example on your tablet).
+@item Hacking Papis is easy! Use the API to easily create your
+own custom Python scripts.
+@end itemize")
+    (license license:expat)))
+
 (define-public paps
   ;; Fails to build in latest release.
   (let ((commit "199b478ca3884df4c0786948aae09c7928c6498f")
