@@ -7,7 +7,7 @@
 ;;; Copyright © 2015, 2016, 2017, 2018, 2020, 2021, 2022, 2024, 2025 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2015, 2017, 2018 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2015 Jeff Mickey <j@codemac.net>
-;;; Copyright © 2015-2024 Efraim Flashner <efraim@flashner.co.il>
+;;; Copyright © 2015-2024, 2026 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2016 Ben Woodcroft <donttrustben@gmail.com>
 ;;; Copyright © 2016 Danny Milosavljevic <dannym@scratchpost.org>
 ;;; Copyright © 2016–2022 Tobias Geerinckx-Rice <me@tobias.gr>
@@ -514,6 +514,46 @@ The output of this version is fully compatible with bzip2 v1.0.2 (i.e. anything
 compressed with pbzip2 can be decompressed with bzip2).")
     (license (license:non-copyleft "file://COPYING"
                                    "See COPYING in the distribution."))))
+
+(define-public bzip3
+  (package
+    (name "bzip3")
+    (version "1.5.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/iczelia/bzip3")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1jbnx381jq3myr3p96caf7dwl9k886rf4z2bfq4w1iid8wqjxsj8"))
+       (patches (search-patches "bzip3-fix-mandate.patch"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      '(list "--disable-arch-native")
+      #:test-target "test"
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'bootstrap
+            (lambda _
+              (with-output-to-file ".tarball-version"
+                (lambda () (display #$version)))
+              (invoke "autoreconf" "-vfi"))))))
+    (native-inputs
+     (list autoconf automake libtool pkg-config))
+    (synopsis "Spiritual successor to BZip2")
+    (home-page "https://github.com/iczelia/bzip3")
+    (description
+     "A spiritual successor to BZip2.  Features higher compression ratios and
+better performance thanks to a order-0 context mixing entropy coder, a fast
+Burrows-Wheeler transform code making use of suffix arrays and a RLE with Lempel
+Ziv+Prediction pass based on LZ77-style string matching and PPM-style context
+modeling.")
+    (properties '((tunable? . #t)))
+    (license license:lgpl3+)))
 
 ;; We call this streambuf-shrinkwrap because a Python package with the name
 ;; "shrinkwrap" already exists.

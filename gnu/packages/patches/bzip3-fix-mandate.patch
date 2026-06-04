@@ -1,0 +1,20 @@
+diff --git a/build-aux/ax_subst_man_date.m4 b/build-aux/ax_subst_man_date.m4
+index 3eea16d..92f3a62 100644
+--- a/build-aux/ax_subst_man_date.m4
++++ b/build-aux/ax_subst_man_date.m4
+@@ -1,13 +1,7 @@
+ AC_DEFUN([AX_SUBST_MAN_DATE], [
+           ax_date_fmt="m4_default($1,%d %B %Y)"
+           ax_src_file="m4_default($2,*.1.in)"
+-          AS_IF([test ! -e .gitignore],
+-                     [
+-                      AX_PROGVAR([date])
+-                      AX_BUILD_DATE_EPOCH(MAN_DATE, "$ax_date_fmt")
+-                     ], [
+-                      AX_PROGVAR([git])
+-                      MAN_DATE=$($GIT log -1 --format="%cd" --date=format:"$ax_date_fmt" -- $ax_src_file)
+-                     ])
++          AX_PROGVAR([date])
++          AX_BUILD_DATE_EPOCH(MAN_DATE, "$ax_date_fmt")
+           AC_SUBST([MAN_DATE])
+ ])
