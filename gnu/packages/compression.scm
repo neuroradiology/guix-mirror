@@ -555,6 +555,24 @@ modeling.")
     (properties '((tunable? . #t)))
     (license license:lgpl3+)))
 
+(define-public bzip3-1.4
+  (package
+    (inherit bzip3)
+    (name "bzip3")
+    (version "1.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/iczelia/bzip3")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1jg2mcymk0i77g4gwnp45bzbp6174ax9p7ca369f5fg5r1crjl2i"))
+       (patches (search-patches "bzip3-fix-mandate.patch"))))
+    (properties '((tunable? . #t)
+                  (hidden? . #t)))))
+
 ;; We call this streambuf-shrinkwrap because a Python package with the name
 ;; "shrinkwrap" already exists.
 (define-public streambuf-shrinkwrap

@@ -15940,9 +15940,9 @@
                 "0psnjha3lzksi5padx4y6a5s38d61v2k85cp7a7zqzh7cp0si9mk"))
 
 (define rust-libbzip3-sys-0.4.0+1.4.0
-  ;; TODO: Package bzip3.
   (crate-source "libbzip3-sys" "0.4.0+1.4.0"
-                "0ssx5f16hhif8zjdd1fz4cwn1cwjslwcbssm2xs7l93g2i6hw6h0"))
+                "0ssx5f16hhif8zjdd1fz4cwn1cwjslwcbssm2xs7l93g2i6hw6h0"
+                #:snippet '(delete-file-recursively "bzip3")))
 
 (define rust-libc-0.2.147
   (crate-source "libc" "0.2.147"
