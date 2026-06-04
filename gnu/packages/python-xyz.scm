@@ -486,6 +486,37 @@ These aspects include CPU, network fabrics, etc.  In addition, it offers
 APIs to detect, query, and compare them.")
     (license license:expat)))
 
+(define-public python-arxiv
+  (package
+    (name "python-arxiv")
+    (version "3.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/lukasschwab/arxiv.py")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "18kn8q1lbql1w8jm5clla6za2zpijhs5hi2kpz41x5skps96lrd3"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:test-flags
+           #~(list "-k" ;to skip intenet connection tests
+                   (string-append "not (TestAPIBugs "
+                                  "or TestClient "
+                                  "or TestResult "
+                                  "or TestDownload)"))))
+    (propagated-inputs (list python-feedparser python-requests
+                             python-typing-extensions python-typing-extensions))
+    (native-inputs (list python-pytest
+                         python-hatch-vcs
+                         python-hatchling))
+    (home-page "https://github.com/lukasschwab/arxiv.py")
+    (synopsis "Python wrapper for the arXiv API")
+    (description "Python wrapper for the @code{arXiv} API.")
+    (license license:expat)))
+
 (define-public python-astar
   ;; The Git repository has no tag.
   (let ((commit "b48388f5fa7dc1e5069ff85b05f0ad72ea8d5e93")
