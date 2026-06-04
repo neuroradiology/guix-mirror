@@ -1489,6 +1489,42 @@ for working with grapheme cluster groups (graphemes) as defined by the
 @url{http://unicode.org/reports/tr29/, Unicode Standard Annex #29}.")
       (license license:expat))))
 
+(define-public python-habanero
+  (package
+    (name "python-habanero")
+    (version "2.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/sckott/habanero")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1a842izcc8l4wb8004v92zsq1h4yc7qc2wi9am6x0f7idlx993sw"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;;ignoring tests those require network connection
+      #:test-flags
+      #~(list "-vv"
+              "-k" (string-append
+                    "ids_missing or "
+                    "ids_none or "
+                    "fails_cursor_max or "
+                    "filter_names or "
+                    "filter_details or "
+                    "members_filter or "
+                    "prefixes_filter or "
+                    "ua_string_errors"))))
+    (propagated-inputs (list python-httpx python-packaging python-pyyaml
+                             python-tqdm python-urllib3))
+    (native-inputs (list python-pytest python-hatchling))
+    (home-page "https://github.com/sckott/habanero")
+    (synopsis "Low Level Client for Crossref Search API")
+    (description "Low Level Client for Crossref Search API.")
+    (license license:expat)))
+
 (define-public python-halo
   (package
     (name "python-halo")
