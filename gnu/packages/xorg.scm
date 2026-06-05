@@ -1506,7 +1506,7 @@ treat it as part of their software base when porting.")
             "0pvlzahqd8fcyq10wi7ipbxvgrg93hn0vqsymhw7b6sb93rlcx4s"))))
     (build-system gnu-build-system)
     (arguments
-     '(#:configure-flags '("--disable-static")))
+     `(#:configure-flags '("--disable-static" ,@(malloc0-flags))))
     (inputs
       (list xorgproto libxext libx11))
     (native-inputs
