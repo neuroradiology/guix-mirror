@@ -1153,9 +1153,6 @@ portability.")
     (license (list license:bsd-2        ;all files except...
                    license:bsd-3))))    ;...the unidef.1 manual page
 
-(define-deprecated/public-alias byacc
-  (@ (gnu packages compiler-tools) byacc))
-
 (define-public argparse
   (package
     (name "argparse")
@@ -2148,3 +2145,7 @@ BWT based on the induced sorting algorithm with OpenMP support for multi-core
 parallel construction.")
     (properties '((tunable? . #t)))
     (license license:asl2.0)))
+
+;; Deprecated at 2026-06-05
+(define-deprecated/public-alias byacc
+  (@ (gnu packages compiler-tools) byacc))
