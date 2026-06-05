@@ -1302,6 +1302,8 @@ hit when running single-threaded.")
           (base32
             "1p0flwb67xawyv6yhri9w17m1i4lji5qnd0gq8v1vsfb8zw7rw15"))))
     (build-system gnu-build-system)
+    (arguments
+     `(#:configure-flags '("--disable-static" ,@(malloc0-flags))))
     (inputs
       (list xorgproto libxext libx11 windowswmproto))
     (native-inputs
