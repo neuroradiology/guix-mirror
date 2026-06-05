@@ -74,28 +74,19 @@ concat (const char *directory, const char *file)
   return result;
 }
 
-/* Returns a heap-allocated mkdtemp(3) template string for the sandbox
+/* Return a heap-allocated mkdtemp(3) template string for the sandbox
    directory, honoring the TMPDIR environment variable if set, 
    but falling back to "/tmp" if not. The caller must free the result.  */
 static char *
 make_tmp_template (void)
 {
-  static const char suffix[] = "/guix-exec-XXXXXX";
+  static const char suffix[] = "guix-exec-XXXXXX";
   const char *tmpdir = getenv ("TMPDIR");
 
   if (tmpdir == NULL || tmpdir[0] == '\0')
     tmpdir = "/tmp";
 
-  /* strip trailing slashes from TMPDIR to avoid "//" prob  */
-  size_t len = strlen (tmpdir);
-  while (len > 0 && tmpdir[len - 1] == '/')
-    len--;
-
-  char *tmpl = xmalloc (len + sizeof suffix);
-  memcpy (tmpl, tmpdir, len);
-  memcpy (tmpl + len, suffix, sizeof suffix);  /* includes '\0' */
-
-  return tmpl;
+  return concat (tmpdir, suffix);
 }
 
 static void
