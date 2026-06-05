@@ -4,9 +4,11 @@
 ;;; Copyright © 2017, 2020, 2021 Sergei Trofimovich <slyfox@inbox.ru>
 ;;; Copyright © 2018, 2022 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2021 Foo Chuan Wei <chuanwei.foo@hotmail.com>
+;;; Copyright © 2023 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2024-2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2025 Alexey Abramov <levenson@mmer.org>
 ;;; Copyright © 2025 Anderson Torres <anderson.torres.8519@gmail.com>
+;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -192,6 +194,56 @@ executes the corresponding C code.")
 @acronym{yacc, Yet Another Compiler Compiler} program, with no dependencies
 besides libc.")
     (license license:bsd-2)))
+
+;;; The package is named orangeduck-mpc to differentiate it from GNU mpc.
+(define-public orangeduck-mpc
+  ;; The last release lacks an 'install' target.
+  (let ((commit "1049534fc56b1971345c7aaa792dea55d6f9b7bc")
+        (revision "1"))
+    (package
+      (name "orangeduck-mpc")
+      (version (git-version "0.9.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/orangeduck/mpc")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "1wpxchbjxsyksr8il9pvg195nvqzsjdshzyzwikxda0fss0p7aap"))))
+      (build-system gnu-build-system)
+      (arguments
+       (list
+        #:make-flags
+        #~(list (string-append "CC=" #$(cc-for-target))
+                (string-append "PREFIX=" #$output))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'patch-Makefile
+              (lambda _
+                (substitute* "Makefile"
+                  ;; Do not attempt to alter the permissions,
+                  ;; otherwise 'install' would error with
+                  ;; "cannot stat [...] Permission denied"
+                  ;; errors.
+                  (("\\s\\-m[0-9]{3}\\s")
+                   " "))))
+            (delete 'configure))))
+      (home-page "https://github.com/orangeduck/mpc")
+      (synopsis "Parser Combinator library for C")
+      (description "@code{mpc} is a lightweight Parser Combinator library for C.
+@code{mpc} can help with tasks such as:
+@itemize
+@item Building a new programming language
+@item Building a new data format
+@item Parsing an existing programming language
+@item Parsing an existing data format
+@item Embedding a Domain Specific Language
+@item Implementing Greenspun's Tenth Rule.
+@end itemize")
+      (license license:bsd-2))))
 
 (define-public oyacc-as-yacc-wrapper
   (package/inherit oyacc
