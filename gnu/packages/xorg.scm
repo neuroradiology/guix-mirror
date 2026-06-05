@@ -1171,6 +1171,8 @@ synchronization between the X server and direct-rendering clients.")
         (sha256
           (base32 "0xrv9x5v6km7ib3d5k9xr704xkhfvigh8i507mb9i706hqybvawv"))))
     (build-system gnu-build-system)
+    (arguments
+     `(#:configure-flags '("--disable-static" ,@(malloc0-flags))))
     (inputs
       (list xtrans xorgproto))
     (native-inputs
