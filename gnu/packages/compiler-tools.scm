@@ -1,9 +1,10 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2012-2014, 2019, 2021-2022 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2012-2014, 2019, 2020-2022 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2016, 2022, 2024-2025 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2017, 2020, 2021 Sergei Trofimovich <slyfox@inbox.ru>
 ;;; Copyright © 2018, 2022 Tobias Geerinckx-Rice <me@tobias.gr>
-;;; Copyright © 2020-2021 Marius Bakke <marius@gnu.org>
+;;; Copyright © 2020 Brice Waegeneire <brice@waegenei.re>
+;;; Copyright © 2020-2022 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2021 Foo Chuan Wei <chuanwei.foo@hotmail.com>
 ;;; Copyright © 2023 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2024 Paul A. Patience <paul@apatience.com>
@@ -365,6 +366,29 @@ Expression Grammar}.  The PEG is a top-down parsing language, and is similar
 to the regular-expression grammar.  The PEG does not require tokenization to
 be a separate step, and tokenization rules can be written in the same way as
 any other grammar rules.")
+    (license license:expat)))
+
+(define-public pegtl
+  (package
+    (name "pegtl")
+    (version "3.2.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/taocpp/PEGTL")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "01adjqqdr9yf4h379jl1x0526kvixfpqk4hdk9mna49qc4s5hpi1"))))
+    (build-system cmake-build-system)
+    (home-page "https://github.com/taocpp/PEGTL")
+    (synopsis "Parsing Expression Grammar template library")
+    (description
+     "The Parsing Expression Grammar Template Library (PEGTL) is
+a zero-dependency C++ header-only parser combinator library for creating
+parsers according to a Parsing Expression Grammar (PEG).")
     (license license:expat)))
 
 (define-public re2c
