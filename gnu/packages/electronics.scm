@@ -5194,4 +5194,20 @@ for various application domains, including FPGAs and ASICs.")
               ;; yosys, yosys-slang
               license:isc))))
 
+(define-public yosys-gcc
+  (package
+    (inherit yosys)
+    (name "yosys-gcc")
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:configure-flags flags)
+        #~(cons*
+           (string-append "-DCMAKE_C_COMPILER=" #$(cc-for-target))
+           (string-append "-DCMAKE_CXX_COMPILER=" #$(cxx-for-target))
+           (delete "-DCMAKE_C_COMPILER=clang"
+                   (delete "-DCMAKE_CXX_COMPILER=clang++" #$flags))))))
+    (native-inputs
+     (modify-inputs native-inputs
+       (delete clang-21)))))
+
 (define-deprecated-package yosys-clang yosys)
