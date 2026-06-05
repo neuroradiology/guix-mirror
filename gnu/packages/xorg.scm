@@ -1096,7 +1096,7 @@ of new capabilities and controls for text keyboards.")
             "0kzprd1ak3m3042m5hra50nsagswciis9p21ckilyaqbidmf591m"))))
     (build-system gnu-build-system)
     (arguments
-     '(#:configure-flags '("--disable-static")))
+     `(#:configure-flags '("--disable-static" ,@(malloc0-flags))))
     (inputs
       (list xorgproto libxext libx11))
     (native-inputs
