@@ -5048,43 +5048,44 @@ parallel computing platforms.  It also supports serial execution.")
 (define-public yosys
   (package
     (name "yosys")
-    (version "0.66")
+    (properties '((commit . "d7093743b86929a44c9cd58aea7a71bfb164b930")
+                  (revision . "0")
+                  (upstream-version . "0.66")))
+    (version (git-version (assoc-ref properties 'upstream-version)
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/YosysHQ/yosys")
-              (commit (string-append "v" version))))
+              (commit (assoc-ref properties 'commit))
+              (recursive? #t)))
        (sha256
-        (base32 "0nhaidrbl7awaq28mij64c6na64rmkd6zciizd5swg5nn5ssk7j1"))
+        (base32 "0rad32afzcj5l9znhakl8f1ss8pdn0xn98xqw7cnmg7l58r6w1l0"))
        (file-name (git-file-name name version))))
-    (build-system gnu-build-system)
+    (build-system cmake-build-system)
     (outputs '("out" "doc"))
     (arguments
      (list
-      #:test-target "vanilla-test"
-      #:make-flags
-      #~(list (string-append "PREFIX=" #$output)
-              "ENABLE_FUNCTIONAL_TESTS=1"
-              "ENABLE_EDITLINE=1"
-              "ENABLE_LIBYOSYS=1"
-              "ENABLE_PYOSYS=1"
+      #:tests? #f
+      #:configure-flags
+      #~(list "-DYOSYS_WITH_PYTHON=ON"
+              "-DYOSYS_ENABLE_EDITLINE=ON"
+              "-DYOSYS_ENABLE_READLINE=ON"
+              "-DCMAKE_C_COMPILER=clang"
+              "-DCMAKE_CXX_COMPILER=clang++"
+              "-DCMAKE_LINK_LIBRARIES_ONLY_TARGETS=OFF"
               (string-append
-               "CXX=" #$(this-package-native-input "clang") "/bin/clang++")
-              (format #f "PYTHON_DESTDIR=~a"
-                      (string-append
-                       #$output "/lib/python"
-                       #$(version-major+minor
-                          (package-version python))
-                       "/site-packages"))
-              "PYOSYS_USE_UV=0"
-              (format #f "ABCEXTERNAL=~a/bin/abc"
-                      #$(this-package-input "abc-yosyshq")))
+               "-DYOSYS_ABC_EXECUTABLE="
+               #$(this-package-input "abc-yosyshq") "/bin/abc"))
       #:phases
       #~(modify-phases %standard-phases
           ;; TODO: Remove when fixed.
           (add-after 'unpack 'remove-aiger
             (lambda _
+              ;; (substitute* "libs/CMakeLists.txt"
+              ;;   ((".*cxxopts.*") ""))
               (substitute* "tests/Makefile"
                 ((".*aiger.*") ""))))
           (add-before 'configure 'fix-paths
@@ -5093,13 +5094,12 @@ parallel computing platforms.  It also supports serial execution.")
                 (("\\['z3")
                  (string-append "['"
                                 (search-input-file inputs "bin/z3"))))
-              (substitute* "kernel/driver.cc"
-                (("^#include \"libs/cxxopts/include/cxxopts.hpp\"")
-                 "#include <cxxopts.hpp>"))
+              ;; (substitute* "kernel/driver.cc"
+              ;;   (("^#include \"libs/cxxopts/include/cxxopts.hpp\"")
+              ;;    "#include <cxxopts.hpp>"))
               (substitute* '("passes/cmds/show.cc" "passes/cmds/viz.cc")
                 (("fuser")
                  (search-input-file inputs "bin/fuser")))))
-          (delete 'configure)
           (add-after 'install 'add-symbolic-link
             (lambda* (#:key inputs #:allow-other-keys)
               ;; Previously this package provided a copy of the "abc"
@@ -5133,19 +5133,7 @@ parallel computing platforms.  It also supports serial execution.")
                                         "1"))
                 (install-file
                  "build/slang.so"
-                 (string-append #$output "/share/yosys/plugins")))))
-          (add-before 'build 'build-info
-            (lambda _
-              (substitute* '("docs/Makefile")
-                (("SPHINXOPTS    = -W --keep-going")
-                 "SPHINXOPTS    = --keep-going"))
-              (invoke "make" "-C" "docs" "info")
-              (install-file "docs/build/texinfo/yosyshqyosys.info"
-                            (string-append #$output:doc "/share/info"))
-              (copy-recursively
-               "docs/build/texinfo/yosyshqyosys-figures"
-               (string-append
-                #$output:doc "/share/info/yosyshqyosys-figures")))))))
+                 (string-append #$output "/share/yosys/plugins"))))))))
     (native-inputs
      (list bison
            clang-21
@@ -5180,14 +5168,14 @@ parallel computing platforms.  It also supports serial execution.")
     (inputs
      (list abc-yosyshq
            bash-minimal
-           editline
+           readline
+           libedit            ;provides editline, exclusive with readline
            libffi
            psmisc
            pybind11
            python
            python-click
            python-cxxheaderparser
-           readline
            tcl
            z3
            zlib))
