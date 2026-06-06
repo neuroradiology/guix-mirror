@@ -2030,18 +2030,19 @@ audio/video codec library.")
 (define-public ffmpeg-5
   (package
     (inherit ffmpeg-6)
-    (version "5.1.6")
-    (source (origin
-              (method url-fetch)
-              (uri (string-append "https://ffmpeg.org/releases/ffmpeg-"
-                                  version ".tar.xz"))
-              (sha256
-               (base32
-                "1g8116rp4fgq82br8lclb2dmw3fvyh2zkzhnngm7z97pg1i0dypl"))))
+    (version "5.1.9")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://ffmpeg.org/releases/ffmpeg-" version
+                           ".tar.xz"))
+       (sha256
+        (base32 "0xni3nklh0y3s3p7sdlnhmq7wx21rp6y0xs1yx84ngd95fxr7dfr"))))
     (arguments
      (substitute-keyword-arguments arguments
        ((#:modules modules %default-gnu-modules)
-        `((srfi srfi-1) ,@modules))
+        `((srfi srfi-1)
+          ,@modules))
        ((#:phases phases)
         (if (target-x86-32?)
             #~(modify-phases #$phases
@@ -2049,10 +2050,12 @@ audio/video codec library.")
                   (lambda _
                     (substitute* "configure"
                       (("die \"ERROR: openal not found\"")
-                       "true")))))
-            phases))
-       ((#:configure-flags flags ''())
-        #~(fold delete #$flags '("--enable-libplacebo")))))
+                       "true"))))) phases))
+       ((#:configure-flags flags
+         ''())
+        #~(fold delete
+                #$flags
+                '("--enable-libplacebo")))))
     (inputs (modify-inputs inputs
               (delete "libplacebo")))))
 
