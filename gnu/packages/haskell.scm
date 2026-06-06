@@ -909,8 +909,6 @@ interactive environment for the functional language Haskell.")
                                            ; -Wno-error=incompatible-pointer-types
                                            ; at the appropriate stages is difficult
        ("perl" ,perl)
-       ("python" ,python-2)                ; for tests (fails with python-3)
-       ("ghostscript" ,ghostscript)        ; for tests
        ("patchelf" ,patchelf)
        ;; GHC is built with GHC. Therefore we need bootstrap binaries.
        ("ghc-binary"
@@ -919,10 +917,7 @@ interactive environment for the functional language Haskell.")
              ghc-bootstrap-i686-7.8.4))))
     (arguments
      (list
-       #:test-target "test"
-       ;; We get a smaller number of test failures by disabling parallel test
-       ;; execution.
-       #:parallel-tests? #f
+       #:tests? #f ;require python@2
 
        ;; Don't pass --build=<triplet>, because the configure script
        ;; auto-detects slightly different triplets for --host and --target and
