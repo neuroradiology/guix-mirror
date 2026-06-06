@@ -28114,6 +28114,42 @@ data.")
 they use the same path.")
     (license license:bsd-2)))
 
+(define-public python-loky
+  (package
+    (name "python-loky")
+    (version "3.5.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/joblib/loky")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "02za5z0hcy2mhinl1449ws6z475ydgm1mjxwj345f4kc7x7hj9jz"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-k"
+              ;; Sikiping tests:
+              (string-append
+               ;; Requires process control;
+               "not (test_kill_process_tree "
+               ;; Hardware dependent tests;
+               "or stest_only_physical_cores_error "
+               ;; Depends on previous results.
+               "or test_wait_result)"))))
+    (propagated-inputs (list python-cloudpickle))
+    (native-inputs (list python-packaging python-psutil python-pytest
+                         python-setuptools))
+    (home-page "https://loky.readthedocs.io")
+    (synopsis
+     "A robust implementation of concurrent.futures.ProcessPoolExecutor")
+    (description "This package provides a robust implementation of
+concurrent.futures.@code{ProcessPoolExecutor}.")
+    (license license:bsd-3)))
+
 (define-public python-partd
   (package
     (name "python-partd")
