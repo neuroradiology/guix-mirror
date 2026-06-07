@@ -20,8 +20,6 @@
   #:use-module (gnu packages)
   #:use-module (gnu packages base)
   #:use-module (gnu packages c)
-  #:use-module (gnu packages commencement)
-  #:use-module (gnu packages cross-base)
   #:use-module (gnu packages less)
   #:use-module (gnu packages man)
   #:use-module (guix build-system gnu)
@@ -47,8 +45,7 @@
          (with-target (lambda (f) (if cross? (f target) (f))))
          (prefix (string-upcase (with-target target->hare-arch)))
          (prefix-for (lambda (v) (if target (string-append prefix "_" v) v)))
-         (toolchain (if cross? (cross-gcc-toolchain target) gcc-toolchain))
-         (bin-for (lambda (t) (file-append toolchain "/bin/" (with-target t)))))
+         (bin-for (lambda (t) (with-target t))))
     #~((#$(prefix-for "CC") #$(bin-for cc-for-target))
        (#$(prefix-for "AS") #$(bin-for as-for-target))
        (#$(prefix-for "LD") #$(bin-for ld-for-target)))))
@@ -153,15 +150,9 @@ package.")
                          (file "share/zoneinfo/leap-seconds.list")))
                       (substitute* "time/date/+linux.ha"
                         (("/usr/share/zoneinfo") (dir "share/zoneinfo")))))))))
-    (inputs
-      (let ((tc (lambda (t) (and (cross-target? t) (cross-gcc-toolchain t)))))
-        (filter ->bool (list gcc-toolchain less tzdata/leap-seconds harec qbe
-                             ;; provide cross toolchains for all
-                             ;; non-native possible targets
-                             (tc "aarch64-linux-gnu")
-                             (tc "riscv64-linux-gnu")
-                             (tc "x86_64-linux-gnu")))))
     (native-inputs (list harec qbe scdoc))
+    (inputs
+     (list less tzdata/leap-seconds harec qbe))
     (supported-systems %hare-supported-systems)
     (native-search-paths (list $HAREPATH $HARE_TOOLPATH))
     (home-page "https://harelang.org")
