@@ -32,14 +32,14 @@
 (define-public freeipmi
   (package
     (name "freeipmi")
-    (version "1.6.16")
+    (version "1.6.18")
     (source (origin
              (method url-fetch)
              (uri (string-append "mirror://gnu/freeipmi/freeipmi-"
                                  version ".tar.gz"))
              (sha256
               (base32
-               "078i0ilsv4czzr2j0nwjafgqkrxc62cmf8rn9ady905nksxzdkjv"))))
+               "1zp0cns6hanb19v1xyfrhk9q6ip22ahgkw5b76md12h340wb5640"))))
     (build-system gnu-build-system)
     (arguments
      (append
