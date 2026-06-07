@@ -263,7 +263,8 @@ dependencies."
   (replace-fields fields #:insert? #t))
 
 (define (delete-dev-dependencies)
-  (delete-fields (list "devDependencies") #:strict? #f))
+  (delete-fields (list "devDependencies" "peerDependencies")
+                 #:strict? #f))
 
 ;;;
 ;;; Phases.
