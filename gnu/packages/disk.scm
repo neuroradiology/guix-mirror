@@ -34,6 +34,7 @@
 ;;; Copyright © 2025, 2026 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2025 Grigory Shepelev <shegeley@gmail.com>
 ;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
+;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 
 ;;;
 ;;; This file is part of GNU Guix.
@@ -53,6 +54,7 @@
 
 (define-module (gnu packages disk)
   #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system glib-or-gtk)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system go)
@@ -197,6 +199,38 @@ Bcache is designed around the performance characteristics of SSDs and tries to
 minimize write inflation.  It's file-system agnostic and does both write-through
 and write-back caching.")
       (license license:gpl2))))
+
+(define-public dua-cli
+  (package
+    (name "dua-cli")
+    (version "2.34.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/Byron/dua-cli")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zxp7vyz2npk12s4scsa633wxyzyjqfxn67rpr2idjfw725iyc5c"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-test-flags
+      ''("--features" "trash-move")
+      #:features
+      ''("trash-move")))
+    (inputs (cargo-inputs 'dua-cli))
+    (home-page "https://github.com/Byron/dua-cli")
+    (synopsis
+     "View disk space usage and delete unwanted data")
+    (description
+     "dua is a disk usage analyzer to conveniently learn about the usage of disk
+space of a given directory.  It is parallel by default and will max out your
+SSD, providing relevant information as fast as possible.  Optionally delete
+superfluous data, and do so more quickly than @command{rm}.")
+    (license license:expat)))
 
 (define-public udevil
   (package
