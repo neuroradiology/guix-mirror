@@ -4926,7 +4926,7 @@ minimum contrast levels, and more.")
 (define-public rabbitmqadmin
   (package
     (name "rabbitmqadmin")
-    (version "2.9.0")
+    (version "2.32.0")
     (source
      (origin
        (method git-fetch)
@@ -4935,7 +4935,7 @@ minimum contrast levels, and more.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "04czi8s6nflvp1n2p1fl2wk6jqi0gsi7j52m4dnr6hvzf1mcn91n"))))
+        (base32 "1clzgq3ap2y4yxyfspf7nxzk793bn7y2qp6qjysijicgw8qf6824"))))
     (build-system cargo-build-system)
     (arguments
      (list #:tests? #f         ;Tests require local instance of RabbitMQ broker.
