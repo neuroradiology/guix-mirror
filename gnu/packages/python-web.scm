@@ -76,7 +76,7 @@
 ;;; Copyright © 2024 Markku Korkeala <markku.korkeala@iki.fi>
 ;;; Copyright © 2024 Nguyễn Gia Phong <cnx@loang.net>
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
-;;; Copyright © 2024 Spencer King <spencer.king@geneoscopy.com>
+;;; Copyright © 2024, 2026 Spencer King <spencer.king@wustl.edu>
 ;;; Copyright © 2024 Attila Lendvai <attila@lendvai.name>
 ;;; Copyright © 2025 Daniel Ziltener <dziltener@lyrion.ch>
 ;;; Copyright © 2025 gemmaro <gemmaro.dev@gmail.com>
@@ -1403,7 +1403,7 @@ formats (PDF/XML/CSV).")
 (define-public python-globus-sdk
   (package
     (name "python-globus-sdk")
-    (version "4.4.0")
+    (version "4.7.0")
     (source
      (origin
        (method git-fetch)
@@ -1412,7 +1412,7 @@ formats (PDF/XML/CSV).")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1d0zw9dkpdhsf9zdg3nk6b55gqwzc3v2rj76nj7999hjmq8350vh"))))
+        (base32 "05llwg3ggrqaid568kyl0ryjcjn4dxk1af7rg222aay0cvah9kid"))))
     (build-system pyproject-build-system)
     (arguments
      (list
