@@ -43,6 +43,7 @@
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages gcc)
   #:use-module (gnu packages gl)
+  #:use-module (gnu packages haskell-xyz)
   #:use-module (gnu packages image)
   #:use-module (gnu packages image-processing)
   #:use-module (gnu packages jemalloc)
@@ -60,6 +61,7 @@
   #:use-module (gnu packages python-crypto)
   #:use-module (gnu packages python-graphics)
   #:use-module (gnu packages python-science)
+  #:use-module (gnu packages sphinx)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
@@ -422,7 +424,7 @@ not a GUI application.")
               (invoke "make" "-C" "doc" "html")))
           (add-after 'install 'install-docs
             (lambda _
-              (copy-recursively 
+              (copy-recursively
                "doc/sphinx_build/html"
                (string-append #$output:doc "/share/doc/"
                               #$name "-" #$version)))))))
@@ -452,13 +454,13 @@ not a GUI application.")
     (synopsis
      "Simulation of quantum many-body systems with tensor networks")
     (description
-     "TeNPy (short for 'Tensor Network Python') is a Python library
+     "TeNPy (achronym for \"Tensor Network Python\") is a Python library
 for the simulation of strongly correlated quantum systems with tensor
 networks.
 
 The philosophy of this library is to get a new balance of a good
 readability and usability for new-comers, and at the same time powerful
-algorithms and fast development of new algorithms for experts. For good
+algorithms and fast development of new algorithms for experts.  For good
 readability, we include an extensive documentation next to the code, both
 in Python doc strings and separately as \"user guides\", as well as
 simple example codes and even toy codes, which just demonstrate various
