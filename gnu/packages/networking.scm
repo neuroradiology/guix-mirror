@@ -65,7 +65,7 @@
 ;;; Copyright © 2022 Dominic Martinez <dom@dominicm.dev>
 ;;; Copyright © 2024 Alexey Abramov <levenson@mmer.org>
 ;;; Copyright © 2024 James Smith <jsubuntuxp@disroot.org>
-;;; Copyright © 2025 Sughosha <sughosha@disroot.org>
+;;; Copyright © 2025, 2026 Sughosha <sughosha@disroot.org>
 ;;; Copyright © 2025 B. Wilson <elaexuotee@wilsonb.com>
 ;;; Copyright © 2024 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2024, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
@@ -189,6 +189,7 @@
   #:use-module (gnu packages xiph)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages)
+  #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system glib-or-gtk)
@@ -1164,6 +1165,28 @@ D-Bus backend.  It is designed to be easy to use for most common Bluetooth
 tasks.")
     (home-page "https://github.com/blueman-project/blueman")
     (license license:gpl3+)))
+
+(define-public bluetui
+  (package
+    (name "bluetui")
+    (version "0.8.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "bluetui" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1gmzmw4sr4inhxhc2lg7qgci0zbcm6jbra1hwpw4ixhl6vnsjkrs"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f))
+    (native-inputs (list dbus pkg-config))
+    (inputs (cargo-inputs 'bluetui))
+    (home-page "https://github.com/pythops/bluetui")
+    (synopsis "TUI for managing bluetooth on Linux")
+    (description "This package provides TUI for managing bluetooth on Linux.")
+    (license license:gpl3)))
 
 (define-public nm-tray
   (package
