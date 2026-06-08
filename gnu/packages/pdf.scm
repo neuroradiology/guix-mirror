@@ -537,10 +537,21 @@ When present, Poppler is able to correctly render CJK and Cyrillic text.")
    (synopsis "Qt5 frontend for the Poppler PDF rendering library")))
 
 (define-public poppler-qt6
-  (package/inherit poppler
+  (package/inherit poppler-next
     (name "poppler-qt6")
-    (inputs (modify-inputs inputs
-              (append qtbase)))
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:modules modules
+                   '((guix build cmake-build-system)
+                     (guix build utils)))
+        (cons* '(srfi srfi-1) modules)) ;for lset-difference
+       ((#:configure-flags flags)
+        #~(lset-difference equal?
+                           #$flags
+                           '("-DENABLE_GPGME=OFF" "-DENABLE_QT6=OFF")))))
+    (inputs
+     (modify-inputs inputs
+       (append gpgme qtbase)))
     (synopsis "Qt6 frontend for the Poppler PDF rendering library")))
 
 (define-public python-poppler-qt5
