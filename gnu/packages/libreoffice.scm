@@ -123,21 +123,44 @@ their dependencies automatically upon calculation.")
   (package
     (name "orcus")
     (version "0.20.2")
-    (source (origin
-              ;; The test suite requires data files store with Git Large
-              ;; File Storage.
-              (method git-fetch/lfs)
-              (uri (git-reference
-                    (url "https://gitlab.com/orcus/orcus")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "00pi32k1dcwlma40fbfczg6q2727wj2b6kklzbhs0snhx0rx3yf3"))))
+    (source
+     (origin
+       ;; The test suite requires data files store with Git Large
+       ;; File Storage.
+       (method git-fetch/lfs)
+       (uri (git-reference
+              (url "https://gitlab.com/orcus/orcus")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "00pi32k1dcwlma40fbfczg6q2727wj2b6kklzbhs0snhx0rx3yf3"))
+       (patches
+        (list
+         (origin
+           (method url-fetch)
+           (uri
+            (string-append "https://gitlab.com/orcus/orcus/-/commit/"
+                           "bae0e6e659cf4df2590288f566004eef7096dee4.patch"))
+           (sha256
+            (base32
+             "00kdxm1xgdvm9r6qwnnhg7qxibmxc9z2zxifkw2q2wamamq0clwy")))))))
     (build-system gnu-build-system)
-    (arguments (list #:configure-flags #~(list "--disable-static")))
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "CXXFLAGS=-std=c++20"
+              "--with-parquet-filter=yes"
+              "--disable-static")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; To read Apache Arrow headers, C++20 standard is required.
+          (add-after 'unpack 'patch-cxx20-compat
+            (lambda _
+              ;; Fix C++20 u8 string literal type mismatch
+              (substitute* "src/parser/sax_token_parser_test.cpp"
+                (("u8\"\\\\u") "\"\\u")))))))
     (native-inputs (list autoconf automake libtool pkg-config))
-    (inputs (list ixion mdds python zlib))
+    (inputs (list (list apache-arrow "lib") ixion mdds python zlib))
     (home-page "https://gitlab.com/orcus/orcus")
     (synopsis "File import filter library for spreadsheet documents")
     (description "Orcus is a library that provides a collection of standalone
