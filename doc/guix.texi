@@ -28856,6 +28856,9 @@ Data type representing the configuration for the
 @item @code{postgresql}
 PostgreSQL package to use for the service.
 
+@item @code{shepherd-requirement} (default: @code{'(user-processes loopback syslogd)})
+Shepherd requirements the service should depend on.
+
 @item @code{port} (default: @code{5432})
 Port on which PostgreSQL should listen.
 

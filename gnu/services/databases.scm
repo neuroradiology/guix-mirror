@@ -209,7 +209,10 @@ host	all	all	::1/128 	scram-sha-256"))
   (uid                postgresql-configuration-uid
                       (default #f))
   (gid                postgresql-configuration-gid
-                      (default #f)))
+                      (default #f))
+  (shepherd-requirement
+   postgresql-configuration-shepherd-requirement
+   (default '(user-processes loopback syslogd))))
 
 (define (create-postgresql-account config)
   (match-record config <postgresql-configuration>
@@ -311,7 +314,7 @@ host	all	all	::1/128 	scram-sha-256"))
   (match-record-lambda <postgresql-configuration>
       ( postgresql port locale config-file
         log-directory data-directory
-        extension-packages)
+        extension-packages shepherd-requirement)
     (let* ((pg_ctl-wrapper
             ;; Wrapper script that switches to the 'postgres' user before
             ;; launching daemon.
@@ -350,7 +353,7 @@ host	all	all	::1/128 	scram-sha-256"))
       (list (shepherd-service
               (provision '(postgres postgresql))
               (documentation "Run the PostgreSQL daemon.")
-              (requirement '(user-processes loopback syslogd))
+              (requirement shepherd-requirement)
               (modules `((ice-9 match)
                          ,@%default-modules))
               (actions (list (shepherd-configuration-action config-file)))
