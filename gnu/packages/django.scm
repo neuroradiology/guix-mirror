@@ -794,13 +794,15 @@ them do this.")
     (version "65.13.1")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://codeberg.org/allauth/django-allauth")
-             (commit version)))
-       (file-name (git-file-name name version))
+       ;; django-allauth uses Git to automatically include tracked files (with
+       ;; setuptools_scm), but this does not work with Guix's git-fetch
+       ;; because git-fetch removes the .git directory (because its contents
+       ;; vary). So, use the source distribution from PyPI instead of the Git
+       ;; repository.
+       (method url-fetch)
+       (uri (pypi-uri "django_allauth" version))
        (sha256
-        (base32 "1w98sd0hj96qgxqa6q7a80h5w800yshqlhli2pplkwb5bqkqwq5n"))))
+        (base32 "05asdijmz0pxyyhbcibbmlzwypnvm7kapsigfgisihgq29wd1w1a"))))
     (build-system pyproject-build-system)
     (arguments
      (list
