@@ -18877,7 +18877,14 @@ and tooling.")
                  (string-append
                   "\"" (search-input-file inputs "/bin/gzip") "\"")))))
           (add-before 'install 'makeinfo
-            (lambda _ (emacs-makeinfo))))))
+            (lambda _ (emacs-makeinfo)))
+          ;; See guix/guix#9192.
+          (add-after 'build 'fix-closure
+            (lambda _
+              (delete-file
+               (string-append #$output "/share/emacs/site-lisp/elfeed-"
+                              #$(package-version this-package)
+                              "/elfeed-tree.elc")))))))
     (native-inputs
      (list texinfo))
     (inputs
