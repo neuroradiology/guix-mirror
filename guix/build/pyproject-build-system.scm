@@ -36,6 +36,7 @@
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35)
   #:use-module (srfi srfi-71)
+  #:use-module (rnrs io ports)
   #:export (%standard-phases
             add-installed-pythonpath
             ensure-no-mtimes-pre-1980
@@ -618,6 +619,20 @@ installed with setuptools."
     (add-after 'enable-bytecode-determinism 'ensure-no-cythonized-files
       ensure-no-cythonized-files)
     (add-after 'ensure-no-cythonized-files 'set-version set-version)
+    (add-after 'unpack 'patch-manifest.in
+      (lambda* (#:key name source inputs #:allow-other-keys)
+        (if (assoc-ref inputs "python-setuptools-scm")
+            (let ((contents (if (file-exists? "MANIFEST.in")
+                                (call-with-input-file "MANIFEST.in" get-string-all)))
+                  (port (open-file "MANIFEST.in" "w")))
+              (for-each
+               (lambda (file)
+                 (display "include " port)
+                 (display file port)
+                 (display "\n" port))
+               (find-files "."))
+              (if contents (display contents port))
+              (close port)))))
     (delete 'bootstrap)
     (replace 'set-SOURCE-DATE-EPOCH set-SOURCE-DATE-EPOCH*)
     (delete 'configure)                 ;not needed
