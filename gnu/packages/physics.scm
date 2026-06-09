@@ -339,6 +339,31 @@ bindings via pybind11 for use in phonon calculations and inelastic neutron
 scattering simulations.")
     (license license:agpl3+)))
 
+(define-public python-cytnx
+  (package/inherit cytnx
+    (name "python-cytnx")
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-DRUN_TESTS=ON"
+              "-DBUILD_PYTHON=ON")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'move-pythonfiles
+            (lambda _
+              (let* ((pyversion
+                      #$(version-major+minor (package-version python)))
+                     (cytnx-orig
+                      (string-append #$output
+                                     "/cytnx"))
+                     (cytnx-dest
+                      (string-append #$output
+                                     "/lib/python"
+                                     pyversion
+                                     "/site-packages/cytnx")))
+                (copy-recursively cytnx-orig cytnx-dest)
+                (delete-file-recursively cytnx-orig)))))))))
+
 (define-public python-gofit
   (package
     (name "python-gofit")
