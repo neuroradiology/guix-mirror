@@ -24,6 +24,7 @@
 (define-module (guix build node-build-system)
   #:use-module ((guix build gnu-build-system) #:prefix gnu:)
   #:use-module (guix build utils)
+  #:use-module (ice-9 format)
   #:use-module (ice-9 ftw)
   #:use-module (ice-9 regex)
   #:use-module (ice-9 match)
@@ -34,6 +35,7 @@
             delete-dependencies
             delete-dev-dependencies
             delete-fields
+            add-fields
             modify-json
             modify-json-fields
             node-build
@@ -200,12 +202,14 @@ only after the 'patch-dependencies' phase."
     (\"path\" \"to\" \"field\")
     \"path.to.other.field\"))"
   (modify-json-fields
-    fields
-    (lambda (_ data key)
-      (assoc-remove! data key))
-    #:strict? strict?))
+   fields
+   (lambda (_ data key)
+     (format #t "deleting field ~s, of value: ~y~%"
+             key (assoc-ref data key))
+     (assoc-remove! data key))
+   #:strict? strict?))
 
-(define* (replace-fields fields #:key (strict? #t))
+(define* (replace-fields fields #:key (strict? #t) insert?)
   "Provides a lambda to supply to modify-json which replaces the value of the
  supplied field. `fields` is a list of pairs, where the first element is the
  field-path and the second element is the value to replace the target with.
@@ -214,11 +218,18 @@ only after the 'patch-dependencies' phase."
     ((\"path\" \"to\" \"field\") \"new field value\")
     (\"path.to.other.field\" \"new field value\")))"
   (modify-json-fields
-    fields
-    (lambda (field data key)
-      (assoc-set! data key (cdr field)))
-    #:field-path-mapper (lambda (field) (car field))
-    #:strict? strict?))
+   fields
+   (lambda (field data key)
+     (let ((value (cdr field)))
+       (format #t "setting field ~s to value ~s%" key value)
+       (assoc-set! data key value)))
+   #:field-path-mapper (lambda (field) (car field))
+   #:insert? insert?
+   #:strict? strict?))
+
+(define* (add-fields fields)
+  "Like `replace-fields', but can insert new fields as well."
+  (replace-fields fields #:insert? #t))
 
 (define (delete-dev-dependencies)
   (delete-fields (list "devDependencies") #:strict? #f))
