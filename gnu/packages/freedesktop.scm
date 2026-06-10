@@ -633,6 +633,35 @@ provide basic desktop integration functions in the framework of the
 freedesktop.org project.")
     (license license:expat)))
 
+(define-public handlr-regex
+  (package
+    (name "handlr-regex")
+    (version "0.13.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "handlr-regex" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "04yrwjbksgfhcjwah2gnm1kq3f7zy2xpp81majsbjf6qsjmr90r1"))))
+    (build-system cargo-build-system)
+    (inputs (cargo-inputs 'handlr-regex))
+    (arguments `(#:install-source? #f
+                 #:cargo-test-flags
+                 '("--"
+                   ;; All those tests require a populated mimetype
+                   ;; database in XDG_DATA_HOME, that doesn't even
+                   ;; exist in the test environment.
+                   "--skip=mime_types"
+                   "--skip=test_mime"
+                   "--skip=mime_table"
+                   "--skip=properly_assign_files_to_handlers"
+                   "--skip=terminal_output_tests_force_")))
+    (home-page "https://github.com/Anomalocaridid/handlr-regex")
+    (synopsis "Drop-in replacement for xdg-open.")
+    (description "This package provides a drop-in replacement for xdg-open.")
+    (license license:expat)))
+
 (define-public libinput
   ;; Updating this will rebuild over 700 packages through libinput-minimal.
   (package
