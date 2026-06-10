@@ -267,7 +267,7 @@ and line numbers not only to lists, but also to symbols, vectors and maps.")
                                          clojure-tools-reader)))
     (package
       (name "clojure")
-      (version "1.12.4")
+      (version "1.12.5")
       (source (let ((name+version (string-append name "-" version)))
                 (origin
                   (method git-fetch)
@@ -277,7 +277,7 @@ and line numbers not only to lists, but also to symbols, vectors and maps.")
                   (file-name (string-append name+version "-checkout"))
                   (sha256
                    (base32
-                    "072dv6s2gxcg8snlgkpjk6bp1cb17bgfshdq6ijsa4yslpqbf9wc")))))
+                    "1pvzmn3sn81sggxmgh3il8q3dlw1pkxhk2nyy5r97ny28h3r142l")))))
       (build-system ant-build-system)
       (arguments
        `(#:imported-modules ((guix build clojure-utils)
