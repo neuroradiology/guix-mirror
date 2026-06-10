@@ -771,7 +771,8 @@ source files.")
                               "deps/nghttp2"
                               "deps/ngtcp2"
                               "deps/uv"
-                              "deps/zlib"))))))
+                              "deps/zlib"))))
+              (patches (search-patches "node-fix-eventloopdelay-test.patch"))))
     (arguments
      (substitute-keyword-arguments arguments
        ((#:configure-flags configure-flags)
