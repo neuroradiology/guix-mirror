@@ -109,7 +109,7 @@
                                  (ignore "\\")
                                  (or "\"" "\\" "b" "e" "f" "n" "r" "t"
                                      (and (ignore "x")
-					  HEXDIG HEXDIG)
+                                          HEXDIG HEXDIG)
                                      (and (ignore "u")
                                           HEXDIG HEXDIG HEXDIG HEXDIG)
                                      (and (ignore "U")
