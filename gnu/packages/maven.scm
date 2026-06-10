@@ -41,16 +41,16 @@
 (define-public maven-resolver-api
   (package
     (name "maven-resolver-api")
-    (version "1.9.4")
+    (version "1.9.27")
     (source (origin
               (method git-fetch)
               (uri (git-reference
-                    (url "https://github.com/apache/maven-resolver")
-                    (commit (string-append "maven-resolver-" version))))
+                     (url "https://github.com/apache/maven-resolver")
+                     (commit (string-append "maven-resolver-" version))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0s18vivvapmrk407syrc8ib2qpmp01i3k46h6gqp7961n1p9wzlq"))))
+                "1690g6apzncgc8vyjj4zdlzbffs5wdd3rsxqjh0p3hb9p1kr27qz"))))
     (build-system ant-build-system)
     (arguments
      `(#:jar-name "maven-resolver-api.jar"
@@ -61,12 +61,10 @@
          (replace 'install
            (install-from-pom "maven-resolver-api/pom.xml")))))
     (native-inputs
-     `(("java-asm-8" ,java-asm-8)
-       ("java-cglib" ,java-cglib)
-       ("java-hamcrest-core" ,java-hamcrest-core)
-       ("java-junit" ,java-junit)
-       ("java-mockito-1" ,java-mockito-1)
-       ("java-objenesis" ,java-objenesis)))
+     (list java-cglib
+           java-junit
+           java-mockito-1
+           java-objenesis))
     (propagated-inputs
      (list maven-resolver-parent-pom))
     (home-page "https://github.com/apache/maven-resolver")
@@ -79,19 +77,13 @@
     (inherit maven-resolver-api)
     (name "maven-resolver-parent-pom")
     (arguments
-     `(#:tests? #f
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         (delete 'build)
-         (add-before 'install 'fix-pom
-           (lambda _
-             (substitute* "pom.xml"
-               (("<classifier>no_aop</classifier>") ""))
-             #t))
-         (replace 'install
-           (install-pom-file "pom.xml")))))
-    (propagated-inputs (list maven-parent-pom-37))))
+     (list #:tests? #f
+           #:phases #~(modify-phases %standard-phases
+                        (delete 'configure)
+                        (delete 'build)
+                        (replace 'install
+                          (install-pom-file "pom.xml")))))
+    (propagated-inputs (list maven-parent-pom-48))))
 
 (define-public maven-resolver-spi
   (package
@@ -151,26 +143,22 @@ ease usage of the repository system.")))
     (inherit maven-resolver-api)
     (name "maven-resolver-connector-basic")
     (arguments
-     `(#:jar-name "maven-resolver-connector-basic.jar"
-       #:source-dir "maven-resolver-connector-basic/src/main/java"
-       #:test-dir "maven-resolver-connector-basic/src/test"
-       #:jdk ,icedtea-8
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'generate-sisu
-           (lambda _
-             (mkdir-p "build/classes/META-INF/sisu")
-             (with-output-to-file "build/classes/META-INF/sisu/javax.inject.Named"
-               (lambda _
-                 (display "org.eclipse.aether.connector.basic.BasicRepositoryConnectorFactory\n")))
-             #t))
-         (replace 'install
-           (install-from-pom "maven-resolver-connector-basic/pom.xml")))))
+     (list #:jar-name "maven-resolver-connector-basic.jar"
+           #:source-dir "maven-resolver-connector-basic/src/main/java"
+           #:test-dir "maven-resolver-connector-basic/src/test"
+           #:phases
+           #~(modify-phases %standard-phases
+               (replace 'install
+                 (install-from-pom "maven-resolver-connector-basic/pom.xml")))))
     (propagated-inputs
-     (list maven-resolver-api maven-resolver-spi maven-resolver-util
-           java-slf4j-api))
+     (list java-slf4j-api
+           maven-resolver-api
+           maven-resolver-spi
+           maven-resolver-util))
     (native-inputs
-     (list java-javax-inject java-junit maven-resolver-test-util))
+     (list java-javax-inject
+           java-junit
+           maven-resolver-test-util))
     (synopsis "Maven repository connector implementation")
     (description "This package contains a repository connector implementation
 for repositories using URI-based layouts.")))
@@ -180,26 +168,21 @@ for repositories using URI-based layouts.")))
     (inherit maven-resolver-api)
     (name "maven-resolver-named-locks")
     (arguments
-     `(#:jar-name "maven-resolver-named-locks.jar"
-       #:source-dir "maven-resolver-named-locks/src/main/java"
-       #:test-dir "maven-resolver-named-locks/src/test"
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'generate-sisu
-           (lambda _
-             (mkdir-p "build/classes/META-INF/sisu")
-             (with-output-to-file "build/classes/META-INF/sisu/javax.inject.Named"
-               (lambda _
-                 (display "org.eclipse.aether.named.providers.FileLockNamedLockFactory
-org.eclipse.aether.named.providers.LocalReadWriteLockNamedLockFactory
-org.eclipse.aether.named.providers.LocalSemaphoreNamedLockFactory
-org.eclipse.aether.named.providers.NoopNamedLockFactory\n")))))
-         (replace 'install
-           (install-from-pom "maven-resolver-named-locks/pom.xml")))))
+     (list
+      #:jar-name "maven-resolver-named-locks.jar"
+      #:source-dir "maven-resolver-named-locks/src/main/java"
+      #:test-dir "maven-resolver-named-locks/src/test"
+      #:phases #~(modify-phases %standard-phases
+                   (replace 'install
+                     (install-from-pom "maven-resolver-named-locks/pom.xml")))))
     (propagated-inputs
-      (list java-slf4j-api))
+     (list java-slf4j-api))
     (native-inputs
-      (list java-javax-inject java-junit java-hamcrest-all))
+     (list java-javax-inject
+           java-junit
+           java-hamcrest-all
+           java-mockito-4
+           java-slf4j-simple))
     (synopsis "Maven artifact resolver named locks")
     (description "This package contains a synchronization utility implementation
 using named locks.")))
@@ -209,121 +192,54 @@ using named locks.")))
     (inherit maven-resolver-api)
     (name "maven-resolver-impl")
     (arguments
-     `(#:jar-name "maven-resolver-impl.jar"
-       #:source-dir "maven-resolver-impl/src/main/java"
-       #:test-dir "maven-resolver-impl/src/test"
-       #:tests? #f; require more recent hamcrest
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'generate-sisu
-           (lambda _
-             (mkdir-p "build/classes/META-INF/sisu")
-             (with-output-to-file "build/classes/META-INF/sisu/javax.inject.Named"
-               (lambda _
-                 ;; Build this list by looking for files containing "@Named"
-                 (display "org.eclipse.aether.internal.impl.DefaultArtifactResolver
-org.eclipse.aether.internal.impl.DefaultChecksumPolicyProvider
-org.eclipse.aether.internal.impl.DefaultDeployer
-org.eclipse.aether.internal.impl.DefaultFileProcessor
-org.eclipse.aether.internal.impl.DefaultInstaller
-org.eclipse.aether.internal.impl.DefaultLocalPathComposer
-org.eclipse.aether.internal.impl.DefaultLocalPathPrefixComposerFactory
-org.eclipse.aether.internal.impl.DefaultLocalRepositoryProvider
-org.eclipse.aether.internal.impl.DefaultMetadataResolver
-org.eclipse.aether.internal.impl.DefaultOfflineController
-org.eclipse.aether.internal.impl.DefaultRemoteRepositoryManager
-org.eclipse.aether.internal.impl.DefaultRepositoryConnectorProvider
-org.eclipse.aether.internal.impl.DefaultRepositoryEventDispatcher
-org.eclipse.aether.internal.impl.DefaultRepositoryLayoutProvider
-org.eclipse.aether.internal.impl.DefaultRepositorySystem
-org.eclipse.aether.internal.impl.DefaultRepositorySystemLifecycle
-org.eclipse.aether.internal.impl.DefaultTrackingFileManager
-org.eclipse.aether.internal.impl.DefaultTransporterProvider
-org.eclipse.aether.internal.impl.DefaultUpdateCheckManager
-org.eclipse.aether.internal.impl.DefaultUpdatePolicyAnalyzer
-org.eclipse.aether.internal.impl.EnhancedLocalRepositoryManagerFactory
-org.eclipse.aether.internal.impl.LoggerFactoryProvider
-org.eclipse.aether.internal.impl.Maven2RepositoryLayoutFactory
-org.eclipse.aether.internal.impl.SimpleLocalRepositoryManagerFactory
-org.eclipse.aether.internal.impl.checksum.DefaultChecksumAlgorithmFactorySelector
-org.eclipse.aether.internal.impl.checksum.Md5ChecksumAlgorithmFactory
-org.eclipse.aether.internal.impl.checksum.Sha1ChecksumAlgorithmFactory
-org.eclipse.aether.internal.impl.checksum.Sha256ChecksumAlgorithmFactory
-org.eclipse.aether.internal.impl.checksum.Sha512ChecksumAlgorithmFactory
-org.eclipse.aether.internal.impl.checksum.SparseDirectoryTrustedChecksumsSource
-org.eclipse.aether.internal.impl.checksum.SummaryFileTrustedChecksumsSource
-org.eclipse.aether.internal.impl.checksum.TrustedToProvidedChecksumsSourceAdapter
-org.eclipse.aether.internal.impl.collect.DefaultDependencyCollector
-org.eclipse.aether.internal.impl.collect.bf.BfDependencyCollector
-org.eclipse.aether.internal.impl.collect.df.DfDependencyCollector
-org.eclipse.aether.internal.impl.filter.DefaultRemoteRepositoryFilterManager
-org.eclipse.aether.internal.impl.filter.GroupIdRemoteRepositoryFilterSource
-org.eclipse.aether.internal.impl.filter.PrefixesRemoteRepositoryFilterSource
-org.eclipse.aether.internal.impl.resolution.TrustedChecksumsArtifactResolverPostProcessor
-org.eclipse.aether.internal.impl.slf4j.Slf4jLoggerFactory
-org.eclipse.aether.internal.impl.synccontext.DefaultSyncContextFactory
-org.eclipse.aether.internal.impl.synccontext.legacy.DefaultSyncContextFactory
-org.eclipse.aether.internal.impl.synccontext.named.NamedLockFactoryAdapterFactoryImpl
-org.eclipse.aether.internal.impl.synccontext.named.providers.DiscriminatingNameMapperProvider
-org.eclipse.aether.internal.impl.synccontext.named.providers.FileGAVNameMapperProvider
-org.eclipse.aether.internal.impl.synccontext.named.providers.FileHashingGAVNameMapperProvider
-org.eclipse.aether.internal.impl.synccontext.named.providers.GAVNameMapperProvider
-org.eclipse.aether.internal.impl.synccontext.named.providers.StaticNameMapperProvider\n")))))
-         (replace 'install
-           (install-from-pom "maven-resolver-impl/pom.xml")))))
+     (list #:jar-name "maven-resolver-impl.jar"
+           #:source-dir "maven-resolver-impl/src/main/java"
+           #:test-dir "maven-resolver-impl/src/test"
+           #:phases #~(modify-phases %standard-phases
+                        (replace 'install
+                          (install-from-pom "maven-resolver-impl/pom.xml")))))
     (propagated-inputs
      (list maven-resolver-api
            maven-resolver-named-locks
            maven-resolver-spi
            maven-resolver-util
-           java-commons-lang3
-           java-eclipse-sisu-inject
-           java-javax-inject
-           java-guice
-           java-slf4j-api
-           maven-resolver-parent-pom))
+           java-slf4j-api))
     (native-inputs
-     (list java-hamcrest-all java-junit java-mockito-1 maven-resolver-test-util))))
+     (list java-eclipse-sisu-inject
+           java-guice
+           java-javax-inject
+           java-junit-4.13.2
+           java-mockito-4
+           java-slf4j-simple
+           maven-resolver-test-util))))
 
 (define-public maven-resolver-transport-wagon
   (package
     (inherit maven-resolver-api)
     (name "maven-resolver-transport-wagon")
     (arguments
-     `(#:jar-name "maven-resolver-transport-wagon.jar"
-       #:source-dir "maven-resolver-transport-wagon/src/main/java"
-       #:test-dir "maven-resolver-transport-wagon/src/test"
-       #:jdk ,icedtea-8
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'generate-sisu
-           (lambda _
-             (mkdir-p "build/classes/META-INF/sisu")
-             (with-output-to-file "build/classes/META-INF/sisu/javax.inject.Named"
-               (lambda _
-                 (display "org.eclipse.aether.internal.transport.wagon.PlexusWagonConfigurator
-org.eclipse.aether.internal.transport.wagon.PlexusWagonProvider
-org.eclipse.aether.transport.wagon.WagonTransporterFactory"))))))))
-    (inputs
-     `(("maven-resolver-api" ,maven-resolver-api)
-       ("maven-resolver-spi" ,maven-resolver-spi)
-       ("maven-resolver-util" ,maven-resolver-util)
-       ("java-javax-inject" ,java-javax-inject)
-       ("mavne-wagon-provider-api" ,maven-wagon-provider-api)
-       ("java-plexus-component-annotation" ,java-plexus-component-annotations-1.7)
-       ("java-plexus-classworld" ,java-plexus-classworlds)
-       ("java-plexus-plexus-util" ,java-plexus-utils)
-       ("java-slf4j-api" ,java-slf4j-api)
-       ("java-eclipse-sisu-inject" ,java-eclipse-sisu-inject)
-       ("java-eclipse-sisu-plexus" ,java-eclipse-sisu-plexus)))
+     (list #:jar-name "maven-resolver-transport-wagon.jar"
+           #:source-dir "maven-resolver-transport-wagon/src/main/java"
+           #:test-dir "maven-resolver-transport-wagon/src/test"
+           #:phases
+           #~(modify-phases %standard-phases
+               (replace 'install
+                 (install-from-pom "maven-resolver-transport-wagon/pom.xml")))))
+    (propagated-inputs
+     (list maven-resolver-api
+           maven-resolver-spi
+           maven-resolver-util
+           maven-wagon-provider-api
+           java-plexus-classworlds
+           java-plexus-utils
+           java-eclipse-sisu-plexus
+           java-slf4j-api))
     (native-inputs
-     (list java-junit
-           java-hamcrest-core
+     (list java-junit-4.13.2
+           java-javax-inject
            maven-resolver-test-util
-           java-guava
-           java-cglib
-           java-aopalliance
-           java-guice))
+           java-guice
+           java-slf4j-simple))
     (synopsis "Transport implementation for Maven")
     (description "This package contains a transport implementation based on
 Maven Wagon, for use in Maven.")))
@@ -385,18 +301,13 @@ files, for use in Maven.")))
        #:tests? #f
        #:phases
        (modify-phases %standard-phases
-         (add-before 'build 'generate-sisu
-           (lambda _
-             (mkdir-p "build/classes/META-INF/sisu")
-             (with-output-to-file "build/classes/META-INF/sisu/javax.inject.Named"
-               (lambda _
-                 (display "org.eclipse.aether.transport.http.HttpTransporterFactory
-org.eclipse.aether.transport.http.Nexus2ChecksumExtractor
-org.eclipse.aether.transport.http.XChecksumChecksumExtractor\n"))))))))
+         (replace 'install
+           (install-from-pom "maven-resolver-transport-http/pom.xml")))))
     (inputs
      (list java-eclipse-sisu-inject
            java-eclipse-sisu-plexus
            java-javax-inject
+           java-jcl-over-slf4j
            java-plexus-classworlds
            java-plexus-component-annotations
            java-plexus-utils
@@ -406,12 +317,14 @@ org.eclipse.aether.transport.http.XChecksumChecksumExtractor\n"))))))))
            maven-resolver-util
            maven-wagon-provider-api))
     (propagated-inputs
-     (list java-httpcomponents-httpclient
+     (list java-commons-codec
+           java-commons-logging-minimal
+           java-gson
+           java-httpcomponents-httpclient
            java-httpcomponents-httpcore))
     (native-inputs
      (list java-aopalliance
            java-cglib
-           java-eclipse-aether-api
            java-eclipse-jetty-http
            java-eclipse-jetty-io
            java-eclipse-jetty-server
