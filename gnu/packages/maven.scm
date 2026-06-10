@@ -5,6 +5,7 @@
 ;;; Copyright © 2020 Efraim Flashner <efraim@flashner.co.il>
 ;;; Copyright © 2022 Artyom V. Poptsov <poptsov.artyom@gmail.com>
 ;;; Copyright © 2026 Kristiyan Kanchev <skrechy@gmail.com>
+;;; Copyright © 2026 Mathieu Lirzin <mthl@gnu.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -4246,3 +4247,38 @@ techniques for generating static and dynamic content, supporting a variety of
 markup languages.
 
 This package contains Doxia core classes and interfaces.")))
+
+(define-public maven-mima-context
+  (package
+    (name "maven-mima-context")
+    (version "2.4.45")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/maveniverse/mima")
+                    (commit (string-append "release-" version))))
+              (file-name (git-file-name "mima" version))
+              (sha256
+               (base32
+                "18jfj0jq5n7rlc4r69qmm5721klf7az586jfxf07nnw1qdxk8rwb"))))
+    (build-system ant-build-system)
+    (arguments
+     `(#:jar-name "mima-context.jar"
+       #:source-dir "context/src/main/java"
+       #:test-dir "context/src/test"
+       #:tests? #f ; tests require JUnit5
+       #:phases (modify-phases %standard-phases
+                  (replace 'install
+                    (install-from-pom "context/pom.xml")))))
+    (propagated-inputs
+     (list maven-resolver-api
+           maven-resolver-util))
+    (home-page "https://github.com/maveniverse/mima")
+    (synopsis "Maven Resolver context API of MIMA")
+    (description "MIMA (MIni MAven) is a library that makes the Maven
+Resolver usable as a library, both inside and outside of Maven.  This package
+provides the MIMA @code{context} artifact, the API against which client code
+is compiled.  It makes the Maven Resolver API available as a transitive
+dependency and is meant to be complemented at run time by one of the MIMA
+runtime implementations.")
+    (license license:epl2.0)))
