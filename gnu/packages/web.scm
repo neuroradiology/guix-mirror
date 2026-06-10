@@ -7971,51 +7971,6 @@ file links.")
                    license:psfl               ; linkcheck/gzip2.py
                    license:expat))))          ; linkcheck/mem.py
 
-(define-public castor
-  (package
-    (name "castor")
-    (version "0.9.0")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://git.sr.ht/~julienxx/castor")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "1gda77ya2qbmjxfbw3yfr64inm8xw8243iwnfsgwwiwl35pw70n9"))))
-    (build-system cargo-build-system)
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'relax-cargo-requirements
-            (lambda _
-              (substitute* "Cargo.toml" (("~") ""))))
-          (add-after 'install 'install-data
-            (lambda _
-              (invoke "make" (string-append "PREFIX=" #$output)
-                      "copy-data"))))
-      #:parallel-tests? #f  ; As per the Makefile
-      #:install-source? #f))
-    (native-inputs
-     (list pkg-config))
-    (inputs
-     (cons* at-spi2-core
-            cairo
-            gdk-pixbuf
-            gtk+
-            openssl-3.0
-            pango
-            (cargo-inputs 'castor)))
-    (home-page "https://git.sr.ht/~julienxx/castor")
-    (synopsis "Graphical client for plain-text protocols")
-    (description
-     "Castor is a graphical client for plain-text protocols written in
-Rust with GTK.  It currently supports the Gemini, Gopher and Finger
-protocols.")
-    (license license:expat)))
-
 (define-public civetweb
   (package
     (name "civetweb")
