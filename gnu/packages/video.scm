@@ -6039,7 +6039,7 @@ alpha blending etc).")
 (define-public frei0r
   (package
     (name "frei0r")
-    (version "3.1.3")
+    (version "3.2.1")
     (source
      (origin
        (method git-fetch)
@@ -6047,7 +6047,7 @@ alpha blending etc).")
              (url "https://github.com/dyne/frei0r")
              (commit (string-append "v" version))))
        (sha256
-        (base32 "0mhqcqjvibb4lw28n7mqhmcnxkiyi6n2k60jqqm8mgz74k2jqk8g"))
+        (base32 "1kc26ywv4n5i4k2pa3kw8pl891pz29x555shwlmsd65q9w89l5kq"))
        (file-name (git-file-name name version))
        (modules (list '(guix build utils)))
        (snippet
@@ -6061,8 +6061,14 @@ alpha blending etc).")
     (build-system cmake-build-system)
     (arguments
      (list
-      ;; The package does not contain any tests.
-      #:tests? #f))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'substitute-opencv-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* (list "src/filter/facebl0r/facebl0r.cpp"
+                                 "src/filter/facedetect/facedetect.cpp")
+                (("/usr/share/opencv")
+                 (string-append (assoc-ref inputs "opencv") "/share/opencv4"))))))))
     (inputs (list cairo gavl opencv))
     (native-inputs (list frei0r-api pkg-config))
     (home-page "https://dyne.org/software/frei0r/")
