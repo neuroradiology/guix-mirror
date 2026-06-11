@@ -568,6 +568,91 @@ cursor set.  This project aims at improving the cursor experience.")
     (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
     (license license:gpl3)))
 
+(define-public nordzy-cursor-theme-catppuccin-latte
+  (package
+    (name "nordzy-cursor-theme-catppuccin-latte")
+    (version "2.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.com/gboehm/Nordzy-cursors")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i8klykarz4qiyndp9rzxrd1kvhjjfzd4a36ray1hmgwvs8km7yk"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("xcursors/Nordzy-catppuccin-latte-blue-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-blue-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-blue"
+           "share/icons/Nordzy-catppuccin-latte-blue")
+          ("xcursors/Nordzy-catppuccin-latte-dark-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-dark-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-dark"
+           "share/icons/Nordzy-catppuccin-latte-dark")
+          ("xcursors/Nordzy-catppuccin-latte-flamingo-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-flamingo-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-flamingo"
+           "share/icons/Nordzy-catppuccin-latte-flamingo")
+          ("xcursors/Nordzy-catppuccin-latte-green-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-green-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-green"
+           "share/icons/Nordzy-catppuccin-latte-green")
+          ("xcursors/Nordzy-catppuccin-latte-lavender-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-lavender-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-lavender"
+           "share/icons/Nordzy-catppuccin-latte-lavender")
+          ("xcursors/Nordzy-catppuccin-latte-light-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-light-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-light"
+           "share/icons/Nordzy-catppuccin-latte-light")
+          ("xcursors/Nordzy-catppuccin-latte-maroon-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-maroon-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-maroon"
+           "share/icons/Nordzy-catppuccin-latte-maroon")
+          ("xcursors/Nordzy-catppuccin-latte-mauve-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-mauve-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-mauve"
+           "share/icons/Nordzy-catppuccin-latte-mauve")
+          ("xcursors/Nordzy-catppuccin-latte-peach-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-peach-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-peach"
+           "share/icons/Nordzy-catppuccin-latte-peach")
+          ("xcursors/Nordzy-catppuccin-latte-pink-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-pink-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-pink"
+           "share/icons/Nordzy-catppuccin-latte-pink")
+          ("xcursors/Nordzy-catppuccin-latte-red-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-red-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-red"
+           "share/icons/Nordzy-catppuccin-latte-red")
+          ("xcursors/Nordzy-catppuccin-latte-rosewater-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-rosewater-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-rosewater"
+           "share/icons/Nordzy-catppuccin-latte-rosewater")
+          ("xcursors/Nordzy-catppuccin-latte-sapphire-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-sapphire-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-sapphire"
+           "share/icons/Nordzy-catppuccin-latte-sapphire")
+          ("xcursors/Nordzy-catppuccin-latte-sky-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-sky-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-sky"
+           "share/icons/Nordzy-catppuccin-latte-sky")
+          ("xcursors/Nordzy-catppuccin-latte-teal-lefthand/"
+           "share/icons/Nordzy-catppuccin-latte-teal-lefthand/")
+          ("xcursors/Nordzy-catppuccin-latte-teal"
+           "share/icons/Nordzy-catppuccin-latte-teal")
+          ("xcursors/Nordzy-catppuccin-latte-yellow-lefthand"
+           "share/icons/Nordzy-catppuccin-latte-yellow-lefthand")
+          ("xcursors/Nordzy-catppuccin-latte-yellow/"
+           "share/icons/Nordzy-catppuccin-latte-yellow"))))
+    (synopsis "Open-source and soft cursor based on catppuccin")
+    (description "Cursor theme using the catppuccin palette, variant latte.")
+    (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
+    (license license:gpl3)))
 (define-public gapless
   (package
     (name "gapless")
