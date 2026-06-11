@@ -653,6 +653,93 @@ cursor set.  This project aims at improving the cursor experience.")
     (description "Cursor theme using the catppuccin palette, variant latte.")
     (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
     (license license:gpl3)))
+(define-public nordzy-cursor-theme-catppuccin-macchiato
+  (package
+    (name "nordzy-cursor-theme-catppuccin-macchiato")
+    (version "2.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.com/gboehm/Nordzy-cursors")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i8klykarz4qiyndp9rzxrd1kvhjjfzd4a36ray1hmgwvs8km7yk"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("xcursors/Nordzy-catppuccin-macchiato-blue-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-blue-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-blue"
+           "share/icons/Nordzy-catppuccin-macchiato-blue")
+          ("xcursors/Nordzy-catppuccin-macchiato-dark-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-dark-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-dark"
+           "share/icons/Nordzy-catppuccin-macchiato-dark")
+          ("xcursors/Nordzy-catppuccin-macchiato-flamingo-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-flamingo-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-flamingo"
+           "share/icons/Nordzy-catppuccin-macchiato-flamingo")
+          ("xcursors/Nordzy-catppuccin-macchiato-green-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-green-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-green"
+           "share/icons/Nordzy-catppuccin-macchiato-green")
+          ("xcursors/Nordzy-catppuccin-macchiato-lavender-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-lavender-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-lavender"
+           "share/icons/Nordzy-catppuccin-macchiato-lavender")
+          ("xcursors/Nordzy-catppuccin-macchiato-light-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-light-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-light"
+           "share/icons/Nordzy-catppuccin-macchiato-light")
+          ("xcursors/Nordzy-catppuccin-macchiato-maroon-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-maroon-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-maroon"
+           "share/icons/Nordzy-catppuccin-macchiato-maroon")
+          ("xcursors/Nordzy-catppuccin-macchiato-mauve-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-mauve-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-mauve"
+           "share/icons/Nordzy-catppuccin-macchiato-mauve")
+          ("xcursors/Nordzy-catppuccin-macchiato-peach-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-peach-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-peach"
+           "share/icons/Nordzy-catppuccin-macchiato-peach")
+          ("xcursors/Nordzy-catppuccin-macchiato-pink-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-pink-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-pink"
+           "share/icons/Nordzy-catppuccin-macchiato-pink")
+          ("xcursors/Nordzy-catppuccin-macchiato-red-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-red-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-red"
+           "share/icons/Nordzy-catppuccin-macchiato-red")
+          ("xcursors/Nordzy-catppuccin-macchiato-rosewater-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-rosewater-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-rosewater"
+           "share/icons/Nordzy-catppuccin-macchiato-rosewater")
+          ("xcursors/Nordzy-catppuccin-macchiato-sapphire-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-sapphire-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-sapphire"
+           "share/icons/Nordzy-catppuccin-macchiato-sapphire")
+          ("xcursors/Nordzy-catppuccin-macchiato-sky-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-sky-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-sky"
+           "share/icons/Nordzy-catppuccin-macchiato-sky")
+          ("xcursors/Nordzy-catppuccin-macchiato-teal-lefthand/"
+           "share/icons/Nordzy-catppuccin-macchiato-teal-lefthand/")
+          ("xcursors/Nordzy-catppuccin-macchiato-teal"
+           "share/icons/Nordzy-catppuccin-macchiato-teal")
+          ("xcursors/Nordzy-catppuccin-macchiato-yellow-lefthand"
+           "share/icons/Nordzy-catppuccin-macchiato-yellow-lefthand")
+          ("xcursors/Nordzy-catppuccin-macchiato-yellow/"
+           "share/icons/Nordzy-catppuccin-macchiato-yellow"))))
+    (synopsis "Open-source and soft cursor based on catppuccin")
+    (description
+     "Cursor theme using the catppuccin palette, variant macchiato.")
+    (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
+    (license license:gpl3)))
+
 (define-public gapless
   (package
     (name "gapless")
