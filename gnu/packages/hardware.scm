@@ -1887,3 +1887,40 @@ package also includes @code{usbrelayd}.")))
      "This package provides a Guile Scheme API to control USB HID relay modules
 produced by dcttech.")
     (license license:lgpl3+)))
+
+(define-public libtpms
+  (package
+    (name "libtpms")
+    (version "0.10.2")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/stefanberger/libtpms")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "190qnjp384a8i8jqh3xyxac7i3cbsbphbl6wk91kw5gzjymjj4aj"))))
+    (build-system gnu-build-system)
+    (native-inputs (list m4 autoconf automake libtool pkg-config perl))
+    (inputs (list openssl tpm2-tss))
+
+    (arguments
+     (list
+      #:phases #~(modify-phases %standard-phases
+                   (delete 'check))
+      #:configure-flags
+      #~(list "--with-tpm2"
+              "--with-openssl")))
+
+    (home-page "https://github/stefanberger/libtpms")
+    (synopsis
+     "The libtpms library provides software emulation of a Trusted Platform
+Module (TPM 1.2 and TPM 2.0)")
+    (description "Libtpms is a library that targets the integration of
+@acronym{TPM, Trusted Platform Module} functionality into hypervisors, primarily
+into Qemu. Libtpms provides a very narrow public API for this purpose so that
+integration is possible. Only the minimum of necessary APIs are made publicly
+available.")
+    ;; the TPM 2.0 code has a slightly different license
+    (license license:bsd-3)))
