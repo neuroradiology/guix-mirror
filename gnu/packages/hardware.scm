@@ -1925,3 +1925,72 @@ integration is possible. Only the minimum of necessary APIs are made publicly
 available.")
     ;; the TPM 2.0 code has a slightly different license
     (license license:bsd-3)))
+
+(define-public swtpm
+  (package
+    (name "swtpm")
+    (version "0.10.1")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/stefanberger/swtpm")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0wah3zsnkasccazzlycq8scc52q4h1g58w0br45sr185inw6zgrp"))))
+    (build-system gnu-build-system)
+    (native-inputs
+     (list m4 autoconf automake libtool pkg-config expect socat perl python
+           net-tools which))
+    (inputs
+     (list libtpms openssl libtasn1 glib json-glib gnutls fuse libseccomp))
+    (arguments
+     (list
+      #:tests? #f
+      #:configure-flags
+      #~(list "--with-openssl"
+              "--localstatedir=/var"
+              ;; "--with-cuse" ;; "could not get cflags for libfuse"
+              "--without-selinux")
+      #:make-flags
+      #~(list
+         (string-append "CC=" #$(cc-for-target))
+         (string-append "PKG_CONFIG=" #$(pkg-config-for-target)))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-source
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let ((certtool (assoc-ref inputs "gnutls"))
+                    (out (assoc-ref outputs "out")))
+                ;; (substitute* "configure.ac"
+                ;;   (("^install-data-local") "do-not-execute:"))
+                (substitute* "samples/Makefile.am"
+                  (("^install-data-local:") "do-not-execute:"))
+                (substitute* "src/swtpm_localca/swtpm_localca.c"
+                  ;; the top is only used when __APPLE__
+                  (("#define CERTTOOL_NAME \"gnutls-certtool\"")
+                   (string-append
+                    "#define CERTTOOL_NAME \""
+                    (search-input-file inputs "bin/certtool") "\""))
+                  (("#define CERTTOOL_NAME \"certtool\"")
+                   (string-append
+                    "#define CERTTOOL_NAME \""
+                    (search-input-file inputs "bin/certtool") "\"")))))))))
+    (home-page "https://github/stefanberger/swtpm")
+    (synopsis
+     "Libtpms-based TPM emulator with socket, character device, and CUSE
+interface")
+    (description "The SWTPM package provides @acronym{TPM, Trusted Platform
+Module} emulators with different front-end interfaces to @code{libtpms}.
+@acronym{TPM, Trusted Platform Module} emulators provide socket
+interfaces (TCP/IP and Unix) and the Linux CUSE interface for the creation of
+multiple native @code{/dev/vtpm*} devices.
+
+The SWTPM package also provides several tools for using the @acronym{TPM,
+Trusted Platform Module} emulator, creating certificates for a @acronym{TPM,
+Trusted Platform Module}, and simulating the manufacturing of a @acronym{TPM,
+Trusted Platform Module} by creating a @acronym{TPM, Trusted Platform Module}'s
+EK and platform certificates etc.")
+    (license license:bsd-3)))
+
