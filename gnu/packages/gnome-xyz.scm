@@ -740,6 +740,36 @@ cursor set.  This project aims at improving the cursor experience.")
     (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
     (license license:gpl3)))
 
+(define-public nordzy-cursor-theme-catppuccin-mocha
+  (package
+    (name "nordzy-cursor-theme-catppuccin-mocha")
+    (version "2.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.com/gboehm/Nordzy-cursors")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i8klykarz4qiyndp9rzxrd1kvhjjfzd4a36ray1hmgwvs8km7yk"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("xcursors/Nordzy-catppuccin-mocha-blue-lefthand/"
+           "share/icons/Nordzy-catppuccin-mocha-blue-lefthand/")
+          ("xcursors/Nordzy-catppuccin-mocha-blue"
+           "share/icons/Nordzy-catppuccin-mocha-blue")
+          ("xcursors/Nordzy-catppuccin-mocha-dark-lefthand/"
+           "share/icons/Nordzy-catppuccin-mocha-dark-lefthand/")
+          ("xcursors/Nordzy-catppuccin-mocha-dark"
+           "share/icons/Nordzy-catppuccin-mocha-dark"))))
+    (synopsis "Open-source and soft cursor based on catppuccin")
+    (description "Cursor theme using the catppuccin palette, variant mocha.")
+    (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
+    (license license:gpl3)))
+
 (define-public gapless
   (package
     (name "gapless")
