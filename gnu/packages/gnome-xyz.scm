@@ -452,6 +452,36 @@ highlights, and gradients for some depth.")
 cursor set.  This project aims at improving the cursor experience.")
     (license license:gpl3)))
 
+(define-public nordzy-cursor-theme-nord
+  (package
+    (name "nordzy-cursor-theme-nord")
+    (version "2.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.com/gboehm/Nordzy-cursors")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i8klykarz4qiyndp9rzxrd1kvhjjfzd4a36ray1hmgwvs8km7yk"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("xcursors/Nordzy-cursors/"
+           "share/icons/Nordzy-cursors/")
+          ("xcursors/Nordzy-cursors-white/"
+           "share/icons/Nordzy-cursors-white/")
+          ("xcursors/Nordzy-cursors-white-lefthand/"
+           "share/icons/Nordzy-cursors-white-lefthand/")
+          ("xcursors/Nordzy-cursors-lefthand/"
+           "share/icons/Nordzy-cursors-lefthand/"))))
+    (synopsis "Open-source and soft cursor based on Nord")
+    (description "Cursor theme using the Nord color palette.")
+    (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
+    (license license:gpl3)))
+
 (define-public gapless
   (package
     (name "gapless")
