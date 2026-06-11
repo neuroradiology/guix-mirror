@@ -482,6 +482,92 @@ cursor set.  This project aims at improving the cursor experience.")
     (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
     (license license:gpl3)))
 
+(define-public nordzy-cursor-theme-catppuccin-frappe
+  (package
+    (name "nordzy-cursor-theme-catppuccin-frappe")
+    (version "2.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.com/gboehm/Nordzy-cursors")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1i8klykarz4qiyndp9rzxrd1kvhjjfzd4a36ray1hmgwvs8km7yk"))))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      #~'(("xcursors/Nordzy-catppuccin-frappe-blue-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-blue-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-blue"
+           "share/icons/Nordzy-catppuccin-frappe-blue")
+          ("xcursors/Nordzy-catppuccin-frappe-dark-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-dark-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-dark"
+           "share/icons/Nordzy-catppuccin-frappe-dark")
+          ("xcursors/Nordzy-catppuccin-frappe-flamingo-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-flamingo-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-flamingo"
+           "share/icons/Nordzy-catppuccin-frappe-flamingo")
+          ("xcursors/Nordzy-catppuccin-frappe-green-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-green-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-green"
+           "share/icons/Nordzy-catppuccin-frappe-green")
+          ("xcursors/Nordzy-catppuccin-frappe-lavender-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-lavender-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-lavender"
+           "share/icons/Nordzy-catppuccin-frappe-lavender")
+          ("xcursors/Nordzy-catppuccin-frappe-light-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-light-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-light"
+           "share/icons/Nordzy-catppuccin-frappe-light")
+          ("xcursors/Nordzy-catppuccin-frappe-maroon-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-maroon-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-maroon"
+           "share/icons/Nordzy-catppuccin-frappe-maroon")
+          ("xcursors/Nordzy-catppuccin-frappe-mauve-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-mauve-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-mauve"
+           "share/icons/Nordzy-catppuccin-frappe-mauve")
+          ("xcursors/Nordzy-catppuccin-frappe-peach-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-peach-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-peach"
+           "share/icons/Nordzy-catppuccin-frappe-peach")
+          ("xcursors/Nordzy-catppuccin-frappe-pink-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-pink-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-pink"
+           "share/icons/Nordzy-catppuccin-frappe-pink")
+          ("xcursors/Nordzy-catppuccin-frappe-red-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-red-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-red"
+           "share/icons/Nordzy-catppuccin-frappe-red")
+          ("xcursors/Nordzy-catppuccin-frappe-rosewater-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-rosewater-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-rosewater"
+           "share/icons/Nordzy-catppuccin-frappe-rosewater")
+          ("xcursors/Nordzy-catppuccin-frappe-sapphire-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-sapphire-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-sapphire"
+           "share/icons/Nordzy-catppuccin-frappe-sapphire")
+          ("xcursors/Nordzy-catppuccin-frappe-sky-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-sky-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-sky"
+           "share/icons/Nordzy-catppuccin-frappe-sky")
+          ("xcursors/Nordzy-catppuccin-frappe-teal-lefthand/"
+           "share/icons/Nordzy-catppuccin-frappe-teal-lefthand/")
+          ("xcursors/Nordzy-catppuccin-frappe-teal"
+           "share/icons/Nordzy-catppuccin-frappe-teal")
+          ("xcursors/Nordzy-catppuccin-frappe-yellow-lefthand"
+           "share/icons/Nordzy-catppuccin-frappe-yellow-lefthand")
+          ("xcursors/Nordzy-catppuccin-frappe-yellow/"
+           "share/icons/Nordzy-catppuccin-frappe-yellow"))))
+    (synopsis "Open-source and soft cursor based on catppuccin")
+    (description "Cursor theme using the catppuccin palette, variant frappe.")
+    (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
+    (license license:gpl3)))
+
 (define-public gapless
   (package
     (name "gapless")
