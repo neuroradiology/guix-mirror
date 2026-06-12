@@ -2617,6 +2617,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/vulkan-tools-wayland-1.24.patch          \
   %D%/packages/patches/warsow-qfusion-fix-bool-return-type.patch	\
   %D%/packages/patches/warzone2100-unbundle-libs.patch		\
+  %D%/packages/patches/waybar-0.15.0-unset-guix-gdk-pixbuf.patch	\
   %D%/packages/patches/wcstools-extend-makefiles.patch	\
   %D%/packages/patches/wdl-link-libs-and-fix-jnetlib.patch	\
   %D%/packages/patches/webkitgtk-adjust-bubblewrap-paths.patch	\

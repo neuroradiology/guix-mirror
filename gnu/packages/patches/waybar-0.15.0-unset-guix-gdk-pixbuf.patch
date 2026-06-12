@@ -1,0 +1,16 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: 2026-06-11
+License: expat
+Subject: Don't poison child processes with GUIX_GDK_PIXBUF_MODULE_FILES.
+
+diff -ru orig/waybar-0.15.0/src/main.cpp waybar-0.15.0/src/main.cpp
+--- orig/waybar-0.15.0/src/main.cpp	2026-06-11 00:25:55.554810930 +0200
++++ waybar-0.15.0/src/main.cpp	2026-06-11 00:28:32.679182801 +0200
+@@ -157,6 +157,7 @@
+ int main(int argc, char* argv[]) {
+   try {
+     auto* client = waybar::Client::inst();
++    (void) Gdk::Pixbuf::get_formats(); unsetenv("GUIX_GDK_PIXBUF_MODULE_FILES");
+ 
+     bool reload;
+ 

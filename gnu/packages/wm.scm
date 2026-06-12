@@ -3507,10 +3507,19 @@ compository, supporting the following features:
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ify8zywlq6zrmbzp293q72pnzy3czkvrb4zia2xnsvsmy04mmp3"))))
+        (base32 "1ify8zywlq6zrmbzp293q72pnzy3czkvrb4zia2xnsvsmy04mmp3"))
+       (patches
+        (search-patches "waybar-0.15.0-unset-guix-gdk-pixbuf.patch"))))
     (build-system meson-build-system)
     (arguments
-     (list #:configure-flags #~(list "--wrap-mode=nodownload")))
+     (list #:configure-flags #~(list "--wrap-mode=nodownload")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'install 'wrap-program
+                 (lambda _
+                   (wrap-program (string-append #$output "/bin/waybar")
+                    `("GUIX_GDK_PIXBUF_MODULE_FILES" ":" suffix
+                      (,(getenv "GUIX_GDK_PIXBUF_MODULE_FILES")))))))))
     (inputs (list date
                   fmt
                   gtk-layer-shell
@@ -3521,6 +3530,7 @@ compository, supporting the following features:
                   libinput-minimal
                   libmpdclient
                   libnl
+                  librsvg
                   libxml2
                   pipewire
                   playerctl
