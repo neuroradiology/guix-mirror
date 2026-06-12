@@ -23,6 +23,7 @@
   #:use-module ((guix ui) #:hide (display-profile-content))
   #:use-module (guix diagnostics)
   #:use-module (guix colors)
+  #:autoload   (guix build syscalls) (terminal-columns)
   #:use-module (guix utils)
   #:use-module ((guix status) #:select (with-status-verbosity))
   #:use-module (guix scripts)
@@ -1025,6 +1026,39 @@ Use '~/.config/guix/channels.scm' instead."))
 @command{sudo -i} or equivalent if you really want to pull as ~a.")
                        dir:user our:user)))))))))))
 
+(define (display-channel-instance instance port)
+  "Display INSTANCE on PORT in a human-readable way, with hyperlinks if PORT
+supports it."
+  (define columns
+    (terminal-columns port))
+
+  (define commit
+    (channel-instance-commit instance))
+
+  (define commit-text
+    ;; Display the full commit ID except on narrow terminals.
+    (if (< columns 50)
+        (string-take commit 7)
+        commit))
+
+  (let* ((channel (channel-instance-channel instance))
+         (name (symbol->string (channel-name channel)))
+         (padding (make-string (max (- (min columns 100)
+                                       (string-length commit-text)
+                                       (string-length name)
+                                       3)
+                                    1)
+                               #\space)))
+    (if (supports-hyperlinks? port)
+        (format port "  ~a~a~a~%"
+                (hyperlink (channel-url channel) name)
+                padding
+                (channel-commit-hyperlink channel commit
+                                          #:text commit-text))
+        (format port "  ~a~a~a~%    ~a~%"
+                name padding commit-text
+                (channel-url channel)))))
+
 
 (define-command (guix-pull . args)
   (synopsis "pull the latest revision of Guix")
@@ -1082,16 +1116,8 @@ Use '~/.config/guix/channels.scm' instead."))
                            (N_ "Building from this channel:~%"
                                "Building from these channels:~%"
                                (length instances)))
-                   (for-each (lambda (instance)
-                               (let ((channel
-                                      (channel-instance-channel instance)))
-                                 (format (current-error-port)
-                                         "  ~10a ~a\t~a~%"
-                                         (channel-name channel)
-                                         (channel-url channel)
-                                         (string-take
-                                          (channel-instance-commit instance)
-                                          7))))
+                   (for-each (cute display-channel-instance <>
+                                   (current-error-port))
                              instances)
                    (parameterize ((%guile-for-build
                                    (package-derivation
