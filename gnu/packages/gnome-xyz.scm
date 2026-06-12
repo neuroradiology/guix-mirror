@@ -653,6 +653,7 @@ cursor set.  This project aims at improving the cursor experience.")
     (description "Cursor theme using the catppuccin palette, variant latte.")
     (home-page "https://gitlab.com/gboehm/Nordzy-cursors")
     (license license:gpl3)))
+    
 (define-public nordzy-cursor-theme-catppuccin-macchiato
   (package
     (name "nordzy-cursor-theme-catppuccin-macchiato")
