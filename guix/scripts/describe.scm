@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2018-2021, 2023-2025 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2018-2021, 2023-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2018 Oleg Pykhalov <go.wigust@gmail.com>
 ;;; Copyright © 2020 Ekaitz Zarraga <ekaitz@elenq.tech>
 ;;; Copyright © 2021 Simon Tournier <zimon.toutoune@gmail.com>
@@ -262,19 +262,21 @@ PROFILE and NUMBER "
 
 (define* (channel-commit-hyperlink channel
                                    #:optional
-                                   (commit (channel-commit channel)))
-  "Return a hyperlink for COMMIT in CHANNEL, using COMMIT as the hyperlink's
-text.  The hyperlink links to a web view of COMMIT, when available."
+                                   (commit (channel-commit channel))
+                                   #:key (text commit))
+  "Return a hyperlink with the given TEXT for COMMIT in CHANNEL, using COMMIT
+as the hyperlink's text.  The hyperlink links to a web view of COMMIT, when
+available."
   (let* ((url  (channel-url channel))
          (uri  (string->uri url))
          (host (and uri (uri-host uri))))
     (if host
         (match (assoc host %vcs-web-views)
           (#f
-           commit)
+           text)
           ((_ template)
-           (hyperlink (template url commit) commit)))
-        commit)))
+           (hyperlink (template url commit) text)))
+        text)))
 
 
 ;;;
