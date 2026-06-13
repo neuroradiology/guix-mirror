@@ -4900,6 +4900,55 @@ git commands for repository metrics and summarization, commit and log editing,
 developer workflow, and project and release management.")
     (license license:expat)))
 
+(define-public ngit-cli
+  (package
+    (name "ngit-cli")
+    (version "2.5.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/DanConwayDev/ngit-cli.git")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1k3h0rkm9zfpyzwvfp0aix3b8lphz1y5pb431jl2jg8wrarpf4bz"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      ;; Integration tests drive loopback network services, including an
+      ;; external ngit-grasp binary; run only self-contained unit tests.
+      #:cargo-test-flags ''("--lib" "--bins" "--benches" "--examples")
+      ;; cargo-build-system checks packages[0] from `cargo metadata` when
+      ;; deciding whether to run `cargo install`.  This workspace lists the
+      ;; library-only test_harness package first, so force installing the root
+      ;; package that provides the ngit and git-remote-nostr binaries.
+      #:cargo-install-paths ''(".")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'wrap-programs
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((git (dirname (search-input-file inputs "bin/git")))
+                    (bin (string-append #$output "/bin")))
+                (for-each
+                 (lambda (program)
+                   (wrap-program (string-append bin "/" program)
+                     `("PATH" ":" prefix (,bin ,git))))
+                 '("ngit" "git-remote-nostr"))))))))
+    (inputs
+     (cons* bash-minimal git-minimal libgit2-1.9 libsecp256k1 libssh2
+            openssl zlib
+            (cargo-inputs 'ngit-cli)))
+    (native-inputs
+     (list pkg-config))
+    (synopsis "Git metadata on Nostr")
+    (description
+     "This package provides a way to store git metadata on Nostr
+(including PRs, issues, refs, ...).")
+    (home-page "https://gitworkshop.dev/danconwaydev.com/ngit")
+    (license license:expat)))
+
 (define-public git-quick-stats
   (package
     (name "git-quick-stats")
