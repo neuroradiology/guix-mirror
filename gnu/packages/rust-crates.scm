@@ -5824,7 +5824,6 @@
                 "0c0dv11ixxpc9bsx5xasvl98mb1dlprzcm6qq6ls3nsygw0mwx3p"))
 
 (define rust-core-media-sys-0.1.2
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "core-media-sys" "0.1.2"
                 "1w9ikymxcrq5w0www2qa2ckna2slq644ga36fxmd07zmbgyg6fr7"))
 
@@ -5869,7 +5868,6 @@
                 "05xc1rimm02055q6y0jmsnq06rg2zdyngxwjwah7mlppp97jibhs"))
 
 (define rust-coreaudio-sys-0.2.17
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "coreaudio-sys" "0.2.17"
                 "1dk4k2agjkn9ldhi9v5wjljqjjhzflx6zbrb3a9nybg6cxh7mv6f"))
 
@@ -6237,7 +6235,6 @@
                 #:snippet '(delete-file-recursively "docs")))
 
 (define rust-crossterm-0.28.1.87db8bf
-  ;; TODO REVIEW: Define standalone package if this is a workspace.
   (origin
     (method git-fetch)
     (uri (git-reference
@@ -16084,7 +16081,6 @@
                 "162ahw5kry0d7yf50b62dhw18s6c9bkdjim4409fj6aqrw8cghld"))
 
 (define rust-libdisplay-info-sys-0.3.0
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "libdisplay-info-sys" "0.3.0"
                 "07xmkc2aqcdn6d58321y87rd3gzdr4nx3ncm1mmrr7w1p1ahsn96"))
 
@@ -16544,7 +16540,6 @@
                 "07yh4i5grzbxkchg6dnxlwbdw2wm5jnd7ffbhl77jr0388b9f3dz"))
 
 (define rust-libspa-sys-0.9.2
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "libspa-sys" "0.9.2"
                 "1q66vim2wha1rdglqn5w0i42z59pa9s5s8sqj37xxdifbm2lj44h"))
 
@@ -23816,7 +23811,6 @@
                 "0yqiccg1wmqqxpb2sz3q2v3nifmhsrfdsjgwhc2w40bqyg199gga"))
 
 (define rust-ratatui-0.29.0.9b2ad12
-  ;; TODO REVIEW: Define standalone package if this is a workspace.
   (origin
     (method git-fetch)
     (uri (git-reference
@@ -24216,7 +24210,6 @@
                 "1glcyqvryv2zj6kjbfji0cldrkincqx3ds3wjwl4qnsnig15wn5w"))
 
 (define rust-reflink-0.1.3.e8d93b4
-  ;; TODO REVIEW: Define standalone package if this is a workspace.
   (origin
     (method git-fetch)
     (uri (git-reference (url "https://github.com/nicokoch/reflink")
@@ -25916,7 +25909,6 @@
                 "0knn97lc4j304wdz8b4ssb4f8njqwqml0k7zwp7n0jf9gasywphs"))
 
 (define rust-screencapturekit-sys-0.2.8
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "screencapturekit-sys" "0.2.8"
                 "0q2cvqmwh4hci33ypx7gwlg5xmkgxq9qh695h3h7z7nlyxbinh92"))
 
@@ -28825,7 +28817,6 @@
                 "0gj2jgfdmwhrdggqh3yp8h33n1jrz6f3drmzg3nny83gihsj4y15"))
 
 (define rust-tao-core-video-sys-0.2.0
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "tao-core-video-sys" "0.2.0"
                 "1xlqdcp7a5hni0jwc7yn7p4mij68f86ffv0cfb8did4w53mm0517"))
 
@@ -31198,7 +31189,6 @@
                 "03gb91kpmz837sp9s2xz7qpynz4an8bjw4s195bcq7y9d3b2kp7a"))
 
 (define rust-tungstenite-0.27.0.9200079
-  ;; TODO REVIEW: Define standalone package if this is a workspace.
   (origin
     (method git-fetch)
     (uri (git-reference
