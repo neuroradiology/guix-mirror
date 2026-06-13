@@ -391,41 +391,6 @@ minimal slurm package BASE-SLURM."
 
 (define-public slurm-24.05 (make-slurm slurm-minimal-24.05))
 
-(define-public slurm-minimal-23.11
-  (package
-    (inherit slurm-minimal)
-    (version "23.11.11")
-    (source (origin
-              (inherit (package-source slurm))
-              (method url-fetch)
-              (uri (string-append
-                    "https://download.schedmd.com/slurm/slurm-"
-                    version ".tar.bz2"))
-              (patches
-               (search-patches "slurm-23-salloc-fallback-shell.patch"))
-              (sha256
-               (base32
-                "0pg4liysbppfgynwsj3i1lzr60rnybnvzja37x6xgyjvxgf165sa"))))))
-
-(define-public slurm-23.11 (make-slurm slurm-minimal-23.11))
-
-(define-public slurm-minimal-22.05
-  (package
-    (inherit slurm-minimal-23.11)
-    (version "22.05.1")
-    (source (origin
-              (inherit (package-source slurm-minimal-23.11))
-              (method url-fetch)
-              (uri (string-append
-                    "https://download.schedmd.com/slurm/slurm-"
-                    version ".tar.bz2"))
-              (patches '())                       ;drop 'salloc' patch
-              (sha256
-               (base32
-                "0f3hhlki8g7slllsnyj1qikbsvr62i0hig85lcdcfnmsagzlhbyi"))))))
-
-(define-public slurm-22.05 (make-slurm slurm-minimal-22.05))
-
 (define-public slurm-drmaa
   (package
     (name "slurm-drmaa")
