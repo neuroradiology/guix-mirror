@@ -18310,7 +18310,7 @@ for OER and UPER.")
 (define-public python-idna
   (package
     (name "python-idna")
-    (version "3.17")
+    (version "3.18")
     (source
      (origin
        (method git-fetch)
@@ -18319,7 +18319,7 @@ for OER and UPER.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0l17k0vsp7y2a2f8jvv5dq916aalhj8zl883z2l9c8pnsd1qqjl3"))))
+        (base32 "0phrdwf6gqjpbs5kv3y6wbkvvpmq6kmjby674s8b9f6dsgzz4wpn"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-flit-core python-pytest))
