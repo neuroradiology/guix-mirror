@@ -2636,9 +2636,30 @@
                 #:snippet '(delete-file-recursively "docs")))
 
 (define rust-blosc-src-0.3.8
-  ;; TODO REVIEW: Check bundled sources.
+  ;; Note: Consumers must add c-blosc to their inputs.
   (crate-source "blosc-src" "0.3.8"
-                "0c868bmgr57as0h56nsk5yqnwsni8d0j3pkg6hk05nvii7ans159"))
+                "0c868bmgr57as0h56nsk5yqnwsni8d0j3pkg6hk05nvii7ans159"
+                #:snippet
+                '(begin
+                   (delete-file-recursively "c-blosc")
+                   (delete-file "build.rs")
+                   (call-with-output-file "build.rs"
+                     (lambda (port)
+                       (display "use std::process::Command;
+fn main() {
+    println!(\"cargo:rustc-link-lib=blosc\");
+    if let Ok(output) = Command::new(\"pkg-config\").args([\"--variable=includedir\", \"blosc\"]).output() {
+        if output.status.success() {
+            let include = String::from_utf8_lossy(&output.stdout);
+            let include = include.trim();
+            if !include.is_empty() {
+                println!(\"cargo:include={include}\");
+            }
+        }
+    }
+}
+"
+                                port))))))
 
 (define rust-blosc2-rs-0.4.0+2.15.2
   (crate-source "blosc2-rs" "0.4.0+2.15.2"
@@ -27542,9 +27563,30 @@
                 "0malzn4k2rq592hwly7d0vv98gvyr82ifzbzgjyfp19m90p1fjpd"))
 
 (define rust-snappy-src-0.2.5+snappy.1.2.2
-  ;; TODO REVIEW: Check bundled sources.
+  ;; Note: Consumers must add snappy to their inputs.
   (crate-source "snappy_src" "0.2.5+snappy.1.2.2"
-                "0lxdkd7x29hjja3fm1xs5fiwwkvsafkarli2slgzpg2mg833452f"))
+                "0lxdkd7x29hjja3fm1xs5fiwwkvsafkarli2slgzpg2mg833452f"
+                #:snippet
+                '(begin
+                   (delete-file-recursively "snappy")
+                   (delete-file "build.rs")
+                   (call-with-output-file "build.rs"
+                     (lambda (port)
+                       (display "use std::process::Command;
+
+fn main() {
+    println!(\"cargo:rustc-link-lib=snappy\");
+    if let Ok(output) = Command::new(\"pkg-config\").args([\"--variable=includedir\", \"snappy\"]).output() {
+        if output.status.success() {
+            let include = String::from_utf8_lossy(&output.stdout);
+            let include = include.trim();
+            if !include.is_empty() {
+                println!(\"cargo:include={include}\");
+            }
+        }
+    }
+}"
+                                port))))))
 
 (define rust-snapshot-testing-0.1.8
   (crate-source "snapshot-testing" "0.1.8"
