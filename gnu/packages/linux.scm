@@ -4300,7 +4300,7 @@ Linux-based operating system.")
            ffmpeg ; libavcodec resampling plugin, a52 plugin
            pulseaudio)) ; PulseAudio plugin
     (native-inputs
-     (list pkg-config))
+     (list autoconf automake libtool pkg-config))
     (home-page "http://www.alsa-project.org/")
     (synopsis "Plugins for the Advanced Linux Sound Architecture (ALSA)")
     (description
