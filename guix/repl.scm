@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2018, 2019, 2020 Ludovic Courtès <ludo@gnu.org>
+;;; Copyright © 2026 Yarl Baudig <yarl-baudig@mailoo.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -20,6 +21,7 @@
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
   #:use-module (ice-9 match)
+  #:use-module ((guix utils) #:select (pair-map))
   #:export (send-repl-response
             machine-repl))
 
@@ -30,16 +32,6 @@
 ;;; embedded in any Guile process providing REPL functionality.
 ;;;
 ;;; Code:
-
-(define (self-quoting? x)
-  "Return #t if X is self-quoting."
-  (letrec-syntax ((one-of (syntax-rules ()
-                            ((_) #f)
-                            ((_ pred rest ...)
-                             (or (pred x)
-                                 (one-of rest ...))))))
-    (one-of symbol? string? keyword? pair? null? array?
-            number? boolean? char?)))
 
 (define repl-prompt
   ;; Current REPL prompt or #f.
@@ -52,15 +44,79 @@
           1+
           0))
 
+(define (version-compare a b)
+  (if (and (null? a) (null? b))
+      '=
+      (match-let (((ha . ra) a)
+                  ((hb . rb) b))
+        (cond
+         ((< ha hb) '<)
+         ((> ha hb) '>)
+         (else (version-compare ra rb))))))
+
+(define (version< a b)
+  (eq? '< (version-compare a b)))
+(define (version> a b)
+  (eq? '> (version-compare a b)))
+(define (version= a b)
+  (eq? '= (version-compare a b)))
+(define (version<= a b)
+  (or (version< a b) (version= a b)))
+(define (version>= a b)
+  (or (version> a b) (version= a b)))
+
 (define* (send-repl-response exp output
                              #:key (version '(0 0)))
   "Write the response corresponding to the evaluation of EXP to PORT, an
 output port.  VERSION is the client's protocol version we are targeting."
-  (define (value->sexp value)
-    (if (self-quoting? value)
-        `(value ,value)
-        `(non-self-quoting ,(object-address value)
-                           ,(object->string value))))
+  (define (self-quoting? x)
+    "Return #t if X is self-quoting."
+    (letrec-syntax ((one-of (syntax-rules ()
+                              ((_) #f)
+                              ((_ pred rest ...)
+                               (or (pred x)
+                                   (one-of rest ...))))))
+      (if (version<= '(0 1 2) version)
+          (one-of symbol? string? keyword? null?
+                  number? boolean? char?)
+          (one-of symbol? string? keyword? pair? null? array?
+                  number? boolean? char?))))
+
+  (define value->sexp
+    (if (version<= '(0 1 2) version)
+        (let ((%non-self-quoting-tag (gensym)))
+          (lambda (value)
+            (match value
+              ((? self-quoting?)
+               `(value ,value))
+              ((? array?)
+               (let ((type (array-type value)))
+                 (if (eq? #t type)
+                     (let ((shape (array-shape value)))
+                       (match (value->sexp (array->list value))
+                         (('value non-self-quoting-tag l)
+                          (list 'value non-self-quoting-tag
+                                (list->array shape l)))))
+                     `(value ,value)))) ; typed array is easier
+              ((? pair?)
+               (list
+                'value
+                %non-self-quoting-tag
+                (pair-map
+                 (match-lambda
+                   ((and (or () (? self-quoting?)) x) x)
+                   (x (list %non-self-quoting-tag
+                            (object-address x)
+                            (object->string x))))
+                 value
+                 self-quoting?)))
+              (_ `(non-self-quoting ,(object-address value)
+                                    ,(object->string value))))))
+        (lambda (value)
+          (if (self-quoting? value)
+              `(value ,value)
+              `(non-self-quoting ,(object-address value)
+                                 ,(object->string value))))))
 
   (define (frame->sexp frame)
     `(,(frame-procedure-name frame)
@@ -127,7 +183,7 @@ Guile's REPL prompt."
                            #:version version)
        (loop (read input) version))))
 
-  (write `(repl-version 0 1 1) output)
+  (write `(repl-version 0 1 2) output)
   (newline output)
   (force-output output)
 

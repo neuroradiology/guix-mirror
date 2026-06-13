@@ -370,6 +370,29 @@ skip these tests."
          ;; way.
          "avr32" "avr32-unknown-none")))
 
+(define %rstate (random-state-from-platform))
+(define* (pair-random #:optional (nstop 10))
+  (define (randleaf)
+    (let ((r (random 100 %rstate)))
+      (if (zero? r) '() (1- r))))
+  (if (zero? (random nstop %rstate))
+      (randleaf)
+      (cons (pair-random (1- nstop)) (pair-random (1- nstop)))))
+
+(define (if-not-null f)
+  (lambda (x)
+    (if (null? x)
+        x
+        (f x))))
+
+(test-assert "pair-map"
+  (let loop ((pr (pair-random)) (n 10))
+    (let* ((mpr (pair-map (if-not-null 1+) pr))
+	   (mmpr (pair-map (if-not-null 1-) mpr)))
+      (if (equal? pr mmpr)
+	  (if (zero? n) #t (loop (pair-random) (1- n)))
+	  #f))))
+
 (test-end)
 
 (false-if-exception (delete-file temp-file))

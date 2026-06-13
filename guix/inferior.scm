@@ -49,6 +49,7 @@
   #:autoload   (guix cache) (maybe-remove-expired-cache-entries
                              file-expiration-time)
   #:autoload   (guix ui) (build-notifier)
+  #:use-module ((guix utils) #:select (pair-map))
   #:autoload   (guix build utils) (mkdir-p)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
@@ -241,7 +242,7 @@ inferior."
        (match rest
          ((n _ ...)
           (when (>= n 1)
-            (send-inferior-request '(() repl-version 0 1 1) result)))
+            (send-inferior-request '(() repl-version 0 1 2) result)))
          (_
           #t))
 
@@ -348,12 +349,29 @@ equivalent.  Return #f if the inferior could not be launched."
 (define* (read-repl-response port #:optional inferior)
   "Read a (guix repl) response from PORT and return it as a Scheme object.
 Raise '&inferior-exception' when an exception is read from PORT."
+  (define (pair->object non-self-quoting-tag p)
+    (let ((non-self-quoting-tag? (cute eq? non-self-quoting-tag <>)))
+      (pair-map
+       (match-lambda
+         (((? non-self-quoting-tag?) address name)
+          (inferior-object address name))
+         (x x))
+       p
+       (lambda (x) (and (pair? x) (non-self-quoting-tag? (car x)))))))
   (define sexp->object
     (match-lambda
       (('value value)
        value)
       (('non-self-quoting address string)
-       (inferior-object address string))))
+       (inferior-object address string))
+      ;; List or ordinary array, may contain non-self-quoting objects.
+      (('value non-self-quoting-tag value)
+       (if (pair? value)
+           (pair->object non-self-quoting-tag value)
+           (let ((shape (array-shape value)))
+             (list->array shape
+                          (pair->object non-self-quoting-tag
+                                        (array->list value))))))))
 
   (match (read port)
     (('values objects ...)

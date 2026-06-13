@@ -352,4 +352,43 @@
                       line)
                     (loop (read-line port-to-read-from))))))))))
 
+(test-equal "pair of procedures"
+  "#<inferior-object #<procedure cons (_ _)>>"
+  (let* ((inferior (open-inferior %top-builddir
+                                 #:command "scripts/guix"))
+         (p (inferior-eval '(cons cons cons) inferior)))
+    (close-inferior inferior)
+    (and (equal? (car p) (cdr p))
+         (format #f "~s" (car p)))))
+
+(test-equal "list of procedures"
+  "#<inferior-object #<procedure cons (_ _)>>"
+  (let* ((inferior (open-inferior %top-builddir
+                                 #:command "scripts/guix"))
+         (p (inferior-eval '(list cons cons) inferior)))
+    (close-inferior inferior)
+    (and (equal? (car p) (cadr p))
+         (format #f "~s" (car p)))))
+
+;; Special case of the previous test, the need for this kind
+;; of informative error lead to the protocol upgrade '(0 1 2).
+(test-equal "wrong-number-of-args &inferior-exception"
+  'wrong-number-of-args
+  (let ((inferior (open-inferior %top-builddir
+                                 #:command "scripts/guix")))
+    (guard (c ((inferior-exception? c)
+               (close-inferior inferior)
+               (car (inferior-exception-arguments c))))
+      (inferior-eval '(cons) inferior)
+      'badness)))
+
+(test-equal "array of procedures"
+  "#<inferior-object #<procedure cons (_ _)>>"
+  (let* ((inferior (open-inferior %top-builddir
+                                 #:command "scripts/guix"))
+         (a (inferior-eval '(list->array 1 (list cons cons)) inferior)))
+    (close-inferior inferior)
+    (and (equal? (array-ref a 0) (array-ref a 1))
+         (format #f "~s" (array-ref a 0)))))
+
 (test-end "inferior")

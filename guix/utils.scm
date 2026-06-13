@@ -21,6 +21,7 @@
 ;;; Copyright © 2023 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2023 Foundation Devices, Inc. <hello@foundationdevices.com>
 ;;; Copyright © 2024 Herman Rimm <herman@rimm.ee>
+;;; Copyright © 2026 Yarl Baudig <yarl-baudig@mailoo.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -170,7 +171,9 @@
             string-distance
             string-closest
 
-            pretty-print-table))
+            pretty-print-table
+
+            pair-map))
 
 
 ;;;
@@ -1291,6 +1294,54 @@ bound by MAX-COLUMN-WIDTH.  Each row is prefixed with LEFT-PAD spaces."
                                    column-widths)))
          (fmt (string-append (string-join column-formats "\t") "\t~a")))
     (for-each (cut format #t "~v_~?~%" left-pad fmt <>) rows)))
+
+
+;;;
+;;; Pair mapping.
+;;;
+
+(define %cons-tag (gensym))
+
+(define* (pair->linpair p #:optional (leaf? (const #f)))
+  "Transforms a pair P (tree) into a linear representation (linpair).
+
+A linpair is a list containing a tag (%cons-tag) at places to indicate
+how to reconstruct an actual pair from it, when to `cons'.
+
+LEAF? determines what is a leaf, `(or '() (not (pair? ...)))` is
+always a leaf. See (guix inferior)'s read-repl-response for an example
+of use of this parameter."
+  (let p->lp ((l (list p))
+              (r '()))
+    (match l
+      (() r)
+      ((head . tail)
+       (match head
+	 ((or () (? (negate pair?)) (? leaf?)) ;leaf
+	  (p->lp tail (cons head r)))
+	 ((a . b)                              ;pair
+	  (p->lp (cons a (cons b tail)) (cons %cons-tag r))))))))
+
+(define* (linpair->pair lp)
+  "Transforms a linpair LP back into a pair."
+  (let lp->p ((lp lp)
+	      (r '()))
+    (match lp
+      (() (car r))
+      ((head . tail)
+       (if (eq? %cons-tag head) ;time to cons
+	   (match r
+	     ((a b . t)
+	      (lp->p tail (cons (cons a b) t))))
+	   (lp->p tail (cons head r)))))))
+
+(define (lp-map f lp)
+  "Map over a linpair."
+  (map (lambda (x) (if (eq? %cons-tag x) x (f x))) lp))
+
+(define* (pair-map f p #:optional (leaf? (const #f)))
+  "Map over a pair."
+  (linpair->pair (lp-map f (pair->linpair p leaf?))))
 
 ;;; Local Variables:
 ;;; eval: (put 'call-with-progress-reporter 'scheme-indent-function 1)
