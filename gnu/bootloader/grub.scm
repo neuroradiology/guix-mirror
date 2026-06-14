@@ -11,6 +11,7 @@
 ;;; Copyright © 2022 Denis 'GNUtoo' Carikli <GNUtoo@cyberdimension.org>
 ;;; Copyright © 2024 Tomas Volf <~@wolfsden.cz>
 ;;; Copyright © 2024 Herman Rimm <herman@rimm.ee>
+;;; Copyright © 2026 Ahmad Jarara <ajarara@fastmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -58,6 +59,7 @@
             grub-theme-gfxmode
 
             install-grub-efi-removable
+            make-grub-disk-image
             make-grub-efi-installer
             make-grub-efi-netboot-installer
 
@@ -610,19 +612,18 @@ fi~%"))))
               (copy-recursively (string-append bootloader "/lib/")
                                 install-dir))))))
 
-(define install-grub-disk-image
+(define* (make-grub-disk-image #:key (modules '("biosdisk" "part_msdos" "fat" "ext2")))
   #~(lambda (bootloader root-index image)
       ;; Install GRUB on the given IMAGE. The root partition index is
       ;; ROOT-INDEX.
       (let ((grub-mkimage
              (string-append bootloader "/bin/grub-mkimage"))
-            (modules '("biosdisk" "part_msdos" "fat" "ext2"))
+            (modules '#$modules)
             (grub-bios-setup
              (string-append bootloader "/sbin/grub-bios-setup"))
             (root-device (format #f "hd0,msdos~a" root-index))
             (boot-img (string-append bootloader "/lib/grub/i386-pc/boot.img"))
             (device-map "device.map"))
-
         ;; Create a minimal, standalone GRUB image that will be written
         ;; directly in the MBR-GAP (space between the end of the MBR and the
         ;; first partition).
@@ -630,7 +631,7 @@ fi~%"))))
                "-O" "i386-pc"
                "-o" "core.img"
                "-p" (format #f "(~a)/boot/grub" root-device)
-               modules)
+               '#$modules)
 
         ;; Create a device mapping file.
         (call-with-output-file device-map
@@ -828,7 +829,7 @@ symlink to the store is not needed in this case."
    (name 'grub)
    (package grub)
    (installer install-grub)
-   (disk-image-installer install-grub-disk-image)
+   (disk-image-installer (make-grub-disk-image))
    (configuration-file grub-cfg)
    (configuration-file-generator grub-configuration-file)))
 
