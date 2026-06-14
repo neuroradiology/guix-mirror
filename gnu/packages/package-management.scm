@@ -2823,7 +2823,11 @@ cp -r /tmp/locale/*/en_US.*")))
     (synopsis "System for building, distributing, and running sandboxed desktop
 applications")
     (description "Flatpak is a system for building, distributing, and running
-sandboxed desktop applications on GNU/Linux.")
+sandboxed desktop applications on GNU/Linux.
+
+Some flatpak applications need access to SSL certificates; you can expose
+those certificates by adding @command{--filesystem=/gnu/store:ro
+--filesystem=/run/current-system:ro} to the flatpak command line.")
     (license license:lgpl2.1+)))
 
 (define-public fpm
