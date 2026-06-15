@@ -40,7 +40,9 @@
   #:autoload   (guix base64) (base64-encode)
   #:autoload   (guix git) (commit-difference
                            commit-descendant?
-                           false-if-git-not-found)
+                           false-if-git-not-found
+                           with-sparse-checkout
+                           backfill!)
   #:use-module (guix i18n)
   #:use-module ((guix diagnostics) #:select (formatted-message))
   #:use-module (guix openpgp)
@@ -434,6 +436,17 @@ denoting the authorized keys for commits whose parent lack the
     ;; AUTHENTICATED-COMMITS.
     (commit-difference end-commit start-commit
                        authenticated-commits))
+
+  ;; KLUDGE: retrieve all blobs corresponding to the sparse file reachable
+  ;; from any of the current branch commits. Each of the
+  ;; '.guix-authorizations' files in each commit is required for the
+  ;; authentication of said commit. 'with-sparse-checkout' makes the
+  ;; repository sparse only within the context of it's body, the repository
+  ;; tree will go back to normal after it and the 'build-aux/build-self.scm'
+  ;; will be available for computing the Guix derivation later on.
+  (with-sparse-checkout repository ".guix-authorizations"
+    #:no-cone? #t
+    (backfill! repository))
 
   ;; When COMMITS is empty, it's because END-COMMIT is in the closure of
   ;; START-COMMIT and/or AUTHENTICATED-COMMITS, in which case it's known to

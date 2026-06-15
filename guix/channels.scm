@@ -35,7 +35,8 @@
                            repository-info
                            commit-short-id
                            tag->commit
-                           with-repository)
+                           with-repository
+                           checkout!)
   #:autoload   (guix git-authenticate) (authenticate-repository)
   #:autoload   (guix openpgp) (openpgp-fingerprint->bytevector
                                openpgp-format-fingerprint)
@@ -392,6 +393,24 @@ commits)...~%"
 
   ;; XXX: Too bad we need to re-open CHECKOUT.
   (with-repository checkout repository
+    ;; XXX: in order to speedup the 'guix pull' operation, repositories are
+    ;; initially cloned with blobs filtered. Guile git cannot lazily fetch the
+    ;; missing blobs, this procedures use the Git CLI to checkout the
+    ;; reference and go back to head to ensure that all required blobs are
+    ;; present.
+    (checkout! repository keyring-reference)
+    ;; FIXME: this is not atomic, so it will be a problem if the branch does
+    ;; not return back to the original (due to an interruption) because then
+    ;; the 'build-aux/build-self.scm' script will not be available to compute
+    ;; the Guix derivation. Here we are asuming that we are always called with
+    ;; 'master' checked out.
+    (checkout! repository (or (channel-branch channel)
+                              ;; XXX: we need to fallback to commit since it's
+                              ;; possible to do 'guix time-machine
+                              ;; --commit=COMMIT ...'. In that case,
+                              ;; 'channel-branch' will be #f.
+                              (channel-commit channel)))
+
     (authenticate-repository repository
                              (string->oid
                               (channel-introduction-first-signed-commit intro))

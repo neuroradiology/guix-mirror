@@ -29,7 +29,7 @@
   #:use-module (guix cache)
   #:autoload   (gcrypt hash) (sha256)
   #:use-module ((guix build utils)
-                #:select (mkdir-p delete-file-recursively invoke/quiet))
+                #:select (mkdir-p delete-file-recursively invoke invoke/quiet))
   #:use-module (guix store)
   #:use-module (guix utils)
   #:use-module (guix records)
@@ -55,12 +55,18 @@
             honor-system-x509-certificates!
 
             url-cache-directory
+            with-sparse-checkout
             with-repository
             with-git-error-handling
             false-if-git-not-found
             repository-info
             update-cached-checkout
             url+commit->name
+            checkout!
+            sparse-set!
+            sparse-disable!
+            backfill!
+            reset!
             latest-repository-commit
             commit-difference
             commit-relation
@@ -216,7 +222,10 @@ If one of them is #f, the corresponding default setting is kept unchanged."
   (when read-timeout
     (set-server-timeout! read-timeout)))
 
-(define* (clone* url directory #:key (verify-certificate? #t))
+(define* (clone* url directory
+                 #:key
+                 (filter-blobs? #f)
+                 (verify-certificate? #t))
   "Clone git repository at URL into DIRECTORY.  Upon failure,
 make sure no empty directory is left behind."
   (with-throw-handler #t
@@ -224,11 +233,21 @@ make sure no empty directory is left behind."
       (mkdir-p directory)
 
       (let* ((repository
-              (clone url directory
-                     (make-clone-options
-                      #:fetch-options (make-default-fetch-options
-                                       #:verify-certificate?
-                                       verify-certificate?)))))
+              (if filter-blobs?
+                  (begin
+                    ;; XXX: As of libgit2 1.3.x (used by Guile-Git), there's
+                    ;; no support for fetch filters. A big Git repo (such as
+                    ;; Guix) takes a lot of bandwidth and CPU time to clone,
+                    ;; this is one of the main culprits of the percived
+                    ;; slowness of 'guix pull'.
+                    (invoke %git "clone" "--filter=blob:none" url directory)
+                    ;; Convert to libgit2 object
+                    (repository-open directory))
+                  (clone url directory
+                         (make-clone-options
+                          #:fetch-options (make-default-fetch-options
+                                           #:verify-certificate?
+                                           verify-certificate?))))))
         repository))
     (lambda _
       (false-if-exception (rmdir directory)))))
@@ -337,7 +356,11 @@ OID (roughly the commit hash) corresponding to REF."
   (define obj
     (resolve-reference repository ref))
 
-  (reset repository obj RESET_HARD)
+  ;; XXX: since we are cloning using Git filters though the shell we need to
+  ;; use Git from the shell. This is because 'libgit2' does not support lazily
+  ;; fetching Git blobs, so we need to use the CLI to fetch those missing
+  ;; blobs for us.
+  (reset! repository obj RESET_HARD)
 
   ;; There might still be untracked files in REPOSITORY due to an interrupted
   ;; checkout for example; delete them.
@@ -453,7 +476,9 @@ a copy archived at Software Heritage."
             repository)))))
 
 (define* (clone/swh-fallback url ref cache-directory
-                             #:key (verify-certificate? #t))
+                             #:key
+                             (filter-blobs? #f)
+                             (verify-certificate? #t))
   "Like 'clone', but fallback to Software Heritage if the repository cannot be
 found at URL."
   (define (inaccessible-url-error? err)
@@ -465,6 +490,7 @@ found at URL."
   (catch 'git-error
     (lambda ()
       (clone* url cache-directory
+              #:filter-blobs? filter-blobs?
               #:verify-certificate? verify-certificate?))
     (lambda (key err)
       (match ref
@@ -598,6 +624,7 @@ current settings unchanged."
           (repository    (if cache-exists?
                              (repository-open cache-directory)
                              (clone/swh-fallback url ref cache-directory
+                                                 #:filter-blobs? #t
                                                  #:verify-certificate?
                                                  verify-certificate?)))
           (config (repository-config repository)))
@@ -667,6 +694,72 @@ current settings unchanged."
                                                %checkout-cache-cleanup-period)))
 
        (values cache-directory (oid->string oid) relation)))))
+
+;; XXX: Guile git is not able to lazily fetch blobs filtered through a clone
+;; using '--filter=blob:none', 'guix pull' filters those blobs to speedup the
+;; process.
+(define (checkout! repository thing)
+  "Checkout THING, a string, using Git CLI."
+  ;; CLI checkout triggers promissor which fetches blobs.
+  (invoke/quiet %git "-C" (repository-working-directory repository)
+                "checkout" thing))
+
+(define* (sparse-set! repository pattern #:key (no-cone? #f))
+  "Enable and configure REPOSITORY as a sparse checkout described by PATTERN."
+  ;; XXX: The usage of '--no-cone' is discouraged since it comes with a few
+  ;; drawbacks, however, for the performance improvements of this pull request
+  ;; this is required. Although the authors advise against using it, the
+  ;; feature will not be removed as exposed here:
+  ;; https://lore.kernel.org/git/CABPp-BEJoMcQSF4EyO0VJJVDY5CZtSEgzyK3_2vOMLSBv4HLeQ@mail.gmail.com
+  (let ((workdir (repository-working-directory repository))
+        (type (if no-cone? "--no-cone" "--cone")))
+    (invoke/quiet %git "-C" workdir "sparse-checkout" "set" type pattern)))
+
+(define (sparse-disable! repository)
+  "Disable sparse checkout in REPOSITORY."
+  (invoke/quiet %git "-C" (repository-working-directory repository)
+                "sparse-checkout" "disable"))
+
+(define* (call-with-sparse-checkout repository pattern proc
+                                    #:key (no-cone? #f))
+  (dynamic-wind
+    (lambda ()
+      (sparse-set! repository pattern #:no-cone? no-cone?))
+    (lambda ()
+      (proc repository))
+    (lambda ()
+      (sparse-disable! repository))))
+
+(define-syntax with-sparse-checkout
+  (syntax-rules ()
+    "Open the REPOSITORY at DIRECTORY and configure a sparse checkout
+following PATTERN within the dynamic extent of EXP.  The optional keyword
+argument NO-CONE? controls how the pattern is processed."
+    ((_ repository pattern #:no-cone? no-cone? exp ...)
+     (call-with-sparse-checkout
+      repository pattern
+      (lambda (repository) exp ...)
+      #:no-cone? no-cone?))
+    ((_ repository pattern exp ...)
+     (call-with-sparse-checkout
+      repository pattern
+      (lambda (repository) exp ...)))))
+
+(define (backfill! repository)
+  "Download missing objects in REPOSITORY head."
+  (invoke %git "-C" (repository-working-directory repository) "backfill"))
+
+(define (reset! repository obj type)
+  "Reset REPOSITORY HEAD to point to OBJ.
+TYPE controls the reset behavior."
+  (let* ((workdir (repository-working-directory repository))
+         (commit (object->commit obj))
+         (id (commit-id commit))
+         (type* (cond
+                 ((eq? type RESET_SOFT) "--soft")
+                 ((eq? type RESET_MIXED) "--mixed")
+                 ((eq? type RESET_HARD) "--hard"))))
+    (invoke %git "-C" workdir "reset" type* (oid->string id))))
 
 (define* (latest-repository-commit store url
                                    #:key
