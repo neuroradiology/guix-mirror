@@ -2575,8 +2575,8 @@ ontinuous-time and discret-time expressions.")
     (license license:lgpl2.1+)))
 
 (define-public openscad
-  (let ((commit "5d6e37dd177d9d9329234cb5d3c0491ab0f23dcd")
-        (version "2025.09.02")
+  (let ((commit "0a66508c67374febcfc814a73b5b948dd84a1ca3")
+        (version "2026.06.15")
         (revision "0"))
     (package
       (name "openscad")
@@ -2592,7 +2592,7 @@ ontinuous-time and discret-time expressions.")
                ;; deleted in the patch-source build phase.
                (recursive? #t)))
          (sha256
-          (base32 "1cga32b65wbap59nmw37f75ys3gj9bk09nqzq7949x9kqlal13mx"))
+          (base32 "0jkvawp0jj6pnm0apjzazlg7ng50fzl4zglvr4h74rblsr0v7fik"))
          (file-name (git-file-name name version))))
       (build-system qt-build-system)
       (arguments
@@ -2608,6 +2608,7 @@ ontinuous-time and discret-time expressions.")
                 "-DMANIFOLD_TEST=OFF"
                 "-DEXPERIMENTAL=ON"
                 "-DENABLE_PYTHON=ON"
+                "-DUSE_QT6=OFF"
                 (string-append "-DOPENSCAD_VERSION="
                                #$version)
                 (string-append "-DOPENSCAD_COMMIT="
@@ -2634,11 +2635,11 @@ ontinuous-time and discret-time expressions.")
                    "")
                   ;; Fix detection of EGL (see
                   ;; https://github.com/openscad/openscad/issues/5880).
-                  (("target_link_libraries\\(OpenSCAD PRIVATE OpenGL::EGL\\)")
+                  (("target_link_libraries\\(OpenSCADLibInternal PUBLIC OpenGL::EGL\\)")
                    "find_package(ECM REQUIRED NO_MODULE)
       list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
       find_package(EGL REQUIRED)
-      target_link_libraries(OpenSCAD PRIVATE EGL::EGL)")
+      target_link_libraries(OpenSCADLibInternal PRIVATE EGL::EGL)")
                   ;; Use the system sanitizers-cmake module.
                   (("\\$\\{CMAKE_SOURCE_DIR\\}/submodules/sanitizers-cmake/cmake")
                    (string-append (assoc-ref inputs "sanitizers-cmake")
