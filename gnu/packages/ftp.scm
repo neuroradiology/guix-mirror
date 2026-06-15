@@ -181,6 +181,25 @@ FTP browser, as well as non-interactive commands such as @code{ncftpput} and
 @code{ncftpget}.")
     (license license:clarified-artistic)))
 
+;; WARN: By default proftpd:
+;;  1. looks for ScoreboardFile in $output/var/<scoreboard-file>.
+;;  2. tries to setup PidFile in $CWD/var/proftpd.pid.
+;;  3. looks for DelayTable in $output/var/share when mod_delay is enabled
+;;     (which is the default setting).
+;;
+;; Here is an example configuration to work around these hurdles:
+;;
+;;    ServerName "Secure FTP Server"
+;;    ServerType standalone
+;;    DefaultServer on
+;;    ScoreboardFile off # Solves 1 above
+;;    PidFile /var/proftpd.pid # Solves 2 above
+;;
+;;    # http://proftpd.org/docs/modules/mod_delay.html#DelayTable
+;;    <IfModule mod_delay.c> # Solves 3 above
+;;      DelayEngine off # very minor security concern
+;;    </IfModule>
+;;
 (define-public proftpd
   (package
     (name "proftpd")
