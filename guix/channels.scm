@@ -30,6 +30,7 @@
   #:autoload   (git errors) (GIT_ENOTFOUND)
   #:autoload   (git structs) (git-error-code)
   #:autoload   (guix git) (update-cached-checkout
+                           fetch
                            url+commit->name
                            commit-descendant?
                            repository-info
@@ -392,6 +393,12 @@ commits)...~%"
 
   ;; XXX: Too bad we need to re-open CHECKOUT.
   (with-repository checkout repository
+    ;; XXX: Lazily fetch keyring.
+    (fetch repository
+           #:refspecs (list (string-append "refs/remotes/"
+                                           keyring-reference-prefix
+                                           keyring-reference))
+           #:depth 1)
     (authenticate-repository repository
                              (string->oid
                               (channel-introduction-first-signed-commit intro))

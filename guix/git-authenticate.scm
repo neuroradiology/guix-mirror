@@ -40,7 +40,9 @@
   #:autoload   (guix base64) (base64-encode)
   #:autoload   (guix git) (commit-difference
                            commit-descendant?
-                           false-if-git-not-found)
+                           false-if-git-not-found
+                           fetch
+                           commit-lookup!)
   #:use-module (guix i18n)
   #:use-module ((guix diagnostics) #:select (formatted-message))
   #:use-module (guix openpgp)
@@ -281,7 +283,7 @@ ASCII-armored key in ~a (blob ~a)")
 an OpenPGP keyring."
   (let* ((reference (branch-lookup repository reference BRANCH-ALL))
          (target    (reference-target reference))
-         (commit    (commit-lookup repository target))
+         (commit    (commit-lookup! repository target))
          (tree      (commit-tree commit)))
     (fold (lambda (name keyring)
             (if (string-suffix? ".key" name)
@@ -414,9 +416,9 @@ HISTORICAL-AUTHORIZATIONS must be a list of OpenPGP fingerprints (bytevectors)
 denoting the authorized keys for commits whose parent lack the
 '.guix-authorizations' file."
   (define start-commit
-    (commit-lookup repository start))
+    (commit-lookup! repository start))
   (define end-commit
-    (commit-lookup repository end))
+    (commit-lookup! repository end))
 
   (define keyring
     (load-keyring-from-reference repository keyring-reference))
@@ -425,7 +427,7 @@ denoting the authorized keys for commits whose parent lack the
     ;; Previously-authenticated commits that don't need to be checked again.
     (filter-map (lambda (id)
                   (false-if-git-not-found
-                   (commit-lookup repository (string->oid id))))
+                   (commit-lookup! repository (string->oid id))))
                 (append (previously-authenticated-commits cache-key)
                         authentic-commits)))
 

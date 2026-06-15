@@ -60,6 +60,9 @@
             false-if-git-not-found
             repository-info
             update-cached-checkout
+            fetch
+            fetch-until
+            commit-lookup!
             url+commit->name
             latest-repository-commit
             commit-difference
@@ -182,7 +185,9 @@ the 'SSL_CERT_FILE' and 'SSL_CERT_DIR' environment variables."
   ;; Return true to indicate that we should go on.
   #t)
 
-(define* (make-default-fetch-options #:key (verify-certificate? #t))
+(define* (make-default-fetch-options #:key
+                                     (depth 'unshallow)
+                                     (verify-certificate? #t))
   "Return the default fetch options.  VERIFY-CERTIFICATE? determines whether
 to verify X.509 host certificates."
   (define (warn-for-invalid-certificate host valid?)
@@ -195,6 +200,7 @@ to verify X.509 host certificates."
                               ;; Guile-Git doesn't distinguish between these.
                               #:proxy-url (or (getenv "http_proxy")
                                               (getenv "https_proxy"))
+                              #:depth depth
                               #:transfer-progress
                               (and (isatty? (current-error-port))
                                    show-progress))))
@@ -216,7 +222,10 @@ If one of them is #f, the corresponding default setting is kept unchanged."
   (when read-timeout
     (set-server-timeout! read-timeout)))
 
-(define* (clone* url directory #:key (verify-certificate? #t))
+(define* (clone* url directory
+                 #:key
+                 (depth 'full)
+                 (verify-certificate? #t))
   "Clone git repository at URL into DIRECTORY.  Upon failure,
 make sure no empty directory is left behind."
   (with-throw-handler #t
@@ -227,6 +236,7 @@ make sure no empty directory is left behind."
               (clone url directory
                      (make-clone-options
                       #:fetch-options (make-default-fetch-options
+                                       #:depth depth
                                        #:verify-certificate?
                                        verify-certificate?)))))
         repository))
@@ -453,7 +463,9 @@ a copy archived at Software Heritage."
             repository)))))
 
 (define* (clone/swh-fallback url ref cache-directory
-                             #:key (verify-certificate? #t))
+                             #:key
+                             (depth 'full)
+                             (verify-certificate? #t))
   "Like 'clone', but fallback to Software Heritage if the repository cannot be
 found at URL."
   (define (inaccessible-url-error? err)
@@ -465,6 +477,7 @@ found at URL."
   (catch 'git-error
     (lambda ()
       (clone* url cache-directory
+              #:depth depth
               #:verify-certificate? verify-certificate?))
     (lambda (key err)
       (match ref
@@ -529,7 +542,11 @@ could not be fetched from Software Heritage~%")
 (define* (update-cached-checkout url
                                  #:key
                                  (connection-timeout 30000)
-                                 (read-timeout 45000)
+                                 ;; XXX: lower values such as the one used
+                                 ;; previously, 45000, could lead to: guix
+                                 ;; pull: error: Git error: SSL error: syscall
+                                 ;; failure: Resource temporarily unavailable
+                                 (read-timeout 90000)
                                  (ref '())
                                  recursive?
                                  (check-out? #t)
@@ -598,6 +615,7 @@ current settings unchanged."
           (repository    (if cache-exists?
                              (repository-open cache-directory)
                              (clone/swh-fallback url ref cache-directory
+                                                 #:depth 1
                                                  #:verify-certificate?
                                                  verify-certificate?)))
           (config (repository-config repository)))
@@ -633,8 +651,7 @@ current settings unchanged."
                            (commit-lookup repository oid)))
             (old      (and starting-commit
                            (false-if-git-not-found
-                            (commit-lookup repository
-                                           (string->oid starting-commit)))))
+                            (fetch-until repository starting-commit))))
             (relation (and starting-commit
                            (if old
                                (commit-relation old new)
@@ -667,6 +684,57 @@ current settings unchanged."
                                                %checkout-cache-cleanup-period)))
 
        (values cache-directory (oid->string oid) relation)))))
+
+(define* (fetch repository
+                #:key
+                (remote (remote-lookup repository "origin"))
+                (refspecs '())
+                (depth 100))
+  "Fetch REFSPECS from REMOTE in REPOSITORY.
+
+DEPTH controls how many commits to retrieve from each reference in REFSPECS."
+  (remote-fetch remote
+                #:fetch-options (make-default-fetch-options #:depth depth)
+                #:refspecs refspecs))
+
+(define* (fetch-until repository commit
+                      #:key
+                      (remote (remote-lookup repository "origin"))
+                      ;; FIXME: limitting to master as it's too expensive
+                      ;; otherwise.
+                      (refspecs '("refs/remotes/origin/master"))
+                      (depth 100))
+  "Fetch in exponential steps of DEPTH for REFSPECS until COMMIT is found in
+REMOTE's of REPOSITORY."
+  (let loop ((depth depth))
+    (let* ((oid (string->oid commit))
+           (commit* (false-if-exception (commit-lookup repository oid))))
+      (cond
+       ((> depth 100000)
+        (format #t "Could not find commit at depth ~a, unshallowing...~%"
+                depth)
+        (fetch repository
+               #:remote remote
+               ;; XXX: refspecs cannot be used for 'unshallow depth.  If used
+               ;; the depth seems to be ignored.
+               ;; #:refspecs refspecs
+               #:depth 'unshallow)
+        ;; XXX: we could loop again instead but better not risk an infinite
+        ;; loop if the commit is really not in the repo.
+        (commit-lookup repository oid))
+       (commit*
+        commit*)
+       (else
+        (format #t "Fetching at depth ~a...~%" depth)
+        (fetch repository
+               #:remote remote
+               #:refspecs refspecs
+               #:depth depth)
+        (loop (* depth 10)))))))
+
+(define (commit-lookup! repository oid)
+  "Like 'commit-lookup' but lazily unswallow REPOSITORY until OID is found."
+  (fetch-until repository (oid->string oid)))
 
 (define* (latest-repository-commit store url
                                    #:key
