@@ -2303,11 +2303,12 @@ to fix typos and reverting commits that caused immediate problems.  This
 is subject to being adjusted, allowing individuals to commit directly on
 non-controversial changes on parts they’re familiar with.
 
-Changes which affect more than 300 dependent packages (@pxref{Invoking
-guix refresh}) should first be pushed to a topic branch other than
-@code{master}; the set of changes should be consistent---e.g., ``GNOME
-update'', ``NumPy update'', etc.  This allows for testing: the branch
-will automatically show up at
+Changes which affect more than 150 dependent packages (@pxref{Invoking
+guix refresh}), and package @url{https://semver.org/, patch version}
+upgrades which affect more than 10 dependent packages, should first be
+pushed to a topic branch other than @code{master}; the set of changes
+should be consistent---e.g., ``GNOME update'', ``NumPy update'', etc.
+This allows for testing: the branch will automatically show up at
 @indicateurl{https://qa.guix.gnu.org/branch/@var{branch}}, with an
 indication of its build status on various platforms.
 
