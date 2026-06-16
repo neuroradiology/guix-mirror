@@ -8158,6 +8158,8 @@ syntax.")
            (uri
             (string-append "https://github.com/pyga/parsley/commit/"
                            "f0ad2f6c0c7ce15336f6a3adc3708f4a5a9757c6.patch"))
+           (file-name (string-append name
+                                     "-PR-83-pandas-3-support.patch"))
            (sha256
             (base32
              "0q90vg9pi4vs4kqxa1dzck16iqrszcw36c3im8p514p7zj439fca")))))))
