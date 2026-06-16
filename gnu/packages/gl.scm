@@ -24,6 +24,7 @@
 ;;; Copyright © 2024 Arnaud Lechevallier <arnaud.lechevallier@free.fr>
 ;;; Copyright © 2024-2025 Alvin Hsu <aurtzy@gmail.com>
 ;;; Copyright © 2025 Sughosha <sughosha@disroot.org>
+;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -323,7 +324,7 @@ also known as DXTn or DXTC) for Mesa.")
 (define-public mesa
   (package
     (name "mesa")
-    (version "26.0.2")
+    (version "26.1.2")
     (source
      (origin
        (method url-fetch)
@@ -332,7 +333,7 @@ also known as DXTn or DXTC) for Mesa.")
                   (string-append "ftp://ftp.freedesktop.org/pub/mesa/"
                                  "mesa-" version ".tar.xz")))
        (sha256
-        (base32 "0ikk7hb60q581i2wb1pasphv7sgqkv74qaw4cdiiq8dy45956gwp"))))
+        (base32 "1w5xp9i5kn7d2kwnr3lwg758z6dca1mn6y9f2swa55qq2alvrhms"))))
     (build-system meson-build-system)
     (propagated-inputs
      ;; The following are in the Requires.private field of gl.pc.
@@ -370,7 +371,7 @@ also known as DXTn or DXTC) for Mesa.")
     (native-inputs
      (append
       (list bison
-            clang-18                    ;ensure rust-bindgen-cli uses the same
+            clang-21                    ;ensure rust-bindgen-cli uses the same
             flex
             gettext-minimal
             glslang

@@ -12,6 +12,7 @@
 ;;; Copyright © 2025 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2026 Justin Veilleux <terramorpha@cock.li>
+;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -184,7 +185,7 @@ SPIR-V, aiming to emit GLSL or MSL that looks like human-written code.")
 (define-public spirv-llvm-translator
   (package
     (name "spirv-llvm-translator")
-    (version "18.1.10")
+    (version "21.1.8")
     (source
      (origin
        (method git-fetch)
@@ -193,7 +194,7 @@ SPIR-V, aiming to emit GLSL or MSL that looks like human-written code.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "11gmb1kw6j90hwcf6wxjz4pki653lyd8v8kphk7jq67gvw8dkiwy"))))
+        (base32 "04dpgcmsj779di13xcjl7m7avrjwhxdsaffah2bp71pmln0q8whf"))))
     (build-system cmake-build-system)
     (arguments
      ;; The test suite is known to fail on several architectures:
@@ -220,12 +221,16 @@ SPIR-V, aiming to emit GLSL or MSL that looks like human-written code.")
              (lambda* (#:rest args)
                (apply (assoc-ref gnu:%standard-phases 'check)
                       #:test-target "test" args))))))
-    (inputs (list llvm-18))
+    (inputs (list llvm-21))
     (native-inputs
      (list
-      clang-18
+      ;; Lazily resolve the gcc-toolchain-15 to avoid a circular
+      ;; dependency. fails to build with gcc-toolchain.
+      (module-ref (resolve-interface '(gnu packages commencement))
+                  'gcc-toolchain-15)
+      clang-21
       libffi
-      llvm-18
+      llvm-21
       pkg-config
       python-lit
       spirv-headers))

@@ -33,6 +33,7 @@
 ;;; Copyright © 2025 dan <i@dan.games>
 ;;; Copyright © 2026 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2026 David Elsing <david.elsing@posteo.net>
+;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1929,15 +1930,20 @@ use with Clang, targeting C++11, C++14 and above.")
 (define-public libclc
   (package
     (name "libclc")
-    (version (package-version llvm-18))
+    (version (package-version llvm-21))
     (source (llvm-monorepo version))
     (build-system cmake-build-system)
     (arguments
      (list
       #:configure-flags
-      #~(list (string-append "-DLLVM_CLANG="
-                             (assoc-ref %build-inputs "clang")
-                             "/bin/clang")
+      #~(list (string-append "-DLLVM_TOOL_clang="
+                             (assoc-ref %build-inputs "clang") "/bin/clang")
+              (string-append "-DLLVM_TOOL_opt="
+                             (assoc-ref %build-inputs "llvm") "/bin/opt")
+              (string-append "-DLLVM_TOOL_llvm-as="
+                             (assoc-ref %build-inputs "llvm") "/bin/llvm-as")
+              (string-append "-DLLVM_TOOL_llvm-link="
+                             (assoc-ref %build-inputs "llvm") "/bin/llvm-link")
               (string-append "-DLLVM_SPIRV="
                              (assoc-ref %build-inputs "spirv-llvm-translator")
                              "/bin/llvm-spirv"))
@@ -1953,7 +1959,7 @@ use with Clang, targeting C++11, C++14 and above.")
     (propagated-inputs
      (list spirv-llvm-translator spirv-tools))
     (native-inputs
-     (list clang-18 llvm-18 python))
+     (list clang-21 llvm-21 python))
     (home-page "https://libclc.llvm.org")
     (synopsis "Libraries for the OpenCL programming language")
     (description
@@ -2333,7 +2339,7 @@ using @code{clang-rename}.")))
 
 (define-public llvm-for-mesa
   ;; Note: update the 'clang' input of mesa-opencl when bumping this.
-  (let ((base-llvm llvm-18))
+  (let ((base-llvm llvm-21))
     (package
       (inherit base-llvm)
       (name "llvm-for-mesa")
