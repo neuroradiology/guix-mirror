@@ -28247,12 +28247,24 @@ they use the same path.")
        (method url-fetch)
        (uri (pypi-uri "partd" version))
        (sha256
-        (base32 "0b7h42dfvbrwpg75wzszv1rq3237h1g026v24v10b16wzcxc68nh"))))
+        (base32 "0b7h42dfvbrwpg75wzszv1rq3237h1g026v24v10b16wzcxc68nh"))
+       (patches
+        (list
+         (origin
+           (method url-fetch)
+           (uri
+            ;; https://github.com/dask/partd/pull/83
+            (string-append "https://github.com/dask/partd/commit/"
+                           "3efd8ec7e35a7c0aa1ba15ba2cf0766af99d3c21.patch"))
+           (sha256
+            (base32
+             "1sc6vmrqgqjl4rnw9gv8ymdfaqdi5razww8b322f7hpwhpdydnhk")))))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-pytest
            python-setuptools
-           python-versioneer))
+           python-versioneer
+           tzdata-for-tests))
     (propagated-inputs
      (list python-locket
            python-toolz
