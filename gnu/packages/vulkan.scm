@@ -59,16 +59,18 @@
 (define-public spirv-headers
   (package
     (name "spirv-headers")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
              (url "https://github.com/KhronosGroup/SPIRV-Headers")
-             (commit (string-append "vulkan-sdk-" version))))
+             ;; the tagged commit is unfortunately broken
+             ;; so pick up the next one (which has the fix)
+             (commit "b8a32968473ce852a809b9de5f04f02a5a9dfa78")))
        (sha256
         (base32
-         "16p1g33hw89hl2ldpqck2fggqxiwfgn735j35pwqpbckx8r66chy"))
+         "0kzl5xl67n4kjy0wlqgk4j6wiz8v65afxw9rbhffy9zinhbl16ck"))
        (file-name (git-file-name name version))))
     (build-system cmake-build-system)
     (arguments
@@ -91,7 +93,7 @@ and for the GLSL.std.450 extended instruction set.
 (define-public spirv-tools
   (package
     (name "spirv-tools")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
       (method git-fetch)
@@ -99,7 +101,7 @@ and for the GLSL.std.450 extended instruction set.
             (url "https://github.com/KhronosGroup/SPIRV-Tools")
             (commit (string-append "vulkan-sdk-" version))))
       (sha256
-       (base32 "05rwpjnfaqn6yy10gn8c9xd0172ri5vgbqrjb7hfa1qjgrj7psqz"))
+       (base32 "0p2b9hj28bc5z5xbg8zsbazch6q4hzb4n51kjs07cbgzj4wwy7dm"))
       (file-name (git-file-name name version))))
     (build-system cmake-build-system)
     (arguments
@@ -134,7 +136,7 @@ parser,disassembler, validator, and optimizer for SPIR-V.")
 (define-public spirv-cross
   (package
     (name "spirv-cross")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
        (method git-fetch)
@@ -142,7 +144,7 @@ parser,disassembler, validator, and optimizer for SPIR-V.")
              (url "https://github.com/KhronosGroup/SPIRV-Cross")
              (commit (string-append "vulkan-sdk-" version))))
        (sha256
-        (base32 "04z7kcg0z4mfnsvfxw1bxzfyq1678zwf1d79j2hyvhkvd2c8fr86"))
+        (base32 "0xv9c05lihzny2m0kx0zi87y0sw2cj3wmbg1k2sgfjcmkd5l1m95"))
        (file-name (git-file-name name version))))
     (build-system cmake-build-system)
     (arguments
@@ -237,7 +239,7 @@ translation between LLVM IR and SPIR-V.")
 (define-public glslang
   (package
     (name "glslang")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
        (method git-fetch)
@@ -246,7 +248,7 @@ translation between LLVM IR and SPIR-V.")
              (commit (string-append "vulkan-sdk-" version))))
        (sha256
         (base32
-         "0z5zabmjiqgxr935wbk9pr649bxk404nkjkvkavdwj904sg48i3h"))
+         "0qdnazfv1sk5w60k74zbcv2ig3yqwwcb75bia395ba2z8ckmrjf1"))
        (file-name (git-file-name name version))))
     (build-system cmake-build-system)
     (arguments
@@ -346,7 +348,7 @@ Enhanced Subpixel Morphological Anti-Aliasing
 (define-public vulkan-headers/no-loader
   (package
     (name "vulkan-headers")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
        (method git-fetch)
@@ -356,7 +358,7 @@ Enhanced Subpixel Morphological Anti-Aliasing
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1a2w1g06w06nzr42srrvw06i5p6pzi5n25ldnbd6j8p860pqz1qc"))))
+         "1gn1r85knh4n9nrna6dmjcazpncrsni2sl3ar46csidyn2x1bia5"))))
     (build-system cmake-build-system)
     (arguments
      `(#:tests? #f))                    ; No tests.
@@ -390,7 +392,7 @@ Enhanced Subpixel Morphological Anti-Aliasing
 (define-public vulkan-loader
   (package
     (name "vulkan-loader")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
        (method git-fetch)
@@ -400,7 +402,7 @@ Enhanced Subpixel Morphological Anti-Aliasing
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1xdfqvh9yhybnlfc84qxf65l5snhc8p0a3j6qaryj9m71khd64np"))))
+         "19g7cci0igannrm06yq226kbl0661nca92g34y8rlcjvxc2rn24f"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -468,7 +470,7 @@ and the ICD.")
 (define-public vulkan-tools
   (package
     (name "vulkan-tools")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
        (method git-fetch)
@@ -484,7 +486,7 @@ and the ICD.")
              "// ASSERT_EQ(std::string(driver_properties.driverInfo)")))
        (sha256
         (base32
-         "07b5jlvp70apmkj0b8l2w086h0vbcfl49n7xr35kmv46p0n37z0b"))))
+         "1hmjb3izci5kfxxma5afywbr2w77nk2wpwxmw729br0kjkajmlda"))))
     (build-system cmake-build-system)
     (inputs
      (list glslang libxrandr vulkan-loader wayland wayland-protocols))
@@ -519,7 +521,7 @@ API.")
   (package
     (name "shaderc")
     ;; shaderc doesn't follow the versioning scheme of vulkan sdk
-    (version "2025.5")
+    (version "2026.2")
     (source
      (origin
        (method git-fetch)
@@ -529,7 +531,7 @@ API.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0i1rwn4xg8galdxw66p72m36q5vx8zx42ypdcmhv15nv6mj92q9y"))))
+         "0p6l43lk0ykrg7wbdi846nby487h36dmgrrxi5rvl1b3q4q3b0id"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -646,7 +648,7 @@ constant management, and opcode emission.")
 (define-public vulkan-validationlayers
   (package
     (name "vulkan-validationlayers")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -661,7 +663,7 @@ constant management, and opcode emission.")
                            "")))
               (sha256
                (base32
-                "06kx3769xn6xrk2xjs5k9hpkv8gvmjwn7yvz423yy7d9fzgnn70m"))))
+                "0dlrh11wb6yjf6hmcxrll532cs04ldz5h0428y9ymxbnyhzik9fy"))))
     (build-system cmake-build-system)
     (inputs (list glslang
                   libxrandr
@@ -677,7 +679,8 @@ constant management, and opcode emission.")
     (arguments
      (list #:tests? #f ; tests crash on some hardware (various upstream issues)
            #:configure-flags
-           #~(list "-DBUILD_TESTS=ON")
+           #~(list "-DBUILD_TESTS=ON"
+                   "-DUPDATE_DEPS=OFF")
            #:phases
            #~(modify-phases %standard-phases
                (add-after 'install 'set-layer-path-in-manifest
@@ -714,7 +717,7 @@ applications correctly use the Vulkan API.")
 (define-public vulkan-volk
   (package
     (name "vulkan-volk")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -723,7 +726,7 @@ applications correctly use the Vulkan API.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0hqamyr3xdqacgn49hzf966vj7hn54aybzkfg76y3hc9ly2hq0x8"))))
+                "1zx1rxs0rmfdzb9l5a1dkxh61pj2qxwq5mf4gs4ig7qk2dd0x6zc"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -753,7 +756,7 @@ skipping loader dispatch overhead.")
 (define-public vulkan-memory-allocator
   (package
     (name "vulkan-memory-allocator")
-    (version "3.3.0")
+    (version "3.4.0")
     (source
      (origin
        (method git-fetch)
@@ -764,7 +767,7 @@ skipping loader dispatch overhead.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1qadyd9nir9ip176fsxvl91w60mnyvk07d5ihjlpqvl7rdbjmwac"))))
+         "1wyh7wym8dyr42wpxsxj04kh150hjmbm2afw2ydbj6xvi5r4j5ic"))))
     (build-system cmake-build-system)
     (arguments (list #:tests? #f))      ;no tests
     (inputs (list vulkan-loader vulkan-headers))
@@ -780,7 +783,7 @@ storage.")
 (define-public vulkan-utility-libraries
   (package
     (name "vulkan-utility-libraries")
-    (version "1.4.335.0")
+    (version "1.4.350.0")
     (source
      (origin
        (method git-fetch)
@@ -788,7 +791,7 @@ storage.")
              (url "https://github.com/KhronosGroup/Vulkan-Utility-Libraries")
              (commit (string-append "vulkan-sdk-" version))))
        (sha256
-        (base32 "116agfaayycizafq2infy12n07039rp6azzvfff3wq84ph3v8cwl"))
+        (base32 "0bqjk6pwi0zm12r4im99ylfzsicny2wb5ypzxz0y1l9p49wzji0k"))
        (file-name (git-file-name name version))))
     (build-system cmake-build-system)
     (arguments
