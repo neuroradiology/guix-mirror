@@ -4249,7 +4249,7 @@ background agent taking care of maintaining the necessary state.")
      (list pkg-config))
     (inputs
      (cons* curl
-            libgit2-1.9
+            libgit2-1.9/pinned
             libssh2
             openssl
             sqlite
