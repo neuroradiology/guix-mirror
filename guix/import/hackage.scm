@@ -63,16 +63,14 @@
             cabal-package-inputs))
 
 (define ghc-standard-libraries
-  ;; List of libraries distributed with ghc (as of 8.10.7).
-  ;; Contents of …-ghc-8.10.7/lib/ghc-8.10.7
-  '("ghc"
-    "cabal" ;; in the output of `ghc-pkg list` Cabal is uppercased, but
-            ;; hackage-name->package-name takes this into account.
-    "win32" ;; similarly uppercased
-    "array"
+  ;; List of libraries distributed with ghc (as of 9.10.2).
+  ;; Contents of …-ghc-9.10.2/lib/ghc-9.10.2/lib
+  '("array"
     "base"
     "binary"
     "bytestring"
+    "cabal"        ;; in the output of `ghc-pkg list` Cabal is uppercased, but
+    "cabal-syntax" ;; hackage-name->package-name takes this into account.
     "containers"
     "deepseq"
     "directory"
@@ -83,18 +81,24 @@
     "ghc-boot"
     "ghc-boot-th"
     "ghc-compact"
+    "ghc-experimental"
     "ghc-heap"
+    "ghc-internal"
+    "ghc-platform"
     "ghc-prim"
+    "ghc-toolchain"
     "ghci"
     "haskeline"
     "hpc"
     "integer-gmp"
-    "libiserv"
     "mtl"
+    "os-string"
     "parsec"
     "pretty"
     "process"
+    "rts"
     "stm"
+    "semaphore-compat"
     "template-haskell"
     "terminfo"
     "text"
