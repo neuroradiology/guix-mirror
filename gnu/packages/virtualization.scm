@@ -2632,7 +2632,7 @@ Open Container Initiative (OCI) image layout and its tagged images.")
                 "0l83k5gj5dx26wx200y61xcxxhxccwdqnj2r7xfs0h8fh56pmfvj"))))
     (build-system gnu-build-system)
     (native-inputs
-     (list go-1.25
+     (list go
            go-md2man
            pkg-config))
     (inputs
@@ -2675,7 +2675,7 @@ Open Container Initiative (OCI) image layout and its tagged images.")
                 `("PATH" suffix
                   ;; We need at least newuidmap, newgidmap and mount.
                   ("/run/privileged/bin"))))))))
-    (home-page "https://github.com/containers/skopeo")
+    (home-page "https://github.com/podman-container-tools/skopeo")
     (synopsis "Interact with container images and container image registries")
     (description
      "@command{skopeo} is a command line utility providing various operations
