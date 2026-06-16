@@ -685,7 +685,12 @@ applications.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1kcvz7g6j56anv9zjyd3gidxl46vipw0gg82lns12m45cd43iwxm"))))))
+                "1kcvz7g6j56anv9zjyd3gidxl46vipw0gg82lns12m45cd43iwxm"))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments embree)
+       ((#:phases phases)
+        #~(modify-phases #$phases
+            (delete 'install-pkg-config)))))))
 
 (define-public openvdb
   (package
