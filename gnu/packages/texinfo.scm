@@ -10,6 +10,7 @@
 ;;; Copyright © 2020, 2023, 2024, 2026 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2021 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2022 ( <paren@disroot.org>
+;;; Copyright © 2026 gemmaro <gemmaro.dev@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -48,7 +49,8 @@
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages perl-compression)
-  #:use-module (gnu packages readline))
+  #:use-module (gnu packages readline)
+  #:use-module (gnu packages swig))
 
 (define-public texinfo
   (package
@@ -218,6 +220,20 @@ is on expressing the content semantically, avoiding physical markup commands.")
               (sha256
                (base32
                 "1njfwh2z34r2c4r0iqa7v24wmjzvsfyz4vplzry8ln3479lfywal"))))))
+
+(define-public texinfo-swig
+  (package/inherit texinfo-7
+    (name "texinfo-swig")
+    (native-inputs (modify-inputs native-inputs
+                     (append swig-4.4)))
+    ;; SWIG will be used by po4a's new Texinfo parser in the future.
+    (arguments (substitute-keyword-arguments arguments
+                 ((#:configure-flags flags
+                   ''())
+                  #~(cons "--with-swig"
+                          #$flags))))
+    (description (string-append (package-description texinfo-7)
+                                "  This package provides SWIG interfaces."))))
 
 (define-public info-reader
   ;; The idea of this package is to have the standalone Info reader without
