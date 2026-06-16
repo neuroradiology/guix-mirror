@@ -175,7 +175,8 @@ interactive shell in that environment.\n"))
            ;; which uses the global cache at /etc/ld.so.cache.  We handle
            ;; adding this package here to ensure it will always appear in the
            ;; container as it is the first package in OPTS.
-           (opts (if (assoc-ref args-parsed 'emulate-fhs?)
+           (opts (if (and (assoc-ref args-parsed 'emulate-fhs?)
+                          (not (assoc-ref args-parsed 'profile)))
                      (alist-cons 'expression
                                  '(ad-hoc-package
                                    "(@@ (gnu packages base) glibc-for-fhs)")
