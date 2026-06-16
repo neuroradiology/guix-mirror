@@ -604,16 +604,16 @@ constant management, and opcode emission.")
 (define-public vkd3d
   (package
     (name "vkd3d")
-    (version "1.18")
+    (version "2.0")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url "https://gitlab.winehq.org/wine/vkd3d")
+              (url "https://gitlab.winehq.org/wine/vkd3d.git")
               (commit (string-append "vkd3d-" version))))
        (sha256
         (base32
-         "001v4yyis6gzgyw0994ln7fz8254cmflna2dqnkh6sl56lmxdj98"))
+         "0705cg7drz92d4qvpz5xg6w0xnj393a30gqvv4i8csbl7dl10jsb"))
        (file-name (string-append name "-" version "-checkout"))))
     (build-system gnu-build-system)
     (arguments
