@@ -11,6 +11,7 @@
 ;;; Copyright © 2022, 2024 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2023, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
 ;;; Copyright © 2023 Sharlatan Hellseher <sharlatanus@gmail.com>
+;;; Copyright © 2026 Zheng Junjie <z572@z572.online>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -67,6 +68,8 @@
          ;; Build a "fat binary", with routines for several sub-architectures.
          "--enable-fat"
          "--enable-cxx"
+         ;; Fix build with gcc16
+         "CFLAGS=-g -O2 -std=gnu17"
          #$@(cond
              ((target-mingw?)
               ;; Static and shared cannot be built in one go: they produce
