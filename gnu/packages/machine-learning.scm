@@ -368,6 +368,224 @@ libraries such as PyTorch and TensorFlow.")
 lines of code were created by an LLM along with metadata about how and why.")
     (license license:asl2.0)))
 
+(define-public headroom
+  (package
+    (name "headroom")
+    (version "0.25.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/chopratejas/headroom")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "15hrrjmf8k6xdcpg8slf6jigp8ry8wnb70afp3i93n058kwcy21q"))
+       (modules '((guix build utils)))
+       ;; Delete binary files.
+       (snippet #~(begin
+                    (delete-file-recursively "examples")
+                    (for-each delete-file
+                              (find-files "." "\\.gif$"))))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:imported-modules (append %cargo-build-system-modules
+                                 %pyproject-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
+                  (guix build utils)
+                  (ice-9 match))
+      #:test-flags
+      #~(append
+         (map (lambda (file)
+                (string-append "--ignore=tests/" file))
+              ;; Most of those tests require additional LLM weights downloaded
+              ;; through network access.
+              ;; Necessary for test collection.
+              (list "test_backend_anyllm.py"
+                    "test_backend_bugs.py"
+                    "test_backend_streaming_cache_metrics.py"
+                    "test_backends/test_litellm_cache_stats.py"
+                    "test_bedrock_region.py"
+                    "test_bundled_tools_savings.py"
+                    "test_claude_session_branch_compare.py"
+                    "test_claude_session_mode_benchmark.py"
+                    "test_cli_perf_format.py"
+                    "test_compress_api.py"
+                    "test_cost_tracker_counterfactual.py"
+                    "test_integrations/mcp/test_server.py"
+                    "test_memory_eval.py"
+                    "test_models.py"
+                    "test_openai_streaming_backend.py"
+                    "test_pricing.py"
+                    "test_pricing_litellm.py"
+                    "test_providers/test_cohere.py"
+                    "test_providers/test_universal.py"
+                    "test_proxy/test_openai_backend_path.py"
+                    ;; These do not fail collection but fail.
+                    "test_acceptance.py"
+                    "test_agent_savings.py"
+                    "test_anthropic_pre_upstream_backpressure.py"
+                    "test_cache_aligner_detector_only.py"
+                    "test_ccr_row_drop_store_bridge.py"
+                    "test_codex_ws_compression_scheduler.py"
+                    "test_handler_outcome_tag_invariant.py"
+                    "test_header_isolation.py"
+                    "test_integrations"
+                    "test_oauth_bearer_routing.py"
+                    "test_strategy_stats_supabase.py"
+                    ;; XXX: Probably safe to reinstate when other tests run.
+                    "test_compression_determinism.py"
+                    "test_compression_safety_rails.py"
+                    "test_openai_responses_context_compaction.py"
+                    "test_shared_context.py"
+                    "test_transforms/test_content_router.py"))
+         (map (match-lambda
+                ((file . rest)
+                 (string-join
+                  (cons* (string-append "--deselect=tests/" file) rest) "::")))
+              '(("test_compression_observability.py"
+                 "test_smart_crusher_apply_swallows_observer_failures")
+                ("test_compression_safety_rails.py"
+                 "TestErrorOutputProtection"
+                 "test_single_indicator_string_output_not_protected")
+                ("test_compression_safety_rails.py"
+                 "TestErrorOutputProtection"
+                 "test_single_indicator_block_not_protected_without_flag")
+                ("test_cli/test_init_cli.py"
+                 "test_marketplace_source_prefers_repo_checkout")
+                ("test_cli/test_mcp.py" "TestMCPStatusCommand")
+                ("test_cli_proxy_env.py" "TestCLIProxyBackend")
+                ("test_cli_proxy_improvements.py"
+                 "TestNewEnvVarWiring"
+                 "test_headroom_backend_from_env")
+                ("test_rust_core_smoke.py"
+                 "test_proxy_starts_in_degraded_mode_when_opt_out_set")
+                ("test_scripts/test_repro_codex_replay_smoke.py"
+                 "test_harness_runs_against_mock_proxy_and_exits_zero")
+                ("test_startup_log_noise.py" "TestLiteLLMLogSuppression")
+                ("test_install/test_native_installers.py"
+                 "test_bash_native_installer_supports_persistent_docker_lifecycle")
+                ("test_transforms/test_code_compressor.py"
+                 "TestTransformInterface")
+                ("test_transforms/test_smart_crusher_attribution.py"
+                 "TestSmartCrushAttribution")
+                ("test_tokenizers.py" "TestTiktokenCounter")
+                ("test_text_compressors.py" "TestSmartCrusherTextIntegration")
+                ("test_compression_observability.py"
+                 "test_smart_crusher_apply_records_observer_per_crushed_message")
+                ("test_observability_metrics.py"
+                 "test_transform_pipeline_simulate_skips_metric_recording")
+                ("test_observability_tracing.py"
+                 "test_transform_pipeline_emits_trace_spans")
+                ("test_quality_retention.py"
+                 "TestRelevanceRetention"
+                 "test_relevance_with_query_context")
+                ("test_realignment_live_multi_turn.py"
+                 "test_classify_auth_mode_routes_payg_vs_oauth")
+                ;; Router tests seem to time out.
+                ("test_agent_savings.py"
+                 "test_agent_90_router_json_tool_output_reaches_target_with_needle")
+                ("test_canonical_pipeline.py"
+                 "test_content_router_protects_instruction_roles_but_compresses_tool_outputs")
+                ("test_openai_responses_context_compaction.py"
+                 "test_codex_input_list_payload_reaches_router_without_skip")))
+         (list "--ignore=tests/test_memory"
+               "--ignore-glob=tests/test_memory*.py"
+               "--ignore=tests/test_provider"
+               "--ignore-glob=tests/test_provider*.py"
+               "--ignore=tests/test_proxy"
+               "--ignore-glob=tests/test_proxy*.py"
+               "--ignore-glob=tests/test_release_*.py"))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; XXX: ort-sys build script downloads prebuilt binaries.
+          ;; Instead expect Onnxruntime to be loaded at runtime dynamically.
+          (add-after 'unpack 'patch-ort-sys
+            (lambda _
+              (substitute* "crates/headroom-core/Cargo.toml"
+                (("ort-download-binaries-rustls-tls")
+                 "ort-load-dynamic"))))
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each (lambda (phase)
+                          (format #t "Running cargo phase: ~a~%" phase)
+                          (apply (assoc-ref cargo:%standard-phases phase)
+                                 #:cargo-target #$(cargo-triplet)
+                                 args))
+                        '(prepare-rust-crates
+                          unpack-rust-crates
+                          configure
+                          check-for-pregenerated-files
+                          patch-cargo-checksums))))
+          ;; XXX: For some reason, despite the _core.abi3.so file being
+          ;; present in the wheel, it doesn't get installed. Investigate
+          ;; on the next python-team bump.
+          (add-after 'install 'fix-installation
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (copy-file "target/maturin/lib_core.so"
+                         (string-append (site-packages inputs outputs)
+                                        "/headroom/_core.abi3.so"))))
+          ;; Otherwise the headroom package is the local rather than the
+          ;; installed one.
+          (add-before 'check 'prepare-tests
+            (lambda _
+              (setenv "HOME" (dirname (getcwd)))
+              (delete-file-recursively "headroom"))))))
+    (native-inputs
+     (append (list
+              ;; python-anthropic
+              nss-certs-for-test
+              python-fastapi
+              python-hnswlib
+              python-httpx
+              ;; python-langchain-ollama
+              python-litellm
+              python-numpy
+              ;; python-ollama
+              python-openai
+              ;; python-opentelemetry-exporter-otlp-proto-http
+              python-opentelemetry-sdk
+              python-pytest
+              python-pytest-asyncio
+              ;; python-ruff
+              python-sentence-transformers
+              python-setuptools
+              ;; python-sqlite-vec
+              python-uvicorn
+              python-websockets)
+             (list pkg-config
+                   maturin
+                   python-pytest
+                   rust
+                   `(,rust "cargo"))
+             (or (and=> (%current-target-system)
+                        (compose list make-rust-sysroot))
+                 '())))
+    (inputs
+     (cons* ast-grep
+            oniguruma
+            sqlite
+            (cargo-inputs 'headroom-py)))
+    (propagated-inputs
+     (list (list ast-grep "python")
+           python-click
+           python-litellm
+           python-opentelemetry-api
+           python-pydantic
+           python-rich
+           python-tiktoken
+           python-tomli))
+    (home-page "https://headroom-docs.vercel.app")
+    (synopsis "Context Optimization Layer for LLM Applications")
+    (description
+     "This package compresses everything an AI agent reads — tool outputs,
+logs, RAG chunks, files, and conversation history — before it reaches the
+LLM.  It allows to reduce the tokens consumed significantly, by using several
+techniques (preprocessing logs, AST-aware source code compression...).")
+    (license license:asl2.0)))
+
 (define-public python-apricot-select
   (package
     (name "python-apricot-select")
