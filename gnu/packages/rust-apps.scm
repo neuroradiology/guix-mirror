@@ -283,6 +283,7 @@ alternative zones.")
        (snippet
         #~(begin (use-modules (guix build utils))
                  (delete-file-recursively "fixtures")))))
+    (outputs (list "out" "python"))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -293,7 +294,10 @@ alternative zones.")
          ;; These tests require the bundled shared libraries.
          "--skip=test::test_load_parser"
          "--skip=test::test_register_lang")
+      #:imported-modules (append %cargo-build-system-modules
+                                 %pyproject-build-system-modules)
       #:modules '((guix build cargo-build-system)
+                  ((guix build pyproject-build-system) #:prefix py:)
                   (guix build utils)
                   (ice-9 match))
       #:phases
@@ -320,11 +324,20 @@ alternative zones.")
               ;; sg needs ast-grep to be in its PATH.
               (wrap-program (in-vicinity #$output "bin/sg")
                 `("PATH" ":" prefix
-                  (,(dirname (in-vicinity #$output "bin/ast-grep"))))))))))
+                  (,(dirname (in-vicinity #$output "bin/ast-grep")))))))
+          ;; Replacing this phase installs the Wheel info as well.
+          (replace 'install
+            (lambda args
+              (for-each (lambda (phase)
+                          (format #t "Running pyproject phase: ~a~%" phase)
+                          (apply (assoc-ref py:%standard-phases phase) args))
+                        '(build install)))))))
     (native-inputs
-     (if (%current-target-system)
-         (list this-package)
-         '()))
+     (cons* maturin
+            python-wrapper
+            (if (%current-target-system)
+                (list this-package)
+                '())))
     (inputs (cons* bash-minimal (cargo-inputs 'ast-grep)))
     (home-page "https://github.com/ast-grep/ast-grep")
     (synopsis "CLI tool for code structural search, lint, and rewriting")
