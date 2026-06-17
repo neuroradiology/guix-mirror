@@ -1109,7 +1109,7 @@ It also includes runtime support libraries for these languages.")
 
 ;; Note: When changing the default gcc version, update
 ;;       the gcc-toolchain-* definitions.
-(define-public gcc gcc-14)
+(define-public gcc gcc-16)
 
 
 ;;;
@@ -1696,7 +1696,7 @@ misnomer.")))
 
 ;; This must match the 'gcc' variable, but it must also be 'eq?' to one of the
 ;; libgccjit-* packages above.
-(define-public libgccjit libgccjit-14)
+(define-public libgccjit libgccjit-16)
 
 (define (make-gccgo gcc)
   "Return a gccgo package based on GCC."

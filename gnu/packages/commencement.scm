@@ -2444,19 +2444,19 @@ exec " gcc-bin "/" program
 
 (define gcc-boot0
   (package
-    (inherit gcc)
+    (inherit gcc-14)
     (name "gcc-cross-boot0")
-    (outputs (delete "debug" (package-outputs gcc)))
+    (outputs (delete "debug" (package-outputs gcc-14)))
     (source
      (bootstrap-origin
       (origin
-        (inherit (package-source gcc))
+        (inherit (package-source gcc-14))
         (snippet
          #~(begin
              ;; XXX: The GCC test suite contains files with non-ASCII file
              ;; names, which cannot be repacked by BOOTSTRAP-ORIGIN.  Nor
              ;; can it be deleted from Guile, so resort to this evil hack.
-             #$(origin-snippet (package-source gcc))
+             #$(origin-snippet (package-source gcc-14))
              (system* #$(file-append (let-system system
                                        ;; 'coreutils-boot0' is Linux-only.
                                        (if (target-hurd? system)
@@ -2568,7 +2568,7 @@ exec " gcc-bin "/" program
                  (with-directory-excursion
                      (string-append #$output:lib "/lib/gcc/"
                                     #$(boot-triplet)
-                                    "/" #$(package-version gcc))
+                                    "/" #$(package-version gcc-14))
                    (symlink "libgcc.a" "libgcc_eh.a")))))))))
 
     (inputs
@@ -3362,7 +3362,24 @@ exec ~a/bin/~a-~a -B~a/lib -Wl,-dynamic-linker -Wl,~a/~a \"$@\"~%"
   (package
     (inherit gcc-boot0)
     (name "gcc")
-
+    (version (package-version gcc))
+    (source
+     (bootstrap-origin
+      (origin
+        (inherit (package-source gcc))
+        (snippet
+         #~(begin
+             ;; XXX: The GCC test suite contains files with non-ASCII file
+             ;; names, which cannot be repacked by BOOTSTRAP-ORIGIN.  Nor
+             ;; can it be deleted from Guile, so resort to this evil hack.
+             #$(origin-snippet (package-source gcc))
+             (system* #$(file-append (let-system system
+                                       ;; 'coreutils-boot0' is Linux-only.
+                                       (if (target-hurd? system)
+                                           %bootstrap-coreutils&co
+                                           coreutils-boot0))
+                                     "/bin/rm") "-rf"
+                                     "gcc/testsuite/go.test/test/fixedbugs/issue27836.dir"))))))
     ;; XXX: Currently #:allowed-references applies to all the outputs but the
     ;; "debug" output contains disallowed references, notably
     ;; linux-libre-headers.  Disable the debugging output to work around that.
@@ -3801,7 +3818,7 @@ is the GNU Compiler Collection.")
 
 ;; The default GCC
 (define-public gcc-toolchain
-  gcc-toolchain-14)
+  gcc-toolchain-16)
 
 (define-public gcc-toolchain-aka-gcc
   ;; It's natural for users to try "guix install gcc".  This package
