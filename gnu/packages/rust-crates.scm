@@ -24876,6 +24876,10 @@ fn main() {
   (crate-source "rowan" "0.15.18"
                 "021j1mf18ighc5cfcmyqm08rq1sqsiqnf0b4hn60rk68bw4hkxb2"))
 
+(define rust-rowan-0.16.1
+  (crate-source "rowan" "0.16.1"
+                "08azddgq9f9nir996h0y46j8va0wsz4112hv0ls9hd1fb2gklyj1"))
+
 (define rust-roxmltree-0.18.1
   (crate-source "roxmltree" "0.18.1"
                 "00mkd2xyrxm8ap39sxpkhzdzfn2m98q3zicf6wd2f6yfa7il08w6"))
@@ -41360,6 +41364,90 @@ fn main() {
                                                  rust-zerovec-0.11.5
                                                  rust-zerovec-derive-0.11.2
                                                  rust-zmij-1.0.21))
+                     (bibtex-format =>
+                                    (list rust-aho-corasick-1.1.4
+                                          rust-anstream-1.0.0
+                                          rust-anstyle-1.0.14
+                                          rust-anstyle-parse-1.0.0
+                                          rust-anstyle-query-1.1.5
+                                          rust-anstyle-wincon-3.0.11
+                                          rust-anyhow-1.0.102
+                                          rust-bitflags-2.11.1
+                                          rust-cfg-if-1.0.4
+                                          rust-clap-4.6.0
+                                          rust-clap-builder-4.6.0
+                                          rust-clap-derive-4.6.0
+                                          rust-clap-lex-1.1.0
+                                          rust-colorchoice-1.0.5
+                                          rust-countme-3.0.1
+                                          rust-env-filter-1.0.1
+                                          rust-env-logger-0.11.10
+                                          rust-equivalent-1.0.2
+                                          rust-errno-0.3.14
+                                          rust-fastrand-2.4.1
+                                          rust-fnv-1.0.7
+                                          rust-foldhash-0.1.5
+                                          rust-getrandom-0.4.2
+                                          rust-hashbrown-0.14.5
+                                          rust-hashbrown-0.15.5
+                                          rust-hashbrown-0.17.1
+                                          rust-heck-0.5.0
+                                          rust-id-arena-2.3.0
+                                          rust-indexmap-2.14.0
+                                          rust-is-terminal-polyfill-1.70.2
+                                          rust-itoa-1.0.18
+                                          rust-jiff-0.2.24
+                                          rust-jiff-static-0.2.24
+                                          rust-leb128fmt-0.1.0
+                                          rust-libc-0.2.186
+                                          rust-linux-raw-sys-0.12.1
+                                          rust-log-0.4.29
+                                          rust-logos-0.16.1
+                                          rust-logos-codegen-0.16.1
+                                          rust-logos-derive-0.16.1
+                                          rust-memchr-2.8.0
+                                          rust-once-cell-1.21.4
+                                          rust-once-cell-polyfill-1.70.2
+                                          rust-portable-atomic-1.13.1
+                                          rust-portable-atomic-util-0.2.7
+                                          rust-prettyplease-0.2.37
+                                          rust-proc-macro2-1.0.106
+                                          rust-quote-1.0.45
+                                          rust-r-efi-6.0.0
+                                          rust-regex-1.12.3
+                                          rust-regex-automata-0.4.14
+                                          rust-regex-syntax-0.8.10
+                                          rust-rowan-0.16.1
+                                          rust-rustc-hash-1.1.0
+                                          rust-rustix-1.1.4
+                                          rust-semver-1.0.28
+                                          rust-serde-1.0.228
+                                          rust-serde-core-1.0.228
+                                          rust-serde-derive-1.0.228
+                                          rust-serde-json-1.0.149
+                                          rust-strsim-0.11.1
+                                          rust-syn-2.0.117
+                                          rust-tempfile-3.27.0
+                                          rust-text-size-1.1.1
+                                          rust-unicode-ident-1.0.24
+                                          rust-unicode-xid-0.2.6
+                                          rust-utf8parse-0.2.2
+                                          rust-wasip2-1.0.3+wasi-0.2.9
+                                          rust-wasip3-0.4.0+wasi-0.3.0-rc-2026-01-06
+                                          rust-wasm-encoder-0.244.0
+                                          rust-wasm-metadata-0.244.0
+                                          rust-wasmparser-0.244.0
+                                          rust-windows-link-0.2.1
+                                          rust-windows-sys-0.61.2
+                                          rust-wit-bindgen-0.51.0
+                                          rust-wit-bindgen-0.57.1
+                                          rust-wit-bindgen-core-0.51.0
+                                          rust-wit-bindgen-rust-0.51.0
+                                          rust-wit-bindgen-rust-macro-0.51.0
+                                          rust-wit-component-0.244.0
+                                          rust-wit-parser-0.244.0
+                                          rust-zmij-1.0.21
+                                          ))
                      (binwalk =>
                               (list rust-adler2-2.0.1
                                     rust-aho-corasick-1.1.3
