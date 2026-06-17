@@ -982,6 +982,57 @@ algorithm.")
 Python.")
     (license license:asl2.0)))
 
+(define-public python-fastuuid
+  (package
+    (name "python-fastuuid")
+    (version "0.14.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/fastuuid/fastuuid")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0kcgkjx50amx7hdflxh6ghhfj1wvrfnhjhzw5j2zzq2ihgvrsz0i"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:imported-modules `(,@%cargo-build-system-modules
+                           ,@%pyproject-build-system-modules)
+      #:modules '(((guix build cargo-build-system) #:prefix cargo:)
+                  (guix build pyproject-build-system)
+                  (guix build utils))
+      #:test-flags #~(list "--ignore=tests/test_benchmarks.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'prepare-cargo-build-system
+            (lambda args
+              (for-each (lambda (phase)
+                          (format #t "Running cargo phase: ~a~%" phase)
+                          (apply (assoc-ref cargo:%standard-phases phase)
+                                 #:cargo-target #$(cargo-triplet)
+                                 args))
+                        '(prepare-rust-crates
+                          unpack-rust-crates
+                          configure
+                          check-for-pregenerated-files
+                          patch-cargo-checksums)))))))
+    (native-inputs
+     (append (list maturin
+                   python-pytest
+                   rust
+                   `(,rust "cargo"))
+             (or (and=> (%current-target-system)
+                        (compose list make-rust-sysroot))
+                 '())))
+    (inputs (cargo-inputs 'fastuuid))
+    (home-page "https://github.com/fastuuid/fastuuid")
+    (synopsis "Python bindings to Rust's UUID library")
+    (description
+     "This package provides Python bindings to Rust's UUID library.")
+    (license license:bsd-3)))
+
 (define-public python-josepy
   (package
     (name "python-josepy")
