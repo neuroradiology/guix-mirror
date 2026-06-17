@@ -9881,7 +9881,8 @@ bookmarks using a declarative input in the form of a markdown file.")
               ;; Disabled to avoid having to depend on ipython/jupyter.
               "-k" "not test_parallel_call_cached_function_defined_in_jupyter")))
     (native-inputs
-     (list python-pytest
+     (list procps
+           python-pytest
            python-pytest-asyncio
            python-pytest-xdist
            python-setuptools))
