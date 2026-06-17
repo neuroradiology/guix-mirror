@@ -373,7 +373,7 @@ without requiring the source code to be rewritten.")
               (sha256
                (base32
                 "03bm1mnfc9kkg2ls942a0js7bxrdzmcffgrgg6anwdmjfan2a9hs"))
-              (patches '())
+              (patches (search-patches "guile-3.0.9-enable-c23-compatibility.patch"))
               ;; Replace the snippet because the oom-test still
               ;; fails on some 32-bit architectures.
               (snippet '(for-each delete-file

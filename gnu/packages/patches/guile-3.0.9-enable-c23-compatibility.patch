@@ -1,0 +1,665 @@
+From command c2e7d834c26dca39e0a2dc6784fc47814969817a and https://codeberg.org/guile/guile/pulls/69
+
+adjust for 3.0.9
+
+From c2e7d834c26dca39e0a2dc6784fc47814969817a Mon Sep 17 00:00:00 2001
+From: Andy Wingo <wingo@pobox.com>
+Date: Tue, 25 Jun 2024 09:30:21 +0200
+Subject: [PATCH] Fix compilation with C23
+
+* libguile/jit.c (is_unreachable): Rename from "unreachable", which is
+apparently a new reserved word in C23.
+---
+ libguile/jit.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/libguile/jit.c b/libguile/jit.c
+index 6f3a650b8..a20a8e7f7 100644
+--- a/libguile/jit.c
++++ b/libguile/jit.c
+@@ -1,4 +1,4 @@
+-/* Copyright 2018-2021
++/* Copyright 2018-2021, 2024
+      Free Software Foundation, Inc.
+ 
+    This file is part of Guile.
+@@ -370,7 +370,7 @@ set_register_state (scm_jit_state *j, uint32_t state)
+ }
+ 
+ static uint32_t
+-unreachable (scm_jit_state *j)
++is_unreachable (scm_jit_state *j)
+ {
+   return j->register_state & UNREACHABLE;
+ }
+@@ -382,7 +382,7 @@ has_register_state (scm_jit_state *j, uint32_t state)
+ }
+ 
+ #define ASSERT_HAS_REGISTER_STATE(state) \
+-  ASSERT (unreachable (j) || has_register_state (j, state));
++  ASSERT (is_unreachable (j) || has_register_state (j, state));
+ 
+ static void
+ record_gpr_clobber (scm_jit_state *j, jit_gpr_t r)
+-- 
+2.54.0
+
+From fca296ad9b3519a29a71da7090799d4e4095b2c1 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Hannes=20M=C3=BCller?= <>
+Date: Mon, 3 Nov 2025 18:44:06 +0100
+Subject: [PATCH 2/5] Fix C23/GCC 15 incompatible pointer type errors
+
+GCC 15 enables `-Wincompatible-pointer-types` by default as part of C23
+adoption. This patch fixes build failures caused by stricter type checking
+for function pointers.
+
+It addresses three main issues:
+1. Implicit casts of specific C functions to generic `scm_t_subr` or
+   `void*` types are no longer allowed. Explicit casts are added.
+2. Unprototyped function pointers (e.g. `int (*f)()`) are removed.
+   `gsubr.c` is updated to use fully prototyped function pointers matching
+   the exact arity of the call.
+3. `array-map.c` is updated to use distinct function pointer types
+   (`cproc2`, `cproc3`) instead of a generic one.
+
+* libguile/gsubr.c (scm_apply_subr): Cast the function pointer to the
+  exact signature corresponding to the argument count (arity) before
+  calling it.
+* libguile/array-map.c (scm_ramapc): Use typed function pointers
+  (`cproc2`, `cproc3`) to match the called function signatures.
+* libguile/init.c (scm_boot_guile): Update `main_func` signature to
+  include full prototype.
+* libguile/jit.c: Define `enter_mcode_t` for strict casting.
+* libguile/backtrace.c, libguile/control.c, libguile/eval.c,
+  libguile/exceptions.c, libguile/expand.c, libguile/fluids.c,
+  libguile/guardians.c, libguile/load.c, libguile/memoize.c,
+  libguile/pairs.c, libguile/poll.c, libguile/posix.c,
+  libguile/smob.c, libguile/throw.c, libguile/vm.c: Explicitly cast
+  C functions to `scm_t_subr` or `void *` when passing them to
+  `scm_c_define_gsubr` or `scm_set_smob_apply`.
+* libguile/smob.h (SCM_SMOB_APPLY): Add explicit cast to `scm_t_subr`.
+---
+ libguile/array-map.c  |  5 ++--
+ libguile/backtrace.c  |  2 +-
+ libguile/control.c    |  2 +-
+ libguile/eval.c       |  6 ++--
+ libguile/exceptions.c |  5 ++--
+ libguile/expand.c     |  2 +-
+ libguile/fluids.c     |  4 +--
+ libguile/gsubr.c      | 67 +++++++++++++++++++++++++++++++------------
+ libguile/guardians.c  |  2 +-
+ libguile/init.c       |  3 +-
+ libguile/jit.c        |  6 ++--
+ libguile/load.c       |  2 +-
+ libguile/memoize.c    |  6 ++--
+ libguile/pairs.c      |  6 ++--
+ libguile/poll.c       |  2 +-
+ libguile/posix.c      |  2 +-
+ libguile/smob.c       | 16 +++++------
+ libguile/smob.h       |  3 +-
+ libguile/throw.c      |  2 +-
+ libguile/vm.c         |  4 +--
+ 20 files changed, 92 insertions(+), 55 deletions(-)
+
+diff --git a/libguile/array-map.c b/libguile/array-map.c
+index 794532708..7364bdb0c 100644
+--- a/libguile/array-map.c
++++ b/libguile/array-map.c
+@@ -101,7 +101,8 @@ cindk (SCM ra, ssize_t *ve, int kend)
+ int
+ scm_ramapc (void *cproc_ptr, SCM data, SCM ra0, SCM lra, const char *what)
+ {
+-  int (*cproc) () = cproc_ptr;
++  int (*cproc2) (SCM, SCM) = cproc_ptr;
++  int (*cproc3) (SCM, SCM, SCM) = cproc_ptr;
+   SCM z, va0, lva, *plva;
+   int k, kmax, kroll;
+   ssize_t *vi, inc;
+@@ -197,7 +198,7 @@ scm_ramapc (void *cproc_ptr, SCM data, SCM ra0, SCM lra, const char *what)
+           SCM_I_ARRAY_SET_BASE (va0, cindk (ra0, vi, kroll));
+           for (z = lva; !scm_is_null (z); z = SCM_CDR (z), y = SCM_CDR (y))
+             SCM_I_ARRAY_SET_BASE (SCM_CAR (z), cindk (SCM_CAR (y), vi, kroll));
+-          if (! (SCM_UNBNDP (data) ? cproc (va0, lva) : cproc (va0, data, lva)))
++          if (! (SCM_UNBNDP (data) ? cproc2 (va0, lva) : cproc3 (va0, data, lva)))
+             return 0;
+           --k;
+         }
+diff --git a/libguile/backtrace.c b/libguile/backtrace.c
+index 4a19d4b8a..2b24731ae 100644
+--- a/libguile/backtrace.c
++++ b/libguile/backtrace.c
+@@ -326,6 +326,6 @@ scm_backtrace (void)
+ void
+ scm_init_backtrace ()
+ {
+-  scm_c_define_gsubr ("print-exception", 4, 0, 0, boot_print_exception);
++  scm_c_define_gsubr ("print-exception", 4, 0, 0, (scm_t_subr)boot_print_exception);
+ #include "backtrace.x"
+ }
+diff --git a/libguile/control.c b/libguile/control.c
+index 5e24bb706..a6f4a4d34 100644
+--- a/libguile/control.c
++++ b/libguile/control.c
+@@ -149,7 +149,7 @@ static void
+ scm_init_ice_9_control (void *unused)
+ {
+   scm_c_define_gsubr ("suspendable-continuation?", 1, 0, 0,
+-                      scm_suspendable_continuation_p);
++                      (scm_t_subr)scm_suspendable_continuation_p);
+ }
+ 
+ void
+diff --git a/libguile/eval.c b/libguile/eval.c
+index db6d3a5e9..ba3b52e7e 100644
+--- a/libguile/eval.c
++++ b/libguile/eval.c
+@@ -967,14 +967,14 @@ scm_init_eval ()
+ {
+   SCM primitive_eval;
+ 
+-  f_apply = scm_c_define_gsubr ("apply", 2, 0, 1, scm_apply);
++  f_apply = scm_c_define_gsubr ("apply", 2, 0, 1, (scm_t_subr)scm_apply);
+ 
+   scm_tc16_boot_closure = scm_make_smob_type ("boot-closure", 0);
+-  scm_set_smob_apply (scm_tc16_boot_closure, boot_closure_apply, 0, 0, 1);
++  scm_set_smob_apply (scm_tc16_boot_closure, (scm_t_subr)boot_closure_apply, 0, 0, 1);
+   scm_set_smob_print (scm_tc16_boot_closure, boot_closure_print);
+ 
+   primitive_eval = scm_c_make_gsubr ("primitive-eval", 1, 0, 0,
+-                                     scm_c_primitive_eval);
++                                     (scm_t_subr)scm_c_primitive_eval);
+   var_primitive_eval = scm_define (SCM_SUBR_NAME (primitive_eval),
+                                    primitive_eval);
+ 
+diff --git a/libguile/exceptions.c b/libguile/exceptions.c
+index 8b462955f..d5a4796b5 100644
+--- a/libguile/exceptions.c
++++ b/libguile/exceptions.c
+@@ -494,10 +494,11 @@ void
+ scm_init_exceptions ()
+ {
+   tc16_thunk = scm_make_smob_type ("thunk", 0);
+-  scm_set_smob_apply (tc16_thunk, call_thunk, 0, 0, 0);
++  scm_set_smob_apply (tc16_thunk, (scm_t_subr)call_thunk, 0, 0, 0);
+ 
+   tc16_exception_handler = scm_make_smob_type ("exception-handler", 0);
+-  scm_set_smob_apply (tc16_exception_handler, call_exception_handler, 1, 0, 0);
++  scm_set_smob_apply (tc16_exception_handler,
++                      (scm_t_subr)call_exception_handler, 1, 0, 0);
+ 
+   exception_handler_fluid = scm_make_thread_local_fluid (SCM_BOOL_F);
+   exception_epoch_fluid = scm_make_fluid_with_default (SCM_INUM1);
+diff --git a/libguile/expand.c b/libguile/expand.c
+index a308b9518..942bb5b1e 100644
+--- a/libguile/expand.c
++++ b/libguile/expand.c
+@@ -1656,7 +1656,7 @@ scm_init_expand ()
+   const_unbound =
+     CONST_ (SCM_BOOL_F, scm_list_1 (scm_from_latin1_symbol ("unbound")));
+ 
+-  scm_c_define_gsubr ("convert-assignment", 1, 0, 0, scm_convert_assignment);
++  scm_c_define_gsubr ("convert-assignment", 1, 0, 0, (scm_t_subr)scm_convert_assignment);
+ 
+   scm_c_define ("%expanded-vtables", scm_vector (exp_vtable_list));
+   
+diff --git a/libguile/fluids.c b/libguile/fluids.c
+index ebdb48fbc..f6d918a34 100644
+--- a/libguile/fluids.c
++++ b/libguile/fluids.c
+@@ -506,7 +506,7 @@ SCM_DEFINE (scm_with_fluids, "with-fluids*", 3, 0, 0,
+ #undef FUNC_NAME
+ 
+ SCM
+-scm_c_with_fluids (SCM fluids, SCM values, SCM (*cproc) (), void *cdata)
++scm_c_with_fluids (SCM fluids, SCM values, SCM (*cproc) (void *), void *cdata)
+ #define FUNC_NAME "scm_c_with_fluids"
+ {
+   SCM ans;
+@@ -544,7 +544,7 @@ scm_with_fluid (SCM fluid, SCM value, SCM thunk)
+ }
+ 
+ SCM
+-scm_c_with_fluid (SCM fluid, SCM value, SCM (*cproc) (), void *cdata)
++scm_c_with_fluid (SCM fluid, SCM value, SCM (*cproc) (void *), void *cdata)
+ #define FUNC_NAME "scm_c_with_fluid"
+ {
+   SCM ans;
+diff --git a/libguile/gsubr.c b/libguile/gsubr.c
+index a33cbb9c4..a1905e48c 100644
+--- a/libguile/gsubr.c
++++ b/libguile/gsubr.c
+@@ -467,38 +467,69 @@ scm_subr_name (SCM subr)
+ SCM
+ scm_apply_subr (union scm_vm_stack_element *sp, uint32_t idx, ptrdiff_t nslots)
+ {
+-  SCM (*subr)() = subrs[idx];
+-
+ #define ARG(i) (sp[i].as_scm)
+   switch (nslots - 1)
+     {
+     case 0:
+-      return subr ();
++      {
++        SCM (*subr)() = subrs[idx];
++        return subr ();
++      }
+     case 1:
+-      return subr (ARG (0));
++      {
++        SCM (*subr)(SCM) = subrs[idx];
++        return subr (ARG (0));
++      }
+     case 2:
+-      return subr (ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM) = subrs[idx];
++        return subr (ARG (1), ARG (0));
++      }
+     case 3:
+-      return subr (ARG (2), ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (2), ARG (1), ARG (0));
++      }
+     case 4:
+-      return subr (ARG (3), ARG (2), ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (3), ARG (2), ARG (1), ARG (0));
++      }
+     case 5:
+-      return subr (ARG (4), ARG (3), ARG (2), ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (4), ARG (3), ARG (2), ARG (1), ARG (0));
++      }
+     case 6:
+-      return subr (ARG (5), ARG (4), ARG (3), ARG (2), ARG (1),
+-                   ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM, SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (5), ARG (4), ARG (3), ARG (2), ARG (1),
++                     ARG (0));
++      }
+     case 7:
+-      return subr (ARG (6), ARG (5), ARG (4), ARG (3), ARG (2),
+-                   ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM, SCM, SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (6), ARG (5), ARG (4), ARG (3), ARG (2),
++                     ARG (1), ARG (0));
++      }
+     case 8:
+-      return subr (ARG (7), ARG (6), ARG (5), ARG (4), ARG (3),
+-                   ARG (2), ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM, SCM, SCM, SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (7), ARG (6), ARG (5), ARG (4), ARG (3),
++                     ARG (2), ARG (1), ARG (0));
++      }
+     case 9:
+-      return subr (ARG (8), ARG (7), ARG (6), ARG (5), ARG (4),
+-                   ARG (3), ARG (2), ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM, SCM, SCM, SCM, SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (8), ARG (7), ARG (6), ARG (5), ARG (4),
++                     ARG (3), ARG (2), ARG (1), ARG (0));
++      }
+     case 10:
+-      return subr (ARG (9), ARG (8), ARG (7), ARG (6), ARG (5),
+-                   ARG (4), ARG (3), ARG (2), ARG (1), ARG (0));
++      {
++        SCM (*subr)(SCM, SCM, SCM, SCM, SCM, SCM, SCM, SCM, SCM, SCM) = subrs[idx];
++        return subr (ARG (9), ARG (8), ARG (7), ARG (6), ARG (5),
++                     ARG (4), ARG (3), ARG (2), ARG (1), ARG (0));
++      }
+     default:
+       abort (); /* SCM_GSUBR_MAX */
+     }
+diff --git a/libguile/guardians.c b/libguile/guardians.c
+index fa8c8b8f7..1a752a09a 100644
+--- a/libguile/guardians.c
++++ b/libguile/guardians.c
+@@ -375,7 +375,7 @@ scm_init_guardians ()
+   tc16_guardian = scm_make_smob_type ("guardian", 0);
+ 
+   scm_set_smob_print (tc16_guardian, guardian_print);
+-  scm_set_smob_apply (tc16_guardian, guardian_apply, 0, 1, 0);
++  scm_set_smob_apply (tc16_guardian, (scm_t_subr)guardian_apply, 0, 1, 0);
+ 
+ #include "guardians.x"
+ }
+diff --git a/libguile/init.c b/libguile/init.c
+index 4a3903a2c..6e6285c5c 100644
+--- a/libguile/init.c
++++ b/libguile/init.c
+@@ -276,7 +276,8 @@ static void *invoke_main_func(void *body_data);
+ 
+ 
+ void
+-scm_boot_guile (int argc, char ** argv, void (*main_func) (), void *closure)
++scm_boot_guile (int argc, char ** argv, void (*main_func) (void *, int, char **),
++                void *closure)
+ {
+   void *res;
+   struct main_func_closure c;
+diff --git a/libguile/jit.c b/libguile/jit.c
+index a20a8e7f7..d2a4bdac6 100644
+--- a/libguile/jit.c
++++ b/libguile/jit.c
+@@ -136,6 +136,8 @@
+ 
+ 
+ 
++typedef void (*enter_mcode_t) (scm_thread *thread, const uint8_t *mcode);
++
+ static const uint32_t default_jit_threshold = 1000;
+ 
+ /* Threshold for when to JIT-compile a function.  Set from the
+@@ -155,7 +157,7 @@ static int jit_log_level = 0;
+ 
+ /* Entry trampoline: saves registers, initializes THREAD and SP
+    registers, and jumps into mcode. */
+-static void (*enter_mcode) (scm_thread *thread, const uint8_t *mcode);
++static enter_mcode_t enter_mcode;
+ 
+ /* Exit trampoline: restores registers and returns to interpreter.  */
+ static void *exit_mcode;
+@@ -6139,7 +6141,7 @@ initialize_jit (void)
+ 
+   jit_pointer_t enter_mcode_addr = emit_code (j, emit_entry_trampoline);
+   ASSERT (enter_mcode_addr);
+-  enter_mcode = jit_address_to_function_pointer (enter_mcode_addr);
++  enter_mcode = (enter_mcode_t) jit_address_to_function_pointer (enter_mcode_addr);
+ 
+   handle_interrupts_trampoline =
+     emit_code (j, emit_handle_interrupts_trampoline);
+diff --git a/libguile/load.c b/libguile/load.c
+index 7b955a743..95a3e084c 100644
+--- a/libguile/load.c
++++ b/libguile/load.c
+@@ -1421,7 +1421,7 @@ scm_init_load ()
+ 
+   scm_c_define ("load-compiled",
+                 scm_c_make_gsubr ("load-compiled/vm", 1, 0, 0,
+-                                  scm_load_compiled_with_vm));
++                                  (scm_t_subr) scm_load_compiled_with_vm));
+ 
+   init_build_info ();
+ 
+diff --git a/libguile/memoize.c b/libguile/memoize.c
+index d9e614f62..6cb9a6661 100644
+--- a/libguile/memoize.c
++++ b/libguile/memoize.c
+@@ -903,12 +903,12 @@ scm_init_memoize ()
+ {
+ #include "memoize.x"
+ 
+-  wind = scm_c_make_gsubr ("wind", 2, 0, 0, do_wind);
++  wind = scm_c_make_gsubr ("wind", 2, 0, 0, (scm_t_subr) do_wind);
+   unwind = scm_c_make_gsubr ("unwind", 0, 0, 0, do_unwind);
+-  push_fluid = scm_c_make_gsubr ("push-fluid", 2, 0, 0, do_push_fluid);
++  push_fluid = scm_c_make_gsubr ("push-fluid", 2, 0, 0, (scm_t_subr) do_push_fluid);
+   pop_fluid = scm_c_make_gsubr ("pop-fluid", 0, 0, 0, do_pop_fluid);
+   push_dynamic_state = scm_c_make_gsubr ("push-dynamic_state", 1, 0, 0,
+-                                         do_push_dynamic_state);
++                                         (scm_t_subr) do_push_dynamic_state);
+   pop_dynamic_state = scm_c_make_gsubr ("pop-dynamic_state", 0, 0, 0,
+                                         do_pop_dynamic_state);
+ 
+diff --git a/libguile/pairs.c b/libguile/pairs.c
+index 64222b424..e40c4b1cd 100644
+--- a/libguile/pairs.c
++++ b/libguile/pairs.c
+@@ -335,8 +335,8 @@ void
+ scm_init_pairs ()
+ {
+ #include "pairs.x"
+-  scm_c_define_gsubr ("cons", 2, 0, 0, scm_cons);
+-  scm_c_define_gsubr ("car", 1, 0, 0, scm_car);
+-  scm_c_define_gsubr ("cdr", 1, 0, 0, scm_cdr);
++  scm_c_define_gsubr ("cons", 2, 0, 0, (scm_t_subr) scm_cons);
++  scm_c_define_gsubr ("car", 1, 0, 0, (scm_t_subr) scm_car);
++  scm_c_define_gsubr ("cdr", 1, 0, 0, (scm_t_subr) scm_cdr);
+ }
+ 
+diff --git a/libguile/poll.c b/libguile/poll.c
+index 82281fff0..c0ea15ea6 100644
+--- a/libguile/poll.c
++++ b/libguile/poll.c
+@@ -192,7 +192,7 @@ scm_primitive_poll (SCM pollfds, SCM nfds, SCM ports, SCM timeout)
+ static void
+ scm_init_poll (void)
+ {
+-  scm_c_define_gsubr ("primitive-poll", 4, 0, 0, scm_primitive_poll);
++  scm_c_define_gsubr ("primitive-poll", 4, 0, 0, (scm_t_subr) scm_primitive_poll);
+   scm_c_define ("%sizeof-struct-pollfd", scm_from_size_t (sizeof (struct pollfd)));
+ 
+ #ifdef POLLIN
+diff --git a/libguile/posix.c b/libguile/posix.c
+index 78ce03e68..10e6f2849 100644
+--- a/libguile/posix.c
++++ b/libguile/posix.c
+@@ -2591,7 +2591,7 @@ SCM_DEFINE (scm_gethostname, "gethostname", 0, 0, 0,
+ static void
+ scm_init_popen (void)
+ {
+-  scm_c_define_gsubr ("piped-process", 2, 2, 0, scm_piped_process);
++  scm_c_define_gsubr ("piped-process", 2, 2, 0, (scm_t_subr) scm_piped_process);
+ }
+ 
+ 
+diff --git a/libguile/smob.c b/libguile/smob.c
+index 8e4da9adb..bd77597ea 100644
+--- a/libguile/smob.c
++++ b/libguile/smob.c
+@@ -133,28 +133,28 @@ static SCM scm_smob_trampolines[16];
+ static SCM
+ apply_0 (SCM smob)
+ {
+-  SCM (*subr)() = SCM_SMOB_DESCRIPTOR (smob).apply;
++  SCM (*subr)(SCM) = (void *) SCM_SMOB_DESCRIPTOR (smob).apply;
+   return subr (smob);
+ }
+ 
+ static SCM
+ apply_1 (SCM smob, SCM a)
+ {
+-  SCM (*subr)() = SCM_SMOB_DESCRIPTOR (smob).apply;
++  SCM (*subr)(SCM, SCM) = (void *) SCM_SMOB_DESCRIPTOR (smob).apply;
+   return subr (smob, a);
+ }
+ 
+ static SCM
+ apply_2 (SCM smob, SCM a, SCM b)
+ {
+-  SCM (*subr)() = SCM_SMOB_DESCRIPTOR (smob).apply;
++  SCM (*subr)(SCM, SCM, SCM) = (void *) SCM_SMOB_DESCRIPTOR (smob).apply;
+   return subr (smob, a, b);
+ }
+ 
+ static SCM
+ apply_3 (SCM smob, SCM a, SCM b, SCM c)
+ {
+-  SCM (*subr)() = SCM_SMOB_DESCRIPTOR (smob).apply;
++  SCM (*subr)(SCM, SCM, SCM, SCM) = (void *) SCM_SMOB_DESCRIPTOR (smob).apply;
+   return subr (smob, a, b, c);
+ }
+ 
+@@ -177,19 +177,19 @@ scm_smob_trampoline (unsigned int nreq, unsigned int nopt,
+       /* The + 1 is for the smob itself.  */
+     case 0:
+       trampoline = scm_c_make_gsubr ("apply-smob/0", nreq + 1, nopt, rest,
+-                                     apply_0);
++                                     (scm_t_subr) apply_0);
+       break;
+     case 1:
+       trampoline = scm_c_make_gsubr ("apply-smob/1", nreq + 1, nopt, rest,
+-                                     apply_1);
++                                     (scm_t_subr) apply_1);
+       break;
+     case 2:
+       trampoline = scm_c_make_gsubr ("apply-smob/2", nreq + 1, nopt, rest,
+-                                     apply_2);
++                                     (scm_t_subr) apply_2);
+       break;
+     case 3:
+       trampoline = scm_c_make_gsubr ("apply-smob/3", nreq + 1, nopt, rest,
+-                                     apply_3);
++                                     (scm_t_subr) apply_3);
+       break;
+     default:
+       abort ();
+diff --git a/libguile/smob.h b/libguile/smob.h
+index d137b3278..1dce1d705 100644
+--- a/libguile/smob.h
++++ b/libguile/smob.h
+@@ -112,7 +112,8 @@ SCM_SNARF_INIT(scm_set_smob_equalp((tag), (c_name));)
+ 
+ #define SCM_SMOB_APPLY(tag, c_name, req, opt, rest, arglist) \
+ SCM_SNARF_HERE(static SCM c_name arglist) \
+-SCM_SNARF_INIT(scm_set_smob_apply((tag), (c_name), (req), (opt), (rest));)
++SCM_SNARF_INIT(scm_set_smob_apply((tag), ((scm_t_subr) c_name), (req), (opt), \
++               (rest));)
+ 
+ #define SCM_GLOBAL_SMOB_APPLY(tag, c_name, req, opt, rest, arglist) \
+ SCM_SNARF_HERE(SCM c_name arglist) \
+diff --git a/libguile/throw.c b/libguile/throw.c
+index e837abe89..ece94c4e5 100644
+--- a/libguile/throw.c
++++ b/libguile/throw.c
+@@ -461,7 +461,7 @@ void
+ scm_init_throw ()
+ {
+   tc16_catch_handler = scm_make_smob_type ("catch-handler", 0);
+-  scm_set_smob_apply (tc16_catch_handler, apply_catch_handler, 0, 0, 1);
++  scm_set_smob_apply (tc16_catch_handler, (scm_t_subr) apply_catch_handler, 0, 0, 1);
+ 
+   throw_var = scm_c_define ("throw", SCM_BOOL_F);
+ 
+diff --git a/libguile/vm.c b/libguile/vm.c
+index 6dc05e883..f54521f54 100644
+--- a/libguile/vm.c
++++ b/libguile/vm.c
+@@ -417,9 +417,9 @@ static void
+ scm_init_vm_builtins (void)
+ {
+   scm_c_define_gsubr ("builtin-name->index", 1, 0, 0,
+-                      scm_vm_builtin_name_to_index);
++                      (scm_t_subr) scm_vm_builtin_name_to_index);
+   scm_c_define_gsubr ("builtin-index->name", 1, 0, 0,
+-                      scm_vm_builtin_index_to_name);
++                      (scm_t_subr) scm_vm_builtin_index_to_name);
+ }
+ 
+ static uint32_t*
+-- 
+2.47.3
+
+
+From 4183f4de6f3865db1573ad4b0281611c3af5791c Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Hannes=20M=C3=BCller?= <>
+Date: Thu, 20 Nov 2025 19:24:04 +0100
+Subject: [PATCH 3/5] libguile/posix: Fix invalid getpgrp call for C23
+
+POSIX getpgrp() takes no arguments. Calling it with 0 is a constraint
+violation in C23 (GCC 15).
+
+* libguile/posix.c (scm_getpgrp): Call fn() without arguments
+---
+ libguile/posix.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/libguile/posix.c b/libguile/posix.c
+index 10e6f2849..ea7562563 100644
+--- a/libguile/posix.c
++++ b/libguile/posix.c
+@@ -990,7 +990,7 @@ SCM_DEFINE (scm_getpgrp, "getpgrp", 0, 0, 0,
+ {
+   int (*fn)();
+   fn = (int (*) ()) getpgrp;
+-  return scm_from_int (fn (0));
++  return scm_from_int (fn ());
+ }
+ #undef FUNC_NAME
+ #endif /* HAVE_GETPGRP */
+-- 
+2.47.3
+
+
+From 685ac95ffe212ffd9798cab233d254facfaca30c Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Hannes=20M=C3=BCller?= <>
+Date: Mon, 3 Nov 2025 21:39:46 +0100
+Subject: [PATCH 4/5] libguile/instructions: Rename local FALSE macro to avoid
+ C23 collisions
+
+GCC 15 (C23) changes standard header inclusion behavior, causing the
+system-defined 'FALSE' macro from Windows headers (MinGW) to conflict
+with Guile's local definition.
+
+Rename the local macro to 'SCM_FALSE' to prevent redefinition warnings.
+
+* libguile/instructions.c (word_type_symbols): Rename local macro
+FALSE to SCM_FALSE.
+---
+ libguile/instructions.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/libguile/instructions.c b/libguile/instructions.c
+index dcee8a281..eb1a268c1 100644
+--- a/libguile/instructions.c
++++ b/libguile/instructions.c
+@@ -90,9 +90,9 @@ enum word_type
+ 
+ static SCM word_type_symbols[] =
+   {
+-#define FALSE(type) SCM_BOOL_F,
+-    FOR_EACH_INSTRUCTION_WORD_TYPE (FALSE)
+-#undef FALSE
++#define SCM_FALSE(type) SCM_BOOL_F,
++    FOR_EACH_INSTRUCTION_WORD_TYPE (SCM_FALSE)
++#undef SCM_FALSE
+   };
+ 
+ #define OP(n,type) (((type) + 1) << (n*TYPE_WIDTH))
+-- 
+2.47.3
+
+
+From 1c2946c3f524e1a9a3f3c3f779fe7063ae17eb4d Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Hannes=20M=C3=BCller?= <>
+Date: Tue, 18 Nov 2025 19:52:27 +0100
+Subject: [PATCH 5/5] libguile/hash: Remove redundant floor() declaration for
+ C23
+
+GCC 15 (C23) enforces strict function prototypes. The manual declaration
+`extern double floor();` is an unprototyped declaration, which implies
+no arguments in C23, conflicting with the standard definition
+`double floor(double)` in <math.h>.
+
+Since `floor` is provided by the standard math library, this manual
+declaration is redundant and causes build failures under C23.
+
+* libguile/hash.c: Remove manual declaration of floor().
+---
+ libguile/hash.c | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/libguile/hash.c b/libguile/hash.c
+index b7ad03309..aeeb2b315 100644
+--- a/libguile/hash.c
++++ b/libguile/hash.c
+@@ -47,10 +47,6 @@
+ 
+ 
+ 
+-#ifndef floor
+-extern double floor();
+-#endif
+-
+ 
+ /* This hash function is originally from
+    http://burtleburtle.net/bob/c/lookup3.c by Bob Jenkins, May 2006,
+-- 
+2.47.3
+

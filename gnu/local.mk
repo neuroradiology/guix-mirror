@@ -1569,6 +1569,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/guile-3.0.11-cross-compilation.patch	\
   %D%/packages/patches/guile-3.0.11-fix-riscv64-jit.patch	\
   %D%/packages/patches/guile-3.0-relocatable.patch		\
+  %D%/packages/patches/guile-3.0.9-enable-c23-compatibility.patch \
   %D%/packages/patches/guile-linux-syscalls.patch		\
   %D%/packages/patches/guile-3.0-linux-syscalls.patch		\
   %D%/packages/patches/guile-ac-d-bus-fix-tests.patch		\
