@@ -2229,6 +2229,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/pingus-sdl-libs-config.patch		\
   %D%/packages/patches/pipewire-0.2.7-fno-common.patch		\
   %D%/packages/patches/pixman-CVE-2016-5296.patch		\
+  %D%/packages/patches/pkgconfig-glib-Do-not-use-bool-as-a-field-name.patch\
   %D%/packages/patches/plink-1.07-unclobber-i.patch		\
   %D%/packages/patches/plink-endian-detection.patch		\
   %D%/packages/patches/plib-CVE-2011-4620.patch		\

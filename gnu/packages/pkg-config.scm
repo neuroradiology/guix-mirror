@@ -29,7 +29,7 @@
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system trivial)
   #:use-module (gnu packages bash)
-
+  #:use-module (gnu packages)
   ;; Note: Because this module defines the 'pkg-config' macro, it cannot be
   ;; caught in a cycle with other package modules or the macro wouldn't be
   ;; visible at the time those other modules are compiled.  To fulfill that
@@ -61,7 +61,9 @@
                    version ".tar.gz")))
             (sha256
              (base32
-              "14fmwzki1rlz8bs2p810lk6jqdxsk966d8drgsjmi54cd00rrikg"))))
+              "14fmwzki1rlz8bs2p810lk6jqdxsk966d8drgsjmi54cd00rrikg"))
+            (patches
+             (search-patches "pkgconfig-glib-Do-not-use-bool-as-a-field-name.patch"))))
    (build-system gnu-build-system)
    (arguments
     `(#:configure-flags
