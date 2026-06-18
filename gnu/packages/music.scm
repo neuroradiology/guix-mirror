@@ -2913,7 +2913,7 @@ export.")
 (define-public pd
   (package
     (name "pd")
-    (version "0.56-1")
+    (version "0.56-4")
     (source (origin
               (method url-fetch)
               (uri
@@ -2921,7 +2921,7 @@ export.")
                               version ".src.tar.gz"))
               (sha256
                (base32
-		"033wx2npcbqjzrynjpp5ra2jrfkxj0z4jxf6jh07zcpi5f3106df"))))
+                "1sl7xrbaqq7z3pc11q8qfmz93nk8raxza6d3y4cp3zxhp7j9sp6j"))))
     (build-system gnu-build-system)
     (arguments
      (let ((wish (string-append "wish" (version-major+minor
