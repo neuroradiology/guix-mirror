@@ -41,7 +41,7 @@
 ;;; Copyright © 2024 Vinicius Monego <monego@posteo.net>
 ;;; Copyright © 2024 David Elsing <david.elsing@posteo.net>
 ;;; Copyright © 2024 Artyom V. Poptsov <poptsov.artyom@gmail.com>
-;;; Copyright © 2024, 2025 Zheng Junjie <873216071@qq.com>
+;;; Copyright © 2024-2026 Zheng Junjie <z572@z572.online>
 ;;; Copyright © 2026 Jake Forster <jakecameron.forster@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -2219,17 +2219,10 @@ Compression ratios of 2:1 to 3:1 are common for text files.")
                             ,@make-flags
                             "generic")))))
            #:make-flags
-           ;; Fix cross-compilation without affecting native builds, as doing so
-           ;; would trigger too many rebuilds: https://issues.guix.gnu.org/57127
-           (if (%current-target-system)
-               #~(list "-f" "unix/Makefile"
-                       "CC=gcc -Wno-error=implicit-function-declaration"
-                       (string-append "prefix=" #$output)
-                       (string-append "MANDIR=" #$output "/share/man/man1"))
-               #~(list "-f" "unix/Makefile"
-                       "CC=gcc -Wno-error=implicit-function-declaration"
-                       (string-append "prefix=" %output)
-                       (string-append "MANDIR=" %output "/share/man/man1")))))
+           #~(list "-f" "unix/Makefile"
+                   "CC=gcc -Wno-error=implicit-function-declaration -std=gnu17"
+                   (string-append "prefix=" #$output)
+                   (string-append "MANDIR=" #$output "/share/man/man1"))))
     (home-page "http://www.info-zip.org/UnZip.html")
     (synopsis "Decompression and file extraction utility")
     (description
