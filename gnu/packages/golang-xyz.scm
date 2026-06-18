@@ -2701,7 +2701,7 @@ for Go.")
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/aryann/difflib.git")
+             (url "https://github.com/aryann/difflib")
              (commit (go-version->git-ref version))))
        (file-name (git-file-name name version))
        (sha256
