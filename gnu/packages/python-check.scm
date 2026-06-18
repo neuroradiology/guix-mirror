@@ -487,6 +487,38 @@ Avocado machine readable outputs this one is streamlined (per test results).
 @end table")
     (license license:gpl2)))            ;some files are under GPLv2 only
 
+;; XXX: This package is archived, but currently has dependents.
+(define-public python-backoff
+  (package
+    (name "python-backoff")
+    (version "2.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/litl/backoff")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0cpfd8fdznwlxrjpwy10pl4bj9q393ys1vj90nvsrhwakqcdiil3"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; Probably failing due to old pytest-asyncio compatibility.
+      #:test-flags
+      #~(list (string-append "--deselect=tests/test_backoff_async.py"
+                             "::test_on_exception_coro_cancelling"))))
+    (native-inputs
+     (list python-poetry-core
+           python-pytest
+           python-pytest-asyncio
+           python-requests
+           python-responses))
+    (home-page "https://github.com/litl/backoff")
+    (synopsis "Function decoration for backoff and retry")
+    (description "Function decoration for backoff and retry.")
+    (license license:expat)))
+
 (define-public python-bandit
   (package
     (name "python-bandit")
