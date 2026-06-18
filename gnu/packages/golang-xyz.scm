@@ -10871,6 +10871,31 @@ It's an alternative fork of @url{https://github.com/docopt/docopt.go}.")
      "@code{gg} is a library for rendering 2D graphics in pure Go.")
     (license license:expat)))
 
+(define-public go-github-com-fortytw2-leaktest
+  (package
+    (name "go-github-com-fortytw2-leaktest")
+    (version "1.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/fortytw2/leaktest.git")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0487zghyxqzk6zdbhd2j074pcc2l15l4sfg5clrjqwfbql7519wx"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/fortytw2/leaktest"))
+    (home-page "https://github.com/fortytw2/leaktest")
+    (synopsis "Goroutine leak detector")
+    (description
+     "Refactored, tested variant of the goroutine leak detector found in both
+     @code{net/http} and the @code{cockroachdb} source tree.")
+    (license license:bsd-3)))
+
+
 (define-public go-github-com-freddierice-go-losetup
   (package
     (name "go-github-com-freddierice-go-losetup")
