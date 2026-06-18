@@ -280,13 +280,14 @@ Java part.")
 
 (define-public icu4c-for-skia
   ;; The current version of skia needs this exact commit
-  ;; for its test dependencies.
-  (let ((commit "a0718d4f121727e30b8d52c7a189ebf5ab52421f")
-        (revision "0"))
+  ;; for its test dependencies (see DEPS file in skia sources).
+  (let ((commit "364118a1d9da24bb5b770ac3d762ac144d6da5a4")
+        (revision "1"))
     (package
       (inherit icu4c)
       (name "icu4c-for-skia")
-      (version "skia")
+      ;; Version is taken from source file version.json
+      (version (git-version "74" revision commit))
       (source
        (origin
          (method git-fetch)
@@ -295,7 +296,7 @@ Java part.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "1qxws2p91f6dmhy7d3967r5ygz06r88pkmpm97px067x0zzdz384"))))
+          (base32 "1y4y24xamafvghs4n2rjz477r7zsg5fgf15va122q5i2hg0jdfvy"))))
       (arguments
        (list
         #:make-flags #~(list (string-append "DESTDIR=" #$output))
