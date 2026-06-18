@@ -70,7 +70,10 @@
      ;; with the native compiler, the environment is reset. This leads to
      ;; multiple environment variables missing. Do not reset the environment
      ;; to prevent that.
-     `(#:phases
+     `(;; Fix build with gcc16
+       #:make-flags
+       (list "CFLAGS=-O2 -g -std=gnu17")
+       #:phases
        (if ,(%current-target-system)
             (modify-phases %standard-phases
               (add-before 'configure 'fix-cross-configure
