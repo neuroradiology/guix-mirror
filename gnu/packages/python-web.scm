@@ -14552,6 +14552,40 @@ all available optional dependencies supported by mainline
 your FastAPI app, manage your FastAPI project, and more.")
     (license license:expat)))
 
+(define-public python-fastapi-sso
+  (package
+    (name "python-fastapi-sso")
+    (version "0.21.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/tomasvotava/fastapi-sso")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "16q32lrmzf12lqrc9xcism8szlmm2fm1fwxfipxmczsaa6a5naz4"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs
+     (list python-fastapi
+           python-httpx
+           python-oauthlib
+           python-pydantic
+           python-pyjwt
+           python-typing-extensions))
+    (native-inputs
+     (list python-poetry-core
+           python-pytest
+           python-pytest-asyncio))
+    (home-page "https://tomasvotava.github.io/fastapi-sso/")
+    (synopsis
+     "FastAPI plugin to enable SSO to most common providers")
+    (description
+     "This package provides a @code{FastAPI} plugin to enable SSO to most
+common providers (such as Facebook login, Google login and login via Microsoft
+Office 365 Account).")
+    (license license:expat)))
+
 (define-public python-pyactiveresource
   (package
     (name "python-pyactiveresource")
