@@ -29,6 +29,7 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages base)
   #:use-module (gnu packages ncurses)
+  #:use-module (gnu packages pcre)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages perl-compression)
   #:use-module (gnu packages file)
@@ -53,12 +54,12 @@
     (build-system gnu-build-system)
     (arguments
      (list
-      ;; Check deletes and rebuilds all binaries with testmode enabled.
-      #:tests? #f
+      #:configure-flags #~(list "--with-regex=pcre2")
       #:make-flags
       #~(list (string-append "CC="
                              #$(cc-for-target)))))
-    (inputs (list bash-minimal ncurses))
+    (native-inputs (list perl))         ; used by tests
+    (inputs (list bash-minimal ncurses pcre2))
     (home-page "https://www.gnu.org/software/less/")
     (synopsis "Paginator for terminals")
     (description
