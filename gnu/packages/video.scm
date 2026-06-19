@@ -938,9 +938,8 @@ television and DVD.  It is also known as AC-3.")
 
 (define-public libaom
   (package
-    (replacement libaom/fixed)
     (name "libaom")
-    (version "3.8.0")
+    (version "3.14.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -949,7 +948,7 @@ television and DVD.  It is also known as AC-3.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "04zfgvzi4h4ybvjc4zfpfsmldz8w6vasjlrry7j4p6g3g7wk64r7"))))
+                "00y0c29va611nk0ndrdlgpijpkpf4p2b12pilhdkbrlm8l72plvm"))))
     (build-system cmake-build-system)
     (native-inputs
      (list perl pkg-config python))     ; to detect the version
@@ -973,21 +972,6 @@ television and DVD.  It is also known as AC-3.")
     (description "Libaom is the reference implementation of AV1.  It includes a
 shared library and encoder and decoder command-line executables.")
     (license license:bsd-2)))
-
-(define-public libaom/fixed
-  (package
-    (inherit libaom)
-    (name "libaom")
-    (version "3.9.1")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://aomedia.googlesource.com/aom/")
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0wpbc2vnwnvgr2ig64rgy38bi3wg24kaxizzc0i403ar8dx6q3ax"))))))
 
 (define-public libmpeg2
   (package
