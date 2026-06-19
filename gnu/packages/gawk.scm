@@ -146,7 +146,7 @@ block-scoped lexical variables."))))
 (define-public mawk
   (package
     (name "mawk")
-    (version "1.3.4-20240905")
+    (version "1.3.4-20260302")
     (source
      (origin
        (method url-fetch)
@@ -154,7 +154,7 @@ block-scoped lexical variables."))))
                            "/mawk-" version ".tgz"))
        (sha256
         (base32
-         "1q4rfcv7ppfw4fra8hp8z0s4qnsv1x598ny4xwb026zsgn96g6d3"))
+         "0gb3cplwdc4qa43kss6sk8zi0krdhyiiqka5pvwh2jm8s1vqmh72"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
