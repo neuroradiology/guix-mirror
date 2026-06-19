@@ -343,7 +343,7 @@ compatible to GNU Pth.")
      (origin
        (method git-fetch)
        (uri (git-reference
-              (url "https://dev.gnupg.org/source/gnupg")
+              (url "https://github.com/gpg/gnupg")
               (commit (string-append "gnupg-" version))))
        (file-name (git-file-name name version))
        (sha256
