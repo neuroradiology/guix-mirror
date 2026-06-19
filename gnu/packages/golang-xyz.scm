@@ -8698,7 +8698,7 @@ encoding/decoding.  It has no dependencies.")
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/DeRuina/timberjack.git")
+             (url "https://github.com/DeRuina/timberjack")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
@@ -8714,7 +8714,7 @@ encoding/decoding.  It has no dependencies.")
     (synopsis "Package for writing logs to rolling files")
     (description
      "Timberjack is a Go log rolling library with support for size-based,
-     time-based, and manual rotation.")
+time-based, and manual rotation.")
     (license license:expat)))
 
 (define-public go-github-com-detailyang-go-fallocate
