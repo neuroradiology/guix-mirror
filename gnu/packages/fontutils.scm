@@ -73,6 +73,7 @@
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
+  #:use-module (gnu packages python-check)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
@@ -1065,15 +1066,15 @@ Font Object} fonts.")
 (define-public python-skia-pathops
   (package
     (name "python-skia-pathops")
-    (version "0.8.0")
+    (version "0.9.2")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "skia-pathops" version ".zip"))
-       (modules '((guix build utils)))
-       (snippet '(delete-file-recursively "src/cpp")) ;140+ MiB of stuff
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/fonttools/skia-pathops")
+              (commit (string-append "v" version))))
        (sha256
-        (base32 "1vlwl1w6sn8c78fsh1w549n3lk9v3v9hcp866vrsdr4byb7g2ani"))))
+        (base32 "0cr3pmr31i3dmnn4m55s6h9ciwdwpc2bq2w4mvr3ai813vdakg2k"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1090,10 +1091,13 @@ Font Object} fonts.")
                  "-std=c++17")))))))
     (native-inputs
      (list pkg-config
-           python-cython-0
+           python-cython-next
+           python-packaging
            python-pytest
-           python-setuptools-scm
-           unzip))
+           python-pytest-randomly
+           python-pytest-xdist
+           python-setuptools
+           python-setuptools-scm))
     (inputs (list skia))
     (home-page "https://github.com/fonttools/skia-pathops")
     (synopsis "Python bindings for the Skia library's Path Ops module")
