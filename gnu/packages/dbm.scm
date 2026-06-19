@@ -174,7 +174,10 @@ SQL, Key/Value, XML/XQuery or Java Object storage for their data model.")
            #:out-of-source? #true
            #:configure-flags
            #~(list
-              "CFLAGS=-g -O2 -Wno-error=implicit-function-declaration"
+              (string-append
+               "CFLAGS=-g -O2"
+               " -Wno-error=implicit-function-declaration"
+               " -Wno-error=incompatible-pointer-types")
               ;; Remove 7 MiB of .a files.
               "--disable-static"
 
