@@ -1766,14 +1766,14 @@ operate properly.")
 (define-public ffmpeg
   (package
     (name "ffmpeg")
-    (version "8.1.1")
+    (version "8.1.2")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://ffmpeg.org/releases/ffmpeg-"
                                   version ".tar.xz"))
               (sha256
                (base32
-                "1wzdaaf66233gbfkz07cbbk36qsz3f3n4x0108kg9648x7fkm1mn"))))
+                "0k2jggcp8akl64i0id5ba64ghancx422zbj5igk13hzhgdgfnjs6"))))
     (outputs '("out" "debug"))
     (build-system gnu-build-system)
     (inputs
