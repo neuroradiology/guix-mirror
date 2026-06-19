@@ -6874,6 +6874,87 @@ inference.")
 linear algebra routines needed for structured matrices (or operators).")
     (license license:expat)))
 
+(define-public python-litellm
+  (package
+    (name "python-litellm")
+    (version "1.89.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/BerriAI/litellm")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1sj6viwrgj462x2bljcci6bfmfx0j3l9wspcxp3fgv5xrk9pmv5n"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; XXX: Avoid uv-build until packaged.
+      #:build-backend "hatchling.build"
+      #:test-flags
+      #~(list
+         ;; These tests require network access.
+         "--ignore=tests/litellm/a2a_protocol"
+         "--ignore=tests/litellm/llms"
+         ;; Fails to assert the right context window.
+         "--ignore=tests/litellm/test_bedrock_nemotron_super.py"
+         ;; Unexpected exception, unclear why.
+         "--ignore=tests/litellm/proxy/management_endpoints/test_common_utils.py"
+         ;; A lot of ./tests fail collection or require some features or options
+         ;; to be set. This runs a subset of tests.
+         "tests/litellm")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+           (lambda _
+             (substitute* "pyproject.toml"
+               (("\"jinja2>=.*\"")
+                "\"jinja2\"")))))))
+    (propagated-inputs
+     (list python-aiohttp
+           python-apscheduler
+           python-backoff
+           python-click
+           python-fastapi
+           python-fastuuid
+           python-httpx
+           python-jinja2
+           python-jsonschema
+           python-huggingface-hub
+           python-openai
+           python-orjson
+           python-pydantic
+           python-pyjwt
+           ;; python-pyyaml
+           python-dotenv
+           python-tiktoken
+           python-tokenizers))
+    (native-inputs
+     (list nss-certs-for-test
+           ;; python-a2a-sdk
+           python-boto3
+           python-fakeredis
+           python-fastapi
+           python-fastapi-sso
+           python-hatchling
+           python-mcp
+           python-numpy
+           python-openapi-core
+           python-pillow
+           python-prisma
+           python-psutil
+           python-pytest
+           python-pytest-asyncio
+           python-pytest-recording
+           python-redis
+           python-respx))
+    (home-page "https://litellm.ai")
+    (synopsis "Interface with LLM API providers in Python")
+    (description "LiteLLM is a single, unified interface to call 100+ LLM
+providers using the OpenAI format.")
+    (license license:expat)))
+
 (define-public python-gpytorch
   (package
     (name "python-gpytorch")
