@@ -36,7 +36,8 @@
   #:use-module (guix git-download)
   #:use-module (guix utils)
   #:use-module (guix build-system copy)
-  #:use-module (guix build-system gnu))
+  #:use-module (guix build-system gnu)
+  #:use-module (guix build-system trivial))
 
 (define-public gawk
   (package
@@ -165,13 +166,7 @@ block-scoped lexical variables."))))
     (build-system gnu-build-system)
     (arguments
      (list
-      #:parallel-build? #f              ; Prevent a race condition.
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'install 'symlink-awk
-            (lambda _
-              (with-directory-excursion (string-append #$output "/bin")
-                (symlink "mawk" "awk")))))))
+      #:parallel-build? #f))            ; Prevent a race condition.
     (native-inputs
      (list bison))
     (home-page "https://invisible-island.net/mawk/mawk.html")
@@ -182,6 +177,26 @@ version aims to be smaller and faster than GNU Awk, at the expense of fewer
 features and extensions.  Further, it conforms to the POSIX 1003.2 (draft
 11.3) definition of the AWK language, plus some extensions.")
     (license license:gpl2)))
+
+(define-public mawk-as-awk-wrapper
+  (package/inherit mawk
+    (name "mawk-as-awk-wrapper")
+    (build-system trivial-build-system)
+    (arguments
+     (list
+      #:builder
+      (with-imported-modules '((guix build utils))
+        #~(begin
+            (use-modules (guix build utils))
+            (let ((bindir (string-append #$output "/bin"))
+                  (mawk (string-append #$(this-package-input "mawk")
+                                        "/bin/mawk")))
+              (mkdir-p bindir)
+              (symlink mawk (string-append bindir "/awk")))))))
+    (inputs (list mawk))
+    (description
+     "This package provides the @command{awk} command, implemented as a
+symbolic link to the @command{mawk} command from the same-named package.")))
 
 (define-public cppawk
   (package
