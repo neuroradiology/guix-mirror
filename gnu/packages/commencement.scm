@@ -2641,7 +2641,17 @@ exec " gcc-bin "/" program
   (package
     (inherit m4)
     (name "m4-boot0")
-    (source (bootstrap-origin (package-source m4)))
+    ;; XXX: 1.4.21 require <linux/fs.h> on lib/stackvma.c, which is not public
+    ;; in %bootstrap-linux-libre-headers, so keep 1.4.20 here.
+    (version "1.4.20")
+    (source (bootstrap-origin
+             (origin
+               (method url-fetch)
+               (uri (string-append "mirror://gnu/m4/m4-"
+                                   version ".tar.xz"))
+               (sha256
+                (base32
+                 "0axgilr6n88br7msm3ls8m4zlwgk4q3vcjqw1cknqpyg3hxfldp2")))))
     (inputs (%boot0-inputs))
     (arguments
      `(#:guile ,%bootstrap-guile
