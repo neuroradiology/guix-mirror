@@ -1383,13 +1383,16 @@ for the X11 resize-and-rotate (RandR) extension. @dots{}")
 The boundary between using an origin snippet versus a build phase to
 modify the sources of a package can be elusive.  Origin snippets are
 typically used to remove unwanted files such as bundled libraries,
-nonfree sources, or to apply simple substitutions.  The source derived
+nonfree sources, and to apply simple substitutions.  The source derived
 from an origin should produce a source that can be used to build the
 package on any system that the upstream package supports (i.e., act as
 the corresponding source).  In particular, origin snippets must not
 embed store items in the sources; such patching should rather be done
-using build phases.  Refer to the @code{origin} record documentation for
-more information (@pxref{origin Reference}).
+using build phases.  When the snippet is only composed of simple
+substitutions, also prefer using build phases, as using a snippet means
+the substitute server stores the files twice with negligible changes.
+Refer to the @code{origin} record documentation for more information
+(@pxref{origin Reference}).
 
 @node Cyclic Module Dependencies
 @subsection Cyclic Module Dependencies
