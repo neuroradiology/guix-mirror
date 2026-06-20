@@ -2335,30 +2335,42 @@ coverage.")
     (arguments
      (list
       ;; #:configure-flags #~(list "-DBUILD_NAJA_PYTHON=ON")
+      ;; #:configure-flags #~'("LDFLAGS=-lgtest")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'build 'prepare-build
             (lambda _
-              (substitute* "CMakeLists.txt"
-                (("include\\(thirdparty/CMakeLists.txt\\)") ""))))
+              (substitute* "thirdparty/CMakeLists.txt"
+                (("add_subdirectory\\(naja-verilog\\)") "")
+                (("add_subdirectory\\(googletest.*\\)") "")
+                (("add_subdirectory\\(cpptrace\\)") ""))
+              (copy-recursively
+               #$(origin
+                   (method git-fetch)
+                   (uri (git-reference
+                          (url "https://github.com/najaeda/naja-if")
+                          (commit "27ea776a0c3022fea0c29ccd14a4fb7daea941f0")))
+                   (file-name (git-file-name name version))
+                   (sha256
+                    (base32
+                     "1iyh6khyynml28jsy445xrm961gjrw1warmqgsnfgsmh3wjw47v9")))
+               "thirdparty/naja-if")))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
                 (invoke "make" "test")))))))
-    (native-inputs (list
-                    bison
-                    boost
-                    cpptrace
-                    flex
-                    fmt
-                    googletest
-                    naja-slang
-                    naja-verilog))
-    (inputs (list capnproto
-                  python
-                  python-scikit-build-core
-                  tbb
-                  zlib))
+    (native-inputs
+     (list bison
+           boost
+           capnproto
+           cpptrace
+           flex
+           fmt
+           googletest
+           naja-slang
+           naja-verilog
+           yosys))
+    (inputs (list python python-scikit-build-core tbb zlib))
     (home-page "https://github.com/najaeda")
     (synopsis "Structural Netlist API for post synthesis flow development")
     (description
