@@ -16,6 +16,7 @@
 ;;; Copyright © 2021 raid5atemyhomework <raid5atemyhomework@protonmail.com>
 ;;; Copyright © 2023 Bruno Victal <mirai@makinata.eu>
 ;;; Copyright © 2024 Nicolas Graves <ngraves@ngraves.fr>
+;;; Copyright © 2026 Amy Pillow <amypillow@lavache.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -669,14 +670,19 @@ user-land--i.e., those not needed during boot."
                (not (any file-system-needed-for-boot? users))))
            devices)))
 
-(define (operating-system-boot-mapped-devices os)
+(define* (operating-system-boot-mapped-devices os #:optional (bootloader? #f))
   "Return the subset of mapped devices that must be installed during boot,
 from the initrd."
   (let ((devices      (operating-system-mapped-devices os))
         (file-systems (operating-system-file-systems os)))
    (filter (lambda (md)
              (let ((users (mapped-device-users md file-systems)))
-               (any file-system-needed-for-boot? users)))
+               (any
+                (lambda (u)
+                  (and (file-system-needed-for-boot? u)
+                       (or (not bootloader?)
+                           (not (file-system-exclude-from-bootloader? u)))))
+                users)))
            devices)))
 
 (define operating-system-bootloader-crypto-devices
@@ -686,7 +692,7 @@ from the initrd."
     (let* ((luks-devices (filter (lambda (m)
                                    (eq? luks-device-mapping
                                         (mapped-device-type m)))
-                                 (operating-system-boot-mapped-devices os)))
+                                 (operating-system-boot-mapped-devices os #t)))
            (uuid-crypto-devices non-uuid-crypto-devices
                                 (partition (compose uuid? mapped-device-source)
                                            luks-devices)))
