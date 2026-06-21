@@ -249,7 +249,7 @@
 (define-public ani-cli
   (package
     (name "ani-cli")
-    (version "4.9")
+    (version "4.14")
     (source
      (origin
        (method git-fetch)
@@ -258,7 +258,7 @@
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0ihiiwxgimf9q6hd4g9xxmxps8ngrwl4vwvd8mymmb7dcjjrwfzg"))))
+        (base32 "0jm26w53nd70dfmkdaia8gqsmly80g1rvjgdyzwirc1xvw68l81v"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -269,26 +269,29 @@
           (delete 'build)               ;nothing to build
           (replace 'install
             (lambda _
-              (install-file "ani-cli" (string-append #$output "/bin"))
+              (install-file "ani-cli"
+                            (string-append #$output "/bin"))
               (install-file "ani-cli.1"
                             (string-append #$output "/share/man/man1"))))
           (add-after 'install 'wrap
             (lambda* (#:key inputs #:allow-other-keys)
               (define (bin command)
-                (dirname (search-input-file
-                          inputs (string-append "bin/" command))))
+                (dirname (search-input-file inputs
+                                            (string-append "bin/" command))))
               (wrap-program (string-append #$output "/bin/ani-cli")
                 `("PATH" ":" prefix
-                  ,(map bin (list "aria2c"
-                                  "curl"
-                                  "ffmpeg"
-                                  "fzf"
-                                  "grep"
-                                  "mpv"
-                                  "sed"
-                                  "tput"
-                                  "uname"
-                                  "yt-dlp")))))))))
+                  ,(map bin
+                        (list "aria2c"
+                              "curl"
+                              "ffmpeg"
+                              "fzf"
+                              "grep"
+                              "mpv"
+                              "openssl"
+                              "sed"
+                              "tput"
+                              "uname"
+                              "yt-dlp")))))))))
     (inputs (list aria2
                   bash-minimal
                   coreutils
@@ -298,6 +301,7 @@
                   grep
                   mpv
                   ncurses
+                  openssl
                   sed
                   yt-dlp))
     (native-search-paths
