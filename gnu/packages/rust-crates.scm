@@ -44133,6 +44133,61 @@ fn main() {
                                            rust-wit-bindgen-rt-0.39.0
                                            rust-zerocopy-0.8.26
                                            rust-zerocopy-derive-0.8.26))
+                     (cjseq =>
+                            (list rust-anstream-1.0.0
+                                  rust-anstyle-1.0.14
+                                  rust-anstyle-parse-1.0.0
+                                  rust-anstyle-query-1.1.5
+                                  rust-anstyle-wincon-3.0.11
+                                  rust-bumpalo-3.20.3
+                                  rust-cfg-if-1.0.4
+                                  rust-clap-4.6.1
+                                  rust-clap-builder-4.6.0
+                                  rust-clap-derive-4.6.1
+                                  rust-clap-lex-1.1.0
+                                  rust-colorchoice-1.0.5
+                                  rust-console-error-panic-hook-0.1.7
+                                  rust-futures-core-0.3.32
+                                  rust-futures-task-0.3.32
+                                  rust-futures-util-0.3.32
+                                  rust-getrandom-0.2.17
+                                  rust-heck-0.5.0
+                                  rust-is-terminal-polyfill-1.70.2
+                                  rust-itoa-1.0.18
+                                  rust-js-sys-0.3.102
+                                  rust-libc-0.2.186
+                                  rust-memchr-2.8.2
+                                  rust-once-cell-1.21.4
+                                  rust-once-cell-polyfill-1.70.2
+                                  rust-pin-project-lite-0.2.17
+                                  rust-ppv-lite86-0.2.21
+                                  rust-proc-macro2-1.0.106
+                                  rust-quote-1.0.45
+                                  rust-rand-0.8.6
+                                  rust-rand-chacha-0.3.1
+                                  rust-rand-core-0.6.4
+                                  rust-rustversion-1.0.22
+                                  rust-serde-1.0.228
+                                  rust-serde-wasm-bindgen-0.6.5
+                                  rust-serde-core-1.0.228
+                                  rust-serde-derive-1.0.228
+                                  rust-serde-json-1.0.150
+                                  rust-slab-0.4.12
+                                  rust-strsim-0.11.1
+                                  rust-syn-2.0.118
+                                  rust-unicode-ident-1.0.24
+                                  rust-utf8parse-0.2.2
+                                  rust-wasi-0.11.1+wasi-snapshot-preview1
+                                  rust-wasm-bindgen-0.2.125
+                                  rust-wasm-bindgen-macro-0.2.125
+                                  rust-wasm-bindgen-macro-support-0.2.125
+                                  rust-wasm-bindgen-shared-0.2.125
+                                  rust-web-sys-0.3.102
+                                  rust-windows-link-0.2.1
+                                  rust-windows-sys-0.61.2
+                                  rust-zerocopy-0.8.52
+                                  rust-zerocopy-derive-0.8.52
+                                  rust-zmij-1.0.21))
                      (clamav =>
                              (list rust-adler2-2.0.0
                                    rust-adler32-1.2.0

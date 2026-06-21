@@ -47,6 +47,7 @@
 ;;; Copyright © 2025 Ahmad Jarara <ajarara@fastmail.com>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
 ;;; Copyright © 2025 dan <i@dan.games>
+;;; Copyright © 2026 Anderson Torres <anderson.torres.8519@gmail.com>
 ;;; Copyright © 2026 Daniel Khodabakhsh <d@niel.khodabakh.sh>
 ;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
@@ -952,6 +953,28 @@ Rust source code.")
      "This package provides a Cargo extension to run the build artifacts
 through tools like `gdb`.")
     (license license:gpl3)))
+
+(define-public cjseq
+  (package
+    (name "cjseq")
+    (version "0.4.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "cjseq" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "0ap54v5p4s7px61vwdpkd38msc0ci43ymn6pz7i9z9bagcqzcn2y"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list #:install-source? #f))
+    (inputs (cargo-inputs 'cjseq))
+    (home-page "https://github.com/cityjson/cjseq")
+    (synopsis "Create and manipulate CityJSONSeq files")
+    (description
+     "This package provides a command-line tool for create and manipulate
+@url{https://www.cityjson.org/cityjsonseq/, CityJSONSeq} files.")
+    (license license:expat)))
 
 (define-public cocogitto
   (package
