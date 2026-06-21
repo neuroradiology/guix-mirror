@@ -217,7 +217,8 @@ printing, and psresize, for adjusting page sizes.")
                              (search-input-directory
                               %build-inputs
                               "share/fonts/type1/ghostscript"))
-
+              ;; Fix build with gcc16.
+              "CFLAGS=-g -O2 -std=gnu17"
               #$@(if (%current-target-system)
                      '(;; Specify the native compiler, which is used to build 'echogs'
                        ;; and other intermediary tools when cross-compiling; see
