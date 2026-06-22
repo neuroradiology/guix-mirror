@@ -767,6 +767,33 @@ for day to day programming.")
     ;; With static-linking exception
     (license license:lgpl2.1+)))
 
+(define-public ocaml-camlimages
+  (package
+    (name "ocaml-camlimages")
+    (version "5.0.4") ;SATySFi 0.0.11 requires < 5.0.5
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://gitlab.com/camlspotter/camlimages.git/")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1m2c76ghisg73dikz2ifdkrbkgiwa0hcmp21f2fm2rkbf02rq3f4"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list ocaml-odoc))
+    (native-inputs (list ocaml-base ocaml-stdio ocaml-cppo dune-configurator
+                         ocaml-findlib))
+    (home-page "https://gitlab.com/camlspotter/camlimages")
+    (synopsis "Image processing library for OCaml")
+    (description
+     "An image processing library, which provides loading and saving various
+image formats with an interface for the Caml graphics library.  It has
+also an interface with the FreeType library to draw texts using
+TrueType fonts.")
+    ;; With OCaml linking exception
+    (license license:lgpl2.1)))
+
 (define-public ocaml-camlpdf
   (package
     (name "ocaml-camlpdf")
