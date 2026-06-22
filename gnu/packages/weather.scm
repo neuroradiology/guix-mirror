@@ -51,7 +51,7 @@
         (base32 "1p1a7lfa26rfjz2j3x8izsdwncsfac2zizl63n9lay1s0cx5b9a4"))))
     (build-system go-build-system)
     (arguments '(#:import-path "github.com/schachmat/wego"))
-    (propagated-inputs
+    (native-inputs
      (list go-github-com-mattn-go-colorable
            go-github-com-mattn-go-runewidth
            go-github-com-muesli-mango
