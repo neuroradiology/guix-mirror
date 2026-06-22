@@ -9585,6 +9585,44 @@ generator.")
 OCaml compilers.")
     (license license:expat)))
 
+(define-public satysfi
+  (package
+    (name "satysfi")
+    (version "0.0.11")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/gfngfn/SATySFi")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zkkxyv19d3zqcf0qpkbp7yhfz7f3iirmsqb95xdw8f6ai8sirvr"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list ocaml-batteries
+                             ocaml-camlimages
+                             ocaml-camlpdf/satysfi
+                             ocaml-core-kernel
+                             ocaml-cppo
+                             ocaml-menhir
+                             ocaml-otfed
+                             ocaml-omd
+                             ocaml-ppx-deriving
+                             ocaml-re
+                             ocaml-yojson-with-position))
+    (home-page "https://github.com/gfngfn/SATySFi")
+    (synopsis "A statically-typed, functional typesetting system")
+    (description
+     "SATySFi is a new typesetting system equipped with a statically-typed,
+functional programming language.  It consists mainly of two layers;
+the text layer and the program layer.  The former is for writing
+documents in LaTeX-like syntax.  The latter, which has OCaml-like
+syntax, is for defining functions and commands.  SATySFi enables you
+to write documents markuped with flexible commands of your own making.
+In addition, its informative type error reporting will be a good help
+to your writing.")
+    (license license:lgpl3)))
+
 (define-public ocaml-angstrom
   (package
     (name "ocaml-angstrom")
