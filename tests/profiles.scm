@@ -588,6 +588,7 @@
         (return (equal? (map entry->sexp (manifest-entries manifest))
                         (map entry->sexp (manifest-entries manifest2))))))))
 
+(unless %store (test-skip 1))
 (test-equal "collision"
   '(("guile-bootstrap" "2.0") ("guile-bootstrap" "42"))
   (guard (c ((profile-collision-error? c)
@@ -610,6 +611,7 @@
                                                     #:locales? #f)))
         (return #f)))))
 
+(unless %store (test-skip 1))
 (test-equal "collision of propagated inputs"
   '(("guile-bootstrap" "2.0") "p1"
     <> ("guile-bootstrap" "42") "p2")
@@ -822,6 +824,7 @@
                           get-string-all)
                         "Heya!")))))
 
+(unless %store (test-skip 1))
 (test-equalm "union vs. dangling symlink"        ;<https://bugs.gnu.org/26949>
   "does-not-exist"
   (mlet* %store-monad
@@ -845,6 +848,7 @@
       (built-derivations (list drv))
       (return (readlink (readlink (string-append profile "/dangling")))))))
 
+(unless %store (test-skip 1))
 (test-equalm "profile in profile"
   '("foo" "0")
 

@@ -147,6 +147,7 @@
            (return (list outer inner (parameter)))))
      '(outside inside outside))))
 
+(unless %store (test-skip 1))
 (test-assert "mlet* + text-file + package-file"
   (run-with-store %store
     (mlet* %store-monad ((guile (package-file %bootstrap-guile "bin/guile"))
@@ -155,6 +156,7 @@
                       guile)))
     #:guile-for-build (package-derivation %store %bootstrap-guile)))
 
+(unless %store (test-skip 1))
 (test-assert "package-file, default system"
   ;; The default system should be the one at '>>=' time, not the one at
   ;; invocation time.  See <http://bugs.gnu.org/18002>.
@@ -169,6 +171,7 @@
                                        "/bin/ls"))))
     #:guile-for-build (package-derivation %store %bootstrap-guile)))
 
+(unless %store (test-skip 1))
 (test-assert "package-file + package->cross-derivation"
   (run-with-store %store
     (mlet* %store-monad ((target -> "mips64el-linux-gnu")
@@ -179,6 +182,7 @@
         (return (string=? file (string-append output "/bin/ls")))))
     #:guile-for-build (package-derivation %store %bootstrap-guile)))
 
+(unless %store (test-skip 1))
 (test-assert "interned-file"
   (run-with-store %store
     (mlet* %store-monad ((file -> (search-path %load-path "guix.scm"))

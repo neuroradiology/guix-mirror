@@ -20,6 +20,9 @@
 # Test the 'guix shell' alias.
 #
 
+. "$abs_top_srcdir/tests/utils.sh"
+skip_unless_test_store_is_usable
+
 guix shell --version
 
 configdir="t-guix-shell-config-$$"

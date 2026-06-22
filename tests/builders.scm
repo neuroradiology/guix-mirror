@@ -73,6 +73,7 @@
          (file-exists? out-path)
          (valid-path? %store out-path))))
 
+(unless %store (test-skip 1))
 (test-assert "url-fetch, file"
   (let* ((file (search-path %load-path "guix.scm"))
          (hash (call-with-input-file file port-sha256))
@@ -80,6 +81,7 @@
     (and (file-exists? out)
          (valid-path? %store out))))
 
+(unless %store (test-skip 1))
 (test-assert "url-fetch, file URI"
   (let* ((file (search-path %load-path "guix.scm"))
          (hash (call-with-input-file file port-sha256))
@@ -89,6 +91,7 @@
     (and (file-exists? out)
          (valid-path? %store out))))
 
+(unless %store (test-skip 1))
 (test-equal "git-fetch, local URI"
   '("." ".." "a.txt" "b.scm")
   (let ((nonce (random-text)))

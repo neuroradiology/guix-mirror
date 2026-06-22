@@ -35,6 +35,7 @@
 
 (test-begin "store-database")
 
+(unless %store (test-skip 1))
 (test-assert "register-items"
   (let ((file (string-append (%store-prefix) "/" (make-string 32 #\f)
                              "-fake")))
@@ -57,6 +58,7 @@
            (list (stat:mtime (lstat file))
                  (stat:mtime (lstat ref)))))))
 
+(unless %store (test-skip 1))
 (test-equal "register-items, directory"
   '(1 1 1)
   (let ((file (string-append (%store-prefix) "/" (make-string 32 #\f)

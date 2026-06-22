@@ -691,6 +691,9 @@ SH_TESTS =					\
   tests/guix-repl.sh     			\
   tests/guix-lint.sh
 
+# Shell test library.
+EXTRA_DIST += tests/utils.sh
+
 TESTS = $(SCM_TESTS) $(SH_TESTS)
 
 AM_TESTS_ENVIRONMENT = abs_top_srcdir="$(abs_top_srcdir)" GUILE_AUTO_COMPILE=0

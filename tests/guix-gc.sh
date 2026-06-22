@@ -20,6 +20,9 @@
 # Test the `guix gc' command-line utility.
 #
 
+. "$abs_top_srcdir/tests/utils.sh"
+skip_unless_test_store_is_usable
+
 guix gc --version
 
 trap "rm -f guix-gc-root" EXIT

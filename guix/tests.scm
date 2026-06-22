@@ -109,6 +109,15 @@
       ;; building everything in the temporary test store.
       (%guile-for-build (package-derivation store %bootstrap-guile))
 
+      ;; Ensure it can be built so that we can fail early otherwise.
+      (guard (c ((store-protocol-error? c)
+                 (format (current-error-port)
+                  "could not build guile-for-build package '~a'
+Hint: Ensure there is network connectivity.~%"
+                  (package-name %bootstrap-guile))
+                 (raise c)))
+        (build-derivations store (list (%guile-for-build))))
+
       store)))
 
 (define (bootstrap-binary-file program system)
@@ -249,8 +258,9 @@ given by REPLACEMENT."
 (define-syntax-rule (test-assertm name exp)
   "Like 'test-assert', but EXP is a monadic value.  A new connection to the
 store is opened."
-  (test-assert name
-    (let ((store (open-connection-for-tests)))
+  (let ((store (open-connection-for-tests)))
+    (unless store (test-skip 1))
+    (test-assert name
       (dynamic-wind
         (const #t)
         (lambda ()

@@ -40,6 +40,7 @@
 
 (test-begin "union")
 
+(unless %store (test-skip 1))
 (test-assert "union-build with symlink to directory"
   ;; http://bugs.gnu.org/17083
   ;; Here both ONE and TWO provide an element called 'foo', but in ONE it's a
@@ -88,7 +89,6 @@
 (test-skip (if (and %store (network-reachable?))
                0
                1))
-
 (test-assert "union-build"
   (let* ((inputs  (map (lambda (package)
                          (list (package-name package)
@@ -124,6 +124,7 @@
                 ;; new 'bin' sub-directory in the profile.
                 (eq? 'directory (stat:type (lstat "bin"))))))))
 
+(unless %store (test-skip 1))
 (test-assert "union-build collision first & last"
   (let* ((guile   (package-derivation %store %bootstrap-guile))
          (fake    (build-expression->derivation
@@ -164,6 +165,7 @@
                      (string-append (derivation->output-path fake)
                                     "/bin/guile"))))))
 
+(unless %store (test-skip 1))
 (test-assert "union-build #:create-all-directories? #t"
   (let* ((build  `(begin
                     (use-modules (guix build union))

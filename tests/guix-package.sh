@@ -24,6 +24,9 @@
 # Test the `guix package' command-line utility.
 #
 
+. "$abs_top_srcdir/tests/utils.sh"
+skip_unless_test_store_is_usable
+
 guix package --version
 
 readlink_base ()

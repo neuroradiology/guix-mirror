@@ -220,6 +220,7 @@
     (close-inferior inferior)
     result))
 
+(unless %store (test-skip 1))
 (test-equal "inferior-eval-with-store"
   (add-text-to-store %store "foo" "Hello, world!")
   (let* ((inferior (open-inferior %top-builddir
@@ -229,6 +230,7 @@
                                  (add-text-to-store store "foo"
                                                     "Hello, world!")))))
 
+(unless %store (test-skip 1))
 (test-assert "inferior-eval-with-store, &store-protocol-error"
   (let* ((inferior (open-inferior %top-builddir
                                   #:command "scripts/guix")))
@@ -241,6 +243,7 @@
                                                       "uh uh")))
       #f)))
 
+(unless %store (test-skip 1))
 (test-equal "inferior-eval-with-store, exception"
   '(the-answer = 42)
   (let ((inferior (open-inferior %top-builddir
@@ -252,6 +255,7 @@
                                 '(lambda (store)
                                    (throw 'the-answer '= 42))))))
 
+(unless %store (test-skip 1))
 (test-equal "inferior-eval-with-store, not a procedure"
   'wrong-type-arg
   (let ((inferior (open-inferior %top-builddir
@@ -261,6 +265,7 @@
                (car (inferior-exception-arguments c))))
      (inferior-eval-with-store inferior %store '(+ 1 2)))))
 
+(unless %store (test-skip 1))
 (test-equal "inferior-package-derivation"
   (map derivation-file-name
        (list (package-derivation %store %bootstrap-guile "x86_64-linux")
@@ -279,6 +284,7 @@
 (unless (package-replacement sqlite)
   (test-skip 1))
 
+(unless %store (test-skip 1))
 (test-equal "inferior-package-replacement"
   (package-derivation %store
                       (package-replacement sqlite)

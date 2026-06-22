@@ -34,6 +34,9 @@
   #:use-module (ice-9 match)
   #:use-module ((ice-9 ftw) #:select (scandir)))
 
+(define %store
+  (open-connection-for-tests))
+
 (define (assert-exit x)
   (primitive-exit (if x 0 1)))
 
@@ -305,28 +308,27 @@
        (kill pid SIGKILL)
        result))))
 
+(unless %store (test-skip 1))
 (skip-if-unsupported)
 (test-equal "eval/container, exit status"
   42
-  (let* ((store  (open-connection-for-tests))
-         (status (run-with-store store
-                   (eval/container #~(exit 42)))))
+  (let ((status (run-with-store %store
+                  (eval/container #~(exit 42)))))
     (close-connection store)
     (status:exit-val status)))
 
+(unless %store (test-skip 1))
 (skip-if-unsupported)
 (test-assert "eval/container, writable user mapping"
   (call-with-temporary-directory
    (lambda (directory)
-     (define store
-       (open-connection-for-tests))
      (define result
        (string-append directory "/r"))
      (define requisites*
        (store-lift requisites))
 
      (call-with-output-file result (const #t))
-     (run-with-store store
+     (run-with-store %store
        (mlet %store-monad ((status (eval/container
                                     #~(begin
                                         (use-modules (ice-9 ftw))
@@ -342,24 +344,22 @@
                            (reqs   (requisites*
                                     (list (derivation->output-path
                                            (%guile-for-build))))))
-         (close-connection store)
          (return (and (zero? (pk 'status status))
                       (lset= string=? (cons* "." ".." (map basename reqs))
                              (pk (call-with-input-file result read))))))))))
 
+(unless %store (test-skip 1))
 (skip-if-unsupported)
 (test-assert "eval/container, non-empty load path"
   (call-with-temporary-directory
    (lambda (directory)
-     (define store
-       (open-connection-for-tests))
      (define result
        (string-append directory "/r"))
      (define requisites*
        (store-lift requisites))
 
      (mkdir result)
-     (run-with-store store
+     (run-with-store %store
        (mlet %store-monad ((status (eval/container
                                     (with-imported-modules '((guix build utils))
                                       #~(begin
@@ -370,7 +370,6 @@
                                            (source result)
                                            (target "/result")
                                            (writable? #t))))))
-         (close-connection store)
          (return (and (zero? status)
                       (file-is-directory?
                        (string-append result "/a/b/c")))))))))

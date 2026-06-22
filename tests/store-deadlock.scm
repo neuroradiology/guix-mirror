@@ -50,41 +50,40 @@
 (%graft? #f)
 
 
-(test-begin "store-deadlock")
+(unless (open-connection-for-tests) (test-skip 1))
+(test-group "store-deadlock"
 
-(test-equal "no deadlock"                   ;https://issues.guix.gnu.org/31785
-  '(thread1 thread2 thread3)
+  (test-equal "no deadlock"                   ;https://issues.guix.gnu.org/31785
+    '(thread1 thread2 thread3)
 
-  ;; This test checks for the absence of a deadlock when guix-daemon spawns
-  ;; several child processes (one for each client) that compete to build the
-  ;; same set of derivations.  See <https://issues.guix.gnu.org/31785>.
-  (let* ((drvs (cons top-drv input-drvs))
-         (builder (lambda (name lst)
-                    (call-with-new-thread
-                     (lambda ()
-                       (with-store store
-                         (set-build-options store
-                                            #:verbosity 3
-                                            #:max-build-jobs 1)
-                         (run-with-store store
-                           (mlet %store-monad ((lst (mapm %store-monad
-                                                          lower-object lst)))
-                             (mbegin %store-monad
-                               (built-derivations lst)
-                               (return name)))))))))
-         (thread1 (builder 'thread1 drvs))
-         (thread2 (begin
-                    (sleep 1)
-                    (builder 'thread2 drvs)))
-         (thread3 (begin
-                    (sleep 1)
-                    (builder 'thread3 drvs))))
+    ;; This test checks for the absence of a deadlock when guix-daemon spawns
+    ;; several child processes (one for each client) that compete to build the
+    ;; same set of derivations.  See <https://issues.guix.gnu.org/31785>.
+    (let* ((drvs (cons top-drv input-drvs))
+           (builder (lambda (name lst)
+                      (call-with-new-thread
+                       (lambda ()
+                         (with-store store
+                           (set-build-options store
+                                              #:verbosity 3
+                                              #:max-build-jobs 1)
+                           (run-with-store store
+                             (mlet %store-monad ((lst (mapm %store-monad
+                                                            lower-object lst)))
+                               (mbegin %store-monad
+                                 (built-derivations lst)
+                                 (return name)))))))))
+           (thread1 (builder 'thread1 drvs))
+           (thread2 (begin
+                      (sleep 1)
+                      (builder 'thread2 drvs)))
+           (thread3 (begin
+                      (sleep 1)
+                      (builder 'thread3 drvs))))
 
-    ;; This test should complete in less than a minute; if not, there's a
-    ;; deadlock.
-    (let ((deadline (+ (current-time) 120)))
-      (list (join-thread thread1 deadline 'timeout)
-            (join-thread thread2 deadline 'timeout)
-            (join-thread thread3 deadline 'timeout)))))
-
-(test-end)
+      ;; This test should complete in less than a minute; if not, there's a
+      ;; deadlock.
+      (let ((deadline (+ (current-time) 120)))
+        (list (join-thread thread1 deadline 'timeout)
+              (join-thread thread2 deadline 'timeout)
+              (join-thread thread3 deadline 'timeout))))))

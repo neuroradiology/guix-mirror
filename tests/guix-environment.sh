@@ -20,6 +20,9 @@
 # Test 'guix environment'.
 #
 
+. "$abs_top_srcdir/tests/utils.sh"
+skip_unless_test_store_is_usable
+
 set -e
 
 guix environment --version

@@ -23,6 +23,9 @@
 # Test the `guix build' command-line utility.
 #
 
+. "$abs_top_srcdir/tests/utils.sh"
+skip_unless_test_store_is_usable
+
 guix build --version
 
 # Should fail.

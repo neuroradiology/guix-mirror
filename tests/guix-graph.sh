@@ -21,6 +21,9 @@
 # Test the 'guix graph' command-line utility.
 #
 
+. "$abs_top_srcdir/tests/utils.sh"
+skip_unless_test_store_is_usable
+
 module_dir="t-guix-graph-$$"
 mkdir "$module_dir"
 

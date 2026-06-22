@@ -20,6 +20,9 @@
 # Test the `guix package' aliases.
 #
 
+. "$abs_top_srcdir/tests/utils.sh"
+skip_unless_test_store_is_usable
+
 guix install --version
 
 readlink_base ()
