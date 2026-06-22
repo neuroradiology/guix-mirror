@@ -764,6 +764,32 @@ maps (because they are not addressable using Go reflection).")
 the notification area.")
     (license license:asl2.0)))
 
+(define-public go-fortio-org-safecast
+  (package
+   (name "go-fortio-org-safecast")
+   (version "1.2.0")
+   (source
+    (origin
+     (method git-fetch)
+     (uri (git-reference
+           (url "https://github.com/fortio/safecast")
+           (commit (string-append "v" version))))
+     (file-name (git-file-name name version))
+     (sha256
+      (base32 "1k9am5nd3z63nciasj7pg1028v76jjna3gvbj02kwn6kzi6scxp1"))))
+   (build-system go-build-system)
+   (arguments
+    (list
+     #:import-path "fortio.org/safecast"))
+   (home-page "https://fortio.org/safecast")
+   (synopsis "Safetly cast between numeric types in Go")
+   (description
+    "Package safecast allows you to safely cast between numeric
+types in Go and return errors (or panic when using the Must*
+variants) when the cast would result in a loss of precision, range
+or sign.")
+   (license license:asl2.0)))
+
 (define-public go-git-sr-ht-rjarry-go-opt
   (package
     (name "go-git-sr-ht-rjarry-go-opt")
