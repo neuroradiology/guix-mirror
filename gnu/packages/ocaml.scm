@@ -8722,6 +8722,33 @@ Additionally, OMD implements a few GitHub Markdown features, an
 extension mechanism, and some other features.")
     (license license:isc)))
 
+(define-public ocaml-otfed
+  (package
+    (name "ocaml-otfed")
+    (version "0.3.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/gfngfn/otfed")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xjx74qwgyixvxbcvcb0qrhs9yixxhfk8bb79vxwzb5aina4n4a7"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list ocaml-base ocaml-stdio ocaml-ppx-deriving
+                             ocaml-uutf ocaml-ppx-inline-test))
+    (native-inputs (list ocaml-alcotest))
+    (home-page "https://github.com/gfngfn/otfed")
+    (synopsis "OpenType font format encoder and decoder written in OCaml")
+    (description
+     "This library is an in-memory decoder for the OpenType font data
+format.  It provides low-level access to font tables and functions to
+decode some of them.  This package has been developed with the
+intension of reformulating @url{https://erratique.ch/software/otfm,
+Otfm} for SATySFi.")
+    (license license:expat)))
+
 (define-public ocaml-fftw3
   (package
     (name "ocaml-fftw3")
