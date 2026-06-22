@@ -8673,6 +8673,33 @@ documentation comments, formatted using Odoc syntax, an extension of the
 language understood by ocamldoc.")
     (license license:isc)))
 
+(define-public ocaml-omd
+  (package
+    (name "ocaml-omd")
+    (version "1.3.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ocaml-community/omd")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0kn8c5647wflnrf8k5g22x2vfm2py8vy2iiflaqk8shxg2l1dq9x"))))
+    (build-system dune-build-system)
+    (propagated-inputs (list ocaml-uutf ocaml-uucp ocaml-uunf
+                             ocaml-dune-build-info))
+    (native-inputs (list ocaml-ppx-expect))
+    (home-page "https://github.com/ocaml-community/omd")
+    (synopsis "Markdown frontend in pure OCaml")
+    (description
+     "This Markdown library is implemented using only pure OCaml (including
+I/O operations provided by the standard OCaml compiler distribution).
+OMD is meant to be as faithful as possible to the original Markdown.
+Additionally, OMD implements a few GitHub Markdown features, an
+extension mechanism, and some other features.")
+    (license license:isc)))
+
 (define-public ocaml-fftw3
   (package
     (name "ocaml-fftw3")
