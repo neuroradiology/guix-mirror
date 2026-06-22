@@ -6390,6 +6390,28 @@ yojson package.  The program @code{atdgen} can be used to derive OCaml-JSON
 serializers and deserializers from type definitions.")
     (license license:bsd-3)))
 
+(define-public ocaml-yojson-with-position
+  (package
+    (inherit ocaml-yojson)
+    (name "ocaml-yojson-with-position")
+    (version "1.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/gfngfn/yojson-with-position")
+             (commit (string-append "v" version "+satysfi"))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "17s5xrnpim54d1apy972b5l08bph4c0m5kzbndk600fl0vnlirnl"))))
+    (build-system dune-build-system)
+    (arguments (list)) ;do not specify the package name
+    (propagated-inputs (list ocaml-easy-format ocaml-biniou))
+    (native-inputs (list ocaml-cppo))
+    (home-page "https://github.com/gfngfn/yojson-with-position")
+    (description (string-append (package-description ocaml-yojson)
+                                "  This is a fork used by SATySFi."))))
+
 (define-public ocaml-ppx-yojson-conv-lib
   (package
     (name "ocaml-ppx-yojson-conv-lib")
