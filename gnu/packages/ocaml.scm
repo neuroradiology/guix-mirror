@@ -806,6 +806,30 @@ writing, and modifying PDF files.  It serves as the foundation for the
 @command{cpdf} command-line tool and various API bindings.")
     (license license:lgpl2.1+)))
 
+(define-public ocaml-camlpdf/satysfi
+  (hidden-package
+   (package
+     (inherit ocaml-camlpdf)
+     (version "2.3.1")
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/gfngfn/camlpdf")
+               (commit (string-append "v" version "+satysfi"))))
+        (file-name (git-file-name (package-name ocaml-camlpdf) version))
+        (sha256
+         (base32 "1s8wcqdkl1alvfcj67lhn3qdz8ikvd1v64f4q6bi4c0qj9lmp30k"))
+        (modules '((guix build utils)))
+        (snippet
+         '(begin
+            (substitute* "Makefile"
+              (("\\$\\(shell which ocamlopt\\)")
+               "ocamlopt"))))))
+     (home-page "https://github.com/gfngfn/camlpdf")
+     (description (string-append (package-description ocaml-camlpdf)
+                                 "  This is a fork for SATySFi.")))))
+
 (define-public ocaml-cudf
   (package
     (name "ocaml-cudf")
