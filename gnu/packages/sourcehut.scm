@@ -132,3 +132,29 @@
      "This package provides shared support code for sr.ht source control
 services.")
     (license license:agpl3)))
+
+(define-public python-todo-sr-ht
+  (package
+    (name "python-todo-sr-ht")
+    (version "0.84.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.sr.ht/~sircmpwn/todo.sr.ht")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0xdvjff0n8z6mv5bg2qm3fkj58g88kxaq7h7w064im0pp6yyr57k"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #false))                   ;there are none
+    (propagated-inputs
+     (list python-core-sr-ht))
+    (native-inputs
+     (list python-setuptools python-setuptools-scm))
+    (home-page "https://git.sr.ht/~sircmpwn/todo.sr.ht")
+    (synopsis "Code for the sr.ht ticket tracking service")
+    (description
+     "This repository contains the code for the sr.ht ticket tracking service.")
+    (license license:agpl3)))
