@@ -78,6 +78,32 @@
      "This package contains code shared among all sr.ht projects.")
     (license license:bsd-3)))
 
+(define-public python-hub-sr-ht
+  (package
+    (name "python-hub-sr-ht")
+    (version "0.29.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.sr.ht/~sircmpwn/hub.sr.ht")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0c9x4kg7i5hzkcjj213fmmvq97jx2azc0aqk41igyy8fsmsm8yda"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #false))                   ;there are none
+    (propagated-inputs
+     (list python-core-sr-ht))
+    (native-inputs
+     (list python-setuptools python-setuptools-scm))
+    (home-page "https://git.sr.ht/~sircmpwn/hub.sr.ht")
+    (synopsis "Code for the sr.ht project hub")
+    (description
+     "This repository contains the code for the sr.ht project hub.")
+    (license license:agpl3)))
+
 (define-public python-lists-sr-ht
   (package
     (name "python-lists-sr-ht")
