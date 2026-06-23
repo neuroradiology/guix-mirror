@@ -123,16 +123,17 @@
   ;; everything.
   ;;
   ;; ex:
-  ;; tar xf /gnu/store/...-firefox-123.4.source.tar.xz -O \
-  ;;     firefox-123.4/browser/locales/l10n-changesets.json | grep revision
-  (let ((commit "9929bc50607f8c2aac9db5329a596997eee1cabb"))
+  ;; tar xf /gnu/store/...-firefox-123.4.source.tar.xz --wildcards -O \
+  ;;     firefox-*/browser/locales/l10n-changesets.json \
+  ;;     | grep revision | sort | uniq
+  (let ((commit "ec0a48f0301f2c82c2d3fe9fbe07e30869bb345b"))
     (origin
       (method git-fetch)
       (uri (git-reference
             (url "https://github.com/mozilla-l10n/firefox-l10n.git")
             (commit commit)))
       (file-name (git-file-name "firefox-l10n" commit))
-      (sha256 (base32 "1ka78jhbhgvxby29q7ni5lim5c4977qdixd50cylnvb4807cli6l")))))
+      (sha256 (base32 "0f4h8dwih1gv9s0bkiaqv3dy066n5yfydr1aa7s6hl2h1rc51plg")))))
 
 (define* (make-librewolf-source #:key version firefox-hash librewolf-hash l10n)
   (let* ((ff-src (firefox-source-origin
@@ -244,17 +245,17 @@
 ;; It's used for cache validation and therefore can lead to strange bugs.
 ;; ex: date '+%Y%m%d%H%M%S'
 ;; or: (format-time-string "%Y%m%d%H%M%S")
-(define %librewolf-build-id "20260618150409")
+(define %librewolf-build-id "20260623152004")
 
 (define-public librewolf
   (package
     (name "librewolf")
-    (version "152.0.1-1")
+    (version "152.0.2-1")
     (source
      (make-librewolf-source
       #:version version
-      #:firefox-hash "0ppi08ajg00mb0qdlfffnw15mvkfx8xi79ys62ijbpzh0jykgw5z"
-      #:librewolf-hash "06c55xdl7ngi6p6s3wj1rmrsf02f2s6a1ys3qqghkbjijfayxnzq"
+      #:firefox-hash "0fsxg857d8lpypzgn3np1r1mqi751x8l60pn1zpmxiwywxag9wvr"
+      #:librewolf-hash "0zw1nyp4mhx3ircspamywyghdb9wyfzj9k4z643xlvadxcfg808a"
       #:l10n firefox-l10n))
     (build-system gnu-build-system)
     (arguments
