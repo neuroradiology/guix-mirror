@@ -123,6 +123,7 @@
   #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages libedit)
   #:use-module (gnu packages linux)
+  #:use-module (gnu packages networking)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages serialization)
   #:use-module (gnu packages specifications)
@@ -31404,6 +31405,32 @@ word on a list of words, if none is found, look for a similar word.")
     (description
      "Package silog provides a @code{slog.Handler} implementation that
 produces human-readable, logfmt-style output.")
+    (license license:bsd-3)))
+
+(define-public go-go-bug-st-serial
+  (package
+    (name "go-go-bug-st-serial")
+    (version "1.7.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/bugst/go-serial")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1qylkyb3qgwic6x1j6y3r4x3mp5zqhml4cqklc877v0x59x7wlfl"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "go.bug.st/serial"))
+    (native-inputs (list socat))
+    (propagated-inputs (list go-golang-org-x-sys))
+    (home-page "https://go.bug.st/serial")
+    (synopsis "Cross-platform serial library")
+    (description
+     "Package serial is a cross-platform serial library for the
+go language.  It manages avaiable serial ports.")
     (license license:bsd-3)))
 
 (define-public go-go-etcd-io-bbolt
