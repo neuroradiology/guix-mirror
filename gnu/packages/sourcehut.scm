@@ -78,6 +78,36 @@
      "This package contains code shared among all sr.ht projects.")
     (license license:bsd-3)))
 
+(define-public python-builds-sr-ht
+  (package
+    (name "python-builds-sr-ht")
+    (version "0.104.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.sr.ht/~sircmpwn/builds.sr.ht")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ddk9bx2gp9y7lqwxc6zl370l8bafy15bfipvxq4a5z65pffgv21"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #false))                   ;there are none
+    (propagated-inputs
+     (list python-bleach
+           python-core-sr-ht
+           python-markdown
+           python-pyyaml
+           python-redis ))
+    (native-inputs
+     (list python-setuptools python-setuptools-scm))
+    (home-page "https://git.sr.ht/~sircmpwn/builds.sr.ht")
+    (synopsis "Code for the sr.ht build service")
+    (description
+     "This repository contains the code for the sr.ht build service.")
+    (license license:agpl3)))
+
 (define-public python-hub-sr-ht
   (package
     (name "python-hub-sr-ht")
