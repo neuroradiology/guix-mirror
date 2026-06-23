@@ -4265,6 +4265,38 @@ work.  This allows the client to be used in a much simpler way, with the
 background agent taking care of maintaining the necessary state.")
     (license license:expat)))
 
+(define-public rtk
+  (package
+    (name "rtk")
+    (version "0.42.4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/rtk-ai/rtk")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1v559pai82mwbjxqzq555zlg88vw25qyic0cbnl7jzayypjcjwpj"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-test-flags
+      ''("--" "--skip=cmds::cloud::curl_cmd::tests")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'check 'pre-check
+            (lambda _
+              (setenv "HOME" (dirname (getcwd))))))))
+    (inputs (cons* sqlite (cargo-inputs 'rtk)))
+    (native-inputs (list git-minimal))
+    (home-page "https://www.rtk-ai.app")
+    (synopsis "CLI proxy to reduce LLM token consumption")
+    (description "This package provides a command-line agentic proxy that
+reduces LLM token consumption by 60-90% on common dev commands.")
+    (license license:asl2.0)))
+
 ;; Note: Keep it in sync with our current rust:cargo version.
 (define-public rust-cargo-c
   (package
