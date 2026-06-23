@@ -78,6 +78,32 @@
      "This package contains code shared among all sr.ht projects.")
     (license license:bsd-3)))
 
+(define-public python-lists-sr-ht
+  (package
+    (name "python-lists-sr-ht")
+    (version "0.70.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.sr.ht/~sircmpwn/lists.sr.ht")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1lsf1plhb47570y0bjsrb3a8wa9ca3ypj2yhq77nm4mzxphprrig"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #false))                   ;there are none
+    (propagated-inputs
+     (list python-core-sr-ht python-pygit2))
+    (native-inputs
+     (list python-setuptools python-setuptools-scm))
+    (home-page "https://git.sr.ht/~sircmpwn/lists.sr.ht")
+    (synopsis "Code for the sr.ht mailing list service")
+    (description
+     "This repository contains the code for the sr.ht mailing list service.")
+    (license license:agpl3)))
+
 (define-public python-scm-sr-ht
   (package
     (name "python-scm-sr-ht")
