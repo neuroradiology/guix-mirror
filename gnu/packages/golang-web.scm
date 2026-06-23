@@ -13318,6 +13318,22 @@ keep generated Go code simple enough so that it can be easily optimized or
 fixed.")
     (license license:expat)))
 
+(define-public go-github-com-cmaglie-easyjson
+  ;; Fork needed to build arduino-cli
+  (package
+   (inherit go-github-com-mailru-easyjson)
+   (name "go-github-com-cmaglie-easyjson")
+   (version "0.8.1")
+   (source
+    (origin
+     (method git-fetch)
+     (uri (git-reference
+           (url "https://github.com/cmaglie/easyjson")
+           (commit (string-append "v" version))))
+     (file-name (git-file-name name version))
+     (sha256
+      (base32 "043cjrjlv87qkns2pmrs4zfiyd02bbji0jhkrbcfcqwh0ck8mkyd"))))))
+
 (define-public go-github-com-makeworld-the-better-one-go-gemini
   (package
     (name "go-github-com-makeworld-the-better-one-go-gemini")
