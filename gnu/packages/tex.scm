@@ -77783,7 +77783,7 @@ develop documents with LaTeX, in a single application.")
 (define-public texstudio
   (package
     (name "texstudio")
-    (version "4.9.1")
+    (version "4.9.5")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -77792,7 +77792,7 @@ develop documents with LaTeX, in a single application.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1mdp7aihrb2wh3a9kdafj3vpazr6gffsvy64lmy5fm2f0ybhh84m"))))
+                "136grndc8ilf02hi9xxa3sg38l34d0ssv2hkqszqq5425h6j3xgz"))))
     (build-system qt-build-system)
     (arguments
      `(#:tests? #f))                    ;tests work only with debug build
