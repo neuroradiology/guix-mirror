@@ -326,16 +326,23 @@ Internet-Draft}.")
    (synopsis "General file (de)compression (using lzw)")
    (arguments
     ;; FIXME: The test suite wants `less', and optionally Perl.
-    '(#:tests? #f
-      #:configure-flags '("ac_cv_prog_LESS=\"less\"")
-      #:phases
-      (modify-phases %standard-phases
-        (add-after 'unpack 'use-absolute-name-of-gzip
-          (lambda* (#:key outputs #:allow-other-keys)
-            (substitute* "gunzip.in"
-              (("exec 'gzip'")
-               (string-append "exec " (assoc-ref outputs "out")
-                              "/bin/gzip"))))))))
+    (list
+     #:tests? #f
+     #:configure-flags #~(list "ac_cv_prog_LESS=\"less\"")
+     #:modules '((guix build gnu-build-system)
+                 (guix build utils)
+                 (ice-9 regex))
+     #:phases
+     #~(modify-phases %standard-phases
+         (add-after 'unpack 'patch-scripts-to-use-this-gzip
+           (lambda* (#:key outputs #:allow-other-keys)
+             (substitute*
+                 (find-files
+                  "."
+                  (lambda (f _) (string-match "\\./[^M][^/]*\\.in$" f)))
+               (("#!.*" all)
+                (string-append
+                 all "PATH=" (assoc-ref outputs "out") "/bin:$PATH\n"))))))))
    (inputs
     `(,@(if (%current-target-system)
             `(("bash" ,bash-minimal))
