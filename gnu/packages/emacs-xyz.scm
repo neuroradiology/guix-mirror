@@ -12731,39 +12731,45 @@ also displayed.")
       (license license:gpl3+))))
 
 (define-public emacs-company
-  (package
-    (name "emacs-company")
-    (version "1.0.2")
-    (source
-     (origin
-       (method url-fetch)
-       (uri (string-append "https://elpa.gnu.org/packages/"
-                           "company-" version ".tar"))
+  (let ((commit "213c3a4637346d3124a67ae049b1fc2629efb772"))
+    (package
+     (name "emacs-company")
+     (version (git-version "1.0.2" "0" commit))
+     (source
+      (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/company-mode/company-mode.git")
+             (commit commit)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "00vmqra0fav0w4q13ngwpyqpxqah0ahfg7kp5l2nd0h2l8sp79qr"))))
-    (build-system emacs-build-system)
-    (arguments
-     (list
-      #:include #~(cons* "icons/" %default-include)
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'move-doc 'install-doc-images
-            (lambda* (#:key outputs #:allow-other-keys)
-              (let ((images (find-files "./images/small/" ".*\\.png$")))
-                (for-each
-                 (lambda (image)
-                   (install-file
-                    image
-                    (string-append #$output "/share/info/images/small")))
-                 images)))))))
-    (home-page "https://company-mode.github.io/")
-    (synopsis "Modular text completion framework")
-    (description
-     "Company is a modular completion mechanism.  Modules for retrieving
+        (base32 "05qsy6641cv616g4hvy2ylw33yiy2ircbbifshsd9wxjmm8k8jci"))))
+     (build-system emacs-build-system)
+     (propagated-inputs
+      (list emacs-posframe))
+     (arguments
+      (list
+       #:tests? #f
+       #:include #~(cons* "icons/" %default-include)
+       #:phases
+       #~(modify-phases %standard-phases
+                        (add-after 'move-doc 'install-doc-images
+                                   (lambda* (#:key outputs #:allow-other-keys)
+                                     (let ((images (find-files "./images/small/" ".*\\.png$")))
+                                       (for-each
+                                        (lambda (image)
+                                          (install-file
+                                           image
+                                           (string-append #$output "/share/info/images/small")))
+                                        images)))))))
+     (home-page "https://company-mode.github.io/")
+     (synopsis "Modular text completion framework")
+     (description
+      "Company is a modular completion mechanism.  Modules for retrieving
 completion candidates are called back-ends, modules for displaying them are
 front-ends.  Company comes with many back-ends, e.g., @code{company-elisp}.
 These are distributed in separate files and can be used individually.")
-    (license license:gpl3+)))
+     (license license:gpl3+))))
 
 (define* (%emacs-company-box-upstream-source #:key commit version hash)
   (origin
