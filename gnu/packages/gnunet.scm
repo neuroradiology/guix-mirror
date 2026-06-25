@@ -187,16 +187,25 @@ authentication and support for SSL3 and TLS.")
 
 (define-public gnunet
   (package
+    ;; There are some unreleased Meson build system fixes such as generating a
+    ;; gnunetpq.pc file yet.  Use the latest commit for now.
+    (properties '((commit . "31e20e2e6ab33a6cf18cc27cd8d5dd51e1b1e22a")
+                  (revision . "0")))
     (name "gnunet")
-    (version "0.27.0")
+    (version (git-version "0.27.0" (assoc-ref properties 'revision) commit))
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "mirror://gnu/gnunet/gnunet-" version
-                           ".tar.gz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://git.gnunet.org/gnunet.git")
+              (commit (assoc-ref properties 'commit))
+              ;; The build system expects a gnunet-handbook submodule
+              ;; containing pre-built documentation.
+              (recursive? #t)))
+       (file-name (git-file-name name version))
        (sha256
         (base32
-         "01ra62bp6sc4v9nmnydwycbk1f8bz0cbd6m4cqvrkl5qyfrzxn4x"))))
+         "0bri0z5hs08gf4i728ikgfwlxngk0clrgr5dnsna00gk17bmfgkw"))))
     (build-system meson-build-system)
     (inputs
      (list bluez
@@ -221,13 +230,14 @@ authentication and support for SSL3 and TLS.")
            zlib))
     (native-inputs
      (list curl
+           gettext-minimal
            openssl
            pkg-config
            python
            python-sphinx
            python-sphinx-rtd-theme
-           xxd
-           which))
+           which
+           xxd))
     (arguments
      (list
       ;; Only running util tests until the p2p tests stop being flaky.
