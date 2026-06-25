@@ -1732,7 +1732,7 @@ manager from KDE.")
         (base32 "00nmx3c9jmfgcrzkhkizjihzlzk382m1pnhmr3200dqmdf72ch8a"))))
     (build-system qt-build-system)
     (native-inputs
-     (list extra-cmake-modules shared-mime-info))
+     (list extra-cmake-modules shared-mime-info dbus))
     (inputs
      (list akonadi
            akonadi-mime
@@ -1765,7 +1765,14 @@ manager from KDE.")
            sonnet))
     (arguments (list #:qtbase qtbase
                      ;; TODO: pass test.
-                     #:tests? #f))
+                     #:tests? #f
+                     #:phases
+                     #~(modify-phases %standard-phases
+                         (replace 'check
+                           (lambda* (#:key tests? #:allow-other-keys)
+                             (setenv "HOME" "/tmp")
+                             (when tests?
+                               (invoke "dbus-launch" "ctest")))))))
     (home-page "https://invent.kde.org/pim/kmail-account-wizard")
     (synopsis "Assistant for the configuration of accounts in KMail")
     (description
