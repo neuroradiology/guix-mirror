@@ -1736,13 +1736,15 @@ manager from KDE.")
     (inputs
      (list akonadi
            akonadi-mime
-           kcrash
            kcmutils
+           kcrash
            kdbusaddons
            ki18n
            kiconthemes
            kidentitymanagement
            kimap
+           kirigami
+           kirigami-addons
            kitemmodels
            kldap
            kmailtransport
@@ -1757,8 +1759,10 @@ manager from KDE.")
            kwallet
            libkdepim
            libkleo
+           qqc2-desktop-style
            qtkeychain-qt6
-           qtwayland))
+           qtwayland
+           sonnet))
     (arguments (list #:qtbase qtbase
                      ;; TODO: pass test.
                      #:tests? #f))
