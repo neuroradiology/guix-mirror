@@ -11838,24 +11838,53 @@ play with up to four players simultaneously.  It has network support.")
 (define-public hedgewars
   (package
     (name "hedgewars")
-    (version "1.0.2")
+    ;; TODO: Delete phase 'import-control-dot-monad' on versions >1.0.3.
+    (version "1.0.3")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://www.hedgewars.org/download/releases/"
                                   "hedgewars-src-" version ".tar.bz2"))
               (sha256
                (base32
-                "04pjpkjhpy720n803gv35iygmjdvsrmw13mih4ympjnqbgjfa7r0"))))
+                "0c310q41gpppysqhhp9fjfcrxxx9z6v2g59bbp3m84xf1dy8ghf5"))))
     (build-system qt-build-system)
     (arguments
      (list
-      ;; XXX: Engine is built as Pascal source code, requiring Free Pascal
-      ;; Compiler, which we haven't packaged yet.  With the flag below, we use
-      ;; a Pascal to C translator and Clang instead.
-      #:configure-flags #~(list "-DBUILD_ENGINE_C=ON"
-                                "-Dhaskell_flags=-dynamic;-fPIC")
+      #:configure-flags
+      #~'("-DNOVERSIONINFOUPDATE=ON"
+          "-Dhaskell_flags=-dynamic;-fPIC")
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'brute-force-linker-wrapper
+            ;; Fix the stubborn generated ppas.sh script that calls `ld`
+            ;; directly. `add_linker_path` seems to be the custom option
+            ;; that bubbles down.  Does fpc do this?  Bad!
+            (lambda _
+              (substitute* "CMakeLists.txt"
+                (("#maybe this could be merged inside.*$" all)
+                 (string-append all
+                                (string-join
+                                 (map
+                                  (lambda (lib)
+                                    (format #f "add_linker_flag(\"-L~a\")" lib))
+                                  (string-split (getenv "LIBRARY_PATH") #\:))
+                                 "\n")
+                                "\n")))))
+          (add-after 'unpack 'import-control-dot-monad
+            (lambda _
+              (with-directory-excursion "gameServer"
+                (substitute* '("ClientIO.hs"
+                               "HandlerUtils.hs"
+                               "HWProtoChecker.hs"
+                               "HWProtoCore.hs"
+                               "HWProtoLobbyState.hs"
+                               "HandlerUtils.hs"
+                               "ServerState.hs"
+                               "Votes.hs")
+                  ;; All files define `import Control.Monad.{something}`.
+                  ;; Our symbols are in Control.Monad now as well.
+                  (("import Control\\.Monad" all)
+                   (string-append all "\n" "import Control.Monad"))))))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
@@ -11869,7 +11898,7 @@ play with up to four players simultaneously.  It has network support.")
                     (string-append "../hedgewars-src-" #$version)
                   (install-file "misc/hedgewars.png" icons))))))))
     (inputs
-     (list ffmpeg-4
+     (list ffmpeg
            freeglut
            ghc-entropy
            ghc-hslogger
@@ -11890,7 +11919,7 @@ play with up to four players simultaneously.  It has network support.")
            (sdl-union
             (list sdl2 sdl2-mixer sdl2-net sdl2-ttf sdl2-image))))
     (native-inputs
-     (list clang ghc pkg-config qttools-5))
+     (list fpc ghc pkg-config qttools-5))
     (home-page "https://hedgewars.org/")
     (synopsis "Turn-based artillery game featuring fighting hedgehogs")
     (description
