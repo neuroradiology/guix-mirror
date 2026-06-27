@@ -507,6 +507,16 @@ other projects as their parent pom.")
 tool.  This package contains the Maven parent POM.")
       (license license:asl2.0))))
 
+(define-public maven-parent-pom-48
+  (make-maven-parent-pom
+    "48" "0jxr14982l09vj25066zsjispa7znjnkha0pgi57vm5dmsy3zkms"
+    apache-parent-pom-32
+    #:replacements
+    (delay
+      `(("org.codehaus.plexus"
+         ("plexus-component-annotations" .
+          ,(package-version java-plexus-component-annotations)))))))
+
 (define-public maven-parent-pom-39
   (make-maven-parent-pom
     "39" "1123nmm63nrsfy9i35zn12glswc2sy9bsj4fir2z9yh93kraky1y"
