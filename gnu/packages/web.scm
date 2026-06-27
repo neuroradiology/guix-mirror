@@ -5918,25 +5918,27 @@ Cloud.")
         (revision "76"))
     (package
       (name "guix-data-service")
-      (version (string-append "0.0.1-" revision "." (string-take commit 7)))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                      (url "https://codeberg.org/guix/data-service.git")
-                      (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "0ijwhmf42nriwp5770yh0pikszqnymhvgzpziy72a19dq58cv1lj"))))
+      (version (git-version "0.0.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://codeberg.org/guix/data-service.git")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32
+           "0ijwhmf42nriwp5770yh0pikszqnymhvgzpziy72a19dq58cv1lj"))))
       (build-system gnu-build-system)
       (arguments
        (list
-        #:modules '((guix build utils)
-                    (guix build gnu-build-system)
-                    (ice-9 ftw)
-                    (ice-9 match)
-                    (ice-9 rdelim)
-                    (ice-9 popen))
+        #:modules
+        '((guix build gnu-build-system)
+          (guix build utils)
+          (ice-9 ftw)
+          (ice-9 match)
+          (ice-9 popen)
+          (ice-9 rdelim))
         #:test-target "check-with-tmp-database"
         #:phases
         #~(modify-phases %standard-phases
@@ -6003,13 +6005,13 @@ Cloud.")
              emacs-minimal
              emacs-htmlize
              pkg-config))
+      (home-page "https://data.guix.gnu.org/")
       (synopsis "Store and provide data about GNU Guix")
       (description
        "The Guix Data Service stores data about GNU Guix, and provides this
 through a web interface.  It supports listening to the guix-commits mailing
 list to find out about new revisions, then loads the data from these in to a
 PostgreSQL database.")
-      (home-page "https://data.guix.gnu.org/")
       (license license:agpl3+))))
 
 (define-public gumbo-parser
