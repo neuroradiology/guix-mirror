@@ -100,6 +100,10 @@
   (make-apache-parent-pom
     "29" "0fj078bgzs0r24x66ph5bbwkkc5s9d1qh57hmlpisg4mdi0l48s9"))
 
+(define-public apache-parent-pom-32
+  (make-apache-parent-pom
+    "32" "073r307qzngqbdpwwyl1qjswl4zhqp5n4w19jaymm3v2bmfbv3wi"))
+
 (define-public apache-parent-pom-33
   (make-apache-parent-pom
     "33" "06qpsnrqf8459aficmbdhad7ldv8k48dqwxivd7r7knlssmlqsww"))
