@@ -5914,8 +5914,8 @@ Cloud.")
     (license license:expat)))
 
 (define-public guix-data-service
-  (let ((commit "58744bbdc513331e5d5129fffd27e8c5d0336d2e")
-        (revision "76"))
+  (let ((commit "054bafd235f9779f528530d893edcdecbcb13bbe")
+        (revision "77"))
     (package
       (name "guix-data-service")
       (version (git-version "0.0.1" revision commit))
@@ -5928,7 +5928,7 @@ Cloud.")
          (file-name (git-file-name name version))
          (sha256
           (base32
-           "0ijwhmf42nriwp5770yh0pikszqnymhvgzpziy72a19dq58cv1lj"))))
+           "0l4j7li0ml9hnldn2wzs0b58lfashl17racvki51i2hp9gcxiv3d"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -5986,7 +5986,7 @@ Cloud.")
        (list bash-minimal
              ephemeralpg
              util-linux
-             postgresql-13
+             postgresql
              sqitch
              bash-minimal))
       (propagated-inputs
