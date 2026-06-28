@@ -62334,6 +62334,16 @@ fn main() {
                                     rust-zerovec-0.10.4
                                     rust-zerovec-derive-0.10.3
                                     rust-zune-inflate-0.2.54))
+                     (lix =>
+                          (list rust-countme-3.0.1
+                                rust-dissimilar-1.0.9
+                                rust-expect-test-1.5.0
+                                rust-hashbrown-0.14.5
+                                rust-once-cell-1.19.0
+                                rust-rnix-0.12.0
+                                rust-rowan-0.15.16
+                                rust-rustc-hash-1.1.0
+                                rust-text-size-1.1.1))
                      (loupe =>
                             (list rust-adler2-2.0.1
                                   rust-aho-corasick-1.1.3
