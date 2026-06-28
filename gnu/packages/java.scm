@@ -5789,6 +5789,29 @@ including java-asm.")
            java-asm-analysis-9.7.1
            java-asm-tree-9.7.1))))
 
+(define-public java-asm-9.10
+  (package
+    (inherit java-asm-9)
+    (name "java-asm")
+    (version "9.10")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://gitlab.ow2.org/asm/asm.git")
+             (commit "ASM_9_10")))
+       (file-name (git-file-name "java-asm" version))
+       (sha256
+        (base32 "0w3d61l9sg05zsyvmjwls26y95544gdpb5i6li9mm7wd0s14vvrk"))))
+    (arguments
+     (substitute-keyword-arguments (package-arguments java-asm-9)
+       ((#:jdk _ #f) openjdk11)
+       ((#:make-flags _ #f)
+        ;; Compile with openjdk11 (for the 'Deprecated.forRemoval' API) but
+        ;; emit Java 8 byte code so the jars stay usable by icedtea-8 builds.
+        #~(list "-Dant.build.javac.source=8"
+                "-Dant.build.javac.target=8"))))))
+
 (define-public java-cglib
   (package
     (name "java-cglib")
