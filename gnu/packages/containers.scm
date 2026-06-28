@@ -1135,11 +1135,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
           (add-after 'unpack 'set-env
             (lambda _
               ;; When running go, things fail because HOME=/homeless-shelter.
-              (setenv "HOME" "/tmp")
-              ;; Required for detecting btrfs in hack/btrfs* due to bug in GNU
-              ;; Make <4.4 causing CC not to be propagated into $(shell ...)
-              ;; calls.  Can be removed once we update to >4.3.
-              (setenv "CC" #$(cc-for-target))))
+              (setenv "HOME" "/tmp")))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
               (when tests?
@@ -1210,7 +1206,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
      (list grep
            bats
            git-minimal/pinned
-           go-1.25
+           go
            go-md2man
            gettext-minimal ; for envsubst
            mandoc
