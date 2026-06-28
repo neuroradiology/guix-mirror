@@ -244,6 +244,7 @@ tests/guix-home\.sh                                @guix/home
 tests/home-import\.scm                             @guix/home
 tests/home-services\.scm                           @guix/home
 
+gnu/packages/containers\.scm                       @guix/hpc
 gnu/packages/fabric-management\.scm                @guix/hpc
 gnu/packages/mpi\.scm                              @guix/hpc
 gnu/packages/oneapi\.scm                           @guix/hpc
@@ -504,4 +505,3 @@ gnu/packages/zig\.scm                              @guix/zig
 gnu/packages/zig-xyz\.scm                          @guix/zig
 guix/build/zig-build-system\.scm                   @guix/zig
 guix/build-system/zig\.scm                         @guix/zig
-
