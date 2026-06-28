@@ -1103,7 +1103,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
 (define-public podman
   (package
     (name "podman")
-    (version "5.8.3")
+    (version "5.8.4")
     (outputs '("out" "docker"))
     (properties
      `((output-synopsis "docker" "docker alias for podman")
@@ -1116,7 +1116,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
              (url "https://github.com/podman-container-tools/podman")
              (commit (string-append "v" version))))
        (sha256
-        (base32 "16yxq45pqwg1l504bgsflcxfhiziaxlq8544pr20n26wcil5wbii"))
+        (base32 "1d7swfixvfl5y9ynm32yz2dfkhgj6c49f331xx5zv2jajlqjs4ff"))
        (file-name (git-file-name name version))))
     (build-system gnu-build-system)
     (arguments
