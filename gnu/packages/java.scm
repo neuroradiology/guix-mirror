@@ -13406,7 +13406,7 @@ internally while exposing APIs equal to ASM.")
 (define-public java-byte-buddy-dep
   (package
     (name "java-byte-buddy-dep")
-    (version "1.14.0")
+    (version "1.18.10")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -13415,29 +13415,20 @@ internally while exposing APIs equal to ASM.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "03jmsnkjb9d3z9brqs8fc512hhs5b5iab3a5wbax9zi03dskgvh2"))))
+                "000jv94m3ry89kd11iswzwhq6sv8l4jsdsrw57h36gjkiqr2f0gv"))))
     (build-system ant-build-system)
     (arguments
-     `(#:jar-name "byte-buddy-dep.jar"
-       #:source-dir "byte-buddy-dep/src/main/java"
-       #:test-dir "byte-buddy-dep/src/test"
-       #:tests? #f; would build java files that are incompatible with current jdk
-       #:phases
-       (modify-phases %standard-phases
-         (add-before 'build 'remove-annotations
-           (lambda _
-             (with-directory-excursion "byte-buddy-dep/src/main/java/net/bytebuddy"
-               (substitute* (find-files "." ".*.java")
-                 (("@EqualsAndHashCode.*") "")
-                 (("import lombok.EqualsAndHashCode;") "")
-                 (("@SuppressFBWarnings.*") "")
-                 (("import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;") ""))
-               (substitute* '("description/type/TypeDescription.java"
-                              "dynamic/loading/ClassInjector.java")
-                 (("^  *value = .*") "")
-                 (("^  *justification = .*") ""))))))))
-    (inputs
-      (list java-asm-9 java-asm-commons-9 java-jsr305 java-native-access))
+     (list #:jar-name "byte-buddy-dep.jar"
+           #:tests? #f               ; tests are incompatible with current jdk
+           #:source-dir "byte-buddy-dep/src/main/java"
+           #:test-dir "byte-buddy-dep/src/test"))
+    (propagated-inputs
+     (list java-asm-9.10
+           java-asm-commons-9.10
+           java-asm-jdk-bridge
+           java-native-access))
+    (native-inputs
+     (list java-findbugs-annotations ))
     (home-page "http://bytebuddy.net/")
     (synopsis "Runtime code generation for the Java virtual machine")
     (description "Byte Buddy is a code generation and manipulation library for
