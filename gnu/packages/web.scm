@@ -10047,6 +10047,45 @@ ZIM specification.  It is a library which implements the read and write method
 for ZIM files.")
       (license license:gpl2))))
 
+(define-public kameloso
+  (let ((commit "497033b3152b0446c1bbf80e846a06060fa71f78")
+        (revision "0"))
+    (package
+      (name "kameloso")
+      (version (git-version "2025-01-01" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/steinuil/kameloso")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1gl0ccs7gk6fn3sasb10iwrf4i3rllaicvfbng72qqnpba1ms2lf"))))
+      (build-system cargo-build-system)
+      (arguments
+       (list
+        #:install-source? #f
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'install-assets
+              (lambda _
+                (let ((share-public (string-append #$output "/share/public")))
+                  (substitute* "src/main.rs"
+                    (("(default_value = \")public" _ prefix)
+                     (string-append prefix share-public)))
+                  (copy-recursively "public" share-public)))))))
+      (inputs (cargo-inputs 'kameloso))
+      (home-page "https://github.com/steinuil/kameloso")
+      (synopsis "Queue videos, music, and links to mpv on the local network")
+      (description
+       "@code{kameloso} (AKA kamelåså) is an application for coordinating a
+@acronym{LAMP, Local Area Media Party}.  It serves a webpage through which
+visitors can enqueue videos, music, and weblinks, which are then played using
+MPV.  @code{yt-dlp} and @code{ffmpeg} can also be used to increase
+functionality.")
+      (license license:isc))))
+
 (define-public kiwix-lib
   (package
     (name "kiwix-lib")
