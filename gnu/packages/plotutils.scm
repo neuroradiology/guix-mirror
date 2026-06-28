@@ -200,13 +200,19 @@
                 (for-each (cut install-file <> lisp-dir)
                           (find-files "." "\\.el$"))
                 (emacs-generate-autoloads #$name lisp-dir))))
-          (add-after 'install-Emacs-data 'wrap-python-script
+          (add-after 'install-Emacs-data 'wrap-programs
             (lambda* (#:key inputs outputs #:allow-other-keys)
               ;; Make sure 'xasy' runs with the correct PYTHONPATH.
               (let ((path (getenv "GUIX_PYTHONPATH")))
                 (wrap-program
                     (string-append #$output "/share/asymptote/GUI/xasy.py")
-                  `("GUIX_PYTHONPATH" ":" prefix (,path)))))))))
+                  `("GUIX_PYTHONPATH" ":" prefix (,path)))
+                ;; We can either wrap and set the ASYMPTOTE_GS env var or pass
+                ;; the -gs="" flag to asy.
+                ;; (wrap-program
+                ;;     (string-append #$output "/bin/asy")
+                ;;   `("ASYMPTOTE_GS" "=" ,(string-append #$ghostscript "/bin/gs")))
+                ))))))
     (home-page "https://asymptote.sourceforge.io")
     (synopsis "Script-based vector graphics language")
     (description

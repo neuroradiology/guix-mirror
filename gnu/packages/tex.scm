@@ -1333,7 +1333,8 @@ documentation in the TeX format."
                          (filter-map
                           (match-lambda
                             (`(,label . ,dir)
-                             (and (string-prefix? "texlive-" label)
+                             (and (or (string-prefix? "texlive-" label)
+                                      (string-ci=? "asymptote" label))
                                   dir)))
                           inputs)))
                     (union-build #$output texlive-outputs
