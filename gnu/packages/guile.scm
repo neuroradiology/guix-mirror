@@ -912,42 +912,44 @@ type system, elevating types to first-class status.")
   (package-for-guile-2.2 guile-bytestructures))
 
 (define-public guile-git
-  (package
-    (name "guile-git")
-    (version "0.11.1")
-    (home-page "https://codeberg.org/guile-git/guile-git.git")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url home-page)
-                    (commit (string-append "v" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "0xpzchnglddphi3chv53xqaz2x6rpq3l4s023w7r4mmndb6lgz0b"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:make-flags '("GUILE_AUTO_COMPILE=0")       ; to prevent guild warnings
-       ;; https://codeberg.org/guile-git/guile-git/issues/20
-       ,@(if (target-ppc32?)
-           `(#:phases
-             (modify-phases %standard-phases
-               (add-after 'unpack 'skip-failing-test
-                 (lambda _
-                   (substitute* "Makefile.am"
-                     ((".*tests/blob\\.scm.*") ""))))))
-           '())))
-    (native-inputs
-     (list pkg-config autoconf automake texinfo guile-3.0 guile-bytestructures))
-    (inputs
-     (list guile-3.0 libgit2))
-    (propagated-inputs
-     (list guile-bytestructures))
-    (synopsis "Guile bindings for libgit2")
-    (description
-     "This package provides Guile bindings to libgit2, a library to
+  (let ((commit "e5fe3337e325b53a86af1b079f7a231e7f3452f5")
+        (revision "0"))
+    (package
+      (name "guile-git")
+      (version (git-version "0.11.1" revision commit))
+      (home-page "https://codeberg.org/guile-git/guile-git.git")
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url home-page)
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "14pwba7l0g1hhmz1h3zli80lm8zaazsl9saxcbns9jbs1hz7y87k"))))
+      (build-system gnu-build-system)
+      (arguments
+       `(#:make-flags '("GUILE_AUTO_COMPILE=0") ; to prevent guild warnings
+         ;; https://codeberg.org/guile-git/guile-git/issues/20
+         ,@(if (target-ppc32?)
+               `(#:phases
+                 (modify-phases %standard-phases
+                   (add-after 'unpack 'skip-failing-test
+                     (lambda _
+                       (substitute* "Makefile.am"
+                         ((".*tests/blob\\.scm.*") ""))))))
+               '())))
+      (native-inputs
+       (list pkg-config autoconf automake texinfo guile-3.0 guile-bytestructures))
+      (inputs
+       (list guile-3.0 libgit2))
+      (propagated-inputs
+       (list guile-bytestructures))
+      (synopsis "Guile bindings for libgit2")
+      (description
+       "This package provides Guile bindings to libgit2, a library to
 manipulate repositories of the Git version control system.")
-    (license license:gpl3+)))
+      (license license:gpl3+))))
 
 (define-public guile2.2-git
   (package-for-guile-2.2 guile-git))
