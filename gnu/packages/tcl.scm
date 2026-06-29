@@ -220,9 +220,7 @@ language.")
        (let ((out (assoc-ref %outputs "out"))
              (tcl (assoc-ref %build-inputs "tcl")))
          (list (string-append "CFLAGS=-g -O2"
-                              " -Wno-error=implicit-function-declaration"
-                              " -Wno-error=implicit-int"
-                              " -Wno-error=incompatible-pointer-types")
+                              " -std=gnu89")
                (string-append "--with-tcl=" tcl "/lib")
                (string-append "--with-tclinclude=" tcl "/include")
                (string-append "--exec-prefix=" out)
