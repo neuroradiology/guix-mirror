@@ -2321,29 +2321,38 @@ coverage.")
 (define-public naja
   (package
     (name "naja")
-    (version "0.1.17")
+    (version "0.7.7")
     (source
      (origin
        (method git-fetch)
        (uri (git-reference
               (url "https://github.com/najaeda/naja")
-              (commit (string-append "v" version))))
+              (commit (string-append "v" version))
+              ;(recursive? #t)
+              ))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1xnzaglb10ymvp3mc0xpzxkn8khg7jadqvlx6byzclhdvbpk9azw"))))
-    (build-system pyproject-build-system)
+        (base32 "1m3l1apwyr4vkc5bnlcgl95f7vs26fs3n1sjcn63vklvwgjfcpk7"))))
+    (build-system cmake-build-system)
     (arguments
      (list
-      ;; #:configure-flags #~(list "-DBUILD_NAJA_PYTHON=ON")
-      ;; #:configure-flags #~'("LDFLAGS=-lgtest")
+      ;; Without this flag we get a "DSO missing from command line" error.
+      #:configure-flags
+      #~(list
+         "-DCMAKE_EXE_LINKER_FLAGS=-lgtest"
+         (string-append
+          "-DCMAKE_PREFIX_PATH="
+          #$(this-package-native-input "naja-slang")))
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'prepare-build
+          (add-before 'configure 'prepare-build
             (lambda _
               (substitute* "thirdparty/CMakeLists.txt"
-                (("add_subdirectory\\(naja-verilog\\)") "")
+                (("add_subdirectory\\(cpptrace\\)") "")
                 (("add_subdirectory\\(googletest.*\\)") "")
-                (("add_subdirectory\\(cpptrace\\)") ""))
+                (("add_subdirectory\\(naja-verilog\\)") "")
+                (("add_subdirectory\\(slang\\)")
+                 "find_package(pyslang)"))
               (copy-recursively
                #$(origin
                    (method git-fetch)
@@ -2355,17 +2364,20 @@ coverage.")
                     (base32
                      "1iyh6khyynml28jsy445xrm961gjrw1warmqgsnfgsmh3wjw47v9")))
                "thirdparty/naja-if")))
-          (replace 'check
-            (lambda* (#:key tests? #:allow-other-keys)
-              (when tests?
-                (invoke "make" "test")))))))
+          ;; (replace 'check
+          ;;   (lambda* (#:key tests? #:allow-other-keys)
+          ;;     (when tests?
+          ;;       (invoke "make" "test"))))
+          )))
     (native-inputs
      (list bison
            boost
            capnproto
+           catch2-3.8
            cpptrace
+           doxygen
            flex
-           fmt
+           fmt-12
            googletest
            naja-slang
            naja-verilog
@@ -2381,53 +2393,6 @@ of post logic synthesis EDA algorithms such as: netlist simplification
 partitioning, ASIC and FPGA place and route and others.")
     (license (list license:asl2.0 license:bsd-3 license:isc license:expat))))
 
-(define-public naja-slang
-  (let ((commit "1551b56c1e02992663256f1a196ca1e841bb3eeb")
-        (revision "0"))
-    (package
-      (name "naja-slang")
-      (version (git-version "0.0" revision commit))
-      (source (origin
-                (method git-fetch)
-                (uri (git-reference
-                       (url "https://github.com/najaeda/slang")
-                       (commit commit)))
-                (file-name (git-file-name name version))
-                (sha256
-                 (base32
-                  "1p9ldz7nkh5w0pgdf89h08rmr58j62bari6jdp35sdc1phj23s3s"))))
-      (build-system pyproject-build-system)
-      (arguments
-       (list
-        #:tests? #f ;; Tests can not be found.
-        #:phases
-        #~(modify-phases %standard-phases
-            (add-before 'build 'prepare-build
-              (lambda _
-                (substitute* "CMakeLists.txt"
-                  ;; Omit parsing of external CMakeLists.txt file.
-                  (("include\\(external/CMakeLists.txt\\)")
-                   "find_package(fmt)")
-                  (("add_subdirectory\\(bindings\\)") ""))
-                (substitute* "source/CMakeLists.txt"
-                  (("Boost::headers") ""))
-                (substitute* '("external/CMakeLists.txt"
-                               "bindings/CMakeLists.txt")
-                  (("FetchContent_MakeAvailable")
-                   "# FetchContent_MakeAvailable"))
-                (setenv "CMAKE_BUILD_PARALLEL_LEVEL" ;; Speed up build.
-                        (number->string (parallel-job-count)))))
-            (replace 'check
-              (lambda* (#:key tests? #:allow-other-keys)
-                (when tests?
-                  (chdir "tests")
-                  (invoke "ctest" "--output-on-failure")))))))
-      (native-inputs (list boost fmt pybind11))
-      (inputs (list python-scikit-build-core))
-      (home-page "https://github.com/najaeda")
-      (synopsis "SystemVerilog compiler and language services")
-      (description "naja-slang is a fork of TODO")
-      (license license:expat))))
 
 (define-public naja-verilog
   ;; Last release from 2024; this revision uses googletest 1.17.0.
@@ -4936,6 +4901,55 @@ project, but it is also intended to be usable as a front end for synthesis
 tools, simulators, linters, code editors, and refactoring tools.")
     (home-page "https://sv-lang.com/")
     (license license:expat)))
+
+(define-public naja-slang
+  (let ((commit "1551b56c1e02992663256f1a196ca1e841bb3eeb")
+        (revision "0"))
+    (package
+      (inherit sv-lang)
+      (name "naja-slang")
+      (version (git-version "0.0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/najaeda/slang")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "1p9ldz7nkh5w0pgdf89h08rmr58j62bari6jdp35sdc1phj23s3s"))))
+      ;; (build-system pyproject-build-system)
+      ;; (arguments
+      ;;  (list
+      ;;   ;; #:tests? #f ;; Tests can not be found. ?
+      ;;   #:phases
+      ;;   #~(modify-phases %standard-phases
+      ;;       (add-before 'build 'prepare-build
+      ;;         (lambda _
+      ;;           (substitute* "CMakeLists.txt"
+      ;;             ;; Omit parsing of external CMakeLists.txt file.
+      ;;             (("include\\(external/CMakeLists.txt\\)")
+      ;;              "find_package(fmt)")
+      ;;             (("add_subdirectory\\(bindings\\)") ""))
+      ;;           (substitute* "source/CMakeLists.txt"
+      ;;             (("Boost::headers") ""))
+      ;;           (substitute* '("external/CMakeLists.txt"
+      ;;                          "bindings/CMakeLists.txt")
+      ;;             (("FetchContent_MakeAvailable")
+      ;;              "# FetchContent_MakeAvailable"))
+      ;;           (setenv "CMAKE_BUILD_PARALLEL_LEVEL" ;; Speed up build.
+      ;;                   (number->string (parallel-job-count)))))
+      ;;       (replace 'check
+      ;;         (lambda* (#:key tests? #:allow-other-keys)
+      ;;           (when tests?
+      ;;             (chdir "tests")
+      ;;             (invoke "ctest" "--output-on-failure")))))))
+      ;; (native-inputs (list boost fmt-12 pybind11))
+      ;; (inputs (list python-scikit-build-core))
+      (home-page "https://github.com/najaeda")
+      (synopsis "SystemVerilog compiler and language services")
+      (description "naja-slang is a fork of TODO")
+      (license license:expat))))
 
 (define sv-lang-for-yosys-slang
   (let ((commit "f04e81565793c768b747a8fd058f3e7aeceee1b5") ;sync with yosys-slang
