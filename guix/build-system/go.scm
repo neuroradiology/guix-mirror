@@ -141,9 +141,14 @@ commit hash and its date rather than a proper release tag."
 
 (define* (lower name
                 #:key source inputs native-inputs outputs system target
-                (go (if (supported-package? (default-go))
-                      (default-go)
-                      (default-gccgo)))
+                ;; Both the source and the target need to be supported by go:
+                (go (if (and (supported-package? (default-go))
+                             (or (not (%current-target-system))
+                                 (supported-package? (default-go)
+                                                     (gnu-triplet->nix-system
+                                                       (%current-target-system)))))
+                        (default-go)
+                        (default-gccgo)))
                 #:allow-other-keys
                 #:rest arguments)
   "Return a bag for NAME."
