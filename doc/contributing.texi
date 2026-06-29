@@ -857,10 +857,10 @@ init systems, Git hooks, etc.
 @end table
 
 With all this, a fair chunk of your operating system is at your
-fingertips!  Beyond @command{grep} and @command{git grep}, @pxref{The
-Perfect Setup} on how to navigate code from your editor, and
-@pxref{Using Guix Interactively} for information on how to use Scheme
-modules interactively.  Enjoy!
+fingertips!  Beyond @command{grep} and @command{git grep}, @pxref{Emacs
+setup,,Tooling,guix-cookbook} on how to navigate code from your editor,
+and @pxref{Using Guix Interactively} for information on how to use
+Scheme modules interactively.  Enjoy!
 
 @node Packaging Guidelines
 @section Packaging Guidelines

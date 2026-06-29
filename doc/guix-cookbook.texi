@@ -527,16 +527,15 @@ info sicp
 You'll find more books, tutorials and other resources at
 @url{https://schemers.org/}.
 
-@xref{The Perfect Setup,,, guix, GNU Guix Reference Manual}, on how to
+@xref{Emacs Setup,,, guix, GNU Guix Reference Manual}, on how to
 set up your editor for Scheme hacking.
 @end quotation
 
-@c Tooling - Emacs setup
-@node The Perfect Setup
-@section The Perfect Setup
-@cindex Emacs Setup
+@node Emacs setup
+@section Emacs setup
+@cindex Emacs setup
 
-The Perfect Setup to hack on Guix is basically the perfect setup used
+Emacs Setup to hack on Guix is basically the perfect setup used
 for Guile hacking (@pxref{Using Guile in Emacs,,, guile, Guile Reference
 Manual}).  First, you need more than an editor, you need
 @url{https://www.gnu.org/software/emacs, Emacs}, empowered by the

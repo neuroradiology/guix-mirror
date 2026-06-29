@@ -8413,8 +8413,8 @@ has a short section to get started that recaps some of the things shown
 above and explains the fundamentals.  @xref{A Scheme Crash Course,,,
 guix-cookbook, GNU Guix Cookbook}, for more information.
 
-@xref{The Perfect Setup}, on how to set up your editor for Scheme
-hacking.
+@xref{Emacs setup,,Tooling,guix-cookbook}, on how to set up your editor
+for Scheme hacking.
 @end quotation
 
 Once a package definition is in place, the
@@ -13723,10 +13723,11 @@ writing manifests, defining services for Guix System or Guix Home,
 etc.---you will surely find it convenient to toy with ideas at the REPL.
 
 If you use Emacs, the most convenient way to do that is with Geiser
-(@pxref{The Perfect Setup}), but you do not have to use Emacs to enjoy
-the REPL@.  When using @command{guix repl} or @command{guile} in the
-terminal, we recommend using Readline for completion and Colorized to
-get colorful output.  To do that, you can run:
+(@pxref{Emacs setup,,Tooling,guix-cookbook}), but you do not have to use
+Emacs to enjoy the REPL@.  When using @command{guix repl} or
+@command{guile} in the terminal, we recommend using Readline for
+completion and Colorized to get colorful output.  To do that, you can
+run:
 
 @example
 guix install guile guile-readline guile-colorized
@@ -18649,8 +18650,8 @@ misplaced parentheses can often be identified by reformatting your file:
 guix style -f config.scm
 @end example
 
-@xref{The Perfect Setup}, on how to set up your editor for Scheme
-hacking.
+@xref{Emacs setup,,Tooling,guix-cookbook}, on how to set up your editor
+for Scheme hacking.
 
 The Cookbook has a short section to get started with the Scheme
 programming language that explains the fundamentals, which you will find
