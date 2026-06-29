@@ -77716,7 +77716,16 @@ dynamic bibliography sets and many other features.")
                       (("/var/tmp")
                        tmp))
                     (mkdir-p tmp))
-                  (invoke "bash" "run.sh"))))))))
+                  (invoke "bash" "run.sh")))))
+          (add-after 'install 'move-info-file
+            (lambda _
+              ;; Install 'rubber.info' in the right place, and drop HTML and
+              ;; PDF versions.
+              (install-file
+               (string-append #$output "/share/doc/rubber/rubber.info")
+               (string-append #$output "/share/info"))
+              (delete-file-recursively
+               (string-append #$output "/share/doc/rubber")))))))
     (native-inputs
      (list python-hatchling
            texinfo
