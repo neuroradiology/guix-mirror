@@ -88,17 +88,16 @@ IPv4 and IPv6.  ONC RPC is notably used by the network file system (NFS).")
 (define-public rpcbind
   (package
     (name "rpcbind")
-    (version "1.2.8")
+    (version "1.2.9")
     (source
      (origin
       (method url-fetch)
       (uri (string-append "mirror://sourceforge/" name "/" name "/"
                           version "/"
                           name "-" version ".tar.bz2"))
-      (patches (search-patches "rpcbind-hurd.patch"
-                               "rpcbind-CVE-2017-8779.patch"))
+      (patches (search-patches "rpcbind-hurd.patch"))
       (sha256
-       (base32 "1r9x1rajj3xsjgk2jsqc61dh5vqhvnv3cj9ksxj8k3lii71k4hcn"))))
+       (base32 "06wrmavbc8rl33safiis87n3zhhxbjkm13x2jwl0pvv6qn3ilpyf"))))
     (build-system gnu-build-system)
     (arguments
      `(#:configure-flags
