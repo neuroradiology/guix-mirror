@@ -25419,6 +25419,10 @@ fn main() {
   (crate-source "rouille" "3.6.2"
                 "08f9zj2ipbrw47lc9522lkj27lcqa924xpvaf1x4s261gzszn5ip"))
 
+(define rust-rowan-0.15.16
+  (crate-source "rowan" "0.15.16"
+                "0gdf8whwfzv41dr6xp2rhvgy83ckgg7wa7bss8rfcipsac12nm0a"))
+
 (define rust-rowan-0.15.18
   (crate-source "rowan" "0.15.18"
                 "021j1mf18ighc5cfcmyqm08rq1sqsiqnf0b4hn60rk68bw4hkxb2"))
