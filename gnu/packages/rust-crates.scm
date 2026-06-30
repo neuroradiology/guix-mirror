@@ -25312,6 +25312,10 @@ fn main() {
   (crate-source "rmpv" "1.3.1"
                 "05w4vz0r2lmly1km0dy1ab35c2fay0lk5wvak792d2lkkd5iskks"))
 
+(define rust-rnix-0.12.0
+  (crate-source "rnix" "0.12.0"
+                "1a8vpirp369mdkxcvmzxnzwjh0194788qvqbsmqbsfml185y05bg"))
+
 (define rust-roadmap-0.7.0
   (crate-source "roadmap" "0.7.0"
                 "0xwzxsh3qk5mg7yfsjxjm6x68adp5c8szv7dznzf9irla5f7fjgc"))
