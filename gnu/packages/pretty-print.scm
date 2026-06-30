@@ -345,6 +345,7 @@ a fast alternative to @code{IOStreams}.")
     (arguments
      (list #:configure-flags
            #~(list (string-append "--with-boost=" (assoc-ref %build-inputs "boost")))
+           #:make-flags #~(list "CXXFLAGS=-g -O2 -std=c++14")
            #:parallel-tests? #f         ;There appear to be race conditions
            #:phases
            #~(modify-phases %standard-phases
