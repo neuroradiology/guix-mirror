@@ -22394,6 +22394,42 @@ lists)
 @end itemize")
     (license license:mpl2.0)))
 
+(define-public go-github-com-d99kris-nchat-lib-wmchat-go-ext-whatsmeow
+  (package/inherit go-go-mau-fi-whatsmeow
+    (name "go-github-com-d99kris-nchat-lib-wmchat-go-ext-whatsmeow")
+    (version "5.16.9")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/d99kris/nchat")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "11aj6dilxkb32324mnmyswz6s28cxxwqdf6iaw0dm7w62g6hnpqy"))
+       (snippet
+        #~(begin
+            (use-modules (guix build utils)
+                         (ice-9 ftw))
+            (let ((sub "lib/wmchat/go/ext/whatsmeow"))
+              (letrec
+                  ((proc
+                    (lambda (path)
+                      (let ((dir (dirname path)))
+                        (with-directory-excursion
+                            dir
+                          (for-each
+                           delete-file-recursively
+                           (scandir
+                            "." (lambda (f)
+                                  (not
+                                   (member
+                                    f (list "." ".." (basename path))))))))
+                        (if (string=? dir ".") '() (cons dir (proc dir)))))))
+                (proc sub))
+              (copy-recursively (string-append sub) ".")
+              (delete-file-recursively "lib"))))))))
+
 ;; XXX: This project was archived by the owner on Jul 31, 2023. It is now
 ;; read-only. Consider to remove when nothing depends on it.
 (define-public go-go-opencensus-io
