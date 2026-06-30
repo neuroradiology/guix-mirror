@@ -9043,6 +9043,10 @@ fn main() {
   (crate-source "exitcode" "1.1.2"
                 "14x1pgwx86x1gfc5zqgj04akr9pzg14w75d9cblc49vhnij3g1fy"))
 
+(define rust-expect-test-1.5.0
+  (crate-source "expect-test" "1.5.0"
+                "1q55nrkgzg345905aqbsdrwlq4sk0gjn4z5bdph1an1kc6jy02wy"))
+
 (define rust-expect-test-1.5.1
   (crate-source "expect-test" "1.5.1"
                 "1c5c081ykm4k5rlsam9jw56w4wgs2h7r4aj78zxlis1i8kzl7bv3"))
