@@ -84457,64 +84457,65 @@ configuration of its own fixed names, using @file{.mld} files.")
     (license license:lppl1.3+)))
 
 (define-public texlive-minted
-  (package
-    (name "texlive-minted")
-    (version "2026.1")
-    (source (origin
-              (method svn-multi-fetch)
-              (uri (svn-multi-reference
-                    (url (texlive-packages-repository version))
-                    (revision 78408)
-                    (locations (list "doc/latex/minted/"
-                                     "doc/man/man1/latexminted.1"
-                                     "doc/man/man1/latexminted.man1.pdf"
-                                     "scripts/minted/"
-                                     "source/latex/minted/"
-                                     "tex/latex/minted/"))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "05xajbaggq69l2b6qimrjlxb0jpb15s14brm74craz493xalysxi"))
-              (modules '((guix build utils)))
-              (snippet
-                ;; Remove scripts/ directory containing Python scripts and
-                ;; wheels.  Install these via propagated-inputs instead.
-                #~(delete-file-recursively "scripts"))))
-    (outputs '("out" "doc"))
-    (build-system texlive-build-system)
-    (properties '((updater-extra-inputs "python-latexminted")))
-    (arguments
-     (list
-      #:phases
-      #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-paths
-            (lambda* (#:key inputs #:allow-other-keys)
-              (substitute* "source/latex/minted/minted.dtx"
-                (("detokenize\\{latexminted\\}")
-                 (string-append
-                  "detokenize{"
-                  (search-input-file inputs "/bin/latexminted")
-                  "}"))))))))
-    (inputs (list python python-latexminted))
-    (propagated-inputs
-     (list texlive-catchfile
-           texlive-etoolbox
-           texlive-float
-           texlive-fvextra
-           texlive-latex2pydata
-           texlive-newfloat
-           texlive-pdftexcmds
-           texlive-pgf
-           texlive-pgfopts
-           texlive-tools
-           texlive-xcolor))
-    (home-page "https://ctan.org/pkg/minted")
-    (synopsis "Highlighted source code for LaTeX")
-    (description
-     "The package that facilitates expressive syntax highlighting in LaTeX
+  (let ((revision 79141))               ;release 3.8.0
+    (package
+      (name "texlive-minted")
+      (version (string-append "2026.1-" (number->string revision)))
+      (source (origin
+                (method svn-multi-fetch)
+                (uri (svn-multi-reference
+                       (url (string-append %texlive-repository "trunk/Master/texmf-dist"))
+                       (revision revision)
+                       (locations (list "doc/latex/minted/"
+                                        "doc/man/man1/latexminted.1"
+                                        "doc/man/man1/latexminted.man1.pdf"
+                                        "scripts/minted/"
+                                        "source/latex/minted/"
+                                        "tex/latex/minted/"))))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "13cx97zp9vya6hmir73nnlq2dq4s5wdwjqrc2945wrc0hb4z8k92"))
+                (modules '((guix build utils)))
+                (snippet
+                 ;; Remove scripts/ directory containing Python scripts and
+                 ;; wheels.  Install these via propagated-inputs instead.
+                 #~(delete-file-recursively "scripts"))))
+      (outputs '("out" "doc"))
+      (build-system texlive-build-system)
+      (properties '((updater-extra-inputs "python-latexminted")))
+      (arguments
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'fix-paths
+              (lambda* (#:key inputs #:allow-other-keys)
+                (substitute* "source/latex/minted/minted.dtx"
+                  (("detokenize\\{latexminted\\}")
+                   (string-append
+                    "detokenize{"
+                    (search-input-file inputs "/bin/latexminted")
+                    "}"))))))))
+      (inputs (list python python-latexminted))
+      (propagated-inputs
+       (list texlive-catchfile
+             texlive-etoolbox
+             texlive-float
+             texlive-fvextra
+             texlive-latex2pydata
+             texlive-newfloat
+             texlive-pdftexcmds
+             texlive-pgf
+             texlive-pgfopts
+             texlive-tools
+             texlive-xcolor))
+      (home-page "https://ctan.org/pkg/minted")
+      (synopsis "Highlighted source code for LaTeX")
+      (description
+       "The package that facilitates expressive syntax highlighting in LaTeX
 using the powerful Pygments library.  The package also provides options to
 customize the highlighted source code output using @code{fancyvrb}.")
-    (license license:lppl1.3+)))
+      (license license:lppl1.3+))))
 
 (define-public texlive-caption
   (package
