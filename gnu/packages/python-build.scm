@@ -10,7 +10,7 @@
 ;;; Copyright © 2020, 2023 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2020 Tanguy Le Carrour <tanguy@bioneland.org>
 ;;; Copyright © 2021 Clément Lassieur <clement@lassieur.org>
-;;; Copyright © 2018, 2021-2023, 2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2018, 2021-2023, 2025-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2019 Vagrant Cascadian <vagrant@debian.org>
 ;;; Copyright © 2020, 2021, 2022, 2023 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2022 Garek Dyszel <garekdyszel@disroot.org>
@@ -41,6 +41,7 @@
 (define-module (gnu packages python-build)
   #:use-module (gnu packages)
   #:use-module (gnu packages bash)
+  #:use-module (gnu packages rust-apps)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system pyproject)
@@ -871,6 +872,47 @@ facilitate packaging Python projects, where packaging includes:
     (inputs (list (module-ref (resolve-interface '(gnu packages python))
                               'python-wrapper)))
     (propagated-inputs (list))))
+
+(define-public python-uv-build
+  (package
+    (name "python-uv-build")
+    (version "0.11.25")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "uv_build" version))
+       (sha256
+        (base32 "15v20b8xdkd3jzr8jibvf73kah32wb4xpgiglr9q6jz0hyry6plb"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;no test suite
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-uv-command
+            (lambda* (#:key inputs #:allow-other-keys)
+              ;; This package uses maturin to rebuild a more minimal variant
+              ;; of 'uv'.  Since we already build the whole uv as a separate
+              ;; package, reuse it directly.
+              (substitute* "python/uv_build/__init__.py"
+                (("USE_UV_EXECUTABLE = False")
+                 "USE_UV_EXECUTABLE = True")
+                (("uv_bin_name = \"uv\"")
+                 (format #f "uv_bin_name = ~s"
+                         (search-input-file inputs "bin/uv"))))))
+          (delete 'build)               ;avoid building uv again
+          (replace 'install
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (copy-recursively "python/uv_build"
+                                (string-append (site-packages inputs outputs)
+                                               "/uv_build"))))
+          (delete 'create-entrypoints)))) ;leaves empty bin directory
+    (inputs (list uv))
+    (home-page "https://pypi.org/project/uv/")
+    (synopsis "Python build backend using uv")
+    (description "This package provides a Python build backend that uses the
+@command{uv} command.")
+    (license (list license:asl2.0 license:expat)))) ;dual-licensed
 
 (define-public python-wheel
   (package
