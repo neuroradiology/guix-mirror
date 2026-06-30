@@ -7874,6 +7874,10 @@ fn main() {
   (crate-source "dissimilar" "1.0.11"
                 "0gh99yfpjqv5gqzk2fwfm8c7ncl1r7lwkfgjhcmgviar82midnmf"))
 
+(define rust-dissimilar-1.0.9
+  (crate-source "dissimilar" "1.0.9"
+                "0bcn4s99ghigd3yadpd7i3gljv5z2hkr07ijvvxvsxmz3yfygy2r"))
+
 (define rust-divan-0.1.21
   (crate-source "divan" "0.1.21"
                 "0cw9i6yrr78axsjpd7pb2vfzdpxm19bs7d1j1s5y13wbqxz4a1d4"))
