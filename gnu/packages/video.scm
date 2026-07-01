@@ -2057,6 +2057,7 @@ audio/video codec library.")
   (package
     (inherit ffmpeg-6)
     (version "5.1.9")
+    (replacement ffmpeg-5.1.10)
     (source (origin
               (method url-fetch)
               (uri (string-append "https://ffmpeg.org/releases/ffmpeg-"
@@ -2081,6 +2082,18 @@ audio/video codec library.")
         #~(fold delete #$flags '("--enable-libplacebo")))))
     (inputs (modify-inputs inputs
               (delete "libplacebo")))))
+
+(define-public ffmpeg-5.1.10
+  (package
+    (inherit ffmpeg-5)
+    (version "5.1.10")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://ffmpeg.org/releases/ffmpeg-" version
+                           ".tar.xz"))
+       (sha256
+        (base32 "14v2fskpf154xl5347dk5wxfhhhq0wg3hmgaw3lv1nj5zkb0c8rr"))))))
 
 (define-public ffmpeg-4
   (package
