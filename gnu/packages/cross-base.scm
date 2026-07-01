@@ -168,7 +168,9 @@ base compiler and using LIBC (which may be either a libc package or #f.)"
                                    ;; it to "/" so GCC is able to find the target libc headers.
                                    ;; This is safe because in practice GCC uses CROSS_CPATH
                                    ;; & co to separate target and host libraries.
-                                   "--with-sysroot=/")
+                                   "--with-sysroot=/"
+                                   ;; Enable the same languages as the regular gcc
+                                   "--enable-languages=c,c++,objc,obj-c++")
                                 #~( ;; Disable features not needed at this stage.
                                    "--disable-shared" "--enable-static"
                                    "--enable-languages=c,c++"
