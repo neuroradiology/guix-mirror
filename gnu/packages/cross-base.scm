@@ -169,8 +169,8 @@ base compiler and using LIBC (which may be either a libc package or #f.)"
                                    ;; This is safe because in practice GCC uses CROSS_CPATH
                                    ;; & co to separate target and host libraries.
                                    "--with-sysroot=/"
-                                   ;; Enable the same languages as the regular gcc
-                                   "--enable-languages=c,c++,objc,obj-c++")
+                                   ;; Enable the same languages as the regular gcc and gfortran
+                                   "--enable-languages=c,c++,fortran,objc,obj-c++")
                                 #~( ;; Disable features not needed at this stage.
                                    "--disable-shared" "--enable-static"
                                    "--enable-languages=c,c++"
