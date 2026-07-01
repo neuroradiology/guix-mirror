@@ -172,7 +172,8 @@ block-scoped lexical variables."))))
           (add-after 'install 'symlink-awk
             (lambda _
               (with-directory-excursion (string-append #$output "/bin")
-                (symlink "mawk" "awk")))))))
+                (symlink "mawk" "awk")
+                (symlink "mawk" "nawk")))))))
     (native-inputs
      (list bison))
     (synopsis "Text scanning and processing language")
