@@ -75,6 +75,9 @@
     (CMAKE_SYSTEM_PROCESSOR . ,(cmake-system-processor-for-target target))
     (CMAKE_C_COMPILER . ,(cc-for-target target))
     (CMAKE_CXX_COMPILER . ,(cxx-for-target target))
+    (CMAKE_OBJC_COMPILER . ,(cc-for-target target))
+    (CMAKE_OBJCXX_COMPILER . ,(cxx-for-target target))
+    (CMAKE_Fortran_COMPILER . ,(string-append target "-gfortran"))
     (PKG_CONFIG_EXECUTABLE . ,(pkg-config-for-target target))))
 
 (define (make-cmake-toolchain target)
