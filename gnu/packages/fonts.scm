@@ -75,6 +75,7 @@
 ;;; Copyright © 2026 Joan Vilardaga Castro <codeberg-hn80@joanvc.cat>
 ;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;; Copyright © 2026 bdunahu <bdunahu@operationnull.com>
+;;; Copyright © 2025, 2026 λx.x <case_lambda@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -5932,6 +5933,79 @@ in typical scalable font formats.")
 for code and text-editing in particular, and whenever having a fixed-pitch font
 is necessary, such as when composing tabular data using text.")
     (license license:silofl1.1)))
+
+(define (make-kreativekorp-font name ?home-page-name zip-name hash synopsis description)
+  (package
+    (name (string-append "font-kreativekorp-" name))
+    (version "2026-05-08")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/kreativekorp/open-relay/releases/download/"
+             version "/" zip-name ".zip"))
+       (sha256
+        (base32 hash))))
+    (build-system font-build-system)
+    (home-page (string-append "https://www.kreativekorp.com/software/fonts/" (or ?home-page-name name) "/"))
+    (synopsis synopsis)
+    (description description)
+    (license license:silofl1.1)))
+
+;; some fonts list KrKo (KreativeKorp) as the foundry, some list KBnP (?), so
+;; which, if any, should we use in the package names?
+
+(define-public font-kreativekorp-constructium
+  (make-kreativekorp-font
+   "constructium" #f "Constructium"
+   "046p3hbz1vp9l94z695zf02225d38fgyc7qs5fpfigr2pb5wj8hn"
+   "fork of SIL Gentium with UCSUR support"
+   "Constructium is a fork of SIL Gentium designed specifically to support
+constructed scripts as encoded in the
+@url{https://www.kreativekorp.com/ucsur/, Under-ConScript Unicode Registry}.
+
+Constructium is ideal for mixed Latin, Greek, Cyrillic, IPA, and conlang text
+in web sites and documents."))
+
+(define-public font-kreativekorp-fairfax
+  (make-kreativekorp-font
+   "fairfax" #f "Fairfax"
+   "0phwbd1vrl5zwq6qd9qzvl7723hr5d555bzp3aapc8ljhp0gqj05"
+   "6x12 bitmap font with wide Unicode and UCSUR support"
+   "Fairfax is a 6x12 bitmap font for terminals, text editors, IDEs, etc.
+It supports
+@url{https://www.kreativekorp.com/software/fonts/fairfax/#coverage,
+many scripts and a large number of Unicode blocks} as well as
+constructed scripts as encoded in the
+@url{https://www.kreativekorp.com/ucsur/, Under-ConScript Unicode
+Registry}, pseudographics and semigraphics, and tons of private use
+characters.
+
+It has been superceded by its scalable vector counterpart,
+Fairfax@tie{}HD (packaged as @code{font-kreativekorp-fairfax-hd}), but is
+still maintained"))
+
+(define-public font-kreativekorp-fairfax-hd
+  (make-kreativekorp-font
+   "fairfax-hd" "fairfaxhd" "FairfaxHD"
+   "102lsiy2hacwn4m5n6rkrqc6qn0xbnv5vf2w1jbwbcl4bj8fv24y"
+   "halfwidth scalable monospace font with wide Unicode and UCSUR support"
+   "Fairfax@tie{}HD is a halfwidth scalable monospace font for terminals, text
+editors, IDEs, etc.  It supports
+@url{https://www.kreativekorp.com/software/fonts/fairfaxhd/#coverage, many
+scripts and a large number of Unicode blocks} as well as constructed scripts
+as encoded in the @url{https://www.kreativekorp.com/ucsur/, Under-ConScript
+Unicode Registry}, pseudographics and semigraphics, and tons of private use
+characters."))
+
+(define-public font-kreativekorp-kreative-square
+  (make-kreativekorp-font
+   "kreative-square" "ksquare" "KreativeSquare"
+   "019yfwyznr0f3w9a02f1zclmf8pn3rh1r6ysjyr3y1w2xki97wz6"
+   "a fullwidth scalable monospace font for pseudographics"
+   "Kreative Square is a fullwidth scalable monospace font designed
+specifically to support pseudographics, semigraphics, and private use
+characters."))
 
 (define-public font-hubot-sans
   (package
