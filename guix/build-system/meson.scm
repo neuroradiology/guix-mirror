@@ -109,6 +109,9 @@ the ‘binaries’ section of the cross file when cross-compiling for
 TRIPLET."
   `((c . ,(cc-for-target triplet))
     (cpp . ,(cxx-for-target triplet))
+    (objc . ,(cc-for-target triplet))
+    (objcpp . ,(cxx-for-target triplet))
+    (fortran . ,(string-append triplet "-gfortran"))
     (pkg-config . ,(pkg-config-for-target triplet))
     (objcopy . ,(string-append triplet "-objcopy"))
     (ar . ,(string-append triplet "-ar"))
