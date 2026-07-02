@@ -4943,6 +4943,13 @@ and debugging source code.  These include support for syntax styling, error
 indicators, code completion and call tips.")
     (license license:gpl3+)))
 
+(define-public qscintilla-qt6
+  (package
+    (inherit qscintilla-qt5)
+    (name "qscintilla-qt6")
+    (native-inputs (modify-inputs native-inputs
+                     (replace "qtbase-5" qtbase)))))
+
 (define-public python-qscintilla
   (package/inherit qscintilla-qt5
     (name "python-qscintilla")
