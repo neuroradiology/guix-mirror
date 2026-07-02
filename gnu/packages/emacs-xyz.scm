@@ -48835,7 +48835,7 @@ reconciliation and layouts, rendered using native Emacs widgets.")
 (define-public emacs-vulpea
   (package
     (name "emacs-vulpea")
-    (version "2.2.0")
+    (version "2.4.0")
     (source
      (origin
        (method git-fetch)
@@ -48844,7 +48844,7 @@ reconciliation and layouts, rendered using native Emacs widgets.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "01vq47y9sr62b1nb8dr5aq499kvgca8dswrxn3bpnzxfx5sfdq3b"))))
+        (base32 "1lv0l2wq2zbvvbif5n49wa6khgx3mayi1is1igk6dv5lrxnc0h1c"))))
     (build-system emacs-build-system)
     (arguments
      (list
