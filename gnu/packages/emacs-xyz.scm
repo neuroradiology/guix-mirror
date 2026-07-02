@@ -39200,7 +39200,7 @@ as Emacs Lisp.")
 (define-public emacs-transient
   (package
     (name "emacs-transient")
-    (version "0.13.2")
+    (version "0.13.5")
     (source
      (origin
        (method git-fetch)
@@ -39209,7 +39209,7 @@ as Emacs Lisp.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0c5kdzs55xzn4ksrxlm94s4w4mbamh7l5ycjnq9pvgqvggzijqng"))))
+        (base32 "0893jfiqqyxc54hbzspkp5mhfzj7s1nkdfdmrp590g559blcjhmg"))))
     (build-system emacs-build-system)
     (arguments
      `(#:tests? #f ;no test suite
