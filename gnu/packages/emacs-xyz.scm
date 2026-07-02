@@ -48813,7 +48813,7 @@ projects.")
         (revision "1"))
     (package
       (name "emacs-vui")
-      (version "1.1.0")
+      (version "1.2.0")
       (source
        (origin
          (method git-fetch)
@@ -48822,7 +48822,7 @@ projects.")
                 (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "0zqyg20yk2kgp1cgbis20z880lr4napy52rxcklp9y6l8n0qg1jf"))))
+          (base32 "1x3viirn0c3ngmaqirnsgngkx45nxw88vcc63agnc0crj7wvfyaf"))))
       (build-system emacs-build-system)
       (native-inputs (list emacs-buttercup))
       (home-page "https://github.com/d12frosted/vui.el")
