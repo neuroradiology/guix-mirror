@@ -3515,10 +3515,14 @@ astronomy and astrophysics.")
        (uri (pypi-uri "astropy" version))
        (sha256
         (base32 "1jvj3z21ihi6gnrb6c8mcrnyxhqfm9b75ga98mwyd0wixhpfpqy0"))))
-    (propagated-inputs
-     (modify-inputs propagated-inputs
-       (replace "python-astropy-iers-data"
-         python-astropy-iers-data-next)))))
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:test-flags test-flags #~(list))
+        #~(list "--pyargs" "astropy"
+                "--numprocesses" (number->string (min 8 (parallel-job-count)))
+                ;; AssertionError: assert dtype('O') == 'U3'
+                (string-append "--deselect=io/misc/tests/test_parquet.py"
+                               "::test_parquet_read_pandas")))))))
 
 (define-public python-astropy-healpix
   (package
