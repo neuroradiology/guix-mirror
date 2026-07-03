@@ -454,7 +454,7 @@ standard-cells.  It is compatible with @code{ngspice} and @code{Xyce}.")
 (define-public ciel
   (package
     (name "ciel")
-    (version "2.5.0")
+    (version "2.6.0")
     (source
      (origin
        (method git-fetch)
@@ -463,12 +463,19 @@ standard-cells.  It is compatible with @code{ngspice} and @code{Xyce}.")
              (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1gxbs0x05w8x5im4cbixa96pyzq276kr3kqzwacwylq1cx3yqd8h"))))
+        (base32 "0cz0jqsmivx16pn0y7h4zr3znfbcdz988z2pk7apn68bakjpm0wj"))))
     (arguments
      (list
-      #:tests? #f ;no tests
+      ;; No unit tests, there are some integration tests, see:
+      ;; <.github/workflows/ci.yml>.
+      #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
+          (add-after 'unpack 'relax-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                ;; rich = ">=12,<15"
+                ((">=12,<15") ">=12"))))
           (add-after 'wrap 'wrap-ciel
             (lambda* (#:key inputs #:allow-other-keys)
               (wrap-program (string-append #$output "/bin/ciel")
@@ -476,11 +483,13 @@ standard-cells.  It is compatible with @code{ngspice} and @code{Xyce}.")
                   (,(string-append
                      (assoc-ref inputs "git-minimal") "/bin")))))))))
     (build-system pyproject-build-system)
-    (native-inputs (list python-poetry-core))
+    (native-inputs
+     (list python-poetry-core))
     (inputs
      (list bash-minimal
-           git-minimal/pinned
-           python-click
+           git-minimal/pinned))
+    (propagated-inputs
+     (list python-click
            python-httpx
            python-pcpp
            python-rich
