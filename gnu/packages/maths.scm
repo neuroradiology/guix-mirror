@@ -217,7 +217,7 @@
   #:use-module (gnu packages wxwidgets)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xml)
-  #:use-module (srfi srfi-1)
+  #:use-module ((srfi srfi-1) #:hide (zip))
   #:use-module (srfi srfi-26))
 
 (define-public aris
@@ -3530,7 +3530,7 @@ can solve two kinds of problems:
 (define-public octave-cli
   (package
     (name "octave-cli")
-    (version "11.1.0")
+    (version "11.3.0")
     (source
      (origin
        (method url-fetch)
@@ -3538,10 +3538,11 @@ can solve two kinds of problems:
                            version ".tar.xz"))
        (sha256
         (base32
-         "0snbwck636nj76rx3ahcki36msxn2j87gphixlmqm7l0q472sglb"))))
+         "1q8jbrpvydqgp5bvy491nmiv6zm12mjzxd7wybsd3ridkcag701b"))))
     (build-system gnu-build-system)
     (inputs
      (list alsa-lib
+           alsa-plugins
            arpack-ng
            bdb
            curl
@@ -3585,7 +3586,12 @@ can solve two kinds of problems:
            less
            ghostscript
            gnuplot
-           texinfo))
+           texinfo
+
+           ;; some test uses zip and unzip commands
+           unzip
+           zip))
+
     ;; Octave code uses this variable to detect directories holding multiple CA
     ;; certificates to verify peers with.  This is required for the networking
     ;; functions that require encryption to work properly.
@@ -3634,6 +3640,9 @@ script files.")
        ,@(package-native-inputs octave-cli)))
     (arguments
      (substitute-keyword-arguments arguments
+       ((#:configure-flags flags #~'())
+        ;; flags binds to the parent's configure-flags list
+        #~(cons "--with-qt=5" #$flags))
        ((#:modules modules %default-gnu-modules)
         `((guix build qt-utils) ,@modules))
        ((#:imported-modules imported-modules %default-gnu-imported-modules)
