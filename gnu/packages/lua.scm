@@ -1862,10 +1862,17 @@ shell command executions.")
                        (string-append "--prefix=" out)))))
          (add-after 'install 'patch-unzip
            (lambda* (#:key inputs outputs #:allow-other-keys)
-             (substitute*
-                 (string-append
-                  (assoc-ref outputs "out") "/etc/luarocks/config-"
-                  ,(this-lua-version) ".lua") ;e.g. "5.2"
+             (define config-file (string-append
+                                  (assoc-ref outputs "out") "/etc/luarocks/config-"
+                                  ,(this-lua-version) ".lua")) ;e.g. "5.2"
+             ;; By default luarocks searches hard-coded directories for
+             ;; includes, so explicitly set external_deps_dirs to match
+             ;; CPATH instead.
+             (let ((port (open-file config-file "a")))
+               (display "external_deps_dirs = {}\n" port)
+               (display "for s in (os_getenv(\"CPATH\") or \"\"):gmatch(\"([^:]+)/include\") do external_deps_dirs[#external_deps_dirs+1] = s; end;" port)
+               (close-port port))
+             (substitute* config-file
                (("variables = \\{")
                 (string-append
                  "variables = {\n"
@@ -1923,6 +1930,10 @@ shell command executions.")
                   wget
                   zip))
     (native-inputs (list unzip))
+    (native-search-paths
+     (list (search-path-specification
+             (variable "CPATH")
+             (files '("include")))))
     (synopsis "Package manager for Lua modules")
     (description
      "LuaRocks is the package manager for the Lua programming
