@@ -1700,7 +1700,7 @@ an embedded event driven algorithm.")
 (define-public librelane
   (package
     (name "librelane")
-    (version "3.0.3")
+    (version "3.0.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1709,7 +1709,7 @@ an embedded event driven algorithm.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0g4b5kby7zp8v59xzxmfxh3a2yqvmmsb1wsmasl3cz1aibk343a8"))))
+                "04y2lhgrvah3lrqva5fkabcai2znqwkvi0wbwykv9nna8ql7cn6b"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1718,7 +1718,8 @@ an embedded event driven algorithm.")
           (add-after 'unpack 'relax-requirements
             (lambda _
               (substitute* "pyproject.toml"
-                (("click>=8,<8.3") "click>=8"))))
+                (("click>=8,<8.3") "click>=8")
+                (("rich>=12,<15") "rich"))))
           (add-after 'compress-documentation 'wrap-program
             (lambda _
               (wrap-program (string-append #$output "/bin/librelane")
@@ -1758,7 +1759,6 @@ an embedded event driven algorithm.")
            python-klayout
            python-lln-libparse
            python-lxml
-           python-pcpp
            python-psutil
            python-pyyaml
            python-rapidfuzz
