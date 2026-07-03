@@ -18,6 +18,7 @@
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Andy Tai <atai@atai.org>
+;;; Copyright © 2026 Wang Yuantao <wd.1105848296@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -273,15 +274,13 @@ data units.")
 (define-public khal
   (package
     (name "khal")
-    ;; TODO: The latest version requires fresh pytz module and fails with
-    ;; error: E AttributeError: module 'icalendar' has no attribute 'use_pytz'
-    (version "0.12.0")
+    (version "0.14.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "khal" version))
        (sha256
-        (base32 "1gxrhfr4kv5mij75nzjgj69wcssbx4dfbky196w6b4nh3v7nm2pf"))))
+        (base32 "0v7135sssw24gk3sldsd3gx76jk0zpcpwqc9zzh9ia5p0hr29pqh"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -296,13 +295,13 @@ data units.")
                             (string-append #$output "/share/man/man1")))))))
     (native-inputs
      (list python-freezegun
+           python-hypothesis
            python-packaging
            python-pytest
            python-setuptools
            python-setuptools-scm
            python-sphinx
-           python-sphinxcontrib-newsfeed
-           python-wheel))
+           python-sphinxfeed-lsaffre))
     (inputs
      (list python-aiohttp
            python-atomicwrites
@@ -323,7 +322,7 @@ data units.")
      "Khal is a standards based console calendar program, able to synchronize
 with CalDAV servers through vdirsyncer.  It includes both a @acronym{CLI,
 command-line interface} and a @acronym{TUI, textual user interface} named
-'ikhal'.")
+@command{ikhal}.")
     (license license:expat)))
 
 (define-public remind
