@@ -1940,12 +1940,28 @@ multiple local rocks trees.")
     (license license:expat)))
 
 ;; Luarocks doesn't use the usual "lua-" prefix, so it doesn't play nicely with
-;; our standard rewriter. Make a custom one just for this case for now.
+;; our standard rewriter. Make custom ones just for this case for now.
+(define luarocks-5.1-rewriter
+  (make-lua-rewriter lua-5.1 "luarocks" "lua5.1-luarocks"))
+(define-public lua5.1-luarocks
+  (luarocks-5.1-rewriter luarocks))
+
 (define luarocks-5.2-rewriter
   (make-lua-rewriter lua-5.2 "luarocks" "lua5.2-luarocks"))
-
 (define-public lua5.2-luarocks
   (luarocks-5.2-rewriter luarocks))
+
+(define luarocks-5.3-rewriter
+  (make-lua-rewriter lua-5.3 "luarocks" "lua5.3-luarocks"))
+(define-public lua5.3-luarocks
+  (luarocks-5.3-rewriter luarocks))
+
+(define luarocks-5.4-rewriter
+  (make-lua-rewriter lua-5.4 "luarocks" "lua5.4-luarocks"))
+(define-public lua5.4-luarocks
+  (luarocks-5.4-rewriter luarocks))
+
+;; The current version of luarocks doesn't support lua 5.5.
 
 (define-public dkjson
   (package
