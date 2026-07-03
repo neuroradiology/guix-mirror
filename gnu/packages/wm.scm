@@ -173,6 +173,7 @@
   #:use-module (gnu packages imagemagick)
   #:use-module (gnu packages javascript)
   #:use-module (gnu packages jemalloc)
+  #:use-module (gnu packages kde-plasma)
   #:use-module (gnu packages libbsd)
   #:use-module (gnu packages libevent)
   #:use-module (gnu packages libffi)
@@ -3494,6 +3495,34 @@ compository, supporting the following features:
 @end itemize")
     (home-page "https://github.com/ErikReider/SwayNotificationCenter")
     (license license:expat)))
+
+(define-public crystal-dock
+  (package
+    (name "crystal-dock")
+    (version "2.16")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/dangvd/crystal-dock")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14h4yimzf0rldmk4r6jifrlj7d2hyb8hcknv8i9c5hscq07p1d2i"))))
+    (build-system cmake-build-system)
+    (inputs (list qtbase wayland layer-shell-qt))
+    (arguments
+     (list #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'configure 'chdir (lambda _ (chdir "src"))))))
+    (home-page "https://github.com/dangvd/crystal-dock")
+    (synopsis "Cross-desktop dock with skeumorphic effects")
+    (description
+     "Crystal Dock is a desktop panel for Wayland desktops.  It presents a row
+of launcher and tray icons with skeumorphic zooming, translucency, and
+reflection effects, in a variety of visual styles.  Seperate configurations
+can be made for different desktop environments/compositors.")
+    (license license:gpl3)))
 
 (define-public waybar
   (package
