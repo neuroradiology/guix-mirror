@@ -59,7 +59,7 @@
 (define-public tmux
   (package
     (name "tmux")
-    (version "3.6b")
+    (version "3.7b")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -68,7 +68,7 @@
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1xvan4wi7ymynh3kgjnpr7zmy1fgllp0yf92jdarqmjjxky0lvl9"))))
+                "15qfn1ilsbmnbka14jd3gvs4i1yzx8a8ll1w70sb7xzxfglv8fh9"))))
     (build-system gnu-build-system)
     (inputs
      (list libevent ncurses))
