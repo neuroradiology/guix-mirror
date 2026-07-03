@@ -32672,7 +32672,9 @@ integration, human-readable errors, and standard OS-specific locations.")
            specification-referencing-suite))
     (propagated-inputs
      (list python-attrs
-           python-rpds-py))
+           python-rpds-py
+           ;; TypeVar from typing-extensions is needed at runtime.
+           python-typing-extensions))
     (home-page "https://github.com/python-jsonschema/referencing")
     (synopsis "JSON Referencing + Python")
     (description "This package provides an implementation-agnostic
