@@ -21,6 +21,7 @@
 ;;; Copyright © 2024 Troy Figiel <troy@troyfigiel.com>
 ;;; Copyright © 2021 Maxime Devos <maximedevos@telenet.be>
 ;;; Copyright © 2026 Yan Abu Arab <yanabuarab@gmail.com>
+;;; Copyright © 2026 Wang Yuantao <wd.1105848296@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -724,6 +725,30 @@ Sphinx documentation.")
     (description "Sphinxcontrib-newsfeed is an extension for adding a simple
 Blog, News or Announcements section to a Sphinx website.")
     (home-page "https://github.com/prometheusresearch/sphinxcontrib-newsfeed")
+    (license license:bsd-2)))
+
+(define-public python-sphinxfeed-lsaffre
+  (package
+    (name "python-sphinxfeed-lsaffre")
+    (version "0.3.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "sphinxfeed_lsaffre" version))
+       (sha256
+        (base32 "1c28nzijbj4ik5430jav6vy9y6jfk4lx0y72hlmlj91q02x8035v"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:tests? #f))              ;no tests in the PyPI archive
+    (native-inputs (list python-hatchling))
+    (propagated-inputs
+     (list python-dateutil
+           python-feedgen
+           python-sphinx))
+    (home-page "https://github.com/lsaffre/sphinxfeed")
+    (synopsis "Sphinx extension for generating RSS feeds")
+    (description "Sphinxfeed-lsaffre is a Sphinx extension for generating RSS
+feeds.")
     (license license:bsd-2)))
 
 (define-public python-sphinx-inline-tabs
