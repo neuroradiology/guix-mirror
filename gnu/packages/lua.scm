@@ -1880,7 +1880,9 @@ shell command executions.")
                  "   GPG = \"" (search-input-file inputs "/bin/gpg") "\";\n"
                  "   GUNZIP = \"" (search-input-file inputs "/bin/gunzip") "\";\n"
                  "   HG = \"" (search-input-file inputs "/bin/hg") "\";\n"
-                 "   LD = \"" (search-input-file inputs "/bin/ld") "\";\n"
+                 ;; Luarocks calls this LD, but then passes it GCC flags, so
+                 ;; we need to map it to the GCC binary instead.
+                 "   LD = \"" (search-input-file inputs "/bin/gcc") "\";\n"
                  "   LS = \"" (search-input-file inputs "/bin/ls") "\";\n"
                  "   MAKE = \"" (search-input-file inputs "/bin/make") "\";\n"
                  "   MD5SUM = \"" (search-input-file inputs "/bin/md5sum") "\";\n"
