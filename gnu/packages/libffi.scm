@@ -99,13 +99,16 @@ conversions for values passed between the two languages.")
 (define-public python-cffi
   (package
     (name "python-cffi")
-    (version "1.17.1")
+    (version "2.0.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "cffi" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/python-cffi/cffi")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0918qn4yfjfgcy7i4imfy9q1cvl3svmm06anakflig1jdh0wcf8w"))))
+        (base32 "0cvf6mqbwl2ci0b2kixggsmdjh333871iddv8aqlv656m7fg7k7c"))))
     (build-system pyproject-build-system)
     (arguments
      (list
