@@ -508,17 +508,34 @@ communication to iBoot/iBSS found on Apple's iOS devices via USB.")
 (define-public idevicerestore
   (package
     (name "idevicerestore")
-    (version "1.0.0")
+    ;; XXX no cogent versioning since 1.0.0 (2020-06)
+    (properties '((commit . "45145e9fdc8458022c61a4b87bd029b866d5bcdc")
+                  (revision . "0")))
+    (version (git-version "1.0.0"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source (origin
               (method git-fetch)
               (uri (git-reference
                      (url "https://github.com/libimobiledevice/idevicerestore")
-                     (commit version)))
+                     (commit (assoc-ref properties 'commit))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1w7ywp77xc6v4hifi3j9ywrj447vv7fkwg2w26w0lq95f3bkblqr"))))
+                "1cz6kzfbj95wqs4lhzm9z7rcfllasag8wjkj3dv9qydwfc906vfi"))))
     (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-version
+            (lambda _
+              (substitute* "git-version-gen"
+                (("/bin/sh")
+                 (which "sh")))
+              (call-with-output-file ".tarball-version"
+                (lambda (port)
+                  (display #$version port))))))))
     (inputs (list libusb libirecovery libimobiledevice libzip curl zlib))
     (native-inputs (list autoconf automake libtool pkg-config))
     (home-page "https://libimobiledevice.org/")
