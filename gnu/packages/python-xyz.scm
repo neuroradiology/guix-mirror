@@ -12658,16 +12658,19 @@ readable format.")
 (define-public python-pygit2
   (package
     (name "python-pygit2")
-    (version "1.18.2")
+    (version "1.19.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "pygit2" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/libgit2/pygit2")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0m8g8s72c0xwwayykpj1hf8c1wldhmg1sj8kgxdp2rf9c837xa7c"))))
+        (base32 "0paxz6m64js1nyg0vdy0i382nrm8pr0fcax280n8s9gzav9s5kxv"))))
     (build-system pyproject-build-system)
     (propagated-inputs (list python-cffi libgit2))
-    (native-inputs (list python-pytest python-setuptools python-wheel))
+    (native-inputs (list python-pytest python-setuptools))
     (home-page "https://github.com/libgit2/pygit2")
     (synopsis "Python bindings for libgit2")
     (description "Pygit2 is a set of Python bindings to the libgit2 shared library.")
