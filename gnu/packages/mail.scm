@@ -205,6 +205,7 @@
   #:use-module (gnu packages w3m)
   #:use-module (gnu packages web)
   #:use-module (gnu packages webkit)
+  #:use-module (gnu packages web-browsers)
   #:use-module (gnu packages xdisorg)
   #:use-module (gnu packages xml)
   #:use-module (gnu packages xorg)
@@ -804,7 +805,7 @@ aliasing facilities to work just as they would on normal mail.")
 (define-public mutt
   (package
     (name "mutt")
-    (version "2.2.14")
+    (version "2.4.1")
     (source
      (origin
        (method git-fetch)
@@ -816,11 +817,21 @@ aliasing facilities to work just as they would on normal mail.")
                        "-rel"))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1qmq4l8xrmgs3g2an5r6888ih7wrig7m2ib0dv4kajqlnk9bh54s"))
+        (base32 "0v7bgbz3d59ivmj9vdbk7b62qmqasa3iwnbm1zcnv91gx407xsdw"))
        (patches (search-patches "mutt-store-references.patch"))))
     (build-system gnu-build-system)
+    ;; elinks
+    ;; lynx
     (native-inputs
-     (list autoconf automake))
+     (list autoconf automake
+           elinks
+           docbook-xml
+           docbook-xsl
+           docbook-dsssl
+           gettext-minimal              ;for autopoint
+           lynx
+           libxslt                      ;for xsltproc
+           libxml2))                    ;for xmllint
     (inputs
      (list cyrus-sasl
            gdbm
@@ -831,20 +842,36 @@ aliasing facilities to work just as they would on normal mail.")
            perl
            sqlite))
     (arguments
-     `(#:configure-flags '("--enable-smtp"
-                           "--enable-imap"
-                           "--enable-pop"
-                           "--enable-gpgme"
-                           "--enable-hcache" ; for header caching
-                           "--enable-sidebar"
-                           "--enable-autocrypt"
-                           "--with-ssl"
-                           "--with-sasl"
-                           "--with-sqlite3" ; required for Autocrypt
-                           "--with-idn2" ; recommended for Autocrypt
-                           ;; So that mutt does not check whether the path
-                           ;; exists, which it does not in the chroot.
-                           "--with-mailpath=/var/mail")))
+     (list
+      ;; #:make-flags
+      ;; #~(list "BUILD_DOC=OFF")
+      #:configure-flags
+      #~(list "--disable-doc"
+              "--disable-full-doc"
+              (string-append
+               "--with-xml-catalog-path="
+               #$(this-package-native-input "docbook-xml")
+               "/xml/docbook/"
+               #$(package-version (this-package-native-input "docbook-xml"))
+               "/catalog.xml "
+               #$(this-package-native-input "docbook-xsl")
+               "/xml/xsl/docbook-xsl-"
+               #$(package-version (this-package-native-input "docbook-xsl"))
+               "/catalog.xml")
+              "--enable-smtp"
+              "--enable-imap"
+              "--enable-pop"
+              "--enable-gpgme"
+              "--enable-hcache" ; for header caching
+              "--enable-sidebar"
+              "--enable-autocrypt"
+              "--with-ssl"
+              "--with-sasl"
+              "--with-sqlite3" ; required for Autocrypt
+              "--with-idn2" ; recommended for Autocrypt
+              ;; So that mutt does not check whether the path
+              ;; exists, which it does not in the chroot.
+              "--with-mailpath=/var/mail")))
     (home-page "http://www.mutt.org/")
     (synopsis "Mail client")
     (description
