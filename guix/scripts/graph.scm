@@ -50,6 +50,7 @@
   #:use-module (ice-9 match)
   #:export (%package-node-type
             %reverse-package-node-type
+            %reduced-package-node-type
             %bag-node-type
             %bag-with-origins-node-type
             %bag-emerged-node-type
@@ -80,11 +81,31 @@ name."
         (else
          (number->string (object-address thing) 16))))
 
+(define (is-the-longest-path-short? package dep)
+  (with-store store
+    (define thepatha
+      (mlet %store-monad ((spa (longest-path package dep %package-node-type)))
+        (return spa)))
+    (define thepath (thepatha store))
+    ;; This makes us loose some packages, because apparently there is no
+    ;; longest path between some packages even though they share an edge...
+    (if thepath
+        (< (length thepath) 3)
+        #f)))
+
+(define (package-node-edges-reduced package)
+  "Return the list of dependencies of PACKAGE."
+  (match (package-direct-inputs package)
+    (((labels packages . outputs) ...)
+     ;; Only keep edges that are the longest path.
+     (define packages2 (filter package? packages))
+     (filter (lambda (dep) (is-the-longest-path-short? package dep))
+             packages2))))
+
 (define (package-node-edges package)
   "Return the list of dependencies of PACKAGE."
   (match (package-direct-inputs package)
     (((labels packages . outputs) ...)
-     ;; Filter out origins and other non-package dependencies.
      (filter package? packages))))
 
 (define assert-package
@@ -113,6 +134,16 @@ name."
    (identifier (lift1 object-address %store-monad))
    (label node-full-name)
    (edges (lift1 package-node-edges %store-monad))))
+
+(define %reduced-package-node-type
+  ;; Type where only the longest paths between packages are shown.
+  (node-type
+   (name "reduced-package")
+   (description "the DAG of packages, with reduced edges")
+   (convert nodes-from-package)
+   (identifier (lift1 object-address %store-monad))
+   (label node-full-name)
+   (edges (lift1 package-node-edges-reduced %store-monad))))
 
 
 ;;;
@@ -404,6 +435,7 @@ package modules, while attempting to retain user package modules."
   ;; List of all the node types.
   (list %package-node-type
         %reverse-package-node-type
+        %reduced-package-node-type
         %bag-node-type
         %bag-with-origins-node-type
         %bag-emerged-node-type
@@ -445,9 +477,9 @@ package modules, while attempting to retain user package modules."
 ;;; Displaying a path.
 ;;;
 
-(define (display-path node1 node2 type)
+(define (display-path node1 node2 type longest?)
   "Display the shortest path from NODE1 to NODE2, of TYPE."
-  (mlet %store-monad ((path (shortest-path node1 node2 type)))
+  (mlet %store-monad ((path (shortest-or-longest-path node1 node2 type longest?)))
     (define node-label
       (let ((label (node-type-label type)))
         ;; Special-case derivations and store items to print them in full,
@@ -476,6 +508,9 @@ package modules, while attempting to retain user package modules."
          (option '("path") #f #f
                  (lambda (opt name arg result)
                    (alist-cons 'path? #t result)))
+         (option '("longest-path") #f #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'longest-path? #t result)))
          (option '("list-types") #f #f
                  (lambda (opt name arg result)
                    (list-node-types)
@@ -526,6 +561,8 @@ Emit a representation of the dependency graph of PACKAGE...\n"))
   -M, --max-depth=DEPTH  limit to nodes within distance DEPTH"))
   (display (G_ "
       --path             display the shortest path between the given nodes"))
+  (display (G_ "
+      --longest-path     display the longest path between the given nodes"))
   (display (G_ "
   -e, --expression=EXPR  consider the package EXPR evaluates to"))
   (newline)
@@ -597,14 +634,15 @@ Emit a representation of the dependency graph of PACKAGE...\n"))
                               (nodes (mapm %store-monad
                                            (node-type-convert type)
                                            (reverse items))))
-            (if (assoc-ref opts 'path?)
+            (if (or (assoc-ref opts 'path?) (assoc-ref opts 'longest-path?))
                 ;; Sort by string length such that, in case of multiple
                 ;; outputs, the shortest one (which corresponds to "out") is
                 ;; picked (yup, a hack).
                 (match nodes
                   (((= length-sorted (node1 _ ...))
                     (= length-sorted (node2 _ ...)))
-                   (display-path node1 node2 type))
+                   (display-path node1 node2 type
+                                 (assoc-ref opts 'longest-path?)))
                   (_
                    (leave (G_ "'--path' option requires exactly two \
 nodes (given ~a)~%")

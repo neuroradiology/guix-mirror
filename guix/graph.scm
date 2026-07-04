@@ -47,6 +47,8 @@
             node-transitive-edges
             node-reachable-count
             shortest-path
+            longest-path
+            shortest-or-longest-path
 
             %graph-backends
             %d3js-backend
@@ -148,9 +150,19 @@ typically returned by 'node-edges' or 'node-back-edges'."
                         0
                         nodes node-edges))
 
+(define (longest-path node1 node2 type)
+  "Return as a monadic value the longest path, represented as a list, from
+NODE1 to NODE2 of the given TYPE.  Return #f when there is no path."
+  (shortest-or-longest-path node1 node2 type #t))
+
 (define (shortest-path node1 node2 type)
   "Return as a monadic value the shortest path, represented as a list, from
 NODE1 to NODE2 of the given TYPE.  Return #f when there is no path."
+  (shortest-or-longest-path node1 node2 type #f))
+
+(define (shortest-or-longest-path node1 node2 type longest?)
+  "Return as a monadic value the shortest or longest path, represented as a
+list, from NODE1 to NODE2 of the given TYPE.  Return #f when there is no path."
   (define node-edges
     (node-type-edges type))
 
@@ -158,14 +170,15 @@ NODE1 to NODE2 of the given TYPE.  Return #f when there is no path."
     ;; Return the shortest path among LST, where each path is represented as a
     ;; vlist.
     (let loop ((lst lst)
-               (best +inf.0)
+               (best (if longest? -inf.0 +inf.0))
                (shortest #f))
       (match lst
         (()
          shortest)
         ((head . tail)
          (let ((len (vlist-length head)))
-           (if (< len best)
+           (if (or (and longest? (> len best))
+                   (and (not longest?) (< len best)))
                (loop tail len head)
                (loop tail best shortest)))))))
 
