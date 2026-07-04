@@ -469,18 +469,35 @@ files and applications for iOS devices, it's written in C")
 (define-public libirecovery
   (package
     (name "libirecovery")
-    (version "1.0.0")
+    ;; XXX no release cut since 1.3.1 (2025-11)
+    (properties '((commit . "04d04f7cbaa4696504e91c1478ddd56160ed6776")
+                  (revision . "0")))
+    (version (git-version "1.3.1"
+                          (assoc-ref properties 'revision)
+                          (assoc-ref properties 'commit)))
     (source (origin
               (method git-fetch)
               (uri (git-reference
                      (url "https://github.com/libimobiledevice/libirecovery")
-                     (commit version)))
+                     (commit (assoc-ref properties 'commit))))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0p9ncqnz5kb7qisw00ynvasw1hax5qx241h9nwppi2g544i9lbnr"))))
+                "0jz2qg4qrrbgrjyx0y6801df5vbnqak2qizrx03vn0v88s4gscxz"))))
     (build-system gnu-build-system)
-    (inputs (list readline libusb))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'set-version
+            (lambda _
+              (substitute* "git-version-gen"
+                (("/bin/sh")
+                 (which "sh")))
+              (call-with-output-file ".tarball-version"
+                (lambda (port)
+                  (display #$version port))))))))
+    (inputs (list readline libusb libimobiledevice-glue))
     (native-inputs (list autoconf automake libtool pkg-config))
     (home-page "https://libimobiledevice.org/")
     (synopsis "Communication library with iBoot/iBSS of iOS devices via USB")
