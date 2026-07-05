@@ -1131,83 +1131,88 @@ describing the commented declarations and functions.")
   (lua-5.1 lua5.1-ldoc))
 
 (define-public lua-lgi
-  (package
-    (name "lua-lgi")
-    (version "0.9.2")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/pavouk/lgi")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (patches (search-patches "lua-lgi-fix-ref.patch"
-                                "lua-lgi-fix-pango.patch"))
-       (sha256
-        (base32 "03rbydnj411xpjvwsyvhwy4plm96481d7jax544mvk7apd8sd5jj"))))
-    (build-system gnu-build-system)
-    (arguments
-     `(#:make-flags
-       (list ,(string-append "CC=" (cc-for-target))
-             (string-append "PREFIX=" (assoc-ref %outputs "out")))
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)            ; no configure script
-         (add-before 'build 'set-env
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; We need to load cairo dynamically.
-             (let* ((cairo (string-append (assoc-ref inputs "cairo") "/lib")))
-               (setenv "LD_LIBRARY_PATH" cairo)
-               #t)))
-         (add-before 'build 'set-lua-version
-           (lambda _
-             ;; Lua version and therefore install directories are hardcoded.
-             (substitute* "./lgi/Makefile"
-               (("LUA_VERSION=5.1")
-                (format #f
-                        "LUA_VERSION=~a"
-                        ,(this-lua-version))))
-             #t))
-         (add-before 'check 'skip-test-gtk
-           (lambda _
-             ;; FIXME: Skip GTK tests:
-             ;;   gtk3 - can't get it to run with the xorg-server config below
-             ;;          and some non-gtk tests will also fail
-             ;;   gtk2 - lots of functions aren't implemented
-             ;; We choose gtk2 as the lesser evil and simply skip the test.
-             ;; Currently, awesome is the only package that uses lua-lgi but
-             ;; it doesn't need or interact with GTK using lua-lgi.
-             (substitute* "./tests/test.lua"
-               (("'gtk.lua',") "-- 'gtk.lua',"))
-             #t))
-         (add-before 'check 'start-xserver-instance
-           (lambda* (#:key inputs #:allow-other-keys)
-             ;; There must be a running X server during tests.
-             (system (format #f "~a/bin/Xvfb :1 &"
-                             (assoc-ref inputs "xorg-server")))
-             (setenv "DISPLAY" ":1")
-             #t)))))
-    (native-inputs
-     (list dbus ;tests use 'dbus-run-session'
-           pkg-config))
-    (inputs
-     `(("cairo" ,cairo)
-       ("glib" ,glib)
-       ("gobject-introspection" ,gobject-introspection)
-       ("gtk" ,gtk+-2)
-       ("libffi" ,libffi)
-       ("lua" ,lua)
-       ("pango" ,pango)
-       ("xorg-server" ,xorg-server)))
-    (home-page "https://github.com/pavouk/lgi/")
-    (synopsis "Lua bridge to GObject based libraries")
-    (description
-     "LGI is gobject-introspection based dynamic Lua binding to GObject based
+  (let ((commit "dfa82978d0f0f1ed1e817c9f0c5ea46824069e34")
+        (revision "1"))
+    (package
+      (name "lua-lgi")
+      (version (git-version "0.9.2" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/pavouk/lgi")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (patches (search-patches "lua-lgi-fix-ref.patch"
+                                  "lua-lgi-fix-pango.patch"
+                                  "lua-lgi-fix-tests.patch"))
+         (sha256
+          (base32 "1iwxr8w9q1cv6h7j7kv052m73in8lmvgv4bqqcgnf4x03j842l9i"))))
+      (build-system gnu-build-system)
+      (arguments
+       `(#:make-flags
+         (list ,(string-append "CC=" (cc-for-target))
+               (string-append "PREFIX=" (assoc-ref %outputs "out")))
+         #:phases
+         (modify-phases %standard-phases
+           (delete 'configure)            ; no configure script
+           (add-before 'build 'set-env
+             (lambda* (#:key inputs #:allow-other-keys)
+               ;; We need to load cairo dynamically.
+               (let* ((cairo (string-append (assoc-ref inputs "cairo") "/lib")))
+                 (setenv "LD_LIBRARY_PATH" cairo)
+                 #t)))
+           (add-before 'build 'set-lua-version
+             (lambda _
+               ;; Lua version and therefore install directories are hardcoded.
+               (substitute* "./lgi/Makefile"
+                 (("LUA_VERSION=5.1")
+                  (format #f
+                          "LUA_VERSION=~a"
+                          ,(this-lua-version))))
+               #t))
+           (add-before 'check 'skip-test-gtk
+             (lambda _
+               ;; FIXME: Skip GTK tests:
+               ;;   gtk3 - can't get it to run with the xorg-server config below
+               ;;          and some non-gtk tests will also fail
+               ;;   gtk2 - lots of functions aren't implemented
+               ;; We choose gtk2 as the lesser evil and simply skip the test.
+               ;; Currently, awesome is the only package that uses lua-lgi but
+               ;; it doesn't need or interact with GTK using lua-lgi.
+               (substitute* "./tests/test.lua"
+                 (("'gtk.lua',") "-- 'gtk.lua',"))
+               #t))
+           (add-before 'check 'start-xserver-instance
+             (lambda* (#:key inputs #:allow-other-keys)
+               ;; There must be a running X server during tests.
+               (system (format #f "~a/bin/Xvfb :1 &"
+                               (assoc-ref inputs "xorg-server")))
+               (setenv "DISPLAY" ":1")
+               #t)))))
+      (native-inputs
+       (list dbus                         ;tests use 'dbus-run-session'
+             pkg-config))
+      (inputs
+       `(("cairo" ,cairo)
+         ("glib" ,glib)
+         ("gobject-introspection" ,gobject-introspection)
+         ("gtk" ,gtk+-2)
+         ("libffi" ,libffi)
+         ("lua" ,lua)
+         ("pango" ,pango)
+         ("xorg-server" ,xorg-server)))
+      (home-page "https://github.com/pavouk/lgi/")
+      (synopsis "Lua bridge to GObject based libraries")
+      (description
+       "LGI is gobject-introspection based dynamic Lua binding to GObject based
 libraries.  It allows using GObject-based libraries directly from Lua.
 Notable examples are GTK+, GStreamer and Webkit.")
-    (license license:expat)))
+      (license license:expat))))
 
 (define-public-lua-variants lua-lgi
+  (lua-5.5 lua5.5-lgi)
+  (lua-5.4 lua5.4-lgi)
   (lua-5.3 lua5.3-lgi)
   (lua-5.2 lua5.2-lgi)
   (lua-5.1 lua5.1-lgi))
