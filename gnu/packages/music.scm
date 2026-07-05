@@ -86,6 +86,7 @@
   #:use-module (guix build-system ant)
   #:use-module (gnu packages base)
   #:use-module (guix build-system cmake)
+  #:use-module (guix build-system copy)
   #:use-module (guix build-system emacs)
   #:use-module (gnu packages gawk)
   #:use-module (guix build-system glib-or-gtk)
@@ -218,6 +219,7 @@
   #:use-module (gnu packages version-control)
   #:use-module (gnu packages video)
   #:use-module (gnu packages vim)       ;for 'xxd'
+  #:use-module (gnu packages webkit)
   #:use-module (gnu packages web)
   #:use-module (gnu packages webkit)
   #:use-module (gnu packages window-management)
@@ -7094,6 +7096,291 @@ source/kiss_fft/kiss_fft.c")
               "file:///libs/drowaudio/source/dRowAudio/network/\
 curl/include/curl/curl.h")
              license:wtfpl2))))) ;used by dRowAudio for FFTReal
+
+(define-public clap-helpers/odin2
+  (let ((commit "2bb43c18788c689708ead6f127a2d75e772ab389")
+        (revision "0"))
+    (hidden-package
+     (package
+       (name "clap-helpers")
+       (version (git-version "0.0.0" revision commit))
+       (source
+        (origin
+          (method git-fetch)
+          (uri (git-reference
+                 (url "https://github.com/free-audio/clap-helpers")
+                 (commit commit)))
+          (file-name (git-file-name name version))
+          (sha256
+           (base32 "002wgh1qijwcpvf89pimm09myfdc9sws3p5465rhw4w5ypx17bjy"))))
+       (build-system copy-build-system)
+       (home-page "https://github.com/free-audio/clap-helpers")
+       (synopsis "C++ helper classes for CLAP used by Odin2")
+       (description
+        "This package provides the clap-helpers source revision used by Odin2's
+clap-juce-extensions checkout.  Odin2's CJE commit implements the older CLAP
+helper API, so the newer clap-helpers package cannot be used.")
+       (license license:expat)))))
+
+(define-public clap-juce-extensions/odin2
+  (let ((commit "f11e8c3284e7ff2629534148cbd98da9f602bfea")
+        (revision "0"))
+    (hidden-package
+     (package
+       (name "clap-juce-extensions")
+       (version (git-version "0.0.0" revision commit))
+       (source
+        (origin
+          (method git-fetch)
+          (uri (git-reference
+                 (url "https://github.com/free-audio/clap-juce-extensions")
+                 (commit commit)))
+          (file-name (git-file-name name version))
+          (sha256
+           (base32 "0bixbx4mlq4ny4lva84vgg590n7m395w26zql8maz8gaf79k9x0d"))))
+       (build-system copy-build-system)
+       (arguments
+        (list
+         #:phases
+         #~(modify-phases %standard-phases
+             (add-after 'unpack 'use-packaged-clap-libs
+               (lambda _
+                 ;; Recreate the vendored CLAP source layout expected by
+                 ;; upstream so add_subdirectory can keep working unchanged.
+                 (when (file-exists? "clap-libs")
+                   (delete-file-recursively "clap-libs"))
+                 (mkdir-p "clap-libs/clap")
+                 (call-with-output-file "clap-libs/clap/CMakeLists.txt"
+                   (lambda (port)
+                     (display
+                      (string-append
+                       "add_library(clap-core INTERFACE)\n"
+                       "target_include_directories(clap-core INTERFACE \""
+                       #$(this-package-input "clap")
+                       "/include\")\n")
+                      port)))
+                 (symlink #$(this-package-input "clap-helpers")
+                          "clap-libs/clap-helpers")
+                 ;; This old CJE revision predates the
+                 ;; CJA_CLAP_MISBEHAVIOUR_HANDLER_LEVEL option.  Carla rejects
+                 ;; Odin2's CLAP plugin unless the wrapper ignores helper-level
+                 ;; misbehaviour checks, so apply the equivalent source change.
+                 (substitute* "src/wrapper/clap-juce-wrapper.cpp"
+                   (("MisbehaviourHandler::Terminate")
+                    "MisbehaviourHandler::Ignore")))))))
+       (propagated-inputs (list clap-1.0 clap-helpers/odin2))
+       (home-page "https://github.com/free-audio/clap-juce-extensions")
+       (synopsis "CLAP plugin extensions for JUCE used by Odin2")
+       (description
+        "This package provides the clap-juce-extensions source checkout used by
+Odin2.  It is installed as source code so Odin2 can add it to the build with
+the upstream CMake layout, while CJE's own CLAP submodules are replaced with
+Guix packages.")
+       (license license:expat)))))
+
+(define-public jucelv2/odin2
+  (let ((commit "e825ad977cf4499a7bfa05b97b208236f8fd253b")
+        (revision "0"))
+    (hidden-package
+     (package
+       (name "jucelv2")
+       (version (git-version "0.0.0" revision commit))
+       (source
+        (origin
+          (method git-fetch)
+          (uri (git-reference
+                 (url "https://github.com/lv2-porting-project/JUCE")
+                 (commit commit)))
+          (file-name (git-file-name name version))
+          (sha256
+           (base32 "0mw8yarx198l2lji0n2iff2qww47d1nr1bjxzxllzl2ds35pbahn"))))
+       (build-system gnu-build-system)
+       ;; This package is installed as source and consumed via add_subdirectory,
+       ;; so JUCE's own dependency set must propagate to consumers.
+       (inputs (list fontconfig))
+       (propagated-inputs
+        (list alsa-lib
+              curl
+              fontconfig
+              freetype
+              jack-2
+              ladspa
+              libjpeg-turbo
+              libpng
+              libx11
+              webkitgtk-for-gtk3))
+       (arguments
+        (list
+         ;; This fork is source code consumed by Odin2's CMake build and does
+         ;; not provide a standalone test target.
+         #:tests? #f
+         #:phases
+         #~(modify-phases %standard-phases
+             ;; Dependent packages add this source tree with add_subdirectory,
+             ;; so there is no configure script or standalone build artifact.
+             (delete 'configure)
+             (delete 'build)
+             (add-after 'unpack 'patch-fontconfig-path
+               (lambda* (#:key inputs #:allow-other-keys)
+                 (let ((fonts-conf (search-input-file
+                                    inputs "/etc/fonts/fonts.conf")))
+                   ;; JUCE looks for host fontconfig files under /etc at runtime.
+                   ;; Point it at the packaged fonts.conf shipped in Guix so
+                   ;; dependent applications can discover fonts from their store
+                   ;; closure instead of the host system.
+                   (substitute* "modules/juce_graphics/native/juce_linux_Fonts.cpp"
+                     (("\"/etc/fonts/fonts\\.conf\"")
+                      (string-append "\"" fonts-conf "\""))))))
+             (replace 'install
+               (lambda _
+                 (copy-recursively "." #$output))))))
+       (home-page "https://github.com/lv2-porting-project/JUCE")
+       (synopsis "JUCE fork with LV2 support used by Odin2")
+       (description
+        "This package provides the JUCE LV2 fork used by Odin2.  Odin2 still
+requires this fork because building it with the packaged JUCE 8 LV2 support
+does not configure cleanly with Odin2's clap-juce-extensions integration, and
+earlier tests crashed JUCE's LV2 manifest helper when it loaded the generated
+plugin.")
+       (license
+        (list license:asl2.0  ;for Oboe and AudioUnitSDK
+              license:bsd-3   ;for FLAC, Ogg Vorbis and OpenGL Extension Wrangler
+              license:expat   ;for Mesa 3-D graphics and jucer icons
+              license:gpl3    ;for JUCE and VST3 SDK
+              license:ijg     ;for jpeglib
+              license:isc     ;for LV2 SDK
+              license:zlib))))))
+
+(define-public odin2
+  (let ((commit "265e9e227581357efb87ed7217381f8a40c5e2bf"))
+    (package
+      (name "odin2")
+      (version "2.4.1")
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/TheWaveWarden/odin2")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0c3dq1ssps7sf71fyn31bb2ih5vqc6bikhwkxpcn7rgnia9q1v0q"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list
+        #:tests? #f ;no tests
+        #:build-type "Release"
+        #:configure-flags
+        #~(let ((gcc #$(this-package-native-input "gcc-toolchain")))
+            (list "-DODIN2_COPY_PLUGIN_AFTER_BUILD=OFF"
+                  (string-append "-DCMAKE_AR=" gcc "/bin/gcc-ar")
+                  (string-append "-DCMAKE_NM=" gcc "/bin/gcc-nm")
+                  (string-append "-DCMAKE_RANLIB=" gcc "/bin/gcc-ranlib")))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'disable-lto
+              (lambda _
+                ;; GCC hits an internal compiler error with JUCE's
+                ;; recommended LTO flags enabled.
+                (substitute* "CMakeLists.txt"
+                  (("    juce::juce_recommended_lto_flags\n")
+                   ""))))
+            (add-after 'disable-lto 'link-packaged-dependencies
+              (lambda* (#:key inputs #:allow-other-keys)
+                ;; Recreate the source layout expected by upstream so CMake can
+                ;; keep using its vendored-style add_subdirectory and include
+                ;; paths while resolving to packaged inputs instead.
+                (mkdir-p "libs/json")
+                (mkdir-p "assets/font")
+                (for-each (lambda (directory)
+                            (when (file-exists? directory)
+                              (delete-file-recursively directory)))
+                          '("libs/clap-juce-extensions"
+                            "libs/JUCELV2"
+                            "libs/tuning-library"
+                            "libs/json/include"
+                            "assets/font/aldrich_regular.ttf"))
+                (symlink #$(this-package-input "clap-juce-extensions")
+                         "libs/clap-juce-extensions")
+                (symlink #$(this-package-input "jucelv2")
+                         "libs/JUCELV2")
+                (symlink #$(this-package-input "tuning-library")
+                         "libs/tuning-library")
+                (symlink (string-append
+                          #$(this-package-input "nlohmann-json")
+                          "/include")
+                         "libs/json/include")
+                (symlink (search-input-file
+                          inputs
+                          "/share/fonts/truetype/Aldrich-Regular.ttf")
+                         "assets/font/aldrich_regular.ttf")))
+            (add-after 'install 'split-plugin-outputs
+              (lambda _
+                ;; CMake installs all plugin formats under the main prefix, so
+                ;; move them to their split outputs before stripping and RUNPATH
+                ;; validation.
+                (for-each (lambda (plugin)
+                            (let* ((format (car plugin))
+                                   (output (cadr plugin))
+                                   (source (string-append #$output "/lib/"
+                                                          format))
+                                   (target (string-append output "/lib/"
+                                                          format)))
+                              (mkdir-p (dirname target))
+                              (rename-file source target)))
+                          `(("clap" ,#$output:clap)
+                            ("lv2" ,#$output:lv2)
+                            ("vst3" ,#$output:vst3)))))
+            (add-after 'split-plugin-outputs 'install-desktop-entry
+              (lambda _
+                ;; Upstream has no desktop integration install rule, so add the
+                ;; launcher and icon for the standalone application here.
+                (let ((applications (string-append #$output
+                                                   "/share/applications"))
+                      (icon (string-append #$output
+                             "/share/icons/hicolor/512x512/apps" "/odin2.png")))
+                  (mkdir-p (dirname icon))
+                  (copy-file "../source/manual/graphics/logo.png" icon)
+                  (make-desktop-entry-file (string-append applications
+                                                          "/odin2.desktop")
+                                           #:name "Odin 2"
+                                           #:comment "Odin 2 Free Synthesizer"
+                                           #:exec (string-append #$output
+                                                                 "/bin/Odin2")
+                                           #:icon "odin2"
+                                           #:categories '("AudioVideo" "Audio"
+                                                          "Midi" "Music"))))))))
+      (native-inputs (list cmake-minimal
+                           ;; Lazily resolve the gcc-toolchain to avoid a circular
+                           ;; dependency.
+                           (module-ref (resolve-interface '(gnu packages
+                                                                commencement))
+                                       'gcc-toolchain) pkg-config))
+      (inputs (list clap-juce-extensions/odin2
+                    font-aldrich
+                    jucelv2/odin2
+                    libxcursor
+                    libxext
+                    libxinerama
+                    libxrandr
+                    lv2
+                    mesa
+                    nlohmann-json
+                    tuning-library
+                    webkitgtk-for-gtk3))
+      (outputs '("out" "clap" "lv2" "vst3"))
+      (properties
+       `((output-synopsis "clap" "CLAP plugin")
+         (output-synopsis "lv2" "LV2 plugin")
+         (output-synopsis "vst3" "VST3 plugin")))
+      (home-page "https://github.com/TheWaveWarden/odin2")
+      (synopsis "Virtual analog software synthesizer")
+      (description
+       "Odin 2 is a virtual semi-modular subtractive analog software
+synthesizer.  It lets you choose from a large variety of modules, which can be
+mixed and matched for virtually endless sonic capabilities.  This package
+builds the standalone application and the VST3, LV2, and CLAP plugin formats.")
+      (license license:gpl3))))
 
 (define-public dpf-plugins
   (package
