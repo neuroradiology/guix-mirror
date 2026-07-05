@@ -2114,7 +2114,7 @@ crates being imported. The last one will output the license information of all
 the dependent crates.
 
 If everything looks good, we can now replace the contents of the @code{niri}
-indentifier, located inside the @code{lookup-cargo-inputs} variable on the
+identifier, located inside the @code{lookup-cargo-inputs} variable on the
 bottom of the @file{gnu/packages/rust-crates.scm} module, with the newer updated
 crates by running the importer on the lockfile as follows:
 
