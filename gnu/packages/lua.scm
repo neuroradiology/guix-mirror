@@ -1508,7 +1508,7 @@ and readline's custom completion.")
 (define-public lua-scintillua
   (package
     (name "lua-scintillua")
-    (version "6.6")
+    (version "6.7")
     (source
      (origin
        (method git-fetch)
@@ -1517,7 +1517,7 @@ and readline's custom completion.")
              (commit (string-append "scintillua_" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "121ilpy91wyprqp3la4xzbb60i2yp1xpnvjlahzgzg0vck48njm7"))))
+        (base32 "0y4kjl39qljjlbmj1apig4dv6dka328v7z0p79fnnkcdnj3741j5"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -1577,7 +1577,9 @@ for Scintilla lexers.")
       (license license:expat)))
 
 (define-public-lua-variants lua-scintillua
-  (lua-5.4 lua5.4-scintillua))
+  (lua-5.5 lua5.5-scintillua)
+  (lua-5.4 lua5.4-scintillua)
+  (lua-5.3 lua5.3-scintillua))
 
 (define-public lutok
   (package
