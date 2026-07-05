@@ -1067,6 +1067,13 @@ path management.  Much of the functionality is inspired by the Python
 standard libraries.")
     (license license:expat)))
 
+(define-public-lua-variants lua-penlight
+  (lua-5.5 lua5.5-penlight)
+  (lua-5.4 lua5.4-penlight)
+  (lua-5.3 lua5.3-penlight)
+  (lua-5.2 lua5.2-penlight)
+  (lua-5.1 lua5.1-penlight))
+
 (define-public lua-ldoc
   (package
     (name "lua-ldoc")
