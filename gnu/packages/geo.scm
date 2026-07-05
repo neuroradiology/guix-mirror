@@ -1725,15 +1725,16 @@ vector data.")
 (define-public gdal
   (package
     (name "gdal")
-    (version "3.8.2")
+    (version "3.10.3")
     (source (origin
-              (method url-fetch)
-              (uri (string-append
-                     "https://github.com/OSGeo/gdal/releases/download/v"
-                     version "/gdal-" version ".tar.gz"))
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/OSGeo/gdal")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
               (sha256
                (base32
-                "1ml9l1c4psb1nc760nvs4vbibwf288d4anxip9sisrwl4q6nj579"))
+                "01xvlhkfn30kllraxln99pyi3y3w8m6yj8bif38icpa11q9ci0kl"))
               (modules '((guix build utils)))
               (snippet
                `(begin
@@ -1803,11 +1804,11 @@ vector data.")
            openjpeg
            pcre2
            postgresql ; libpq
-           proj-9.3
+           proj
            qhull
            shapelib
            sqlite
-           swig-4.0
+           swig-4.4
            zlib
            zstd))
     (native-inputs
