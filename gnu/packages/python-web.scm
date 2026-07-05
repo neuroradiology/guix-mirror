@@ -7897,13 +7897,13 @@ supports url redirection and retries, and also gzip and deflate decoding.")
 (define-public python-awscrt
   (package
     (name "python-awscrt")
-    (version "0.26.1")
+    (version "0.35.0")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "awscrt" version))
        (sha256
-        (base32 "0plkc0i0gc6z8fqnyy8kbg43sv3jnv8shcavcz0wb134riykmmm8"))))
+        (base32 "03k0slgpla88qixhnhf6gpbxyi4fw9va7cmvyjpxznbzl7fy06kn"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -7957,7 +7957,8 @@ opt.override_default_trust_store_from_path(None, os.getenv('SSL_CERT_FILE')) if 
                          nss-certs-for-test
                          python-boto3
                          python-setuptools
-                         python-websockets))
+                         python-websockets
+                         python-h2))
     (home-page "https://github.com/awslabs/aws-crt-python")
     (synopsis "Common runtime for AWS Python projects")
     (description
