@@ -8036,7 +8036,7 @@ Services (AWS) API.")
     (name "awscli")
     ;; Upstream practices a very rapid (1h-1d) release cycles try to select
     ;; any fresh one compatible with current state of dependencies in Guix.
-    (version "2.28.0")
+    (version "2.35.15")
     (source
      (origin
        (method git-fetch)
@@ -8046,7 +8046,7 @@ Services (AWS) API.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1a1jzvdm434x46yh7ir11lw0nzc64ns4qvxhp5wfra3rh5ykf36j"))))
+         "0d67xbmm8552xj3qhg3zqf3hi9wn5ahyb27j2jipjns5gvaiy0dr"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -8099,7 +8099,8 @@ Services (AWS) API.")
            python-prompt-toolkit
            python-ruamel.yaml
            python-ruamel.yaml.clib
-           python-urllib3))
+           python-urllib3
+           python-wcwidth))
     (native-inputs
      (list python-flit-core
            python-pytest
