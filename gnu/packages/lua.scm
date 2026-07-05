@@ -1123,6 +1123,13 @@ in a set of Lua source files and produces a set of XHTML pages
 describing the commented declarations and functions.")
     (license license:expat)))
 
+(define-public-lua-variants lua-ldoc
+  (lua-5.5 lua5.5-ldoc)
+  (lua-5.4 lua5.4-ldoc)
+  (lua-5.3 lua5.3-ldoc)
+  (lua-5.2 lua5.2-ldoc)
+  (lua-5.1 lua5.1-ldoc))
+
 (define-public lua-lgi
   (package
     (name "lua-lgi")
