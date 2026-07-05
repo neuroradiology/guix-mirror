@@ -288,7 +288,7 @@ features including, tables, builtin image display, bookmarks, SSL and more.")
            libev
            libgcrypt
            libidn
-           lua
+           lua-5.3
            openssl
            tre
            xz

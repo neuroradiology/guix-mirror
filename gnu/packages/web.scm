@@ -9939,10 +9939,10 @@ and can be extended with the use of external commands.")
      (list bash-minimal
            fennel
            groff                        ;for eqn
-           lua
-           lua-djot
-           lua-filesystem
-           lua-scintillua))
+           lua-5.3
+           lua5.3-djot
+           lua5.3-filesystem
+           lua5.3-scintillua))
     (home-page "https://chim.loan/xoa")
     (synopsis "Basic static website generator")
     (description

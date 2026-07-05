@@ -393,7 +393,7 @@ NEW-PREFIX."
 
 (define package-with-lua-5.5 (make-lua-rewriter lua-5.5 "lua-" "lua5.5-"))
 (define package-with-lua-5.4 (make-lua-rewriter lua-5.4 "lua-" "lua5.4-"))
-(define package-with-lua-5.3 (make-lua-rewriter lua     "lua-" "lua5.3-"))
+(define package-with-lua-5.3 (make-lua-rewriter lua-5.3 "lua-" "lua5.3-"))
 (define package-with-lua-5.2 (make-lua-rewriter lua-5.2 "lua-" "lua5.2-"))
 (define package-with-lua-5.1 (make-lua-rewriter lua-5.1 "lua-" "lua5.1-"))
 
@@ -1663,7 +1663,7 @@ spirit of the Lua C API and thus degrade performance.")
                (chdir "./runner")
                (invoke "./test_runner")))))))
     (native-inputs
-     (list lua pkg-config))
+     (list lua-5.3 pkg-config))
     (home-page "https://github.com/jeremyong/Selene")
     (synopsis "Lua C++11 bindings")
     (description
@@ -1726,7 +1726,7 @@ spirit of the Lua C API and thus degrade performance.")
        #:builder
        (begin
          (use-modules (guix build utils))
-         (let* ((luajit-major+minor ,(version-major+minor (package-version lua)))
+         (let* ((luajit-major+minor ,(version-major+minor (package-version lua-5.3)))
                 (package-lua-resty (lambda (input output)
                                      (mkdir-p (string-append output "/lib/lua/" luajit-major+minor))
                                      (copy-recursively (string-append input "/lib/resty")
@@ -1766,7 +1766,7 @@ spirit of the Lua C API and thus degrade performance.")
          (add-after 'install 'install-lua
            (lambda* (#:key inputs outputs #:allow-other-keys)
              (use-modules (guix build utils))
-             (let* ((luajit-major+minor ,(version-major+minor (package-version lua)))
+             (let* ((luajit-major+minor ,(version-major+minor (package-version lua-5.3)))
                     (package-lua-resty (lambda (input output)
                                          (mkdir-p (string-append output "/lib/lua/" luajit-major+minor))
                                          (copy-recursively (string-append input "/lib/resty")
@@ -1801,7 +1801,7 @@ signals to Linux processes.")
        #:builder
        (begin
          (use-modules (guix build utils))
-         (let* ((luajit-major+minor ,(version-major+minor (package-version lua)))
+         (let* ((luajit-major+minor ,(version-major+minor (package-version lua-5.3)))
                 (package-lua-resty (lambda (input output)
                                      (mkdir-p (string-append output "/lib/lua/" luajit-major+minor))
                                      (copy-recursively (string-append input "/lib")
@@ -1833,7 +1833,7 @@ signals to Linux processes.")
        #:builder
        (begin
          (use-modules (guix build utils))
-         (let* ((luajit-major+minor ,(version-major+minor (package-version lua)))
+         (let* ((luajit-major+minor ,(version-major+minor (package-version lua-5.3)))
                 (package-lua-resty (lambda (input output)
                                      (mkdir-p (string-append output "/lib/lua/" luajit-major+minor))
                                      (copy-recursively (string-append input "/lib/resty")
@@ -1916,7 +1916,7 @@ shell command executions.")
                  "   UNZIP = \"" (search-input-file inputs "/bin/unzip") " -n\";\n"
                  "   WGET = \"" (search-input-file inputs "/bin/wget") "\";\n"
                  "   ZIP = \"" (search-input-file inputs "/bin/zip") "\";"))))))))
-    (inputs (list lua
+    (inputs (list lua-5.3
                   bash-minimal
                   ;; Executables required by luarocks.
                   binutils
@@ -1983,7 +1983,7 @@ multiple local rocks trees.")
                   (string-append #$output "/share/lua/" #$(this-lua-version))))
             (mkdir-p lua-dir)
             (copy-file #$source (string-append lua-dir "/dkjson.lua"))))))
-    (inputs (list lua))
+    (inputs (list lua-5.3))
     (synopsis "JSON module for Lua")
     (description
      "dkjson is a lua module for processing json in lua. It can handle tasks
@@ -2031,7 +2031,7 @@ multiple local rocks trees.")
                         (add-after 'wrap 'check
                           (assoc-ref %standard-phases
                                      'check)))))
-    (inputs (list lua lua-readline))
+    (inputs (list lua-5.3 lua5.3-readline))
     (home-page "https://fennel-lang.org/")
     (synopsis "Lisp that compiles to Lua")
     (description
@@ -2124,7 +2124,7 @@ This compiler does the opposite of what the Fennel compiler does.")
              `("GUIX_LUA_PATH" ";" suffix (,(getenv "GUIX_LUA_PATH"))))
            #t))))))
     (inputs (list bash-minimal))
-    (native-inputs (list lua fennel))
+    (native-inputs (list lua-5.3 fennel))
     (home-page "https://git.sr.ht/~technomancy/fnlfmt")
     (synopsis "Automatic formatting of Fennel code")
     (description
@@ -2164,8 +2164,8 @@ way, following established lisp conventions.")
           (add-after 'install 'wrap
             (lambda _
               (wrap-program (string-append #$output "/bin/fennel-ls")
-                `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH"))))))))))
-    (inputs (list bash-minimal lua fennel pandoc dkjson))
+                `("GUIX_LUA_PATH" ";" prefix (,(getenv "GUIX_LUA_PATH")))))))))
+    (inputs (list bash-minimal lua-5.3 fennel pandoc dkjson))
     (synopsis "Language server for Fennel")
     (description
      "Fennel Language Server is a language server for the Fennel programming

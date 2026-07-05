@@ -736,7 +736,7 @@ semiconductors.")
       (native-inputs (list groff pkg-config))
       (inputs (list bash-minimal        ;for wrap-program
                     libhdate
-                    lua
+                    lua-5.3
                     ncurses
                     perl
                     perl-tk
@@ -1651,7 +1651,7 @@ in the terminal or with an external viewer.")
     (native-inputs
      (list pkg-config (texlive-local-tree)))
     (inputs
-     (list cairo gd libcerf lua pango readline))
+     (list cairo gd libcerf lua-5.3 pango readline))
     (arguments
      (list #:configure-flags
            #~(list "--with-qt=no"

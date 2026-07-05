@@ -210,7 +210,7 @@ according to the system capabilities and the user-selected options.")
     (native-inputs
      (list python-minimal-wrapper))
     (inputs
-     (list lua))
+     (list lua-5.3))
     (home-page "https://matricks.github.io/bam/")
     (synopsis "Fast and flexible build system")
     (description "Bam is a fast and flexible build system.  Bam uses Lua to

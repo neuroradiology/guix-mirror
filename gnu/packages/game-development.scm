@@ -894,7 +894,7 @@ support.")
            glew
            gtk+
            libmpg123
-           lua
+           lua-5.3
            sfml
            wxwidgets))
     (native-inputs
@@ -1597,7 +1597,7 @@ etc.")
            libxext
            libxxf86dga
            libxxf86vm
-           lua  ;optional
+           lua-5.3  ;optional
            pixman
            sdl2
            sdl2-image
@@ -2286,7 +2286,7 @@ also comes with a built-in image and sound editor.")
       (native-inputs
        (list pkg-config which))
       (inputs
-       (list fontconfig lua (sdl-union (list sdl2 sdl2-image sdl2-ttf))))
+       (list fontconfig lua-5.3 (sdl-union (list sdl2 sdl2-image sdl2-ttf))))
       (synopsis "Bitmap paint program")
       (description "GrafX2 is a bitmap paint program inspired by the Amiga
 programs Deluxe Paint and Brilliance.  Specializing in 256-color drawing, it
@@ -3417,7 +3417,7 @@ Inform standard library is in a non-standard location.")
        #:tests? #f))
     (inputs
      `(("gtk+",gtk+)
-       ("lua" ,lua)
+       ("lua" ,lua-5.3)
        ("luajit" ,luajit)
        ("pkg-config" ,pkg-config)
        ("sdl2-images" ,sdl2-image)
@@ -4164,7 +4164,7 @@ but it can be adapted to other engines/frameworks.")
              janet
              kubazip
              libpng
-             lua
+             lua-5.3
              mruby
              naett
              pulseaudio

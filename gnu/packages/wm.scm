@@ -2089,7 +2089,7 @@ for wlroots-based Wayland compositors.")
            doxygen
            gperf
            imagemagick
-           lua-ldoc
+           lua5.3-ldoc
            pkg-config
            ruby-asciidoctor
            xmlto))
@@ -2106,8 +2106,8 @@ for wlroots-based Wayland compositors.")
            libxcursor
            libxdg-basedir
            libxkbcommon
-           lua
-           lua-lgi
+           lua-5.3
+           lua5.3-lgi
            pango
            startup-notification
            xcb-util

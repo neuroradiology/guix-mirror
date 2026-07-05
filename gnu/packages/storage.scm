@@ -290,7 +290,7 @@
             librdkafka
             liburing
             lmdb
-            lua
+            lua-5.3
             lz4
             ncurses
             nss

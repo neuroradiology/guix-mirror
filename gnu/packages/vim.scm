@@ -288,7 +288,7 @@ with the editor vim.")))
                libxdmcp
                libxt
                libxpm
-               lua
+               lua-5.3
                pango
                pixman
                python

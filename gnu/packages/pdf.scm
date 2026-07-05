@@ -1432,7 +1432,7 @@ using a stylus.")
            libsndfile
            libxml2
            libzip
-           lua
+           lua-5.3
            poppler
            portaudio
            qpdf))
