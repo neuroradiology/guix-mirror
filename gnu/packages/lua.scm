@@ -1051,9 +1051,8 @@ to be non-intrusive, composable, and embeddable within existing applications.")
        (begin
          (use-modules (guix build utils))
          (let* ((source (assoc-ref %build-inputs "source"))
-                (lua-version ,(version-major+minor (package-version lua)))
                 (destination (string-append (assoc-ref %outputs "out")
-                                            "/share/lua/" lua-version)))
+                                            "/share/lua/" ,(this-lua-version))))
            (mkdir-p destination)
            (with-directory-excursion source
              (copy-recursively "lua/" destination)))
@@ -1098,8 +1097,7 @@ standard libraries.")
        (modify-phases %standard-phases
          (add-after 'unpack 'fix-installation-directory
            (lambda* (#:key outputs #:allow-other-keys)
-             (let ((out (assoc-ref outputs "out"))
-                   (lua-version ,(version-major+minor (package-version lua))))
+             (let ((out (assoc-ref outputs "out")))
                (substitute* "makefile"
                  (("LUA=.*") "#\n")
                  (("(LUA_PREFIX=).*" _ prefix)
@@ -1107,7 +1105,7 @@ standard libraries.")
                  (("(LUA_BINDIR=).*" _ prefix)
                   (string-append prefix out "/bin\n"))
                  (("(LUA_SHAREDIR=).*" _ prefix)
-                  (string-append prefix out "/share/lua/" lua-version "\n"))))
+                  (string-append prefix out "/share/lua/" ,(this-lua-version) "\n"))))
              #t))
          (delete 'configure)
          (add-before 'install 'create-bin-directory
@@ -1692,8 +1690,7 @@ spirit of the Lua C API and thus degrade performance.")
        #:builder
        (begin
          (use-modules (guix build utils))
-         (let* ((luajit-major+minor ,(version-major+minor (package-version lua)))
-                (package-lua-resty (lambda (input output)
+         (let* ((package-lua-resty (lambda (input output)
                                      (mkdir-p (string-append output "/lib/lua"))
                                      (copy-recursively (string-append input "/lib/resty")
                                                        (string-append output "/lib/lua/resty"))
@@ -1982,10 +1979,8 @@ multiple local rocks trees.")
       #:builder
       #~(begin
           (use-modules (guix build utils))
-          (let* ((luajit-major+minor
-                  #$(version-major+minor (package-version lua)))
-                 (lua-dir
-                  (string-append #$output "/share/lua/" luajit-major+minor)))
+          (let* ((lua-dir
+                  (string-append #$output "/share/lua/" #$(this-lua-version))))
             (mkdir-p lua-dir)
             (copy-file #$source (string-append lua-dir "/dkjson.lua"))))))
     (inputs (list lua))
@@ -2156,9 +2151,7 @@ way, following established lisp conventions.")
       #:make-flags #~(list "VENDOR=false")
       #:tests? #f                ; tests require additional dependencies
       #:phases
-      #~(let ((luajit-major+minor
-               #$(version-major+minor (package-version lua))))
-         (modify-phases %standard-phases
+      #~(modify-phases %standard-phases
           (delete 'configure)
           (add-before 'build 'rm-vendored-deps
             (lambda _
