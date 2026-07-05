@@ -1917,12 +1917,16 @@ and REV-END, two git revision strings."
               teams)))
 
 
+
+(define teams-list
+  (hash-map->list (lambda (_ team) team) %teams))
+
 (define (main . args)
   (match args
     (("cc" . team-names)
      (apply cc (map find-team team-names)))
     (("cc-all-team-members")
-     (apply cc (hash-map->list (lambda (_ team) team) %teams)))
+     (apply cc teams-list))
     (("cc-members" patch-file)
      (unless (file-exists? patch-file)
        (error "patch file does not exist:" patch-file))
@@ -1951,6 +1955,35 @@ and REV-END, two git revision strings."
       team-names))
     (("show" . team-names)
      (list-teams team-names))
+    (("statistics")
+     (let* ((team-count (length teams-list))
+            (memberships (map person-name (append-map team-members teams-list)))
+            (membership-count (length memberships))
+            (unique-members
+             (fold (lambda (p prev)
+                     (cons p (remove (cut equal? <> p) prev)))
+                   '()
+                   memberships))
+            (unique-member-count (length unique-members))
+            (membership-mean (exact->inexact (/ membership-count team-count)))
+            (single-member-teams
+             (filter (lambda (t) (> 2 (length (team-members t))))
+                     teams-list))
+            (single-member-teams-formatted
+             (string-join
+              (map (lambda (t) (string-append " - " (team-name t)))
+                   single-member-teams)
+              "\n")))
+       (display (string-join
+                 (list
+                  (format #f "~a unique members in" unique-member-count)
+                  (format #f "~a teams make up" team-count)
+                  (format #f "~a total memberships (~,2f on average)"
+                          membership-count membership-mean)
+                  (format #f "\nThe following ~a teams have only one member!"
+                          (length single-member-teams))
+                  single-member-teams-formatted)
+                 "\n"))))
     (("codeowners")
      (export-codeowners (current-output-port)))
     (("sync-codeberg-teams" token)
