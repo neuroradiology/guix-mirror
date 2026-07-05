@@ -153,6 +153,8 @@ automatic memory management with incremental garbage collection, making it ideal
 for configuration, scripting, and rapid prototyping.")
     (license license:x11)))
 
+(define-public lua lua-5.5)
+
 (define-public lua-5.4
   (package (inherit lua-5.5)
            (version "5.4.8")
@@ -187,8 +189,6 @@ for configuration, scripting, and rapid prototyping.")
                                               "lua-5.x-search-path-helpers.patch"
                                               "lua-5.3-search-paths.patch"))))
            (native-search-paths (lua-search-paths "5.3"))))
-
-(define-public lua lua-5.3)
 
 (define-public lua-5.4-for-c++
   (let ((lua-pkg lua-5.4))
