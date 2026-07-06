@@ -346,11 +346,12 @@ as the native format.")
 
 ;;; The Inkscape release year used in the about dialog.  Please keep it sync
 ;;; when updating the package!
-(define %inkscape-release-year 2025)
+(define %inkscape-release-year 2026)
 (define-public inkscape
   (package
     (inherit inkscape/pinned)
     (name "inkscape")
+    ;; 1.4.4 tests fail
     (version "1.4.3")
     (source
      (origin
@@ -359,7 +360,6 @@ as the native format.")
        (uri (string-append "https://media.inkscape.org/dl/"
                            "resources/file/"
                            "inkscape-" version ".tar.xz"))
-       (patches '())
        (sha256
         (base32 "1lfi1rqr32kwjdkka4sbsxmkyyw3k1qgxk0gzyhwbdkhnlyjqfp8"))))
     (build-system cmake-build-system)
@@ -391,17 +391,7 @@ as the native format.")
                          ;; https://gitlab.com/inkscape/lib2geom/-/work_items/80
                          (substitute* "testfiles/CMakeLists.txt"
                            (("    geom-pathstroke-test") "")))))
-                   '())
-            (replace 'wrap-program
-              ;; Ensure Python is available at runtime.
-              (lambda _
-                (wrap-program (string-append #$output "/bin/inkscape")
-                  `("GUIX_PYTHONPATH" prefix
-                    (,(getenv "GUIX_PYTHONPATH")))
-                  ;; Wrapping GDK_PIXBUF_MODULE_FILE allows Inkscape to load
-                  ;; its own icons in pure environments.
-                  `("GDK_PIXBUF_MODULE_FILE" =
-                    (,(getenv "GDK_PIXBUF_MODULE_FILE"))))))))))
+                   '())))))
     (inputs (modify-inputs (package-inputs inkscape/pinned)
               (replace "lib2geom" lib2geom)
               (append imagemagick       ;for libMagickCore and libMagickWand
