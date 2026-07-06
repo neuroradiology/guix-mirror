@@ -4438,6 +4438,29 @@ common-sense defaults.")
     (description "This package provides a fuzzy finder in Rust.")
     (license license:expat)))
 
+(define-public sneakerweb
+  (package
+    (name "sneakerweb")
+    (version "1.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "sneakerweb" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1j4psz4nnzw725c8z3fhssyca88dw686i875r2lffy5jmpzj0gfw"))))
+    (build-system cargo-build-system)
+    (arguments (list #:install-source? #f))
+    (inputs (cargo-inputs 'sneakerweb))
+    (home-page "https://sneakerweb.org/")
+    (synopsis "Parallel web transported by physical media")
+    (description
+     "The sneakerweb is a peer-to-peer protocol for web publishing without DNS
+servers, domain registrars, or web hosts.  This package contains an all-in-one
+software for browsing, maintaining, and publishing to a local collection of
+sneakerwebsites.")
+    (license (list license:expat license:asl2.0))))
+
 (define-public spotifyd
   (package
     (name "spotifyd")
