@@ -68,7 +68,8 @@
   (hidden-package
    (package
      (name "inkscape")
-     (version "1.3.2")
+     ;; 1.4.4 tests fail
+     (version "1.4.3")
      (source
       (origin
         (method url-fetch)
@@ -76,16 +77,16 @@
                             "resources/file/"
                             "inkscape-" version ".tar.xz"))
         (sha256
-         (base32 "0sq81smxwypgnp7r3wgza8w25dsz9qa8ga79sc85xzj3qi6q9lfv"))
+         (base32 "1lfi1rqr32kwjdkka4sbsxmkyyw3k1qgxk0gzyhwbdkhnlyjqfp8"))
         (modules '((guix build utils)
                    (ice-9 format)))
-        (patches (search-patches "inkscape-libxml2.patch"))
         (snippet
          '(begin
             (let-syntax
-                ;; XXX: The build system doesn't currently support using
-                ;; system libraries over bundled ones (see:
-                ;; https://gitlab.com/inkscape/inkscape/issues/876).
+                ;; XXX: The inkscape build system only recently supports
+                ;;  using system libraries over bundled ones, so this
+                ;;  snippet needs to be revisited. See:
+                ;; <https://gitlab.com/inkscape/inkscape/issues/876>.
                 ((unbundle
                   (syntax-rules ()
                     ((_ (name source-dir use-pkg-config?) ...)
@@ -291,6 +292,7 @@ endif()~%~%"
             boost
             freetype
             gdl-minimal
+            gobject-introspection       ;necessary for Python extensions
             gsl
             gspell
             gtk+
@@ -313,10 +315,12 @@ endif()~%~%"
             ;; These Python dependencies are used by the Inkscape extension
             ;; management system.  To verify that it is working, visit the
             ;; Extensions -> Manage Extensions... menu.
+            ;; As an extra test, please also try to export as jpg.
             python-appdirs
             python-cssselect
             python-lxml
             python-numpy
+            python-pillow
             python-pygobject
             python-pyserial
             python-requests
