@@ -310,7 +310,8 @@ a server that supports the SSH-2 protocol.")
                              (string-append #$output "/share/man/man1/"))))))))
    (native-inputs (list groff pkg-config))
    (inputs
-    (cons* libedit
+    (cons* bash-minimal
+           libedit
            openssl
            mit-krb5
            zlib
