@@ -14456,6 +14456,8 @@ fn main() {
 
 (define rust-hypher-0.1.6 package:rust-hypher-0.1)
 
+(define rust-hypher-0.1.7 package:rust-hypher-0.1)
+
 (define rust-hyprland-0.3.13
   (crate-source "hyprland" "0.3.13"
                 "1s6xi0k93nxi4xgw09k14xxvdygwqc5nr4fk9n4m3m35q0f8yypq"))
