@@ -283,7 +283,7 @@ libraries such as PyTorch and TensorFlow.")
   (package
     (inherit ggml)
     (name "ggml-for-whisper")
-    (version "0.13.1")                  ;sync whisper.cpp
+    (version "0.15.1")                  ;sync whisper.cpp
     (source
      (origin
        (method git-fetch)
@@ -292,7 +292,7 @@ libraries such as PyTorch and TensorFlow.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "18sbbglh1p2yaslzsbrlnfm4rg0bfxnjs2vy9sa5vpq8shnyx61r"))))))
+        (base32 "06bw4dbnzmy9wz3k6g4a2vf7yjn7xpqzam4ra6mxv3lkvhz0fhsg"))))))
 
 (define-public python-apricot-select
   (package
