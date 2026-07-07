@@ -1964,6 +1964,27 @@ management with library, schematic and board editors.")
       (license (list license:expat      ;libfst and fastlz-derived sources
                      license:bsd-2))))) ;for lz4-derived sources
 
+(define-public python-gdspy
+  (package
+    (name "python-gdspy")
+    (version "1.6.13")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/heitzmann/gdspy")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1572y9bzvfbn724vb0pq5d0ddzg1cw61imspmnklf6m9mm2rp3hf"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-numpy))
+    (native-inputs (list python-setuptools python-pytest zip))
+    (home-page "https://github.com/heitzmann/gdspy")
+    (synopsis "GDSII file editor")
+    (description "Python module for creating/importing/merging GDSII files.")
+    (license license:boost1.0)))
+
 (define-public python-lln-libparse
   (package
     (name "python-lln-libparse")
