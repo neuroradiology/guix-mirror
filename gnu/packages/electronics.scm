@@ -3522,6 +3522,33 @@ integrated circuit Hardware Description Language} and SystemVerilog
 parser library for Python.")
     (license license:expat)))
 
+(define-public python-phidl
+  (package
+    (name "python-phidl")
+    (version "1.7.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "phidl" version))
+       (sha256
+        (base32 "15kqrwv0r0v191vcdlglyplapsr7srdid3mmgar12nq3abgrznlw"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; Needs sourcecodepro ttf.
+      #:test-flags #~(list "-k" "not test_truetype and not test_unicode")))
+    (propagated-inputs (list python-gdspy python-matplotlib python-numpy))
+    (native-inputs (list python-freetype-py
+                         python-klayout
+                         python-pytest
+                         python-rectpack
+                         python-scipy
+                         python-setuptools))
+    (home-page "https://pypi.org/project/phidl/")
+    (synopsis "Python GDS scripting library")
+    (description "PHIDL is a Python library for GDS layout and CAD geometry creation.")
+    (license license:expat)))
+
 (define-public python-pyrtl
   (package
     (name "python-pyrtl")
