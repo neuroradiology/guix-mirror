@@ -3049,7 +3049,7 @@ which need to be installed separately.")
                                 "linux-pam-no-setfsuid.patch"))))
 
     (build-system gnu-build-system)
-    (inputs (list libxcrypt))
+    (inputs (list bash-minimal libxcrypt))
     (native-inputs
      (list flex
            ;; TODO: optional dependencies
@@ -3076,15 +3076,29 @@ which need to be installed separately.")
                                        #~("--disable-nis")
                                        #~()))
 
-      #:phases (if (target-hurd?)
-                   #~(modify-phases %standard-phases
-                       (add-after 'unpack 'skip-pam-limits
-                         (lambda _
-                           ;; 'pam_limits.c' uses <sys/prctl.h>, which is
-                           ;; Linux-specific.  Skip it on GNU/Hurd.
-                           (substitute* "modules/Makefile.in"
-                             (("pam_limits") "")))))
-                   #~%standard-phases)
+      #:phases
+      (cond ((target-hurd?)
+             #~(modify-phases %standard-phases
+                 (add-after 'unpack 'skip-pam-limits
+                   (lambda _
+                     ;; 'pam_limits.c' uses <sys/prctl.h>, which is
+                     ;; Linux-specific.  Skip it on GNU/Hurd.
+                     (substitute* "modules/Makefile.in"
+                       (("pam_limits") ""))))))
+            ((%current-target-system)
+             #~(modify-phases %standard-phases
+                 (add-after 'patch-shebangs
+                     'patch-more-shebangs
+                   (lambda* (#:key inputs #:allow-other-keys)
+                     ;; The patch-shebangs phase can fix scripts
+                     ;; installed on a foreign target but checks only
+                     ;; in standard directories.  Hence this phase.
+                     (substitute*
+                         (string-append #$output "/etc/security/namespace.init")
+                       (("#!.*/sh")
+                        (string-append
+                         "#!" (search-input-file inputs "/bin/sh"))))))))
+            (else #~%standard-phases))
 
       ;; XXX: Tests won't run in chroot, presumably because /etc/pam.d
       ;; isn't available.
@@ -3453,9 +3467,22 @@ deviation, and minimum and maximum values.  It can show a nice histogram too.")
                    (substitute* (find-files (string-append #$output:lib
                                                            "/lib/pkgconfig")
                                             "\\.pc$")
-                     (("^(exec_)?prefix=.*") "")))))))
+                     (("^(exec_)?prefix=.*") ""))))
+               (add-after 'patch-shebangs 'patch-more-shebangs
+                 (lambda* (#:key inputs #:allow-other-keys)
+                         ;; The patch-shebangs phase can fix scripts
+                         ;; installed on a foreign target but checks only
+                         ;; in standard directories.  Hence this phase.
+                         (substitute*
+                             (string-append
+                               #$output
+                               "/share/doc/util-linux/getopt-example.bash")
+                           (("#!.*/(ba)?sh")
+                            (string-append
+                             "#!" (search-input-file inputs "/bin/sh")))))))))
     (inputs
-     (list file                         ;for libmagic
+     (list bash-minimal
+           file                         ;for libmagic
            ncurses
            sqlite
            zlib))
@@ -5221,7 +5248,22 @@ user-space processes.")
              ;; it's not setuid.
              (substitute* "lib/Makefile"
                (("-DFUSERMOUNT_DIR=[[:graph:]]+")
-                "-DFUSERMOUNT_DIR=\\\"/var/empty\\\"")))))))))
+                "-DFUSERMOUNT_DIR=\\\"/var/empty\\\""))))
+         #$@(if (%current-target-system)
+                  #~((add-after 'patch-shebangs
+                         'patch-more-shebangs
+                       (lambda* (#:key inputs outputs #:allow-other-keys)
+                         ;; The patch-shebangs phase can fix scripts
+                         ;; installed on a foreign target but checks only
+                         ;; in standard directories.  Hence this phase.
+                         (substitute*
+                             (find-files
+                              (string-append
+                               (assoc-ref outputs "out") "/etc/init.d"))
+                           (("#!.*/sh")
+                            (string-append
+                             "#!" (search-input-file inputs "/bin/sh")))))))
+                  #~()))))))
 
 (define-public unionfs-fuse
   (package
