@@ -471,6 +471,62 @@ extract timing and power characteristics from CMOS combinational and sequential
 standard-cells.  It is compatible with @code{ngspice} and @code{Xyce}.")
     (license license:gpl2)))
 
+(define-public chipify
+  (package
+    (name "chipify")
+    (version "0.2.0")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/santihofi/chipify/")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "04vw2ycfwms9wmbv5xzxl2g7vvssj5ri00hvfc6rdwp3z0ca6ia9"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases #~(modify-phases %standard-phases
+                   (add-before 'build 'patch-setup-py
+                     (lambda _
+                       (substitute* "setup.py"
+                         ;; 'sanity-check doesn't buy it
+                         (("\"PySide6>=6.7\",") ""))))
+                   (add-before 'build 'patch-binary-paths
+                     (lambda* (#:key inputs #:allow-other-keys)
+                       (let ((patch-input
+                              (lambda (matchable input-str)
+                                (substitute* "chipify/app_config.py"
+                                  (((format #f "~s:.*" matchable))
+                                   (format #f "~s: ~s,\n" matchable
+                                           (search-input-file inputs input-str)))))))
+                         (patch-input "simulator_engine" "bin/ngspice")
+                         ;; (patch-input "vacask_binary" "bin/vacask") ;; TODO
+                         (patch-input "vacask_netlist_source" "bin/xschem"))
+                       )))))
+    (native-inputs (list python-setuptools-scm))
+    (inputs
+     (list ngspice
+           python-asteval
+           python-matplotlib
+           python-jinja2
+           python-numpy
+           python-pandas
+           python-pyside-6
+           python-pytest
+           python-pyyaml
+           python-scipy
+           python-tqdm
+           qtbase
+           xschem))
+    (home-page "https://chipify.io")
+    (synopsis "@acronym{EDA, Electronic Design Automation} tool")
+    (description "Chipify is a high-performance @acronym{EDA, Electronic
+Design Automation} tool for mismatch simulations, parameter sweeping, and
+yield analysis.")
+    (license license:asl2.0)))
+
 (define-public ciel
   (package
     (name "ciel")
