@@ -906,7 +906,12 @@ source files.")
                          '("test/parallel/test-process-euid-egid.js"
                            "test/parallel/test-process-initgroups.js"
                            "test/parallel/test-process-setgroups.js"
-                           "test/parallel/test-process-uid-gid.js"))))
+                           "test/parallel/test-process-uid-gid.js"))
+
+               ;; This test was refactored from a previously flaky test
+               ;; https://github.com/nodejs/node/issues/54534
+               ;; https://github.com/nodejs/node/commit/b09129df18
+               (delete-file "test/test-runner/test-run-watch-run-duration.mjs")))
            (add-after 'delete-problematic-tests 'patch-problematic-tests
              (lambda _
                ;; XXX: These tests seem to not work by default
