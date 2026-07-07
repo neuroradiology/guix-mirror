@@ -924,6 +924,38 @@ package supporting an integrated end-to-end workflow for PCB design, including
 from parts management and schematic entry to gerber export.")
     (license license:gpl3+)))
 
+(define-public ideaplaceex
+  (let ((commit "10aede4c2e12053a98a63f5ae941fc34200c4935")
+        (revision "0"))
+    (package
+      (name "ideaplaceex")
+      (version (git-version "0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/krzhu/IdeaPlaceEx")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "0pfx5ql4acqyqvplxfw6f849q9wm90i9wc7wn85nlyqbb7hh06lc"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list
+        #:configure-flags
+        #~(list (string-append "-DPYBIND11_DIR=./pybind11"))
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-before 'configure 'prepare-build
+              (lambda _
+                (copy-recursively #$(package-source pybind11) "./pybind11"))))))
+      (native-inputs (list doxygen pkg-config))
+      (inputs (list boost eigen lemon-graph lpsolve pybind11 python zlib))
+      (home-page "https://github.com/krzhu/IdeaPlaceEx")
+      (synopsis "Analog and mixed-signal automatic placer")
+      (description "TODO")
+      (license license:expat))))
+
 (define-public iverilog
   (package
     (name "iverilog")
