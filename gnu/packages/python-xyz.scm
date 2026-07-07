@@ -36908,6 +36908,27 @@ instance in spelling correction, predictive typing, to help disabled people
 write text fast, and for various text generation, statistics, and modeling tasks.")
     (license license:expat)))
 
+(define-public python-pyright
+  (package
+    (name "python-pyright")
+    (version "1.1.411")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/RobertCraigie/pyright-python")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "11ssf4v63nh9rgwk2gkh808dw3gbv92p82skmlfb5f3l5bb9lbwx"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-setuptools-scm python-pytest))
+    (propagated-inputs (list python-nodeenv python-nodejs-wheel python-typing-extensions))
+    (home-page "https://github.com/RobertCraigie/pyright-python")
+    (synopsis "Command line wrapper for pyright")
+    (description "Command line wrapper for pyright.")
+    (license license:expat)))
+
 (define-public python-sbsv
   (package
     (name "python-sbsv")

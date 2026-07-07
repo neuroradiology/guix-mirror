@@ -3263,6 +3263,25 @@ programming language, as well as evaluation board definitions and a System on
 Chip toolkit.")
     (license license:bsd-3)))
 
+(define-public python-amaranth-stubs
+  (package
+    (name "python-amaranth-stubs")
+    (version "0.5.0.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "amaranth_stubs" version))
+       (sha256
+        (base32 "1jy9d2zsa331a909ji4hv8ll5z1ax916s0ng55s5b1p5xrx28dfn"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-amaranth))
+    (native-inputs (list python-pyright python-setuptools
+                         python-setuptools-scm))
+    (home-page #f)
+    (synopsis "")
+    (description #f)
+    (license license:bsd-3)))
+
 (define-public python-gdstk
   (package
     (inherit gdstk)
@@ -4113,6 +4132,27 @@ to enforce it.")
      "PyXHDL replaces HDL code by Python, generating VHDL (>= 2008) and
 Verilog (SystemVerilog >= 2012) code to be used for synthesis and simulation.")
     (license license:asl2.0)))
+
+(define-public python-transactron
+  (package
+    (name "python-transactron")
+    (version "0.10.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "transactron" version))
+       (sha256
+        (base32 "1435fy2siabnkshz7vlmdl141rqkiy925gwwddcn5yyynwfr75l5"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs (list python-amaranth python-amaranth-stubs
+                             python-dataclasses-json python-networkx
+                             python-tabulate))
+    (native-inputs (list python-hypothesis python-pytest python-setuptools
+                         python-setuptools-scm))
+    (home-page #f)
+    (synopsis "Hardware transactions library for Amaranth")
+    (description "Hardware transactions library for Amaranth.")
+    (license #f)))
 
 (define-public python-vunit
   (package
