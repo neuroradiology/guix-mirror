@@ -129,6 +129,7 @@
   #:use-module (gnu packages mpi)
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages networking)
+  #:use-module (gnu packages package-management)
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages pkg-config)
@@ -513,6 +514,27 @@ are implemented as a core Linux kernel module providing common functionality and
 individual low-level driver modules.")
     (home-page "https://www.comedi.org/")
     (license license:lgpl2.1)))
+
+(define-public coreblocks
+  (package
+    (name "coreblocks")
+    (version "0.2026.7.5")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/kuznia-rdzeni/coreblocks")
+                     (commit (string-append "v" version))))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "0vwpxcmz37nv3zqzc0fsy56g1pynk1sg692s1zivq5yjkv6lyqxh"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-setuptools-scm))
+    (inputs (list python-amaranth))
+    (home-page "https://kuzniia-rdzeni.org")
+    (synopsis "RISC-V core builder")
+    (description "TODO")
+    (license license:bsd-3)))
 
 (define-public eqy
   (package
