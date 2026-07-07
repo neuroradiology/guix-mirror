@@ -3,6 +3,7 @@
 ;;; Copyright © 2014 Nikita Karetnikov <nikita@karetnikov.org>
 ;;; Copyright © 2018 Kyle Meyer <kyle@kyleam.com>
 ;;; Copyright © 2020 Christopher Baines <mail@cbaines.net>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -711,6 +712,17 @@ This requires that, in the case that FROM is a directory, it is readable."
   ;; Sanity-check SUBSTITUTE-URLS so we can provide a meaningful error
   ;; message.
   (for-each validate-uri (substitute-urls))
+
+  ;; Drop substitute servers that take more than '%fetch-timeout' to respond.
+  (substitute-urls
+   (remove
+    (lambda (uri)
+      (if (false-if-exception (http-fetch uri #:timeout %fetch-timeout))
+          #f
+          (begin (warning (G_ "Dropping unreachable substitute server '~a'~%")
+                          uri)
+                 #t)))
+    (substitute-urls)))
 
   ;; Attempt to install the client's locale so that messages are suitably
   ;; translated.  LC_CTYPE must be a UTF-8 locale; it's the case by default
