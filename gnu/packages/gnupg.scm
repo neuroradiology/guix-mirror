@@ -157,6 +157,8 @@
                     (("(^| )main *\\(.*" all)
                      (string-append all "{\n  exit (77);//")))))))
           (else #~())))))
+    (inputs (if (%current-target-system) (list bash-minimal)
+                '()))
     (native-inputs (list gettext-minimal))
     (home-page "https://gnupg.org")
     (synopsis "Library of error values for GnuPG components")
@@ -179,6 +181,8 @@ Daemon and possibly more in the future.")
               (base32
                "172vd1c1zn27mqd7cdb14hpjz35rhr9pg8dass0j0zyfcyc0q4h9"))))
     (build-system gnu-build-system)
+    (inputs (if (%current-target-system) (list bash-minimal)
+                '()))
     (propagated-inputs
      `(("libgpg-error-host" ,libgpg-error)))
     (native-inputs
