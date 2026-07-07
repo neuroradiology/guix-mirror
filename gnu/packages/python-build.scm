@@ -540,6 +540,17 @@ PyPI (pypi.org).")
 with PEP 484 argument (and return) type annotations.")
     (license license:expat)))
 
+(define-public python-typeguard-next
+  (package
+    (inherit python-typeguard)
+    (version "4.5.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "typeguard" version))
+       (sha256
+         (base32 "08x4xvv2iddipgbggcn4ikmdfcxwa4b99j4pkhlkj82h4fndq5js"))))))
+
 (define-public python-typing-extensions
   (package
     (name "python-typing-extensions")
