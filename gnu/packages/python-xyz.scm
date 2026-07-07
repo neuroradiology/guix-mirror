@@ -36681,6 +36681,35 @@ utility tools mainly used by other projects of the same author.")
 platform using the ActivityPub protocol.")
     (license license:expat)))
 
+(define-public python-nodejs-wheel
+  (package
+    (name "python-nodejs-wheel")
+    (version "24.16.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "nodejs_wheel" version))
+       (sha256
+        (base32 "0hgvd5c14fa9a4arvl36mh9mn7wci4d0ps25a30p8chwmm95vir3"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:tests? #f ; No tests.
+      #:phases #~(modify-phases %standard-phases
+                   (add-after 'unpack 'path-pkg-info
+                     (lambda _
+                       (substitute* "hatch_build.py"
+                        (("metadata\\[\"dependencies\"\\] = .*")
+                         "metadata[\"dependencies\"] = []\n"))
+                       (substitute* "PKG-INFO"
+                         (("Requires-Dist:.*") "")))))))
+    (native-inputs (list python-hatch-vcs python-hatchling))
+    (inputs (list node))
+    (home-page #f)
+    (synopsis "Unoffical Node.js package")
+    (description "unoffical Node.js package.")
+    (license #f)))
+
 (define-public python-lief
   (package
     (name "python-lief")
