@@ -1228,6 +1228,59 @@ It simulates the netlists of the cells with ngspice and writes the
 characterization result in a liberty library file.")
     (license license:agpl3+)))
 
+(define-public librepdk
+  (let ((commit "9133ded4c3fe11c7b7613eb5511b8e4a4e0ed230")
+        (revision "0"))
+    (package
+      (name "librepdk")
+      (version (git-version "0" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://gitlab.libresilicon.com/generator-tools/librepdk")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "1yb7mz593li1nd4z1zankn0dlfwry6n3mkhnqp5al67kgrib4gqd"))))
+      (build-system pyproject-build-system)
+      (arguments (list #:phases
+                       #~(modify-phases %standard-phases
+                           (add-before 'build 'fix-requirements
+                             (lambda _
+                               (substitute* "pyproject.toml"
+                                 (("\"pathlib\"") "# pathlib")
+                                 (("\"magicalFlow\"") "# magicalflow") ;; https://github.com/magical-eda/MAGICAL/tree/master
+                                 ))))))
+      (native-inputs (list python-setuptools-scm))
+      (inputs (list
+               pipx
+               ;; python-anaroutePy
+               python-argparse-dataclass
+               python-cairosvg
+               python-configparser
+               ;; python-ConstGenPy
+               ;; python-IdeaPlaceExPy
+               ;; python-magicalFlow
+               python-numpy
+               python-universal-pathlib ;; Maybe one of these?
+               ;; python-pathlib-abc
+               python-phidl
+               python-pint
+               python-pycairo
+               python-networkx
+               python-pylatex
+               python-scipy
+               python-sympy
+               python-tqdm
+               python-typeguard-next
+               pyspice
+               ))
+      (home-page "https://libresilicon.com")
+      (synopsis "Discrete component generator")
+      (description "@acronym{EDA, Electronic Design Automation} tool to TODO")
+      (license license:agpl3))))
+
 (define-public kicad
   (package
     (name "kicad")
