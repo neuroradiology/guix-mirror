@@ -3106,6 +3106,26 @@ edit distance algorithm for Python in Cython for high performance.")
      "@code{python-qrcodegen} is a QR code generator library in Python.")
     (license license:expat)))
 
+(define-public python-rectpack
+  (package
+    (name "python-rectpack")
+    (version "0.2.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/secnot/rectpack/")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0y6nzpqny2knlq5g53wdnrznv10xv21rbzmlbq5xgf92gi7i6kci"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list python-pytest python-setuptools))
+    (home-page "https://github.com/secnot/rectpack/")
+    (synopsis "2D Rectangle packing library")
+    (description "2D Rectangle packing library.")
+    (license #f)))
+
 (define-public python-represent
   (package
     (name "python-represent")
