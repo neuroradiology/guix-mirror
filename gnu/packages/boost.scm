@@ -49,6 +49,7 @@
   #:use-module (gnu packages)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages graphviz)
   #:use-module (gnu packages icu4c)
   #:use-module (gnu packages llvm)
   #:use-module (gnu packages perl)
@@ -254,6 +255,19 @@
 across a broad spectrum of applications.")
     (license (license:x11-style "https://www.boost.org/LICENSE_1_0.txt"
                                 "Some components have other similar licences."))))
+
+(define-public boost-with-graphviz
+  ;; this should produce libbgl-viz.a
+  (package/inherit boost
+    (name "boost-with-graphviz")
+    (arguments
+     ;; Following instructions found here:
+     ;; https://cs.brown.edu/people/jwicks/boost/libs/graph/doc/read-graphviz.html
+     ;; TODO
+     (substitute-keyword-arguments arguments
+       ((#:configure-flags flags #~'())
+        #~(append '("-ftemplate-depth-100" "-Wno-long-long" #$flags)))))
+    (inputs (cons* (list "graphviz" graphviz) (package-inputs boost)))))
 
 (define-public boost-1.88
   (package
