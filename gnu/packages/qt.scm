@@ -6341,30 +6341,36 @@ including @i{fix-its} for automatic refactoring.")
     (arguments
      (list
       #:qtbase qtbase
+      ;; The test suite requires network access and additional Qt
+      ;; components that are unavailable in the build environment.
       #:tests? #f
+      ;; Do not build the test suite either (see #:tests? above).
       #:configure-flags
-      #~(list "-DWITH_TESTS=OFF"
-              "-DQBS_INSTALL_PREFIX=/")
+      #~(list "-DWITH_TESTS=OFF")
       #:phases
       #~(modify-phases %standard-phases
           (add-before 'configure 'fix-qt5compat-includes
             (lambda* (#:key inputs #:allow-other-keys)
-              (let ((qt5c (assoc-ref inputs "qt5compat")))
-                (setenv "CPLUS_INCLUDE_PATH"
-                        (string-append
-                         qt5c "/include/qt6" ":"
-                         (or (getenv "CPLUS_INCLUDE_PATH") "")))))))))
+              ;; Qbs uses Qt5Compat headers that are not on the default
+              ;; search path, so add them explicitly.  CPLUS_INCLUDE_PATH is
+              ;; already set here, since qtbase is an input.
+              (setenv "CPLUS_INCLUDE_PATH"
+                      (string-append
+                       (assoc-ref inputs "qt5compat") "/include/qt6" ":"
+                       (getenv "CPLUS_INCLUDE_PATH"))))))))
     (inputs
      (list qtbase qt5compat))
     (native-inputs
      (list pkg-config))
     (home-page "https://qbs.io")
-    (synopsis "Qt Build Suite, a build automation tool")
+    (synopsis "Declarative cross-platform build automation tool")
     (description
-     "Qbs (Qt Build Suite) is a build automation tool designed to conveniently
-manage the build process of software projects across multiple platforms.  Qbs
-can be used for any software project, regardless of programming language,
-toolkit, or libraries used.")
+     "@acronym{Qbs, Qt Build Suite} is a build automation tool developed as
+part of the Qt project.  Despite its name, it is not tied to Qt: it can build
+software projects written in any programming language, using any toolkit or
+libraries.  Build descriptions are written in a declarative QML-based language,
+and Qbs resolves dependencies and drives the build directly, without generating
+input files for another tool such as make.")
     (license license:lgpl3+)))
 
 (define-public qt-creator
