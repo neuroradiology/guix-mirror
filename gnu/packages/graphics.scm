@@ -3026,21 +3026,26 @@ Some feature highlights:
     (build-system gnu-build-system)
     (arguments
      (list
+      ;; The test suite is a separate GUI application that requires a
+      ;; running display server, which is unavailable in the build
+      ;; environment.
       #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
           (delete 'configure)
           (add-after 'unpack 'remove-geofencing
             (lambda _
-              ;; Remove country-based restriction that crashes the
-              ;; application for users in certain countries.
+              ;; Upstream added a geofence that aborts the program with
+              ;; qFatal for users in a specific country, or when the
+              ;; country cannot be determined (e.g. offline).  Neutralise
+              ;; it so the application runs regardless of location.
               (substitute* (find-files "src/app" "\\.(cpp|h)$")
                 (("if \\(country == \"ru\".*\\)")
                  "if (false)")
                 (("qFatal\\(\"country not detected\"\\);") ""))))
           (add-before 'build 'set-home
             (lambda* (#:key inputs #:allow-other-keys)
-              (setenv "HOME" (getcwd))
+              (setenv "HOME" "/tmp")
               ;; Ensure qtsvg headers are findable globally.
               (setenv "CPLUS_INCLUDE_PATH"
                       (string-append
@@ -3148,7 +3153,7 @@ HostBinaries=~a/bin
                       "config:release"))))))
     (native-inputs (list qbs qttools pkg-config))
     (inputs (list qtbase qtsvg qtwayland xerces-c))
-    (home-page "https://smart-pattern.com.ua/valentina/")
+    (home-page "https://valentinaproject.bitbucket.io/")
     (synopsis "Pattern making program for sewing")
     (description
      "Valentina is a cross-platform pattern making program which allows designers
