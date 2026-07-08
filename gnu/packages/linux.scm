@@ -172,6 +172,7 @@
   #:use-module (gnu packages nss)
   #:use-module (gnu packages onc-rpc)
   #:use-module (gnu packages oneapi)
+  #:use-module (gnu packages patchutils)
   #:use-module (gnu packages pciutils)
   #:use-module (gnu packages perl)
   #:use-module (gnu packages photo)
@@ -399,6 +400,28 @@ defconfig.  Return the appropriate Make target if applicable, otherwise return
           (file-name (string-append "linux-libre-deblob-check-" version "-" gnu-revision))
           (sha256 deblob-check-hash))))
 
+(define (linux-debian-patches version hash)
+  (package
+    (name "linux-debian-patches")
+    (version version)
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://salsa.debian.org/kernel-team/linux.git")
+                     (commit (string-append "debian/" version))))
+              (file-name (git-file-name name version))
+              (sha256 hash)))
+    (build-system copy-build-system)
+    (arguments
+     (list
+      #:install-plan
+      ''(("debian/patches" "")
+         ("debian/config" ""))))
+    (home-page "Debian patches")
+    (synopsis "Debian patches")
+    (description "Debian patches")
+    (license license:gpl2)))
+
 ;; XXXX: Workaround 'snippet' limitations
 (define computed-origin-method (@@ (guix packages) computed-origin-method))
 
@@ -603,6 +626,23 @@ GEXP)."
                             (%upstream-linux-source version hash)
                             deblob-scripts-7.0)))
 
+(define-public linux-debian-6.12-version "6.12.95")
+(define debian-patches-6.12
+  (linux-debian-patches
+   (string-append linux-debian-6.12-version "-1")
+   (base32 "0mfygp0pc4h8wk4rx874anxv1al5vhprj2m64zfry1z5akwg8mn0")))
+(define-public linux-debian-6.12-pristine-source
+  (let ((version linux-debian-6.12-version)
+        (hash (base32 "1xmrsi0kimirky4cailnkkrbd72pp9n8irfx6lfmss8yrcgwbs59")))
+    (make-linux-source
+     version (%upstream-linux-source version hash)
+     (delay
+       #~(begin
+           (format #t "Patching kernel...~%")
+           (setenv "QUILT_PATCHES" #$(file-append debian-patches-6.12
+                                                  "/patches"))
+           (invoke #$(file-append quilt "/bin/quilt") "push" "-a"))))))
+
 ;; The current "stable" kernels. That is, the most recently released major
 ;; versions that are still supported upstream.
 
@@ -742,6 +782,10 @@ GEXP)."
     (inherit source)
     (patches (append (origin-patches source)
                      patches))))
+
+(define-public linux-debian-6.12-source
+  (source-with-patches linux-debian-6.12-pristine-source
+                       (search-patches "linux-shmem-hurd-xattr.patch")))
 
 (define-public linux-libre-7.0-source
   (source-with-patches linux-libre-7.0-pristine-source
@@ -1347,11 +1391,111 @@ Linux kernel.  It has been modified to remove all non-free binary blobs.")
       (properties (append %linux-libre-timeout-properties
                           (package-properties linux))))))
 
+(define* (default-linux-debian-initrd-modules
+           #:optional
+           (system (or (%current-target-system)
+                       (%current-system))))
+  "Return the list of modules included in the initrd by default."
+  (define virtio-modules
+    ;; Modules for Linux para-virtualized devices, for use in QEMU guests.
+    ;; Not built?
+    '("virtio_pci" "virtio_balloon" "virtio_blk" "virtio_net"
+      "virtio_console" "virtio-rng" "virtio_mmio" "virtio_scsi"))
+
+  `("ext4" ; Compiled as a module by 'CONFIG_EXT4_FS=m'.
+    "crc32c_generic" ; Likewise.
+    ;; Not built?
+    ;; "ahci"                                  ;for SATA controllers
+    ;; "nvme"                                  ;for NVMe controllers
+    "usb-storage" "uas"                     ;for the installation image etc.
+    "usbhid" "hid-generic"                  ;keyboards during early boot
+    ,@(if (target-riscv64? system)
+          '()
+          '("hid-apple"))
+    ;; "mmc_block"                                ;for MMC block device driver
+    "dm-crypt" "xts" "serpent_generic" "wp512" ;for encrypted root partitions
+    "nls_iso8859-1"                            ;for `mkfs.fat`, et.al
+    ;; Not built?
+    ;; ,@(if (string-match "^(x86_64|i[3-6]86)-" system)
+    ;;       '("pata_acpi" "pata_atiixp"    ;for ATA controllers
+    ;;         "isci")                      ;for SAS controllers like Intel C602
+    ;;       '())
+
+    ,@virtio-modules))
+
+(define* (make-linux-debian* version source supported-systems
+                             #:key
+                             (extra-version #f)
+                             ;; A function that takes an arch and a variant.
+                             ;; See kernel-config for an example.
+                             (configuration-file #f)
+                             (defconfig "defconfig")
+                             (extra-options (append
+                                             ;; Required for enabling CIRRUS
+                                             '(("CONFIG_PCI" . #t)
+                                               ("CONFIG_DRM" . #t)
+                                               ;; Required for QEMU virt
+                                               ;; support.
+                                               ("CONFIG_DRM_CIRRUS_QEMU" . m)
+                                               ("CONFIG_DRM_VIRTIO_GPU" . m)
+                                               ("CONFIG_DRM_BOCHS" . m))
+                                             (default-extra-linux-options version))))
+  (package
+    (inherit (make-linux* version source supported-systems
+                          (default-linux-debian-initrd-modules)
+                          #:extra-version extra-version
+                          #:configuration-file configuration-file
+                          #:defconfig defconfig
+                          #:extra-options extra-options))
+    (name (if extra-version
+              (string-append "linux-debian-" extra-version)
+              "linux-debian"))
+    (home-page "https://www.debian.org")
+    (synopsis "Debian's free redistribution of a cleaned Linux kernel")
+    (description "Linux-Debian is a free (as in freedom) variant of the
+Linux kernel.  It has been modified to remove all non-free binary blobs
+following the @uref{https://www.debian.org/social_contract#guidelines,
+DFSDG}.")
+    (license license:gpl2)))
 
 
 ;;;
 ;;; Generic kernel packages.
 ;;;
+
+(define-public linux-debian-6.12
+  (make-linux-debian* linux-debian-6.12-version
+                      linux-debian-6.12-source
+                      '("x86_64-linux" "i686-linux" "armhf-linux"
+                        "aarch64-linux" "powerpc64le-linux" "riscv64-linux")
+                      #:defconfig
+                      (delay
+                        #~(let ((arch->debian-arch
+                                 (lambda (arch)
+                                   ;; Case comparison is done with 'eqv?'
+                                   ;; which doesn't work with strings.
+                                   (case (string->symbol arch)
+                                     ((arm)        "kernelarch-arm")
+                                     ((arm64)      "arm64")
+                                     ((i386)       "kernelarch-x86")
+                                     ((loongarch)  "loong64")
+                                     ((mips)       "kernelarch-mips")
+                                     ((powerpc)    "kernelarch-powerpc")
+                                     ((riscv)      "riscv64")
+                                     ((x86_64)     "amd64")
+                                     (else #f)))))
+                            (invoke "scripts/kconfig/merge_config.sh"
+                                    #$(file-append debian-patches-6.12
+                                                   "/config/config")
+                                    (string-append #$debian-patches-6.12
+                                                   "/config/"
+                                                   (arch->debian-arch
+                                                    (getenv "ARCH"))
+                                                   "/config"))
+                            (invoke #$(file-append gnu-make "/bin/make")
+                                    "olddefconfig")))))
+
+(define-public linux-debian linux-debian-6.12)
 
 (define-public linux-libre-7.0
   (make-linux-libre* linux-libre-7.0-version
