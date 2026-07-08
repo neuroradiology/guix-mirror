@@ -2393,7 +2393,6 @@ of post logic synthesis EDA algorithms such as: netlist simplification
 partitioning, ASIC and FPGA place and route and others.")
     (license (list license:asl2.0 license:bsd-3 license:isc license:expat))))
 
-
 (define-public naja-verilog
   ;; Last release from 2024; this revision uses googletest 1.17.0.
   (let ((commit "8a13b5986c765035548775808273d61defcaf738")
@@ -3612,6 +3611,79 @@ SystemVerilog, and SystemC, with conversion between languages and to JSON.")
 integrated circuit Hardware Description Language} and SystemVerilog
 parser library for Python.")
     (license license:expat)))
+
+(define-public python-najaeda
+  (package
+    (name "python-najaeda")
+    (version "0.7.11")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/najaeda/naja")
+             (commit (string-append "v" version))
+             ;; Unbundle naja-verilog and naja-slang later on.
+             (recursive? #t)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0wmg503jg8x503d6c599fgs642f2qw4iqkrg7vjb2b0s79zz6pmd"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      ;; Explicitly tell the linker to look for the library (this prevents
+      ;; "DSO missing from command line" error).
+      ;; #:configure-flags
+      ;; #~`(("-DCMAKE_EXE_LINKER_FLAGS" . "-lgtest")
+      ;;     ("-DCMAKE_PREFIX_PATH" . ,(string-append #$(this-package-native-input "naja-slang"))))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'prepare-build
+            (lambda _
+              (substitute* "thirdparty/CMakeLists.txt"
+                (("add_subdirectory\\(cpptrace\\)") "")
+                (("add_subdirectory\\(googletest.*\\)") "")
+                ;; (("add_subdirectory\\(naja-verilog\\)") "")
+                (("add_subdirectory\\(slang\\)") "find_package(slang)")
+                )
+              ;; (copy-recursively
+              ;;  #$(origin
+              ;;      (method git-fetch)
+              ;;      (uri (git-reference
+              ;;             (url "https://github.com/najaeda/naja-if")
+              ;;             (commit "27ea776a0c3022fea0c29ccd14a4fb7daea941f0")))
+              ;;      (file-name (git-file-name name version))
+              ;;      (sha256
+              ;;       (base32
+              ;;        "1iyh6khyynml28jsy445xrm961gjrw1warmqgsnfgsmh3wjw47v9")))
+              ;;  "thirdparty/naja-if")
+              ))
+          ;; (replace 'check
+          ;;   (lambda* (#:key tests? #:allow-other-keys)
+          ;;     (when tests?
+          ;;       (invoke "make" "test"))))
+          )))
+    (native-inputs
+     (list bison
+           boost
+           capnproto
+           catch2-3.8
+           cpptrace
+           doxygen
+           flex
+           fmt-12
+           googletest
+           naja-verilog
+           sv-lang
+           yosys))
+    (inputs (list python-scikit-build-core tbb zlib))
+    (home-page "https://github.com/najaeda/naja")
+    (synopsis "Structural Netlist API for post synthesis flow development")
+    (description "Naja is an @acronym{EDA, Electronic Design Automation}
+project that provides open source data structures and APIs for the development
+of post logic synthesis EDA algorithms such as: netlist simplification
+(constant and dead logic propagation), logic replication, netlist
+partitioning, ASIC and FPGA place and route and others.")
+    (license (list license:asl2.0 license:bsd-3 license:isc license:expat))))
 
 (define-public python-pyrtl
   (package
