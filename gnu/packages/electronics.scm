@@ -113,6 +113,7 @@
   #:use-module (gnu packages groff)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages guile)
+  #:use-module (gnu packages icu4c)
   #:use-module (gnu packages image)
   #:use-module (gnu packages java)
   #:use-module (gnu packages libedit)
@@ -1280,6 +1281,33 @@ characterization result in a liberty library file.")
       (synopsis "Discrete component generator")
       (description "@acronym{EDA, Electronic Design Automation} tool to TODO")
       (license license:agpl3))))
+
+(define-public limbo
+  (package
+    (name "limbo")
+    (version "3.5.3")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                     (url "https://github.com/limbo018/Limbo")
+                     (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "1xw17p14qb8zqjj913c0gihv6ivr91g9z0smhjs7qmr0121xlgz8"))))
+    (build-system cmake-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+         ; "-lboost" ; that's not it
+         (string-append "-DBISON_EXECUTABLE=" #$(this-package-input "bison") "/bin/bison")
+         "-DENABLE_TEST=YEAH")))
+    (inputs (list bison boost-with-graphviz flex icu4c lpsolve pkg-config zlib))
+    (home-page "https://github.com/limbo018/Limbo")
+    (synopsis "VLSI CAD Design Library")
+    (description "TODO")
+    (license license:expat)))
 
 (define-public kicad
   (package
