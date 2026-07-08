@@ -3282,6 +3282,29 @@ Chip toolkit.")
     (description #f)
     (license license:bsd-3)))
 
+(define-public python-amaranth-yosys
+  (let ((commit "a7602650760baba5a61b058b8e8456ff4bf2e6f2")
+        (revision "0"))
+      (package
+        (name "python-amaranth-yosys")
+        (version (git-version "0" revision commit))
+        (source
+         (origin
+           (method git-fetch)
+           (uri (git-reference
+                  (url "https://github.com/amaranth-lang/amaranth-yosys")
+                  (commit commit)))
+           (sha256
+            (base32 "1957azi9h80n9k9pkr8pkyq7w1skbmvqcc8z66m4j5qm02zz6vaa"))))
+        (build-system pyproject-build-system)
+        (propagated-inputs (list python-amaranth))
+        (native-inputs (list python-setuptools python-setuptools-scm))
+        (inputs (list yosys))
+        (home-page "https://github.com/amaranth-lang")
+        (synopsis "")
+        (description #f)
+        (license license:bsd-3))))
+
 (define-public python-gdstk
   (package
     (inherit gdstk)
