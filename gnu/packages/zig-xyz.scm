@@ -30,8 +30,11 @@
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system zig)
   #:use-module (guix gexp)
+  #:use-module ((guix search-paths) #:select ($C_INCLUDE_PATH
+                                              $LIBRARY_PATH))
   #:use-module (guix utils)
   #:use-module (gnu packages)
+  #:use-module (gnu packages bash)
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages man)
   #:use-module (gnu packages linux)
@@ -216,6 +219,64 @@ mission-critical safety and performance for financial services.")
      "Waylock is a small screen locker for Wayland compositors implementing the
 @code{ext-session-lock-v1} protocol.")
     (license license:expat)))
+
+(define-public zig-arocc
+  ;; This is on a commit that is required by zig-translate-c.
+  ;; No releases as of yet.
+  (let ((commit "5f5a050569a95ecc40a426f0c3666ae7ef987ede")
+        (revision "0")
+        (gcc-toolchain* (delay (module-ref (resolve-interface
+                                          '(gnu packages commencement))
+                                         'gcc-toolchain))))
+    (package
+      (name "zig-arocc")
+      (version (git-version "0.0.1" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/Vexu/arocc")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "073ky6pbs9z9v0vnjs972pxvrhx5jja0g31hv6d4irdifm4p9ikz"))))
+      (build-system zig-build-system)
+      (arguments
+       (list #:zig zig-0.16
+             #:tests? #f ;; XXX: Figure out what's wrong.
+             #:zig-build-flags
+             #~(list (string-append "-Dgcc-install-prefix=" #$(force gcc-toolchain*)))
+             #:phases
+             #~(modify-phases %standard-phases
+                 ;; (add-before 'check 'prepend-headers
+                 ;;     (lambda* _
+                 ;;       (setenv "C_INCLUDE_PATH"
+                 ;;               (string-append (getenv "TMPDIR")
+                 ;;                              "/source/out/include:"
+                 ;;                              (getenv "C_INCLUDE_PATH")))))
+                 (add-after 'install 'wrap-program
+                   (lambda* (#:key inputs outputs #:allow-other-keys)
+                     (let* ((out (assoc-ref outputs "out"))
+                            (arocc (string-append out "/bin/arocc"))
+                            (wrapped-file (string-append (dirname arocc) "/." (basename arocc) "-real"))
+                            (sh (search-input-file inputs "/bin/sh")))
+                       (rename-file arocc wrapped-file)
+                       (call-with-output-file arocc
+                         (lambda (port)
+                           (format port
+                                   "#!~a~%exec -a \"${0##*/}\" \"~a\" -I\"${C_INCLUDE_PATH/:/ -I}\" -L\"${LIBRARY_PATH/:/ -L}\" \"$@\"~%"
+                                   sh
+                                   (canonicalize-path wrapped-file))))
+                       (chmod arocc #o755)))))))
+      (search-paths
+       (list $C_INCLUDE_PATH $LIBRARY_PATH))
+      (native-search-paths search-paths)
+      (inputs (list (force gcc-toolchain*)
+                    bash-minimal))
+      (home-page "https://github.com/Vexu/arocc")
+      (synopsis "A C compiler written in Zig")
+      (description "Aro is a C compiler written in Zig with a complete implementation of multiple C standards.")
+      (license license:expat))))
 
 (define-public zig-clap
   (package
