@@ -833,7 +833,9 @@ exec ~a --logpath=\"/tmp/runtime-$USER/lua-language-server/log\" \
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "115a5r0n7qc9lnjxld551ag6l9rq1wawcbrfjqhz2l6krb3pbv3d"))))
+                "115a5r0n7qc9lnjxld551ag6l9rq1wawcbrfjqhz2l6krb3pbv3d"))
+              (patches (search-patches "lua-ossl-work-with-openssl-3.patch"
+                                       "lua-ossl-support-lua-5.5.patch"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -876,6 +878,8 @@ interfaces.")
     (license license:expat)))
 
 (define-public-lua-variants lua-ossl
+  (lua-5.5 lua5.5-ossl)
+  (lua-5.4 lua5.4-ossl)
   (lua-5.3 lua5.3-ossl)
   (lua-5.2 lua5.2-ossl)
   (lua-5.1 lua5.1-ossl))

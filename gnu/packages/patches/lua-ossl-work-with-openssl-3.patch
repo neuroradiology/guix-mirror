@@ -1,0 +1,41 @@
+OpenSSL 3.5 doesn't let you add multiple extensions for the same value here,
+so we have to remove the existing value before adding the new one.
+
+--- a/src/openssl.c
++++ b/src/openssl.c
+@@ -7779,17 +7779,9 @@
+ 	 */
+ 	has_attrs = X509_REQ_get_attr_count(csr);
+ 
+-	sk = X509_REQ_get_extensions(csr);
+-	if (!X509V3_add1_i2d(&sk, target_nid, value, crit, flags))
+-		goto error;
+-	if (X509_REQ_add_extensions(csr, sk) == 0)
+-		goto error;
+-	sk_X509_EXTENSION_pop_free(sk, X509_EXTENSION_free);
+-	sk = NULL;
+-
+ 	/*
+-	 * Delete the old extensions attribute, so that the one we just
+-	 * added takes priority.
++	 * Delete the old extensions attribute, so that the one we're
++	 * about to add takes priority.
+ 	 */
+ 	if (has_attrs) {
+ 		X509_ATTRIBUTE *attr = NULL;
+@@ -7808,6 +7800,14 @@
+ 			goto error;
+ 	}
+ 
++	sk = X509_REQ_get_extensions(csr);
++	if (!X509V3_add1_i2d(&sk, target_nid, value, crit, flags))
++		goto error;
++	if (X509_REQ_add_extensions(csr, sk) == 0)
++		goto error;
++	sk_X509_EXTENSION_pop_free(sk, X509_EXTENSION_free);
++	sk = NULL;
++
+ 	/*
+ 	 * We have to mark the encoded form as invalid, otherwise when we
+ 	 * write it out again it will use the loaded version.
+

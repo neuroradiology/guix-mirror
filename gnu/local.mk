@@ -1892,6 +1892,8 @@ dist_patch_DATA =						\
   %D%/packages/patches/lua-lgi-fix-pango.patch			\
   %D%/packages/patches/lua-lgi-fix-ref.patch			\
   %D%/packages/patches/lua-lgi-fix-tests.patch			\
+  %D%/packages/patches/lua-ossl-support-lua-5.5.patch		\
+  %D%/packages/patches/lua-ossl-work-with-openssl-3.patch	\
   %D%/packages/patches/lugaru-fix-sound.patch			\
   %D%/packages/patches/luit-posix.patch				\
   %D%/packages/patches/lxc-no-static-bin.patch	\
