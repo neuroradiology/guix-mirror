@@ -4950,6 +4950,9 @@ indicators, code completion and call tips.")
     (native-inputs (modify-inputs native-inputs
                      (replace "qtbase" qtbase-5)))))
 
+(define-deprecated-package qscintilla
+  qscintilla-qt5)
+
 (define-public python-qscintilla
   (package/inherit qscintilla-qt5
     (name "python-qscintilla")
