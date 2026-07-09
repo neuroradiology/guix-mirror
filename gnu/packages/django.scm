@@ -207,13 +207,13 @@ your project into different processes.")
 (define-public python-django
   (package
     (name "python-django")
-    (version "6.0.5")
+    (version "6.0.7")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "django" version))
        (sha256
-        (base32 "0saj5w1pmfl2bf6smmbx2h8v6b9n9djdsbp46v468a4ax5r6hvdw"))))
+        (base32 "1448mgqbyxsf52sg219zfiy3qcny03x4n21ph2sly4l3q0zm1619"))))
     (build-system pyproject-build-system)
     (arguments
      '(#:test-flags
