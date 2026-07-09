@@ -7913,8 +7913,9 @@ supports url redirection and retries, and also gzip and deflate decoding.")
       #~(modify-phases %standard-phases
           (add-after 'unpack 'disable-broken-tests
             (lambda _
-              ;; Disable broken tests.  These tests fail because the
-              ;; certificate bundle at the default location does not exist.
+              ;; Disable broken tests. These tests fail because they depend on
+              ;; specific DNS configuration and/or AWS credentials, which isn't
+              ;; available in this context.
               (substitute* "test/test_auth.py"
                 (("def test_default_provider")
                  "def _test_default_provider"))
@@ -7927,58 +7928,42 @@ supports url redirection and retries, and also gzip and deflate decoding.")
                  "def _test_h2_client")
                 (("def test_h2_manual_write_exception")
                  "def _test_h2_manual_write_exception"))
-              (substitute* "test/test_aws_iot_metrics.py"
-                (("def test_certificate_source_certificate_files")
-                 "def _test_certificate_source_certificate_files")
-                (("def test_certificate_source_pkcs11")
-                 "def _test_certificate_source_pkcs11")
-                (("def test_certificate_source_pkcs12")
-                 "def _test_certificate_source_pkcs12")
-                (("def test_certificate_source_windows_cert_store")
-                 "def _test_certificate_source_windows_cert_store")
-                (("def test_no_certificate_source_omits_feature")
-                 "def _test_no_certificate_source_omits_feature")
-                (("def test_all_mqtt5_features_set")
-                 "def _test_all_mqtt5_features_set")
-                (("def test_alternate_values")
-                 "def _test_alternate_values")
-                (("def test_mqtt3_with_proxy_and_tls")
-                 "def _test_mqtt3_with_proxy_and_tls"))
               (substitute* "test/test_http_client.py"
                 (("def test_h2_client")
                  "def _test_h2_client")
-                (("def test_h2_manual_write_exception")
-                 "def _test_h2_manual_write_exception")
                 (("def test_h2_remote_end_stream_ordering")
-                 "def _test_h2_remote_end_stream_ordering"))
+                 "def _test_h2_remote_end_stream_ordering")
+                (("def test_h2_manual_write_exception")
+                 "def _test_h2_manual_write_exception"))
               (substitute* "test/test_s3.py"
                 (("def test_sanity")
                  "def _test_sanity")
                 (("def test_sanity_secure")
                  "def _test_sanity_secure")
                 (("def test_wait_shutdown")
-                 "def _test_wait_shutdown"))))
+                 "def _test_wait_shutdown"))
+              (substitute* "test/test_io.py"
+                ;; This test seems specifically broken. It waits for a shutdown event
+                ;; from a group of singletons that will never occur because several of
+                ;; the singleton references are held beyond the lifetime of this test.
+                (("def test_shutdown_complete_singleton")
+                 "def _test_shutdown_complete_singleton"))))
           (add-after 'unpack 'override-cert-bundle-location
             (lambda* (#:key inputs #:allow-other-keys)
-              (let ((bundle (search-input-file inputs
-                                               "/etc/ssl/certs/ca-certificates.crt")))
+              (let ((bundle (search-input-file
+                              inputs "/etc/ssl/certs/ca-certificates.crt")))
                 (setenv "SSL_CERT_FILE" bundle)
+                ;; The SSL_CERT_FILE env seems to be ignored by python-awscrt and/or
+                ;; the libraries it depends on for cert locations, so we need to edit
+                ;; it into io.py directly.
                 (substitute* "awscrt/io.py"
-                  (("( +)opt = TlsContextOptions\\(\\)" m indent)
-                   (string-append m "\n"
-                                  indent "import os\n"
-                                  indent "\
-opt.override_default_trust_store_from_path(None, os.getenv('SSL_CERT_FILE')) if os.getenv('SSL_CERT_FILE') else None\n")))
-                (substitute* "test/appexit_http.py"
-                  (("( +)tls_ctx_opt = awscrt.io.TlsContextOptions.*" m indent)
-                   (string-append m indent
-                                  "tls_ctx_opt.override_default_trust_store_from_path(None, '"
-                                  bundle "')\n")))
-                (substitute* "test/test_io.py"
-                  (("( +)opt = TlsContextOptions\\(\\).*" m indent)
-                   (string-append m indent
-                                  "opt.override_default_trust_store_from_path(None, '"
-                                  bundle "')\n"))))))
+                  (("^( +)self\\.no_certificate_revocation = False" all indent)
+                  (string-append
+                    all "\n"
+                    indent "import os as _os\n"
+                    indent "_ca_file = _os.environ.get('SSL_CERT_FILE')\n"
+                    indent "if _ca_file:\n"
+                    indent "    self.override_default_trust_store(_read_binary_file(_ca_file))\n"))))))
           (add-after 'unpack 'use-system-libraries
             (lambda _
               (setenv "AWS_CRT_BUILD_USE_SYSTEM_LIBCRYPTO" "1"))))))
