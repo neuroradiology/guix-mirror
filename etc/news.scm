@@ -44,6 +44,17 @@
 (channel-news
  (version 0)
 
+ (entry (commit "7a9d01dce758b0916bf8b0ac8a972f849f4bf31d")
+        (title
+         (en "SDDM display manager defaults to the QT5 variant"))
+        (body
+         (en "Theme packages for SDDM display manager that only support QT5 have
+been renamed with a @code{-qt5} suffix.  Since default themes included in the
+SDDM display manager are made for QT5, @code{sddm-service-type} has been changed
+to use the QT5 variant by default as well.
+
+If you're using QT6 themes, please declare the QT6 SDDM variant, @code{sddm}, in
+your @code{sddm-configuration}.")))
 
  (entry (commit "02bea7700255bc16b2ee2212be878cf2c792884e")
         (title
