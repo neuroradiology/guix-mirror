@@ -23,6 +23,7 @@
   #:use-module (gnu packages check)
   #:use-module (gnu packages lisp-check)
   #:use-module (gnu packages lisp-xyz)
+  #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-science)
   #:use-module (gnu packages python-xyz)
@@ -40,6 +41,67 @@
 ;;;
 ;;; Code:
 
+
+(define %python-cirq-version "1.6.1")
+
+(define %python-cirq-home-page "https://quantumai.google/cirq")
+
+(define %python-cirq-license license:asl2.0)
+
+(define %python-cirq-source
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+           (url "https://github.com/quantumlib/Cirq")
+           (commit (string-append "v" %python-cirq-version))))
+    (file-name (git-file-name "python-cirq" %python-cirq-version))
+    (sha256
+     (base32 "13ycpfwzwinipgmk62i4pm5r7v7vfwbzd01llrib17jff8cj7sik"))))
+
+(define-public python-cirq-core
+  (package
+    (name "python-cirq-core")
+    (version %python-cirq-version)
+    (source %python-cirq-source)
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda _
+              (chdir "cirq-core")))
+          (add-before 'check 'set-numba-cache-dir
+            (lambda _
+              (setenv "NUMBA_CACHE_DIR" "/tmp"))))))
+    (propagated-inputs (list python-attrs
+                             python-duet
+                             python-matplotlib
+                             python-networkx
+                             python-numpy
+                             python-pandas
+                             python-quimb
+                             python-scipy
+                             python-scikit-learn
+                             python-sortedcontainers
+                             python-sympy
+                             python-tqdm))
+    (native-inputs (list python-freezegun
+                         python-ipython
+                         python-ply
+                         python-pylatex
+                         python-pytest
+                         python-setuptools))
+    (home-page %python-cirq-home-page)
+    (synopsis "Framework for creating, editing, and running NISQ circuits.")
+    (description
+     "This package provides a Python framework for creating, editing, and
+running Noisy Intermediate-Scale Quantum (NISQ) circuits.  Built-in simulators
+are provided for running quantum algorithms.  Algorithms can also be run on a
+variety of commercial quantum computing platforms by installing additional
+integrations.")
+    (license %python-cirq-license)))
+
 (define-public python-quimb
   (package
     (name "python-quimb")
