@@ -930,101 +930,103 @@ between the peers.")
   (lua-5.1 lua5.1-sec))
 
 (define-public lua-cqueues
-  (package
-    (name "lua-cqueues")
-    (version "20200726")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/wahern/cqueues")
-                    (commit (string-append "rel-" version))))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "17gwqndlga6gnishgs6wk8cvgwzanddr42yikkg2xd4nanhcg8z9"))))
-    (build-system gnu-build-system)
-    (arguments
-     (list
-      #:modules '((guix build gnu-build-system)
-                  (guix build utils)
-                  (ice-9 string-fun))
-      #:make-flags
-      #~(let ((lua-api-version #$(this-lua-version)))
-          (list (string-append "CC=" #$(cc-for-target))
-                (string-append "LUA_APIS=" lua-api-version)))
-      #:phases
-      #~(modify-phases %standard-phases
-          (delete 'configure)
-          (delete 'check)
-          (replace 'install
-            (lambda* (#:key make-flags #:allow-other-keys)
-              (apply invoke "make" "install"
-                     (append make-flags
-                             (list (string-append "DESTDIR=" #$output)
-                                   "prefix=")))))
-          (add-after 'install 'check
-            (lambda* (#:key make-flags #:allow-other-keys)
-              (let*
-                  ((lua-version #$(this-lua-version))
-                   (env-suffix (if (equal? lua-version "5.1")
-                                   ""
-                                   (string-append
-                                    "_"
-                                    (string-replace-substring lua-version "." "_"))))
+  (let ((commit "rel-20200726")
+        (revision "0"))
+    (package
+      (name "lua-cqueues")
+      (version (git-version "20200726" revision commit))
+      (source (origin
+                (method git-fetch)
+                (uri (git-reference
+                       (url "https://github.com/wahern/cqueues")
+                       (commit commit)))
+                (file-name (git-file-name name version))
+                (sha256
+                 (base32
+                  "17gwqndlga6gnishgs6wk8cvgwzanddr42yikkg2xd4nanhcg8z9"))))
+      (build-system gnu-build-system)
+      (arguments
+       (list
+        #:modules '((guix build gnu-build-system)
+                    (guix build utils)
+                    (ice-9 string-fun))
+        #:make-flags
+        #~(let ((lua-api-version #$(this-lua-version)))
+            (list (string-append "CC=" #$(cc-for-target))
+                  (string-append "LUA_APIS=" lua-api-version)))
+        #:phases
+        #~(modify-phases %standard-phases
+            (delete 'configure)
+            (delete 'check)
+            (replace 'install
+              (lambda* (#:key make-flags #:allow-other-keys)
+                (apply invoke "make" "install"
+                       (append make-flags
+                               (list (string-append "DESTDIR=" #$output)
+                                     "prefix=")))))
+            (add-after 'install 'check
+              (lambda* (#:key make-flags #:allow-other-keys)
+                (let*
+                    ((lua-version #$(this-lua-version))
+                     (env-suffix (if (equal? lua-version "5.1")
+                                     ""
+                                     (string-append
+                                      "_"
+                                      (string-replace-substring lua-version "." "_"))))
 
-                   (lua-cpath (lambda (p)
-                                (string-append p "/lib/lua/" lua-version "/?.so")))
-                   (lua-path (lambda (p)
-                               (string-append p "/share/lua/" lua-version "/?.lua"))))
-                ;; The test suite sets Lua-version-specific search-path variables
-                ;; when available so we must do the same, as these take
-                ;; precedence over the generic "LUA_CPATH" and "LUA_PATH"
-                (setenv (string-append "LUA_CPATH" env-suffix)
-                        (string-append
-                         (string-join (map lua-cpath (list #$output #$(this-lua-input "lua-ossl"))) ";")
-                         ";;"))
-                (setenv (string-append "LUA_PATH" env-suffix)
-                        (string-append
-                         (string-join (map lua-path (list #$output #$(this-lua-input "lua-ossl"))) ";")
-                         ";;"))
+                     (lua-cpath (lambda (p)
+                                  (string-append p "/lib/lua/" lua-version "/?.so")))
+                     (lua-path (lambda (p)
+                                 (string-append p "/share/lua/" lua-version "/?.lua"))))
+                  ;; The test suite sets Lua-version-specific search-path variables
+                  ;; when available so we must do the same, as these take
+                  ;; precedence over the generic "LUA_CPATH" and "LUA_PATH"
+                  (setenv (string-append "LUA_CPATH" env-suffix)
+                          (string-append
+                           (string-join (map lua-cpath (list #$output #$(this-lua-input "lua-ossl"))) ";")
+                           ";;"))
+                  (setenv (string-append "LUA_PATH" env-suffix)
+                          (string-append
+                           (string-join (map lua-path (list #$output #$(this-lua-input "lua-ossl"))) ";")
+                           ";;"))
 
-                ;; Skip regression tests we expect to fail
-                (with-directory-excursion "regress"
-                  (for-each (lambda (f)
-                              (rename-file f (string-append f ".skip")))
-                            (append
-                             ;; Regression tests that require network
-                             ;; connectivity
-                             '("22-client-dtls.lua"
-                               "30-starttls-completion.lua"
-                               "62-noname.lua"
-                               "153-dns-resolvers.lua")
+                  ;; Skip regression tests we expect to fail
+                  (with-directory-excursion "regress"
+                    (for-each (lambda (f)
+                                (rename-file f (string-append f ".skip")))
+                              (append
+                               ;; Regression tests that require network
+                               ;; connectivity
+                               '("22-client-dtls.lua"
+                                 "30-starttls-completion.lua"
+                                 "62-noname.lua"
+                                 "153-dns-resolvers.lua")
 
-                             ;; Regression tests that require LuaJIT
-                             '("44-resolvers-gc.lua"
-                               "51-join-defunct-thread.lua"
-                               ;; These both need the ffi module.
-                               "73-starttls-buffering.lua"
-                               "87-alpn-disappears.lua")
+                               ;; Regression tests that require LuaJIT
+                               '("44-resolvers-gc.lua"
+                                 "51-join-defunct-thread.lua"
+                                 ;; These both need the ffi module.
+                                 "73-starttls-buffering.lua"
+                                 "87-alpn-disappears.lua")
 
-                             ;; Regression tests that require Lua 5.3
-                             (if (not (equal? lua-version "5.3"))
-                                 '("152-thread-integer-passing.lua")
-                                 '()))))
+                               ;; Regression tests that require Lua 5.3
+                               (if (not (equal? lua-version "5.3"))
+                                   '("152-thread-integer-passing.lua")
+                                   '()))))
 
-                (apply invoke "make" "check" make-flags)))))))
-    (native-inputs
-     (list m4))
-    (inputs
-     (list lua openssl))
-    (propagated-inputs
-     (list lua-ossl))
-    (home-page "https://25thandclement.com/~william/projects/cqueues.html")
-    (synopsis "Event loop for Lua using continuation queues")
-    (description "The cqueues extension module for Lua implements an event loop
+                  (apply invoke "make" "check" make-flags)))))))
+      (native-inputs
+       (list m4))
+      (inputs
+       (list lua openssl))
+      (propagated-inputs
+       (list lua-ossl))
+      (home-page "https://25thandclement.com/~william/projects/cqueues.html")
+      (synopsis "Event loop for Lua using continuation queues")
+      (description "The cqueues extension module for Lua implements an event loop
 that operates through the yielding and resumption of coroutines.  It is designed
 to be non-intrusive, composable, and embeddable within existing applications.")
-    (license license:expat)))
+    (license license:expat))))
 
 (define-public-lua-variants lua-cqueues
   (lua-5.3 lua5.3-cqueues)
