@@ -141,6 +141,56 @@ Bourne shell script instead of m4.")
     (home-page "https://github.com/radareorg/acr")
     (license license:gpl2)))
 
+(define-public autosetup-boot0
+  (package
+    (name "autosetup-boot0")
+    (version "0.7.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/msteveb/autosetup")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1ymzsrms3d5vf0vpwsfhapw4f462cjqbmic5pvr27451ifj0fybn"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (delete-file "jimsh0.c")
+            ;; INFO: remove tests that require specific Tcl versions
+            (substitute* "Makefile"
+              (("^.*tclsh8\\..*")
+               ""))))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ; No need for a bootstrap package.
+      #:test-target "test"
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (delete 'build)
+          (add-before 'install 'patch-sys-find-tclsh
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "sys-find-tclsh"
+                (("jimsh tclsh")
+                 (search-input-file inputs "bin/jimsh")))))
+          (replace 'install
+            (lambda* (#:key inputs #:allow-other-keys)
+              (invoke "jimsh" "autosetup"
+                      (string-append "--sysinstall=" #$output)))))))
+    (inputs
+     (list jimtcl-boot0))
+    (home-page "https://msteveb.github.io/autosetup/")
+    (synopsis "Build environment auto-configurator")
+    (description
+     "@command{autosetup} is a tool, similar to @command{autoconf},
+to configure a build system for the appropriate environment,
+according to the system capabilities and the user-selected options.")
+    (license license:bsd-2)))
+
 (define-public autosetup
   (package
     (name "autosetup")
