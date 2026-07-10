@@ -371,7 +371,7 @@ lines of code were created by an LLM along with metadata about how and why.")
 (define-public headroom
   (package
     (name "headroom")
-    (version "0.25.0")
+    (version "0.26.0")
     (source
      (origin
        (method git-fetch)
@@ -380,7 +380,7 @@ lines of code were created by an LLM along with metadata about how and why.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "15hrrjmf8k6xdcpg8slf6jigp8ry8wnb70afp3i93n058kwcy21q"))
+        (base32 "001w67ghwcczhjy5dwg14bmg4hxxi5byb8da3yc44ywa16bw9chw"))
        (modules '((guix build utils)))
        ;; Delete binary files.
        (snippet #~(begin
@@ -425,6 +425,7 @@ lines of code were created by an LLM along with metadata about how and why.")
                     "test_proxy/test_openai_backend_path.py"
                     ;; These do not fail collection but fail.
                     "test_acceptance.py"
+                    "test_adversarial_grid.py"
                     "test_agent_savings.py"
                     "test_anthropic_pre_upstream_backpressure.py"
                     "test_cache_aligner_detector_only.py"

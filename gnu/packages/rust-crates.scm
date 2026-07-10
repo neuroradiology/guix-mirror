@@ -59758,6 +59758,8 @@ fn main() {
                                    rust-aws-lc-rs-1.16.3
                                    rust-aws-lc-sys-0.40.0
                                    rust-aws-runtime-1.7.3
+                                   rust-aws-sdk-sso-1.98.0
+                                   rust-aws-sdk-ssooidc-1.100.0
                                    rust-aws-sdk-sts-1.103.0
                                    rust-aws-sigv4-1.4.3
                                    rust-aws-smithy-async-1.2.14
