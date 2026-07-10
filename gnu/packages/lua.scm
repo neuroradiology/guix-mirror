@@ -930,7 +930,7 @@ between the peers.")
   (lua-5.1 lua5.1-sec))
 
 (define-public lua-cqueues
-  (let ((commit "rel-20200726")
+  (let ((commit "c36614982fe07917b2e1ce5a9e7a0e55b81be262") ; 2026-03-18
         (revision "0"))
     (package
       (name "lua-cqueues")
@@ -943,7 +943,7 @@ between the peers.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "17gwqndlga6gnishgs6wk8cvgwzanddr42yikkg2xd4nanhcg8z9"))))
+                  "1h0jqk81c4bjg84fbz4wbwdc5m1n8vwgzd9z1g51wqi0lrqz4awr"))))
       (build-system gnu-build-system)
       (arguments
        (list
@@ -956,6 +956,13 @@ between the peers.")
                   (string-append "LUA_APIS=" lua-api-version)))
         #:phases
         #~(modify-phases %standard-phases
+            (add-after 'unpack 'replace-lua-compat
+              (lambda* _
+                ;; The version of compat53 that's bundled in the repo is too
+                ;; old for Lua 5.5, so we replace it with a newer version.
+                (delete-file-recursively "vendor/compat53")
+                (copy-recursively #+(this-package-native-input "lua-compat-5.3-checkout")
+                                  "vendor/compat53")))
             (delete 'configure)
             (delete 'check)
             (replace 'install
@@ -990,6 +997,14 @@ between the peers.")
                            (string-join (map lua-path (list #$output #$(this-lua-input "lua-ossl"))) ";")
                            ";;"))
 
+                  ;; The runlua script isn't finding Lua properly for 5.4 and
+                  ;; 5.5, but we can just replace it.  One test for Lua 5.3
+                  ;; needs this script as-is, but that works fine.
+                  (when (member lua-version '("5.4" "5.5"))
+                    (with-output-to-file "mk/runlua"
+                      (lambda ()
+                        (format #t "#!~a\nexec lua \"$@\"\n" (which "sh")))))
+
                   ;; Skip regression tests we expect to fail
                   (with-directory-excursion "regress"
                     (for-each (lambda (f)
@@ -1016,7 +1031,19 @@ between the peers.")
 
                   (apply invoke "make" "check" make-flags)))))))
       (native-inputs
-       (list m4))
+       (list m4
+             ;; See replace-lua-compat phase. This is used to replace the bundled
+             ;; compat53 version that comes with cqueues.
+             (origin
+               (method git-fetch)
+               (uri (git-reference
+                      (url "https://github.com/keplerproject/lua-compat-5.3")
+                      ;; This is the first commit with Lua 5.5 support
+                      (commit "9c6f75a88db1462ff655dc006588b25d3bc2a5be")))
+               (file-name "lua-compat-5.3-checkout")
+               (sha256
+                (base32
+                 "0vglpscbl7w2rvdzxix0x4b33znpvs64f2m4s808vbfb48k5wsxz")))))
       (inputs
        (list lua openssl))
       (propagated-inputs
@@ -1026,9 +1053,11 @@ between the peers.")
       (description "The cqueues extension module for Lua implements an event loop
 that operates through the yielding and resumption of coroutines.  It is designed
 to be non-intrusive, composable, and embeddable within existing applications.")
-    (license license:expat))))
+      (license license:expat))))
 
 (define-public-lua-variants lua-cqueues
+  (lua-5.5 lua5.5-cqueues)
+  (lua-5.4 lua5.4-cqueues)
   (lua-5.3 lua5.3-cqueues)
   (lua-5.2 lua5.2-cqueues)
   (lua-5.1 lua5.1-cqueues))
