@@ -168,6 +168,7 @@
 ;;; Copyright © 2026 Adrien 'neox' Bourmault <neox@gnu.org>
 ;;; Copyright © 2026 Jiyu Software <info@jiyu.dev>
 ;;; Copyright © 2026 bdunahu <bdunahu@operationnull.com>
+;;; Copyright © 2026 Julian Flake <julian@flake.de>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -4604,6 +4605,31 @@ modes.")
     (description
      "This package provides a Flymake backend for GNU Guile using @code{guild
 compile}.")
+    (license license:gpl3+)))
+
+(define-public emacs-flymake-languagetool
+  (package
+    (name "emacs-flymake-languagetool")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url
+              "https://github.com/emacs-languagetool/flymake-languagetool")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1sylnd4hybxnygcgxqw8p7mlp0r000n6f44y5fq3sv9518l5mflz"))))
+    (build-system emacs-build-system)
+    (arguments (list #:tests? #f)) ; no tests included
+    (native-inputs (list emacs-s))
+    (home-page "https://github.com/emacs-languagetool/flymake-languagetool")
+    (synopsis "Flymake support for LanguageTool")
+    (description
+     "This package implements a flymake backend to interface with LanguageTool,
+a proofreading software for different languages.")
     (license license:gpl3+)))
 
 (define-public emacs-flymake-perlcritic
