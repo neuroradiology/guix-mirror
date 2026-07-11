@@ -34,7 +34,7 @@
   #:use-module (guix utils)
   #:export (read-cabal
             eval-cabal
-            
+
             cabal-custom-setup-dependencies
 
             cabal-package?
@@ -160,46 +160,46 @@ to the stack."
            (left: PROPERTY AND)
            (right: ELIF ELSE NOT))
    ;; --- rules
-   (body        (properties sections)   : (append $1 $2))
-   (sections    (sections flag)         : (append $1 (list $2))
-                (sections source-repo)  : (append $1 (list $2))
-                (sections executable)   : (append $1 (list $2))
-                (sections test-suite)   : (append $1 (list $2))
-                (sections common)       : (append $1 (list $2))
-                (sections custom-setup) : (append $1 (list $2))
-                (sections benchmark)    : (append $1 (list $2))
-                (sections library)      : (append $1 (list $2))
-                ()                      : '())
-   (flag        (FLAG properties-block) : `(section flag ,$1 ,$2)
-                (FLAG)                  : `(section flag ,$1 '()))
+   (body        (properties sections)           : (append $1 $2))
+   (sections    (sections flag)                 : (append $1 (list $2))
+                (sections source-repo)          : (append $1 (list $2))
+                (sections executable)           : (append $1 (list $2))
+                (sections test-suite)           : (append $1 (list $2))
+                (sections common)               : (append $1 (list $2))
+                (sections custom-setup)         : (append $1 (list $2))
+                (sections benchmark)            : (append $1 (list $2))
+                (sections library)              : (append $1 (list $2))
+                ()                              : '())
+   (flag        (FLAG properties-block)         : `(section flag ,$1 ,$2)
+                (FLAG)                          : `(section flag ,$1 '()))
    (source-repo (SOURCE-REPO properties-block)
                 : `(section source-repository ,$1 ,$2))
-   (properties  (properties PROPERTY)   : (append $1 (list $2))
-                (PROPERTY)              : (list $1))
+   (properties  (properties PROPERTY)           : (append $1 (list $2))
+                (PROPERTY)                      : (list $1))
    (properties-block (OCURLY properties CCURLY) : $2
                      (open properties close)    : $2)
-   (executable  (EXEC exprs-block)       : `(section executable ,$1 ,$2))
-   (test-suite  (TEST-SUITE exprs-block) : `(section test-suite ,$1 ,$2))
-   (common      (COMMON exprs-block)     : `(section common ,$1 ,$2))
-   (custom-setup (CUSTOM-SETUP exprs-block) : `(section custom-setup ,$1 ,$2))
-   (benchmark   (BENCHMARK exprs-block)  : `(section benchmark ,$1 ,$2))
-   (library     (LIB exprs-block)        : `(section library ,$1 ,$2))
-   (exprs       (exprs PROPERTY)         : (append $1 (list $2))
-                (PROPERTY)               : (list $1)
-                (exprs elif-else)          : (append $1 (list ($2 '(()))))
-                (elif-else)                : (list ($1 '(()))))
-   (exprs-block (OCURLY exprs CCURLY)      : $2
-                (open exprs close)         : $2)
+   (executable  (EXEC exprs-block)              : `(section executable ,$1 ,$2))
+   (test-suite  (TEST-SUITE exprs-block)        : `(section test-suite ,$1 ,$2))
+   (common      (COMMON exprs-block)            : `(section common ,$1 ,$2))
+   (custom-setup (CUSTOM-SETUP exprs-block)     : `(section custom-setup ,$1 ,$2))
+   (benchmark   (BENCHMARK exprs-block)         : `(section benchmark ,$1 ,$2))
+   (library     (LIB exprs-block)               : `(section library ,$1 ,$2))
+   (exprs       (exprs PROPERTY)                : (append $1 (list $2))
+                (PROPERTY)                      : (list $1)
+                (exprs elif-else)               : (append $1 (list ($2 '(()))))
+                (elif-else)                     : (list ($1 '(()))))
+   (exprs-block (OCURLY exprs CCURLY)           : $2
+                (open exprs close)              : $2)
    ;; LALR(1) parsers prefer to be left-recursive, which make if-statements slightly involved.
-   (elif        (elif ELIF tests exprs-block) : (lambda (y) ($1 (list (append (list 'if $3 $4) y))))
+   (elif        (elif ELIF tests exprs-block)   : (lambda (y) ($1 (list (append (list 'if $3 $4) y))))
                 ;; Terminating rule.
-                (if-then) : (lambda (y) (append $1 y)))
+                (if-then)                       : (lambda (y) (append $1 y)))
    (elif-else   (elif ELSE exprs-block)         : (lambda (y) ($1 (list $3)))
                 (elif)                          : $1)
    (if-then     (IF tests exprs-block)          : (list 'if $2 $3))
-   (tests       (TEST OPAREN ID CPAREN)        : `(,$1 ,$3)
-                (TRUE)                         : 'true
-                (FALSE)                        : 'false
+   (tests       (TEST OPAREN ID CPAREN)         : `(,$1 ,$3)
+                (TRUE)                          : 'true
+                (FALSE)                         : 'false
                 (TEST OPAREN ID RELATION VERSION CPAREN)
                 : `(,$1 ,(string-append $3 " " $4 " " $5))
                 (TEST OPAREN ID -ANY CPAREN)
@@ -209,13 +209,13 @@ to the stack."
                 (TEST OPAREN ID RELATION VERSION AND RELATION VERSION CPAREN)
                 : `(and (,$1 ,(string-append $3 " " $4 " " $5))
                         (,$1 ,(string-append $3 " " $7 " " $8)))
-               (NOT tests)                     : `(not ,$2)
-               (tests AND tests)               : `(and ,$1 ,$3)
-               (tests OR tests)                : `(or ,$1 ,$3)
-               (OPAREN tests CPAREN)           : $2)
+               (NOT tests)                      : `(not ,$2)
+               (tests AND tests)                : `(and ,$1 ,$3)
+               (tests OR tests)                 : `(or ,$1 ,$3)
+               (OPAREN tests CPAREN)            : $2)
    (open       () : (context-stack-push!
-                                   (make-parse-context (context layout)
-                                                       (+ 1 (previous-indentation)))))
+                     (make-parse-context (context layout)
+                                         (+ 1 (previous-indentation)))))
    (close      (VCCURLY))))
 
 (define (peek-next-line-indent port)
@@ -318,7 +318,7 @@ or less-than the indentation of the current context."
         ((= x indentation) (ordering equal))
         (else (ordering less-than))))
       (_ (ordering greater-than)))))
- 
+
 ;; (Semi-)Predicates for individual tokens.
 
 (define (is-relation? c)
@@ -744,7 +744,7 @@ definition."
   (define (os name)
     (let ((env-os (or (assoc-ref env "os") "linux")))
       (string-match env-os name)))
-  
+
   (define (arch name)
     (let ((env-arch (or (assoc-ref env "arch") "x86_64")))
       (string-match env-arch name)))
@@ -778,7 +778,7 @@ the ordering operation and the version."
                         (and=> (without-ver-matcher-fn-2 spec)
                                (cut match:substring <> 2)))))
       (values name operator version)))
-  
+
   (define (impl haskell)
     (let*-values (((comp-name comp-ver)
                    (comp-name+version (or (assoc-ref env "impl") "ghc")))
@@ -801,7 +801,7 @@ the ordering operation and the version."
 
   (define (cabal-flags)
     (make-cabal-section cabal-sexp 'flag))
-  
+
   (define (flag name)
     (let ((value (or (assoc-ref env name)
                      (assoc-ref (cabal-flags->alist (cabal-flags)) name))))
@@ -936,8 +936,8 @@ pertaining to SECTION-TYPE sections.  SECTION-TYPE must be one of:
   "Lookup and joint all values pertaining to keys of value KEY in
 KEY-VALUES-LIST.  The optional DELIMITER is used to specify a delimiter string
 to be added between the values found in different key/value pairs."
-  (string-join 
-   (filter-map (cut match <> 
+  (string-join
+   (filter-map (cut match <>
                     (((? (lambda(x) (equal? x key))) value)
                      (string-join value delimiter))
                     (_ #f))
