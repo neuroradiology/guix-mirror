@@ -181,7 +181,7 @@ to the stack."
    (executable  (EXEC exprs-block)       : `(section executable ,$1 ,$2))
    (test-suite  (TEST-SUITE exprs-block) : `(section test-suite ,$1 ,$2))
    (common      (COMMON exprs-block)     : `(section common ,$1 ,$2))
-   (custom-setup (CUSTOM-SETUP exprs)    : `(section custom-setup ,$1 ,$2))
+   (custom-setup (CUSTOM-SETUP exprs-block) : `(section custom-setup ,$1 ,$2))
    (benchmark   (BENCHMARK exprs-block)  : `(section benchmark ,$1 ,$2))
    (library     (LIB exprs-block)        : `(section library ,$1 ,$2))
    (exprs       (exprs PROPERTY)         : (append $1 (list $2))
