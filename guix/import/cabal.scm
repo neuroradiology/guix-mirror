@@ -175,7 +175,7 @@ to the stack."
    (source-repo (SOURCE-REPO properties-block)
                 : `(section source-repository ,$1 ,$2))
    (properties  (properties PROPERTY)           : (append $1 (list $2))
-                (PROPERTY)                      : (list $1))
+                ()                              : '())
    (properties-block (OCURLY properties CCURLY) : $2
                      (open properties close)    : $2)
    (executable  (EXEC exprs-block)              : `(section executable ,$1 ,$2))
@@ -185,9 +185,8 @@ to the stack."
    (benchmark   (BENCHMARK exprs-block)         : `(section benchmark ,$1 ,$2))
    (library     (LIB exprs-block)               : `(section library ,$1 ,$2))
    (exprs       (exprs PROPERTY)                : (append $1 (list $2))
-                (PROPERTY)                      : (list $1)
                 (exprs elif-else)               : (append $1 (list ($2 '(()))))
-                (elif-else)                     : (list ($1 '(()))))
+                ()                              : '())
    (exprs-block (OCURLY exprs CCURLY)           : $2
                 (open exprs close)              : $2)
    ;; LALR(1) parsers prefer to be left-recursive, which make if-statements slightly involved.
