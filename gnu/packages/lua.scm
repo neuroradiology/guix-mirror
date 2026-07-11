@@ -426,10 +426,14 @@ package NEW-PACKAGE."
 (define-syntax-rule (this-lua-input name)
   "Return the package input which matches NAME, after replacing any lua- prefix
 with the appropriate luaX.X- prefix for this package."
-  (this-package-input
-   (if (string-prefix? "lua-" name)
-       (string-append "lua" (this-lua-version) "-" (substring name 4))
-       name)))
+  (if (string-prefix? "lua-" name)
+      (or (this-package-input
+           (string-append "lua" (this-lua-version) "-" (substring name 4)))
+          ;; If we don't find a version-specific input, we look for an input
+          ;; without modifying the name.  This branch is used in the "default"
+          ;; versions of things (i.e. lua-X's dependency on lua-Y).
+          (this-package-input name))
+      (this-package-input name)))
 
 (define-public lua-expat
   (package
