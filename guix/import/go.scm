@@ -560,19 +560,20 @@ which takes version as an input."
             (pure-version   (if v-prefixed?
                                 (string-drop version 1)
                                 version)))
-       (if (and plain-version? v-prefixed?)
-           (git->origin vcs-repo-url
-                        (peekable-lambda (version)
-                          (string-append "v" version))
-                        pure-version)
-           (git->origin vcs-repo-url
-                        (if subdir
-                            (peekable-lambda (version subdir)
-                              (go-version->git-ref version #:subdir subdir))
-                            (peekable-lambda (version subdir)
-                              (go-version->git-ref version)))
-                        pure-version
-                        subdir))))
+            `(origin
+               (method git-fetch)
+               (uri (git-reference
+                      (url ,vcs-repo-url)
+                      (commit
+			,(if (and plain-version? v-prefixed?)
+                             `(string-append "v" version)
+                              (if subdir
+                                  `(go-version->git-ref version #:subdir ,subdir)
+                                  `(go-version->git-ref version))))))
+               (file-name (git-file-name name version))
+               (sha256
+                (base32 ,(receive (a b c)
+                 (download-git-repository vcs-repo-url `(tag-or-commit . ,git-ref)) c))))))
     ((hg)
      `(origin
         (method hg-fetch)
