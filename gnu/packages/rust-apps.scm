@@ -53,6 +53,7 @@
 ;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2026 Daniel Martins <email@danielfm.me>
 ;;; Copyright © 2026 Yappaholic <sav.boyar@gmail.com>
+;;; Copyright © 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -3635,6 +3636,44 @@ which generates JavaScript glue code for communicating between WebAssembly
 modules and JavaScript.")
     ;; Choose either license at your option.
     (license (list license:expat license:asl2.0))))
+
+(define-public sneakerweb
+  (let ((version "1.0.1")
+        (revision "0")
+        (commit "bd7e5c4ee0bf81341b290bb0dcd1815e7d3a493a"))
+    (package
+      (name "sneakerweb")
+      ;; The project has no tags
+      (version (git-version version revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://codeberg.org/worm-blossom/sneakerweb")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0pgy3273gcx19wjkm4wr5rnzhbsw0s5xnggcacb0j0r2vg0acqdi"))))
+      (build-system cargo-build-system)
+      (arguments
+       `(#:install-source? #f))
+      (inputs
+       (cons* (cargo-inputs 'sneakerweb)))
+      (home-page "https://sneakerweb.org")
+      (synopsis "The pedestrian web")
+      (description
+       "The sneakerweb is a peer-to-peer protocol for web publishing without
+permission: there are no DNS servers, domain registrars, or web hosts.  Instead,
+websites are stored directly on user devices, and transferred between them
+through physical storage media.
+
+Your collected sites can be viewed offline, in the same web browser you normally
+use, and then shared with others via @code{.snk} files.
+
+The sneakerweb CLI lets you browse and maintain a local collection of
+sneakerwebsites.  You can export your collection to a @code{.snk} file, you can
+import @code{.snk} files into your collection, and you can create new websites.")
+      (license license:gpl3))))
 
 (define-public sniffglue
   (package

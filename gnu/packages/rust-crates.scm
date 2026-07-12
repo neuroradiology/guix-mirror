@@ -634,6 +634,14 @@
   (crate-source "any_vec" "0.14.0"
                 "1x2zaw4km3422m9xhl95kpc1ady93ipjj6rgb45fyb0mwg2n1k9l"))
 
+(define rust-anyhash-0.1.3
+  (crate-source "anyhash" "0.1.3"
+                "1rj13hyi4qvxzj2mjzm6rmqjbx998v2klqg7nvp78325kh9zzyws"))
+
+(define rust-anyhash-macros-0.1.0
+  (crate-source "anyhash-macros" "0.1.0"
+                "0rm1b4njf92d19csybkcv55gbb4k3kihs5yxlw91x94wb814kznl"))
+
 (define rust-anyhow-1.0.100
   (crate-source "anyhow" "1.0.100"
                 "0qbfmw4hhv2ampza1csyvf1jqjs2dgrj29cv3h3sh623c6qvcgm2"))
@@ -2207,6 +2215,10 @@
   (crate-source "azure_svc_blobstorage" "0.21.0"
                 "1ik483zkb33yazp8mjxfh5rjd6l409gawyscm5dqh6v1qlh6yv2f"))
 
+(define rust-bab-rs-0.8.0
+  (crate-source "bab_rs" "0.8.0"
+                "0kax6l3xkzwc61y5f39fy9ad3czb70xkz712m79s7a65y3ii1iax"))
+
 (define rust-backon-1.5.0
   (crate-source "backon" "1.5.0"
                 "15k4p6xyxi4lkiyw5yxrmcws3wwnwjacgcqqmd2dvfldnyqm02zx"))
@@ -2238,6 +2250,10 @@
 (define rust-base-x-0.2.11
   (crate-source "base-x" "0.2.11"
                 "0w02sdqvg7zwm91agb2phikw4ri8jmncw32paxsv8ra1jv8ckfsc"))
+
+(define rust-base16-0.2.1
+  (crate-source "base16" "0.2.1"
+                "1a55jd3a4hsnsqg1fakpmll45plq8hifc465ib723vkaqc83cz6j"))
 
 (define rust-base16ct-0.1.1
   (crate-source "base16ct" "0.1.1"
@@ -2811,6 +2827,10 @@ fn main() {
   (crate-source "bon" "3.9.1"
                 "1zmj96nj080arzvy35h3wxza2sygp7gi1hsk6djywxh6an9bwzgl"))
 
+(define rust-bon-3.9.3
+  (crate-source "bon" "3.9.3"
+                "0qgm2bnnxidskacil9vqi36fmqj6gb6davxg29nyqj01gcycf0m6"))
+
 (define rust-bon-macros-3.8.2
   (crate-source "bon-macros" "3.8.2"
                 "0rgkv1if1448cnda467l8jp7jhva3ln3vvpyq2rhxv9qkhi2gv49"))
@@ -2818,6 +2838,10 @@ fn main() {
 (define rust-bon-macros-3.9.1
   (crate-source "bon-macros" "3.9.1"
                 "0z66ygzjyr4ivp3mzn2y98yhs5yh2qnri7f2f99jvd7fd88x76si"))
+
+(define rust-bon-macros-3.9.3
+  (crate-source "bon-macros" "3.9.3"
+                "07vwrphl9j3kdiy9mqrgs6h7qkgf5lv20pdzhgl2v5kavfq9ivkd"))
 
 (define rust-borrow-or-share-0.2.4
   (crate-source "borrow-or-share" "0.2.4"
@@ -3254,6 +3278,10 @@ fn main() {
 (define rust-bytestring-1.5.0
   (crate-source "bytestring" "1.5.0"
                 "128j4zlv63dr0z1lfhsr7bki5c687kgdikh1six7wqgnnm1l6fqi"))
+
+(define rust-byteview-0.10.1
+  (crate-source "byteview" "0.10.1"
+                "1f91sdpsy1v74fzz8sgw50hnc8flqpcq4mf0hh063z0b547vllqw"))
 
 (define rust-byteview-0.6.1
   (crate-source "byteview" "0.6.1"
@@ -5606,6 +5634,10 @@ fn main() {
   (crate-source "compact_str" "0.9.1"
                 "1aq0vx3xnaxf9k8p1pwch5v5av0xj2ddq2av25aa76jd4z1d3zcx"))
 
+(define rust-compact-u64-0.6.0
+  (crate-source "compact_u64" "0.6.0"
+                "0kg8ww5zxrfmqbl6bwmfk8f6c2ij9ywl2p9l5ikvymfjaaij62m2"))
+
 (define rust-compare-0.0.6
   (crate-source "compare" "0.0.6"
                 "19wbyirhcgl3c01r889fy3msy7c01jb1bzfnmi28naiw23v9a07a"))
@@ -5807,6 +5839,10 @@ fn main() {
 (define rust-const-hex-1.18.1
   (crate-source "const-hex" "1.18.1"
                 "16yl8m4rp9260mg51msahi6qsii1mgkyjhd5rlgdncdv6bj8a4ak"))
+
+(define rust-const-hex-1.19.1
+  (crate-source "const-hex" "1.19.1"
+                "0n1mywd44xw5il4pa547yr3bcpw2cwq5ki4d8b8nfi6zxf0sgqik"))
 
 (define rust-const-oid-0.10.1
   (crate-source "const-oid" "0.10.1"
@@ -9243,6 +9279,10 @@ fn main() {
   (crate-source "failure_derive" "0.1.8"
                 "1936adqqk080439kx2bjf1bds7h89sg6wcif4jw0syndcv3s6kda"))
 
+(define rust-fairly-unsafe-cell-0.1.0
+  (crate-source "fairly_unsafe_cell" "0.1.0"
+                "1hs1v2lsdc9bp4rg4kldiibwvri9kvsilm9h1hybrfb6val1r7p1"))
+
 (define rust-fake-simd-0.1.2
   (crate-source "fake-simd" "0.1.2"
                 "1vfylvk4va2ivqx85603lyqqp0zk52cgbs4n5nfbbbqx577qm2p8"))
@@ -9605,6 +9645,10 @@ fn main() {
   (crate-source "fjall" "2.11.2"
                 "1g5f30a856iwsh38fmx4rh0i2qks3iphlnlvi92a0q23rm2as98b"))
 
+(define rust-fjall-3.1.5
+  (crate-source "fjall" "3.1.5"
+                "04silj0zzbs66zcl6hsmjz89pkzcz6cz54z01750wzk05m1cv2h3"))
+
 (define rust-flagset-0.4.7
   (crate-source "flagset" "0.4.7"
                 "1zplx30g76kl5la3ayl9ns5p3diqd9zphbcggqcm4nm7411q5b5p"))
@@ -9926,6 +9970,10 @@ fn main() {
 (define rust-from-variants-impl-1.0.2
   (crate-source "from_variants_impl" "1.0.2"
                 "17p6djij0ar0c9dlfnq4dj9bgmq16fcsf3winjr9cv8fm12fd9am"))
+
+(define rust-frugal-async-0.1.1
+  (crate-source "frugal_async" "0.1.1"
+                "1lqvij3d8rmkac4xw8jpgxb67sw4rmi1cfk8n6cvibk961c371n1"))
 
 (define rust-fs-at-0.2.1
   (crate-source "fs_at" "0.2.1"
@@ -14026,6 +14074,10 @@ fn main() {
   (crate-source "hifijson" "0.2.3"
                 "038g1xbdrrsc1dcd2mb41mj6qrz7jyqrmgwqwrclz8m8ifwn6xqa"))
 
+(define rust-hifitime-4.3.0
+  (crate-source "hifitime" "4.3.0"
+                "1bqm9b92zs5sb9baryq7l58mrsnz440gw3w9j9jlrshcnjgvfy59"))
+
 (define rust-histo-1.0.0
   (crate-source "histo" "1.0.0"
                 "0v6znd33clam2b37rhn2pldd39l61605s1ivxzpjwdygi8f6mad6"))
@@ -14444,6 +14496,14 @@ fn main() {
 (define rust-hyperlocal-0.9.1
   (crate-source "hyperlocal" "0.9.1"
                 "1iy8rhsap5iyigj6s86nk449zl5bahjycy2mswy6nlllp7imqv4q"))
+
+(define rust-hypertext-0.12.1
+  (crate-source "hypertext" "0.12.1"
+                "1vd0sgiafsc12gwyw45nvw92a658y4zyys06gbc4yhvnd8nbhwzb"))
+
+(define rust-hypertext-macros-0.12.1
+  (crate-source "hypertext-macros" "0.12.1"
+                "0q1nl3isv4v03zic0qllvwais1rlib1sq6hibdx33ga1km5m6861"))
 
 (define rust-hyphenation-0.8.4
   ;; TODO: Rebuild dictionaries.
@@ -18191,6 +18251,10 @@ fn main() {
   (crate-source "lsm-tree" "2.10.4"
                 "05gacbrrv0ld522l3c46hfwsp2wmf3s37gh81rk3gyrbg88rk4vr"))
 
+(define rust-lsm-tree-3.1.5
+  (crate-source "lsm-tree" "3.1.5"
+                "1x0xx49sb5989crshcb1d3gx86ccwhxc81rlqzyfw43wg4y6ry4f"))
+
 (define rust-lsp-server-0.7.8
   (crate-source "lsp-server" "0.7.8"
                 "1yanavncgsx0i0rj65q12ddfcwpvzx5x8wgiq4g9fzz1fgfc8qll"))
@@ -18681,6 +18745,10 @@ fn main() {
   (crate-source "mdbook-preprocessor" "0.5.2"
                 "1fqkl00kdy6vma84982vcp295gq29yk3ky9211pz55q5pr0bz1sd"))
 
+(define rust-meadowcap-0.5.0
+  (crate-source "meadowcap" "0.5.0"
+                "1wpx34436z3la8pwgdsyp7jljpwihawmvprzd8fa82yv56m07q2f"))
+
 (define rust-mem-dbg-0.3.4
   (crate-source "mem_dbg" "0.3.4"
                 "1w3c9891hcv5idjpspl5k9x1sf9d1bvvw7y8gcpx4g2rjzfck33j"))
@@ -18964,6 +19032,10 @@ fn main() {
 (define rust-mime-guess-2.0.5
   (crate-source "mime_guess" "2.0.5"
                 "03jmg3yx6j39mg0kayf7w4a886dl3j15y8zs119zw01ccy74zi7p"))
+
+(define rust-mime-guess2-2.3.1
+  (crate-source "mime_guess2" "2.3.1"
+                "1jphmmvrl93bj05wdmjvx20hp2fmlgchjwd0lz0dwh71l8adq1hp"))
 
 (define rust-mime2ext-0.1.54
   (crate-source "mime2ext" "0.1.54"
@@ -21534,6 +21606,10 @@ fn main() {
 (define rust-orbclient-0.3.55
   (crate-source "orbclient" "0.3.55"
                 "0iqps9qnyyhzbmb321r90dr8ql7jqbpm13bnf7in16pa4vskkwsx"))
+
+(define rust-order-theory-0.1.7
+  (crate-source "order_theory" "0.1.7"
+                "1bri7np7qfh1kj2skr70nslib7id47igpsm5jfhz4k9fvdm61n6z"))
 
 (define rust-ordered-channel-1.2.0
   (crate-source "ordered-channel" "1.2.0"
@@ -24296,6 +24372,10 @@ fn main() {
 (define rust-quick-cache-0.6.21
   (crate-source "quick_cache" "0.6.21"
                 "1qwngz762ykis5wzvlgyifd3jcdr1d3wbhybir4x0cbynjwb2w2s"))
+
+(define rust-quick-cache-0.6.24
+  (crate-source "quick_cache" "0.6.24"
+                "1yai63mr8pymilbjqm0py2xw1wrys2hdmgrs9r43nfjizs56bimr"))
 
 (define rust-quick-error-1.2.3
   (crate-source "quick-error" "1.2.3"
@@ -27969,6 +28049,10 @@ fn main() {
                 #:snippet '(for-each delete-file-recursively
                                      '("examples" "tests"))))
 
+(define rust-sfa-1.0.0
+  (crate-source "sfa" "1.0.0"
+                "0x8i3p87p1k95070cgy300vkhxy7irqvivjfdk6mdavwjcw6had1"))
+
 (define rust-sfv-0.14.0
   (crate-source "sfv" "0.14.0"
                 "11zy236kd8pi0q70i4hjrflmpr9n9c9dnnsj680b7x0lzfp1wiqd"))
@@ -28643,9 +28727,17 @@ fn main() {
   (crate-source "snafu" "0.8.9"
                 "18p1y5qxwjn5j902wqsdr75n17b29lxpdipa0p7a3wybxbsb713f"))
 
+(define rust-snafu-0.9.1
+  (crate-source "snafu" "0.9.1"
+                "08k5yfydxdlshivfhrdq9km8qn02r93q28gkyvazbqz2icr1586i"))
+
 (define rust-snafu-derive-0.8.9
   (crate-source "snafu-derive" "0.8.9"
                 "0lg4s58jzx6w48ig4qp8jasrrs886pifqqd58k5b2jzlvd3pgjf1"))
+
+(define rust-snafu-derive-0.9.1
+  (crate-source "snafu-derive" "0.9.1"
+                "1nkfi7bis72pz3w7vb64m79w49qsv20sbf19jkd471vbhr83q42z"))
 
 (define rust-snap-1.1.1
   (crate-source "snap" "1.1.1"
@@ -32718,6 +32810,14 @@ fn main() {
   (crate-source "uds_windows" "1.2.1"
                 "0vidqwwfgn8wyzvbxiqil787b4wyqjia50zpdbbjqx7n8wlgpxpj"))
 
+(define rust-ufotofu-0.12.4
+  (crate-source "ufotofu" "0.12.4"
+                "00g402cvz2ylf9wnnbx344fmklx0650md9r10azdd9izrarvidz2"))
+
+(define rust-ufotofu-macros-0.1.0
+  (crate-source "ufotofu_macros" "0.1.0"
+                "1d9zm203qfps12n090lcad0s245jbgh4b1qdq509jlazx2s822y6"))
+
 (define rust-ug-0.4.0
   (crate-source "ug" "0.4.0"
                 "1lqdd9096xajz36p37na2i1shwnhgwj27fv0byy44ih7x4vhpdwh"))
@@ -33538,6 +33638,10 @@ fn main() {
 (define rust-varint-rs-2.2.0
   (crate-source "varint-rs" "2.2.0"
                 "08sb5hcbysq339sk15xfrrndvq1a7vdx6q23gai362b2s1ra2m4g"))
+
+(define rust-varint-rs-2.2.1
+  (crate-source "varint-rs" "2.2.1"
+                "15ix31l4jqiknfv7h006swkqmxdvz48mlznaq8g7y9gn123w79mz"))
 
 (define rust-vcpkg-0.2.15
   (crate-source "vcpkg" "0.2.15"
@@ -35641,6 +35745,18 @@ fn main() {
 (define rust-wildmatch-2.6.1
   (crate-source "wildmatch" "2.6.1"
                 "0s4cldiyc1yr3h06ph94hb3l2kp89vr3yik32whig2xsl4z3qcr9"))
+
+(define rust-willow-data-model-0.7.0
+  (crate-source "willow-data-model" "0.7.0"
+                "0cv0ffqh3kfldgasszh01n2xjq9yd3igfl4p9gca8yzb4kbn89d7"))
+
+(define rust-willow25-0.6.0-alpha.3
+  (crate-source "willow25" "0.6.0-alpha.3"
+                "0xzkrbk62av4nxybd3qxpi8kaxg5207cdvnkjp5v0md0wigs0xv4"))
+
+(define rust-willow25-macros-0.1.0
+  (crate-source "willow25-macros" "0.1.0"
+                "0qs0ipi68aa72d352l69rrv44fq0rypy60b5ngg4h5aiqlnqzngz"))
 
 (define rust-win-crypto-ng-0.5.1
   (crate-source "win-crypto-ng" "0.5.1"
@@ -91829,6 +91945,240 @@ fn main() {
                                      rust-zvariant-5.13.0
                                      rust-zvariant-derive-5.13.0
                                      rust-zvariant-utils-3.5.0))
+                     (sneakerweb =>
+                                 (list rust-anstream-1.0.0
+                                  rust-anstyle-1.0.14
+                                  rust-anstyle-parse-1.0.0
+                                  rust-anstyle-query-1.1.5
+                                  rust-anstyle-wincon-3.0.11
+                                  rust-anyhash-0.1.3
+                                  rust-anyhash-macros-0.1.0
+                                  rust-anyhow-1.0.103
+                                  rust-arrayref-0.3.9
+                                  rust-async-channel-2.5.0
+                                  rust-async-executor-1.14.0
+                                  rust-async-fs-2.2.0
+                                  rust-async-io-2.6.0
+                                  rust-async-lock-3.4.2
+                                  rust-async-net-2.0.0
+                                  rust-async-process-2.5.0
+                                  rust-async-signal-0.2.14
+                                  rust-async-task-4.7.1
+                                  rust-atomic-waker-1.1.2
+                                  rust-autocfg-1.5.1
+                                  rust-bab-rs-0.8.0
+                                  rust-base16-0.2.1
+                                  rust-base32-0.5.1
+                                  rust-base64-0.22.1
+                                  rust-base64ct-1.8.3
+                                  rust-bitflags-2.13.0
+                                  rust-block-buffer-0.10.4
+                                  rust-blocking-1.6.2
+                                  rust-bon-3.9.3
+                                  rust-bon-macros-3.9.3
+                                  rust-bumpalo-3.20.3
+                                  rust-byteorder-lite-0.1.0
+                                  rust-bytes-1.12.0
+                                  rust-byteview-0.10.1
+                                  rust-cfg-if-1.0.4
+                                  rust-clap-4.6.1
+                                  rust-clap-builder-4.6.0
+                                  rust-clap-derive-4.6.1
+                                  rust-clap-lex-1.1.0
+                                  rust-colorchoice-1.0.5
+                                  rust-colored-3.1.1
+                                  rust-compact-u64-0.6.0
+                                  rust-compare-0.0.6
+                                  rust-concurrent-queue-2.5.0
+                                  rust-const-hex-1.19.1
+                                  rust-const-oid-0.9.6
+                                  rust-constant-time-eq-0.4.2
+                                  rust-convert-case-0.10.0
+                                  rust-cpufeatures-0.2.17
+                                  rust-crossbeam-epoch-0.9.18
+                                  rust-crossbeam-skiplist-0.1.3
+                                  rust-crossbeam-utils-0.8.21
+                                  rust-crypto-common-0.1.7
+                                  rust-curve25519-dalek-4.1.3
+                                  rust-curve25519-dalek-derive-0.1.1
+                                  rust-darling-0.23.0
+                                  rust-darling-core-0.23.0
+                                  rust-darling-macro-0.23.0
+                                  rust-dashmap-6.2.1
+                                  rust-der-0.7.10
+                                  rust-derive-more-2.1.1
+                                  rust-derive-more-impl-2.1.1
+                                  rust-digest-0.10.7
+                                  rust-displaydoc-0.2.6
+                                  rust-ed25519-2.2.3
+                                  rust-ed25519-dalek-2.2.0
+                                  rust-either-1.16.0
+                                  rust-enum-dispatch-0.3.13
+                                  rust-equivalent-1.0.2
+                                  rust-errno-0.3.14
+                                  rust-event-listener-5.4.1
+                                  rust-event-listener-strategy-0.5.4
+                                  rust-fairly-unsafe-cell-0.1.0
+                                  rust-fastrand-1.9.0
+                                  rust-fastrand-2.4.1
+                                  rust-fiat-crypto-0.2.9
+                                  rust-fjall-3.1.5
+                                  rust-flume-0.12.0
+                                  rust-form-urlencoded-1.2.2
+                                  rust-frugal-async-0.1.1
+                                  rust-futures-core-0.3.32
+                                  rust-futures-io-0.3.32
+                                  rust-futures-lite-1.13.0
+                                  rust-futures-lite-2.6.1
+                                  rust-futures-task-0.3.32
+                                  rust-futures-util-0.3.32
+                                  rust-generic-array-0.14.7
+                                  rust-getrandom-0.2.17
+                                  rust-getrandom-0.4.3
+                                  rust-glob-0.3.3
+                                  rust-hashbrown-0.14.5
+                                  rust-hashbrown-0.16.1
+                                  rust-hashbrown-0.17.1
+                                  rust-heck-0.5.0
+                                  rust-hermit-abi-0.5.2
+                                  rust-hifitime-4.3.0
+                                  rust-html-escape-0.2.13
+                                  rust-httparse-1.10.1
+                                  rust-hypertext-0.12.1
+                                  rust-hypertext-macros-0.12.1
+                                  rust-icu-collections-2.2.0
+                                  rust-icu-locale-core-2.2.0
+                                  rust-icu-normalizer-2.2.0
+                                  rust-icu-normalizer-data-2.2.0
+                                  rust-icu-properties-2.2.0
+                                  rust-icu-properties-data-2.2.0
+                                  rust-icu-provider-2.2.0
+                                  rust-ident-case-1.0.1
+                                  rust-idna-1.1.0
+                                  rust-idna-adapter-1.2.2
+                                  rust-indexmap-2.14.0
+                                  rust-instant-0.1.13
+                                  rust-interval-heap-0.0.5
+                                  rust-is-terminal-polyfill-1.70.2
+                                  rust-itoa-1.0.18
+                                  rust-js-sys-0.3.103
+                                  rust-lexical-core-1.0.6
+                                  rust-lexical-parse-float-1.0.6
+                                  rust-lexical-parse-integer-1.0.6
+                                  rust-lexical-util-1.0.7
+                                  rust-libc-0.2.186
+                                  rust-libm-0.2.16
+                                  rust-linux-raw-sys-0.12.1
+                                  rust-litemap-0.8.2
+                                  rust-lock-api-0.4.14
+                                  rust-log-0.4.33
+                                  rust-lsm-tree-3.1.5
+                                  rust-lz4-flex-0.13.1
+                                  rust-meadowcap-0.5.0
+                                  rust-memchr-2.8.2
+                                  rust-mime-0.3.17
+                                  rust-mime-guess2-2.3.1
+                                  rust-num-traits-0.2.19
+                                  rust-once-cell-1.21.4
+                                  rust-once-cell-polyfill-1.70.2
+                                  rust-order-theory-0.1.7
+                                  rust-parking-2.2.1
+                                  rust-parking-lot-core-0.9.12
+                                  rust-percent-encoding-2.3.2
+                                  rust-phf-0.11.3
+                                  rust-phf-generator-0.11.3
+                                  rust-phf-macros-0.11.3
+                                  rust-phf-shared-0.11.3
+                                  rust-pin-project-lite-0.2.17
+                                  rust-piper-0.2.5
+                                  rust-pkcs8-0.10.2
+                                  rust-polling-3.11.0
+                                  rust-pollster-0.4.0
+                                  rust-potential-utf-0.1.5
+                                  rust-ppv-lite86-0.2.21
+                                  rust-prettyplease-0.2.37
+                                  rust-proc-macro-crate-3.5.0
+                                  rust-proc-macro2-1.0.106
+                                  rust-quick-cache-0.6.24
+                                  rust-quote-1.0.46
+                                  rust-r-efi-6.0.0
+                                  rust-rand-0.8.6
+                                  rust-rand-chacha-0.3.1
+                                  rust-rand-core-0.6.4
+                                  rust-redox-syscall-0.5.18
+                                  rust-rustc-hash-2.1.2
+                                  rust-rustc-version-0.4.1
+                                  rust-rustix-1.1.4
+                                  rust-rustversion-1.0.22
+                                  rust-ryu-1.0.23
+                                  rust-scopeguard-1.2.0
+                                  rust-self-cell-1.2.2
+                                  rust-semver-1.0.28
+                                  rust-serde-1.0.228
+                                  rust-serde-core-1.0.228
+                                  rust-serde-derive-1.0.228
+                                  rust-sfa-1.0.0
+                                  rust-sha2-0.10.9
+                                  rust-signal-hook-registry-1.4.8
+                                  rust-signature-2.2.0
+                                  rust-siphasher-1.0.3
+                                  rust-slab-0.4.12
+                                  rust-smallvec-1.15.2
+                                  rust-smol-2.0.2
+                                  rust-snafu-0.9.1
+                                  rust-snafu-derive-0.9.1
+                                  rust-spin-0.9.8
+                                  rust-spki-0.7.3
+                                  rust-stable-deref-trait-1.2.1
+                                  rust-strsim-0.11.1
+                                  rust-subtle-2.6.1
+                                  rust-syn-2.0.118
+                                  rust-synstructure-0.13.2
+                                  rust-tempfile-3.27.0
+                                  rust-tinystr-0.8.3
+                                  rust-toml-datetime-1.1.1+spec-1.1.0
+                                  rust-toml-edit-0.25.12+spec-1.1.0
+                                  rust-toml-parser-1.1.2+spec-1.1.0
+                                  rust-twox-hash-2.1.2
+                                  rust-typenum-1.20.1
+                                  rust-ufotofu-0.12.4
+                                  rust-ufotofu-macros-0.1.0
+                                  rust-unicase-2.9.0
+                                  rust-unicode-ident-1.0.24
+                                  rust-unicode-segmentation-1.13.3
+                                  rust-unicode-xid-0.2.6
+                                  rust-url-2.5.8
+                                  rust-utf8-width-0.1.8
+                                  rust-utf8-iter-1.0.4
+                                  rust-utf8parse-0.2.2
+                                  rust-varint-rs-2.2.1
+                                  rust-version-check-0.9.5
+                                  rust-waker-fn-1.2.0
+                                  rust-wasi-0.11.1+wasi-snapshot-preview1
+                                  rust-wasm-bindgen-0.2.126
+                                  rust-wasm-bindgen-macro-0.2.126
+                                  rust-wasm-bindgen-macro-support-0.2.126
+                                  rust-wasm-bindgen-shared-0.2.126
+                                  rust-web-sys-0.3.103
+                                  rust-web-time-1.1.0
+                                  rust-willow-data-model-0.7.0
+                                  rust-willow25-0.6.0-alpha.3
+                                  rust-willow25-macros-0.1.0
+                                  rust-windows-link-0.2.1
+                                  rust-windows-sys-0.61.2
+                                  rust-winnow-1.0.3
+                                  rust-writeable-0.6.3
+                                  rust-xxhash-rust-0.8.15
+                                  rust-yoke-0.8.3
+                                  rust-yoke-derive-0.8.2
+                                  rust-zerocopy-0.8.52
+                                  rust-zerocopy-derive-0.8.52
+                                  rust-zerofrom-0.1.8
+                                  rust-zerofrom-derive-0.1.7
+                                  rust-zeroize-1.9.0
+                                  rust-zerotrie-0.2.4
+                                  rust-zerovec-0.11.6
+                                  rust-zerovec-derive-0.11.3))
                      (sniffglue =>
                                 (list rust-aho-corasick-1.1.3
                                       rust-ansi-term-0.12.1
