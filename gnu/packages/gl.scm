@@ -408,6 +408,9 @@ panfrost,r300,r600,svga,softpipe,lima,llvmpipe,tegra,v3d,vc4,virgl,zink"))
          ;; "-Dopencl=true"
          ;; "-Domx=true"
 
+         ;; Enable amdgpu-virtio for native context support.
+         "-Damdgpu-virtio=true"
+
          ;; features required by wayland
          "-Dgles2=enabled"
          "-Dgbm=enabled"
