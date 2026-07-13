@@ -208,7 +208,7 @@ interacting with Acme windows of the Plan 9 text editor.")
 (define-public go-ariga-io-atlas
   (package
     (name "go-ariga-io-atlas")
-    (version "0.36.1")
+    (version "1.2.0")
     (source
      (origin
        (method git-fetch)
@@ -217,7 +217,7 @@ interacting with Acme windows of the Plan 9 text editor.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1x3rchcm3c0ixpgx8wvz71a9mbb4flqcsjrkqhj4aa24wik5p5h2"))
+        (base32 "1cdr1l9ai2zl0xfpjikk8s4cpyzr1qcg0byqx10v93g3b3l1083y"))
        (modules '((guix build utils)))
        (snippet
         #~(begin
@@ -249,6 +249,7 @@ interacting with Acme windows of the Plan 9 text editor.")
                              "TestMigrateRebase"
                              "TestMigrate_Diff"
                              "TestMigrate_Status"
+                             "TestMigrate_Ls_Integration"
                              "TestNewClient"
                              "TestValidate")
                        "|"))
