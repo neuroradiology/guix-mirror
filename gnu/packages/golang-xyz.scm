@@ -25532,6 +25532,63 @@ and bash completion for the go command line.")
 Google Authenticator compatible manner.")
     (license license:asl2.0)))
 
+(define-public go-github-com-pressly-goose-v3
+  (package
+    (name "go-github-com-pressly-goose")
+    (version "3.27.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/pressly/goose")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zq7apk8l4mbxslkkdvaaqjyqq42l4857j4byxiz7krd4iixhvz2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f ;; FIXME: Tests require unpackaged dependencies
+      #:embed-files #~(list "meta.yml")
+      #:test-flags
+      #~(list "-skip" (string-join
+                       (list "TestStartAndConnect"
+                             "TestExecPgDump"
+                             "TestStartAndStop"
+                             "TestManagedLabel")
+                       "|"))
+      #:import-path "github.com/pressly/goose/v3"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-cloud-google-com-go-spanner
+           go-github-com-clickhouse-clickhouse-go-v2
+           go-github-com-containerd-errdefs
+           go-github-com-go-sql-driver-mysql
+           ;; go-github-com-googleapis-go-sql-spanner
+           go-github-com-jackc-pgx-v5
+           go-github-com-joho-godotenv
+           go-github-com-mfridman-interpolate
+           go-github-com-mfridman-xflag
+           go-github-com-microsoft-go-mssqldb
+           go-github-com-moby-moby-api
+           go-github-com-moby-moby-client
+           ;; go-github-com-ory-dockertest-v3
+           go-github-com-sethvargo-go-retry
+           go-github-com-tursodatabase-libsql-client-go
+           go-github-com-vertica-vertica-sql-go
+           go-github-com-ydb-platform-ydb-go-sdk-v3
+           go-github-com-ziutek-mymysql
+           go-go-uber-org-multierr
+           go-golang-org-x-sync
+           go-modernc-org-sqlite))
+    (home-page "https://github.com/pressly/goose")
+    (synopsis "Database migration tool in Golang")
+    (description
+     "This package provides a database migration tool.  It includes both a
+command-line interface and a library.")
+    (license license:expat)))
+
 (define-public go-github-com-prometheus-community-go-runit
   (package
     (name "go-github-com-prometheus-community-go-runit")
