@@ -20810,6 +20810,56 @@ principles from high-performance libraries in other languages (such as
 @url{https://www.freedesktop.org/software/systemd/man/sd_notify.html}.")
     (license license:expat)))
 
+(define-public go-github-com-mfridman-interpolate
+  (package
+    (name "go-github-com-mfridman-interpolate")
+    (version "0.0.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mfridman/interpolate")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "07r8yjw5nnzc4pblgw4sij8r7m4nd5pblr6pfb6g5v5jhc4kivfy"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/mfridman/interpolate"))
+    (home-page "https://github.com/mfridman/interpolate")
+    (synopsis "Substitute variables in strings from environment variables")
+    (description
+     "This package provides a Go library for parameter expansion (like
+@code{${NAME}} or @code{$NAME}) in strings from environment variables.  It
+implements POSIX parameter expansion, as well as some other basic operations
+that one would expect in a shell scripting environment.")
+    (license license:expat)))
+
+(define-public go-github-com-mfridman-xflag
+  (package
+    (name "go-github-com-mfridman-xflag")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mfridman/xflag")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1jjmd3qlgp5zv5ll03b27yzdn5q33b7z0r5167v1h2cwqhn6jm2q"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/mfridman/xflag"))
+    (home-page "https://github.com/mfridman/xflag")
+    (synopsis "xflag")
+    (description
+     "The @code{flag} package in Go's standard library takes an opinionated approach
+to parsing flags.  It stops parsing when it encounters a positional argument.")
+    (license license:expat)))
+
 (define-public go-github-com-mgechev-dots
   (package
     (name "go-github-com-mgechev-dots")
