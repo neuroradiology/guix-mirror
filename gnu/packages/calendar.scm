@@ -55,6 +55,10 @@
   #:use-module (gnu packages freedesktop)
   #:use-module (gnu packages glib)
   #:use-module (gnu packages gnome)
+  #:use-module (gnu packages golang-build)
+  #:use-module (gnu packages golang-check)
+  #:use-module (gnu packages golang-crypto)
+  #:use-module (gnu packages golang-web)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages gtk)
   #:use-module (gnu packages icu4c)
@@ -318,6 +322,94 @@ data units.")
 with CalDAV servers through vdirsyncer.  It includes both a @acronym{CLI,
 command-line interface} and a @acronym{TUI, textual user interface} named
 @code{ikhal}.")
+    (license license:expat)))
+
+(define-public dankcalendar
+  (package
+    (name "dankcalendar")
+    (version "0.2.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/AvengeMedia/dankcalendar")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1q5n696jrrrh1hi963dkpp6kvyxx60spia1l444q27pfl9154dgg"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:embed-files #~(list ".README.md"
+                            "charset2collate"
+                            "charset2collate.maria"
+                            "collate2charset"
+                            "collate2charset.maria")
+      #:import-path "github.com/AvengeMedia/dankcalendar/core/cmd/dcal"
+      #:unpack-path "github.com/AvengeMedia/dankcalendar"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'build 'build-completions
+            (lambda _
+              (let ((dankcal-path (string-append #$output "/bin/dcal")))
+                (mkdir-p "shell-completions")
+                (for-each
+                 (lambda (shell)
+                   (with-output-to-file (string-append "shell-completions/" shell)
+                     (lambda _
+                       (invoke dankcal-path "completion" shell))))
+                 '("bash" "zsh" "fish")))))
+          (add-after 'install 'install-completions
+            (lambda _
+              (install-file "shell-completions/bash"
+                            (string-append #$output "/share/bash-completions/completions/dcal"))
+              (install-file "shell-completions/zsh"
+                            (string-append #$output "/share/zsh/site-functions/dcal"))
+              (install-file "shell-completions/fish"
+                            (string-append #$output "/share/fish/vendor_completions.d/dcal.fish"))))
+          (add-after 'install-completions 'install-quickshell
+            (lambda* (#:key unpack-path #:allow-other-keys)
+              (let ((install-dir (string-append #$output "/share/quickshell/dankcal")))
+                (mkdir-p install-dir)
+                (copy-recursively (string-append "src/" unpack-path "/quickshell") install-dir))))
+          (add-after 'install-quickshell 'install-desktop
+            (lambda* (#:key unpack-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" unpack-path)
+                (install-file "assets/com.danklinux.dankcalendar.desktop"
+                              (string-append #$output "/share/applications"))
+                (install-file "assets/dankcalendar.svg"
+                              (string-append #$output "/icons/hicolor/scalable/apps")))))
+          (add-after 'install 'wrap-program
+            (lambda _
+              (wrap-program (string-append #$output "/bin/dcal")
+                `("XDG_DATA_DIRS" ":" prefix (,(string-append #$output "/share")))))))))
+    (inputs
+     (list go-entgo-io-ent
+           go-github-com-99designs-keyring
+           go-github-com-adrg-xdg
+           go-github-com-caarlos0-env
+           go-github-com-charmbracelet-lipgloss
+           go-github-com-charmbracelet-log
+           go-github-com-danielgtaylor-huma-v2
+           go-github-com-emersion-go-ical
+           go-github-com-emersion-go-webdav
+           go-github-com-go-chi-chi
+           go-github-com-godbus-dbus-v5
+           go-github-com-google-uuid
+           go-github-com-johanneskaufmann-html-to-markdown-v2
+           go-github-com-mattn-go-isatty
+           go-github-com-muesli-termenv
+           go-github-com-pressly-goose-v3
+           go-github-com-spf13-cobra
+           go-github-com-stretchr-testify))
+    (home-page "https://github.com/AvengeMedia/dankcalendar")
+    (synopsis "Calendar from the Dank Linux Suite")
+    (description
+     "This package provides a standalone calendar app that brings your Local,
+Google, Microsoft, CalDAV, and iCloud calendars together in one place.  It
+runs as a lightweight daemon with a tray icon, keeps your accounts in sync,
+and reminds you about events — all with the look and feel of
+DankMaterialShell.")
     (license license:expat)))
 
 (define-public remind
