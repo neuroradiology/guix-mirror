@@ -8099,7 +8099,6 @@ fn main() {
                 "0q8xbva90azqzbmmzq6bfy8d0jvik3nwbi9q6r82544bdxhj2479"))
 
 (define rust-egui-skia-renderer-0.2.0.36fe7b4
-  ;; TODO REVIEW: Define standalone package if this is a workspace.
   (origin
     (method git-fetch)
     (uri (git-reference
@@ -15595,7 +15594,6 @@ fn main() {
                 "0cgxklnyrfpzvf32cvdl3x5d070kfsv7ykdxfl3yizwdjqq4rl03"))
 
 (define rust-js-sys-0.3.103
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "js-sys" "0.3.103"
                 "00lib0b6hqmw56r2hjp7xrv730qacslirbkdlhvmi39zvgy4pd2k"))
 
@@ -16634,9 +16632,9 @@ fn main() {
                 #:snippet '(delete-file-recursively "libgit2")))
 
 (define rust-libgit2-sys-0.18.5+1.9.4
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "libgit2-sys" "0.18.5+1.9.4"
-                "18lwqnhy7qxg4iw24s1a0n7aj7qbnryry1iy0w32k4f1xbk6lp80"))
+                "18lwqnhy7qxg4iw24s1a0n7aj7qbnryry1iy0w32k4f1xbk6lp80"
+                #:snippet '(delete-file-recursively "libgit2")))
 
 (define rust-libglycin-gtk4-rebind-0.1.0
   (crate-source "libglycin-gtk4-rebind" "0.1.0"
@@ -17901,9 +17899,9 @@ fn main() {
                 "1lq7zfxwhixs7npp05lhqvxjq4dj7v6wjcw1ijdq8iqsvn1ng899"))
 
 (define rust-mac-notification-sys-0.6.15
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "mac-notification-sys" "0.6.15"
-                "1jmyr75x4py3wzr1w8rgxw36a55sjvxw14qiaqdw3p4djmrljq7x"))
+                "1jmyr75x4py3wzr1w8rgxw36a55sjvxw14qiaqdw3p4djmrljq7x"
+                #:snippet '(delete-file-recursively "objc")))
 
 (define rust-mac-notification-sys-0.6.8
   (crate-source "mac-notification-sys" "0.6.8"
@@ -21039,7 +21037,6 @@ fn main() {
                 "0g1wwydxw11p4a11fx7jb5qmbj5h9885h40gjmb7ph6jq01zjpaa"))
 
 (define rust-ort-sys-2.0.0-rc.11
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "ort-sys" "2.0.0-rc.11"
                 "0jqdjv2jsjb3k0g89nsb0wky4sps7c2iw0c4lhdmyk197yrknl06"))
 
@@ -34425,7 +34422,6 @@ fn main() {
                 "0786aybrnwsgdmcynhc2k5ii291a02rq9zk054j35csyvxr0lhx6"))
 
 (define rust-web-sys-0.3.103
-  ;; TODO REVIEW: Check bundled sources.
   (crate-source "web-sys" "0.3.103"
                 "0hb1zdnrp99p5r5q66jagsddmwha460yv2wklvzrzk0b3jvdq8l6"))
 
