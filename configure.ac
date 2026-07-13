@@ -37,6 +37,9 @@ AC_CONFIG_MACRO_DIR([m4])
 dnl For the C++ code.  This must be used early.
 AC_USE_SYSTEM_EXTENSIONS
 
+m4_include([syscalls.ac])
+
+
 AM_GNU_GETTEXT([external])
 AM_GNU_GETTEXT_VERSION([0.19.1])
 
@@ -325,7 +328,8 @@ AC_CONFIG_FILES([Makefile
                  po/packages/Makefile.in
                  etc/guix-daemon.cil
                  etc/apparmor.d/tunables/guix
-                 guix/config.scm])
+                 guix/config.scm
+		 guix/build/syscalls.scm])
 
 AC_CONFIG_FILES([etc/committer.scm], [chmod +x etc/committer.scm])
 AC_CONFIG_FILES([test-env:build-aux/test-env.in], [chmod +x test-env])

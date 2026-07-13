@@ -158,5 +158,6 @@ tmp
 /doc/stamp-*
 /gnu/packages/bootstrap
 /gnu/packages/aux-files/guile-guile-launcher.o
+/guix/build/syscalls.scm
 /guile
 .DS_Store

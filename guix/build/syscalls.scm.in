@@ -487,6 +487,8 @@ the returned procedure is called."
   otherwise export the newly-defined VARIABLE."
     ((_ (proc args ...) body ...)
      (define-as-needed proc (lambda* (args ...) body ...)))
+    ((_ variable)
+     (define-as-needed variable *unspecified*))
     ((_ variable value)
      (if (module-defined? the-scm-module 'variable)
          (module-re-export! (current-module) '(variable))
@@ -555,26 +557,26 @@ the last argument of `mknod'."
                 entries))))
 
 ;; Linux mount flags, from libc's <sys/mount.h>.
-(define MS_RDONLY             1)
-(define MS_NOSUID             2)
-(define MS_NODEV              4)
-(define MS_NOEXEC             8)
-(define MS_REMOUNT           32)
-(define MS_NOATIME         1024)
-(define MS_NODIRATIME      2048)
-(define MS_BIND            4096)
-(define MS_MOVE            8192)
-(define MS_REC            16384)
-(define MS_PRIVATE       262144)
-(define MS_SHARED       1048576)
-(define MS_RELATIME     2097152)
-(define MS_STRICTATIME 16777216)
-(define MS_LAZYTIME    33554432)
+(define MS_RDONLY       @MS_RDONLY@)
+(define MS_NOSUID       @MS_NOSUID@)
+(define MS_NODEV        @MS_NODEV@)
+(define MS_NOEXEC       @MS_NOEXEC@)
+(define MS_REMOUNT      @MS_REMOUNT@)
+(define MS_NOATIME      @MS_NOATIME@)
+(define MS_NODIRATIME   @MS_NODIRATIME@)
+(define MS_BIND         @MS_BIND@)
+(define MS_MOVE         @MS_MOVE@)
+(define MS_REC          @MS_REC@)
+(define MS_PRIVATE      @MS_PRIVATE@)
+(define MS_SHARED       @MS_SHARED@)
+(define MS_RELATIME     @MS_RELATIME@)
+(define MS_STRICTATIME  @MS_STRICTATIME@)
+(define MS_LAZYTIME     @MS_LAZYTIME@)
 
-(define MNT_FORCE       1)
-(define MNT_DETACH      2)
-(define MNT_EXPIRE      4)
-(define UMOUNT_NOFOLLOW 8)
+(define MNT_FORCE       @MNT_FORCE@)
+(define MNT_DETACH      @MNT_DETACH@)
+(define MNT_EXPIRE      @MNT_EXPIRE@)
+(define UMOUNT_NOFOLLOW @UMOUNT_NOFOLLOW@)
 
 (define-as-needed mount
   ;; XXX: '#:update-mtab?' is not implemented by core 'mount'.
@@ -726,10 +728,10 @@ current process."
 
 ;; Pulled from glibc's sysdeps/unix/sysv/linux/sys/swap.h
 
-(define SWAP_FLAG_PREFER     #x8000) ;; Set if swap priority is specified.
-(define SWAP_FLAG_PRIO_MASK  #x7fff)
-(define SWAP_FLAG_PRIO_SHIFT 0)
-(define SWAP_FLAG_DISCARD    #x10000) ;; Discard swap cluster after use.
+(define SWAP_FLAG_PREFER     @SWAP_FLAG_PREFER@) ;; Set if swap priority is specified.
+(define SWAP_FLAG_PRIO_MASK  @SWAP_FLAG_PRIO_MASK@)
+(define SWAP_FLAG_PRIO_SHIFT @SWAP_FLAG_PRIO_SHIFT@)
+(define SWAP_FLAG_DISCARD    @SWAP_FLAG_DISCARD@) ;; Discard swap cluster after use.
 
 (define swapon
   (let ((proc (syscall->procedure int "swapon" (list '* int))))
@@ -752,13 +754,14 @@ current process."
                  (list device (strerror err))
                  (list err)))))))
 
-(define-as-needed RB_AUTOBOOT    #x01234567)
-(define-as-needed RB_HALT_SYSTEM #xcdef0123)
-(define-as-needed RB_ENABLED_CAD #x89abcdef)
-(define-as-needed RB_DISABLE_CAD 0)
-(define-as-needed RB_POWER_OFF   #x4321fedc)
-(define-as-needed RB_SW_SUSPEND  #xd000fce2)
-(define-as-needed RB_KEXEC       #x45584543)
+(define-as-needed RB_AUTOBOOT     @RB_AUTOBOOT@)
+(define-as-needed RB_HALT_SYSTEM  @RB_HALT_SYSTEM@)
+(define-as-needed RB_ENABLE_CAD   @RB_ENABLE_CAD@)
+(define-as-needed RB_DISABLE_CAD  @RB_DISABLE_CAD@)
+(define-as-needed RB_POWER_OFF    @RB_POWER_OFF@)
+(define-as-needed RB_SW_SUSPEND   @RB_SW_SUSPEND@)
+(define-as-needed RB_KEXEC        @RB_KEXEC@)
+(define-as-needed RB_HALT         @RB_HALT@)
 
 (define-as-needed reboot
   (let ((proc (syscall->procedure int "reboot" (list int))))
@@ -791,10 +794,10 @@ terminating nul character."
     bv))
 
 ;; Constants from <linux/kexec.h>.
-(define KEXEC_FILE_UNLOAD	#x00000001)
-(define KEXEC_FILE_ON_CRASH	#x00000002)
-(define KEXEC_FILE_NO_INITRAMFS	#x00000004)
-(define KEXEC_FILE_DEBUG	#x00000008)       ;missing from Linux 6.6
+(define KEXEC_FILE_UNLOAD       @KEXEC_FILE_UNLOAD@)
+(define KEXEC_FILE_ON_CRASH     @KEXEC_FILE_ON_CRASH@)
+(define KEXEC_FILE_NO_INITRAMFS @KEXEC_FILE_NO_INITRAMFS@)
+(define KEXEC_FILE_DEBUG        @KEXEC_FILE_DEBUG@)       ;missing from Linux 6.6
 
 (define kexec-load-file
   (let* ((proc (syscall->procedure int "syscall"
@@ -804,14 +807,7 @@ terminating nul character."
                                          unsigned-long    ;cmdline length
                                          '*               ;cmdline
                                          unsigned-long))) ;flags
-         (syscall-id (match (utsname:machine (uname))
-                       ("x86_64"  320)
-                       ;; unsupported on i686
-                       ("armv7l"  401)
-                       ("aarch64" 294)
-                       ("ppc64le" 382)
-                       ("riscv64" 294)
-                       (_ #f))))
+         (syscall-id @SYS_kexec_file_load@))
     (lambda* (kernel-fd initrd-fd command-line #:optional (flags 0))
       "Load for eventual use of kexec(8) the Linux kernel from
 @var{kernel-fd}, its initial RAM disk from @var{initrd-fd}, with the given
@@ -932,33 +928,18 @@ fdatasync(2) on the underlying file descriptor."
 (define musl-libc? (string-contains %host-type "linux-musl"))
 (define linux? (string-contains %host-type "linux-"))
 
-(define-syntax define-statfs-flags
-  (syntax-rules (linux hurd)
-    "Define the statfs mount flags."
-    ((_ (name (linux linux-value) (hurd hurd-value)) rest ...)
-     (begin
-       (define name
-         (if linux? linux-value hurd-value))
-       (define-statfs-flags rest ...)))
-    ((_ (name value) rest ...)
-     (begin
-       (define name value)
-       (define-statfs-flags rest ...)))
-    ((_) #t)))
-
-(define-statfs-flags                              ;<bits/statfs.h>
-  (ST_RDONLY      1)
-  (ST_NOSUID      2)
-  (ST_NODEV       (linux 4) (hurd 0))
-  (ST_NOEXEC      8)
-  (ST_SYNCHRONOUS 16)
-  (ST_MANDLOCK    (linux 64) (hurd 0))
-  (ST_WRITE       (linux 128) (hurd 0))
-  (ST_APPEND      (linux 256) (hurd 0))
-  (ST_IMMUTABLE   (linux 512) (hurd 0))
-  (ST_NOATIME     (linux 1024) (hurd 32))
-  (ST_NODIRATIME  (linux 2048) (hurd 0))
-  (ST_RELATIME    (linux 4096) (hurd 64)))
+(define ST_RDONLY      @ST_RDONLY@)
+(define ST_NOSUID      @ST_NOSUID@)
+(define ST_NODEV       @ST_NODEV@)
+(define ST_NOEXEC      @ST_NOEXEC@)
+(define ST_SYNCHRONOUS @ST_SYNCHRONOUS@)
+(define ST_MANDLOCK    @ST_MANDLOCK@)
+(define ST_WRITE       @ST_WRITE@)
+(define ST_APPEND      @ST_APPEND@)
+(define ST_IMMUTABLE   @ST_IMMUTABLE@)
+(define ST_NOATIME     @ST_NOATIME@)
+(define ST_NODIRATIME  @ST_NODIRATIME@)
+(define ST_RELATIME    @ST_RELATIME@)
 
 (define (statfs-flags->mount-flags flags)
   "Convert FLAGS, a logical or of ST_* constants as returned by
@@ -1029,15 +1010,15 @@ mounted at FILE."
 
 ;; Flags for the *at command, notably the 'utime' procedure of libguile.
 ;; From <fcntl.h>.
-(define-as-needed AT_FDCWD             -100)
-(define-as-needed AT_SYMLINK_NOFOLLOW #x100)
-(define-as-needed AT_REMOVEDIR        #x200)
-(define-as-needed AT_SYMLINK_FOLLOW   #x400)
-(define-as-needed AT_NO_AUTOMOUNT     #x800)
-(define-as-needed AT_EMPTY_PATH       #x1000)
+(define-as-needed AT_FDCWD             @AT_FDCWD@)
+(define-as-needed AT_SYMLINK_NOFOLLOW  @AT_SYMLINK_NOFOLLOW@)
+(define-as-needed AT_REMOVEDIR         @AT_REMOVEDIR@)
+(define-as-needed AT_SYMLINK_FOLLOW    @AT_SYMLINK_FOLLOW@)
+(define-as-needed AT_NO_AUTOMOUNT      @AT_NO_AUTOMOUNT@)
+(define-as-needed AT_EMPTY_PATH        @AT_EMPTY_PATH@)
 
 (define-syntax BLKRRPART                         ;<sys/mount.h>
-  (identifier-syntax #x125F))
+  (identifier-syntax @BLKRRPART@))
 
 (define* (device-in-use? device)
   "Return #t if the block DEVICE is in use, #f otherwise. This is inspired
@@ -1114,11 +1095,7 @@ backend device."
 ;;;
 
 ;; From <uapi/linux/random.h>.
-(define RNDADDTOENTCNT
-  ;; Avoid using %current-system here to avoid depending on host-side code.
-  (if (string-prefix? "powerpc64le" %host-type)
-      #x80045201
-      #x40045201))
+(define RNDADDTOENTCNT @RNDADDTOENTCNT@)
 
 (define (add-to-entropy-count port-or-fd n)
   "Add N to the kernel's entropy count (the value that can be read from
@@ -1145,18 +1122,18 @@ caller lacks root privileges."
 ;;;
 
 ;; Linux clone flags, from linux/sched.h
-(define CLONE_CHILD_CLEARTID #x00200000)
-(define CLONE_CHILD_SETTID   #x01000000)
-(define CLONE_NEWCGROUP      #x02000000)
-(define CLONE_NEWNS          #x00020000)
-(define CLONE_NEWUTS         #x04000000)
-(define CLONE_NEWIPC         #x08000000)
-(define CLONE_NEWUSER        #x10000000)
-(define CLONE_NEWPID         #x20000000)
-(define CLONE_NEWNET         #x40000000)
-(define CLONE_SIGHAND	     #x00000800)
-(define CLONE_THREAD	     #x00010000)
-(define CLONE_VM	     #x00000100)
+(define CLONE_CHILD_CLEARTID @CLONE_CHILD_CLEARTID@)
+(define CLONE_CHILD_SETTID   @CLONE_CHILD_SETTID@)
+(define CLONE_NEWCGROUP      @CLONE_NEWCGROUP@)
+(define CLONE_NEWNS          @CLONE_NEWNS@)
+(define CLONE_NEWUTS         @CLONE_NEWUTS@)
+(define CLONE_NEWIPC         @CLONE_NEWIPC@)
+(define CLONE_NEWUSER        @CLONE_NEWUSER@)
+(define CLONE_NEWPID         @CLONE_NEWPID@)
+(define CLONE_NEWNET         @CLONE_NEWNET@)
+(define CLONE_SIGHAND        @CLONE_SIGHAND@)
+(define CLONE_THREAD         @CLONE_THREAD@)
+(define CLONE_VM             @CLONE_VM@)
 
 (define %set-automatic-finalization-enabled?!
   ;; When using a statically-linked Guile, for instance in the initrd, we
@@ -1222,16 +1199,7 @@ another means, since there is no Guile API to do so."
                                          unsigned-long          ;flags
                                          '* '* '*
                                          '*)))
-         ;; TODO: Don't do this.
-         (syscall-id (match (utsname:machine (uname))
-                       ("i686"   120)
-                       ("x86_64" 56)
-                       ("mips64" 5055)
-                       ("armv7l" 120)
-                       ("aarch64" 220)
-                       ("ppc64le" 120)
-                       ("riscv64" 220)
-                       (_ #f))))
+         (syscall-id @SYS_clone@))
     (lambda (flags)
       "Create a new child process by duplicating the current parent process.
 Unlike the fork system call, clone accepts FLAGS that specify which resources
@@ -1330,7 +1298,7 @@ there is no such limitation."
                   (list fdes nstype (strerror err))
                   (list err))))))))
 
-(define NS_GET_USERNS #xb701)
+(define NS_GET_USERNS @NS_GET_USERNS@)
 
 (define (get-user-ns fdes)
   "Return an open file descriptor to the user namespace that owns the
@@ -1401,15 +1369,15 @@ system to PUT-OLD."
   (name    uint8))
 
 ;; Constants for the 'type' field, from <dirent.h>.
-(define DT_UNKNOWN 0)
-(define DT_FIFO 1)
-(define DT_CHR 2)
-(define DT_DIR 4)
-(define DT_BLK 6)
-(define DT_REG 8)
-(define DT_LNK 10)
-(define DT_SOCK 12)
-(define DT_WHT 14)
+(define DT_UNKNOWN @DT_UNKNOWN@)
+(define DT_FIFO    @DT_FIFO@)
+(define DT_CHR     @DT_CHR@)
+(define DT_DIR     @DT_DIR@)
+(define DT_BLK     @DT_BLK@)
+(define DT_REG     @DT_REG@)
+(define DT_LNK     @DT_LNK@)
+(define DT_SOCK    @DT_SOCK@)
+(define DT_WHT     @DT_WHT@)
 
 (define string->pointer/utf-8
   (cut string->pointer <> "UTF-8"))
@@ -1521,25 +1489,12 @@ system to PUT-OLD."
   (length size_t)
   (pid    int))
 
-(define F_SETLKW
-  ;; On Linux-based systems, this is usually 7, but not always
-  ;; (exceptions include SPARC.)  On GNU/Hurd, it's 9.
-  (cond ((string-contains %host-type "sparc") 9)  ; sparc-*-linux-gnu
-        ((string-contains %host-type "linux") 7)  ; *-linux-gnu
-        (else 9)))                                ; *-gnu*
+(define F_SETLKW @F_SETLKW@)
 
-(define F_SETLK
-  ;; Likewise: GNU/Hurd and SPARC use 8, while the others typically use 6.
-  (cond ((string-contains %host-type "sparc") 8)  ; sparc-*-linux-gnu
-        ((string-contains %host-type "linux") 6)  ; *-linux-gnu
-        (else 8)))                                ; *-gnu*
+(define F_SETLK @F_SETLK@)
 
-(define F_xxLCK
-  ;; The F_RDLCK, F_WRLCK, and F_UNLCK constants.
-  (cond ((string-contains %host-type "sparc") #(1 2 3))    ; sparc-*-linux-gnu
-        ((string-contains %host-type "hppa")  #(1 2 3))    ; hppa-*-linux-gnu
-        ((string-contains %host-type "linux") #(0 1 2))    ; *-linux-gnu
-        (else                                 #(1 2 3))))  ; *-gnu*
+;; The F_RDLCK, F_WRLCK, and F_UNLCK constants.
+(define F_xxLCK #(@F_RDLCK@ @F_WRLCK@ @F_UNLCK@))
 
 (define fcntl-flock
   (let ((proc (syscall->procedure int "fcntl" `(,int ,int *))))
@@ -1667,9 +1622,9 @@ handler if the lock is already held by another process."
                       (list int unsigned-long unsigned-long
                             unsigned-long unsigned-long)))
 
-(define PR_SET_NAME 15)                           ;<linux/prctl.h>
-(define PR_GET_NAME 16)
-(define PR_SET_CHILD_SUBREAPER 36)
+(define PR_SET_NAME @PR_SET_NAME@)                           ;<linux/prctl.h>
+(define PR_GET_NAME @PR_GET_NAME@)
+(define PR_SET_CHILD_SUBREAPER @PR_SET_CHILD_SUBREAPER@)
 
 (define (set-child-subreaper!)
   "Set the CHILD_SUBREAPER capability for the current process."
@@ -1722,54 +1677,25 @@ bytes."
 ;;; Network interfaces.
 ;;;
 
-(define SIOCGIFCONF                               ;from <bits/ioctls.h>
-                                                  ;     <net/if.h>
-                                                  ;     <hurd/ioctl.h>
-  (if (string-contains %host-type "linux")
-      #x8912                                      ;GNU/Linux
-      #xf00801a4))                                ;GNU/Hurd
-(define SIOCGIFFLAGS
-  (if (string-contains %host-type "linux")
-      #x8913                                      ;GNU/Linux
-      #xc4804191))                                ;GNU/Hurd
-(define SIOCSIFFLAGS
-  (if (string-contains %host-type "linux")
-      #x8914                                      ;GNU/Linux
-      #x84804190))                                ;GNU/Hurd
-(define SIOCGIFADDR
-  (if (string-contains %host-type "linux")
-      #x8915                                      ;GNU/Linux
-      #xc08401a1))                                ;GNU/Hurd
-(define SIOCSIFADDR
-  (if (string-contains %host-type "linux")
-      #x8916                                      ;GNU/Linux
-      #x8084018c))                                ;GNU/Hurd
-(define SIOCGIFNETMASK
-  (if (string-contains %host-type "linux")
-      #x891b                                      ;GNU/Linux
-      #xc08401a5))                                ;GNU/Hurd
-(define SIOCSIFNETMASK
-  (if (string-contains %host-type "linux")
-      #x891c                                      ;GNU/Linux
-      #x80840196))                                ;GNU/Hurd
-(define SIOCADDRT
-  (if (string-contains %host-type "linux")
-      #x890B                                      ;GNU/Linux
-      -1))                                        ;FIXME: GNU/Hurd?
-(define SIOCDELRT
-  (if (string-contains %host-type "linux")
-      #x890C                                      ;GNU/Linux
-      -1))                                        ;FIXME: GNU/Hurd?
+(define SIOCGIFCONF    @SIOCGIFCONF@)
+(define SIOCGIFFLAGS   @SIOCGIFFLAGS@)
+(define SIOCSIFFLAGS   @SIOCSIFFLAGS@)
+(define SIOCGIFADDR    @SIOCGIFADDR@)
+(define SIOCSIFADDR    @SIOCSIFADDR@)
+(define SIOCGIFNETMASK @SIOCGIFNETMASK@)
+(define SIOCSIFNETMASK @SIOCSIFNETMASK@)
+(define SIOCADDRT      @SIOCADDRT@)
+(define SIOCDELRT      @SIOCDELRT@)
 
 ;; Flags and constants from <net/if.h>.
 
-(define-as-needed IFF_UP #x1)                     ;Interface is up
-(define-as-needed IFF_BROADCAST #x2)              ;Broadcast address valid.
-(define-as-needed IFF_LOOPBACK #x8)               ;Is a loopback net.
-(define-as-needed IFF_RUNNING #x40)               ;interface RFC2863 OPER_UP
-(define-as-needed IFF_NOARP #x80)                 ;ARP disabled or unsupported
+(define-as-needed IFF_UP @IFF_UP@)                     ;Interface is up
+(define-as-needed IFF_BROADCAST @IFF_BROADCAST@)              ;Broadcast address valid.
+(define-as-needed IFF_LOOPBACK @IFF_LOOPBACK@)               ;Is a loopback net.
+(define-as-needed IFF_RUNNING @IFF_RUNNING@)               ;interface RFC2863 OPER_UP
+(define-as-needed IFF_NOARP @IFF_NOARP@)                 ;ARP disabled or unsupported
 
-(define IF_NAMESIZE 16)                           ;maximum interface name size
+(define IF_NAMESIZE @IF_NAMESIZE@)                           ;maximum interface name size
 
 (define-c-struct %ifconf-struct
   sizeof-ifconf
@@ -1880,8 +1806,8 @@ bytevector BV at INDEX."
       write-socket-address!/linux
       write-socket-address!/hurd))
 
-(define PF_PACKET 17)                             ;<bits/socket.h>
-(define AF_PACKET PF_PACKET)
+(define PF_PACKET @PF_PACKET@)                             ;<bits/socket.h>
+(define AF_PACKET @AF_PACKET@)
 
 (define* (read-socket-address/linux bv #:optional (index 0))
   "Read a socket address from bytevector BV at INDEX."
@@ -2161,8 +2087,8 @@ is true, it must be a socket address to use as the network mask."
   (window          unsigned-long)
   (initial-rtt     unsigned-short))
 
-(define RTF_UP #x0001)                     ;'rtentry' flags from <net/route.h>
-(define RTF_GATEWAY #x0002)
+(define RTF_UP @RTF_UP@)                     ;'rtentry' flags from <net/route.h>
+(define RTF_GATEWAY @RTF_GATEWAY@)
 
 (define %sockaddr-any
   (make-socket-address AF_INET INADDR_ANY 0))
