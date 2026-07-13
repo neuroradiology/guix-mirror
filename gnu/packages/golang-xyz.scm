@@ -31803,6 +31803,54 @@ alternative chain of forks @url{https://github.com/micaplush/go-wayland} ->
 unmaintained project.")
       (license license:bsd-2))))
 
+(define-public go-github-com-ydb-platform-ydb-go-sdk-v3
+  (package
+    (name "go-github-com-ydb-platform-ydb-go-sdk")
+    (version "3.143.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ydb-platform/ydb-go-sdk")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1idly1p52bxaqvndyn9kjzm1c64iaiy56ls4myjs4zm585banbdi"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:import-path "github.com/ydb-platform/ydb-go-sdk/v3"))
+    (propagated-inputs
+     (list go-github-com-golang-jwt-jwt-v4
+           go-github-com-google-uuid
+           go-github-com-jonboulle-clockwork
+           go-github-com-rekby-fixenv
+           go-github-com-stretchr-testify
+           go-github-com-ydb-platform-ydb-go-genproto
+           go-go-uber-org-goleak
+           go-go-uber-org-mock
+           go-go-uber-org-zap
+           go-golang-org-x-sync
+           go-golang-org-x-xerrors
+           go-google-golang-org-grpc
+           go-google-golang-org-protobuf))
+    (home-page "https://github.com/ydb-platform/ydb-go-sdk")
+    (synopsis "Pure Go native and database/sql driver for YDB")
+    (description
+     "Supports @code{discovery}, @code{operation}, @code{table}, @code{query},
+@code{coordination}, @code{ratelimiter}, @code{scheme}, @code{scripting} and
+@code{topic} clients for @url{https://ydb.tech,YDB}.  @code{YDB} is an
+open-source Distributed SQL Database that combines high availability and
+scalability with strict consistency and
+@url{https://en.wikipedia.org/wiki/ACID,ACID} transactions. @code{YDB} was
+created primarily for
+@url{https://en.wikipedia.org/wiki/Online_transaction_processing,OLTP}
+workloads and supports some
+@url{https://en.wikipedia.org/wiki/Online_analytical_processing,OLAP}
+scenarious.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-ydb-platform-ydb-go-genproto
   (package
     (name "go-github-com-ydb-platform-ydb-go-genproto")
