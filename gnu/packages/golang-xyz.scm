@@ -20997,6 +20997,47 @@ functions in packages @code{fmt} and @code{log}.")
 requests.  Browse requests are not supported yet.")
     (license license:expat)))
 
+(define-public go-github-com-microsoft-go-mssqldb
+  (package
+    (name "go-github-com-microsoft-go-mssqldb")
+    (version "1.10.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/microsoft/go-mssqldb")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "19zxwi5w737nbv5lmfafgv5mv9mrika0bymw6bc3gqlnlg4pjkwa"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/microsoft/go-mssqldb"
+      #:test-flags
+      #~(list "-skip" "TestAccessTokenConnectorFailsToConnectIfNoAccessToken")))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-aws-aws-sdk-go-v2-config
+           go-github-com-azure-azure-sdk-for-go-sdk-azcore
+           go-github-com-azure-azure-sdk-for-go-sdk-azidentity
+           go-github-com-azure-azure-sdk-for-go-sdk-security-keyvault-azkeys
+           go-github-com-golang-sql-civil
+           go-github-com-golang-sql-sqlexp
+           go-github-com-google-uuid
+           go-github-com-jcmturner-gokrb5-v8
+           go-github-com-shopspring-decimal
+           go-golang-org-x-crypto
+           go-golang-org-x-sys
+           go-golang-org-x-text))
+    (home-page "https://github.com/microsoft/go-mssqldb")
+    (synopsis "Microsoft's official Go MSSQL driver")
+    (description
+     "This package is Microsoft's official Go driver for SQL Server and Azure
+SQL Database.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-minio-xxml
   (package
     (name "go-github-com-minio-xxml")
