@@ -30690,6 +30690,68 @@ primary use case is to generate interfaces for gomock, so that gomock can
 generate mocks from those interfaces.")
     (license license:asl2.0)))
 
+(define-public go-github-com-vertica-vertica-sql-go
+  (package
+    (name "go-github-com-vertica-vertica-sql-go")
+    (version "1.3.7")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/vertica/vertica-sql-go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1vdvrmwznf1m3ccw2kbam86mig7c4rp5yy46xkr4n1r75h3qmjkb"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      ;; All of the below tests require a network
+      #:test-flags
+      #~(list "-vet=off" "-skip" (string-join
+                                  (list "TestTLSConfiguration"
+                                        "TestClientLabel"
+                                        "TestBasicQuery"
+                                        "TestBasicNamedArgs"
+                                        "TestPreparedNamedArgs"
+                                        "TestBasicExec"
+                                        "TestBasicArgsQuery"
+                                        "TestBasicArgsWithNil"
+                                        "TestSTDINCopy"
+                                        "TestSTDINCopyWithStream"
+                                        "TestTransaction"
+                                        "TestConnFailover"
+                                        "TestPWAuthentication"
+                                        "TestMD5Authentication"
+                                        "TestSHA512Authentication"
+                                        "TestEmptyStatementNoOp"
+                                        "TestValueTypes"
+                                        "TestStmtReuseBug"
+                                        "TestColumnsWithNoRows"
+                                        "TestStmtOrderingInThreads"
+                                        "TestLocalCopy*"
+                                        "TestHangAfterError"
+                                        "TestEnableResultCache"
+                                        "TestConcurrentStatementQuery"
+                                        "TestInvalidDDLStatement"
+                                        "TestLockOnError"
+                                        "TestUnexpectedResult"
+                                        "TestWorkloadConnectionProperty"
+                                        "TestClientOSHostnameProperty"
+                                        "TestEmailParseStatement"
+                                        "TestInvalidEmailParseStatement"
+                                        "TestStoredProcedureWithNotice"
+                                        "TestStoredProcedureWithNoticeSimpleQuery")
+                                  "|"))
+      #:import-path "github.com/vertica/vertica-sql-go"))
+    (propagated-inputs (list go-github-com-elastic-go-sysinfo))
+    (home-page "https://github.com/vertica/vertica-sql-go")
+    (synopsis " Official native Go client for the Vertica Analytics Database")
+    (description
+     "This package is a native Go adapter for the Vertica
+(@url{http://www.vertica.com}) database.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-viant-toolbox
   (package
     (name "go-github-com-viant-toolbox")
