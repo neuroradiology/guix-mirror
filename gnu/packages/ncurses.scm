@@ -248,13 +248,14 @@
              #:phases #~(modify-phases %standard-phases
                           ;; Patches opnly available as individual files, used as origins...
                           (add-after 'unpack 'apply-patches
-                            (lambda* (#:key inputs #:allow-other-keys)
+                            (lambda* (#:key native-inputs inputs #:allow-other-keys)
                               (for-each
                                (lambda (patch-file-name)
                                  (invoke "sh" "-c"
                                          (string-append "zcat "
-                                                        (assoc-ref inputs
-                                                                   patch-file-name)
+                                                        (assoc-ref
+                                                         (or native-inputs inputs)
+                                                         patch-file-name)
                                                         " | patch --verbose --strip=1")))
                                '#$(map patch-file-name ncurses-patch-seq))))
                           (replace 'configure #$configure-phase)
