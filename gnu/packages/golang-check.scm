@@ -56,6 +56,8 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages golang)
   #:use-module (gnu packages golang-build)
+  #:use-module (gnu packages golang-compression)
+  #:use-module (gnu packages golang-web)
   #:use-module (gnu packages golang-xyz)
   #:use-module (gnu packages version-control))
 
@@ -3914,6 +3916,51 @@ such as readers and writers that fail after N consecutive reads/writes.")
     (home-page "https://github.com/tenntenn/text")
     (synopsis "Text transformation utilities")
     (description "This package provides text transformation utilities in Go.")
+    (license license:expat)))
+
+(define-public go-github-com-testcontainers-testcontainers-go
+  (package
+    (name "go-github-com-testcontainers-testcontainers-go")
+    (version "0.43.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/testcontainers/testcontainers-go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0ljkiag5xalqzffz3l79qbjgdldikavcy1i0ajy4jq119hjhf4i4"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f ;Tests require rootless Docker container
+      #:import-path "github.com/testcontainers/testcontainers-go"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-dario-cat-mergo
+           go-github-com-cenkalti-backoff-v4
+           go-github-com-containerd-errdefs
+           go-github-com-containerd-platforms
+           go-github-com-cpuguy83-dockercfg
+           go-github-com-google-uuid
+           go-github-com-magiconair-properties
+           go-github-com-moby-go-archive
+           go-github-com-moby-moby-api
+           go-github-com-moby-moby-client
+           go-github-com-moby-patternmatcher
+           go-github-com-opencontainers-image-spec
+           go-github-com-shirou-gopsutil-v4
+           go-golang-org-x-crypto
+           go-golang-org-x-sys))
+    (home-page "https://github.com/testcontainers/testcontainers-go")
+    (synopsis "Create container-based dependencies for automated testing")
+    (description
+     "This package makes it simple to create and clean up container-based
+dependencies for automated integration/smoke tests.  The API enables
+developers to programmatically define containers that should be run as part of
+a test and clean up those resources when the test is done.")
     (license license:expat)))
 
 (define-public go-github-com-tetafro-godot
