@@ -21404,6 +21404,34 @@ system.  Walking a complex structure can allow you to do manipulations on
 unknown structures such as those decoded from JSON.")
     (license license:expat)))
 
+(define-public go-github-com-mkevac-debugcharts
+  (package
+    (name "go-github-com-mkevac-debugcharts")
+    (version "0.0.0-20191222103121-ae1c48aa8615")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mkevac/debugcharts")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "10y8vmnppf9izp1mnin2axbp2lmdml4i4drzpni2r1az9sph3mpy"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/mkevac/debugcharts"))
+    (propagated-inputs
+     (list go-github-com-gorilla-handlers
+           go-github-com-gorilla-websocket
+           go-github-com-shirou-gopsutil))
+    (home-page "https://github.com/mkevac/debugcharts")
+    (synopsis "Simple live charts for memory consumption and GC pauses")
+    (description
+     "This package provides simple live charts for use in debugging the memory
+consumption and GC pauses in Go programs.  It uses the Plotly chart library.")
+    (license license:expat)))
+
 (define-public go-github-com-mmcdole-goxpp
   (package
     (name "go-github-com-mmcdole-goxpp")
