@@ -29967,6 +29967,38 @@ transparency log implementations, including checkpoint and proof formats.")
 Merkle tree} implementation in Golang.")
     (license license:asl2.0)))
 
+(define-public go-github-com-tursodatabase-libsql-client-go
+  (package
+    (name "go-github-com-tursodatabase-libsql-client-go")
+    (version "0.0.0-20260528064733-9d5d30a29a60")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/tursodatabase/libsql-client-go")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0yj66f0rzwqar199vz4qjknjjcjvlsbwhgfzb1d2gkbdixwhfhwl"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t ;no Go files in project's root
+      #:tests? #f ;Tests require network
+      #:import-path "github.com/tursodatabase/libsql-client-go"))
+    (propagated-inputs
+     (list go-github-com-antlr4-go-antlr-v4
+           go-github-com-coder-websocket
+           go-golang-org-x-sync))
+    (home-page "https://github.com/tursodatabase/libsql-client-go")
+    (synopsis "Go client API for libSQL ")
+    (description
+     "This package is a SQLite-compatible database built on libSQL, the Open
+Contribution fork of SQLite.  It enables scaling to hundreds of thousands of
+databases per organization and supports replication to any location, including
+your own servers, for microsecond-latency access.")
+    (license license:expat)))
+
 (define-public go-github-com-twpayne-go-shell
   (package
     (name "go-github-com-twpayne-go-shell")
