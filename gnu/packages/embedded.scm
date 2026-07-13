@@ -79,6 +79,7 @@
   #:use-module (gnu packages rust)
   #:use-module (gnu packages rust-apps)
   #:use-module (gnu packages swig)
+  #:use-module (gnu packages tcl)
   #:use-module (gnu packages texinfo)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages version-control)
@@ -118,7 +119,9 @@
             make-propeller-gcc-4
             make-propeller-gcc-6
             make-propeller-toolchain
-            make-propeller-development-suite))
+            make-propeller-development-suite
+
+            (jimtcl/deprecated . jimtcl)))
 
 ;;; Commentary:
 ;;;
@@ -936,9 +939,8 @@ languages are C and C++.")
 SEGGER J-Link and compatible devices.")
     (license license:gpl2+)))
 
-;; Deprecated on 2026-06-27.
-(define-deprecated/public-alias jimtcl
-  (@ (gnu packages tcl) jimtcl))
+;; Deprecated on 2026-06-27.  Do not forget to clean up the #:export as well.
+(define-deprecated/alias jimtcl/deprecated jimtcl)
 
 (define-public openocd
   (package

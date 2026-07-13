@@ -95,7 +95,7 @@
   #:use-module (gnu packages dns)
   #:use-module (gnu packages documentation)
   #:use-module (gnu packages elf)
-  #:use-module (gnu packages embedded)
+  #:use-module ((gnu packages embedded) #:hide (jimtcl))
   #:use-module (gnu packages engineering)
   #:use-module (gnu packages compiler-tools)
   #:use-module (gnu packages fontutils)
