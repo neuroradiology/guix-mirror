@@ -25913,6 +25913,36 @@ servers.")
 Porter Stemming Algorithm.")
       (license license:expat))))
 
+(define-public go-github-com-rekby-fixenv
+  (package
+    (name "go-github-com-rekby-fixenv")
+    (version "0.7.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/rekby/fixenv")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0pd0kzjj07j6jpjpac9n6q46ih6ppjzqzh54cv0lj67v5ab3233n"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/rekby/fixenv"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (home-page "https://github.com/rekby/fixenv")
+    (synopsis "Pytest-inspired fixture caching for Golang")
+    (description
+     "Pytest-inspired fixture caching for Go tests with precise scope control
+and automatic cleanup.  Fixenv helps Go developers describe repeatable test
+environments once and reuse them safely across an entire test suite.  Fixtures
+are cached per configurable scope, dependencies between fixtures are tracked
+automatically, and cleanup hooks make resource lifecycle management
+explicit.")
+    (license license:expat)))
+
 (define-public go-github-com-relvacode-iso8601
   (package
     (name "go-github-com-relvacode-iso8601")
