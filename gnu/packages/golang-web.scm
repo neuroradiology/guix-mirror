@@ -9147,6 +9147,27 @@ GitHub API v3.")
     (native-inputs
      (list go-github-com-google-go-cmp))))
 
+(define-public go-github-com-google-go-github-v43
+  (package
+    (inherit go-github-com-google-go-github-v31)
+    (name "go-github-com-google-go-github-v43")
+    (version "43.0.0")
+    (source
+     (origin
+       (inherit (package-source go-github-com-google-go-github-v31))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/google/go-github")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0w33dgx2p2j2zbqzkakalqsgjwkfsm6jnca6mh5701kqa3504h13"))))
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:import-path _) "github.com/google/go-github/v43")))
+    (native-inputs
+     (list go-github-com-google-go-cmp))))
+
 (define-public go-github-com-google-go-github-v50
   (package
     (inherit go-github-com-google-go-github-v31)
