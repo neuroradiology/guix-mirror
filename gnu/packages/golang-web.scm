@@ -14478,7 +14478,7 @@ using a netlink socket.")
 (define-public go-github-com-moby-moby-api
   (package
     (name "go-github-com-moby-moby-api")
-    (version "1.52.0-beta.1")
+    (version "1.55.0")
     (source
      (origin
        (method git-fetch)
@@ -14488,7 +14488,7 @@ using a netlink socket.")
                                            #:subdir "api"))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0dzvs6byzn29qk06kpvr0gwdkznmjl6z4jd52xjwlxhj473gdj3f"))))
+        (base32 "109avd81qjlzkfq3l6c410qgsh5gyy9lch20d6iq2ys3gknckvbm"))))
     (build-system go-build-system)
     (arguments
      (list
