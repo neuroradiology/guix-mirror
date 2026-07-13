@@ -10644,6 +10644,38 @@ program's running, don't expect consistent results between platforms
 @code{image.Decode} to handle orientation stored in EXIF data.")
     (license license:expat)))
 
+(define-public go-github-com-elastic-go-sysinfo
+  (package
+    (name "go-github-com-elastic-go-sysinfo")
+    (version "1.15.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/elastic/go-sysinfo")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "12glp9vmfs9j2ginw48v56kk5g8iykl00n3smdsnlzr9qba094vl"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/elastic/go-sysinfo"
+      #:test-flags
+      #~(list "-vet=off" "-skip" "TestFQDN|TestHost|TestProcessNetstat")))
+    (native-inputs (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list ;go-github-com-elastic-go-windows
+           go-github-com-prometheus-procfs
+           go-golang-org-x-sys go-howett-net-plist))
+    (home-page "https://github.com/elastic/go-sysinfo")
+    (synopsis "Collect system information in Go")
+    (description
+     "This package is a library for collecting system information.  This
+includes information about the host machine and processes running on the
+host.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-elastic-gosigar
   (package
     (name "go-github-com-elastic-gosigar")
