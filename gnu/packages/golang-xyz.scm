@@ -24602,6 +24602,35 @@ expiration times, it doesn't need to serialize or transmit its contents over
 the network.")
     (license license:expat)))
 
+(define-public go-github-com-paulmach-orb
+  (package
+    (name "go-github-com-paulmach-orb")
+    (version "0.13.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/paulmach/orb")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dr86xr3nwz7v1hsh4c5xpvz3m4s9ssb4zj61d7ywd2rci40735q"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/paulmach/orb"))
+    (propagated-inputs (list go-github-com-gogo-protobuf
+                             go-github-com-paulmach-protoscan
+                             go-go-mongodb-org-mongo-driver-v2))
+    (home-page "https://github.com/paulmach/orb")
+    (synopsis "Types and utilities for working with 2d geometry in Golang")
+    (description
+     "This package defines a set of types for working with 2d geo and
+planar/projected geometric data in Golang.  There are a set of sub-packages
+that use these types to do interesting things.  They each provide their own
+README with extra info.")
+    (license license:expat)))
+
 (define-public go-github-com-paulmach-protoscan
   (package
     (name "go-github-com-paulmach-protoscan")
