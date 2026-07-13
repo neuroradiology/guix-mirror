@@ -31803,6 +31803,33 @@ alternative chain of forks @url{https://github.com/micaplush/go-wayland} ->
 unmaintained project.")
       (license license:bsd-2))))
 
+(define-public go-github-com-ydb-platform-ydb-go-genproto
+  (package
+    (name "go-github-com-ydb-platform-ydb-go-genproto")
+    (version "0.0.0-20260428144813-1c07baab7f7b")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ydb-platform/ydb-go-genproto")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1v4z0z96hjfjv30pmv5r33rhkln3a1cmc22z6ksrjr31jh01v4qd"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      #:import-path "github.com/ydb-platform/ydb-go-genproto"))
+    (propagated-inputs
+     (list go-google-golang-org-grpc
+           go-google-golang-org-protobuf))
+    (home-page "https://github.com/ydb-platform/ydb-go-genproto")
+    (synopsis "Code generation from YDB protos")
+    (description
+     "This package provides code generation from YDB protos.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-yookoala-realpath
   (let ((commit "d19ef9c409d9817c1e685775e53d361b03eabbc8")
         (revision "0"))
