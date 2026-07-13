@@ -2,6 +2,7 @@
 ;;; Copyright © 2015 Federico Beffa <beffa@fbengineering.ch>
 ;;; Copyright © 2018 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2021 Xinglu Chen <public@yoctocell.xyz>
+;;; Copyright © 2026 Saku Laesvuori <saku@laesvuori.fi>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -142,6 +143,12 @@ to the stack."
       (current-indentation* value))
     (current-indentation*)))
 
+;; False or the indentation of the previous, section opening lexeme.
+(define opened-section-indentation (make-parameter #f))
+
+(define (open-section)
+  (opened-section-indentation (current-indentation)))
+
 ;; Signal to reprocess the beginning of line, in case we need to close more
 ;; than one indentation level.
 (define check-bol? (make-parameter #f))
@@ -177,7 +184,7 @@ to the stack."
    (properties  (properties PROPERTY)           : (append $1 (list $2))
                 ()                              : '())
    (properties-block (OCURLY properties CCURLY) : $2
-                     (open properties close)    : $2)
+                     (properties VCCURLY)       : $1)
    (executable  (EXEC exprs-block)              : `(section executable ,$1 ,$2))
    (test-suite  (TEST-SUITE exprs-block)        : `(section test-suite ,$1 ,$2))
    (common      (COMMON exprs-block)            : `(section common ,$1 ,$2))
@@ -188,7 +195,7 @@ to the stack."
                 (exprs elif-else)               : (append $1 (list ($2 '(()))))
                 ()                              : '())
    (exprs-block (OCURLY exprs CCURLY)           : $2
-                (open exprs close)              : $2)
+                (exprs VCCURLY)                 : $1)
    ;; LALR(1) parsers prefer to be left-recursive, which make if-statements slightly involved.
    (elif        (elif ELIF tests exprs-block)   : (lambda (y) ($1 (list (append (list 'if $3 $4) y))))
                 ;; Terminating rule.
@@ -211,11 +218,7 @@ to the stack."
                (NOT tests)                      : `(not ,$2)
                (tests AND tests)                : `(and ,$1 ,$3)
                (tests OR tests)                 : `(or ,$1 ,$3)
-               (OPAREN tests CPAREN)            : $2)
-   (open       () : (context-stack-push!
-                     (make-parse-context (context layout)
-                                         (+ 1 (previous-indentation)))))
-   (close      (VCCURLY))))
+               (OPAREN tests CPAREN)            : $2)))
 
 (define (peek-next-line-indent port)
   "This function can be called when the next character on PORT is #\newline
@@ -278,10 +281,16 @@ otherwise return BOL (beginning-of-line)."
 
 (define (lex-bol port)
   "Process the beginning of a line on PORT: update current-indentation and
-check the end of an indentation based context."
+check the end or beginning of an indentation based context."
   (let ((loc (make-source-location (cabal-file-name) (port-line port)
                                    (port-column port) -1 -1)))
     (current-indentation (source-location-column loc))
+    (when (opened-section-indentation)
+      (unless (eqv? (peek-char port) #\{)
+        (context-stack-push!
+         (make-parse-context (context layout)
+                             (1+ (opened-section-indentation)))))
+      (opened-section-indentation #f))
     (case (get-offside port)
       ((less-than)
        (check-bol? #t) ; need to check if closing more than 1 indent level.
@@ -459,28 +468,49 @@ string with the read characters."
          (name (if match (string-downcase match) match)))
     (make-lexical-token token loc name)))
 
-(define (lex-flag flag-rx-res loc) (lex-rx-res flag-rx-res 'FLAG loc))
+(define (lex-flag flag-rx-res loc)
+  (open-section)
+  (lex-rx-res flag-rx-res 'FLAG loc))
 
 (define (lex-src-repo src-repo-rx-res loc)
+  (open-section)
   (lex-rx-res src-repo-rx-res 'SOURCE-REPO loc))
 
-(define (lex-exec exec-rx-res loc) (lex-rx-res exec-rx-res 'EXEC loc))
+(define (lex-exec exec-rx-res loc)
+  (open-section)
+  (lex-rx-res exec-rx-res 'EXEC loc))
 
-(define (lex-test-suite ts-rx-res loc) (lex-rx-res ts-rx-res 'TEST-SUITE loc))
+(define (lex-test-suite ts-rx-res loc)
+  (open-section)
+  (lex-rx-res ts-rx-res 'TEST-SUITE loc))
 
-(define (lex-common common-rx-res loc) (lex-rx-res common-rx-res 'COMMON loc))
+(define (lex-common common-rx-res loc)
+  (open-section)
+  (lex-rx-res common-rx-res 'COMMON loc))
 
-(define (lex-custom-setup ts-rx-res loc) (lex-rx-res ts-rx-res 'CUSTOM-SETUP loc))
+(define (lex-custom-setup ts-rx-res loc)
+  (open-section)
+  (lex-rx-res ts-rx-res 'CUSTOM-SETUP loc))
 
-(define (lex-benchmark bm-rx-res loc) (lex-rx-res bm-rx-res 'BENCHMARK loc))
+(define (lex-benchmark bm-rx-res loc)
+  (open-section)
+  (lex-rx-res bm-rx-res 'BENCHMARK loc))
 
-(define (lex-lib lib-rx-res loc) (lex-rx-res lib-rx-res 'LIB loc 2))
+(define (lex-lib lib-rx-res loc)
+  (open-section)
+  (lex-rx-res lib-rx-res 'LIB loc 2))
 
-(define (lex-else loc) (make-lexical-token 'ELSE loc #f))
+(define (lex-else loc)
+  (open-section)
+  (make-lexical-token 'ELSE loc #f))
 
-(define (lex-elif loc) (make-lexical-token 'ELIF loc #f))
+(define (lex-elif loc)
+  (open-section)
+  (make-lexical-token 'ELIF loc #f))
 
-(define (lex-if loc) (make-lexical-token 'IF loc #f))
+(define (lex-if loc)
+  (open-section)
+  (make-lexical-token 'IF loc #f))
 
 (define (lex-true loc) (make-lexical-token 'TRUE loc #t))
 
@@ -514,6 +544,8 @@ location information LOC."
 (define (is-ocurly->token c loc port)
   (is-ref-char->token #\{ c 'OCURLY loc port
                   (lambda ()
+                    ;; Layout style requires BOL between a section and {
+                    (opened-section-indentation #f)
                     (context-stack-push! (make-parse-context
                                           (context no-layout) #f)))))
 
@@ -635,6 +667,7 @@ If #f use the function 'port-filename' to obtain it."
                    (current-indentation* 0)
                    (previous-indentation 0)
                    (check-bol? #f)
+                   (opened-section-indentation #f)
                    (context-stack (make-stack)))
       (cabal-parser (make-lexer port) (errorp)))))
 

@@ -181,6 +181,17 @@ library
     build-depends: bar, baz
 ")
 
+(define test-read-cabal-empty-layout
+  "name: test-me
+library
+    build-depends: bar
+    if os(guix)
+
+    elif os(other) { build-depends: baz }
+    else
+     build-depends: foo
+")
+
 (test-begin "hackage")
 
 (define-syntax-rule (define-package-matcher name pattern)
@@ -581,6 +592,19 @@ executable cabal
           (("build-depends" ("foo, bar"))))
         ('section 'library #f
           (("build-depends" ("bar, baz")))))
+     #t)
+    (x (pk 'fail x #f))))
+
+(test-assert "read-cabal test: empty layout"
+  (match (call-with-input-string test-read-cabal-empty-layout read-cabal)
+    ((("name" ("test-me"))
+      ('section 'library #f
+        (("build-depends" ("bar"))
+         ('if ('os "guix")
+           ()
+           ('if ('os "other")
+             (("build-depends" ("baz ")))
+             (("build-depends" ("foo"))))))))
      #t)
     (x (pk 'fail x #f))))
 
