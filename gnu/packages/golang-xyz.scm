@@ -27427,6 +27427,32 @@ synchronizing plain text:
 @end itemize")
     (license license:expat)))
 
+(define-public go-github-com-sethvargo-go-retry
+  (package
+    (name "go-github-com-sethvargo-go-retry")
+    (version "0.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/sethvargo/go-retry")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1dcmpka2p8gdgyvl9qph3mf9f04bkf04d5b2jkd3lhhsf12cb6fm"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/sethvargo/go-retry"))
+    (home-page "https://github.com/sethvargo/go-retry")
+    (synopsis "Go library for retrying with configurable backoffs")
+    (description
+     "This package is a Go library for facilitating retry logic and backoff.
+It is highly extensible with full control over how and when retries occur.
+You can also write your own custom backoff functions by implementing the
+Backoff interface.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-sevlyar-go-daemon
   (package
     (name "go-github-com-sevlyar-go-daemon")
