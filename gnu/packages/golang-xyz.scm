@@ -24602,6 +24602,33 @@ expiration times, it doesn't need to serialize or transmit its contents over
 the network.")
     (license license:expat)))
 
+(define-public go-github-com-paulmach-protoscan
+  (package
+    (name "go-github-com-paulmach-protoscan")
+    (version "0.2.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/paulmach/protoscan")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "15sb6sc1v2haz44ccrlaxz9mgwc2hnyiy7gql46bisk25f8lx41b"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/paulmach/protoscan"))
+    (propagated-inputs (list go-google-golang-org-protobuf))
+    (home-page "https://github.com/paulmach/protoscan")
+    (synopsis "Low-level reader for protocol buffers")
+    (description
+     "This package provides a low-level reader for
+@url{https://developers.google.com/protocol-buffers,protocol buffers} encoded
+data in Golang.  The main feature is the support for lazy/conditional decoding
+of fields.")
+    (license license:expat)))
+
 (define-public go-github-com-pb33f-ordered-map-v2
   (package
     (name "go-github-com-pb33f-ordered-map-v2")
