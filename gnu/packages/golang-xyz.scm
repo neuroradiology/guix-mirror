@@ -12253,6 +12253,53 @@ goroutines.")
 to build @code{delve} - debugger for the Go programming language.")
      (license license:expat))))
 
+(define-public go-github-com-go-faster-city
+  (package
+    (name "go-github-com-go-faster-city")
+    (version "1.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/go-faster/city")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0nssg8ynnsk4isrh88h4v8srzq46z8lqb867gr0dbpkasmq3d8dx"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/go-faster/city"))
+    (home-page "https://github.com/go-faster/city")
+    (synopsis "CityHash hash algorithm in Go")
+    (description
+     "This package implements the @code{CityHash} string-hashing algorithm in
+Go.  This is a fast, but non-cryptographic hash algorithm designed for
+optimizing hash tables.")
+    (license license:expat)))
+
+(define-public go-github-com-go-faster-errors
+  (package
+    (name "go-github-com-go-faster-errors")
+    (version "0.7.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/go-faster/errors")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s17dmrgrh20fkv1vj3p04pj48h8fs13ah648dpxy4zp6rkwwzwc"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/go-faster/errors"))
+    (home-page "https://github.com/go-faster/errors")
+    (synopsis "errors")
+    (description "Package errors implements functions to manipulate errors.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-go-errors-errors
   (package
     (name "go-github-com-go-errors-errors")
