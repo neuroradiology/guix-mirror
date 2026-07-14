@@ -25228,6 +25228,58 @@ and bash completion for the go command line.")
     (description "Provides helper functions for scripting, such as reading
 files, executing subprocesses, counting lines, and matching strings.")
     (license license:asl2.0)))
+
+(define-public go-github-com-posener-complete-v2-for-autogen
+  (hidden-package
+   (package
+     (name "go-github-com-posener-complete-source")
+     (version "2.1.0")
+     (source
+      (origin
+        (method git-fetch)
+        (uri (git-reference
+               (url "https://github.com/posener/complete")
+               (commit (string-append "v" version))))
+        (file-name (git-file-name name version))
+        (sha256
+         (base32 "0cij9m33ncpx3hphxkllpc1yc151dw3r6l8vgp9jvm6f941a8lhy"))))
+     (build-system go-build-system)
+     (arguments
+      (list
+       #:skip-build? #t
+       #:tests? #f
+       #:import-path "github.com/posener/complete/v2"))
+     (home-page "https://github.com/posener/complete")
+     (synopsis "Bash completion implemented in Golang")
+     (description "Library for writing bash completion in Go, and tool
+providing bash completion for the Go command line.")
+     (license license:expat))))
+
+(define-public go-github-com-posener-autogen
+  (package
+    (name "go-github-com-posener-autogen")
+    (version "0.0.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/posener/autogen")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1rs89m2z271mgw44wqr9spyidhqjiapx02h1m0nyfy70q6kkv3pb"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/posener/autogen"))
+    (propagated-inputs (list
+                        go-github-com-posener-script
+                        go-github-com-posener-complete-v2-for-autogen))
+    (home-page "https://github.com/posener/autogen")
+    (synopsis "Generate files from templates")
+    (description
+     "This package generates files using Golang @code{gotmpl} templates.")
+    (license license:asl2.0)))
 (define-public go-github-com-pquerna-otp
   (package
     (name "go-github-com-pquerna-otp")
