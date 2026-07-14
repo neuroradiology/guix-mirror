@@ -774,6 +774,47 @@ An error is raised when no such pair exists."
       ((_ after ...)
        (append before (alist-cons key value after))))))
 
+(define* (insert*-before reference new-alist alist
+                        #:optional (key=? equal?))
+  "Insert the NEW-ALIST before the first occurrence of a pair whose key
+is REFERENCE in ALIST.  Use KEY=? to compare keys.  An error is raised when no
+such pair exists."
+  (let-values (((before after)
+                (break (match-lambda
+                        ((k . _)
+                         (key=? k reference)))
+                       alist)))
+    (match after
+      ((_ _ ...)
+       (append before new-alist after)))))
+
+(define* (insert*-after reference new-alist alist
+                        #:optional (key=? equal?))
+  "Insert the NEW-ALIST before the first occurrence of a pair whose key
+is REFERENCE in ALIST.  Use KEY=? to compare keys.  An error is raised when no
+such pair exists."
+  (let-values (((before after)
+                (break (match-lambda
+                        ((k . _)
+                         (key=? k reference)))
+                       alist)))
+    (match after
+      ((_ _ ...)
+       (append before (cons (car after) new-alist) (cdr after))))))
+
+(define* (alist-replace* reference new-alist alist
+                        #:optional (key=? equal?))
+  "Replace the first pair in ALIST whose car is KEY with the NEW-ALIST.
+An error is raised when no such pair exists."
+  (let-values (((before after)
+                (break (match-lambda
+                        ((k . _)
+                         (key=? k reference)))
+                       alist)))
+    (match after
+      ((_ _ ...)
+       (append before new-alist (cdr after))))))
+
 (define-syntax-rule (modify-phases phases mod-spec ...)
   "Modify PHASES sequentially as per each MOD-SPEC, which may have one of the
 following forms:
@@ -782,9 +823,13 @@ following forms:
   (replace <old-phase-name> <new-phase>)
   (add-before <old-phase-name> <new-phase-name> <new-phase>)
   (add-after <old-phase-name> <new-phase-name> <new-phase>)
+  (replace* <old-phase-name> <new-phases>)
+  (add-before* <old-phase-name> <new-phases>)
+  (add-after* <old-phase-name> <new-phases>)
 
-Where every <*-phase-name> is an expression evaluating to a symbol, and
-<new-phase> an expression evaluating to a procedure."
+Where every <*-phase-name> is an expression evaluating to a symbol,
+<new-phase> an expression evaluating to a procedure, and <new-phases> an
+expression evaluating to an list of (<new-phase-name> . <new-phase>) pairs."
   (let* ((phases* phases)
          (phases* (%modify-phases phases* mod-spec))
          ...)
@@ -799,7 +844,13 @@ Where every <*-phase-name> is an expression evaluating to a symbol, and
     ((_ phases (add-before old-phase-name new-phase-name new-phase))
      (alist-cons-before old-phase-name new-phase-name new-phase phases))
     ((_ phases (add-after old-phase-name new-phase-name new-phase))
-     (alist-cons-after old-phase-name new-phase-name new-phase phases))))
+     (alist-cons-after old-phase-name new-phase-name new-phase phases))
+    ((_ phases (replace* old-phase-name new-phases))
+     (alist-replace* old-phase-name new-phases phases))
+    ((_ phases (add-before* old-phase-name new-phases))
+     (insert-before* old-phase-name new-phases phases))
+    ((_ phases (add-after* old-phase-name new-phases))
+     (insert-after* old-phase-name new-phases phases))))
 
 
 ;;;
