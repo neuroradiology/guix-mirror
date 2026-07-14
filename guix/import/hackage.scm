@@ -29,6 +29,7 @@
 (define-module (guix import hackage)
   #:use-module (ice-9 match)
   #:use-module (ice-9 regex)
+  #:use-module (ice-9 string-fun)
   #:use-module (srfi srfi-71)
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-26)
@@ -198,8 +199,10 @@ itself."
   (let ((ignored-dependencies (map string-downcase
                                    (append own-names ghc-standard-libraries))))
     (filter (lambda (d)
-              (not (member (string-downcase (cabal-dependency-name d))
-                           ignored-dependencies)))
+              (or (eq? (cabal-dependency-kind d)
+                       (dependency-kind pkg-config))
+                  (not (member (string-downcase (cabal-dependency-name d))
+                               ignored-dependencies))))
             dependencies)))
 
 (define (cabal-dependencies section cabal)
@@ -250,11 +253,36 @@ dependencies."
                                  '(library executable))))
      own-names))
 
+  (define (pkg-config-name->package-name name)
+    (match name
+      ("alsa" "alsa-lib")
+      ("cairo-svg" "cairo")
+      ("cairo-ps" "cairo")
+      ("cairo-pdf" "cairo")
+      ("glib-2.0" "glib")
+      ("gobject-2.0" "glib")
+      ("pangocairo" "pango")
+      ("icu-i18n" "icu4c")
+      ("libpcre" "pcre")
+      ("x11" "libx11")
+      ("xau" "libxau")
+      ("xcb" "libxcb")
+      ("xdmcp" "libxdmcp")
+      ("xft" "libxft")
+      ("xscrnsaver" "libxscrnsaver")
+      (name (string-replace-substring (string-downcase name) "_" "-"))))
+
   (define (cabal-dependency->upstream-input dependency type)
-    (let ((name (cabal-dependency-name dependency)))
+    (let ((name (cabal-dependency-name dependency))
+          (pkg-config-dependency?
+           (eq? (dependency-kind pkg-config)
+                (cabal-dependency-kind dependency))))
       (upstream-input
         (name name)
-        (downstream-name (hackage-name->package-name name))
+        (downstream-name
+         (if pkg-config-dependency?
+           (pkg-config-name->package-name name)
+           (hackage-name->package-name name)))
         (type type))))
 
   (define dependencies
@@ -262,8 +290,17 @@ dependencies."
          hackage-dependencies))
 
   (define native-dependencies
-    (map (cut cabal-dependency->upstream-input <> 'native)
-         hackage-native-dependencies))
+    (append (if (any (lambda (dep)
+                       (eq? (cabal-dependency-kind dep)
+                            (dependency-kind pkg-config)))
+                     (append hackage-dependencies hackage-native-dependencies))
+              (list (upstream-input
+                      (name "pkg-config")
+                      (downstream-name "pkg-config")
+                      (type 'native)))
+              '())
+            (map (cut cabal-dependency->upstream-input <> 'native)
+                 hackage-native-dependencies)))
 
   (delete-duplicates (append dependencies native-dependencies)))
 
@@ -295,9 +332,10 @@ the hash of the Cabal file."
        '())
       ((inputs ...)
        (list (list input-type
-                   `(list ,@(map (compose string->symbol
-                                          upstream-input-downstream-name)
-                                 inputs)))))))
+                   `(list ,@(delete-duplicates
+                             (map (compose string->symbol
+                                           upstream-input-downstream-name)
+                                  inputs))))))))
 
   (define (maybe-arguments)
     (match (append (if (not include-test-dependencies?)

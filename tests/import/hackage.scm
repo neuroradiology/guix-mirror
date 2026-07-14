@@ -152,6 +152,24 @@ test-suite tests
     hspec-discover:hspec-discover
 ")
 
+;; Check "pkgconfig-depends".
+(define test-cabal-8
+  "name: foo
+build-type: Custom
+version: 1.0.0
+homepage: http://test.org
+synopsis: synopsis
+description: description
+license: BSD3
+library
+  pkgconfig-depends:
+    sdl2-image > 2.0,
+    x11
+
+test-suite tests
+  pkgconfig-depends: zlib, libpcre >= 8.0
+")
+
 ;; A fragment of a real Cabal file with minor modification to check precedence
 ;; of 'and' over 'or', missing final newline, spaces between keywords and
 ;; parentheses and between key and column.
@@ -307,6 +325,29 @@ library
 
 (test-assert "hackage->guix-package test 7"
   (eval-test-with-cabal test-cabal-7 match-ghc-foo-7))
+
+(define-package-matcher match-ghc-foo-8
+  ('package
+    ('name "ghc-foo")
+    ('version "1.0.0")
+    ('source
+     ('origin
+       ('method 'url-fetch)
+       ('uri ('hackage-uri "foo" 'version))
+       ('sha256
+        ('base32
+         (? string? hash)))))
+    ('build-system 'haskell-build-system)
+    ('properties '(quote ((upstream-name . "foo"))))
+    ('inputs ('list 'sdl2-image 'libx11))
+    ('native-inputs ('list 'pkg-config 'zlib 'pcre))
+    ('home-page "http://test.org")
+    ('synopsis (? string?))
+    ('description (? string?))
+    ('license 'license:bsd-3)))
+
+(test-assert "hackage->guix-package test 8"
+  (eval-test-with-cabal test-cabal-8 match-ghc-foo-8))
 
 ;; Check multi-line layouted description.
 (define test-cabal-multiline-layout

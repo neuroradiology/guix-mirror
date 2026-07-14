@@ -732,7 +732,7 @@ If #f use the function 'port-filename' to obtain it."
                                       (cabal-flag-name package)
                                       (cabal-flag-default package))))
 
-(define-enumeration dependency-kind (library executable)
+(define-enumeration dependency-kind (library executable pkg-config)
                     make-dependency-kind)
 
 (define-record-type <cabal-dependency>
@@ -993,15 +993,23 @@ to be added between the values found in different key/value pairs."
 (define executable-dependency-name-version-rx
   (make-regexp "([a-zA-Z0-9_-]+):[a-zA-Z0-9_-]+ *(.*)"))
 
+(define pkg-config-dependency-name-version-rx
+  (make-regexp "([a-zA-Z0-9._-]+) *(.*)"))
+
 (define* (dependencies* key-values-list key kind)
   "Return a list of 'cabal-dependency' objects for the dependencies found in
 KEY-VALUES-LIST."
   (let ((deps (string-tokenize (lookup-join key-values-list key ",")
                                (char-set-complement (char-set #\,)))))
     (map (lambda (d)
-           (let* ((name-version-regex (if (eq? (dependency-kind executable) kind)
-                                        executable-dependency-name-version-rx
-                                        library-dependency-name-version-rx))
+           (let* ((name-version-regex
+                   (case kind
+                     ((executable)
+                      executable-dependency-name-version-rx)
+                     ((library)
+                      library-dependency-name-version-rx)
+                     ((pkg-config)
+                      pkg-config-dependency-name-version-rx)))
                   (rx-result (regexp-exec name-version-regex d)))
              (make-cabal-dependency
               (match:substring rx-result 1)
@@ -1011,7 +1019,8 @@ KEY-VALUES-LIST."
 
 (define* (dependencies key-values-list #:optional
                        (keys `(("build-depends" ,(dependency-kind library))
-                               ("build-tool-depends" ,(dependency-kind executable)))))
+                               ("build-tool-depends" ,(dependency-kind executable))
+                               ("pkgconfig-depends" ,(dependency-kind pkg-config)))))
   "Return a list of 'cabal-dependecy' objects for the dependecies found for KEYS
 in KEY-VALUE-LIST. KEYS is a list of two element lists where the first element
 is a key to look up from KEY-VALUE-LIST and the second element is a boolean. It
