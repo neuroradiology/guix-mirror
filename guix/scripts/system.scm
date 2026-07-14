@@ -11,6 +11,7 @@
 ;;; Copyright © 2021 Brice Waegeneire <brice@waegenei.re>
 ;;; Copyright © 2021 Simon Tournier <zimon.toutoune@gmail.com>
 ;;; Copyright © 2022 Tobias Geerinckx-Rice <me@tobias.gr>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -724,6 +725,7 @@ checking this by themselves in their 'check' procedure."
                                        #:key
                                        full-boot?
                                        volatile?
+                                       (spice #f)
                                        (graphic? #t)
                                        container-shared-network?
                                        mappings)
@@ -743,6 +745,7 @@ checking this by themselves in their 'check' procedure."
        (system-qemu-image/shared-store-script os
                                               #:full-boot? full-boot?
                                               #:volatile? volatile?
+                                              #:spice spice
                                               #:graphic? graphic?
                                               #:disk-image-size image-size
                                               #:mappings mappings))
@@ -805,6 +808,7 @@ and TARGET arguments."
                          load-for-kexec?
                          dry-run? derivations-only?
                          use-substitutes? target
+                         spice
                          full-boot?
                          volatile-vm-root?
                          (graphic? #t)
@@ -862,6 +866,7 @@ static checks."
 
   (mlet* %store-monad
       ((sys       (system-derivation-for-action image action
+                                                #:spice spice
                                                 #:full-boot? full-boot?
                                                 #:volatile?
                                                 volatile-vm-root?
@@ -1061,6 +1066,9 @@ Some ACTIONS support additional ARGS.\n"))
   (display (G_ "
       --full-boot        for 'vm', make a full boot sequence"))
   (display (G_ "
+      --spice[=PORT]     for 'vm', make a script with spice support,
+                         use PORT if given (default: 5900)"))
+  (display (G_ "
       --no-graphic       for 'vm', use the tty that we are started in for IO"))
   (display (G_ "
       --skip-checks      skip file system and initrd module safety checks"))
@@ -1155,6 +1163,11 @@ Some ACTIONS support additional ARGS.\n"))
          (option '("full-boot") #f #f
                  (lambda (opt name arg result)
                    (alist-cons 'full-boot? #t result)))
+         (option '("spice") #f #t
+                 (lambda (opt name arg result)
+                   (alist-cons 'spice
+                               (or arg "5900")
+                               result)))
          (option '("no-graphic") #f #f
                  (lambda (opt name arg result)
                    (alist-cons 'no-graphic? #t result)))
@@ -1382,6 +1395,7 @@ resulting from command-line parsing."
                                (assoc-ref opts 'skip-safety-checks?)
                                #:validate-reconfigure
                                (assoc-ref opts 'validate-reconfigure)
+                               #:spice (assoc-ref opts 'spice)
                                #:full-boot? (assoc-ref opts 'full-boot?)
                                #:volatile-vm-root?
                                (assoc-ref opts 'volatile-vm-root?)

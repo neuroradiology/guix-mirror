@@ -6,6 +6,7 @@
 ;;; Copyright © 2017 Marius Bakke <mbakke@fastmail.com>
 ;;; Copyright © 2018 Chris Marusich <cmmarusich@gmail.com>
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
+;;; Copyright © 2026 Sergio Pastor Pérez <sergio.pastorperez@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -49,6 +50,7 @@
   #:use-module (gnu packages virtualization)
   #:use-module (gnu packages disk)
   #:use-module (gnu packages linux)
+  #:use-module (gnu packages spice)
 
   #:use-module (gnu bootloader)
   #:use-module (gnu bootloader grub)
@@ -62,6 +64,7 @@
   #:use-module (gnu system)
   #:use-module (gnu services)
   #:use-module (gnu services base)
+  #:use-module (gnu services spice)
   #:use-module (gnu system uuid)
 
   #:use-module ((srfi srfi-1) #:hide (partition))
@@ -141,7 +144,10 @@
 
 (define* (virtualized-operating-system os
                                        #:optional (mappings '())
-                                       #:key (full-boot? #f) volatile?
+                                       #:key
+                                       (spice? #f)
+                                       (full-boot? #f)
+                                       volatile?
                                        (system (%current-system))
                                        (target (%current-target-system)))
   "Return an operating system based on OS suitable for use in a virtualized
@@ -174,6 +180,16 @@ environment with the store shared with the host.  MAPPINGS is a list of
 
   (operating-system
     (inherit os)
+
+    (services
+     (let ((spice-kind spice-vdagent-service-type)
+           (service-kinds (map service-kind services)))
+       (if (and spice?
+                (not (member spice-kind service-kinds)))
+           (cons (service spice-kind)
+                 services)
+           services)))
+
     (initrd (lambda (file-systems . rest)
               (apply (operating-system-initrd os)
                      file-systems
@@ -240,11 +256,31 @@ with '-virtfs' options for the host file systems listed in SHARED-FS."
            #~(format #f "file=~a,format=~a,if=virtio,cache=writeback,werror=report,readonly=on"
                      #$image #$image-format))))
 
+(define* (common-qemu-spice-options #:key
+                                    (address "localhost")
+                                    (port "5900")
+                                    (vga "qxl"))
+  "Return a gexp with the common QEMU options to configure a spice enabled VM.
+
+This options setup SPICE so QEMU can communicate with the guest VM, allowing
+clipboard sharing and automatic screen resizing."
+
+  #~("-device" "virtio-serial"
+     "-chardev" "spicevmc,id=vdagent,debug=0,name=vdagent"
+     "-device" "virtserialport,chardev=vdagent,name=com.redhat.spice.0"
+     "-spice" #$(string-append "port=" port ",addr=" address
+                               ;; This disables authentication between the
+                               ;; client server.
+                               ",disable-ticketing=on")
+     ;; This virtual GPU seems to work best with SPICE resizing.
+     "-vga" #$vga))
+
 (define* (system-qemu-image/shared-store-script os
                                                 #:key
                                                 (system (%current-system))
                                                 (target (%current-target-system))
                                                 (qemu qemu)
+                                                (spice #f)
                                                 (graphic? #t)
                                                 (volatile? #t)
                                                 (memory-size 512)
@@ -269,6 +305,7 @@ parameter specifies the size in bytes of the root disk image; it is mostly
 useful when FULL-BOOT?  is true."
   (mlet* %store-monad ((os ->  (virtualized-operating-system
                                 os mappings
+                                #:spice? spice
                                 #:full-boot? full-boot?
                                 #:volatile? volatile?
                                 #:system system
@@ -297,6 +334,9 @@ useful when FULL-BOOT?  is true."
                                (qemu-command (or target system))))
               ;; Tells qemu to use the terminal it was started in for IO.
               #$@(if graphic? '() #~("-nographic"))
+              #$@(if spice
+                     (common-qemu-spice-options #:port spice)
+                     #~())
               #$@(if full-boot?
                      #~()
                      #~("-kernel" #$(operating-system-kernel-file os)
@@ -327,16 +367,36 @@ useful when FULL-BOOT?  is true."
                                     "create" "-b" #$base-image
                                     "-F" "raw" "-f" "qcow2" #$rw-image))))))
 
+    ;; Ensures that all processes started by this script are terminated upon
+    ;; exit.  Useful with when using '--spice'.
+    (define cleanup
+      #~(format #f "
+cleanup() {
+    trap - INT TERM EXIT
+    ~a -- -$$ 2>/dev/null
+}
+
+trap cleanup INT TERM EXIT"
+                #+(file-append coreutils-minimal "/bin/kill")))
+
     (define builder
       #~(call-with-output-file #$output
           (lambda (port)
-            (format port "#!~a~%"
-                    #+(file-append bash "/bin/sh"))
+            ;; 'cleanup' ensures that all processes started by this script are
+            ;; terminated upon exit.  Useful with when using '--spice'.
+            (format port "#!~a~a~%"
+                    #+(file-append bash-minimal "/bin/sh")
+                    #$(if spice cleanup ""))
             #$@(if volatile?
                    #~()
                    #~((format port "~a~%" #+copy-image)))
-            (format port "exec ~a \"$@\"~%"
-                    (string-join #$qemu-exec " "))
+            (format port "exec ~a \"$@\"~a~%"
+                    (string-join #$qemu-exec " ")
+                    #$@(if spice
+                           #~((string-append " & "
+                                             #+(file-append virt-viewer "/bin/remote-viewer")
+                                             " spice://localhost:" #$spice))
+                           #~("")))
             (chmod port #o555))))
 
     (gexp->derivation "run-vm.sh" builder)))
