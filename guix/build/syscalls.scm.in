@@ -523,10 +523,14 @@ the last argument of `mknod'."
 ;;;
 ;;; File systems.
 ;;;
+(define musl-libc? (string-contains %host-type "linux-musl"))
+(define linux? (string-contains %host-type "linux-"))
+
+(define %mtab-file (if linux? "/etc/mtab" "/var/run/mtab"))
 
 (define (augment-mtab source target type options)
   "Augment /etc/mtab with information about the given mount point."
-  (let ((port (open-file "/etc/mtab" "a")))
+  (let ((port (open-file %mtab-file "a")))
     (format port "~a ~a ~a ~a 0 0~%"
             source target type (or options "rw"))
     (close-port port)))
@@ -546,9 +550,9 @@ the last argument of `mknod'."
              ((device mount-point type options freq passno)
               (string=? target mount-point))
              (_ #f))
-            (call-with-input-file "/etc/mtab" read-mtab)))
+            (call-with-input-file %mtab-file read-mtab)))
 
-  (call-with-output-file "/etc/mtab"
+  (call-with-output-file %mtab-file
     (lambda (port)
       (for-each (match-lambda
                  ((device mount-point type options freq passno)
@@ -924,9 +928,6 @@ fdatasync(2) on the underlying file descriptor."
 
 (define-syntax fsword                             ;fsword_t
   (identifier-syntax long))
-
-(define musl-libc? (string-contains %host-type "linux-musl"))
-(define linux? (string-contains %host-type "linux-"))
 
 (define ST_RDONLY      @ST_RDONLY@)
 (define ST_NOSUID      @ST_NOSUID@)
