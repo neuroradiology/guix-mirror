@@ -25280,6 +25280,37 @@ providing bash completion for the Go command line.")
     (description
      "This package generates files using Golang @code{gotmpl} templates.")
     (license license:asl2.0)))
+
+(define-public go-github-com-posener-complete-v2
+  (package
+    (name "go-github-com-posener-complete")
+    (version "2.0.1-alpha.13")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/posener/complete")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1ipanhdnkac8zamr7q8v6d38qmdrq2fzxayq4z2lmyq2n5msk8n2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/posener/complete/gocomplete"
+      #:unpack-path "github.com/posener/complete"
+      #:tests? #f)) ;; Tests require non-free dependency. (bouk/monkey)
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs (list go-github-com-hashicorp-go-multierror
+                             go-github-com-posener-script
+                             go-github-com-posener-autogen))
+    (home-page "https://github.com/posener/complete")
+    (synopsis "Bash completion implemented in Golang")
+    (description "This package provides a tool for writing Bash completion in
+Go, and provides completions for the @code{go} command line tool.")
+    (license license:expat)))
+
 (define-public go-github-com-pquerna-otp
   (package
     (name "go-github-com-pquerna-otp")
