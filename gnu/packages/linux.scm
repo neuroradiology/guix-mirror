@@ -3995,7 +3995,11 @@ slabtop, tload, top, vmstat, w, watch and sysctl.")
               (install-file "usbreset"
                             (string-append #$output "/bin")))))))
     (native-inputs (list pkg-config))
-    (inputs (list eudev libusb python))
+    (inputs
+     (append (list eudev libusb python)
+             (if (%current-target-system) ;; when cross-compiling provide host
+                 (list bash-minimal)      ;; shell to which the shebang line of
+                 '())))                   ;; installed shell scripts can refer
     (home-page "http://www.linux-usb.org/")
     (synopsis
      "Tools for working with USB devices")
