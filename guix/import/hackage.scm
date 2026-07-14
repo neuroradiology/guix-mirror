@@ -33,6 +33,7 @@
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-1)
+  #:use-module (srfi srfi-11)
   #:use-module (guix diagnostics)
   #:use-module ((guix download) #:select (download-to-store url-fetch))
   #:use-module ((guix utils) #:select (package-name->name+version
@@ -189,49 +190,36 @@ version."
    ((lst ...) `(list ,@(map string->license lst)))
    (_ #f)))
 
-
-(define (cabal-dependencies->names cabal)
-  "Return the list of dependencies names from the CABAL package object,
-not including test suite dependencies or custom-setup dependencies."
-  (let* ((lib (cabal-package-library cabal))
-         (lib-deps (if (pair? lib)
-                       (map cabal-dependency-name
-                            (append-map cabal-library-dependencies lib))
-                       '()))
-         (exe (cabal-package-executables cabal))
-         (exe-deps (if (pair? exe)
-                       (map cabal-dependency-name
-                            (append-map cabal-executable-dependencies exe))
-                       '())))
-    (delete-duplicates (append lib-deps exe-deps))))
-
-(define (cabal-test-dependencies->names cabal)
-  "Return the list of test suite dependencies from the CABAL package
-object."
-  (let* ((ts (cabal-package-test-suites cabal))
-         (ts-deps (if (pair? ts)
-                      (map cabal-dependency-name
-                           (append-map cabal-test-suite-dependencies ts))
-                      '())))
-    ts-deps))
-
-(define (cabal-custom-setup-dependencies->names cabal)
-  "Return the list of custom-setup dependencies from the CABAL package
-object."
-  (let* ((custom-setup-dependencies (or (and=> (cabal-package-custom-setup cabal)
-                                               cabal-custom-setup-dependencies)
-                                        '())))
-    (map cabal-dependency-name custom-setup-dependencies)))
-
 (define (filter-dependencies dependencies own-names)
   "Filter the dependencies included with the GHC compiler from DEPENDENCIES, a
-list with the names of dependencies.  OWN-NAMES is the name of the Cabal
-package being processed and its internal libraries and is used to filter
-references to itself."
+list of <cabal-dependency> records.  OWN-NAMES is the name of the Cabal package
+being processed and its internal libraries and is used to filter references to
+itself."
   (let ((ignored-dependencies (map string-downcase
                                    (append own-names ghc-standard-libraries))))
-    (filter (lambda (d) (not (member (string-downcase d) ignored-dependencies)))
+    (filter (lambda (d)
+              (not (member (string-downcase (cabal-dependency-name d))
+                           ignored-dependencies)))
             dependencies)))
+
+(define (cabal-dependencies section cabal)
+  (let-values
+    (((section-accessor dependency-accessor)
+      (case section
+        ((library)
+         (values cabal-package-library cabal-library-dependencies))
+        ((executable)
+         (values cabal-package-executables cabal-executable-dependencies))
+        ((test-suite)
+         (values cabal-package-test-suites cabal-test-suite-dependencies))
+        ((custom-setup)
+         (values cabal-package-custom-setup cabal-custom-setup-dependencies)))))
+    (or (and=> (section-accessor cabal)
+               (lambda (components)
+                 (if (list? components)
+                   (append-map dependency-accessor components)
+                   (dependency-accessor components))))
+        '())))
 
 (define* (cabal-package-inputs cabal #:key (include-test-dependencies? #t))
   "Return the list of <upstream-input> for CABAL representing its
@@ -240,37 +228,44 @@ dependencies."
     (cons (cabal-package-name cabal)
           (filter-map cabal-library-name (cabal-package-library cabal))))
 
+  (define (cabal-dependency-executable? dep)
+    (eq? (dependency-kind executable)
+         (cabal-dependency-kind dep)))
+
   (define hackage-dependencies
-    (filter-dependencies (cabal-dependencies->names cabal) own-names))
+    (filter-dependencies
+     (filter (negate cabal-dependency-executable?)
+             (append-map (cut cabal-dependencies <> cabal)
+                         '(library executable)))
+     own-names))
 
   (define hackage-native-dependencies
-    (lset-difference
-     equal?
-     (filter-dependencies
-      (append (if include-test-dependencies?
-                  (cabal-test-dependencies->names cabal)
-                  '())
-              (cabal-custom-setup-dependencies->names cabal))
-      own-names)
-     hackage-dependencies))
+    (filter-dependencies
+     (append (if include-test-dependencies?
+               (cabal-dependencies 'test-suite cabal)
+               '())
+             (cabal-dependencies 'custom-setup cabal)
+             (filter cabal-dependency-executable?
+                     (append-map (cut cabal-dependencies <> cabal)
+                                 '(library executable))))
+     own-names))
+
+  (define (cabal-dependency->upstream-input dependency type)
+    (let ((name (cabal-dependency-name dependency)))
+      (upstream-input
+        (name name)
+        (downstream-name (hackage-name->package-name name))
+        (type type))))
 
   (define dependencies
-    (map (lambda (name)
-           (upstream-input
-            (name name)
-            (downstream-name (hackage-name->package-name name))
-            (type 'regular)))
+    (map (cut cabal-dependency->upstream-input <> 'regular)
          hackage-dependencies))
 
   (define native-dependencies
-    (map (lambda (name)
-           (upstream-input
-            (name name)
-            (downstream-name (hackage-name->package-name name))
-            (type 'native)))
+    (map (cut cabal-dependency->upstream-input <> 'native)
          hackage-native-dependencies))
 
-  (append dependencies native-dependencies))
+  (delete-duplicates (append dependencies native-dependencies)))
 
 (define* (hackage-module->sexp cabal cabal-hash
                                #:key (include-test-dependencies? #t))

@@ -126,9 +126,30 @@ library
   if impl(ghc>=7.2&&<7.6)
     Build-depends: ghc-b
   if impl(ghc == 7.8)
-    Build-depends: 
+    Build-depends:
       HTTP       >= 4000.2.5 && < 4000.3,
       mtl        >= 2.0      && < 3
+")
+
+;; Check "build-tool-depends".
+(define test-cabal-7
+  "name: foo
+build-type: Custom
+version: 1.0.0
+homepage: http://test.org
+synopsis: synopsis
+description: description
+license: BSD3
+library
+  Build-depends:
+    bar
+
+test-suite tests
+  build-depends:
+    foo,
+    hspec
+  build-tool-depends:
+    hspec-discover:hspec-discover
 ")
 
 ;; A fragment of a real Cabal file with minor modification to check precedence
@@ -263,6 +284,29 @@ library
 
 (test-assert "hackage->guix-package test 6"
   (eval-test-with-cabal test-cabal-6 match-ghc-foo-6))
+
+(define-package-matcher match-ghc-foo-7
+  ('package
+    ('name "ghc-foo")
+    ('version "1.0.0")
+    ('source
+     ('origin
+       ('method 'url-fetch)
+       ('uri ('hackage-uri "foo" 'version))
+       ('sha256
+        ('base32
+         (? string? hash)))))
+    ('build-system 'haskell-build-system)
+    ('properties '(quote ((upstream-name . "foo"))))
+    ('inputs ('list 'ghc-bar))
+    ('native-inputs ('list 'ghc-hspec 'ghc-hspec-discover))
+    ('home-page "http://test.org")
+    ('synopsis (? string?))
+    ('description (? string?))
+    ('license 'license:bsd-3)))
+
+(test-assert "hackage->guix-package test 7"
+  (eval-test-with-cabal test-cabal-7 match-ghc-foo-7))
 
 ;; Check multi-line layouted description.
 (define test-cabal-multiline-layout

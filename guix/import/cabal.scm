@@ -65,9 +65,12 @@
             cabal-flag-default
             cabal-flag-manual
 
+            dependency-kind
+
             cabal-dependency?
             cabal-dependency-name
             cabal-dependency-version
+            cabal-dependency-kind
 
             cabal-executable?
             cabal-executable-name
@@ -729,11 +732,15 @@ If #f use the function 'port-filename' to obtain it."
                                       (cabal-flag-name package)
                                       (cabal-flag-default package))))
 
+(define-enumeration dependency-kind (library executable)
+                    make-dependency-kind)
+
 (define-record-type <cabal-dependency>
-  (make-cabal-dependency name version)
+  (make-cabal-dependency name version kind)
   cabal-dependency?
   (name cabal-dependency-name)
-  (version cabal-dependency-version))
+  (version cabal-dependency-version)
+  (kind cabal-dependency-kind)) ; dependency-kind
 
 (define-record-type <cabal-executable>
   (make-cabal-executable name dependencies)
@@ -935,8 +942,12 @@ pertaining to SECTION-TYPE sections.  SECTION-TYPE must be one of:
                     (case section-type
                       ((test-suite) (make-cabal-test-suite
                                       name (dependencies parameters)))
-                      ((custom-setup) (make-cabal-custom-setup
-                                       name (dependencies parameters "setup-depends")))
+                      ((custom-setup)
+                       (make-cabal-custom-setup
+                        name
+                        (dependencies parameters
+                                      `(("setup-depends"
+                                         ,(dependency-kind library))))))
                       ((executable) (make-cabal-executable
                                       name (dependencies parameters)))
                       ((source-repository) (make-cabal-source-repository
@@ -976,19 +987,36 @@ to be added between the values found in different key/value pairs."
                key-values-list)
    delimiter))
 
-(define dependency-name-version-rx
+(define library-dependency-name-version-rx
   (make-regexp "([a-zA-Z0-9_-]+) *(.*)"))
 
-(define* (dependencies key-values-list #:optional (key "build-depends"))
+(define executable-dependency-name-version-rx
+  (make-regexp "([a-zA-Z0-9_-]+):[a-zA-Z0-9_-]+ *(.*)"))
+
+(define* (dependencies* key-values-list key kind)
   "Return a list of 'cabal-dependency' objects for the dependencies found in
 KEY-VALUES-LIST."
   (let ((deps (string-tokenize (lookup-join key-values-list key ",")
                                (char-set-complement (char-set #\,)))))
     (map (lambda (d)
-           (let ((rx-result (regexp-exec dependency-name-version-rx d)))
+           (let* ((name-version-regex (if (eq? (dependency-kind executable) kind)
+                                        executable-dependency-name-version-rx
+                                        library-dependency-name-version-rx))
+                  (rx-result (regexp-exec name-version-regex d)))
              (make-cabal-dependency
               (match:substring rx-result 1)
-              (match:substring rx-result 2))))
+              (match:substring rx-result 2)
+              kind)))
          deps)))
+
+(define* (dependencies key-values-list #:optional
+                       (keys `(("build-depends" ,(dependency-kind library))
+                               ("build-tool-depends" ,(dependency-kind executable)))))
+  "Return a list of 'cabal-dependecy' objects for the dependecies found for KEYS
+in KEY-VALUE-LIST. KEYS is a list of two element lists where the first element
+is a key to look up from KEY-VALUE-LIST and the second element is a boolean. It
+should be #t if the dependecies under that key are executables and #f if they
+are libraries."
+  (append-map (cut apply dependencies* key-values-list <>) keys))
 
 ;;; cabal.scm ends here
