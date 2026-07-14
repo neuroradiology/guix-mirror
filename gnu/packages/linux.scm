@@ -6236,7 +6236,11 @@ one to send arbitrary keycodes when a given key is tapped or held.")
               ;; Replace /bin/sh with the right file name.
               (patch-makefile-SHELL "make.tmpl"))))))
     (native-inputs (list config pkg-config procps)) ;tests use 'pgrep'
-    (inputs (list libaio eudev))
+    (inputs
+     (append (list libaio eudev)
+             (if (%current-target-system) ;; when cross-compiling provide host
+                 (list bash-minimal)      ;; shell to which the shebang line of
+                 '())))                   ;; installed shell scripts can refer
     (supported-systems (remove target-hurd? %supported-systems))
     (home-page "https://sourceware.org/lvm2/")
     (synopsis "Logical volume management for Linux")
