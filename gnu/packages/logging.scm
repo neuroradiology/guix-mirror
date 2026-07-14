@@ -10,6 +10,7 @@
 ;;; Copyright © 2021 Guillaume Le Vaillant <glv@posteo.net>
 ;;; Copyright © 2025 Matthew Elwin <elwin@northwestern.edu>
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
+;;; Copyright © 2026 Gábor Udvari <mail@gaborudvari.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -302,6 +303,21 @@ output in multiple windows in a terminal.")
     (description "Spdlog is a very fast header-only/compiled C++ logging
 library.")
     (license license:expat)))
+
+(define-public spdlog-1.17
+  (package/inherit spdlog-1.15
+    (version "1.17.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/gabime/spdlog")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name (package-name spdlog-1.15) version))
+       (sha256
+        (base32 "0dhvr6dqjddrwc7af6x1j6kf9x5z1gnfy8isk03dqp0ic51f3gbc"))
+       (modules '((guix build utils)))
+       (snippet #~(delete-file-recursively "include/spdlog/fmt/bundled"))))))
 
 ;; Update when changing the pinned version of fmt.
 (define-public spdlog spdlog-1.15)
