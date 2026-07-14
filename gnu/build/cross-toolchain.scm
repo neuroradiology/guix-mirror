@@ -197,6 +197,7 @@ C_*INCLUDE_PATH."
   "Install a stripped GCC."
   ;; Unlike our 'strip' phase, this will do the right thing for
   ;; cross-compilers.
+  (invoke "make" "install")
   (invoke "make" "install-strip"))
 
 (define* (cross-gcc-build-phases target
