@@ -453,3 +453,37 @@ editing and auto-completion.  Some of its features include:
     (description "mnc (my next cron) opens the user's crontab and echos the
 time when the next cronjob will be ran.")
     (license license:unlicense)))
+
+(define-public xc
+  (package
+   (name "xc")
+   (version "0.9.0")
+   (source
+    (origin
+      (method git-fetch)
+      (uri (git-reference
+             (url "https://github.com/joerdav/xc")
+             (commit (string-append "v" version))))
+             (file-name (git-file-name name version))
+             (sha256
+              (base32 "0m8r2mf98f6b6pzjaadg46y5j96byif4ybn5aczlzg7v64yi3v44"))))
+   (build-system go-build-system)
+   (arguments
+    (list
+     #:go go-1.25
+     #:import-path "github.com/joerdav/xc/cmd/xc"
+     #:unpack-path "github.com/joerdav/xc"
+     #:tests? #f))
+   (native-inputs
+    (list go-github-com-charmbracelet-bubbles
+          go-github-com-charmbracelet-bubbletea
+          go-github-com-charmbracelet-lipgloss
+          go-github-com-google-shlex
+          go-github-com-posener-complete-v2
+          go-mvdan-cc-sh-v3))
+   (home-page "https://xcfile.dev/")
+   (synopsis "Documentation-oriented task runner")
+   (description "@code{xc} is a task runner inspired by @code{Make} and
+@code{npm run} that aims to be discoverable and approachable by fully
+integrating with project documentation.")
+   (license license:expat)))
