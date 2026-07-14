@@ -482,7 +482,6 @@ license: BSD3
 executable cabal
   build-depends: HTTP       >= 4000.2.5 && < 4000.3, mtl        >= 2.0      && < 3")
 
-(test-expect-fail 1)
 (test-assert "hackage->guix-package test without final newline"
   (eval-test-with-cabal test-cabal-no-final-newline match-ghc-foo))
 

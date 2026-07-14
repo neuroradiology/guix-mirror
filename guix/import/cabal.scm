@@ -159,6 +159,12 @@ to the stack."
 ;; Name of the file being parsed. Used in error messages.
 (define cabal-file-name (make-parameter "unknowk"))
 
+(define (read-delimited* . args)
+  "Like read-delimited but returns the empty string on end-of-file instead of
+the end-of-file object."
+  (let ((result (apply read-delimited args)))
+    (if (eof-object? result) "" result)))
+
 ;; Specify the grammar of a Cabal file and generate a suitable syntax analyser.
 (define (make-cabal-parser)
   "Generate a parser for Cabal files."
@@ -254,7 +260,7 @@ following lines with indentation larger than MIN-INDENT."
     (if (> x min-indent)
         (begin
           (read-char port) ; consume #\newline
-          (let* ((line (string-trim-both (read-delimited "\n" port 'peek))))
+          (let* ((line (string-trim-both (read-delimited* "\n" port 'peek))))
             (loop (string-append
                     val (if (string-null? val) "" separator)
                     ;; Many files use . for blank lines from before Cabal 3.0
@@ -313,7 +319,7 @@ check the end or beginning of an indentation based context."
          (read-char port)
          (let ((c2 (peek-char port)))
            (if (char=? c2 #\-)
-               (read-delimited "\n" port 'peek)
+               (read-delimited* "\n" port 'peek)
                (begin (unread-char c port) #f))))
         (else #f)))
 
@@ -462,7 +468,7 @@ string with the read characters."
                     (read-value port value (current-indentation))
                     ; in which case it needs to be read as this is in layout context
                     (read-value port (string-append
-                                      value (read-delimited "\n" port 'peek))
+                                      value (read-delimited* "\n" port 'peek))
                                 (current-indentation))))))))
 
 (define (lex-inline-property k-v-rx-res loc)
