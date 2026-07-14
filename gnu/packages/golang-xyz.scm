@@ -26889,6 +26889,30 @@ ordinarily fail).")
 logging.")
     (license license:expat)))
 
+(define-public go-rsc-io-qr
+  (package
+    (name "go-rsc-io-qr")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/rsc/qr")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "04yx493g0fqp8i59zjxnl4k3s0cl0kr5m8xh0ph8m10r1hkw0xr3"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      ;; Issue: https://github.com/rsc/qr/issues/5
+      #:tests? #f ;Tests fail with qrencode 4.1
+      #:import-path "rsc.io/qr"))
+    (home-page "https://github.com/rsc/qr")
+    (synopsis "Basic QR encoder")
+    (description "Package @code{qr} encodes QR codes.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-russross-blackfriday
   (package
     (name "go-github-com-russross-blackfriday")
