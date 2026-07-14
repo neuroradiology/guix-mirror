@@ -239,6 +239,9 @@ library
       (pattern #t)
       (x       (pk 'fail x #f)))))
 
+(define (dotless-string? str)
+  (not (string-contains str " . ")))
+
 (define-package-matcher match-ghc-foo
   ('package
     ('name "ghc-foo")
@@ -255,7 +258,7 @@ library
     ('inputs ('list 'ghc-http))
     ('home-page "http://test.org")
     ('synopsis (? string?))
-    ('description (? string?))
+    ('description (and (? string?) (? dotless-string?)))
     ('license 'license:bsd-3)))
 
 (define* (eval-test-with-cabal test-cabal matcher #:key (cabal-environment '()))
@@ -357,6 +360,8 @@ homepage: http://test.org
 synopsis: synopsis
 description:   first line
                second line
+               .
+               fourth line after a blank line
 license: BSD3
 executable cabal
   build-depends:

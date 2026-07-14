@@ -254,10 +254,12 @@ following lines with indentation larger than MIN-INDENT."
     (if (> x min-indent)
         (begin
           (read-char port) ; consume #\newline
-          (loop (string-append
-                 val (if (string-null? val) "" separator)
-                 (string-trim-both (read-delimited "\n" port 'peek)))
-                (peek-next-line-indent port)))
+          (let* ((line (string-trim-both (read-delimited "\n" port 'peek))))
+            (loop (string-append
+                    val (if (string-null? val) "" separator)
+                    ;; Many files use . for blank lines from before Cabal 3.0
+                    (if (equal? line ".") "\n\n" line))
+                  (peek-next-line-indent port))))
         val)))
 
 (define* (read-braced-value port)
