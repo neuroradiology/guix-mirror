@@ -32,6 +32,8 @@
   #:use-module (ice-9 regex)
   #:use-module (ice-9 match)
   #:export (%standard-phases
+            %post-unpack-phases
+            %post-install-phases
             %default-include
             %default-exclude
             emacs-build
@@ -365,6 +367,20 @@ for libraries following the ELPA convention."
     (add-after 'install 'build build)
     (add-after 'build 'validate-compiled-autoloads validate-compiled-autoloads)
     (add-after 'validate-compiled-autoloads 'move-doc move-doc)))
+
+;; Helper for other build systems.
+(define %post-unpack-phases
+  `((emacs:ensure-package-description ,ensure-package-description)
+    (emacs:expand-load-path ,expand-load-path)
+    (emacs:patch-el-files ,patch-el-files)
+    (emacs:make-autoloads ,make-autoloads)))
+
+;; Helper for other build systems.
+(define %post-install-phases
+  `((emacs:install ,install)
+    (emacs:build ,build)
+    (emacs:validate-compiled-autoloads ,validate-compiled-autoloads)
+    (emacs:move-doc ,move-doc)))
 
 (define* (emacs-build #:key inputs (phases %standard-phases)
                       #:allow-other-keys #:rest args)
