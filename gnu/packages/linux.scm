@@ -4633,7 +4633,10 @@ rates.")
     (native-inputs
      (list pkg-config flex bison))
     (inputs
-     (list libmnl libnftnl/pinned))
+     (append (list libmnl libnftnl/pinned)
+             (if (%current-target-system) ;; when cross-compiling provide host
+                 (list bash-minimal)      ;; shell to which the shebang line of
+                 '())))                   ;; installed shell scripts can refer
     (arguments
      (list #:tests? #f             ; no test suite
            #:configure-flags       ; add $libdir to the RUNPATH of executables
