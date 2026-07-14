@@ -25205,6 +25205,29 @@ for testing purposes.")
 and bash completion for the go command line.")
     (license license:expat)))
 
+(define-public go-github-com-posener-script
+  (package
+    (name "go-github-com-posener-script")
+    (version "1.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/posener/script")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0ypwapapz9q88ls3vd943qqqvxfxvscy1hfn06w695a7q4bmcgd1"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/posener/script"))
+    (native-inputs (list go-github-com-stretchr-testify))
+    (home-page "https://github.com/posener/script")
+    (synopsis "Helper functions to write scripts using Golang")
+    (description "Provides helper functions for scripting, such as reading
+files, executing subprocesses, counting lines, and matching strings.")
+    (license license:asl2.0)))
 (define-public go-github-com-pquerna-otp
   (package
     (name "go-github-com-pquerna-otp")
