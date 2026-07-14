@@ -79,7 +79,7 @@ servers.")
 (define-public pimsync
   (package
     (name "pimsync")
-    (version "0.5.7")
+    (version "0.5.11")
     (source
      (origin
        (method git-fetch)
@@ -88,7 +88,7 @@ servers.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0x90l9k3sfnszrvmzqclykpv2py33v9jh92ps68wdd7xkrjp42ga"))))
+        (base32 "070301a0z3a9b9jc7ifkmgg4gj2p0srf67lyzf2mifd04jll3iw8"))))
     (build-system cargo-build-system)
     (arguments
      (list
