@@ -170,6 +170,20 @@ test-suite tests
   pkgconfig-depends: zlib, libpcre >= 8.0
 ")
 
+(define test-cabal-9
+  "name: foo
+version: 1.0.0
+homepage: http://test.org
+synopsis: synopsis
+description: description
+tested-with: GHC == { 9.10.2, 9.8.1 }
+license: BSD3
+executable cabal
+  build-depends:
+    HTTP       >= 4000.2.5 && < 4000.3,
+    mtl        >= 2.0      && < 3
+")
+
 ;; A fragment of a real Cabal file with minor modification to check precedence
 ;; of 'and' over 'or', missing final newline, spaces between keywords and
 ;; parentheses and between key and column.
@@ -351,6 +365,9 @@ library
 
 (test-assert "hackage->guix-package test 8"
   (eval-test-with-cabal test-cabal-8 match-ghc-foo-8))
+
+(test-assert "hackage->guix-package test 9"
+  (eval-test-with-cabal test-cabal-9 match-ghc-foo))
 
 ;; Check multi-line layouted description.
 (define test-cabal-multiline-layout
@@ -552,7 +569,7 @@ library
     Build-depends: ghc-b
   elif os(guix) { Build-depends: ghc-c }
   elif os(third) {
-    Build-depends: ghc-d }
+    Build-depends: { ghc-d } }
   elif os(fourth)
   {
     Build-depends: ghc-d
