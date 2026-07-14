@@ -334,14 +334,14 @@ Python 3.3 and later, rather than on Python 2.")
 (define-public git-minimal
   (package
     (name "git-minimal")
-    (version "2.54.0")
+    (version "2.55.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://kernel.org/software/scm/git/git-"
                                   version ".tar.xz"))
               (sha256
                (base32
-                "18w18qay032ir85d5fzd6iz0bsrihzsdpa4sz2gff3f1chiid2gn"))))
+                "0mska0bwrshipx02l3wj4w3nhvrfj7k9b1k8sh3y0a47vh2dnzs5"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -360,6 +360,12 @@ Python 3.3 and later, rather than on Python 2.")
           #$(if (%current-target-system) git-cross-configure-flags #~(list)))
       #:make-flags
       #~(list "V=1"                     ;more verbose compilation
+
+              ;; Build without Rust support.  Rust support might become
+              ;; mandatory in Git 3.0 or later. See
+              ;; <https://www.phoronix.com/news/Git-2.55-Released>.
+              "NO_RUST=1"
+
               (string-append "SHELL_PATH="
                              #+(this-package-native-input "bash-minimal")
                              "/bin/sh")
