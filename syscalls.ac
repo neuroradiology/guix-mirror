@@ -1,272 +1,162 @@
 dnl -*- Autoconf -*- fragment for syscall constants
 
+AC_DEFUN([GUIX_COMPUTE_INT], [
+  AC_COMPUTE_INT([$1], [$1], [$2], [$3])
+  AC_SUBST([$1])
+])
+
 AC_SYS_LARGEFILE
+GUIX_COMPUTE_INT([MS_RDONLY], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_NOSUID], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_NODEV], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_NOEXEC], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_REMOUNT], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_NOATIME], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_NODIRATIME], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_BIND], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_MOVE], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_REC], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_PRIVATE], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_SHARED], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_RELATIME], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_STRICTATIME], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MS_LAZYTIME], [#include <sys/mount.h>])
 
-AC_COMPUTE_INT([MS_RDONLY], [MS_RDONLY], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_NOSUID], [MS_NOSUID], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_NODEV], [MS_NODEV], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_NOEXEC], [MS_NOEXEC], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_REMOUNT], [MS_REMOUNT], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_NOATIME], [MS_NOATIME], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_NODIRATIME], [MS_NODIRATIME], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_BIND], [MS_BIND], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_MOVE], [MS_MOVE], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_REC], [MS_REC], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_PRIVATE], [MS_PRIVATE], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_SHARED], [MS_SHARED], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_RELATIME], [MS_RELATIME], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_STRICTATIME], [MS_STRICTATIME], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MS_LAZYTIME], [MS_LAZYTIME], [#include <sys/mount.h>])
 
-AC_SUBST([MS_RDONLY])
-AC_SUBST([MS_NOSUID])
-AC_SUBST([MS_NODEV])
-AC_SUBST([MS_NOEXEC])
-AC_SUBST([MS_REMOUNT])
-AC_SUBST([MS_NOATIME])
-AC_SUBST([MS_NODIRATIME])
-AC_SUBST([MS_BIND])
-AC_SUBST([MS_MOVE])
-AC_SUBST([MS_REC])
-AC_SUBST([MS_PRIVATE])
-AC_SUBST([MS_SHARED])
-AC_SUBST([MS_RELATIME])
-AC_SUBST([MS_STRICTATIME])
-AC_SUBST([MS_LAZYTIME])
+GUIX_COMPUTE_INT([MNT_FORCE], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MNT_DETACH], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([MNT_EXPIRE], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([UMOUNT_NOFOLLOW], [#include <sys/mount.h>])
 
-AC_COMPUTE_INT([MNT_FORCE], [MNT_FORCE], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MNT_DETACH], [MNT_DETACH], [#include <sys/mount.h>])
-AC_COMPUTE_INT([MNT_EXPIRE], [MNT_EXPIRE], [#include <sys/mount.h>])
-AC_COMPUTE_INT([UMOUNT_NOFOLLOW], [UMOUNT_NOFOLLOW], [#include <sys/mount.h>])
-
-AC_SUBST([MNT_FORCE])
-AC_SUBST([MNT_DETACH])
-AC_SUBST([MNT_EXPIRE])
-AC_SUBST([UMOUNT_NOFOLLOW])
+GUIX_COMPUTE_INT([SWAP_FLAG_PREFER], [#include <sys/swap.h>])
+GUIX_COMPUTE_INT([SWAP_FLAG_PRIO_MASK], [#include <sys/swap.h>])
+GUIX_COMPUTE_INT([SWAP_FLAG_PRIO_SHIFT], [#include <sys/swap.h>])
+GUIX_COMPUTE_INT([SWAP_FLAG_DISCARD], [#include <sys/swap.h>])
 
 
 
-AC_COMPUTE_INT([SWAP_FLAG_PREFER], [SWAP_FLAG_PREFER], [#include <sys/swap.h>])
-AC_COMPUTE_INT([SWAP_FLAG_PRIO_MASK], [SWAP_FLAG_PRIO_MASK], [#include <sys/swap.h>])
-AC_COMPUTE_INT([SWAP_FLAG_PRIO_SHIFT], [SWAP_FLAG_PRIO_SHIFT], [#include <sys/swap.h>])
-AC_COMPUTE_INT([SWAP_FLAG_DISCARD], [SWAP_FLAG_DISCARD], [#include <sys/swap.h>])
-
-AC_SUBST([SWAP_FLAG_PREFER])
-AC_SUBST([SWAP_FLAG_PRIO_MASK])
-AC_SUBST([SWAP_FLAG_PRIO_SHIFT])
-AC_SUBST([SWAP_FLAG_DISCARD])
-
-
-AC_COMPUTE_INT([RB_AUTOBOOT], [RB_AUTOBOOT],[#include <sys/reboot.h>])
-AC_COMPUTE_INT([RB_HALT_SYSTEM], [RB_HALT_SYSTEM],[#include <sys/reboot.h>])
-AC_COMPUTE_INT([RB_ENABLE_CAD], [RB_ENABLE_CAD],[#include <sys/reboot.h>])
-AC_COMPUTE_INT([RB_DISABLE_CAD], [RB_DISABLE_CAD],[#include <sys/reboot.h>])
-AC_COMPUTE_INT([RB_POWER_OFF], [RB_POWER_OFF],[#include <sys/reboot.h>])
-AC_COMPUTE_INT([RB_SW_SUSPEND], [RB_SW_SUSPEND],[#include <sys/reboot.h>])
-AC_COMPUTE_INT([RB_KEXEC], [RB_KEXEC],[#include <sys/reboot.h>])
-AC_COMPUTE_INT([RB_HALT], [RB_HALT],[#include <sys/reboot.h>])
-
-AC_SUBST([RB_AUTOBOOT])
-AC_SUBST([RB_HALT_SYSTEM])
-AC_SUBST([RB_ENABLE_CAD])
-AC_SUBST([RB_DISABLE_CAD])
-AC_SUBST([RB_POWER_OFF])
-AC_SUBST([RB_SW_SUSPEND])
-AC_SUBST([RB_KEXEC])
-AC_SUBST([RB_HALT])
-
-AC_COMPUTE_INT([KEXEC_FILE_UNLOAD], [KEXEC_FILE_UNLOAD], [#include <linux/kexec.h>])
-AC_COMPUTE_INT([KEXEC_FILE_ON_CRASH], [KEXEC_FILE_ON_CRASH], [#include <linux/kexec.h>])
-AC_COMPUTE_INT([KEXEC_FILE_NO_INITRAMFS], [KEXEC_FILE_NO_INITRAMFS], [#include <linux/kexec.h>])
-AC_COMPUTE_INT([KEXEC_FILE_DEBUG], [KEXEC_FILE_DEBUG], [#include <linux/kexec.h>])
-
-AC_SUBST([KEXEC_FILE_UNLOAD])
-AC_SUBST([KEXEC_FILE_ON_CRASH])
-AC_SUBST([KEXEC_FILE_NO_INITRAMFS])
-AC_SUBST([KEXEC_FILE_DEBUG])
+GUIX_COMPUTE_INT([RB_AUTOBOOT],[#include <sys/reboot.h>])
+GUIX_COMPUTE_INT([RB_HALT_SYSTEM],[#include <sys/reboot.h>])
+GUIX_COMPUTE_INT([RB_ENABLE_CAD],[#include <sys/reboot.h>])
+GUIX_COMPUTE_INT([RB_DISABLE_CAD],[#include <sys/reboot.h>])
+GUIX_COMPUTE_INT([RB_POWER_OFF],[#include <sys/reboot.h>])
+GUIX_COMPUTE_INT([RB_SW_SUSPEND],[#include <sys/reboot.h>])
+GUIX_COMPUTE_INT([RB_KEXEC],[#include <sys/reboot.h>])
+GUIX_COMPUTE_INT([RB_HALT],[#include <sys/reboot.h>])
 
 
-AC_COMPUTE_INT([SYS_kexec_file_load], [SYS_kexec_file_load], [#include <sys/syscall.h>],[SYS_kexec_file_load="#f"])
-AC_COMPUTE_INT([SYS_clone], [SYS_clone], [#include <sys/syscall.h>], [SYS_clone="#f"])
-AC_SUBST([SYS_kexec_file_load])
-AC_SUBST([SYS_clone])
+GUIX_COMPUTE_INT([KEXEC_FILE_UNLOAD], [#include <linux/kexec.h>])
+GUIX_COMPUTE_INT([KEXEC_FILE_ON_CRASH], [#include <linux/kexec.h>])
+GUIX_COMPUTE_INT([KEXEC_FILE_NO_INITRAMFS], [#include <linux/kexec.h>])
+GUIX_COMPUTE_INT([KEXEC_FILE_DEBUG], [#include <linux/kexec.h>])
 
 
-AC_COMPUTE_INT([ST_RDONLY], [ST_RDONLY], [#include <sys/statvfs.h>], [ST_RDONLY=0])
-AC_COMPUTE_INT([ST_NOSUID], [ST_NOSUID], [#include <sys/statvfs.h>], [ST_NOSUID=0])
-AC_COMPUTE_INT([ST_NODEV], [ST_NODEV], [#include <sys/statvfs.h>], [ST_NODEV=0])
-AC_COMPUTE_INT([ST_NOEXEC], [ST_NOEXEC], [#include <sys/statvfs.h>], [ST_NOEXEC=0])
-AC_COMPUTE_INT([ST_SYNCHRONOUS], [ST_SYNCHRONOUS], [#include <sys/statvfs.h>], [ST_SYNCHRONOUS=0])
-AC_COMPUTE_INT([ST_MANDLOCK], [ST_MANDLOCK], [#include <sys/statvfs.h>], [ST_MANDLOCK=0])
-AC_COMPUTE_INT([ST_WRITE], [ST_WRITE], [#include <sys/statvfs.h>], [ST_WRITE=0])
-AC_COMPUTE_INT([ST_APPEND], [ST_APPEND], [#include <sys/statvfs.h>], [ST_APPEND=0])
-AC_COMPUTE_INT([ST_IMMUTABLE], [ST_IMMUTABLE], [#include <sys/statvfs.h>], [ST_IMMUTABLE=0])
-AC_COMPUTE_INT([ST_NOATIME], [ST_NOATIME], [#include <sys/statvfs.h>], [ST_NOATIME=0])
-AC_COMPUTE_INT([ST_NODIRATIME], [ST_NODIRATIME], [#include <sys/statvfs.h>], [ST_NODIRATIME=0])
-AC_COMPUTE_INT([ST_RELATIME], [ST_RELATIME], [#include <sys/statvfs.h>], [ST_RELATIME=0])
-
-AC_SUBST([ST_RDONLY])
-AC_SUBST([ST_NOSUID])
-AC_SUBST([ST_NODEV])
-AC_SUBST([ST_NOEXEC])
-AC_SUBST([ST_SYNCHRONOUS])
-AC_SUBST([ST_MANDLOCK])
-AC_SUBST([ST_WRITE])
-AC_SUBST([ST_APPEND])
-AC_SUBST([ST_IMMUTABLE])
-AC_SUBST([ST_NOATIME])
-AC_SUBST([ST_NODIRATIME])
-AC_SUBST([ST_RELATIME])
+GUIX_COMPUTE_INT([SYS_kexec_file_load], [#include <sys/syscall.h>],[SYS_kexec_file_load="#f"])
+GUIX_COMPUTE_INT([SYS_clone], [#include <sys/syscall.h>], [SYS_clone="#f"])
 
 
-AC_COMPUTE_INT([AT_FDCWD], [AT_FDCWD], [#include <fcntl.h>])
-AC_COMPUTE_INT([AT_SYMLINK_NOFOLLOW], [AT_SYMLINK_NOFOLLOW], [#include <fcntl.h>])
-AC_COMPUTE_INT([AT_REMOVEDIR], [AT_REMOVEDIR], [#include <fcntl.h>])
-AC_COMPUTE_INT([AT_SYMLINK_FOLLOW], [AT_SYMLINK_FOLLOW], [#include <fcntl.h>])
-AC_COMPUTE_INT([AT_NO_AUTOMOUNT], [AT_NO_AUTOMOUNT], [#include <fcntl.h>])
-AC_COMPUTE_INT([AT_EMPTY_PATH], [AT_EMPTY_PATH], [#include <fcntl.h>])
-AC_COMPUTE_INT([F_SETLKW], [F_SETLKW], [#include <fcntl.h>])
-AC_COMPUTE_INT([F_SETLK], [F_SETLK], [#include <fcntl.h>])
-AC_COMPUTE_INT([F_RDLCK], [F_RDLCK], [#include <fcntl.h>])
-AC_COMPUTE_INT([F_WRLCK], [F_WRLCK], [#include <fcntl.h>])
-AC_COMPUTE_INT([F_UNLCK], [F_UNLCK], [#include <fcntl.h>])
-
-AC_SUBST([AT_FDCWD])
-AC_SUBST([AT_SYMLINK_NOFOLLOW])
-AC_SUBST([AT_REMOVEDIR])
-AC_SUBST([AT_SYMLINK_FOLLOW])
-AC_SUBST([AT_NO_AUTOMOUNT])
-AC_SUBST([AT_EMPTY_PATH])
-AC_SUBST([F_SETLKW])
-AC_SUBST([F_SETLK])
-AC_SUBST([F_RDLCK])
-AC_SUBST([F_WRLCK])
-AC_SUBST([F_UNLCK])
-
-AC_COMPUTE_INT([BLKRRPART], [BLKRRPART], [#include <sys/mount.h>])
-AC_SUBST([BLKRRPART])
-
-AC_COMPUTE_INT([RNDADDTOENTCNT], [RNDADDTOENTCNT], [#include <linux/random.h>])
-AC_SUBST([RNDADDTOENTCNT])
-
-AC_COMPUTE_INT([NS_GET_USERNS], [NS_GET_USERNS], [#include <linux/nsfs.h>])
-AC_SUBST([NS_GET_USERNS])
-
-AC_COMPUTE_INT([PR_SET_NAME], [PR_SET_NAME], [#include <linux/prctl.h>])
-AC_COMPUTE_INT([PR_GET_NAME], [PR_GET_NAME], [#include <linux/prctl.h>])
-AC_COMPUTE_INT([PR_SET_CHILD_SUBREAPER], [PR_SET_CHILD_SUBREAPER], [#include <linux/prctl.h>])
-AC_SUBST([PR_SET_NAME])
-AC_SUBST([PR_GET_NAME])
-AC_SUBST([PR_SET_CHILD_SUBREAPER])
+GUIX_COMPUTE_INT([ST_RDONLY], [#include <sys/statvfs.h>], [ST_RDONLY=0])
+GUIX_COMPUTE_INT([ST_NOSUID], [#include <sys/statvfs.h>], [ST_NOSUID=0])
+GUIX_COMPUTE_INT([ST_NODEV], [#include <sys/statvfs.h>], [ST_NODEV=0])
+GUIX_COMPUTE_INT([ST_NOEXEC], [#include <sys/statvfs.h>], [ST_NOEXEC=0])
+GUIX_COMPUTE_INT([ST_SYNCHRONOUS], [#include <sys/statvfs.h>], [ST_SYNCHRONOUS=0])
+GUIX_COMPUTE_INT([ST_MANDLOCK], [#include <sys/statvfs.h>], [ST_MANDLOCK=0])
+GUIX_COMPUTE_INT([ST_WRITE], [#include <sys/statvfs.h>], [ST_WRITE=0])
+GUIX_COMPUTE_INT([ST_APPEND], [#include <sys/statvfs.h>], [ST_APPEND=0])
+GUIX_COMPUTE_INT([ST_IMMUTABLE], [#include <sys/statvfs.h>], [ST_IMMUTABLE=0])
+GUIX_COMPUTE_INT([ST_NOATIME], [#include <sys/statvfs.h>], [ST_NOATIME=0])
+GUIX_COMPUTE_INT([ST_NODIRATIME], [#include <sys/statvfs.h>], [ST_NODIRATIME=0])
+GUIX_COMPUTE_INT([ST_RELATIME], [#include <sys/statvfs.h>], [ST_RELATIME=0])
 
 
-AC_COMPUTE_INT([DT_UNKNOWN],[DT_UNKNOWN],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_FIFO],[DT_FIFO],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_CHR],[DT_CHR],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_DIR],[DT_DIR],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_BLK],[DT_BLK],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_REG],[DT_REG],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_LNK],[DT_LNK],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_SOCK],[DT_SOCK],[#include <dirent.h>])
-AC_COMPUTE_INT([DT_WHT],[DT_WHT],[#include <dirent.h>])
-
-AC_SUBST([DT_UNKNOWN])
-AC_SUBST([DT_FIFO])
-AC_SUBST([DT_CHR])
-AC_SUBST([DT_DIR])
-AC_SUBST([DT_BLK])
-AC_SUBST([DT_REG])
-AC_SUBST([DT_LNK])
-AC_SUBST([DT_SOCK])
-AC_SUBST([DT_WHT])
+GUIX_COMPUTE_INT([AT_FDCWD], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([AT_SYMLINK_NOFOLLOW], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([AT_REMOVEDIR], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([AT_SYMLINK_FOLLOW], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([AT_NO_AUTOMOUNT], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([AT_EMPTY_PATH], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([F_SETLKW], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([F_SETLK], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([F_RDLCK], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([F_WRLCK], [#include <fcntl.h>])
+GUIX_COMPUTE_INT([F_UNLCK], [#include <fcntl.h>])
 
 
+GUIX_COMPUTE_INT([BLKRRPART], [#include <sys/mount.h>])
 
-AC_COMPUTE_INT([CLONE_CHILD_CLEARTID], [CLONE_CHILD_CLEARTID], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_CHILD_SETTID], [CLONE_CHILD_SETTID], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_NEWCGROUP], [CLONE_NEWCGROUP], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_NEWNS], [CLONE_NEWNS], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_NEWUTS], [CLONE_NEWUTS], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_NEWIPC], [CLONE_NEWIPC], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_NEWUSER], [CLONE_NEWUSER], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_NEWPID], [CLONE_NEWPID], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_NEWNET], [CLONE_NEWNET], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_SIGHAND], [CLONE_SIGHAND], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_THREAD], [CLONE_THREAD], [#include <linux/sched.h>])
-AC_COMPUTE_INT([CLONE_VM], [CLONE_VM], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([RNDADDTOENTCNT], [#include <linux/random.h>])
 
-AC_SUBST([CLONE_CHILD_CLEARTID])
-AC_SUBST([CLONE_CHILD_SETTID])
-AC_SUBST([CLONE_NEWCGROUP])
-AC_SUBST([CLONE_NEWNS])
-AC_SUBST([CLONE_NEWUTS])
-AC_SUBST([CLONE_NEWIPC])
-AC_SUBST([CLONE_NEWUSER])
-AC_SUBST([CLONE_NEWPID])
-AC_SUBST([CLONE_NEWNET])
-AC_SUBST([CLONE_SIGHAND])
-AC_SUBST([CLONE_THREAD])
-AC_SUBST([CLONE_VM])
+GUIX_COMPUTE_INT([NS_GET_USERNS], [#include <linux/nsfs.h>])
 
-AC_COMPUTE_INT([SIOCGIFCONF],[SIOCGIFCONF],
+GUIX_COMPUTE_INT([PR_SET_NAME], [#include <linux/prctl.h>])
+GUIX_COMPUTE_INT([PR_GET_NAME], [#include <linux/prctl.h>])
+GUIX_COMPUTE_INT([PR_SET_CHILD_SUBREAPER], [#include <linux/prctl.h>])
+
+
+GUIX_COMPUTE_INT([DT_UNKNOWN], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_FIFO], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_CHR], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_DIR], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_BLK], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_REG], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_LNK], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_SOCK], [#include <dirent.h>])
+GUIX_COMPUTE_INT([DT_WHT], [#include <dirent.h>])
+
+
+GUIX_COMPUTE_INT([CLONE_CHILD_CLEARTID], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_CHILD_SETTID], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_NEWCGROUP], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_NEWNS], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_NEWUTS], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_NEWIPC], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_NEWUSER], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_NEWPID], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_NEWNET], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_SIGHAND], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_THREAD], [#include <linux/sched.h>])
+GUIX_COMPUTE_INT([CLONE_VM], [#include <linux/sched.h>])
+
+
+GUIX_COMPUTE_INT([SIOCGIFCONF], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCGIFFLAGS],[SIOCGIFFLAGS],
+GUIX_COMPUTE_INT([SIOCGIFFLAGS], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCSIFFLAGS],[SIOCSIFFLAGS],
+GUIX_COMPUTE_INT([SIOCSIFFLAGS], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCGIFADDR],[SIOCGIFADDR],
+GUIX_COMPUTE_INT([SIOCGIFADDR], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCSIFADDR],[SIOCSIFADDR],
+GUIX_COMPUTE_INT([SIOCSIFADDR], 
 [#include <net/if.h>
  #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCGIFNETMASK],[SIOCGIFNETMASK],
+GUIX_COMPUTE_INT([SIOCGIFNETMASK], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCSIFNETMASK],[SIOCSIFNETMASK],
+GUIX_COMPUTE_INT([SIOCSIFNETMASK], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCADDRT],[SIOCADDRT],
+GUIX_COMPUTE_INT([SIOCADDRT], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
-AC_COMPUTE_INT([SIOCDELRT],[SIOCDELRT],
+GUIX_COMPUTE_INT([SIOCDELRT], 
 [#include <net/if.h>
 #include <sys/ioctl.h>])
 
-AC_SUBST([SIOCGIFCONF])
-AC_SUBST([SIOCGIFFLAGS])
-AC_SUBST([SIOCSIFFLAGS])
-AC_SUBST([SIOCGIFADDR])
-AC_SUBST([SIOCSIFADDR])
-AC_SUBST([SIOCGIFNETMASK])
-AC_SUBST([SIOCSIFNETMASK])
-AC_SUBST([SIOCADDRT])
-AC_SUBST([SIOCDELRT])
+
+GUIX_COMPUTE_INT([IFF_UP], [#include <net/if.h>])
+GUIX_COMPUTE_INT([IFF_BROADCAST], [#include <net/if.h>])
+GUIX_COMPUTE_INT([IFF_LOOPBACK], [#include <net/if.h>])
+GUIX_COMPUTE_INT([IFF_RUNNING], [#include <net/if.h>])
+GUIX_COMPUTE_INT([IFF_NOARP], [#include <net/if.h>])
+GUIX_COMPUTE_INT([IF_NAMESIZE], [#include <net/if.h>])
 
 
-AC_COMPUTE_INT([IFF_UP], [IFF_UP], [#include <net/if.h>])
-AC_COMPUTE_INT([IFF_BROADCAST], [IFF_BROADCAST], [#include <net/if.h>])
-AC_COMPUTE_INT([IFF_LOOPBACK], [IFF_LOOPBACK], [#include <net/if.h>])
-AC_COMPUTE_INT([IFF_RUNNING], [IFF_RUNNING], [#include <net/if.h>])
-AC_COMPUTE_INT([IFF_NOARP], [IFF_NOARP], [#include <net/if.h>])
-AC_COMPUTE_INT([IF_NAMESIZE], [IF_NAMESIZE], [#include <net/if.h>])
+GUIX_COMPUTE_INT([AF_PACKET], [#include <sys/socket.h>])
+GUIX_COMPUTE_INT([PF_PACKET], [#include <sys/socket.h>])
 
-AC_SUBST([IFF_UP])
-AC_SUBST([IFF_BROADCAST])
-AC_SUBST([IFF_LOOPBACK])
-AC_SUBST([IFF_RUNNING])
-AC_SUBST([IFF_NOARP])
-AC_SUBST([IF_NAMESIZE])
-
-AC_COMPUTE_INT([AF_PACKET], [AF_PACKET], [#include <sys/socket.h>])
-AC_COMPUTE_INT([PF_PACKET], [PF_PACKET], [#include <sys/socket.h>])
-AC_SUBST([AF_PACKET])
-AC_SUBST([PF_PACKET])
-
-AC_COMPUTE_INT([RTF_UP], [RTF_UP], [#include <net/route.h>])
-AC_COMPUTE_INT([RTF_GATEWAY], [RTF_GATEWAY], [#include <net/route.h>])
-AC_SUBST([RTF_UP])
-AC_SUBST([RTF_GATEWAY])
+GUIX_COMPUTE_INT([RTF_UP], [#include <net/route.h>])
+GUIX_COMPUTE_INT([RTF_GATEWAY], [#include <net/route.h>])
