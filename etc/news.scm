@@ -44,6 +44,14 @@
 (channel-news
  (version 0)
 
+ (entry (commit "c0279d6dcabf98808971a135b654e9a69cac11f7")
+        (title
+         (en "New '--spice' flag for emitting Spice configured VMs"))
+        (body
+         (en "The @command{guix system vm} command now accepts the
+@code{--spice} flag which will set up a VM that communicates with the host to
+enable clipboard sharing and automatic screen resolution adjustments.")))
+
  (entry (commit "7a9d01dce758b0916bf8b0ac8a972f849f4bf31d")
         (title
          (en "SDDM display manager defaults to the Qt5 variant")
