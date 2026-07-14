@@ -4053,7 +4053,12 @@ module.")
                "0g76fhnyzr2awwybd6c16439l80r5dv4kbfaq7cr908fr9j2w908"))))
     (build-system gnu-build-system)
     (inputs
-     `((,util-linux "lib") ,@(if (target-hurd?) '() (list fuse))))
+     `((,util-linux "lib")
+       ,@(if (target-hurd?) '()
+             (list fuse))
+       ,@(if (%current-target-system) ;; when cross-compiling provide host
+             (list bash-minimal)      ;; shell to which the shebang line of
+             '())))                   ;; installed shell scripts can refer
     (native-inputs (list pkg-config
                          texinfo ;for the libext2fs Info manual
                          ;; For tests.
