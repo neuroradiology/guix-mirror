@@ -24,6 +24,7 @@
 ;;; Copyright © 2022 Greg Hogan <code@greghogan.com>
 ;;; Copyright © 2024, 2025 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2026 Junker <dk@junkeria.club>
+;;; Copyright © 2026 Gábor Udvari <mail@gaborudvari.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1154,6 +1155,22 @@ coding footprint.")
        (sha256
         (base32
          "1xhi5lhn78vphv07kvwfyrigfdbbc9vmdwi4mys63xz6q2zbrs57"))))))
+
+(define-public mbedtls-4
+  (package
+    (inherit mbedtls-lts)
+    (name "mbedtls")
+    (version "4.0.0")
+    (source
+     (origin
+       ;; The mbedtls project uses git submodules, the source tarball includes
+       ;; everything.
+       (method url-fetch)
+       (uri (string-append "https://github.com/Mbed-TLS/mbedtls/releases"
+                           "/download/mbedtls-" version
+                           "/mbedtls-" version ".tar.bz2"))
+       (sha256
+        (base32 "09r8pzbflhvd3nhz74v0fzvjxkmpxkp6fj0f8ppxshd5ngvlffig"))))))
 
 ;; The Hiawatha Web server requires some specific features to be enabled.
 (define-public mbedtls-for-hiawatha
