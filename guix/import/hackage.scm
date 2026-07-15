@@ -166,30 +166,32 @@ version."
   (let ((cabal hash (hackage-fetch-and-hash name version)))
     cabal))
 
-(define string->license
-  ;; List of valid values from
-  ;; https://www.haskell.org
-  ;; /cabal/release/cabal-latest/doc/API/Cabal/Distribution-License.html.
-  (match-lambda
-   ("GPL-2" 'license:gpl2)
-   ("GPL-3" 'license:gpl3)
-   ("GPL" "'gpl??")
-   ("AGPL-3" 'license:agpl3)
-   ("AGPL" "'agpl??")
-   ("LGPL-2.1" 'license:lgpl2.1)
-   ("LGPL-3" 'license:lgpl3)
-   ("LGPL" "'lgpl??")
-   ("BSD2" 'license:bsd-2)
-   ("BSD3" 'license:bsd-3)
-   ("BSD-3-Clause" 'license:bsd-3)
-   ("MIT" 'license:expat)
-   ("ISC" 'license:isc)
-   ("MPL" 'license:mpl2.0)
-   ("Apache-2.0" 'license:asl2.0)
-   ("PublicDomain" 'license:public-domain)
-   ((x) (string->license x))
-   ((lst ...) `(list ,@(map string->license lst)))
-   (_ #f)))
+(define (string->license str)
+  (or ;; Modern package definitions use spdx expressions.
+      (and (string? str) (spdx-string->license str))
+      ;; List of valid legacy values from
+      ;; https://cabal.readthedocs.io/en/stable
+      ;; /cabal-package-description-file.html#pkg-field-license
+      (match str
+       ("GPL-2" 'license:gpl2)
+       ("GPL-3" 'license:gpl3)
+       ("GPL" "'gpl??")
+       ("AGPL-3" 'license:agpl3)
+       ("AGPL" "'agpl??")
+       ("LGPL-2.1" 'license:lgpl2.1)
+       ("LGPL-3" 'license:lgpl3)
+       ("LGPL" "'lgpl??")
+       ("BSD2" 'license:bsd-2)
+       ("BSD3" 'license:bsd-3)
+       ("MIT" 'license:expat)
+       ("ISC" 'license:isc)
+       ("MPL-2.0" 'license:mpl2.0)
+       ("Apache-2.0" 'license:asl2.0)
+       ("Apache" "'apache??")
+       ("PublicDomain" 'license:public-domain)
+       ((x) (string->license x))
+       ((lst ...) `(list ,@(map string->license lst)))
+       (_ #f))))
 
 (define (filter-dependencies dependencies own-names)
   "Filter the dependencies included with the GHC compiler from DEPENDENCIES, a

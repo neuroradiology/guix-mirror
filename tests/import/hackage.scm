@@ -184,6 +184,20 @@ executable cabal
     mtl        >= 2.0      && < 3
 ")
 
+;; Check SPDX license identifiers
+(define test-cabal-10
+  "name: foo
+version: 1.0.0
+homepage: http://test.org
+synopsis: synopsis
+description: description
+license: GPL-3.0-or-later
+executable cabal
+  build-depends:
+    HTTP       >= 4000.2.5 && < 4000.3,
+    mtl        >= 2.0      && < 3
+")
+
 ;; A fragment of a real Cabal file with minor modification to check precedence
 ;; of 'and' over 'or', missing final newline, spaces between keywords and
 ;; parentheses and between key and column.
@@ -368,6 +382,28 @@ library
 
 (test-assert "hackage->guix-package test 9"
   (eval-test-with-cabal test-cabal-9 match-ghc-foo))
+
+(define-package-matcher match-ghc-foo-10
+  ('package
+    ('name "ghc-foo")
+    ('version "1.0.0")
+    ('source
+     ('origin
+       ('method 'url-fetch)
+       ('uri ('hackage-uri "foo" 'version))
+       ('sha256
+        ('base32
+         (? string? hash)))))
+    ('build-system 'haskell-build-system)
+    ('properties '(quote ((upstream-name . "foo"))))
+    ('inputs ('list 'ghc-http))
+    ('home-page "http://test.org")
+    ('synopsis (? string?))
+    ('description (and (? string?) (? dotless-string?)))
+    ('license 'license:gpl3+)))
+
+(test-assert "hackage->guix-package test 10"
+  (eval-test-with-cabal test-cabal-10 match-ghc-foo-10))
 
 ;; Check multi-line layouted description.
 (define test-cabal-multiline-layout
