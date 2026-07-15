@@ -17238,6 +17238,41 @@ database/sql with sqlx.")
 it easier to interact with html documents.")
     (license license:expat)))
 
+(define-public go-github-com-johanneskaufmann-html-to-markdown-v2
+  (package
+    (name "go-github-com-johanneskaufmann-html-to-markdown")
+    (version "2.5.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/JohannesKaufmann/html-to-markdown")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0j7q7lh1w41h1qqdn3s2chn2pxpk7vvh3sf7bz5m11dkiw58hb83"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/JohannesKaufmann/html-to-markdown/v2"))
+    (propagated-inputs
+     (list go-github-com-agnivade-levenshtein
+           go-github-com-andybalholm-cascadia
+           go-github-com-bmatcuk-doublestar-v4
+           go-github-com-johanneskaufmann-dom
+           go-github-com-muesli-termenv
+           go-github-com-sebdah-goldie-v2
+           go-github-com-yuin-goldmark
+           go-golang-org-x-net))
+    (home-page "https://github.com/JohannesKaufmann/html-to-markdown")
+    (synopsis "Convert HTML to Markdown")
+    (description
+     "This package provides a robust html-to-markdown converter that transforms HTML
+(even entire websites) into clean, readable Markdown.  It supports complex
+formatting, customizable options, and plugins for full control over the
+conversion process.")
+    (license license:expat)))
+
 (define-public go-github-com-johnkerl-lumin
   (package
     (name "go-github-com-johnkerl-lumin")
