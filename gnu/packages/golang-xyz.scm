@@ -279,6 +279,49 @@ interacting with Acme windows of the Plan 9 text editor.")
 schemas using @code{DevOps} principles.")
     (license license:asl2.0)))
 
+(define-public go-ariga-io-atlas-go-sdk
+  (package
+    (name "go-ariga-io-atlas-go-sdk")
+    (version "0.7.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ariga/atlas-go-sdk")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "12v5b9yvy2wk8am6pfpx55nc055m4s752aiqppclv5mk79x2hzys"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:skip-build? #t
+      ;; Tests requiring atlas-cli in PATH.
+      #:test-flags
+      #~(list "-skip"
+              (string-join (list "TestAtlasSchema_Lint"
+                                 "TestMaintainOriginalWorkingDir"
+                                 "TestNewClient"
+                                 "TestAtlasSchema_Apply"
+                                 "TestMigrate_Diff"
+                                 "TestMigrate_Status"
+                                 "TestMigrateHash"
+                                 "TestMigrateRebase"
+                                 "TestAtlasMigrate_*") "|"))
+      #:import-path "ariga.io/atlas-go-sdk"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-ariga-io-atlas
+           go-github-com-mattn-go-sqlite3))
+    (home-page "https://ariga.io/atlas-go-sdk")
+    (synopsis "SDK for building Atlas providers in Go")
+    (description
+     "This package provides an SDK for building ariga/atlas providers in Go.
+Atlas is a language-agnostic tool for managing and migrating database schemas
+using @code{DevOps} principles.")
+    (license license:asl2.0)))
+
 (define-public go-atomicgo-dev-cursor
   (package
     (name "go-atomicgo-dev-cursor")
