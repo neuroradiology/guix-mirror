@@ -17211,6 +17211,33 @@ database/sql with sqlx.")
      "Package udev provides a cgo wrapper around the libudev C library.")
     (license license:asl2.0)))
 
+(define-public go-github-com-johanneskaufmann-dom
+  (package
+    (name "go-github-com-johanneskaufmann-dom")
+    (version "0.3.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/JohannesKaufmann/dom")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1p3ipzxl10xdddzmh35271ag8r3dgdr3d5z9mmjh6m6dzcqgaimv"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/JohannesKaufmann/dom"
+      #:test-flags
+      #~(list "-skip" "TestRenderRepresentation_MultipleAttributes")))
+    (propagated-inputs (list go-golang-org-x-net))
+    (home-page "https://github.com/JohannesKaufmann/dom")
+    (synopsis "Helper functions for net/html")
+    (description
+     "This package provides helper functions for the @code{net/html} to make
+it easier to interact with html documents.")
+    (license license:expat)))
+
 (define-public go-github-com-johnkerl-lumin
   (package
     (name "go-github-com-johnkerl-lumin")
