@@ -6483,6 +6483,52 @@ maps by key or key-path, including wildcards.")
 @code{exec.LookPath()}.")
     (license license:bsd-2)))
 
+(define-public go-github-com-clickhouse-ch-go
+  (package
+    (name "go-github-com-clickhouse-ch-go")
+    (version "0.73.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ClickHouse/ch-go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "187hl1ww4dzhsp6arq3pkai3swcm6alxgnq6lm9n6bgs60qgsjq3"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/ClickHouse/ch-go"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-cenkalti-backoff-v4
+           go-github-com-dmarkham-enumer
+           go-github-com-dustin-go-humanize
+           go-github-com-go-faster-city
+           go-github-com-go-faster-errors
+           go-github-com-google-go-github-v43
+           go-github-com-google-uuid
+           go-github-com-hashicorp-go-version
+           go-github-com-jackc-puddle-v2
+           go-github-com-klauspost-compress
+           go-github-com-pierrec-lz4-v4
+           go-github-com-segmentio-asm
+           go-go-opentelemetry-io-otel
+           go-go-opentelemetry-io-otel-metric
+           go-go-opentelemetry-io-otel-sdk
+           go-go-opentelemetry-io-otel-trace
+           go-go-uber-org-multierr
+           go-go-uber-org-zap
+           go-golang-org-x-crypto
+           go-golang-org-x-oauth2
+           go-golang-org-x-sync))
+    (home-page "https://github.com/ClickHouse/ch-go")
+    (synopsis "ch")
+    (description "Package ch implements @code{ClickHouse} client.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-client9-misspell
   (package
     (name "go-github-com-client9-misspell")
