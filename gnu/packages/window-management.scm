@@ -3,6 +3,7 @@
 ;;; Copyright © 2015 Eric Dvorsak <eric@dvorsak.fr>
 ;;; Copyright © 2015 Siniša Biđin <sinisa@bidin.eu>
 ;;; Copyright © 2015, 2016, 2022 Eric Bavier <bavier@posteo.net>
+;;; Copyright © 2015-2016 Leo Famulari <leo@famulari.name>
 ;;; Copyright © 2015 xd1le <elisp.vim@gmail.com>
 ;;; Copyright © 2015 Paul van der Walt <paul@denknerd.org>
 ;;; Copyright © 2016 Danny Milosavljevic <dannym@scratchpost.org>
@@ -170,6 +171,7 @@
   #:use-module (gnu packages monitoring)
   #:use-module (gnu packages mpd)
   #:use-module (gnu packages music)
+  #:use-module (gnu packages ncurses)
   #:use-module (gnu packages pantheon)
   #:use-module (gnu packages pciutils)
   #:use-module (gnu packages pcre)
@@ -357,6 +359,40 @@ the @code{.../share/quickshell} path in the package.")
                matugen
                qtmultimedia
                wl-clipboard)))))
+
+(define-public dvtm
+  (package
+    (name "dvtm")
+    (version "0.15")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "http://www.brain-dump.org/projects/dvtm/dvtm-"
+                           version ".tar.gz"))
+       (sha256
+        (base32
+         "0475w514b7i3gxk6khy8pfj2gx9l7lv2pwacmq92zn1abv01a84g"))))
+    (build-system gnu-build-system)
+    (arguments
+     `(#:make-flags
+       (list "CC=gcc"
+             (string-append "PREFIX=" (assoc-ref %outputs "out")))
+       #:phases
+       (modify-phases %standard-phases
+         (delete 'configure)
+         (delete 'check))))             ; No tests.
+    (inputs (list ncurses))
+    (home-page "https://www.brain-dump.org/projects/dvtm/")
+    (synopsis "Tiling window management for the console")
+    (description
+     "dvtm brings the concept of tiling window management, popularized by
+X11-window managers like dwm, to the console.  As a console window manager it
+tries to make it easy to work with multiple console based programs.")
+    ;; "dvtm reuses some code of dwm and is released under the same MIT/X11
+    ;; license. The terminal emulation part is licensed under the ISC license."
+    ;; source: http://www.brain-dump.org/projects/dvtm/#license
+    (license (list license:expat
+                   license:isc))))
 
 (define-public fvwm3
   (package
