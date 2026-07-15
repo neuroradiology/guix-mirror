@@ -366,21 +366,24 @@ the @code{.../share/quickshell} path in the package.")
     (version "0.15")
     (source
      (origin
-       (method url-fetch)
-       (uri (string-append "http://www.brain-dump.org/projects/dvtm/dvtm-"
-                           version ".tar.gz"))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/martanne/dvtm")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
         (base32
-         "0475w514b7i3gxk6khy8pfj2gx9l7lv2pwacmq92zn1abv01a84g"))))
+         "1fsdcca3543ark26qrlq0y3gpi9qxg0dqns815pap9vy876qw2l1"))))
     (build-system gnu-build-system)
     (arguments
-     `(#:make-flags
-       (list "CC=gcc"
-             (string-append "PREFIX=" (assoc-ref %outputs "out")))
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'configure)
-         (delete 'check))))             ; No tests.
+     (list
+      #:make-flags
+      #~(list (string-append "CC=" #$(cc-for-target))
+              (string-append "PREFIX=" #$output))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (delete 'check))))             ; No tests.
     (inputs (list ncurses))
     (home-page "https://www.brain-dump.org/projects/dvtm/")
     (synopsis "Tiling window management for the console")
@@ -388,9 +391,7 @@ the @code{.../share/quickshell} path in the package.")
      "dvtm brings the concept of tiling window management, popularized by
 X11-window managers like dwm, to the console.  As a console window manager it
 tries to make it easy to work with multiple console based programs.")
-    ;; "dvtm reuses some code of dwm and is released under the same MIT/X11
-    ;; license. The terminal emulation part is licensed under the ISC license."
-    ;; source: http://www.brain-dump.org/projects/dvtm/#license
+    ;; See <https://github.com/martanne/dvtm#license>
     (license (list license:expat
                    license:isc))))
 
