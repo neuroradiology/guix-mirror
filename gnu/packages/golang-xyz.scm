@@ -13435,6 +13435,31 @@ execution.")
     (license (list license:freetype
                    license:gpl2+))))
 
+(define-public go-github-com-golang-sql-civil
+  (package
+    (name "go-github-com-golang-sql-civil")
+    (version "0.0.0-20220223132316-b832511892a9")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/golang-sql/civil")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "152smf33psdad1222jrabpkl7yvkzw8k66hyypn5gj07943gsk10"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/golang-sql/civil"))
+    (home-page "https://github.com/golang-sql/civil")
+    (synopsis "Civil Date and Time")
+    (description
+     "Package civil implements types for civil time, a time-zone-independent
+representation of time that follows the rules of the proleptic Gregorian
+calendar with exactly 24-hour days, 60-minute hours, and 60-second minutes.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-golang-sql-sqlexp
   (package
     (name "go-github-com-golang-sql-sqlexp")
