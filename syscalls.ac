@@ -82,7 +82,7 @@ GUIX_COMPUTE_INT([F_WRLCK], [#include <fcntl.h>])
 GUIX_COMPUTE_INT([F_UNLCK], [#include <fcntl.h>])
 
 
-GUIX_COMPUTE_INT([BLKRRPART], [#include <sys/mount.h>])
+GUIX_COMPUTE_INT([BLKRRPART], [#include <sys/mount.h>], [BLKRRPART=#f])
 
 GUIX_COMPUTE_INT([RNDADDTOENTCNT], [#include <linux/random.h>])
 
