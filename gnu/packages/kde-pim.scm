@@ -1606,11 +1606,13 @@ and retrieving certificates from LDAP servers.")
        (sha256
         (base32 "1h91d39khwmr4c6380w53nf112z9nk5zrd811q82hd7a8l4rivg1"))))
     (build-system qt-build-system)
+    ;; These packages provide the required D-Bus services.
+    (propagated-inputs
+     (list akonadi kdepim-runtime kio kwallet))
     (native-inputs
      (list extra-cmake-modules dbus kdoctools))
     (inputs
-     (list akonadi
-           akonadi-contacts
+     (list akonadi-contacts
            akonadi-mime
            akonadi-search
            boost
@@ -1632,7 +1634,6 @@ and retrieving certificates from LDAP servers.")
            kiconthemes
            kidentitymanagement
            kimap
-           kio
            kitemmodels
            kitemviews
            kjobwidgets
@@ -1655,7 +1656,6 @@ and retrieving certificates from LDAP servers.")
            ktextwidgets
            kuserfeedback
            ktnef
-           kwallet
            kwidgetsaddons
            kwindowsystem
            kxmlgui
