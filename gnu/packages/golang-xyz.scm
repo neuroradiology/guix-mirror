@@ -13435,6 +13435,31 @@ execution.")
     (license (list license:freetype
                    license:gpl2+))))
 
+(define-public go-github-com-golang-sql-sqlexp
+  (package
+    (name "go-github-com-golang-sql-sqlexp")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/golang-sql/sqlexp")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0g7apf8mfzrzh1dzkhskbiabb8xc6ghbnxnc4bdk9hzgvrv9c4hn"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/golang-sql/sqlexp"))
+    (home-page "https://github.com/golang-sql/sqlexp")
+    (synopsis "Experimental functions for database/sql")
+    (description
+     "This provides interfaces and functions that may be adopted into the
+database/sql package in the future.  All features may change or be removed in
+the future.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-golangplus-bytes
   (package
     (name "go-github-com-golangplus-bytes")
