@@ -32,6 +32,7 @@
   #:use-module (srfi srfi-9 gnu)
   #:use-module (system base lalr)
   #:use-module (rnrs enums)
+  #:use-module (guix packages)
   #:use-module (guix utils)
   #:export (read-cabal
             eval-cabal
@@ -841,7 +842,14 @@ the ordering operation and the version."
 
   (define (impl haskell)
     (let*-values (((comp-name comp-ver)
-                   (comp-name+version (or (assoc-ref env "impl") "ghc")))
+                   (comp-name+version
+                    (or (assoc-ref env "impl")
+                        ;; Resolve ghc lazily so that (gnu packages ...) does
+                        ;; not end up in the closure of this module.
+                        (let ((ghc (module-ref (resolve-interface
+                                                '(gnu packages haskell))
+                                               'ghc)))
+                          (string-append "ghc-" (package-version ghc))))))
                   ((spec-name spec-op spec-ver)
                    (comp-spec-name+op+version haskell)))
       (if (and spec-ver comp-ver)

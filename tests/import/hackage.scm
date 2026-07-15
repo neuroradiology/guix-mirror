@@ -22,7 +22,9 @@
 (define-module (test-hackage)
   #:use-module (guix import cabal)
   #:use-module (guix import hackage)
+  #:use-module (guix packages)
   #:use-module (guix tests)
+  #:use-module (gnu packages haskell)
   #:use-module (srfi srfi-64)
   #:use-module (ice-9 match))
 
@@ -198,6 +200,23 @@ executable cabal
     mtl        >= 2.0      && < 3
 ")
 
+;; Check compiler implementation defaulting to our latest ghc.
+(define test-cabal-11
+  (string-append "name: foo
+version: 1.0.0
+homepage: http://test.org
+synopsis: synopsis
+description: description
+license: BSD3
+library
+  if impl(ghc < 0.0)
+    Build-depends: ghc-a
+  if impl(ghc == " (package-version ghc) ")
+    Build-depends:
+      HTTP       >= 4000.2.5 && < 4000.3,
+      mtl        >= 2.0      && < 3
+"))
+
 ;; A fragment of a real Cabal file with minor modification to check precedence
 ;; of 'and' over 'or', missing final newline, spaces between keywords and
 ;; parentheses and between key and column.
@@ -332,7 +351,8 @@ library
     ('license 'license:bsd-3)))
 
 (test-assert "hackage->guix-package test 6"
-  (eval-test-with-cabal test-cabal-6 match-ghc-foo-6))
+  (eval-test-with-cabal test-cabal-6 match-ghc-foo-6
+                        #:cabal-environment '(("impl" . "ghc"))))
 
 (define-package-matcher match-ghc-foo-7
   ('package
@@ -404,6 +424,9 @@ library
 
 (test-assert "hackage->guix-package test 10"
   (eval-test-with-cabal test-cabal-10 match-ghc-foo-10))
+
+(test-assert "hackage->guix-package test 11"
+  (eval-test-with-cabal test-cabal-11 match-ghc-foo))
 
 ;; Check multi-line layouted description.
 (define test-cabal-multiline-layout
