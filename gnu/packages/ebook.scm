@@ -195,7 +195,9 @@ with Microsoft Compiled HTML (CHM) files.")
            libstemmer
            libusb
            libxkbcommon
-           onnxruntime
+           ;; onnxruntime could be added, but it is an expensive dependency, so
+           ;; by default do not include it.  See also piper things below.
+           ;; onnxruntime
            openssl
            optipng
            podofo
@@ -262,6 +264,15 @@ with Microsoft Compiled HTML (CHM) files.")
               (substitute* "setup/plugins_mirror.py"
                 (("href=\"//calibre-ebook.com/favicon.ico\"")
                  "href=\"favicon.ico\""))))
+          (add-after 'unpack 'skip-piper-tests
+            ;; Piper requires onnxruntime which is expensive to build,
+            ;; so we rather install calibre without it.
+            (lambda _
+              (substitute* "src/calibre/test_build.py"
+                (("exclusions = [^\n]*")
+                 "exclusions = {'piper'}")
+                (("def test_piper")
+                 "def _test_piper"))))
           (add-after 'unpack 'skip-7z-test ;FIXME: require py7zr >= 1.0
             (lambda _
               (substitute* "src/calibre/utils/seven_zip.py"
@@ -333,10 +344,9 @@ sip-include-dirs = [\""
               (setenv "CI" "true")
               ;; The Qt test complains about being unable to load all image
               ;; plugins, and I notice the available plugins list it shows
-              ;; lacks 'svg'. Adding qtsvg-5 doesn't fix it, so I'm not sure how
-              ;; to fix it.  TODO: Fix test and remove this.
-              (setenv "SKIP_QT_BUILD_TEST" "true")
-              (setenv "SKIP_SPEECH_TESTS" "true")))
+              ;; it lacks 'svg' and 'webm'. Adding qtsvg-5 doesn't fix it,
+              ;; so I'm not sure how to fix it.  TODO: Fix test and remove this.
+              (setenv "SKIP_QT_BUILD_TEST" "true")))
           (add-after 'install 'install-rapydscript
             (lambda _
               ;; Unset so QtWebengine doesn't dump temporary files here.
@@ -350,10 +360,31 @@ sip-include-dirs = [\""
           ;; compatible with the shim wrapper (taken from pip) we are using.
           (replace 'build
             (lambda _
-              (invoke "python" "setup.py" "build")))
+              ;; The piper extension requires onnxruntime, which is a very
+              ;; heavy dependency, so we prefer to skip building the extension.
+              ;;
+              ;; Instead of building all extensions through
+              ;;(invoke "python" "setup.py" "build")))
+              ;; we build all extensions except piper one by one, See
+              ;;   python setup.py build -h
+              ;; for a list of all extensions.
+              (for-each
+               (lambda (ext)
+                 (invoke "python" "setup.py" "build" "-1" ext))
+               (list "hunspell" "hyphen" "ffmpeg" "uchardet"
+                     "unicode_names" "speedup" "certgen"
+                     "html_syntax_highlighter"
+                     "tokenizer" "_patiencediff_c" "icu" "matcher"
+                     "sqlite_custom" "sqlite_extension" "lzx" "freetype" "msdes"
+                     "cPalmdoc" "bzzdec" "podofo" "html_as_json"
+                     "fast_css_transform" "fast_html_entities" "rcc_backend"
+                     "pictureflow" "progress_indicator" "imageops" "winutil"
+                     "wpd" "winfonts" "wintoast" "usbobserver" "cocoa" "libusb"
+                     "libmtp" "headless"))))
           (replace 'install
             (lambda _
               (invoke "python" "setup.py" "install"
+                      "--no-compile" ;don't compile piper anyway
                       (string-append "--prefix=" #$output))))
           (replace 'check
             (lambda* (#:key tests? #:allow-other-keys)
