@@ -424,6 +424,9 @@ interactive means to merge two files.")
               "1xd4y24qfsdfp3ndz7d5j49lkhbhpzgr13wrvsmx4izjgyvf11qk"))
             (patches (search-patches "findutils-localstatedir.patch"))))
    (build-system gnu-build-system)
+   (inputs (if (%current-target-system) ;; when cross-compiling provide host
+               (list bash-minimal)      ;; shell to which the shebang line of
+               '()))                    ;; installed shell scripts can refer
    (arguments
     `(#:configure-flags (list
                          ;; XXX: 32-bit Hurd platforms don't support 64bit time_t
