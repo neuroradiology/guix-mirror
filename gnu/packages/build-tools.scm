@@ -1161,7 +1161,7 @@ maintenance-related files, for convenience.")
 (define-public maak
   (package
     (name "maak")
-    (version "0.2.12")
+    (version "0.7.3")
     (source
      (origin
        (method git-fetch)
@@ -1170,7 +1170,7 @@ maintenance-related files, for convenience.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0566damp7339n8rs2dvvq80h07amygnn3nakj2wwav2fmb1yzgx1"))))
+        (base32 "0rka4w0xw8bcn3f8yg561mr13rj659nx7mx6blfyxp1xvn6gg4yy"))))
     (build-system guile-build-system)
     (arguments
      (list
@@ -1188,9 +1188,12 @@ maintenance-related files, for convenience.")
                               (string-append share "/scripts/"))
                 (install-file "scripts/maak-completion.bash"
                                       (string-append share "/scripts/"))
+                (install-file "scripts/maak-completion.zsh"
+                              (string-append share "/scripts/"))
+                (install-file "scripts/maak-completion.fish"
+                              (string-append share "/scripts/"))
                 (chmod (string-append bin "/maak") #o755)))))))
-    (native-inputs (list guile-3.0))
-    (inputs (list guile-3.0 bash-minimal))
+    (propagated-inputs (list guile-3.0 bash-minimal coreutils util-linux))
     (home-page "https://codeberg.org/jjba23/maak")
     (synopsis "Command runner à la Make using Guile Scheme")
     (description
