@@ -806,6 +806,66 @@ recursively any exported one.  It also won't merge structs inside
 maps (because they are not addressable using Go reflection).")
     (license license:bsd-3)))
 
+(define-public go-entgo-io-ent
+  (package
+    (name "go-entgo-io-ent")
+    (version "0.14.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ent/ent")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bl8krndyh9qr9gaglpq2ccvrp0kqmkirafl1a5gp7m2ihqzqh56"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f ;FIXME: Tests require unpackaged dependency
+      #:embed-files
+      #~(list ".README.md" "charset2collate" "charset2collate.maria"
+              "collate2charset" "collate2charset.maria")
+      #:import-path "entgo.io/ent"
+      ;; TestLoad* fails with import cycle issue; others require network
+      #:test-flags
+      #~(list "-skip"
+              (string-join (list "TestLoad"
+                                 "TestLoadSpecific"
+                                 "TestGremlin"
+                                 "TestMySQL"
+                                 "TestMaria"
+                                 "TestPostgres") "|"))))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-ariga-io-atlas
+           go-ariga-io-atlas-go-sdk
+           go-github-com-alecthomas-kong
+           go-github-com-data-dog-go-sqlmock
+           go-github-com-go-openapi-inflect
+           go-github-com-go-sql-driver-mysql
+           go-github-com-google-uuid
+           go-github-com-gorilla-websocket
+           go-github-com-lib-pq
+           go-github-com-jessevdk-go-flags
+           go-github-com-json-iterator-go
+           go-github-com-mattn-go-sqlite3
+           go-github-com-mitchellh-mapstructure
+           go-github-com-modern-go-reflect2
+           go-github-com-olekukonko-tablewriter
+           go-github-com-spf13-cobra
+           go-go-opencensus-io
+           ;; go-gocloud-dev
+           go-golang-org-x-sync
+           go-golang-org-x-tools
+           go-golang-org-x-tools-go-packages-packagestest))
+    (home-page "https://entgo.io/ent")
+    (synopsis "Entity framework for golang")
+    (description
+     "Package ent is the interface between end-user schemas and entc (ent codegen).")
+    (license license:asl2.0)))
+
 (define-public go-fortio-org-safecast
   (package
     (name "go-fortio-org-safecast")
