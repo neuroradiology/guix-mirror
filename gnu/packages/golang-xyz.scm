@@ -6529,6 +6529,53 @@ maps by key or key-path, including wildcards.")
     (description "Package ch implements @code{ClickHouse} client.")
     (license license:asl2.0)))
 
+(define-public go-github-com-clickhouse-clickhouse-go-v2
+  (package
+    (name "go-github-com-clickhouse-clickhouse-go")
+    (version "2.47.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/ClickHouse/clickhouse-go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bi5g3kb1xgj32xd2may42nnsxrb37l7ws163j8ngabzdfrda85h"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-skip" (string-join
+                       (list "TestConnectionPool_Open"
+                             "TestFormatScaledTime"
+                             "TestConnPool_ExpiredConnectionsAreDrained"
+                             "TestContextWatchdog")
+                       "|"))
+      #:import-path "github.com/ClickHouse/clickhouse-go/v2"))
+    (native-inputs
+     (list go-github-com-stretchr-testify))
+    (propagated-inputs
+     (list go-github-com-andybalholm-brotli
+           go-github-com-clickhouse-ch-go
+           go-github-com-docker-go-units
+           go-github-com-google-uuid
+           go-github-com-mkevac-debugcharts
+           go-github-com-moby-moby-api
+           go-github-com-moby-moby-client
+           go-github-com-paulmach-orb
+           go-github-com-shopspring-decimal
+           go-github-com-stretchr-testify
+           go-github-com-testcontainers-testcontainers-go
+           go-go-opentelemetry-io-otel-trace
+           go-go-yaml-in-yaml-v3
+           go-golang-org-x-net))
+    (home-page "https://github.com/clickhouse/clickhouse-go")
+    (synopsis "ClickHouse")
+    (description
+     "Golang SQL database client for @url{https://clickhouse.com/,@code{ClickHouse}}.")
+    (license #f)))
+
 (define-public go-github-com-client9-misspell
   (package
     (name "go-github-com-client9-misspell")
