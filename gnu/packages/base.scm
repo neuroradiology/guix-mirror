@@ -130,7 +130,11 @@ command-line arguments, multiple languages, and so on.")
             (patches (search-patches "grep-timing-sensitive-test.patch"))))
    (build-system gnu-build-system)
    (native-inputs (list perl))                   ;some of the tests require it
-   (inputs (list pcre2))
+   (inputs (append
+            (if (%current-target-system) ;; when cross-compiling provide host
+		(list bash-minimal)      ;; shell to which the shebang line of
+		'())                     ;; installed shell scripts can refer
+            (list pcre2)))
    (arguments
     (list #:configure-flags #~(list "--enable-perl-regexp")
           #:phases
