@@ -63,7 +63,6 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages build-tools)
   #:use-module (gnu packages check)
-  #:use-module (gnu packages certs)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages dns)
   #:use-module (gnu packages docbook)
@@ -161,8 +160,7 @@ in intelligent transportation networks.")
         (base32 "0a7qxkfaj7ayq5b3vw850h6ndr88f37ygmbk3qaa64s8v929zz89"))))
     (build-system gnu-build-system)
     (native-inputs
-     (list nss-certs                    ;default certificates
-           pkg-config
+     (list pkg-config
            python-minimal))             ;to generate some headers
     (inputs
      (append (list libffi libtasn1)
@@ -175,20 +173,9 @@ in intelligent transportation networks.")
       #~(list (string-append
                "--with-trust-paths="
                (string-join
-                '("/etc/ssl/certs/ca-certificates.crt" ;debian, gentoo, etc.
+                '("/etc/ssl/certs/ca-certificates.crt" ;guix, debian, gentoo, etc.
                   "/etc/pki/tls/certs/ca-bundle.crt"   ;fedora, centos
-                  "/var/lib/ca-certificates/ca-bundle.pem"
-                  ;; It's not enough to point directly to the nss-certs'
-                  ;; etc/ssl/certs directory; we must ensure the .pem
-                  ;; certificates from a directory are found under the
-                  ;; anchors/ subdirectory to be trusted (see:
-                  ;; https://p11-glue.github.io/p11-glue/p11-kit/
-                  ;; manual/trust-module.html#trust-files).
-                  #$(file-union
-                     "nss-certs"
-                     `(("anchors"
-                        ,(file-append (this-package-native-input "nss-certs")
-                                      "/etc/ssl/certs")))))
+                  "/var/lib/ca-certificates/ca-bundle.pem") ;opensuse
                 ":")))))
     (native-search-paths
      (list (search-path-specification
