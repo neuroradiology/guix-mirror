@@ -1089,7 +1089,7 @@ single-user deployments.")
 (define-public git-pages-cli
   (package
     (name "git-pages-cli")
-    (version "1.9.0")
+    (version "1.10.0")
     (source
      (origin
        (method git-fetch)
@@ -1098,7 +1098,7 @@ single-user deployments.")
               (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ijkbc9d4jh5hn9lmcb39v0x03nbrf4zgzm0mb0c1p132py8p2mn"))))
+        (base32 "01vc9wg1ygi08y42v9gdffbxnxn2mf2c6hcw240i5w4xs28pm1hq"))))
     (build-system go-build-system)
     (arguments
      (list
