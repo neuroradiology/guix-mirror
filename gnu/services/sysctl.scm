@@ -1,5 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2017 Sou Bunnbu <iyzsong@member.fsf.org>
+;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -65,6 +66,9 @@
        (shepherd-service
         (documentation "Configure kernel parameters at boot.")
         (provision '(sysctl))
+        ;; The sysctl service may be configured to set parameters that are
+        ;; only available after certain kernel modules have been loaded.
+        (requirement '(kernel-module-loader))
         (start #~(lambda _
                    (zero? (system* #$sysctl "--load" #$sysctl.conf))))
         (one-shot? #t))))))
