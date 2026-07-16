@@ -71,6 +71,20 @@
          (match (bar (z 21) (x (/ z 3)))
            (($ <bar> 7 42 21) #t)))))
 
+(test-assert "define-record-type* with let* behavior & custom bindings"
+  ;; Make sure field initializers can refer to each other as if they were in
+  ;; a 'let*'.
+  (begin
+    (define-record-type* <bar> bar make-bar
+      foo?
+      (x bar-x)
+      (y bar-y (default (+ 40 2)))
+      (z bar-z))
+    (and (match (bar (let ((xx 1))) (x xx) (y (+ x 1)) (z (* y 2)))
+           (($ <bar> 1 2 4) #t))
+         (match (bar (x 7) (bindings ((z (* x 3)))) (z z))
+           (($ <bar> 7 42 21) #t)))))
+
 (test-assert "define-record-type* & inherit"
   (begin
     (define-record-type* <foo> foo make-foo
@@ -96,10 +110,12 @@
       (baz foo-baz (default (+ 40 2))))
     (let* ((a (foo (bar 77)))
            (b (foo (inherit a) (bar 1) (baz (+ bar 1))))
-           (c (foo (inherit b) (baz 2) (bar (- baz 1)))))
+           (c (foo (inherit b) (baz 2) (bar (- baz 1))))
+           (d (foo (inherit c) (let ((baz 3))) (bar baz))))
      (and (match a (($ <foo> 77 42) #t))
           (match b (($ <foo> 1 2) #t))
-          (equal? b c)))))
+          (equal? b c)
+          (match d (($ <foo> 3 2) #t))))))
 
 (test-assert "define-record-type* & inherit & innate"
   (begin

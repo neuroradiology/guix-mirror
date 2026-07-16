@@ -148,6 +148,12 @@ of TYPE matches the expansion-time ABI."
         #:defaults defaults)
      (define-syntax name
        (lambda (s)
+         (define custom-bindings
+           (lset-difference
+            eq?
+            '(let let* bindings custom-bindings locals shorthands)
+            '(expected ...)))
+
          (define (record-inheritance orig-record field+value)
            ;; Produce code that returns a record identical to ORIG-RECORD,
            ;; except that values for the FIELD+VALUE alist prevail.
@@ -159,7 +165,8 @@ of TYPE matches the expansion-time ABI."
 
            ;; Make sure there are no unknown field names.
            (let* ((fields     (map (compose car syntax->datum) field+value))
-                  (unexpected (lset-difference eq? fields '(expected ...))))
+                  (unexpected (lset-difference eq? fields '(expected ...)))
+                  (unexpected (lset-difference eq? unexpected custom-bindings)))
              (when (pair? unexpected)
                (record-error 'name s "extraneous field initializers ~a"
                              unexpected)))
@@ -276,21 +283,27 @@ record type '~a' shadows local variable~%"
 
          (define (field-bindings field+value)
            ;; Return field to value bindings, for use in 'let*' below.
-           (map (lambda (field+value)
-                  (syntax-case field+value ()
-                    ((field value)
-                     #`(field
-                        #,(wrap-field-value #'field #'value)))))
-                field+value))
+           (append-map (lambda (field+value)
+                         (syntax-case field+value ()
+                           ((bind ((field value) (... ...)))
+                            (memq (syntax->datum #'bind) custom-bindings)
+                            #`((field value) (... ...)))
+                           ((field value)
+                            #`((field
+                               #,(wrap-field-value #'field #'value))))))
+                       field+value))
 
          (define (field-bindings/inheritance parent field+value)
            ;; Return field to value bindings, for use in 'let*' below.
-           (map (lambda (field+value)
-                  (syntax-case field+value ()
-                    ((field value)
-                     #`(field
-                        #,(wrap-field-value #'field #'value parent)))))
-                field+value))
+           (append-map (lambda (field+value)
+                         (syntax-case field+value ()
+                           ((bind ((field value) (... ...)))
+                            (memq (syntax->datum #'bind) custom-bindings)
+                            #`((field value) (... ...)))
+                           ((field value)
+                            #`((field
+                               #,(wrap-field-value #'field #'value parent))))))
+                       field+value))
 
          (syntax-case s (inherit expected ...)
            ((_ (inherit orig-record) (field value) (... ...))
@@ -310,7 +323,8 @@ record type '~a' shadows local variable~%"
               ;; Pass S to make sure source location info is preserved.
               (report-duplicate-field-specifier 'name s)
 
-              (let ((fields (append fields (map car default-values))))
+              (let ((fields (append (lset-difference eq? fields custom-bindings)
+                                    (map car default-values))))
                 (cond ((lset= eq? fields '(expected ...))
                        #`(let* #,(field-bindings
                                   #'((field value) (... ...)))
