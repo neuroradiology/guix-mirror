@@ -9340,7 +9340,7 @@ compressed JSON header blocks.
 (define-public nghttp3
   (package
     (name "nghttp3")
-    (version "1.11.0")
+    (version "1.17.0")
     (source
      (origin
        (method url-fetch)
@@ -9349,7 +9349,7 @@ compressed JSON header blocks.
                            "nghttp3-" version ".tar.gz"))
        (sha256
         (base32
-         "04ds0h2ppajx9brafd9rx4k9jsqm6cb0qjkj2lvpps1d5bd0pliw"))))
+         "1xdqjkps3dbx8w1l81h573n78b2nf077j3dxk8gs8x1if0z1fdcn"))))
     (build-system gnu-build-system)
     (native-inputs
      (list pkg-config))
