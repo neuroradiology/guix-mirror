@@ -280,17 +280,18 @@ for more user-friendly packages.")
 (define-public ghc-http-client-tls
   (package
     (name "ghc-http-client-tls")
-    (version "0.3.6.4")
+    (version "0.4.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "http-client-tls" version))
        (sha256
-        (base32 "18qqzif376hv5lqv1c7sp4b90mq5cyfhybip472j9fcaxrph0mkp"))))
+        (base32 "0g5fhkfyc0lc2j4v2hkx0d610jqbf44sqkcag2qpnra6y16g2731"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "http-client-tls")))
     (inputs (list ghc-data-default
                   ghc-http-client
+                  ghc-cryptohash-md5
                   ghc-crypton-connection
                   ghc-network
                   ghc-tls
@@ -302,8 +303,7 @@ for more user-friendly packages.")
     (native-inputs (list ghc-hspec))
     (arguments
      `(#:tests? #f ; Tests require Internet access
-       #:cabal-revision ("2"
-                         "1wqn9mjwsk5qgir5l1mj74p5k8zzpvkvdhdrbsiqx8y3b4ns7q7g")))
+       ))
     (home-page "https://github.com/snoyberg/http-client")
     (synopsis "Backend for http-client using the TLS library")
     (description
