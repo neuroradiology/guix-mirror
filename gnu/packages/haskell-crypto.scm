@@ -29,6 +29,7 @@
   #:use-module (gnu packages haskell)
   #:use-module (gnu packages haskell-check)
   #:use-module (gnu packages haskell-xyz)
+  #:use-module (gnu packages haskell-web)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages tls)
   #:use-module (guix build-system haskell)
@@ -942,25 +943,29 @@ guidelines.")
 (define-public ghc-tls
   (package
     (name "ghc-tls")
-    (version "2.1.8")
+    (version "2.4.3")
     (source (origin
               (method url-fetch)
               (uri (hackage-uri "tls" version))
               (sha256
                (base32
-                "1csdy3426lva1a5f7gh9qm96vzfraqj91jbxlm79wbf1jsdzfhsq"))))
+                "0lf5m70n4b65izxnz4k7zq2dr4lhd4l7237gglmrvy8s2f2hzpd2"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "tls")))
     (inputs (list ghc-asn1-types
                   ghc-asn1-encoding
                   ghc-base16-bytestring
+                  ghc-base64-bytestring
                   ghc-cereal
                   ghc-crypton
                   ghc-crypton-x509
                   ghc-crypton-x509-store
                   ghc-crypton-x509-validation
                   ghc-data-default
+                  ghc-ech-config
+                  ghc-hpke
                   ghc-memory
+                  ghc-mlkem
                   ghc-network
                   ghc-serialise
                   ghc-transformers
