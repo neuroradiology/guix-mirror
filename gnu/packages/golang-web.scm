@@ -5999,6 +5999,80 @@ Features:
 @end itemize")
     (license license:expat)))
 
+(define-public go-github-com-d99kris-nchat-lib-wmchat-go
+  (package
+    (name "go-github-com-d99kris-nchat-lib-wmchat-go")
+    (version "5.16.9")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/d99kris/nchat")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "11aj6dilxkb32324mnmyswz6s28cxxwqdf6iaw0dm7w62g6hnpqy"))
+       (snippet
+        #~(begin
+            (use-modules (guix build utils)
+                         (ice-9 ftw))
+            (let ((sub "lib/wmchat/go"))
+              (letrec
+                  ((proc
+                    (lambda (path)
+                      (let ((dir (dirname path)))
+                        (with-directory-excursion
+                            dir
+                          (for-each
+                           delete-file-recursively
+                           (scandir
+                            "." (lambda (f)
+                                  (not
+                                   (member
+                                    f (list "." ".." (basename path))))))))
+                        (if (string=? dir ".") '() (cons dir (proc dir)))))))
+                (proc sub))
+              (substitute* (string-append sub "/go.mod")
+                (("replace go.mau.fi/whatsmeow => ./ext/whatsmeow") ""))
+              (delete-file-recursively
+               (string-append sub "/CMakeLists.txt")))))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ;This package is a sub-module of nchat
+      #:import-path "github.com/d99kris/nchat/lib/wmchat/go"
+      #:unpack-path "github.com/d99kris/nchat"
+      #:embed-files
+      #~(list ".*\\.sql"
+              ".*\\.json"
+              ".*\\.argo")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'build-install-libcgowm
+            (lambda _
+              (with-directory-excursion
+                  "src/github.com/d99kris/nchat/lib/wmchat/go"
+                (invoke "go" "build" "-buildmode=c-shared"
+                        "-o" "libcgowm.so" ".")
+                (for-each (lambda (file dir)
+                            (install-file file
+                                          (string-append #$output dir)))
+                          '("libcgowm.so" "libcgowm.h")
+                          '("/lib" "/include"))))))))
+    (propagated-inputs
+     (list go-github-com-d99kris-nchat-lib-wmchat-go-ext-whatsmeow
+           go-github-com-mattn-go-sqlite3
+           go-github-com-mdp-qrterminal
+           go-github-com-skip2-go-qrcode
+           go-go-mau-fi-libsignal
+           go-google-golang-org-protobuf))
+    (home-page "https://github.com/d99kris/nchat")
+    (synopsis "Do sub-module for @code{nchat}")
+    (description
+     "This package provides the Go sub-module to build the @code{libcgowm},
+a whatsapp protocal library on @code{nchat} messaging package.")
+    (license license:expat)))
+
 (define-public go-github-com-danielgtaylor-huma-v2
   (package
     (name "go-github-com-danielgtaylor-huma-v2")
