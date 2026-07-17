@@ -38,6 +38,7 @@
   #:use-module (guix build-system perl)
   #:use-module (gnu packages)
   #:use-module (gnu packages admin)
+  #:use-module (gnu packages build-tools)
   #:use-module (gnu packages autotools)
   #:use-module (gnu packages fontutils)
   #:use-module (gnu packages gcc)
@@ -224,6 +225,35 @@ multiple inheritance and public and private classes and variables.")
      "Jim Tcl is a small-footprint implementation of the Tcl programming
 language.")
     (license license:bsd-2)))
+
+(define-public jimtcl-boot1
+  (package/inherit jimtcl-boot0
+    (name "jimtcl-boot1")
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f                       ; No need for a bootstrap package.
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'configure
+            (lambda _
+              (invoke "autosetup"
+                      (string-append "--prefix=" #$output))))
+          (add-before 'check 'delete-failing-tests
+            (lambda _
+              ;; INFO: tests/ssl.test requires internet access.
+              (delete-file "tests/ssl.test")))
+          #$@(if (target-32bit?)
+                 #~((add-after 'unpack 'delete-failing-tests/32bit
+                      (lambda _
+                        (delete-file "tests/file.test"))))
+                 #~()))))
+    (inputs
+     (list openssl))
+    (native-inputs
+     (list autosetup-boot0
+           ;; INFO: tests/posix.test require hostname, provided by inetutils.
+           inetutils))))
 
 (define-public jimtcl
   (package
