@@ -5512,6 +5512,10 @@ fn main() {
   (crate-source "console" "0.16.3"
                 "11zwz1vnfr0nx6dyjx0gjymp8864y5hxwf01ynfd2s8kapsqlknn"))
 
+(define rust-console-0.16.4
+  (crate-source "console" "0.16.4"
+                "0z5sik90c39ywvkdkdc5bqrkbj441ycmvf21mn7yizpnlijz9rag"))
+
 (define rust-console-api-0.5.0
   (crate-source "console-api" "0.5.0"
                 "13mi2vlqhill22hm2kjj2147miyz075pf04phf557wfrni9md2f2"))
@@ -15163,6 +15167,10 @@ fn main() {
 (define rust-insta-1.47.2
   (crate-source "insta" "1.47.2"
                 "0kh9gspras3vhvx8wkygnw2wzlwjln7gwzgks8g4194kxd464jkv"))
+
+(define rust-insta-1.48.0
+  (crate-source "insta" "1.48.0"
+                "10kbxza7vzj4nvkga8r3rfn6z8i3hnh47bnnb1f429n9x3zgiw46"))
 
 (define rust-insta-cmd-0.6.0
   (crate-source "insta-cmd" "0.6.0"
@@ -28096,6 +28104,10 @@ fn main() {
 (define rust-simd-abstraction-0.7.1
   (crate-source "simd-abstraction" "0.7.1"
                 "11v9hy8qg0b4qypz2p75ijv41ln1rssk6qilz0gwbbfaayfb5bcw"))
+
+(define rust-simd-adler32-0.3.10
+  (crate-source "simd-adler32" "0.3.10"
+                "1sny4y2qa5mwyxx5x59ln2p02vsdh92004njlslnx98imjc9489s"))
 
 (define rust-simd-adler32-0.3.7
   (crate-source "simd-adler32" "0.3.7"
@@ -77171,6 +77183,93 @@ fn main() {
                                  rust-version-compare-0.2.0
                                  rust-version-check-0.9.4
                                  rust-winnow-0.7.13))
+                     (quickenv =>
+                               (list rust-adler2-2.0.1
+                                     rust-aho-corasick-1.1.4
+                                     rust-ansi-width-0.1.0
+                                     rust-anstyle-1.0.14
+                                     rust-anyhow-1.0.103
+                                     rust-arrayref-0.3.9
+                                     rust-arrayvec-0.7.8
+                                     rust-base64-0.22.1
+                                     rust-bitflags-2.13.1
+                                     rust-blake3-1.8.5
+                                     rust-block2-0.6.2
+                                     rust-cc-1.2.67
+                                     rust-cfg-if-1.0.4
+                                     rust-cfg-aliases-0.2.1
+                                     rust-clap-4.6.2
+                                     rust-clap-builder-4.6.2
+                                     rust-clap-derive-4.6.1
+                                     rust-clap-lex-1.1.0
+                                     rust-console-0.16.4
+                                     rust-constant-time-eq-0.4.2
+                                     rust-cpufeatures-0.3.0
+                                     rust-crc32fast-1.5.0
+                                     rust-ctrlc-3.5.2
+                                     rust-dialoguer-0.12.0
+                                     rust-dispatch2-0.3.1
+                                     rust-either-1.16.0
+                                     rust-encode-unicode-1.0.0
+                                     rust-env-filter-2.0.0
+                                     rust-env-home-0.1.0
+                                     rust-env-logger-0.11.11
+                                     rust-errno-0.2.8
+                                     rust-errno-0.3.14
+                                     rust-errno-dragonfly-0.1.2
+                                     rust-exec-0.3.1
+                                     rust-fastrand-2.4.1
+                                     rust-find-msvc-tools-0.1.9
+                                     rust-flate2-1.1.9
+                                     rust-getrandom-0.4.3
+                                     rust-heck-0.5.0
+                                     rust-hex-0.4.3
+                                     rust-insta-1.48.0
+                                     rust-insta-cmd-0.6.0
+                                     rust-itoa-1.0.18
+                                     rust-libc-0.2.186
+                                     rust-linux-raw-sys-0.12.1
+                                     rust-log-0.4.33
+                                     rust-maplit-1.0.2
+                                     rust-memchr-2.8.3
+                                     rust-miniz-oxide-0.8.9
+                                     rust-nix-0.31.3
+                                     rust-objc2-0.6.4
+                                     rust-objc2-encode-4.1.0
+                                     rust-once-cell-1.21.4
+                                     rust-proc-macro2-1.0.106
+                                     rust-quote-1.0.46
+                                     rust-r-efi-6.0.0
+                                     rust-regex-1.13.1
+                                     rust-regex-automata-0.4.16
+                                     rust-regex-syntax-0.8.11
+                                     rust-rustix-1.1.4
+                                     rust-serde-1.0.228
+                                     rust-serde-core-1.0.228
+                                     rust-serde-derive-1.0.228
+                                     rust-serde-json-1.0.150
+                                     rust-shell-words-1.1.1
+                                     rust-shlex-2.0.1
+                                     rust-simd-adler32-0.3.10
+                                     rust-similar-2.7.0
+                                     rust-strip-ansi-escapes-0.2.1
+                                     rust-syn-2.0.119
+                                     rust-tempfile-3.27.0
+                                     rust-thiserror-2.0.18
+                                     rust-thiserror-impl-2.0.18
+                                     rust-unicode-ident-1.0.24
+                                     rust-unicode-width-0.1.14
+                                     rust-unicode-width-0.2.2
+                                     rust-uutils-term-grid-0.7.0
+                                     rust-vte-0.14.1
+                                     rust-which-7.0.3
+                                     rust-winapi-0.3.9
+                                     rust-winapi-i686-pc-windows-gnu-0.4.0
+                                     rust-winapi-x86-64-pc-windows-gnu-0.4.0
+                                     rust-windows-link-0.2.1
+                                     rust-windows-sys-0.61.2
+                                     rust-winsafe-0.0.19
+                                     rust-zmij-1.0.23))
                      (r-pizzarr =>
                                 (list rust-adler2-2.0.1
                                  rust-ahash-0.8.12
