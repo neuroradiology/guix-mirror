@@ -191,6 +191,12 @@ to configure a build system for the appropriate environment,
 according to the system capabilities and the user-selected options.")
     (license license:bsd-2)))
 
+(define-public autosetup-boot1
+  (package/inherit autosetup-boot0
+    (name "autosetup-boot1")
+    (inputs
+     (list jimtcl-boot1))))
+
 (define-public autosetup
   (package
     (name "autosetup")
