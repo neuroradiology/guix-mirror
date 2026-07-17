@@ -127,7 +127,8 @@ data in motion, or as a file format for data at rest.")
             (delete-all-but "third_party" "utf8_range")))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1rdxm75bqwjj4qd3hz4vlydra6bw5dq391kwln2q0pjfx9gbrjhk"))))
+        (base32 "1rdxm75bqwjj4qd3hz4vlydra6bw5dq391kwln2q0pjfx9gbrjhk"))
+       (patches (search-patches "protobuf-pathmax.patch"))))
     (build-system cmake-build-system)
     (arguments
      (list
