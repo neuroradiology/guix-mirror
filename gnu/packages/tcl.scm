@@ -256,46 +256,15 @@ language.")
            inetutils))))
 
 (define-public jimtcl
-  (package
+  (package/inherit jimtcl-boot1
     (name "jimtcl")
-    (version "0.82")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                     (url "https://github.com/msteveb/jimtcl")
-                     (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "01nxqzn41797ypph1vpwjfh3zqgks0l8ihh6932b4kb83apy6f08"))))
-    (build-system gnu-build-system)
     (arguments
-     (list #:phases
-           #~(modify-phases %standard-phases
-               (replace 'configure
-                 ;; This package doesn't use autoconf.
-                 (lambda _
-                   (invoke "./configure"
-                           (string-append "--prefix=" #$output))))
-               (add-before 'check 'delete-failing-tests
-                 (lambda _
-                   ;; XXX All but 1 SSL tests fail (tries connecting to Google
-                   ;; servers).
-                   (delete-file "tests/ssl.test")))
-               #$@(if (target-32bit?)
-                      #~((add-after 'unpack 'delete-failing-tests/32bit
-                           (lambda _
-                             (delete-file "tests/file.test"))))
-                      #~()))))
-    (inputs (list openssl))
+     (substitute-keyword-arguments arguments
+       ((#:tests? tests? #f)
+        #t)))
     (native-inputs
-     ;; For tests.
-     (list inetutils))       ; for hostname
-    (home-page "http://jim.tcl.tk/index.html")
-    (synopsis "Small footprint Tcl implementation")
-    (description "Jim is a small footprint implementation of the Tcl programming
-language.")
-    (license license:bsd-2)))
+     (list autosetup-boot1
+           inetutils))))
 
 (define-public expect
   (package
