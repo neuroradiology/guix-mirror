@@ -6436,7 +6436,7 @@ NetSurf project.")
 (define-public iter-vitae
   (package
     (name "iter-vitae")
-    (version "0.5.1")
+    (version "1.0.0")
     (source
      (origin
        (method git-fetch)
@@ -6445,27 +6445,44 @@ NetSurf project.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "08rak4lq732mil2q7mlqm6dh57s2k1n94isrshj3k3ahspcdl1p3"))))
-    (arguments
-     `(#:source-directory "src"
-       #:phases (modify-phases %standard-phases
-                  (add-before 'build 'install-program-files
-                    (lambda* (#:key outputs #:allow-other-keys)
-                      (let ((bin (string-append (assoc-ref outputs "out")
-                                                "/bin"))
-                            (share (string-append (assoc-ref outputs "out")
-                                                  "/share")))
-                        (install-file "resources/help.txt"
-                                      (string-append share "/resources"))
-                        (install-file "resources/css/iter-vitae.olive.min.css"
-                                          (string-append share "/resources/css"))
-                        (install-file "scripts/iter-vitae" bin)
-                        (install-file "scripts/log.bash"
-                                      (string-append share "/scripts/"))
-                        (chmod (string-append bin "/iter-vitae") #o755)))))))
+        (base32 "1191scaza226b63kflpzn74ff7x5jkc9w5dp8imfxc4grsda65rf"))))
     (build-system guile-build-system)
-    (native-inputs (list guile-3.0))
-    (inputs (list guile-3.0 bash-minimal))
+    (arguments
+     (list
+      #:source-directory "src"
+      #:modules '((guix build guile-build-system)
+                  (guix build utils)
+                  (ice-9 match))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'install-program-files
+            (lambda _
+              (let ((bin (string-append #$output "/bin"))
+                    (share (string-append #$output "/share")))
+                (install-file "resources/help.txt"
+                              (string-append share "/resources/"))
+                (install-file "resources/css/iter-vitae.olive.min.css"
+                              (string-append share "/resources/css"))
+                (install-file "resources/css/fatum.olive.min.css"
+                              (string-append share "/resources/css"))
+                (install-file "scripts/iter-vitae" bin)
+                (chmod (string-append bin "/iter-vitae") #o755))))
+          (add-after 'unpack 'fix-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (for-each (match-lambda
+                          ((pattern program format-string)
+                           (substitute* "scripts/iter-vitae"
+                             ((pattern)
+                              (format #f format-string
+                                      (search-input-file inputs
+                                                         (string-append "bin/"
+                                                          program)))))))
+                        '(("readlink -f " "readlink" "~s -f ")
+                          ("realpath " "realpath" "~s ")
+                          ("dirname " "dirname" "~s ")
+                          ("getopt " "getopt" "~s ")
+                          ("exec guile " "guile" "exec ~s "))))))))
+    (inputs (list guile-3.0 bash-minimal coreutils util-linux))
     (synopsis
      "Resume / @acronym{CV, Curriculum Vitae} generator written in Guile Scheme")
     (description
