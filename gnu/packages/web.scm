@@ -9959,7 +9959,7 @@ and can be extended with the use of external commands.")
     (home-page "https://github.com/spanezz/staticsite")
     (synopsis "Static site generator")
     (description
-     "Statistic is a static site generator based on Markdown and Jinja2.")
+     "Staticsite is a static site generator based on Markdown and Jinja2.")
     (license (list license:gpl3+ license:expat))))
 
 (define-public xoa
