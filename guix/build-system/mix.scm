@@ -1,6 +1,6 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2023 Pierre-Henry Fröhring <contact@phfrohring.com>
-;;; Copyright © 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2025, 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -77,6 +77,7 @@ See: https://github.com/hexpm/specifications/blob/main/endpoints.md"
                     (test-flags ''())
                     (mix-path #f) ;See MIX_PATH.
                     (mix-exs "mix.exs") ;See MIX_EXS.
+                    (application-name #f) ;Elixir application name.
                     (build-per-environment #t) ;See :build_per_environment.
                     (phases '%standard-phases)
                     (outputs '("out"))
@@ -112,6 +113,7 @@ See: https://github.com/hexpm/specifications/blob/main/endpoints.md"
                            #:test-flags #$test-flags
                            #:mix-path #$mix-path
                            #:mix-exs #$mix-exs
+                           #:application-name #$application-name
                            #:mix-environments '#$mix-environments
                            #:build-per-environment #$build-per-environment
                            #:phases #$(if (pair? phases)
@@ -163,13 +165,13 @@ See: https://github.com/hexpm/specifications/blob/main/endpoints.md"
            ("elixir-hex" ,elixir-hex)
            ,@inputs
            ,@native-inputs)))
-  (bag (name name)
-       (system system)
-       (build-inputs build-inputs)
-       (host-inputs (if target inputs '()))
-       (outputs outputs)
-       (build mix-build)
-       (arguments (strip-keyword-arguments private-keywords arguments)))))
+   (bag (name name)
+        (system system)
+        (build-inputs build-inputs)
+        (host-inputs (if target inputs '()))
+        (outputs outputs)
+        (build mix-build)
+        (arguments (strip-keyword-arguments private-keywords arguments)))))
 
 (define mix-build-system
   (build-system (name 'mix)

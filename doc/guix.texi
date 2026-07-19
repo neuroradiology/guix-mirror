@@ -10705,6 +10705,11 @@ documentation for more details.
 defaults to @code{#f}.  Please refer to
 @url{https://hexdocs.pm/mix/Mix.html#module-environment-variables,upstream}
 documentation for more details.
+@code{#:application-name}, when unset the build system derives the Elixir
+application name in Mix's load path from the package name.  In some cases
+the heuristic may produce wrong application names which results in loading
+bugs. This argument allows forcing the name of the Elixir application to a
+user provided string.
 @end itemize
 @end defvar
 

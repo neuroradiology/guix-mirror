@@ -1,7 +1,7 @@
 ;;; GNU Guix --- Functional package management for GNU
 ;;; Copyright © 2023 Pierre-Henry Fröhring <contact@phfrohring.com>
 ;;; Copyright © 2024, 2026 Igorj Gorjaĉev <igor@goryachev.org>
-;;; Copyright © 2024, 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2024-2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -27,7 +27,6 @@
   #:use-module (guix build utils)
   #:use-module (ice-9 ftw)
   #:use-module (ice-9 match)
-  #:use-module (ice-9 regex)
   #:use-module (ice-9 string-fun)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
@@ -39,9 +38,6 @@
 ;; execution.  It is a X.Y string where X and Y are respectively the major and
 ;; minor version number of the Elixir used in the build.
 (define %elixir-version (make-parameter "X.Y"))
-
-(define %git-version-rx
-  (make-regexp "^(.*)-[0-9]+(\\.[0-9]+)?(\\.[0-9]+)?-[0-9]+\\..+$"))
 
 (define* (elixir-libdir path #:optional (version (%elixir-version)))
   "Return the path where all libraries under PATH for a specified Elixir
@@ -139,28 +135,31 @@ We do not want to copy them to the installation directory."
 
 (define (package-name->elixir-name name+ver)
   "Convert the Guix package NAME-VER to the corresponding Elixir name-version
-format.  Example: elixir-a-pkg-1.2.3 -> a_pkg or elixir-a-pkg-0.0.0-0.e51e36e
--> a_pkg"
-  (define git-version? (regexp-exec %git-version-rx name+ver))
-  ((compose
-    (cute string-join <> "_")
-    (cute drop-right <> (if git-version? 2 1))
-    (cute string-split <> #\-))
-   (strip-prefix name+ver)))
+format.  Example: elixir-a-pkg-1.2.3 -> a_pkg, elixir-a-pkg-1.2.3-rc.0 -> a_pkg
+or elixir-a-pkg-0.0.0-0.e51e36e -> a_pkg"
+  (let ((name version (package-name->name+version (strip-prefix name+ver))))
+    (string-join (string-split name #\-) "_")))
 
 (define* (install #:key
                   inputs
                   outputs
                   name
+                  (application-name #f)
                   build-per-environment
                   #:allow-other-keys)
-  "Install build artifacts in the store."
-  (let* ((lib-name (package-name->elixir-name name))
+  "Install build artifacts in the store.  APPLICATION-NAME overrides the Elixir
+application name derived from the Guix package name."
+  (let* ((lib-name (or application-name (package-name->elixir-name name)))
          (lib-dir (string-append (elixir-libdir (assoc-ref outputs "out")) "/" lib-name))
          (root (getenv "MIX_BUILD_ROOT"))
-         (env (if build-per-environment "prod" "shared")))
+         (env (if build-per-environment "prod" "shared"))
+         (source-dir (string-append (mix-build-dir root env) "/" lib-name)))
+    ;; Error out instead of silently installing an empty package when the
+    ;; computed application name does not match what Mix built.
+    (unless (directory-exists? source-dir)
+      (error "Elixir application build directory not found" source-dir))
     (mkdir-p lib-dir)
-    (copy-recursively (string-append (mix-build-dir root env) "/" lib-name) lib-dir
+    (copy-recursively source-dir lib-dir
                       #:follow-symlinks? #t)))
 
 (define %standard-phases
