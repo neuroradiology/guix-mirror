@@ -647,17 +647,20 @@ AES-NI available, or you'll need to use a different implementation.")
 (define-public ghc-crypton
   (package
     (name "ghc-crypton")
-    (version "1.0.4")
+    (version "1.1.4")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "crypton" version))
        (sha256
-        (base32 "06h1qjvqd8gmiyzvh31sc061vcgns101l0774c44a8k44015925l"))))
+        (base32 "0rxfw3ikgkdgn4s3sv3fx815nbv78l5pw7c668jrk0rzmfc980ki"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "crypton")))
     (inputs (list ghc-memory ghc-basement))
     (native-inputs (list ghc-tasty ghc-tasty-quickcheck ghc-tasty-hunit
+                         ghc-base16
+                         ghc-primitive
+                         ghc-ram
                          ghc-tasty-kat))
     (home-page "https://github.com/kazu-yamamoto/crypton")
     (synopsis "Cryptography Primitives sink")
