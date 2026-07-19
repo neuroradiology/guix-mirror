@@ -7502,36 +7502,6 @@ configuration language.")
 ;; See <https://vinyl-cache.org/organization/on_vinyl_cache_and_varnish_cache.html>
 (define-deprecated-package varnish vinyl-cache) ;since 2026-07-20
 
-(define-public varnish-modules
-  (package
-    (name "varnish-modules")
-    (home-page "https://github.com/varnish/varnish-modules")
-    (version "0.25.0")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference (url home-page) (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1jan3lwynp14awh6jk4zc052lm8m02vqms8ryc7zmjnm5jifdzlv"))))
-    (build-system gnu-build-system)
-    (native-inputs
-     (list pkg-config
-           ;; For bootstrapping.
-           autoconf
-           automake
-           libtool
-           ;; For generating manuals.
-           python-docutils))
-    (inputs
-     (list python varnish))
-    (synopsis "Collection of Varnish modules")
-    (description
-     "This package provides a collection of modules (@dfn{vmods}) for the Varnish
-cache server, extending the @acronym{VCL, Varnish Configuration Language} with
-additional capabilities.")
-    (license license:bsd-2)))
-
 (define-public xinetd
   (package
     (name "xinetd")
