@@ -847,6 +847,30 @@ attacks.")
 Haskell.")
     (license license:expat)))
 
+(define-public ghc-ech-config
+  (package
+    (name "ghc-ech-config")
+    (version "0.0.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "ech-config" version))
+       (sha256
+        (base32 "1fpynisvv87m0rfdydbvrg4k3nznv33yslb0ny0c518kxbbvcdmj"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "ech-config")))
+    (inputs (list ghc-base16-bytestring ghc-network-byte-order
+                  ghc-base64-bytestring ghc-hpke))
+    (arguments
+     `(#:cabal-revision
+       ("1"
+        "1k85s6646px5n17k46kp7vzdyrqikx0ja5ywvfmx8jxrsx4sygib")))
+    (home-page "http://hackage.haskell.org/package/ech-config")
+    (synopsis "Config for TLS Encrypted Client Hello")
+    (description
+     "Config types for TLS Encrypted Client Hello to glue DNS and TLS.")
+    (license license:bsd-3)))
+
 (define-public ghc-mattermost-api
   (package
     (name "ghc-mattermost-api")
