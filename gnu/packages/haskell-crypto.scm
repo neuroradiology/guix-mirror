@@ -707,6 +707,26 @@ high-level forms of Basic Encoding Rules (BER) and Distinguished Encoding Rules
 (DER).")
     (license license:bsd-3)))
 
+(define-public ghc-crypton-asn1-parse
+  (package
+    (name "ghc-crypton-asn1-parse")
+    (version "0.10.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "crypton-asn1-parse" version))
+       (sha256
+        (base32 "1n98fzzc1hx4jfsax83iky5hkyzpavraghl9mns21dzwv1wg5h1m"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "crypton-asn1-parse")))
+    (inputs (list ghc-crypton-asn1-types))
+    (home-page "https://github.com/mpilgrem/crypton-asn1")
+    (synopsis "A monadic parser combinator for a ASN.1 stream.")
+    (description
+     "This package provides a library providing a monadic parser combinator for use
+with a stream of Abstract Syntax Notation One (ASN.1) standard values.")
+    (license license:bsd-3)))
+
 (define-public ghc-crypton-asn1-types
   (package
     (name "ghc-crypton-asn1-types")
