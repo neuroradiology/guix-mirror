@@ -683,6 +683,26 @@ AES-NI available, or you'll need to use a different implementation.")
 @end itemize")
     (license license:bsd-3)))
 
+(define-public ghc-crypton-asn1-types
+  (package
+    (name "ghc-crypton-asn1-types")
+    (version "0.4.1")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "crypton-asn1-types" version))
+       (sha256
+        (base32 "0b9h9qzgs1afq1iiyvjs15z5kh97jjfq74x7jawxvlx0fwwcdvv1"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "crypton-asn1-types")))
+    (inputs (list ghc-base16 ghc-time-hourglass))
+    (home-page "http://github.com/mpilgrem/crypton-asn1")
+    (synopsis "ASN.1 types")
+    (description
+     "This package provides a library providing types representing the Abstract Syntax
+Notation One (ASN.1) standard.")
+    (license license:bsd-3)))
+
 (define-public ghc-crypton-x509
   (package
     (name "ghc-crypton-x509")
