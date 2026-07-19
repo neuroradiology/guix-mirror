@@ -987,6 +987,26 @@ Ephemeral (Elliptic curve and regular) Diffie Hellman key exchanges, and many
 extensions.")
     (license license:bsd-3)))
 
+(define-public ghc-hpke
+  (package
+    (name "ghc-hpke")
+    (version "0.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "hpke" version))
+       (sha256
+        (base32 "18kzr2fsar42b3w86mcr3kblihxfq9v9bqcanb9gf5sb6iff000s"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "hpke")))
+    (inputs (list ghc-base16-bytestring ghc-crypton ghc-ram))
+    (native-inputs (list ghc-quickcheck ghc-base16-bytestring ghc-hspec
+                         ghc-hspec-discover))
+    (home-page "http://hackage.haskell.org/package/hpke")
+    (synopsis "Hybrid Public Key Encryption")
+    (description "Hybrid Public Key Encryption defined in RFC9180.")
+    (license license:bsd-3)))
+
 (define-public ghc-hsopenssl
   (package
     (name "ghc-hsopenssl")
