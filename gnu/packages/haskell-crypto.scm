@@ -826,16 +826,16 @@ lists.")
 (define-public ghc-crypton-x509-system
   (package
     (name "ghc-crypton-x509-system")
-    (version "1.6.7")
+    (version "1.9.0")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "crypton-x509-system" version))
        (sha256
-        (base32 "1jilnr9715njlx1hqvg5lrsrwk12r04maypmh18di0sybwg2cdm4"))))
+        (base32 "1znfhsdn9nzdjlmzq92gvzzc1rjbwvi81bfsby95qflng2dq3vl9"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "crypton-x509-system")))
-    (inputs (list ghc-pem ghc-crypton-x509 ghc-crypton-x509-store))
+    (inputs (list ghc-pem ghc-crypton-x509 ghc-crypton-x509-store ghc-ram))
     (home-page "https://github.com/kazu-yamamoto/crypton-certificate")
     (synopsis "Handle per-operating-system X.509 accessors and storage")
     (description
