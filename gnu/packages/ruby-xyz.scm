@@ -17231,13 +17231,13 @@ generation functionality.")
 (define-public ruby-googleapis-common-protos-types
   (package
     (name "ruby-googleapis-common-protos-types")
-    (version "1.13.0")
+    (version "1.23.0")
     (source (origin
               (method url-fetch)
               (uri (rubygems-uri "googleapis-common-protos-types" version))
               (sha256
                (base32
-                "1zrxnv9s2q39f2nh32x7nbfi8lpwzmmn3ji4adglg8dlfr1xrz16"))))
+                "02mg1y34ccwf4bkhz4vcl6m3giwgbm309999bzydk51pa8578blr"))))
     (build-system ruby-build-system)
     (arguments
      `(#:tests? #f))  ;; has no tests
