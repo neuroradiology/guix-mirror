@@ -178,6 +178,10 @@ environment with the store shared with the host.  MAPPINGS is a list of
               (apply (operating-system-initrd os)
                      file-systems
                      #:volatile-root? volatile?
+                     ;; Make the store writable via a private overlay whenever
+                     ;; it is shared read-only via 9p.  This is independent of
+                     ;; whether the root file system itself is volatile.
+                     #:volatile-store? (not full-boot?)
                      rest)))
     ;; The (QEMU-only) "cirrus" graphics driver is still expected by some
     ;; VPS with old QEMU versions.  See <https://bugs.gnu.org/36069>.
@@ -286,8 +290,11 @@ useful when FULL-BOOT?  is true."
       #~(list #$@(if graphic? #~() #~("console=ttyS0"))
               #$@(operating-system-kernel-arguments os "/dev/vda1")))
 
-    (define rw-image
+    (define default-rw-image
       #~(format #f "/tmp/guix-image-~a" (basename #$base-image)))
+
+    (define rw-image
+      #~(or (getenv "GUIX_VM_IMAGE") #$default-rw-image))
 
     (define qemu-exec
       #~(list #+(with-parameters ((%current-system %system)
@@ -307,11 +314,12 @@ useful when FULL-BOOT?  is true."
               #$@(if (target-riscv64? (or target system))
                      #~("-M" "virt")
                      #~())
-              #$@(common-qemu-options (if volatile? base-image rw-image)
-                                      (map file-system-mapping-source
-                                           (cons %store-mapping mappings))
-                                      #:rw-image? (not volatile?)
-                                      #:target target)
+              #$@(common-qemu-options
+                  (if volatile? base-image #~"${GUIX_VM_IMAGE}")
+                  (map file-system-mapping-source
+                       (cons %store-mapping mappings))
+                  #:rw-image? (not volatile?)
+                  #:target target)
               "-m " (number->string #$memory-size)
               #$@options))
 
@@ -334,7 +342,11 @@ useful when FULL-BOOT?  is true."
                     #+(file-append bash "/bin/sh"))
             #$@(if volatile?
                    #~()
-                   #~((format port "~a~%" #+copy-image)))
+                   #~((format
+                       port
+                       "export GUIX_VM_IMAGE=\"${GUIX_VM_IMAGE:-~a}\"~%"
+                       #$default-rw-image)
+                      (format port "~a~%" #+copy-image)))
             (format port "exec ~a \"$@\"~%"
                     (string-join #$qemu-exec " "))
             (chmod port #o555))))

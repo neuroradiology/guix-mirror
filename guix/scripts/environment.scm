@@ -37,7 +37,7 @@
   #:use-module (guix scripts build)
   #:autoload   (guix scripts pack) (symlink-spec-option-parser)
   #:use-module (guix transformations)
-  #:autoload   (ice-9 ftw) (scandir)
+  #:use-module (ice-9 ftw)
   #:autoload   (gnu build install) (evaluate-populate-directive)
   #:autoload   (gnu build linux-container) (call-with-container %namespaces
                                             %writable-/tmp
@@ -52,7 +52,16 @@
   #:autoload   (gnu packages) (specification->package+output)
   #:autoload   (gnu packages bash) (bash)
   #:autoload   (gnu packages bootstrap) (bootstrap-executable %bootstrap-guile)
+  #:autoload   (gnu packages glib) (xdg-dbus-proxy)
   #:autoload   (gnu packages package-management) (guix)
+  #:autoload   (guix wayland security-context) (make-wayland-security-context)
+  #:autoload   (guix dbus proxy) (dbus-proxy-config
+                                  dbus-proxy-result-socket-path
+                                  dbus-proxy-result-pid
+                                  dbus-proxy-result-sync-port
+                                  make-dbus-session-proxy
+                                  make-dbus-system-proxy
+                                  make-dbus-a11y-proxy)
   #:use-module (ice-9 match)
   #:autoload   (ice-9 rdelim) (read-line)
   #:use-module (ice-9 vlist)
@@ -130,6 +139,37 @@ shell'."
                          used)"))
   (display (G_ "
       --writable-root    make the container's root file system writable"))
+  (display (G_ "
+      --capability=CAPABILITY
+                         grant CAPABILITY to the container (e.g., wayland,
+                         dbus-session, dbus-system, a11y)"))
+  (display (G_ "
+      --dbus-session-talk=NAME
+                         allow calling methods on NAME (session bus)"))
+  (display (G_ "
+      --dbus-session-own=NAME
+                         allow owning NAME on the session bus"))
+  (display (G_ "
+      --dbus-session-call=RULE
+                         allow specific method calls on session bus"))
+  (display (G_ "
+      --dbus-session-broadcast=RULE
+                         allow receiving specific broadcasts (session bus)"))
+  (display (G_ "
+      --dbus-session-see=NAME
+                         allow seeing NAME exists (session bus)"))
+  (display (G_ "
+      --dbus-system-talk=NAME
+                         allow calling methods on NAME (system bus)"))
+  (display (G_ "
+      --dbus-system-own=NAME
+                         allow owning NAME on the system bus"))
+  (display (G_ "
+      --dbus-system-call=RULE
+                         allow specific method calls on system bus"))
+  (display (G_ "
+      --dbus-system-broadcast=RULE
+                         allow receiving specific broadcasts (system bus)"))
 
   (display (G_ "
       --share=SPEC       for containers, share writable host file system
@@ -283,6 +323,58 @@ use '--preserve' instead~%"))
          (option '("writable-root") #f #f
                  (lambda (opt name arg result)
                    (alist-cons 'writable-root? #t result)))
+         (option '("capability") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'capabilities
+                               (cons arg (or (assoc-ref result 'capabilities) '()))
+                               result)))
+         ;; D-Bus session bus permission options
+         (option '("dbus-session-talk") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-session-talk
+                               (cons arg (or (assoc-ref result 'dbus-session-talk) '()))
+                               result)))
+         (option '("dbus-session-own") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-session-own
+                               (cons arg (or (assoc-ref result 'dbus-session-own) '()))
+                               result)))
+         (option '("dbus-session-call") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-session-call
+                               (cons arg (or (assoc-ref result 'dbus-session-call) '()))
+                               result)))
+         (option '("dbus-session-broadcast") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-session-broadcast
+                               (cons arg (or (assoc-ref result 'dbus-session-broadcast) '()))
+                               result)))
+         (option '("dbus-session-see") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-session-see
+                               (cons arg (or (assoc-ref result 'dbus-session-see) '()))
+                               result)))
+         ;; D-Bus system bus permission options
+         (option '("dbus-system-talk") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-system-talk
+                               (cons arg (or (assoc-ref result 'dbus-system-talk) '()))
+                               result)))
+         (option '("dbus-system-own") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-system-own
+                               (cons arg (or (assoc-ref result 'dbus-system-own) '()))
+                               result)))
+         (option '("dbus-system-call") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-system-call
+                               (cons arg (or (assoc-ref result 'dbus-system-call) '()))
+                               result)))
+         (option '("dbus-system-broadcast") #t #f
+                 (lambda (opt name arg result)
+                   (alist-cons 'dbus-system-broadcast
+                               (cons arg (or (assoc-ref result 'dbus-system-broadcast) '()))
+                               result)))
          (option '("share") #t #f
                  (lambda (opt name arg result)
                    (alist-cons 'file-system-mapping
@@ -767,6 +859,19 @@ are set in the environment."
                                        profile manifest link-profile? network?
                                        map-cwd? cwd emulate-fhs? nesting?
                                        writable-root?
+                                       (capabilities '())
+                                       (dbus-proxy #f)
+                                       ;; D-Bus session bus permission options
+                                       (dbus-session-talk-names '())
+                                       (dbus-session-own-names '())
+                                       (dbus-session-call-rules '())
+                                       (dbus-session-broadcast-rules '())
+                                       (dbus-session-see-names '())
+                                       ;; D-Bus system bus permission options
+                                       (dbus-system-talk-names '())
+                                       (dbus-system-own-names '())
+                                       (dbus-system-call-rules '())
+                                       (dbus-system-broadcast-rules '())
                                        (setup-hook #f)
                                        (symlinks '()) (white-list '())
                                        (environment-variables '()))
@@ -786,6 +891,11 @@ with the EMULATE-FHS? option.
 
 When NESTING? is true, share all the store with the container and add Guix to
 its profile, allowing its use from within the container.
+
+CAPABILITIES is a list of capabilities to grant to the container (e.g., \"wayland\").
+Each capability enables a specific filtered service socket inside the container.
+DBUS-PROXY is the store output containing xdg-dbus-proxy, or #f when no D-Bus
+capability is requested.
 
 LINK-PROFILE? creates a symbolic link from ~/.guix-profile to the
 environment profile.
@@ -846,10 +956,16 @@ environment."
                         (target source)))
                  '()))))
 
-  (mlet %store-monad ((reqs (if nesting?
-                                (return '())
-                                (inputs->requisites
-                                 (list (direct-store-path bash) profile)))))
+  (mlet* %store-monad ((reqs (if nesting?
+                                 (return '())
+                                 (inputs->requisites
+                                  (list (direct-store-path bash)
+                                        profile))))
+                       (dbus-proxy-store-items
+                        (if dbus-proxy
+                            (inputs->requisites
+                             (list (direct-store-path dbus-proxy)))
+                            (return '()))))
     (return
      (let* ((host-cwd (getcwd))                    ;actual current working directory
             (home     (getenv "HOME"))
@@ -861,6 +977,124 @@ environment."
                           (match (getgid)
                             (0 1000)
                             (gid gid))))
+            (wayland-capability?
+             (member "wayland" capabilities))
+            (wayland-app-id
+             (and wayland-capability?
+                  profile
+                  (string-append "guix-shell:" (basename profile))))
+            (wayland-instance-id
+             (and wayland-capability?
+                  (string-append "pid-" (number->string (getpid)))))
+            (wayland-context
+             (and wayland-capability?
+                  (call-with-values
+                    (lambda ()
+                      (make-wayland-security-context
+                       #:sandbox-engine "org.gnu.guix"
+                       #:app-id wayland-app-id
+                       #:instance-id wayland-instance-id))
+                    list)))
+            (wayland-socket-path
+             (and wayland-context (list-ref wayland-context 0)))
+            (wayland-socket-relative-path
+             (and wayland-context (list-ref wayland-context 1)))
+            (wayland-display-name
+             (and wayland-context (list-ref wayland-context 2)))
+            (wayland-close-port
+             (and wayland-context (list-ref wayland-context 3)))
+            (wayland-socket-mapping
+             (and wayland-socket-path
+                  (file-system-mapping
+                   (source wayland-socket-path)
+                   (target wayland-socket-path)
+                   (writable? #f))))
+
+            ;; D-Bus proxy binary - shared by all D-Bus capabilities
+            (dbus-proxy-binary
+             (and (or (member "dbus-session" capabilities)
+                      (member "dbus-system" capabilities)
+                      (member "a11y" capabilities))
+                  (if dbus-proxy
+                      (string-append dbus-proxy "/bin/xdg-dbus-proxy")
+                      (leave
+                       (G_ "D-Bus capability requested without a proxy~%")))))
+
+            ;; D-Bus session bus capability
+            (dbus-session-capability?
+             (member "dbus-session" capabilities))
+            (dbus-session-result
+             (and dbus-session-capability?
+                  (make-dbus-session-proxy
+                   dbus-proxy-binary
+                   (dbus-proxy-config
+                    (talk-names dbus-session-talk-names)
+                    (own-names dbus-session-own-names)
+                    (call-rules dbus-session-call-rules)
+                    (broadcast-rules dbus-session-broadcast-rules)
+                    (see-names dbus-session-see-names))
+                   #:store-items dbus-proxy-store-items)))
+            (dbus-session-socket-path
+             (and dbus-session-result
+                  (dbus-proxy-result-socket-path dbus-session-result)))
+            (dbus-session-sync-port
+             (and dbus-session-result
+                  (dbus-proxy-result-sync-port dbus-session-result)))
+            (dbus-session-socket-mapping
+             (and dbus-session-socket-path
+                  (file-system-mapping
+                   (source dbus-session-socket-path)
+                   (target (string-append "/run/user/"
+                                          (number->string uid) "/bus"))
+                   (writable? #f))))
+
+            ;; D-Bus system bus capability
+            (dbus-system-capability?
+             (member "dbus-system" capabilities))
+            (dbus-system-result
+             (and dbus-system-capability?
+                  (make-dbus-system-proxy
+                   dbus-proxy-binary
+                   (dbus-proxy-config
+                    (talk-names dbus-system-talk-names)
+                    (own-names dbus-system-own-names)
+                    (call-rules dbus-system-call-rules)
+                    (broadcast-rules dbus-system-broadcast-rules))
+                   #:store-items dbus-proxy-store-items)))
+            (dbus-system-socket-path
+             (and dbus-system-result
+                  (dbus-proxy-result-socket-path dbus-system-result)))
+            (dbus-system-sync-port
+             (and dbus-system-result
+                  (dbus-proxy-result-sync-port dbus-system-result)))
+            (dbus-system-socket-mapping
+             (and dbus-system-socket-path
+                  (file-system-mapping
+                   (source dbus-system-socket-path)
+                   (target "/run/dbus/system_bus_socket")
+                   (writable? #f))))
+
+            ;; AT-SPI accessibility bus capability
+            (a11y-capability?
+             (member "a11y" capabilities))
+            (a11y-result
+             (and a11y-capability?
+                  (make-dbus-a11y-proxy
+                   dbus-proxy-binary
+                   #:store-items dbus-proxy-store-items)))
+            (a11y-socket-path
+             (and a11y-result
+                  (dbus-proxy-result-socket-path a11y-result)))
+            (a11y-sync-port
+             (and a11y-result
+                  (dbus-proxy-result-sync-port a11y-result)))
+            (a11y-socket-mapping
+             (and a11y-socket-path
+                  (file-system-mapping
+                   (source a11y-socket-path)
+                   (target (string-append "/run/user/"
+                                          (number->string uid) "/at-spi-bus"))
+                   (writable? #f))))
 
             ;; On a foreign distro, the name service switch might be
             ;; dysfunctional and 'getpwuid' throws.  Don't let that hamper
@@ -910,6 +1144,18 @@ environment."
                            (target host-cwd)
                            (writable? #t)))
                     '())
+                (if wayland-socket-mapping
+                    (list wayland-socket-mapping)
+                    '())
+                (if dbus-session-socket-mapping
+                    (list dbus-session-socket-mapping)
+                    '())
+                (if dbus-system-socket-mapping
+                    (list dbus-system-socket-mapping)
+                    '())
+                (if a11y-socket-mapping
+                    (list a11y-socket-mapping)
+                    '())
                 ;; Add the user mappings *after* the current working directory
                 ;; so that a user can layer bind mounts on top of it.
                 user-mappings))
@@ -956,7 +1202,7 @@ environment."
        ;; in its file system view.
        (identity evaluate-populate-directive)
 
-       (exit/status
+       (let ((result (exit/status
         (call-with-container file-systems
           (lambda ()
             ;; Set a reasonable default PS1.
@@ -972,6 +1218,27 @@ environment."
             (setenv "USER" logname)
 
             (setenv "HOME" home-dir)
+            ;; Set XDG_RUNTIME_DIR if Wayland or D-Bus capabilities are used.
+            (when (or wayland-display-name
+                      dbus-session-socket-path
+                      a11y-socket-path)
+              (setenv "XDG_RUNTIME_DIR"
+                      (string-append "/run/user/" (number->string uid))))
+            (when wayland-display-name
+              (setenv "WAYLAND_DISPLAY" wayland-display-name))
+
+            ;; Set up D-Bus environment variables for filtered bus access.
+            (when dbus-session-socket-path
+              (setenv "DBUS_SESSION_BUS_ADDRESS"
+                      (string-append "unix:path=/run/user/"
+                                     (number->string uid) "/bus")))
+            (when dbus-system-socket-path
+              (setenv "DBUS_SYSTEM_BUS_ADDRESS"
+                      "unix:path=/run/dbus/system_bus_socket"))
+            (when a11y-socket-path
+              (setenv "AT_SPI_BUS_ADDRESS"
+                      (string-append "unix:path=/run/user/"
+                                     (number->string uid) "/at-spi-bus")))
 
             ;; For convenience, start in the user's current working
             ;; directory or, if unmapped, the home directory.
@@ -1020,6 +1287,23 @@ environment."
               (for-each (cut evaluate-populate-directive <> ".")
                         (append-map symlink->directives symlinks)))
 
+            ;; Set up a Wayland socket symlink compatible with normal clients.
+            (when wayland-display-name
+              (let* ((uid-str (number->string uid))
+                     (runtime (string-append "/run/user/" uid-str))
+                     (socket-dir (string-append runtime "/.guix/wl"))
+                     (link (string-append runtime "/" wayland-display-name))
+                     (target (string-append
+                              ".guix/wl/" wayland-socket-relative-path)))
+                ;; Create directory for bind-mounted socket file.
+                (mkdir-p socket-dir)
+                (false-if-exception (delete-file link))
+                (false-if-exception (symlink target link))))
+
+            ;; Create directory for D-Bus system bus socket.
+            (when dbus-system-socket-path
+              (mkdir-p "/run/dbus"))
+
             ;; If requested, link $GUIX_ENVIRONMENT to $HOME/.guix-profile;
             ;; this allows programs expecting that path to continue working as
             ;; expected within a container.
@@ -1044,9 +1328,34 @@ environment."
           #:guest-uid uid
           #:guest-gid gid
           #:writable-root? writable-root?
+          #:process-spawned-hook
+          (lambda (pid)
+            ;; Container is now running with the socket file bind-mounted.
+            ;; Delete the file on the host - the bind mount keeps the inode
+            ;; alive, so the container still has access to the socket.
+            (when wayland-socket-path
+              (false-if-exception (delete-file wayland-socket-path)))
+            ;; Same for D-Bus proxy sockets.
+            (when dbus-session-socket-path
+              (false-if-exception (delete-file dbus-session-socket-path)))
+            (when dbus-system-socket-path
+              (false-if-exception (delete-file dbus-system-socket-path)))
+            (when a11y-socket-path
+              (false-if-exception (delete-file a11y-socket-path))))
           #:namespaces (if network?
                            (delq 'net %namespaces) ; share host network
-                           %namespaces)))))))
+                           %namespaces)))))
+        ;; Clean up after container exits.
+        (when wayland-close-port
+          (close-port wayland-close-port))
+        ;; Clean up D-Bus proxy sync ports - this signals the proxies to exit.
+        (when dbus-session-sync-port
+          (close-port dbus-session-sync-port))
+        (when dbus-system-sync-port
+          (close-port dbus-system-sync-port))
+        (when a11y-sync-port
+          (close-port a11y-sync-port))
+        result)))))
 
 (define (user-override-home user)
   "Return home directory for override user USER."
@@ -1107,6 +1416,15 @@ Otherwise, return the derivation for the Bash package."
       (lower-object (bootstrap-executable "bash" system)))
      (else
       (return #f)))))
+
+(define (environment-dbus-proxy capabilities system)
+  "Return the xdg-dbus-proxy derivation for SYSTEM when CAPABILITIES contains
+a D-Bus capability, or #f otherwise."
+  (with-monad %store-monad
+    (if (any (cut member <> capabilities)
+             '("dbus-session" "dbus-system" "a11y"))
+        (package->derivation xdg-dbus-proxy system)
+        (return #f))))
 
 (define (parse-args args)
   "Parse the list of command line arguments ARGS."
@@ -1177,6 +1495,18 @@ command-line option processing with 'parse-command-line'."
          (network?     (assoc-ref opts 'network?))
          (no-cwd?      (assoc-ref opts 'no-cwd?))
          (writable-root? (assoc-ref opts 'writable-root?))
+         (capabilities (or (assoc-ref opts 'capabilities) '()))
+         ;; D-Bus session bus permission options
+         (dbus-session-talk (or (assoc-ref opts 'dbus-session-talk) '()))
+         (dbus-session-own (or (assoc-ref opts 'dbus-session-own) '()))
+         (dbus-session-call (or (assoc-ref opts 'dbus-session-call) '()))
+         (dbus-session-broadcast (or (assoc-ref opts 'dbus-session-broadcast) '()))
+         (dbus-session-see (or (assoc-ref opts 'dbus-session-see) '()))
+         ;; D-Bus system bus permission options
+         (dbus-system-talk (or (assoc-ref opts 'dbus-system-talk) '()))
+         (dbus-system-own (or (assoc-ref opts 'dbus-system-own) '()))
+         (dbus-system-call (or (assoc-ref opts 'dbus-system-call) '()))
+         (dbus-system-broadcast (or (assoc-ref opts 'dbus-system-broadcast) '()))
          (emulate-fhs? (assoc-ref opts 'emulate-fhs?))
          (nesting?     (assoc-ref opts 'nesting?))
          (user         (assoc-ref opts 'user))
@@ -1229,6 +1559,8 @@ command-line option processing with 'parse-command-line'."
         (leave (G_ "--no-cwd cannot be used without '--container'~%")))
       (when writable-root?
         (leave (G_ "'--writable-root' cannot be used without '--container'~%")))
+      (when (not (null? capabilities))
+        (leave (G_ "'--capability' cannot be used without '--container'~%")))
       (when emulate-fhs?
         (leave (G_ "'--emulate-fhs' cannot be used without '--container'~%")))
       (when nesting?
@@ -1267,6 +1599,8 @@ command-line option processing with 'parse-command-line'."
             (mlet* %store-monad ((bash       (environment-bash container?
                                                                bootstrap?
                                                                system))
+                                 (dbus-proxy
+                                  (environment-dbus-proxy capabilities system))
                                  (prof-drv   (if profile
                                                  (return #f)
                                                  (manifest->derivation
@@ -1283,7 +1617,10 @@ command-line option processing with 'parse-command-line'."
                 (mwhen store-needed?
                   (built-derivations (append
                                       (if prof-drv (list prof-drv) '())
-                                      (if (derivation? bash) (list bash) '()))))
+                                      (if (derivation? bash) (list bash) '())
+                                      (if dbus-proxy
+                                          (list dbus-proxy)
+                                          '()))))
                 (mwhen gc-root
                   (mwhen (assoc-ref opts 'create-gc-root-directory?)
                     (return (mkdir-p (dirname gc-root))))
@@ -1308,6 +1645,10 @@ when using '--container'; doing nothing~%"))
                                             "/bin/sh"))))
                     (launch-environment/container #:command command
                                                   #:bash bash-binary
+                                                  #:dbus-proxy
+                                                  (and dbus-proxy
+                                                       (derivation->output-path
+                                                        dbus-proxy))
                                                   #:user user
                                                   #:user-mappings mappings
                                                   #:profile profile
@@ -1320,6 +1661,16 @@ when using '--container'; doing nothing~%"))
                                                   #:map-cwd? (not no-cwd?)
                                                   #:cwd (assoc-ref opts 'cwd)
                                                   #:writable-root? writable-root?
+                                                  #:capabilities capabilities
+                                                  #:dbus-session-talk-names dbus-session-talk
+                                                  #:dbus-session-own-names dbus-session-own
+                                                  #:dbus-session-call-rules dbus-session-call
+                                                  #:dbus-session-broadcast-rules dbus-session-broadcast
+                                                  #:dbus-session-see-names dbus-session-see
+                                                  #:dbus-system-talk-names dbus-system-talk
+                                                  #:dbus-system-own-names dbus-system-own
+                                                  #:dbus-system-call-rules dbus-system-call
+                                                  #:dbus-system-broadcast-rules dbus-system-broadcast
                                                   #:emulate-fhs? emulate-fhs?
                                                   #:nesting? nesting?
                                                   #:symlinks symlinks

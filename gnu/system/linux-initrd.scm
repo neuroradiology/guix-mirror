@@ -202,6 +202,7 @@ MODULES and taken from LINUX."
                       (helper-packages '())
                       qemu-networking?
                       volatile-root?
+                      volatile-store?
                       (on-error 'debug))
   "Return as a file-like object a raw initrd, with kernel
 modules taken from LINUX.  FILE-SYSTEMS is a list of file-systems to be
@@ -223,6 +224,9 @@ parameters.
 
 When VOLATILE-ROOT? is true, the root file system is writable but any changes
 to it are lost.
+
+When VOLATILE-STORE? is true, the store is made writable via an overlayfs
+backed by a tmpfs; changes to the store are lost on reboot.
 
 ON-ERROR is passed to 'call-with-error-handling'; it determines what happens
 upon error."
@@ -289,6 +293,7 @@ upon error."
                                                keyboard-layout->console-keymap)
                         #:qemu-guest-networking? #$qemu-networking?
                         #:volatile-root? '#$volatile-root?
+                        #:volatile-store? '#$volatile-store?
                         #:on-error '#$on-error))))
    #:name "raw-initrd"))
 
@@ -401,6 +406,7 @@ FILE-SYSTEMS."
                       (keyboard-layout #f)
                       qemu-networking?
                       volatile-root?
+                      volatile-store?
                       (extra-modules '())         ;deprecated
                       (on-error 'debug))
   "Return as a file-like object a generic initrd, with kernel
@@ -414,7 +420,7 @@ console keyboard layout.  This is done before MAPPED-DEVICES are set up and
 before FILE-SYSTEMS are mounted such that, should the user need to enter a
 passphrase or use the REPL, this happens using the intended keyboard layout.
 
-QEMU-NETWORKING? and VOLATILE-ROOT? behaves as in raw-initrd.
+QEMU-NETWORKING?, VOLATILE-ROOT?, and VOLATILE-STORE? behave as in raw-initrd.
 
 The initrd is automatically populated with all the kernel modules necessary
 for FILE-SYSTEMS and for the given options.  Additional kernel
@@ -424,7 +430,7 @@ loaded at boot time in the order in which they appear."
     ;; Modules added to the initrd and loaded from the initrd.
     `(,@linux-modules
       ,@(file-system-modules file-systems)
-      ,@(if volatile-root?
+      ,@(if (or volatile-root? volatile-store?)
             '("overlay")
             '())
       ,@extra-modules))
@@ -444,6 +450,7 @@ loaded at boot time in the order in which they appear."
               #:keyboard-layout keyboard-layout
               #:qemu-networking? qemu-networking?
               #:volatile-root? volatile-root?
+              #:volatile-store? volatile-store?
               #:on-error on-error))
 
 ;;; linux-initrd.scm ends here

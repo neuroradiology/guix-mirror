@@ -20,13 +20,17 @@
 ;;; along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
 (define-module (gnu build marionette)
+  #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-9)
+  #:use-module (srfi srfi-13)
   #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-64)
   #:use-module (srfi srfi-71)
   #:use-module (rnrs io ports)
+  #:use-module (ice-9 ftw)
   #:use-module (ice-9 match)
   #:use-module (ice-9 popen)
+  #:use-module (ice-9 ports)
   #:use-module (ice-9 regex)
   #:export (marionette?
             marionette-pid
@@ -40,6 +44,8 @@
             %default-ocrad-arguments
             %qwerty-us-keystrokes
             marionette-type
+            call-with-marionette-system-test
+            extract-ext4-image-paths
 
             system-test-runner
             qemu-command))
@@ -66,9 +72,44 @@
 (define-syntax-rule (marionette-repl marionette)
   (force (%marionette-repl marionette)))
 
-(define* (wait-for-monitor-prompt port #:key (quiet? #t))
+(define (deadline-after seconds)
+  (+ (get-internal-real-time)
+     (* seconds internal-time-units-per-second)))
+
+(define (current-wall-time)
+  (match (gettimeofday)
+    ((seconds . _)
+     seconds)))
+
+(define (deadline-remaining deadline)
+  (and deadline
+       (max 0
+            (ceiling
+             (/ (- deadline (get-internal-real-time))
+                internal-time-units-per-second)))))
+
+(define (wait-for-port port deadline)
+  "Wait until PORT is readable, but no later than DEADLINE.
+Return false when DEADLINE expires.  A false DEADLINE waits indefinitely."
+  (if deadline
+      (let ((remaining (deadline-remaining deadline)))
+        (and (> remaining 0)
+             (match (select (list port) '() (list port)
+                            remaining)
+               (((_) () ()) #t)
+               (_ #f))))
+      #t))
+
+(define (throw-system-test-timeout stage)
+  (throw 'marionette-system-test-timeout stage))
+
+(define* (wait-for-monitor-prompt port
+                                  #:key
+                                  (quiet? #t)
+                                  deadline)
   "Read from PORT until we have seen all of QEMU's monitor prompt.  When
-QUIET? is false, the monitor's output is written to the current output port."
+QUIET? is false, the monitor's output is written to the current output port.
+When DEADLINE is true, raise 'marionette-system-test-timeout if it expires."
   (define full-prompt
     (string->list "(qemu) "))
 
@@ -85,6 +126,9 @@ QUIET? is false, the monitor's output is written to the current output port."
                    (string-tokenize (list->string (reverse prefix))
                                     (char-set-complement (char-set #\newline))))))
       ((chr rest ...)
+       (unless (or (char-ready? port)
+                   (wait-for-port port deadline))
+         (throw-system-test-timeout "QEMU monitor prompt"))
        (let ((read (read-char port)))
          (cond ((eqv? read chr)
                 (loop rest (cons read matches) prefix))
@@ -97,9 +141,15 @@ QUIET? is false, the monitor's output is written to the current output port."
                       (cons read (append matches prefix))))))))))
 
 (define* (make-marionette command
-                          #:key (socket-directory "/tmp") (timeout 20))
+                          #:key
+                          (socket-directory "/tmp")
+                          (timeout 20)
+                          deadline)
   "Return a QEMU marionette--i.e., a virtual machine with open connections to the
-QEMU monitor and to the guest's backdoor REPL."
+QEMU monitor and to the guest's backdoor REPL.  A false TIMEOUT waits
+indefinitely for the monitor and REPL connections.  When DEADLINE is true, it
+is an absolute internal-time deadline shared by all startup operations and
+takes precedence over TIMEOUT."
   (define (file->sockaddr file)
     (make-socket-address AF_UNIX
                          (string-append socket-directory "/" file)))
@@ -119,61 +169,84 @@ QEMU monitor and to the guest's backdoor REPL."
           "-device" "virtserialport,chardev=qga,name=org.qemu.guest_agent.0"))
 
   (define (accept* port)
-    (match (select (list port) '() (list port) timeout)
-      (((port) () ())
-       (accept port))
-      (_
-       (error "timeout in 'accept'" port))))
+    (cond (deadline
+           (if (wait-for-port port deadline)
+               (accept port)
+               (throw-system-test-timeout "QEMU socket connection")))
+          (timeout
+           (match (select (list port) '() (list port) timeout)
+             (((port) () ())
+              (accept port))
+             (_
+              (error "timeout in 'accept'" port))))
+          (else
+           (accept port))))
 
   (let ((monitor (socket AF_UNIX SOCK_STREAM 0))
-        (repl    (socket AF_UNIX SOCK_STREAM 0)))
+        (repl    (socket AF_UNIX SOCK_STREAM 0))
+        (pid #f)
+        (monitor-conn #f)
+        (repl-conn #f))
     (bind monitor (file->sockaddr "monitor"))
     (listen monitor 1)
     (bind repl (file->sockaddr "repl"))
     (listen repl 1)
 
-    (match (primitive-fork)
-      (0
-       (catch #t
-         (lambda ()
-           (close monitor)
-           (close repl)
-           (match command
-             ((program . args)
-              (apply execl program program
-                     (append args extra-options)))))
-         (lambda (key . args)
-           (print-exception (current-error-port)
-                            (stack-ref (make-stack #t) 1)
-                            key args)
-           (primitive-exit 1))))
-      (pid
-       (format #t "QEMU runs as PID ~a~%" pid)
+    (catch #t
+      (lambda ()
+        (match (primitive-fork)
+          (0
+           (catch #t
+             (lambda ()
+               (close monitor)
+               (close repl)
+               (match command
+                 ((program . args)
+                  (apply execl program program
+                         (append args extra-options)))))
+             (lambda (key . args)
+               (print-exception (current-error-port)
+                                (stack-ref (make-stack #t) 1)
+                                key args)
+               (primitive-exit 1))))
+          (child
+           (set! pid child)
+           (format #t "QEMU runs as PID ~a~%" pid)
 
-       (match (accept* monitor)
-         ((monitor-conn . _)
-          (display "connected to QEMU's monitor\n")
-          (close-port monitor)
-          (wait-for-monitor-prompt monitor-conn)
-          (display "read QEMU monitor prompt\n")
+           (match (accept* monitor)
+             ((connection . _)
+              (set! monitor-conn connection)
+              (display "connected to QEMU's monitor\n")
+              (close-port monitor)
+              (wait-for-monitor-prompt monitor-conn #:deadline deadline)
+              (display "read QEMU monitor prompt\n")
 
-          (marionette (append command extra-options) pid
-                      monitor-conn
+              (match (accept* repl)
+                ((connection . _)
+                 (set! repl-conn connection)
+                 (display "connected to guest REPL\n")
+                 (close-port repl)
+                 (marionette
+                  (append command extra-options)
+                  pid
+                  monitor-conn
 
-                      ;; The following 'accept' call connects immediately, but
-                      ;; we don't know whether the guest has connected until
-                      ;; we actually receive the 'ready' message.
-                      (match (accept* repl)
-                        ((repl-conn . addr)
-                         (display "connected to guest REPL\n")
-                         (close-port repl)
-                         ;; Delay reception of the 'ready' message so that the
-                         ;; caller can already send monitor commands.
-                         (delay
-                           (match (read repl-conn)
-                             ('ready
-                              (display "marionette is ready\n")
-                              repl-conn))))))))))))
+                  ;; QEMU connects this socket before the guest has written
+                  ;; 'ready'.  Leave that read to the supervised test worker.
+                  (delay
+                    (match (read repl-conn)
+                      ('ready
+                       (display "marionette is ready\n")
+                       repl-conn)))))))))))
+      (lambda (key . args)
+        (for-each (lambda (port)
+                    (when port
+                      (false-if-exception (close-port port))))
+                  (list monitor repl monitor-conn repl-conn))
+        (when pid
+          (false-if-exception (kill pid SIGKILL))
+          (false-if-exception (waitpid pid)))
+        (apply throw key args)))))
 
 (define (marionette-eval exp marionette)
   "Evaluate EXP in MARIONETTE's backdoor REPL.  Return the result."
@@ -209,9 +282,9 @@ FILE has not shown up after TIMEOUT seconds, raise an error."
                                 ;; empty string
                                 ""
                                 content))))
-                   ((> i 0)
+                   ((or (not i) (> i 0))
                     (sleep 1)
-                    (loop (- i 1)))
+                    (loop (and i (- i 1))))
                    (else
                     'failure)))
           marionette)
@@ -259,7 +332,7 @@ Raise an error on failure."
                    (close-port sock)
                    'success)
                  (lambda args
-                   (if (< i ,timeout)
+                   (if (or (not ,timeout) (< i ,timeout))
                        (begin
                          (sleep 1)
                          (loop (if (port-closed? sock)
@@ -288,7 +361,7 @@ accept connections in MARIONETTE.  Raise an error on failure."
                      (close-port sock)
                      'success)
                    (lambda args
-                     (if (< i ,timeout)
+                     (if (or (not ,timeout) (< i ,timeout))
                          (begin
                            (sleep 1)
                            (loop (+ 1 i)))
@@ -298,16 +371,18 @@ accept connections in MARIONETTE.  Raise an error on failure."
     ('failure
      (error "nobody's listening on unix domain socket" file-name))))
 
-(define (marionette-control command marionette)
+(define* (marionette-control command marionette #:key deadline)
   "Run COMMAND in the QEMU monitor of MARIONETTE.  COMMAND is a string such as
-\"sendkey ctrl-alt-f1\" or \"screendump foo.ppm\" (info \"(QEMU) QEMU
-Monitor\")."
+\"sendkey ctrl-alt-f1\" or \"screendump foo.ppm\"
+(info \"(QEMU) QEMU Monitor\").  When DEADLINE is true, do not wait for the
+monitor prompt beyond that absolute internal-time deadline."
   (match marionette
     (($ <marionette> _ _ monitor)
      (display command monitor)
      (newline monitor)
      ;; The "quit" command terminates QEMU immediately, with no output.
-     (unless (string=? command "quit") (wait-for-monitor-prompt monitor)))))
+     (unless (string=? command "quit")
+       (wait-for-monitor-prompt monitor #:deadline deadline)))))
 
 (define %default-ocrad-arguments
   '("--invert" "--scale=10"))
@@ -373,21 +448,23 @@ if it is not needed."
                                (timeout 30)
                                pre-action
                                post-action)
-  "Wait for TIMEOUT seconds or until the screen text on MARIONETTE matches
-PREDICATE, whichever comes first.  Raise an error when TIMEOUT is exceeded.
-The error contains the recognized text along the preserved file name of the
-screen dump, which is relative to the current working directory.  If
-PRE-ACTION is provided, it should be a thunk to call before each OCR attempt.
-Likewise for POST-ACTION, except it runs at the end of a successful OCR."
+  "Wait until the screen text on MARIONETTE matches PREDICATE.  When TIMEOUT is
+true, raise an error if it is exceeded.  The error contains the recognized
+text along the preserved file name of the screen dump, which is relative to
+the current working directory.  If PRE-ACTION is provided, it should be a
+thunk to call before each OCR attempt.  Likewise for POST-ACTION, except it
+runs at the end of a successful OCR."
   (define start
-    (car (gettimeofday)))
+    (current-wall-time))
 
   (define end
-    (+ start timeout))
+    (and timeout (+ start timeout)))
 
   (let loop ((last-text #f)
              (last-screendump #f))
-    (if (> (car (gettimeofday)) end)
+    (if (and end
+             (> (current-wall-time)
+                end))
         (let ((screendump-backup (string-drop last-screendump 5)))
           ;; Move the file from /tmp/fileXXXXXX.pmm to the current working
           ;; directory, so that it is preserved in the test derivation output.
@@ -411,7 +488,7 @@ Likewise for POST-ACTION, except it runs at the end of a successful OCR."
                  (loop text screendump)))))))
 
 (define %qwerty-us-keystrokes
-  ;; Maps "special" characters to their keystrokes.
+  ;; Maps "special" characters to their keystrokes.    FIXME _ | &
   '((#\newline . "ret")
     (#\space . "spc")
     (#\- . "minus")
@@ -473,6 +550,320 @@ to actual keystrokes."
 ;;;
 ;;; Test helper.
 ;;;
+
+(define* (call-with-marionette-system-test command proc
+                                            #:key
+                                            (timeout 600)
+                                            (diagnostic-timeout 300)
+                                            output
+                                            (screendump "last-screen.ppm")
+                                            (on-failure (const #t)))
+  "Start COMMAND as a marionette and call PROC with it.
+
+TIMEOUT is one deadline for VM startup and the complete test story; a false
+value disables it.  DIAGNOSTIC-TIMEOUT bounds post-mortem collection after a
+failure.  Save the final display in SCREENDUMP under OUTPUT.  ON-FAILURE is
+called after QEMU has stopped, including when TIMEOUT expires.
+
+The Guix daemon starts a sandboxed derivation as PID 1 in a fresh PID
+namespace (see 'nix/libstore/build.cc').  Linux protects a namespace's PID 1
+from signals whose disposition is the default action, so an alarm with
+SIGALRM's default terminating action cannot enforce this deadline.  Keep the
+builder as a supervisor instead: PROC runs in a non-PID-1 worker while the
+builder retains QEMU's PID and monitor connection.  Thus the builder can kill
+a wedged worker, capture the display, stop QEMU, and collect diagnostics."
+  (define marionette #f)
+  (define test-deadline
+    (and timeout (deadline-after timeout)))
+
+  (define (bounded-deadline deadline seconds)
+    (let ((candidate (deadline-after seconds)))
+      (if deadline
+          (min deadline candidate)
+          candidate)))
+
+  (define (terminate-process-group pid)
+    ;; SETPGID is done in both parent and child to avoid a race between the
+    ;; child starting work and the parent assigning its process group.  Per
+    ;; kill(2), a negative PID addresses the corresponding process group.
+    (false-if-exception (kill (- pid)
+                              SIGKILL))
+    (false-if-exception (kill pid SIGKILL))
+    (false-if-exception (waitpid pid)))
+
+  (define (run-in-child stage thunk deadline timeout-handler)
+    "Run THUNK in a non-PID-1 process group and return its boolean result."
+    (match (pipe)
+      ((input . output-port)
+       ;; SRFI-64 keeps a separate buffered log port.  Flush every output port
+       ;; so a worker or diagnostic child cannot replay PID 1's buffered test
+       ;; header when it exits.
+       (flush-all-ports)
+       (match (primitive-fork)
+         (0
+          (false-if-exception (setpgid 0 0))
+          (close-port input)
+          (let ((result
+                 (catch #t
+                   (lambda ()
+                     (if (thunk) 'success 'failure))
+                   (lambda (key . args)
+                     (print-exception (current-error-port)
+                                      (stack-ref (make-stack #t) 1)
+                                      key args)
+                     (force-output (current-error-port))
+                     'failure))))
+            (write result output-port)
+            (newline output-port)
+            (force-output output-port)
+            (close-port output-port)
+            (primitive-exit 0)))
+         (pid
+          (false-if-exception (setpgid pid pid))
+          (close-port output-port)
+          (if (wait-for-port input deadline)
+              (let ((result (read input)))
+                (close-port input)
+                (false-if-exception (waitpid pid))
+                (eq? result 'success))
+              (begin
+                (close-port input)
+                (terminate-process-group pid)
+                (timeout-handler stage))))))))
+
+  (define (run-test-worker)
+    (run-in-child
+     "complete test story"
+     (lambda ()
+       (dynamic-wind
+         (const #t)
+         (lambda () (proc marionette))
+         (lambda ()
+           ;; When PROC returns or raises, its REPL request has completed and
+           ;; the connection is synchronized.  Flush the guest file systems
+           ;; before PID 1 stops QEMU, so post-mortem image extraction sees
+           ;; the result and daemon logs.  A worker killed at the overall
+           ;; deadline cannot safely use the possibly wedged guest REPL.
+           (marionette-eval '(sync)
+                            marionette))))
+     test-deadline
+     throw-system-test-timeout))
+
+  (define (run-diagnostic stage thunk deadline)
+    (run-in-child
+     stage thunk deadline
+     (lambda (stage)
+       (format (current-error-port)
+               "timed out while collecting system-test diagnostic: ~a~%"
+               stage)
+       #f)))
+
+  (define (take-screendump deadline)
+    (when (and marionette output screendump)
+      (marionette-control
+       (string-append "screendump " output "/" screendump)
+       marionette
+       #:deadline deadline))
+    #t)
+
+  (define (wait-for-qemu deadline)
+    (let loop ()
+      (match (waitpid (marionette-pid marionette)
+                      WNOHANG)
+        ((0 . _)
+         (if (or (not deadline)
+                 (> (deadline-remaining deadline) 0))
+             (begin
+               (usleep 100000)
+               (loop))
+             #f))
+        ((_ . _)
+         #t))))
+
+  (define (stop-marionette deadline)
+    (when marionette
+      (false-if-exception (marionette-control "quit" marionette))
+      (let ((stopped? (false-if-exception (wait-for-qemu deadline))))
+        (unless stopped?
+          (false-if-exception (kill (marionette-pid marionette)
+                                    SIGKILL))
+          (false-if-exception (waitpid (marionette-pid marionette))))
+        (set! marionette #f)
+        stopped?)))
+
+  (define (run-callback callback)
+    (catch #t
+      callback
+      (lambda (key . args)
+        (format (current-error-port)
+                "error while collecting system-test diagnostics: ~s ~s~%"
+                key args))))
+
+  (define (collect-failure-diagnostics)
+    (let ((deadline (and diagnostic-timeout
+                         (deadline-after diagnostic-timeout))))
+      (when marionette
+        ;; The post-mortem deadline is 300 seconds by default.  Give the
+        ;; screendump and QEMU shutdown at most 10 seconds each, leaving the
+        ;; remainder for extracting the guest's persistent image.
+        (run-diagnostic
+         "QEMU screendump"
+         (lambda ()
+           (take-screendump
+            (bounded-deadline deadline 10)))
+         (bounded-deadline deadline 10))
+        (unless (stop-marionette (bounded-deadline deadline 10))
+          (format (current-error-port)
+                  "QEMU did not stop cleanly; killed it~%")))
+      (run-diagnostic "post-mortem extraction"
+                      (lambda () (run-callback on-failure))
+                      deadline)))
+
+  (catch #t
+    (lambda ()
+      (set! marionette
+            (make-marionette command
+                             #:timeout #f
+                             #:deadline test-deadline))
+      (let ((result (run-test-worker)))
+        (if result
+            (begin
+              (take-screendump test-deadline)
+              (unless (stop-marionette test-deadline)
+                (throw-system-test-timeout "stopping QEMU"))
+              #t)
+            (begin
+              (collect-failure-diagnostics)
+              #f))))
+    (lambda (key . args)
+      (if (eq? key 'marionette-system-test-timeout)
+          (format (current-error-port)
+                  "marionette system test timed out after ~a seconds (~a)~%"
+                  timeout
+                  (match args
+                    (() "unknown stage")
+                    ((stage . _)
+                     stage)))
+          (print-exception (current-error-port)
+                           (stack-ref (make-stack #t) 1)
+                           key args))
+      (collect-failure-diagnostics)
+      #f)))
+
+(define* (extract-ext4-image-paths image paths output
+                                   #:key qemu-img parted dd debugfs fakeroot)
+  "Extract PATHS from the first ext4 partition in qcow2 IMAGE into OUTPUT.
+
+IMAGE is expected to be the writable copy-on-write image produced by a
+non-volatile <virtual-machine>.  QEMU-IMG, PARTED, DD, DEBUGFS, and FAKEROOT
+name the host tools used for post-mortem extraction.  FAKEROOT lets DEBUGFS
+restore root-owned guest files when the system-test builder is unprivileged.
+This procedure is best effort: missing guest paths are reported by debugfs
+while remaining paths are still attempted."
+  (define temporary-directory
+    (or (getenv "TMPDIR") "/tmp"))
+  (define raw-image
+    (string-append temporary-directory "/marionette-post-mortem.raw"))
+  (define root-image
+    (string-append temporary-directory
+                   "/marionette-post-mortem-root.ext4"))
+
+  (define (mkdir-p* directory)
+    (unless (file-exists? directory)
+      (mkdir-p* (dirname directory))
+      (mkdir directory)))
+
+  (define (command-output program . arguments)
+    (let* ((port (apply open-pipe* OPEN_READ program arguments))
+           (output (get-string-all port))
+           (status (close-pipe port)))
+      (unless (zero? status)
+        (error "command failed" program arguments status))
+      output))
+
+  (define (byte-count field)
+    (string->number
+     (if (string-suffix? "B" field)
+         (string-drop-right field 1)
+         field)))
+
+  (define (make-readable directory)
+    ;; DEBUGFS preserves guest modes such as 0640.  The unprivileged builder
+    ;; owns the extracted files in reality even when FAKEROOT records guest
+    ;; ownership, so make the failed derivation output inspectable before the
+    ;; daemon exposes it to the developer.
+    (file-system-fold
+     (const #t)
+     (lambda (file stat result)                  ;leaf
+       (unless (eq? 'symlink (stat:type stat))
+         (chmod file (logior #o444 (stat:perms stat))))
+       result)
+     (lambda (directory stat result)             ;down
+       (chmod directory (logior #o555 (stat:perms stat)))
+       result)
+     (lambda (_directory _stat result)           ;up
+       result)
+     (lambda (_file _stat result)                ;skip
+       result)
+     (lambda (file stat errno result)            ;error
+       (format (current-error-port)
+               "failed to make diagnostic path readable: ~a: ~a~%"
+               file (strerror errno))
+       result)
+     #t
+     directory
+     lstat))
+
+  (false-if-exception (delete-file raw-image))
+  (false-if-exception (delete-file root-image))
+  (mkdir-p* output)
+
+  (unless (zero? (system* qemu-img "convert" "-f" "qcow2" "-O" "raw"
+                          image raw-image))
+    (error "failed to convert VM image" image))
+
+  (let* ((table (command-output parted "-m" "-s" raw-image
+                                "unit" "B" "print"))
+         (partition
+          (find (lambda (line)
+                  (string-prefix? "1:" line))
+                (string-tokenize table
+                                 (char-set-complement
+                                  (char-set #\newline)))))
+         (fields (and partition (string-split partition #\:)))
+         (start (and fields (byte-count (list-ref fields 1))))
+         (end (and fields (byte-count (list-ref fields 2))))
+         (size (and start end (+ 1 (- end start)))))
+    (unless size
+      (error "failed to find first VM image partition" image table))
+    (unless
+        (zero?
+         (system* dd
+                  (string-append "if=" raw-image)
+                  (string-append "of=" root-image)
+                  "bs=4M"
+                  (string-append "skip=" (number->string start))
+                  (string-append "count=" (number->string size))
+                  "iflag=skip_bytes,count_bytes"
+                  "status=none"))
+      (error "failed to extract VM root partition" image)))
+
+  (for-each
+   (lambda (path)
+     (let ((target (string-append output "/" (basename path))))
+       (mkdir-p* target)
+       (apply system*
+              (append
+               (if fakeroot (list fakeroot) '())
+               (list debugfs "-R"
+                     (string-append "rdump " path " " target)
+                     root-image)))))
+   paths)
+
+  (make-readable output)
+  (false-if-exception (delete-file raw-image))
+  (false-if-exception (delete-file root-image))
+  #t)
 
 (define* (system-test-runner #:optional log-directory)
   "Return a SRFI-64 test runner that calls 'exit' upon 'test-end'.  When

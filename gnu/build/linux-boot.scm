@@ -510,6 +510,7 @@ bailing out.~%root contents: ~s~%" (scandir "/"))
                       keymap-file
                       qemu-guest-networking?
                       volatile-root?
+                      volatile-store?
                       pre-mount
                       (mounts '())
                       (on-error 'debug))
@@ -530,6 +531,9 @@ MOUNTS must be a list of <file-system> objects.
 
 When VOLATILE-ROOT? is true, the root file system is writable but any changes
 to it are lost.
+
+When VOLATILE-STORE? is true, the store is made writable via an overlayfs
+backed by a tmpfs; any changes to the store are lost on reboot.
 
 ON-ERROR is passed to 'call-with-error-handling'; it determines what happens
 upon error."
@@ -673,6 +677,31 @@ the root file system...\n" root-delay)
                                        (skip-check-if-clean? fs)
                                        #:repair (repair fs)))
                   (remove root-mount-point? mounts))
+
+        ;; Make the store writable via overlay if requested.  This is useful
+        ;; for volatile VMs where the store is shared read-only via 9p.
+        (when volatile-store?
+          (let* ((store-path "/root/gnu/store")
+                 (backing-dir "/root/run/guix-store-overlay")
+                 (upper-dir (string-append backing-dir "/upper"))
+                 (work-dir (string-append backing-dir "/work"))
+                 (tmp-mount "/.rw-store"))
+            (display "making store writable via tmpfs overlay...\n")
+            (mkdir-p backing-dir)
+            (mount "none" backing-dir "tmpfs")
+            (mkdir-p upper-dir)
+            (mkdir-p work-dir)
+            ;; Set proper permissions (guixbuild group = 30000).
+            (chown upper-dir 0 30000)
+            (chmod upper-dir #o1775)
+            (mkdir-p tmp-mount)
+            ;; Mount overlay to temporary location, then move it.
+            (mount "none" tmp-mount "overlay" 0
+                   (string-append "lowerdir=" store-path ","
+                                  "upperdir=" upper-dir ","
+                                  "workdir=" work-dir))
+            (mount tmp-mount store-path "" MS_MOVE)
+            (rmdir tmp-mount)))
 
         (setenv "EXT2FS_NO_MTAB_OK" #f)
 

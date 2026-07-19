@@ -82,7 +82,8 @@
                                               'libc-utf8-locales-for-target))))
       ("graphviz"           . ,(ref 'graphviz 'graphviz-minimal))
       ("font-ghostscript"   . ,(ref 'ghostscript 'font-ghostscript))
-      ("texinfo"            . ,(ref 'texinfo 'texinfo)))))
+      ("texinfo"            . ,(ref 'texinfo 'texinfo))
+      ("guile-wayland-scm"  . ,(ref 'guile-xyz 'guile-wayland-scm)))))
 
 (define (specification->package name)
   ;; Use our own variant of that procedure because that of (gnu packages)
@@ -888,11 +889,15 @@ itself."
   (define git
     (specification->package "git-minimal"))
 
+  (define guile-wayland-scm
+    (specification->package "guile-wayland-scm"))
+
   (define dependencies
     (append-map transitive-package-dependencies
                 (list guile-gcrypt guile-gnutls guile-git guile-avahi
                       guile-json guile-semver guile-ssh guile-sqlite3
-                      guile-lib guile-zlib guile-lzlib guile-zstd)))
+                      guile-lib guile-zlib guile-lzlib guile-zstd
+                      guile-wayland-scm)))
 
   (define *core-modules*
     (scheme-node "guix-core"

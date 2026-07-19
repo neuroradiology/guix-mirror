@@ -88,6 +88,7 @@ MODULES =					\
   guix/cpio.scm					\
   guix/amd-gpu.scm				\
   guix/cpu.scm					\
+  guix/dbus/proxy.scm				\
   guix/deprecation.scm				\
   guix/docker.scm	   			\
   guix/records.scm				\
@@ -214,6 +215,7 @@ MODULES =					\
   guix/diagnostics.scm				\
   guix/ui.scm					\
   guix/status.scm				\
+  guix/wayland/security-context.scm		\
   guix/build/agda-build-system.scm              \
   guix/build/android-ndk-build-system.scm	\
   guix/build/ant-build-system.scm		\

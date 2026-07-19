@@ -6650,6 +6650,31 @@ guix shell --container --network --no-cwd ungoogled-chromium \
   --preserve='^DISPLAY$' -- chromium
 @end example
 
+For Wayland compositors that support the security context protocol,
+you can run GUI applications with even stronger isolation using the
+@option{--capability=wayland} option:
+
+@example
+guix shell --container --network --no-cwd --capability=wayland \
+  librewolf -- librewolf
+@end example
+
+This creates a restricted Wayland connection that prevents the containerized
+application from accessing security-sensitive compositor features, while still
+allowing it to display windows and receive input.
+
+Similarly, you can provide filtered D-Bus access using the
+@option{--capability=dbus-session} option.  This allows applications to
+use D-Bus Portal services (file choosers, notifications, screenshots,
+screen sharing, printing) while being isolated from other session bus
+services:
+
+@example
+guix shell --container --network --no-cwd \
+  --capability=wayland --capability=dbus-session \
+  firefox -- firefox
+@end example
+
 @vindex GUIX_ENVIRONMENT
 @command{guix shell} defines the @env{GUIX_ENVIRONMENT}
 variable in the shell it spawns; its value is the file name of the
@@ -6947,6 +6972,106 @@ guix shell --container --cwd=/tmp --share=/tmp coreutils
 @item --writable-root
 When using @option{--container}, this option makes the root file system
 writable (it is read-only by default).
+
+@item --capability=@var{capability}
+When using @option{--container}, grant @var{capability} to the container.
+This option can be repeated to grant multiple capabilities.
+
+Currently supported capabilities:
+
+@table @code
+@item wayland
+Expose a restricted Wayland socket to the container using the Wayland
+security context protocol.  The container will have access to a filtered
+Wayland compositor connection that prevents it from accessing security-sensitive
+protocols such as the security context manager itself.  This allows GUI
+applications to run in containers while maintaining security isolation.
+
+The Wayland compositor must support the @code{wp_security_context_manager_v1}
+protocol for this capability to work.
+
+@item dbus-session
+Expose a filtered D-Bus session bus to the container using
+@command{xdg-dbus-proxy}.  By default, then, only Portal interfaces
+(@code{org.freedesktop.portal.*}) are accessible, allowing applications
+to use file choosers, notifications, and other portal services while
+being isolated from other session bus services.
+
+Additional permissions can be granted using the @option{--dbus-session-talk},
+@option{--dbus-session-own}, @option{--dbus-session-call},
+@option{--dbus-session-broadcast}, and @option{--dbus-session-see} options.
+
+The proxy runs in an isolated sidecar container for security.
+
+@item dbus-system
+Expose a filtered D-Bus system bus to the container using
+@command{xdg-dbus-proxy}.  Unlike the session bus, no interfaces are
+accessible by default.  You must explicitly grant permissions using
+the @option{--dbus-system-talk}, @option{--dbus-system-own},
+@option{--dbus-system-call}, or @option{--dbus-system-broadcast} options.
+
+The proxy runs in an isolated sidecar container for security.
+
+@item a11y
+Expose a filtered AT-SPI accessibility bus to the container.  This enables
+screen readers and other assistive technologies to interact with the
+application.  The filtering rules are fixed.
+
+This capability requires the @env{AT_SPI_BUS_ADDRESS} environment variable
+to be set on the host.
+@end table
+
+@item --dbus-session-talk=@var{name}
+When using @option{--capability=dbus-session}, allow the container to call
+methods on the D-Bus service @var{name}.  This option can be repeated.
+
+@example
+guix shell -C --capability=dbus-session \
+  --dbus-session-talk=org.freedesktop.Notifications \
+  libnotify -- notify-send "Hello from container"
+@end example
+
+@item --dbus-session-own=@var{name}
+When using @option{--capability=dbus-session}, allow the container to own
+the D-Bus bus name @var{name}.  This option can be repeated.
+
+@item --dbus-session-call=@var{rule}
+When using @option{--capability=dbus-session}, allow specific method calls
+matching @var{rule}.  The rule format is
+@code{@var{name}=@var{method}@@@var{path}}.  This option can be repeated.
+
+@item --dbus-session-broadcast=@var{rule}
+When using @option{--capability=dbus-session}, allow receiving broadcasts
+matching @var{rule}.  The rule format is
+@code{@var{name}=@var{interface}.@var{member}@@@var{path}}.  This option
+can be repeated.
+
+@item --dbus-session-see=@var{name}
+When using @option{--capability=dbus-session}, allow the container to see
+that the D-Bus service @var{name} exists without being able to talk to it.
+This option can be repeated.
+
+@item --dbus-system-talk=@var{name}
+When using @option{--capability=dbus-system}, allow the container to call
+methods on the system D-Bus service @var{name}.  This option can be repeated.
+
+@example
+guix shell -C --capability=dbus-system \
+  --dbus-system-talk=org.freedesktop.NetworkManager \
+  network-manager -- nmcli device status
+@end example
+
+@item --dbus-system-own=@var{name}
+When using @option{--capability=dbus-system}, allow the container to own
+the D-Bus bus name @var{name} on the system bus.  This option can be repeated.
+
+@item --dbus-system-call=@var{rule}
+When using @option{--capability=dbus-system}, allow specific method calls
+on the system bus matching @var{rule}.  This option can be repeated.
+
+@item --dbus-system-broadcast=@var{rule}
+When using @option{--capability=dbus-system}, allow receiving broadcasts
+on the system bus matching @var{rule}.  This option can be repeated.
 
 @item --expose=@var{source}[=@var{target}]
 @itemx --share=@var{source}[=@var{target}]

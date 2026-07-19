@@ -553,7 +553,8 @@ $(prefix)/etc/openrc\n")))
                      guile-git
                      guile-zlib
                      guile-lzlib
-                     guile-zstd)))
+                     guile-zstd
+                     guile-wayland-scm)))
       (native-search-paths
        (list (search-path-specification
                (variable "GUIX_EXTENSIONS_PATH")
