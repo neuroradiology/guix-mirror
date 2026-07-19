@@ -35,6 +35,7 @@
   #:use-module (guix download)
   #:use-module (guix gexp)
   #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (guix git-download)
   #:use-module (guix packages)
   #:use-module (guix utils))
 
@@ -1059,6 +1060,53 @@ a (reasonable) CA certificate bundle that can be used with HsOpenSSL to verify
 the certificates of remote peers.  It is for HsOpenSSL what x509-system is for
 the tls package, and borrows some ideas from x509-system.")
   (license license:bsd-3)))
+
+(define-public ghc-mlkem
+  (package
+    (name "ghc-mlkem")
+    (version "0.2.2.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "mlkem" version))
+       (sha256
+        (base32 "10dfj8j813fmdh74i2n9df9290d5vbxlcsk59vzn43rnb7d0fpfd"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "mlkem")))
+    (inputs (list ghc-primitive ghc-crypton ghc-ram))
+    (native-inputs
+     `(("ghc-aeson" ,ghc-aeson)
+       ("ghc-crypton" ,ghc-crypton)
+       ("ghc-primitive" ,ghc-primitive)
+       ("ghc-ram" ,ghc-ram)
+       ("ghc-tasty" ,ghc-tasty)
+       ("ghc-tasty-hunit" ,ghc-tasty-hunit)
+       ("ghc-tasty-quickcheck" ,ghc-tasty-quickcheck)
+       ("ghc-zlib" ,ghc-zlib)
+       ("tests"
+        ,(origin
+           (method git-fetch)
+           (uri (git-reference
+                  (url "https://codeberg.org/ocheron/hs-mlkem")
+                  (commit (string-append "mlkem-" version))))
+           (file-name (git-file-name "tests" version))
+           (sha256
+            (base32
+             "0fs68yw33gixq7gxli7ayd9klb05vcdl8aj5p49p9ldrf9lwryg1"))))))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'insert-tests
+            (lambda* (#:key inputs #:allow-other-keys)
+              (let ((tests (assoc-ref inputs "tests")))
+                (copy-recursively (string-append tests "/tests") "tests")))))))
+    (home-page "https://codeberg.org/ocheron/hs-mlkem#readme")
+    (synopsis "Module-Lattice-based Key-Encapsulation Mechanism")
+    (description
+     "Module-Lattice-based Key-Encapsulation Mechanism (ML-KEM) implemented in
+Haskell.")
+    (license license:bsd-3)))
 
 (define-public ghc-openssl-streams
   (package
