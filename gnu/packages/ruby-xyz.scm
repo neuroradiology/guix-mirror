@@ -17250,13 +17250,13 @@ generation functionality.")
 (define-public ruby-grpc
   (package
     (name "ruby-grpc")
-    (version "1.74.1")
+    (version "1.82.0")
     (source (origin
               (method url-fetch)
               (uri (rubygems-uri "grpc" version))
               (sha256
                (base32
-                "12qy6yga90hs2pdzkxwm80d38dbmjdxmf2szqwb40ky1jr4klfp7"))))
+                "1k07smzdh5hr32g85xnnjjk7kwvb14mz52v4hy3b7il43g56yzlz"))))
     (build-system ruby-build-system)
     (arguments
      `(#:tests? #f))  ;; has no tests
