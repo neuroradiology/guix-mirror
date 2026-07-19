@@ -1,5 +1,5 @@
 ;;; GNU Guix --- Functional package management for GNU
-;;; Copyright © 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
+;;; Copyright © 2025, 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -187,6 +187,9 @@ locales.")
        (sha256
         (base32 "0ai765853c2zjmrwni9j0753c8fv9431na93gpvnc488pnkkfl89"))))
     (build-system mix-build-system)
+    (arguments
+     ;; The sources are those of ex_cldr.
+     (list #:application-name "ex_cldr"))
     (native-inputs
      (list elixir-stream-data))
     (propagated-inputs
