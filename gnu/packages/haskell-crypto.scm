@@ -773,13 +773,13 @@ Mail (PEM) format.")
 (define-public ghc-crypton-x509
   (package
     (name "ghc-crypton-x509")
-    (version "1.7.7")
+    (version "1.9.1")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "crypton-x509" version))
        (sha256
-        (base32 "10pkva9wvm6ih48bprxlnyhnn3nr6xq9dhkrk4hfxpsaij6f9v7g"))))
+        (base32 "03mw7kdd5x8mc5gw47dk5ywvdnfh38p00lhlgcmmcwl26f8049jm"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "crypton-x509")))
     (inputs (list ghc-memory
@@ -788,7 +788,12 @@ Mail (PEM) format.")
                   ghc-asn1-types
                   ghc-asn1-encoding
                   ghc-asn1-parse
-                  ghc-crypton))
+                  ghc-crypton
+                  ghc-crypton-asn1-encoding
+                  ghc-crypton-asn1-parse
+                  ghc-crypton-asn1-types
+                  ghc-crypton-pem
+                  ghc-time-hourglass))
     (native-inputs (list ghc-tasty ghc-tasty-quickcheck))
     (home-page "https://github.com/kazu-yamamoto/crypton-certificate")
     (synopsis "X509 reader and writer")
