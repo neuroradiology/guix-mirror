@@ -747,6 +747,29 @@ with a stream of Abstract Syntax Notation One (ASN.1) standard values.")
 Notation One (ASN.1) standard.")
     (license license:bsd-3)))
 
+(define-public ghc-crypton-pem
+  (package
+    (name "ghc-crypton-pem")
+    (version "0.3.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (hackage-uri "crypton-pem" version))
+       (sha256
+        (base32 "0h05hg2hxsvvg8hjad5l2r5wi9x2nhan9w3k93bsriklpa6apb8z"))))
+    (build-system haskell-build-system)
+    (properties '((upstream-name . "crypton-pem")))
+    (inputs (list ghc-base64))
+    (native-inputs (list ghc-hunit ghc-quickcheck ghc-test-framework
+                         ghc-test-framework-hunit
+                         ghc-test-framework-quickcheck2))
+    (home-page "http://github.com/mpilgrem/crypton-pem")
+    (synopsis "Privacy Enhanced Mail (PEM) file format reader and writer.")
+    (description
+     "This package provides a library to read and write files in the Privacy Enhanced
+Mail (PEM) format.")
+    (license license:bsd-3)))
+
 (define-public ghc-crypton-x509
   (package
     (name "ghc-crypton-x509")
