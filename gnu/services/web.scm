@@ -7,7 +7,7 @@
 ;;; Copyright © 2017 nee <nee-git@hidamari.blue>
 ;;; Copyright © 2017, 2018 Clément Lassieur <clement@lassieur.org>
 ;;; Copyright © 2018 Pierre-Antoine Rouby <pierre-antoine.rouby@inria.fr>
-;;; Copyright © 2018 Marius Bakke <mbakke@fastmail.com>
+;;; Copyright © 2018, 2026 Marius Bakke <mbakke@fastmail.com>
 ;;; Copyright © 2019, 2020 Florian Pelz <pelzflorian@pelzflorian.de>
 ;;; Copyright © 2020, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;; Copyright © 2020 Tobias Geerinckx-Rice <me@tobias.gr>
@@ -260,18 +260,18 @@
             anonip-configuration-regex
             anonip-service-type
 
-            varnish-configuration
-            varnish-configuration?
-            varnish-configuration-package
-            varnish-configuration-name
-            varnish-configuration-backend
-            varnish-configuration-vcl
-            varnish-configuration-listen
-            varnish-configuration-storage
-            varnish-configuration-parameters
-            varnish-configuration-extra-options
+            vinyl-cache-configuration
+            vinyl-cache-configuration?
+            vinyl-cache-configuration-package
+            vinyl-cache-configuration-name
+            vinyl-cache-configuration-backend
+            vinyl-cache-configuration-vcl
+            vinyl-cache-configuration-listen
+            vinyl-cache-configuration-storage
+            vinyl-cache-configuration-parameters
+            vinyl-cache-configuration-extra-options
 
-            varnish-service-type
+            vinyl-cache-service-type
 
             whoogle-service-type
             whoogle-configuration
@@ -1787,30 +1787,30 @@ a webserver.")
 
 
 ;;;
-;;; Varnish
+;;; Vinyl Cache
 ;;;
 
-(define-record-type* <varnish-configuration>
-  varnish-configuration make-varnish-configuration
-  varnish-configuration?
-  (package             varnish-configuration-package          ;file-like
-                       (default varnish))
-  (name                varnish-configuration-name             ;string
+(define-record-type* <vinyl-cache-configuration>
+  vinyl-cache-configuration make-vinyl-cache-configuration
+  vinyl-cache-configuration?
+  (package             vinyl-cache-configuration-package      ;file-like
+                       (default vinyl-cache))
+  (name                vinyl-cache-configuration-name         ;string
                        (default "default"))
-  (backend             varnish-configuration-backend          ;string
+  (backend             vinyl-cache-configuration-backend      ;string
                        (default "localhost:8080"))
-  (vcl                 varnish-configuration-vcl              ;#f | <file-like>
+  (vcl                 vinyl-cache-configuration-vcl          ;#f | <file-like>
                        (default #f))
-  (listen              varnish-configuration-listen           ;list of strings
+  (listen              vinyl-cache-configuration-listen       ;list of strings
                        (default '("localhost:80")))
-  (storage             varnish-configuration-storage          ;list of strings
+  (storage             vinyl-cache-configuration-storage      ;list of strings
                        (default '("malloc,128m")))
-  (parameters          varnish-configuration-parameters       ;list of string pairs
+  (parameters          vinyl-cache-configuration-parameters   ;list of string pairs
                        (default '()))
-  (extra-options       varnish-configuration-extra-options    ;list of strings
+  (extra-options       vinyl-cache-configuration-extra-options ;list of strings
                        (default '())))
 
-(define %varnish-accounts
+(define %vinyl-cache-accounts
   (list (user-group
          (name "varnish")
          (system? #t))
@@ -1818,17 +1818,17 @@ a webserver.")
          (name "varnish")
          (group "varnish")
          (system? #t)
-         (comment "Varnish Cache User")
+         (comment "Vinyl Cache User")
          (home-directory "/var/varnish")
          (shell (file-append shadow "/sbin/nologin")))))
 
-(define varnish-shepherd-service
+(define vinyl-cache-shepherd-service
   (match-lambda
-    (($ <varnish-configuration> package name backend vcl listen storage
-                                parameters extra-options)
+    (($ <vinyl-cache-configuration> package name backend vcl listen storage
+                                    parameters extra-options)
      (list (shepherd-service
-            (provision (list (symbol-append 'varnish- (string->symbol name))))
-            (documentation (string-append "The Varnish Web Accelerator"
+            (provision (list (symbol-append 'vinyl-cache- (string->symbol name))))
+            (documentation (string-append "The Vinyl Cache Web Accelerator"
                                           " (" name ")"))
             (requirement '(user-processes networking))
             (start #~(make-forkexec-constructor
@@ -1844,7 +1844,7 @@ a webserver.")
                                                                 (car p) (cdr p))))
                                            parameters)
                             #$@extra-options)
-                      ;; Varnish will drop privileges to the "varnish" user when
+                      ;; Vinyl will drop privileges to the "varnish" user when
                       ;; it exists.  Not passing #:user here allows the service
                       ;; to bind to ports < 1024.
                       #:pid-file (if (string-prefix? "/" #$name)
@@ -1852,17 +1852,17 @@ a webserver.")
                                      (string-append "/var/varnish/" #$name "/_.pid"))))
             (stop #~(make-kill-destructor)))))))
 
-(define varnish-service-type
+(define vinyl-cache-service-type
   (service-type
-   (name 'varnish)
-   (description "Run the Varnish cache server.")
+   (name 'vinyl-cache)
+   (description "Run the Vinyl Cache server.")
    (extensions
     (list (service-extension account-service-type
-                             (const %varnish-accounts))
+                             (const %vinyl-cache-accounts))
           (service-extension shepherd-root-service-type
-                             varnish-shepherd-service)))
+                             vinyl-cache-shepherd-service)))
    (default-value
-     (varnish-configuration))))
+     (vinyl-cache-configuration))))
 
 
 ;;;

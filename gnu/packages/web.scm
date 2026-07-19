@@ -19,7 +19,7 @@
 ;;; Copyright © 2016–2022 Tobias Geerinckx-Rice <me@tobias.gr>
 ;;; Copyright © 2016 Bake Timmons <b3timmons@speedymail.org>
 ;;; Copyright © 2017 Thomas Danckaert <post@thomasdanckaert.be>
-;;; Copyright © 2017-2018, 2020-2023 Marius Bakke <marius@gnu.org>
+;;; Copyright © 2017-2018, 2020-2023, 2026 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2017 Kei Kebreau <kkebreau@posteo.net>
 ;;; Copyright © 2017 Petter <petter@mykolab.ch>
 ;;; Copyright © 2017, 2021 Pierre Langlois <pierre.langlois@gmx.com>
@@ -7405,14 +7405,14 @@ scalability (including load-balancing), making it suitable for large
 deployments.")
   (license license:gpl2+)))
 
-(define-public varnish
+(define-public vinyl-cache
   (package
-    (name "varnish")
-    (home-page "https://varnish-cache.org/")
+    (name "vinyl-cache")
+    (home-page "https://vinyl-cache.org")
     (version "7.6.0")
     (source (origin
               (method url-fetch)
-              (uri (string-append home-page "_downloads/varnish-" version ".tgz"))
+              (uri (string-append home-page "/downloads/varnish-" version ".tgz"))
               (sha256
                (base32
                 "0p2xf4a8bk2w8j9q20fazrc93fwcfhw8zcvdd8ssbahvlg2q78mb"))))
@@ -7487,16 +7487,20 @@ deployments.")
            readline))
     (synopsis "Web application accelerator")
     (description
-     "Varnish is a high-performance HTTP accelerator.  It acts as a caching
-reverse proxy and load balancer.  You install it in front of any server that
+     "Vinyl Cache is a HTTP accelerator.  It acts as a caching reverse
+proxy and load balancer.  You install it in front of any server that
 speaks HTTP and configure it to cache the contents through an extensive
 configuration language.")
     (properties
-     '((release-monitoring-url . "https://varnish-cache.org/releases/index.html")))
+     '((release-monitoring-url . "https://vinyl-cache.org/releases/index.html")))
     (license (list license:bsd-2           ;main distribution
                    license:zlib            ;lib/libvgz/*
                    license:public-domain   ;bin/varnishncsa/as64.c, include/miniobj.h
                    license:bsd-3))))       ;include/vqueue.h, lib/libvarnishcompat/daemon.c
+
+;; The Varnish free software project has been renamed to Vinyl Cache.
+;; See <https://vinyl-cache.org/organization/on_vinyl_cache_and_varnish_cache.html>
+(define-deprecated-package varnish vinyl-cache) ;since 2026-07-20
 
 (define-public varnish-modules
   (package

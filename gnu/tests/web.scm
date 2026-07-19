@@ -3,7 +3,7 @@
 ;;; Copyright © 2017, 2019 Christopher Baines <mail@cbaines.net>
 ;;; Copyright © 2017, 2018 Clément Lassieur <clement@lassieur.org>
 ;;; Copyright © 2018 Pierre-Antoine Rouby <pierre-antoine.rouby@inria.fr>
-;;; Copyright © 2018 Marius Bakke <mbakke@fastmail.com>
+;;; Copyright © 2018, 2026 Marius Bakke <mbakke@fastmail.com>
 ;;; Copyright © 2024 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2025 Rodion Goritskov <rodion@goritskov.com>
 ;;;
@@ -55,7 +55,7 @@
   #:export (%test-httpd
             %test-nginx
             %test-nginx+anonip
-            %test-varnish
+            %test-vinyl-cache
             %test-php-fpm
             %test-hpcguix-web
             %test-anonip
@@ -270,12 +270,12 @@ $(./pre-inst-env guix system vm \
 
 
 ;;;
-;;; Varnish
+;;; Vinyl Cache
 ;;;
 
-(define %varnish-vcl
+(define %vinyl-cache-vcl
   (mixed-text-file
-   "varnish-test.vcl"
+   "vinyl-cache-test.vcl"
    "vcl 4.0;
 backend dummy { .host = \"127.1.1.1\"; }
 sub vcl_recv { return(synth(200, \"OK\")); }
@@ -285,28 +285,28 @@ sub vcl_synth {
   return(deliver);
 }"))
 
-(define %varnish-os
+(define %vinyl-cache-os
   (simple-operating-system
    (service dhcpcd-service-type)
    ;; Pretend to be a web server that serves %index.html-contents.
-   (service varnish-service-type
-            (varnish-configuration
+   (service vinyl-cache-service-type
+            (vinyl-cache-configuration
              (name "/tmp/server")
              ;; Use a small VSL buffer to fit in the test VM.
              (parameters '(("vsl_space" . "4M")))
-             (vcl %varnish-vcl)))
+             (vcl %vinyl-cache-vcl)))
    ;; Proxy the "server" using the builtin configuration.
-   (service varnish-service-type
-            (varnish-configuration
+   (service vinyl-cache-service-type
+            (vinyl-cache-configuration
              (parameters '(("vsl_space" . "4M")))
              (backend "localhost:80")
              (listen '(":8080"))))))
 
-(define %test-varnish
+(define %test-vinyl-cache
   (system-test
-   (name "varnish")
-   (description "Test the Varnish Cache server.")
-   (value (run-webserver-test "varnish-default" %varnish-os))))
+   (name "vinyl-cache")
+   (description "Test the Vinyl Cache server.")
+   (value (run-webserver-test "vinyl-cache-default" %vinyl-cache-os))))
 
 
 ;;;

@@ -52,7 +52,7 @@ Copyright @copyright{} 2017, 2018, 2024, 2025 Carlo Zancanaro@*
 Copyright @copyright{} 2017 Thomas Danckaert@*
 Copyright @copyright{} 2017 humanitiesNerd@*
 Copyright @copyright{} 2017, 2021 Christine Lemmer-Webber@*
-Copyright @copyright{} 2017, 2018, 2019, 2020, 2021, 2022 Marius Bakke@*
+Copyright @copyright{} 2017, 2018, 2019, 2020, 2021, 2022, 2026 Marius Bakke@*
 Copyright @copyright{} 2017, 2019, 2020, 2022 Hartmut Goebel@*
 Copyright @copyright{} 2017, 2019--2026 Maxim Cournoyer@*
 Copyright @copyright{} 2017–2022 Tobias Geerinckx-Rice@*
@@ -36669,44 +36669,43 @@ source-target pairs.
 @end table
 @end deftp
 
-@subsubheading Varnish Cache
-@cindex Varnish
-Varnish is a fast cache server that sits in between web applications
+@subsubheading Vinyl Cache
+@cindex Vinyl Cache
+Vinyl Cache is a program that sits in between web applications
 and end users.  It proxies requests from clients and caches the
 accessed URLs such that multiple requests for the same resource only
 creates one request to the back-end.
 
-@defvar varnish-service-type
-Service type for the Varnish daemon.
+@defvar vinyl-cache-service-type
+Service type for the Vinyl Cache daemon.
 @end defvar
 
-@deftp {Data Type} varnish-configuration
-Data type representing the @code{varnish} service configuration.
+@deftp {Data Type} vinyl-cache-configuration
+Data type representing the @code{vinyl-cache} service configuration.
 This type has the following parameters:
 
 @table @asis
-@item @code{package} (default: @code{varnish})
-The Varnish package to use.
+@item @code{package} (default: @code{vinyl-cache})
+The Vinyl Cache package to use.
 
 @item @code{name} (default: @code{"default"})
-A name for this Varnish instance.  Varnish will create a directory in
+A name for this Vinyl instance.  Vinyl will create a directory in
 @file{/var/varnish/} with this name and keep temporary files there.  If
 the name starts with a forward slash, it is interpreted as an absolute
 directory name.
 
-Pass the @code{-n} argument to other Varnish programs to connect to the
+Pass the @code{-n} argument to other Vinyl programs to connect to the
 named instance, e.g.@: @command{varnishncsa -n default}.
 
 @item @code{backend} (default: @code{"localhost:8080"})
 The backend to use.  This option has no effect if @code{vcl} is set.
 
 @item @code{vcl} (default: #f)
-The @dfn{VCL} (Varnish Configuration Language) program to run.  If this
-is @code{#f}, Varnish will proxy @code{backend} using the default
+The @dfn{VCL} (Vinyl Configuration Language) program to run.  If this
+is @code{#f}, Vinyl will proxy @code{backend} using the default
 configuration.  Otherwise this must be a file-like object with valid
 VCL syntax.
 
-@c Varnish does not support HTTPS, so keep this URL to avoid confusion.
 For example, to mirror @url{https://www.gnu.org,www.gnu.org} with VCL you
 can do something along these lines:
 
@@ -36718,22 +36717,21 @@ backend gnu @{ .host = \"www.gnu.org\"; @}"))
 
 (operating-system
   ;; @dots{}
-  (services (cons (service varnish-service-type
-                           (varnish-configuration
+  (services (cons (service vinyl-cache-service-type
+                           (vinyl-cache-configuration
                             (listen '(":80"))
                             (vcl %gnu-mirror)))
                   %base-services)))
 @end lisp
 
-The configuration of an already running Varnish instance can be inspected
+The configuration of an already running Vinyl instance can be inspected
 and changed using the @command{varnishadm} program.
 
-Consult the @url{https://varnish-cache.org/docs/,Varnish User Guide} and
-@url{https://book.varnish-software.com/4.0/,Varnish Book} for
-comprehensive documentation on Varnish and its configuration language.
+Consult the @url{https://vinyl-cache.org/docs/trunk/users-guide/,Vinyl User Guide}
+for comprehensive documentation on Vinyl and its configuration language.
 
 @item @code{listen} (default: @code{'("localhost:80")})
-List of addresses Varnish will listen on.
+List of addresses the Vinyl daemon will listen on.
 
 @item @code{storage} (default: @code{'("malloc,128m")})
 List of storage backends that will be available in VCL.
