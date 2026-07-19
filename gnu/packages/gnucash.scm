@@ -256,7 +256,7 @@ installed as well as Yelp, the Gnome help browser.")
                "https://github.com/Gnucash/gnucash/releases/download/"
                version "/gnucash-docs-" version ".tar.gz"))
          (sha256
-          (base32 "0nhvg11zkp7v6cd8j0g1gg00pmrn0jvf7n9qjl5b6m2hw6sfw34i"))))
+          (base32 "0mpyb6c5dcdn1vi9kmhi89pwal6jp2vkksaxv9169g74cwwz00xv"))))
       (build-system cmake-build-system)
       ;; These are native-inputs because they are only required for building the
       ;; documentation.
