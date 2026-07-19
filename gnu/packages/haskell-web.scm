@@ -14,6 +14,7 @@
 ;;; Copyright © 2020 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2022 Alice Brenon <alice.brenon@ens-lyon.fr>
 ;;; Copyright © 2026 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2026 Konstantin Suntsov <protvin@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -96,13 +97,13 @@ for screen-scraping.")
 (define-public ghc-crypton-connection
   (package
     (name "ghc-crypton-connection")
-    (version "0.4.5")
+    (version "0.4.6")
     (source
      (origin
        (method url-fetch)
        (uri (hackage-uri "crypton-connection" version))
        (sha256
-        (base32 "1pi56aw3yr4zjfvdrcp6q4vwggml040c5m6bdd916zzbjpqbkpdw"))))
+        (base32 "0d20qp4jim89s6psi0iyjwjzgbi4piw9pxyyr15qrshpb22vg1nn"))))
     (build-system haskell-build-system)
     (properties '((upstream-name . "crypton-connection")))
     (inputs (list ghc-data-default
@@ -111,6 +112,10 @@ for screen-scraping.")
                   ghc-crypton-socks
                   ghc-crypton-x509-store
                   ghc-crypton-x509-system))
+    (arguments
+     `(#:cabal-revision
+       ("1"
+        "0bnjm3rdk4wv9p743fp324wzq08lxaxrw04hyplv2hwzvr24lxm3")))
     (home-page "https://github.com/kazu-yamamoto/crypton-connection")
     (synopsis "Simple and easy network connections API")
     (description
