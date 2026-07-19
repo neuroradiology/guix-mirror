@@ -1812,14 +1812,14 @@ a webserver.")
 
 (define %vinyl-cache-accounts
   (list (user-group
-         (name "varnish")
+         (name "vinyl")
          (system? #t))
         (user-account
-         (name "varnish")
-         (group "varnish")
+         (name "vinyl")
+         (group "vinyl")
          (system? #t)
          (comment "Vinyl Cache User")
-         (home-directory "/var/varnish")
+         (home-directory "/var/lib/vinyl-cache")
          (shell (file-append shadow "/sbin/nologin")))))
 
 (define vinyl-cache-shepherd-service
@@ -1832,7 +1832,7 @@ a webserver.")
                                           " (" name ")"))
             (requirement '(user-processes networking))
             (start #~(make-forkexec-constructor
-                      (list #$(file-append package "/sbin/varnishd")
+                      (list #$(file-append package "/sbin/vinyld")
                             "-n" #$name
                             #$@(if vcl
                                    #~("-f" #$vcl)
@@ -1844,12 +1844,13 @@ a webserver.")
                                                                 (car p) (cdr p))))
                                            parameters)
                             #$@extra-options)
-                      ;; Vinyl will drop privileges to the "varnish" user when
+                      ;; Vinyl will drop privileges to the "vinyl" user when
                       ;; it exists.  Not passing #:user here allows the service
                       ;; to bind to ports < 1024.
                       #:pid-file (if (string-prefix? "/" #$name)
                                      (string-append #$name "/_.pid")
-                                     (string-append "/var/varnish/" #$name "/_.pid"))))
+                                     (string-append "/var/lib/vinyl-cache/"
+                                                    #$name "/_.pid"))))
             (stop #~(make-kill-destructor)))))))
 
 (define vinyl-cache-service-type

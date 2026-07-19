@@ -36690,12 +36690,12 @@ The Vinyl Cache package to use.
 
 @item @code{name} (default: @code{"default"})
 A name for this Vinyl instance.  Vinyl will create a directory in
-@file{/var/varnish/} with this name and keep temporary files there.  If
-the name starts with a forward slash, it is interpreted as an absolute
+@file{/var/lib/vinyl-cache/} with this name and keep temporary files there.
+If the name starts with a forward slash, it is interpreted as an absolute
 directory name.
 
 Pass the @code{-n} argument to other Vinyl programs to connect to the
-named instance, e.g.@: @command{varnishncsa -n default}.
+named instance, e.g.@: @command{vinylncsa -n default}.
 
 @item @code{backend} (default: @code{"localhost:8080"})
 The backend to use.  This option has no effect if @code{vcl} is set.
@@ -36725,7 +36725,7 @@ backend gnu @{ .host = \"www.gnu.org\"; @}"))
 @end lisp
 
 The configuration of an already running Vinyl instance can be inspected
-and changed using the @command{varnishadm} program.
+and changed using the @command{vinyladm} program.
 
 Consult the @url{https://vinyl-cache.org/docs/trunk/users-guide/,Vinyl User Guide}
 for comprehensive documentation on Vinyl and its configuration language.
@@ -36740,7 +36740,7 @@ List of storage backends that will be available in VCL.
 List of run-time parameters in the form @code{'(("parameter" . "value"))}.
 
 @item @code{extra-options} (default: @code{'()})
-Additional arguments to pass to the @command{varnishd} process.
+Additional arguments to pass to the @command{vinyld} process.
 
 @end table
 @end deftp

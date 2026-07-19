@@ -7409,13 +7409,13 @@ deployments.")
   (package
     (name "vinyl-cache")
     (home-page "https://vinyl-cache.org")
-    (version "7.6.0")
+    (version "9.0.1")
     (source (origin
               (method url-fetch)
-              (uri (string-append home-page "/downloads/varnish-" version ".tgz"))
+              (uri (string-append home-page "/downloads/vinyl-cache-" version ".tgz"))
               (sha256
                (base32
-                "0p2xf4a8bk2w8j9q20fazrc93fwcfhw8zcvdd8ssbahvlg2q78mb"))))
+                "05zbpmcmnz3cvbzsblps89rma990j5j9v4v3qxj6ishks9ycd3if"))))
     (build-system gnu-build-system)
     (arguments
      (append
@@ -7436,37 +7436,37 @@ deployments.")
        #~(modify-phases %standard-phases
            (add-after 'unpack 'use-absolute-file-names
              (lambda _
-               (substitute* '("bin/varnishtest/vtc_varnish.c"
-                              "bin/varnishtest/vtc_process.c"
-                              "bin/varnishtest/vtc_haproxy.c"
-                              "bin/varnishtest/tests/u00014.vtc"
-                              "bin/varnishd/mgt/mgt_vcc.c")
+               (substitute* '("bin/vinyltest/vtc_vinyl.c"
+                              "bin/vinyltest/vtest2/src/vtc_process.c"
+                              "bin/vinyltest/vtest2/src/vtc_haproxy.c"
+                              "bin/vinyltest/tests/u00014.vtc"
+                              "bin/vinyld/mgt/mgt_vcc.c")
                  (("/bin/sh") (which "bash")))
                (let* ((rm (which "rm")))
-                 (substitute* "bin/varnishd/mgt/mgt_shmem.c"
+                 (substitute* "bin/vinyld/mgt/mgt_shmem.c"
                    (("rm -rf") (string-append rm " -rf")))
-                 (substitute* "bin/varnishtest/vtc_main.c"
+                 (substitute* "bin/vinyltest/vtest2/src/vtc_main.c"
                    (("/bin/rm") rm))
-                 (substitute* "bin/varnishd/mgt/mgt_main.c"
+                 (substitute* "bin/vinyld/mgt/mgt_main.c"
                    (("rm -rf") (string-append rm " -rf"))))
-               (substitute* "bin/varnishtest/tests/u00000.vtc"
+               (substitute* "bin/vinyltest/tests/u00000.vtc"
                  (("/bin/echo") (which "echo")))))
            (add-after 'unpack 'remove-failing-tests
              (lambda _
                ;; This test seems to fail because of
                ;; Failed: Servname not supported for ai_socktype
-               (delete-file "bin/varnishtest/tests/b00085.vtc")))
+               (delete-file "bin/vinyltest/tests/b00085.vtc")))
            (add-before 'install 'patch-Makefile
              (lambda _
                (substitute* "Makefile"
-                 ;; Do not create /var/varnish during install.
+                 ;; Do not create /var/lib/vinyl-cache during install.
                  (("^install-data-am: install-data-local")
                   "install-data-am: "))))
-           (add-after 'install 'wrap-varnishd
-             ;; Varnish uses GCC to compile VCL, so wrap it with required GCC
+           (add-after 'install 'wrap-vinyld
+             ;; Vinyl uses GCC to compile VCL, so wrap it with required GCC
              ;; environment variables to avoid propagating them to profiles.
              (lambda* (#:key inputs #:allow-other-keys)
-               (wrap-program (string-append #$output "/sbin/varnishd")
+               (wrap-program (string-append #$output "/sbin/vinyld")
                  ;; Add binutils to PATH so gcc finds the 'as' executable.
                  `("PATH" ":" prefix (,(dirname (which "as"))))
                  ;; Make sure 'crti.o' et.al is found.
@@ -7495,8 +7495,8 @@ configuration language.")
      '((release-monitoring-url . "https://vinyl-cache.org/releases/index.html")))
     (license (list license:bsd-2           ;main distribution
                    license:zlib            ;lib/libvgz/*
-                   license:public-domain   ;bin/varnishncsa/as64.c, include/miniobj.h
-                   license:bsd-3))))       ;include/vqueue.h, lib/libvarnishcompat/daemon.c
+                   license:public-domain   ;several files in include/
+                   license:bsd-3))))       ;include/vqueue.h, lib/libvinylapi/daemon.c
 
 ;; The Varnish free software project has been renamed to Vinyl Cache.
 ;; See <https://vinyl-cache.org/organization/on_vinyl_cache_and_varnish_cache.html>
