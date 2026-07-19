@@ -5,6 +5,7 @@
 ;;; Copyright © 2019 Martin Becze <mjbecze@riseup.net>
 ;;; Copyright © 2019, 2024 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2020-2022 Hartmut Goebel <h.goebel@crazy-compilers.com>
+;;; Copyright © 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -225,6 +226,14 @@ object, ordered from newest to oldest."
   (sort (map hexpm-version-number (hexpm-versions package))
         version>?))
 
+(define (hexpm-latest-stable-version package)
+  "Return the latest stable version string of PACKAGE, a <hexpm-pkgdef>
+record, or #f if the package has no stable release."
+  (let ((stable (hexpm-latest-stable package)))
+    (and (string? stable)
+         (not (string-null? stable))
+         stable)))
+
 (define* (hexpm->guix-package package-name #:key version
                               mix-inputs? #:allow-other-keys)
   "Fetch the metadata for PACKAGE-NAME from hex.pm, and return the
@@ -239,6 +248,7 @@ MIX-INPUTS? is specified."
   (define version-number
     (and package
          (or version
+             (hexpm-latest-stable-version package)
              (first (hexpm-releases package)))))
 
   (define version*
@@ -328,9 +338,12 @@ include a VERSION string to fetch a specific version, which may be a version
 prefix when PARTIAL-VERSION? is #t."
   (let* ((hexpm-name (guix-package->hexpm-name package))
          (hexpm      (lookup-hexpm hexpm-name))
-         (latest-stable (hexpm-latest-stable hexpm))
          (releases (hexpm-releases hexpm))
-         (version (find-version releases version partial-version?)))
+         ;; Unless a specific version was requested, prefer the latest
+         ;; stable release over pre-releases.
+         (version (or (and (not version)
+                           (hexpm-latest-stable-version hexpm))
+                      (find-version releases version partial-version?))))
     (and version
          (upstream-source
           (package (package-name package))
