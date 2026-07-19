@@ -1818,9 +1818,33 @@ a webserver.")
          (name "vinyl")
          (group "vinyl")
          (system? #t)
-         (comment "Vinyl Cache User")
-         (home-directory "/var/lib/vinyl-cache")
+         (comment "Vinyl Cache Daemon User")
+         (home-directory "/var/empty")
+         (shell (file-append shadow "/sbin/nologin")))
+        (user-account
+         (name "vcache")
+         (group "vinyl")
+         (system? #t)
+         (comment "Vinyl Cache Worker User")
+         (home-directory "/var/empty")
+         (shell (file-append shadow "/sbin/nologin")))
+        (user-account
+         (name "vinyllog")
+         (group "vinyl")
+         (system? #t)
+         (comment "Vinyl Cache Log User")
+         (home-directory "/var/empty")
          (shell (file-append shadow "/sbin/nologin")))))
+
+(define %vinyl-cache-activation
+  (with-imported-modules '((guix build utils))
+    #~(begin
+        (use-modules (guix build utils))
+        (mkdir-p "/var/lib/vinyl-cache")
+        (let* ((pw  (getpwnam "vinyl"))
+               (uid (passwd:uid pw))
+               (gid (passwd:gid pw)))
+          (chown "/var/lib/vinyl-cache" uid gid)))))
 
 (define vinyl-cache-shepherd-service
   (match-lambda
@@ -1844,9 +1868,10 @@ a webserver.")
                                                                 (car p) (cdr p))))
                                            parameters)
                             #$@extra-options)
-                      ;; Vinyl will drop privileges to the "vinyl" user when
-                      ;; it exists.  Not passing #:user here allows the service
-                      ;; to bind to ports < 1024.
+                      ;; Vinyl will drop privileges to the "vinyl" and
+                      ;; "vcache" users when they exist.  Not passing
+                      ;; #:user here allows the service to bind to ports
+                      ;; < 1024.
                       #:pid-file (if (string-prefix? "/" #$name)
                                      (string-append #$name "/_.pid")
                                      (string-append "/var/lib/vinyl-cache/"
@@ -1860,6 +1885,8 @@ a webserver.")
    (extensions
     (list (service-extension account-service-type
                              (const %vinyl-cache-accounts))
+          (service-extension activation-service-type
+                             (const %vinyl-cache-activation))
           (service-extension shepherd-root-service-type
                              vinyl-cache-shepherd-service)))
    (default-value
