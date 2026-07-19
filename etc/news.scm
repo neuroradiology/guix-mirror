@@ -6,7 +6,7 @@
 ;; Copyright © 2019, 2020 Konrad Hinsen <konrad.hinsen@fastmail.net>
 ;; Copyright © 2019, 2020, 2021, 2023 Julien Lepiller <julien@lepiller.eu>
 ;; Copyright © 2019–2026 Florian Pelz <pelzflorian@pelzflorian.de>
-;; Copyright © 2020, 2022 Marius Bakke <marius@gnu.org>
+;; Copyright © 2020, 2022, 2026 Marius Bakke <marius@gnu.org>
 ;; Copyright © 2020, 2021 Mathieu Othacehe <m.othacehe@gmail.com>
 ;; Copyright © 2020 Jan (janneke) Nieuwenhuizen <janneke@gnu.org>
 ;; Copyright © 2020-2026 Maxim Cournoyer <maxim@guixotic.coop>
@@ -43,6 +43,28 @@
 
 (channel-news
  (version 0)
+
+ (entry (commit "TBD")
+        (title
+         (en "Varnish has been renamed to Vinyl Cache"))
+        (body
+         (en "The @code{varnish} package and service has been renamed to
+@code{vinyl-cache}.  If you are using the service, you need to manually
+adjust the variable names in your configuration.  You may also need to move
+data files from @file{/var/varnish} to @file{/var/lib/vinyl-cache}.
+
+In addition, the service user has been renamed from @var{varnish} to
+@var{vinyl}.  If you migrated data to @file{/var/lib/vinyl-cache}, make
+sure that permissions are correct after the move.
+
+There is also a new @var{vcache} user for stronger privilege separation,
+and a @var{vinyllog} user for invoking loggers without privileges.
+
+The executables (@command{varnishlog}, @command{varnishncsa}, et al.) are
+now prefixed with \"vinyl\" instead of \"varnish\".
+
+Finally, the @code{varnish-modules} package has been removed as part
+of this migration.")))
 
  (entry (commit "7a9d01dce758b0916bf8b0ac8a972f849f4bf31d")
         (title
