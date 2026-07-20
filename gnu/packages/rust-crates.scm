@@ -37088,6 +37088,10 @@ fn main() {
   (crate-source "zbus_macros" "5.17.0"
                 "0s84zss2wdparp0jywb86jvkwcd9lh329p44hdgczvi5fj4as1ay"))
 
+(define rust-zbus-macros-5.18.0
+  (crate-source "zbus_macros" "5.18.0"
+                "068ix4mznsnwp3r63c5f0gnqxl0j9qvdyc0s5922ppwjxl5li5py"))
+
 (define rust-zbus-macros-5.5.0
   (crate-source "zbus_macros" "5.5.0"
                 "1h4zf0wh647fvv97bnsr3ah64cgcnz1r8d10c2q3w2hdxc8as9gk"))
