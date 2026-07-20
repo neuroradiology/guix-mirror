@@ -7265,6 +7265,10 @@ fn main() {
   (crate-source "defmt-macros" "1.1.0"
                 "02vaaxgbifai8kchn7nnixyzfa6qyj0q4qwbknkikxy8x5q7g8ph"))
 
+(define rust-defmt-macros-1.1.1
+  (crate-source "defmt-macros" "1.1.1"
+                "1s2zkcbaj1l306ph1n1gsfm6vzc2sah4acl1qc6pw4x2ghpcgnds"))
+
 (define rust-defmt-parser-0.3.4
   (crate-source "defmt-parser" "0.3.4"
                 "03zpg0i6vlalw7m976z66n70s041rvwii8qn3grxgs1hwgpmyjpz"))
