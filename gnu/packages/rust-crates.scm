@@ -23500,6 +23500,10 @@ fn main() {
   (crate-source "prost-types" "0.14.3"
                 "1mrxrciryfgi6a0vmrgyj3g27r9hdhlgwkq71cgv3icbvg5w94c9"))
 
+(define rust-prost-types-0.14.4
+  (crate-source "prost-types" "0.14.4"
+                "02ivjvc4cwl5bfgjs3l00hwlrk74z8zlg1xcgx60bww8fvf6fjgr"))
+
 (define rust-prost-types-0.9.0
   (crate-source "prost-types" "0.9.0"
                 "02pgz98nn62bb8glspb9m4fn3rrr5sc0y1wk4qnlhg3fhc77ljsk"))
