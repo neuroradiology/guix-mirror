@@ -19593,6 +19593,10 @@ fn main() {
   (crate-source "netlink-packet-route" "0.25.1"
                 "1vxmlym5rx40rd8kas9b3hqzd0238jybbam5gyfs3qlvhfvgbhiy"))
 
+(define rust-netlink-packet-route-0.30.0
+  (crate-source "netlink-packet-route" "0.30.0"
+                "14jhj28nj1hrymzmx4g0qqi3fgm4m4s15zmvmi7ana305xhik2dy"))
+
 (define rust-netlink-packet-utils-0.5.2
   (crate-source "netlink-packet-utils" "0.5.2"
                 "0d3xfh9zg0x2hbmh8iws0dvhj69prpx54khfvmfakm8sqw48mphf"))
