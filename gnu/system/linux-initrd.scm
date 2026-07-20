@@ -28,6 +28,7 @@
   #:use-module ((guix derivations)
                 #:select (derivation->output-path))
   #:use-module (guix modules)
+  #:use-module (guix packages)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages disk)
   #:use-module (gnu packages linux)
@@ -37,6 +38,7 @@
                 #:select (console-setup xkeyboard-config))
   #:use-module ((gnu packages make-bootstrap)
                 #:select (%guile-static-initrd))
+  #:use-module (gnu system)
   #:use-module (gnu system file-systems)
   #:use-module (gnu system mapped-devices)
   #:use-module (gnu system keyboard)
@@ -47,6 +49,7 @@
   #:use-module (srfi srfi-26)
   #:export (expression->initrd
             %base-initrd-modules
+            base-initrd-modules
             raw-initrd
             file-system-packages
             file-system-modules
@@ -392,6 +395,10 @@ FILE-SYSTEMS."
 (define-syntax %base-initrd-modules
   ;; This more closely matches our naming convention.
   (identifier-syntax (default-initrd-modules)))
+
+(define (base-initrd-modules kernel)
+  (assq-ref (package-properties kernel)
+            'initrd-modules))
 
 (define* (base-initrd file-systems
                       #:key
