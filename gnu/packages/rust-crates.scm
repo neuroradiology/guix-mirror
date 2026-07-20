@@ -37796,6 +37796,10 @@ fn main() {
   (crate-source "zvariant_derive" "5.13.0"
                 "0c9vjcbbdk2v8d4s9jalz3p0a9azjl6dnq6na6mw1gvpv9mwl641"))
 
+(define rust-zvariant-derive-5.13.1
+  (crate-source "zvariant_derive" "5.13.1"
+                "04iywbj0dg5v6iapb6vqiwz3mj67753kzzhbfyb0fy0qd8hhi9rq"))
+
 (define rust-zvariant-derive-5.4.0
   (crate-source "zvariant_derive" "5.4.0"
                 "0bsbz68dsvkynnnpxpfchmhyl5bsgjjmcbazjg24rf5qhnm0q5vl"))
