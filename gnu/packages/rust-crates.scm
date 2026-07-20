@@ -14007,6 +14007,10 @@ fn main() {
   (crate-source "http-body-util" "0.1.3"
                 "0jm6jv4gxsnlsi1kzdyffjrj8cfr3zninnxpw73mvkxy4qzdj8dh"))
 
+(define rust-http-body-util-0.1.4
+  (crate-source "http-body-util" "0.1.4"
+                "1wizkqx9a75x8v5lm7cawpammz8sfvd7cngnkp34wkcfl3b1zx79"))
+
 (define rust-http-cache-0.20.1
   (crate-source "http-cache" "0.20.1"
                 "170f68q7lgbhnylfcm4z3m8fjyv6r26r57kxf73n0fgmmkpkv23y"))
