@@ -29667,6 +29667,10 @@ fn main() {
   (crate-source "syn" "2.0.87"
                 "0bd3mfcswvn4jkrp7ich5kk58kmpph8412yxd36nsfnh8vilrai5"))
 
+(define rust-syn-3.0.2
+  (crate-source "syn" "3.0.2"
+                "18w7g5b9c585jw2rgvhygqdli8hq7w2jcds4h05lgz5plbbdc1x2"))
+
 (define rust-sync-ptr-0.1.4
   (crate-source "sync-ptr" "0.1.4"
                 "0kva6631hw8k866kmhrfiiagmxms2nmlh3hfyljidla2qx65n49b"))
