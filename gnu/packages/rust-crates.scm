@@ -23458,6 +23458,10 @@ fn main() {
   (crate-source "prost-derive" "0.14.3"
                 "02zvva6kb0pfvlyc4nac6gd37ncjrs8jq5scxcq4nbqkc8wh5ii7"))
 
+(define rust-prost-derive-0.14.4
+  (crate-source "prost-derive" "0.14.4"
+                "1pqa77d7da5pf6ba3kjj7510m5cynz6902ax01ckvr0pfrgv4w5m"))
+
 (define rust-prost-derive-0.9.0
   (crate-source "prost-derive" "0.9.0"
                 "1zi0qway5anz5ik3k1yrc2av81sjcqvqy9lnivv0nzp0ccr1mk7r"))
