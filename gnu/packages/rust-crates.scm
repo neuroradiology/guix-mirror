@@ -15750,6 +15750,10 @@ fn main() {
   (crate-source "jiff-static" "0.2.29"
                 "0pzjhq4zbahp01z9lprdxs24w06rhc08qnx8q8zj3jnabsmvarh6"))
 
+(define rust-jiff-static-0.2.34
+  (crate-source "jiff-static" "0.2.34"
+                "1pp9w3jn2l3zkqn35j3mfgzl4xwh9ddb0z37vhagkym6nxva0g9j"))
+
 (define rust-jiff-static-0.2.6
   (crate-source "jiff-static" "0.2.6"
                 "06aw1z5qj4hkcm0s37phcfr27wrdxshrfpb3ldbn35f61v217kj3"))
