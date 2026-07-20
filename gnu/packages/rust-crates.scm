@@ -19609,6 +19609,11 @@ fn main() {
   (crate-source "netlink-sys" "0.8.7"
                 "08xxx1ng7fxkvqrh81y95hni5mnir1ksg5xzj4vbj32rf2m07j8n"))
 
+(define rust-netlink-sys-0.8.8
+  ;; TODO REVIEW: Check bundled sources.
+  (crate-source "netlink-sys" "0.8.8"
+                "1bizb26qgk765vg7qyrnwywdwsqzjz68a6s93m4wqsgs23nk0v6d"))
+
 (define rust-netrc-rs-0.1.2
   (crate-source "netrc-rs" "0.1.2"
                 "0dmq37j4a9d9d4vcfpm3s4gcsrpd0k87nji38s15wy4cpkxp0aga"))
