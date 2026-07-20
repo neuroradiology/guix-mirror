@@ -19116,6 +19116,10 @@ fn main() {
   (crate-source "mortal" "0.2.4"
                 "15zhxd03fppdr5jp9kfb8mnkndn0bib1i6vfzwmbvdmanyhlyqic"))
 
+(define rust-mozim-0.3.2
+  (crate-source "mozim" "0.3.2"
+                "1cnsn2as69z6kgl04yv9ichx6wmxx99rjk4bnvrv04ikp8lxifrw"))
+
 (define rust-msi-0.8.0
   (crate-source "msi" "0.8.0"
                 "0cia33j4wq5jnfi0dbxkjg0qvnp0g740h52prsfflk86gbw348sa"))
