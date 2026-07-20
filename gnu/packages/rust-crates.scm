@@ -37116,6 +37116,10 @@ fn main() {
   (crate-source "zbus_names" "4.3.3"
                 "1li1jxa1xwy1v3kw3xpl3bjzwq87bsshb7rs1xl5k5gfkwjclf8h"))
 
+(define rust-zbus-names-4.3.4
+  (crate-source "zbus_names" "4.3.4"
+                "0kk250s3x1fxpz9fvhdr64ydbacpn8ah23hy021yhlzzlfs8igyq"))
+
 (define rust-zbus-xml-5.1.1
   (crate-source "zbus_xml" "5.1.1"
                 "1n8f1rybnprkllcy1z9dsqqknq01hqvr0im6vqkigva0x697h1m8"))
