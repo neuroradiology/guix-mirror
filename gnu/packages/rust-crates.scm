@@ -37044,6 +37044,10 @@ fn main() {
   (crate-source "zbus" "5.17.0"
                 "03j8ljwr9l5l52mm8pbpkb8p6rxv0675lazxmvklnsl9cvw9g2x2"))
 
+(define rust-zbus-5.18.0
+  (crate-source "zbus" "5.18.0"
+                "12p9swv45ja31c18a65vkd4a9rr1xbm7cyvi73kkjq39vihgn67y"))
+
 (define rust-zbus-5.5.0
   (crate-source "zbus" "5.5.0"
                 "0dmjaih7gi2d0fa37zzylvbmxqn80x4d7haxr5xn86za93v37hsr"))
