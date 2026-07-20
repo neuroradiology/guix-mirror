@@ -4504,6 +4504,10 @@ fn main() {
   (crate-source "clap" "4.6.2"
                 "04ah42lfd7imr2mqj7xh0xgk3k5imb63hpgnhwvnphzmljfry1fx"))
 
+(define rust-clap-4.6.3
+  (crate-source "clap" "4.6.3"
+                "0xnp40g68nnzzbsjq4zzskk4kjd58rh7k8dlnygrk04rh5jrbf8g"))
+
 (define rust-clap-builder-4.5.20
   (crate-source "clap_builder" "4.5.20"
                 "0m6w10l2f65h3ch0d53lql6p26xxrh20ffipra9ysjsfsjmq1g0r"))
