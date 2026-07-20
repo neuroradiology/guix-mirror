@@ -4936,17 +4936,34 @@ different backends")
       #:phases
         #~(modify-phases %standard-phases
             (delete 'configure)
+            (add-after 'unpack 'patch-paths
+              (lambda _
+                (substitute* "koboldcpp.py"
+                  (("return \
+os\\.path\\.dirname\\(os\\.path\\.(abs|real)path\\(__file__\\)\\)")
+                   (string-append "return '"
+                                  #$output "/lib'"))
+                  (("inputs\\.executable_path = \\(getdirpath\\(\\)\\+\"/\"\\)")
+                   (string-append "inputs.executable_path = '"
+                                  #$output "/share/koboldcpp/'"))
+                  ((" = os\\.path\\.join\\(os\\.path\\.abspath\\(os\\.path\\.dirname\\(\
+(os\\.path\\.realpath\\()?__file__\\)\\)\\)?, ?[\"'](embd_res|kcpp_adapters)[\"']\\)"
+                    _ _ dir)
+                   (string-append " = '"
+                                  #$output "/share/koboldcpp/" dir "'")))))
             (replace 'install
               (lambda _
-                (for-each
-                 (lambda (f)
-                   (install-file f (string-append #$output "/bin")))
-                 (append (list "koboldcpp.py"
-                               "vulkan-shaders-gen"
-                               "vulkan-shaders-gen-noext")
-                         ;; koboldcpp.py expects .so's
-                         ;; to be in the same directory
-                         (find-files "." "\\.so$")))))
+                (let ((bin (string-append #$output "/bin"))
+                      (lib (string-append #$output "/lib"))
+                      (share (string-append #$output "/share/koboldcpp/")))
+                  (install-file "koboldcpp.py" bin)
+                  (for-each (lambda (f)
+                              (install-file f lib))
+                            (find-files "." "\\.so$"))
+                  (for-each (lambda (dir)
+                              (copy-recursively dir
+                                                (string-append share dir)))
+                            (list "embd_res" "kcpp_adapters")))))
             (add-after 'install 'python-wrap
               (lambda* (#:key inputs outputs #:allow-other-keys)
                 ;; Upstream removed the executable flag.
