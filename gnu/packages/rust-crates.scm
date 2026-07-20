@@ -23431,6 +23431,10 @@ fn main() {
   (crate-source "prost-build" "0.14.3"
                 "1rrf4rs74schd38jyaxglymi66vxzzg6hki00fdq7nkf0pbkng9l"))
 
+(define rust-prost-build-0.14.4
+  (crate-source "prost-build" "0.14.4"
+                "0hmh8nqxa0r6h7rv5rhl2yw0pmszq1h4hza09mmbni7z05w09nh3"))
+
 (define rust-prost-build-0.9.0
   ;; Remove bundled protoc binaries.
   (crate-source "prost-build" "0.9.0"
