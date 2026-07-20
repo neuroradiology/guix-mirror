@@ -1276,7 +1276,7 @@ Its main purpose is to support the key usage by @code{docker-init}:
 (define-public podman
   (package
     (name "podman")
-    (version "6.0.1")
+    (version "6.0.1")                   ;keep in sync with netavark
     (outputs '("out" "docker"))
     (properties
      `((output-synopsis "docker" "docker alias for podman")))
