@@ -27657,6 +27657,10 @@ fn main() {
   (crate-source "serde_with_macros" "3.20.0"
                 "1b5z2zs1flszvyfk2i5pky6qdigg82y467zlc81gpd7c723lh35r"))
 
+(define rust-serde-with-macros-3.21.0
+  (crate-source "serde_with_macros" "3.21.0"
+                "0q5ndgb7mhdq9cclbawpki5dal28jaxsdnkqq4h7k8drr307pmc4"))
+
 (define rust-serde-xml-rs-0.6.0
   (crate-source "serde-xml-rs" "0.6.0"
                 "10i7dvd0c1clj4jbljd08qs8466nlymx7ma7k3ncksx1rn7affpv"))
