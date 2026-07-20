@@ -2279,6 +2279,10 @@
   (crate-source "base16ct" "0.3.0"
                 "0as6il1bw5x5gb7857zg9cii2710lwfv3p3hszlas9xb5r3rvdfq"))
 
+(define rust-base16ct-1.0.0
+  (crate-source "base16ct" "1.0.0"
+                "1xi6jy6y08hbxfy14pxjlxcggl9kfsvsn3jbyyk7lii4ss878c7x"))
+
 (define rust-base256emoji-1.0.2
   (crate-source "base256emoji" "1.0.2"
                 "0z07il99l7k6s5crhf28ka1j0pr7dsplkrkn474pfni4k86l7sdm"))
