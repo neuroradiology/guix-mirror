@@ -30521,6 +30521,10 @@ fn main() {
   (crate-source "time" "0.3.53"
                 "0l4aans0kv47y53736cjs0pnvdz91iyywrkqbrxk6cmrvknsmpqq"))
 
+(define rust-time-0.3.54
+  (crate-source "time" "0.3.54"
+                "0i12170vw516jprmbv385krw75nyn7kwfp48nqybgfpnkximw79y"))
+
 (define rust-time-core-0.1.4
   (crate-source "time-core" "0.1.4"
                 "0z5h9fknvdvbs2k2s1chpi3ab3jvgkfhdnqwrvixjngm263s7sf9"))
