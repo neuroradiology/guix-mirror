@@ -19665,6 +19665,10 @@ fn main() {
   (crate-source "nftables" "0.5.0"
                 "0mz6i4cm5qbc11zdrzghixvml2j9vxdf97nqjbkqc471kvg8hwkc"))
 
+(define rust-nftables-0.6.3
+  (crate-source "nftables" "0.6.3"
+                "1v9bhmmp6czs1xd929bqxp4f6nxia4kg3vl4w0q977pd7qsffmrw"))
+
 (define rust-nias-0.5.0
   (crate-source "nias" "0.5.0"
                 "1w0jrshjqr1dxd01kg12f1ic067hvwwqc9jxbf0m063gr11089db"))
