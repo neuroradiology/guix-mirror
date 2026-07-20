@@ -36272,6 +36272,10 @@ fn main() {
   (crate-source "winnow" "1.0.3"
                 "1wajycd3krn6h699vydjv7hm0ll5l31p899qzpk59y2is74y34h5"))
 
+(define rust-winnow-1.0.4
+  (crate-source "winnow" "1.0.4"
+                "10fzxipa7lx16172p3aca9j60hzbqgjki2f95kqksd5qywcp7f93"))
+
 (define rust-winpipe-0.1.1
   (crate-source "winpipe" "0.1.1"
                 "0lv041gy68frc8ybi6l99ix1zdd6njdycnch7n8hrgfic8fngkqw"))
