@@ -9132,6 +9132,10 @@ fn main() {
   (crate-source "fastrand" "2.4.1"
                 "1mnqxxnxvd69ma9mczabpbbsgwlhd6l78yv3vd681453a9s247wz"))
 
+(define rust-fastrand-2.5.0
+  (crate-source "fastrand" "2.5.0"
+                "08q2r30y62winysimnlpbvw9kiwn0rmdlidqlmzd6z90mv764z6s"))
+
 (define rust-fat-macho-0.4.10
   (crate-source "fat-macho" "0.4.10"
                 "0vd17r03blg694wiwwbjn04zc87cvsqyjj3hlhvcl4d4kywnai56"
