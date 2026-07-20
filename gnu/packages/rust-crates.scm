@@ -1415,6 +1415,10 @@
   (crate-source "async-trait" "0.1.89"
                 "1fsxxmz3rzx1prn1h3rs7kyjhkap60i7xvi0ldapkvbb14nssdch"))
 
+(define rust-async-trait-0.1.91
+  (crate-source "async-trait" "0.1.91"
+                "1v3cm8mzg66037wm392p1vsdx0lq8bid6y2ivr7z03lpfx0xqdmf"))
+
 (define rust-async-tungstenite-0.25.1
   (crate-source "async-tungstenite" "0.25.1"
                 "12c5d1vafh8vvi7r6iarmaxvi24zacb5rlwl2sf3hb70285pbjic"))
