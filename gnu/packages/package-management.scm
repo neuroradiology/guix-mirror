@@ -34,6 +34,7 @@
 ;;; Copyright © 2025 unwox <me@unwox.com>
 ;;; Copyright © 2026 Owen T. Heisler <writer@owenh.net>
 ;;; Copyright © 2026 Kevin Deldycke <kevin@deldycke.com>
+;;; Copyright © 2026 Nikita Mitasov <me@ch4og.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -997,7 +998,9 @@ managers simultaneously.  Output formats include tables, JSON, and CSV.")
        (sha256
         (base32 "150678l5bw8d8gaagsqy9fxlrxhvdx3cmphbn6b2l2c7pa3d06pp"))
        (patches
-        (search-patches "nix-dont-build-html-doc.diff"))))
+        (search-patches "nix-dont-build-html-doc.diff"
+                        ;; XXX: Remove this patch on package versions >2.31.0.
+                        "nix-backport-normalize-datetime-format.patch"))))
     (build-system gnu-build-system)
     (arguments
      (list

@@ -1,0 +1,75 @@
+Canonicalize TOML timestamp formatting for toml11 >= 4.0.
+Backported from https://github.com/NixOS/nix/pull/13741
+
+diff --git a/src/libexpr/primops/fromTOML.cc b/src/libexpr/primops/fromTOML.cc
+--- a/src/libexpr/primops/fromTOML.cc
++++ b/src/libexpr/primops/fromTOML.cc
+@@ -5,6 +5,58 @@
+
+ #include <toml.hpp>
+
++#if TOML11_VERSION_MAJOR >= 4
++
++static size_t normalizeSubsecondPrecision(toml::local_time lt)
++{
++    auto millis = lt.millisecond;
++    auto micros = lt.microsecond;
++    auto nanos = lt.nanosecond;
++    if (millis != 0 || micros != 0 || nanos != 0) {
++        if (micros != 0 || nanos != 0) {
++            if (nanos != 0)
++                return 9;
++            return 6;
++        }
++        return 3;
++    }
++    return 0;
++}
++
++static void normalizeDatetimeFormat(toml::value & t)
++{
++    if (t.is_local_datetime()) {
++        auto & ldt = t.as_local_datetime();
++        t.as_local_datetime_fmt() = {
++            .delimiter = toml::datetime_delimiter_kind::upper_T,
++            .has_seconds = true,
++            .subsecond_precision = normalizeSubsecondPrecision(ldt.time),
++        };
++        return;
++    }
++
++    if (t.is_offset_datetime()) {
++        auto & odt = t.as_offset_datetime();
++        t.as_offset_datetime_fmt() = {
++            .delimiter = toml::datetime_delimiter_kind::upper_T,
++            .has_seconds = true,
++            .subsecond_precision = normalizeSubsecondPrecision(odt.time),
++        };
++        return;
++    }
++
++    if (t.is_local_time()) {
++        auto & lt = t.as_local_time();
++        t.as_local_time_fmt() = {
++            .has_seconds = true,
++            .subsecond_precision = normalizeSubsecondPrecision(lt),
++        };
++        return;
++    }
++}
++
++#endif
++
+ namespace nix {
+
+ static void prim_fromTOML(EvalState & state, const PosIdx pos, Value * * args, Value & val)
+@@ -62,6 +123,9 @@ static void prim_fromTOML(EvalState & state, const PosIdx pos, Value * * args, V
+             case toml::value_t::local_time:
+                 {
+                     if (experimentalFeatureSettings.isEnabled(Xp::ParseTomlTimestamps)) {
++#if TOML11_VERSION_MAJOR >= 4
++                        normalizeDatetimeFormat(t);
++#endif
+                         auto attrs = state.buildBindings(2);
+                         attrs.alloc("_type").mkString("timestamp");
+                         std::ostringstream s;
