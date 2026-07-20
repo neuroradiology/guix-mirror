@@ -37760,6 +37760,10 @@ fn main() {
   (crate-source "zvariant" "5.13.0"
                 "19zg5wrdch4fk2fnwhaq31m26628raq4fqdvgbbrlp5z02xmgw3w"))
 
+(define rust-zvariant-5.13.1
+  (crate-source "zvariant" "5.13.1"
+                "04a9r40d5vd4q6gaww8bynjrnk7mmam4bzvg8mm7h1x9saya1qmy"))
+
 (define rust-zvariant-5.4.0
   (crate-source "zvariant" "5.4.0"
                 "1b53qpb3q7j233512s2684iy7wyydra31pi5vkxwygw98kh9xpxj"))
