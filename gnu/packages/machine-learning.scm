@@ -4915,7 +4915,9 @@ different backends")
                          (ice-9 ftw)
                          (srfi srfi-26))
             (delete-file-recursively "lib")
-            (for-each delete-file (find-files "." "\\.(dll|exe|bat)$"))))
+            (for-each delete-file
+                      (append (list "glslc-linux" "simplecpuinfo")
+                              (find-files "." "\\.(dll|exe|bat)$")))))
        (sha256
         (base32 "1zhnk61fszzivvc9adf1pfs0vba11z6rb5jlmvljn5xw30rn2jcc"))))
     (build-system gnu-build-system)
