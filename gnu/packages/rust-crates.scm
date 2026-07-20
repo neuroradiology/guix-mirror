@@ -30569,6 +30569,10 @@ fn main() {
   (crate-source "time-macros" "0.2.31"
                 "0pq8y9bm1zr008dmjs62qdfwsigv2kwkga5sj0d4jvk625qvhcf4"))
 
+(define rust-time-macros-0.2.32
+  (crate-source "time-macros" "0.2.32"
+                "11gdd3b81mj8i0h114qfjjzm8j2rz2mhr9byr0ksjbldli196s3y"))
+
 (define rust-timeago-0.4.2
   (crate-source "timeago" "0.4.2"
                 "1rnh92sh1l4jbjvz4g7xvcvmfh7nk5k7mm2w56pnm9z0kmc0wwd1"))
