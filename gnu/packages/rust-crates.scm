@@ -24503,6 +24503,10 @@ fn main() {
   (crate-source "rand" "0.9.4"
                 "1sknbxgs6nfg0nxdd7689lwbyr2i4vaswchrv4b34z8vpc3azia4"))
 
+(define rust-rand-0.9.5
+  (crate-source "rand" "0.9.5"
+                "0hbvllk8g28mqjld6hqmckk69w296qpzg95whm3didsyg46ivvxr"))
+
 (define rust-rand-chacha-0.1.1
   (crate-source "rand_chacha" "0.1.1"
                 "1vxwyzs4fy1ffjc8l00fsyygpiss135irjf7nyxgq2v0lqf3lvam"))
