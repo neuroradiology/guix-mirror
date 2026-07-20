@@ -10102,7 +10102,12 @@ email.  It can be used in MUA's like @url{http://aerc-mail.org, aerc} or
       (propagated-inputs
        ;; In Requires.private of libzim.pc.
        (list icu4c
-             xapian
+
+             ;; Xapian 2.0.0 has a bug which causes a segfault:
+             ;; <https://github.com/openzim/libzim/issues/1073>
+             ;; Change to xapian once it's at version >= 2.0.1.
+             xapian-1.4
+
              xz
              (list zstd "lib") ))
       (inputs

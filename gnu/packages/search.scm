@@ -17,6 +17,7 @@
 ;;; Copyright © 2024-2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;; Copyright © 2025 Sharlatan Hellseher <sharlatanus@gmail.com>
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
+;;; Copyright © 2026 Marius Bakke <marius.andre.bakke@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -87,7 +88,7 @@
 (define-public xapian
   (package
     (name "xapian")
-    (version "1.4.29")
+    (version "2.0.0")
     ;; Note: When updating Xapian, remember to update omega and
     ;; python-xapian-bindings below.
     (source (origin
@@ -95,25 +96,25 @@
               (uri (string-append "https://oligarchy.co.uk/xapian/" version
                                   "/xapian-core-" version ".tar.xz"))
               (sha256
-               (base32 "1g11wps45rgh7a7z0zmsvk6vg2i1ih4cmbwf44nfrlrsc749np65"))))
+               (base32 "1y7c93ah4a643j9bj8c7mlhx2a7r10vdn2x475224irajm4kzskc"))))
     (build-system gnu-build-system)
     (inputs (list zlib
                   `(,util-linux "lib")))
     (arguments
      `(#:phases
        (modify-phases %standard-phases
-         (replace 'check
+         (add-after 'unpack 'skip-remotetcp-tests
            ;; As of Xapian 1.3.3, the TCP server implementation uses
            ;; getaddrinfo(). This does not work in the build environment,
-           ;; so exclude those tests. See HACKING for the list of targets.
+           ;; so exclude those tests.
            (lambda _
-             (invoke "make"
-                     "check-inmemory"
-                     "check-remoteprog"
-                     ;"check-remotetcp"
-                     "check-multi"
-                     "check-glass"
-                     "check-chert"))))))
+             (substitute* "tests/harness/testrunner.cc"
+               (("do_tests_for_backend\\(BackendManagerRemoteTcp.*")
+                ""))))
+         (add-before 'check 'set-automated-testing-flag
+           (lambda _
+             ;; Skip timing-sensitive tests to avoid indeterministic failures.
+             (setenv "AUTOMATED_TESTING" "1"))))))
     (synopsis "Search Engine Library")
     (description
      "Xapian is a highly adaptable toolkit which allows developers to easily
@@ -122,6 +123,18 @@ supports the Probabilistic Information Retrieval model and also supports a
 rich set of boolean query operators.")
     (home-page "https://xapian.org/")
     (license (list license:gpl2+ license:bsd-3 license:x11))))
+
+(define-public xapian-1.4
+  (package
+    (inherit xapian)
+    (version "1.4.31")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://oligarchy.co.uk/xapian/" version
+                                  "/xapian-core-" version ".tar.xz"))
+              (sha256
+               (base32
+                "0488r1mswr294i2na2j8yw8nlcrkqym1b5rnprj8mp7glag61kzy"))))))
 
 (define-public omega
   (package
@@ -134,7 +147,7 @@ rich set of boolean query operators.")
                            "/xapian-omega-" version ".tar.xz"))
        (sha256
         (base32
-         "0gpq1k1fanx2vpj0xrmkdafacn2r5qsf57201ax4skkb96flxfjg"))))
+         "0jkklqry78a0ij95cfh168djw4wzj12350an11nngsk4rwb8l245"))))
     (build-system gnu-build-system)
     (native-inputs
      (list pkg-config))
@@ -164,7 +177,7 @@ a CGI web search frontend.")
                                   "/xapian-bindings-" version ".tar.xz"))
               (sha256
                (base32
-                "1kn8dw0zrlxvc417wmqmdkqz76kw3f5802wsv5kyyl38pckyjh0p"))))
+                "0439fc5k0lpvf145yr54s1zl1i0y1z7h4hfdvcpajm8kqdllnm4s"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags #~(list "--with-python3")
@@ -201,7 +214,7 @@ a CGI web search frontend.")
     (native-inputs
      (list perl-devel-leak))
     (inputs
-     (list xapian))
+     (list xapian-1.4))
     (home-page "https://metacpan.org/release/Search-Xapian")
     (synopsis "Perl XS frontend to the Xapian C++ search library")
     (description
