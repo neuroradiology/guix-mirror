@@ -3797,6 +3797,7 @@ which sends emails to HyperKitty, the official Mailman3 web archiver.")
        (uri (git-reference
               (url "https://gitlab.com/mailman/hyperkitty")
               (commit commit)))
+       (file-name (git-file-name name version))
        (sha256
         (base32 "011mv6xn2cry0yr30qc1219k2xcjjilnb8mflvzlf77y83m4d1vb"))))
     (build-system pyproject-build-system)
