@@ -23411,6 +23411,10 @@ fn main() {
   (crate-source "prost" "0.14.3"
                 "0s057z9nzggzy7x4bbsiar852hg7zb81f4z4phcdb0ig99971snj"))
 
+(define rust-prost-0.14.4
+  (crate-source "prost" "0.14.4"
+                "1qas5v5rap45f43v3ja0jngxrrafrkcwl0iw5a3ld1pz2rscd2jj"))
+
 (define rust-prost-0.9.0
   (crate-source "prost" "0.9.0"
                 "00b0xfn80alw7h2pzr2z4dycyvsys4h5878sifaq9zdlbhkpjj24"))
