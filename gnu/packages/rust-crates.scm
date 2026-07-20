@@ -27525,6 +27525,10 @@ fn main() {
   (crate-source "serde_repr" "0.1.20"
                 "1755gss3f6lwvv23pk7fhnjdkjw7609rcgjlr8vjg6791blf6php"))
 
+(define rust-serde-repr-0.1.21
+  (crate-source "serde_repr" "0.1.21"
+                "01l987ghc17h1y9cf9xbzmcs77575mbrjf4ca2h70g15vqlicfwd"))
+
 (define rust-serde-saphyr-0.0.23
   (crate-source "serde-saphyr" "0.0.23"
                 "054b1jq26cmwisjcrffxqlcxif20b7kcii60vwric6vslbkxzyq9"))
