@@ -162,8 +162,8 @@ information.")
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://git.kernel.org/pub/scm/linux/kernel/git/jejb/efitools.git")
-             (commit (string-append "v" version))))
+              (url "https://git.kernel.org/pub/scm/linux/kernel/git/jejb/efitools.git")
+              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
         (base32 "0jabgl2pxvfl780yvghq131ylpf82k7banjz0ksjhlm66ik8gb1i"))
@@ -171,36 +171,50 @@ information.")
     (build-system gnu-build-system)
     (arguments
      (list
-       #:tests? #f          ; No tests exist.
-       #:parallel-build? #f ; Makefile contains a race condition.
-       #:make-flags
-       #~(list "CC=gcc -g -O2 -Wno-error=implicit-function-declaration")
-       #:phases
-       #~(modify-phases %standard-phases
-           (add-after 'unpack 'patch
-             (lambda _
-               (let ((gnu-efi (assoc-ref %build-inputs "gnu-efi")))
-                 (substitute* "Make.rules"
-                   (("/usr/include/efi")
-                    (string-append gnu-efi "/include/efi"))
-                   (("\\$\\(DESTDIR\\)/usr")
-                    #$output)
-                   (("/usr/lib/gnuefi")
-                    (string-append gnu-efi "/lib"))))))
-           (add-after 'unpack 'patch-more-shebangs
-             (lambda _
-               (substitute* "xxdi.pl"
-                 (("/usr/bin/env perl")
-                  (search-input-file %build-inputs "/bin/perl")))))
-           (delete 'configure))))
-    (native-inputs (list help2man perl perl-file-slurp sbsigntools))
-    (inputs (list gnu-efi openssl))
+      #:tests? #f                       ; No tests.
+      #:parallel-build? #f              ; Race condition in Makefile.
+      #:make-flags
+      #~(list
+         (string-join
+          (list (string-append "CC=" #$(cc-for-target))
+                "-g"
+                "-O2"
+                "-Wno-error=implicit-function-declaration")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch
+            (lambda _
+              (let ((gnu-efi (assoc-ref %build-inputs "gnu-efi")))
+                (substitute* "Make.rules"
+                  (("/usr/include/efi")
+                   (string-append gnu-efi "/include/efi"))
+                  (("\\$\\(DESTDIR\\)/usr")
+                   #$output)
+                  (("/usr/lib/gnuefi")
+                   (string-append gnu-efi "/lib"))))))
+          (add-after 'unpack 'patch-more-shebangs
+            (lambda _
+              (substitute* "xxdi.pl"
+                (("/usr/bin/env perl")
+                 (search-input-file %build-inputs "/bin/perl")))))
+          (delete 'configure))))
+    (native-inputs
+     (list help2man
+           perl
+           perl-file-slurp
+           sbsigntools))
+    (inputs
+     (list gnu-efi
+           openssl))
     (synopsis "EFI tools (key management, variable management)")
     (description "This package provides EFI tools for EFI key management
 and EFI variable management.")
     (home-page
-     "https://blog.hansenpartnership.com/efitools-1-4-with-linux-key-manipulation-utilities-released/")
-    ;; Programs are under GPL 2.
-    ;; Library routines (in lib/) are under LGPL 2.1.
-    ;; Compiling/linking/using OpenSSL is permitted.
-    (license (list license:gpl2 license:lgpl2.1))))
+     "https://git.kernel.org/pub/scm/linux/kernel/git/jejb/efitools.git/about/")
+    (license
+     (list
+      ;; For programs.
+      license:gpl2
+      ;; For library routines (in lib/).
+      ;; Compiling/linking/using OpenSSL is permitted.
+      license:lgpl2.1))))
