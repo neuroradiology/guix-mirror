@@ -4752,6 +4752,10 @@ fn main() {
   (crate-source "clap_derive" "4.6.1"
                 "1acpz49hi00iv9jkapixjzcv7s51x8qkfaqscjm36rqgf428dkpj"))
 
+(define rust-clap-derive-4.6.3
+  (crate-source "clap_derive" "4.6.3"
+                "0xzhblqgw7xl9xgnlmlqdz5b5cjp5shz6zkj7mx5a5kzmqp3kwij"))
+
 (define rust-clap-lex-0.2.4
   (crate-source "clap_lex" "0.2.4"
                 "1ib1a9v55ybnaws11l63az0jgz5xiy24jkdgsmyl7grcm3sz4l18"))
