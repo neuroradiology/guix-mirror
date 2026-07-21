@@ -9760,7 +9760,8 @@ engine.  Its module is called @code{googlesearch}.")
            python-flask
            python-setuptools))
     (home-page
-     "https://github.com/GoogleCloudPlatform/google-auth-library-python-httplib2")
+     "https://github.com/googleapis/google-cloud-python\
+/tree/main/packages/google-auth-httplib2")
     (synopsis "Google Authentication Library: httplib2 transport")
     (description "This package provides a Google Authentication Library plugin
 for httplib2 transport.")
