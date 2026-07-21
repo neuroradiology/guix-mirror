@@ -52,7 +52,7 @@ Copyright @copyright{} 2017, 2018, 2024, 2025 Carlo Zancanaro@*
 Copyright @copyright{} 2017 Thomas Danckaert@*
 Copyright @copyright{} 2017 humanitiesNerd@*
 Copyright @copyright{} 2017, 2021 Christine Lemmer-Webber@*
-Copyright @copyright{} 2017, 2018, 2019, 2020, 2021, 2022 Marius Bakke@*
+Copyright @copyright{} 2017, 2018, 2019, 2020, 2021, 2022, 2026 Marius Bakke@*
 Copyright @copyright{} 2017, 2019, 2020, 2022 Hartmut Goebel@*
 Copyright @copyright{} 2017, 2019--2026 Maxim Cournoyer@*
 Copyright @copyright{} 2017–2022 Tobias Geerinckx-Rice@*
@@ -21487,6 +21487,7 @@ A list of file-like objects or strings pointing to additional directories the bu
 @end deftp
 
 @defvar udev-service-type
+@cindex Udev
 Type of the service that runs udev, a service which populates the
 @file{/dev} directory dynamically, whose value is a
 @code{<udev-configuration>} object.
@@ -21643,6 +21644,65 @@ well as in the @var{groups} of the @code{udev-rules-service} procedure.
                               #:groups '("adbusers"))
           %desktop-services)))
 @end lisp
+
+@defvar goodev-service-type
+@cindex Goodev
+Type of the service that runs Goodev, a service which runs @dfn{udev rules}
+and populates the @file{/dev} directory dynamically, whose value is a
+@code{<goodev-configuration>} object.
+
+This is an experimental alternative to @code{udev-service-type} written
+in Guile Scheme.
+
+In an @code{operating-system} declaration, this service type can be
+@emph{extended} using procedures @code{goodev-rules-service} and
+@code{goodev-hardware-service}, like the similar procedures for udev.
+@end defvar
+
+@deftp {Data Type} goodev-configuration
+Data type representing the configuration of Goodev.
+
+@table @code
+@item goodev (default: @code{goodev}) (type: file-like)
+Package object of the goodev service.  The value of this is also responsible
+for generating the @file{hwdb.bin}, used to look up hardware information
+within udev rules.
+
+@item log-level (default: @code{'error}) (type: symbol)
+Adjust logging verbosity.  Possible values are @code{'error}, @code{'info},
+@code{'debug}, or @code{'all}, in increasing order of verbosity.  The output
+is written to the system log, @file{/var/log/messages}.
+
+@item threads (default @code{0}) (type: integer)
+The number of worker threads.  The special value @code{0} means use as
+many threads as there are hardware threads on this system.
+
+@item rules (default: @code{'()}) (type: list-of-file-like)
+List of file-like objects denoting udev rule files under a sub-directory.
+
+@item hardware (default: @code{'()}) (type: list-of-file-like)
+List of file-like objects denoting udev hardware description files under
+a sub-directory.
+
+@item extra-options (default @code{'())}) (type: list-of-strings)
+Additional options to be passed to the @command{goodev-daemon} process.
+
+@end table
+@end deftp
+
+@deffn {Procedure} goodev-rules-service @var{name} @var{rules} [#:groups '()]
+Return a service that extends @code{goodev-service-type} with @var{rules}
+and @code{account-service-type} with @var{groups} as system groups.
+
+This works the same way as @code{udev-rules-service}.
+@end deffn
+
+@deffn {Procedure} goodev-hardware-service @var{name} @var{hardware}
+Return a service that extends @code{goodev-service-type} with
+@var{hardware}.  The service name is @code{@var{name}-goodev-hardware}.
+
+This works the same way as @code{udev-hardware-service}
+@end deffn
 
 @defvar urandom-seed-service-type
 Save some entropy in @code{%random-seed-file} to seed @file{/dev/urandom}

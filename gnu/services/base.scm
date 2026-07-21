@@ -24,6 +24,7 @@
 ;;; Copyright © 2024 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2024 Andreas Enge <andreas@enge.fr>
 ;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
+;;; Copyright © 2026 Marius Bakke <marius.andre.bakke@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -177,6 +178,19 @@
             file->udev-hardware
             udev-rules-service
             udev-hardware-service
+
+            goodev-configuration
+            goodev-configuration?
+            goodev-configuration-goodev
+            goodev-configuration-log-level
+            goodev-configuration-threads
+            goodev-configuration-base-rules
+            goodev-configuration-rules
+            goodev-configuration-hardware
+            goodev-configuration-extra-options
+            goodev-service-type
+            goodev-rules-service
+            goodev-hardware-service
 
             login-configuration
             login-configuration?
@@ -2936,6 +2950,225 @@ NAME-udev-hardware."
                               udev-service-type udev-extension)))
                 (description "This service adds udev hardware files."))))
     (service type #f)))
+
+
+;;;
+;;; Goodev.
+;;;
+
+(define-record-type* <goodev-configuration>
+  goodev-configuration make-goodev-configuration
+  goodev-configuration?
+  (goodev    goodev-configuration-goodev    ;file-like
+             (default goodev))
+  (log-level  goodev-configuration-log-level  ;symbol
+              (default 'error))               ;one of error,info,debug,all
+  (threads    goodev-configuration-threads    ;integer
+              (default 0))
+  ;; Goodev does not ship its own rules or executables, and it's not
+  ;; clear that it will.  This field populates the initial rules,
+  ;; executables (ata_id, etc), and hardware database.
+  ;; Note: this field is currently undocumented so it can be changed.
+  (base-rules goodev-configuration-base-rules ;file-like
+              (default eudev))
+  (rules      goodev-configuration-rules      ;list of file-like
+              (default '()))
+  (hardware   goodev-configuration-hardware   ;list of file-like
+              (default '()))
+  (extra-options goodev-configuration-extra-options ;list of strings
+                 (default '())))
+
+(define (goodev-shepherd-service config)
+  ;; Return a <shepherd-service> for GOODEV using CONFIG.
+  (let ((goodev (goodev-configuration-goodev config))
+        (base-rules (goodev-configuration-base-rules config))
+        (log-level (goodev-configuration-log-level config))
+        (threads (goodev-configuration-threads config))
+        (extra-options (goodev-configuration-extra-options config)))
+    (list
+     (shepherd-service
+       ;; While udev rules are generally idempotent, it's still a good
+       ;; idea to only have one program executing the rules.  Thus,
+       ;; pretend to be udev to ensure conflict if both are added.
+      (provision '(goodev udev))
+
+      ;; Udev needs the devtmpfs on /dev to be mounted so that rules
+      ;; targeting initial device nodes work.
+      (requirement '(root-file-system))
+
+      (documentation "Populate the /dev directory, dynamically.")
+      (start
+       (with-imported-modules (source-module-closure
+                               '((gnu build linux-boot)))
+         #~(lambda ()
+             (define goodev-daemon
+               #$(file-append goodev "/bin/goodev-daemon"))
+
+             (define (wait-for-goodev-daemon)
+               ;; Wait until goodev has written its PID file,
+               ;; signalling that it's ready to handle events.
+               (let loop ((attempts 0))
+                 (if (> attempts 10)
+                     (throw 'timeout-error "Goodev initialization failed.")
+                     (unless (file-exists? "/run/goodev/pid")
+                       (format #t "waiting for goodev-daemon...~%")
+                       (usleep 500000)
+                       (loop (+ attempts 1))))))
+
+             ;; Tell kmod, invoked by goodev, where to find the modules.
+             (setenv "LINUX_MODULE_DIRECTORY"
+                     "/run/booted-system/kernel/lib/modules")
+
+             (let* ((kernel-release
+                     (utsname:release (uname)))
+                    (linux-module-directory
+                     (getenv "LINUX_MODULE_DIRECTORY"))
+                    (directory
+                     (string-append linux-module-directory "/"
+                                    kernel-release))
+                    (old-umask (umask #o022)))
+               ;; If we're in a container, DIRECTORY might not exist,
+               ;; for instance because the host runs a different
+               ;; kernel.  In that case, skip it; we'll just miss a few
+               ;; nodes like /dev/fuse.
+               (when (file-exists? directory)
+                 (make-static-device-nodes directory))
+               (umask old-umask))
+
+             (let ((pid (fork+exec-command
+                         (list goodev-daemon
+                               (string-append "--log-level="
+                                              #$(symbol->string log-level))
+                               (string-append "--threads="
+                                              #$(number->string threads))
+                               #$@extra-options)
+                         #:environment-variables
+                         (cons*
+                          (string-append "LINUX_MODULE_DIRECTORY="
+                                         (getenv "LINUX_MODULE_DIRECTORY"))
+                          (string-append "GOODEV_RULES_PATH="
+                                         "/etc/goodev/rules.d")
+                          (string-append "GOODEV_HWDB_FILE="
+                                         "/etc/goodev/hwdb.bin")
+                          ;; Executables such as "ata_id", etc are looked
+                          ;; up from this search path.
+                          (string-append "GOODEV_LIBEXEC_DIRS="
+                                         (string-append
+                                          #$(file-append
+                                             base-rules "/lib/udev")
+                                          ":/run/current-system/profile/lib/udev"))
+                          (default-environment-variables))))
+                   (goodev-admin #$(file-append goodev "/bin/goodev-admin")))
+               ;; Wait until the daemon is up and running.  This is
+               ;; necessary so that the events triggered below are
+               ;; actually handled.
+               (wait-for-goodev-daemon)
+
+               ;; Trigger device and subsystem nodes creation.  This works
+               ;; by creating synthetic kernel uevents for all devices.
+               (system* goodev-admin "trigger" "--action=add" "--type=all")
+
+               ;; Wait for things to settle down.
+               (system* goodev-admin "settle")
+
+               pid))))
+      (stop #~(make-kill-destructor))
+
+      ;; When halting the system, 'goodev-daemon' is actually killed by
+      ;; 'user-processes', i.e., before its own 'stop' method was called.
+      ;; Thus, make sure it is not respawned.
+      (respawn? #f)
+      ;; We need additional modules.
+      (modules `((gnu build linux-boot)           ;'make-static-device-nodes'
+                 ,@%default-modules))))))
+
+(define (goodev-etc config)
+  (match-record config <goodev-configuration>
+    (goodev base-rules rules hardware)
+    (let* ((hardware
+            (udev-configurations-union "hwdb.d" (cons* base-rules hardware)))
+           (hwdb.bin
+            (computed-file
+             "hwdb.bin"
+             (with-imported-modules '((guix build utils))
+               #~(begin
+                   (use-modules (guix build utils))
+                   (setenv "GOODEV_HWDB_PATH" #$hardware)
+                   (invoke #+(file-append goodev "/bin/goodev-hwdb")
+                           "update"
+                           "-f" #$output))))))
+    `(("goodev"
+       ,(file-union "goodev"
+                    `(("rules.d"
+                       ,(udev-rules-union (cons* base-rules kvm-udev-rule
+                                                 rules)))
+                      ("hwdb.bin" ,hwdb.bin))))))))
+
+(define goodev-service-type
+  (service-type
+    (name 'goodev)
+    (extensions
+     (list (service-extension shepherd-root-service-type
+                              goodev-shepherd-service)
+           (service-extension profile-service-type
+                              (compose list goodev-configuration-goodev))
+           (service-extension etc-service-type goodev-etc)))
+    (compose concatenate)           ;concatenate the list of rules
+    (extend (lambda (config extensions)
+              (let ((initial-rules
+                     (goodev-configuration-rules config))
+                    (initial-hardware
+                     (goodev-configuration-hardware config)))
+                (goodev-configuration
+                 (inherit config)
+                 (rules (append initial-rules extensions))
+                 (hardware (append initial-hardware extensions))))))
+    (default-value (goodev-configuration))
+    (description
+     "Run @command{goodev-daemon}, which dynamically configures devices.
+Get extra rules from the packages listed in the @code{rules} field of its
+value, and extra hwdb files from the @code{hardware} field.")))
+
+;; XXX: These are copy-pasted from the udev service definition.  How
+;; to factorize?
+(define* (goodev-rules-service name rules #:key (groups '()))
+  "Return a service that extends goodev-service-type with RULES and
+account-service-type with GROUPS as system groups.  This works by creating a
+singleton service type NAME-udev-rules, of which the returned service is an
+instance."
+  (let* ((name (symbol-append name '-udev-rules))
+         (account-extension
+          (const (map (lambda (group)
+                        (user-group (name group) (system? #t)))
+                      groups)))
+         (goodev-extension (const (list rules)))
+         (type (service-type
+                (name name)
+                (extensions (list
+                             (service-extension
+                              account-service-type account-extension)
+                             (service-extension
+                              goodev-service-type goodev-extension)))
+                (description "This service adds udev rules."))))
+    (service type #f)))
+
+(define (goodev-hardware-service name hardware-files)
+  "Return a service that extends goodev-service-type with HARDWARE-FILES,
+named NAME-udev-hardware."
+  (let* ((name (symbol-append name '-udev-hardware))
+         (goodev-extension (const (list hardware-files)))
+         (type (service-type
+                (name name)
+                (extensions (list
+                             (service-extension
+                              goodev-service-type goodev-extension)))
+                (description "This service adds udev hardware files."))))
+    (service type #f)))
+
+
+;;;
+;;; Swap.
+;;;
 
 (define (swap-space->shepherd-service-name space)
   (let ((target (swap-space-target space)))
