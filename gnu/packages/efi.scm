@@ -44,8 +44,8 @@
      (origin
        (method git-fetch)
        (uri (git-reference
-             (url "https://github.com/rhboot/efibootmgr")
-             (commit version)))
+              (url "https://github.com/rhboot/efibootmgr")
+              (commit version)))
        (file-name (git-file-name name version))
        (sha256
         (base32 "1j19m3dngcb7jl88ib32phbh5r7c02dhhakq8jk6z7y408c111hd"))))
@@ -54,22 +54,24 @@
      (list
       #:tests? #f                       ;no tests
       #:make-flags
-      #~(append (list (string-append "prefix=" #$output)
-                      (string-append "libdir=" #$output "/lib")
-                      ;; EFIDIR denotes a subdirectory relative to the
-                      ;; EFI System Partition where the loader will be
-                      ;; installed (known as OS_VENDOR in the code).
-                      ;; GRUB overrides this, as such it's only used if
-                      ;; nothing else is specified on the command line.
-                      "EFIDIR=gnu")
-                #$(if (%current-target-system)
-                      #~(list
-                         (string-append "CC=" #$(cc-for-target))
-                         (string-append "PKG_CONFIG=" #$(pkg-config-for-target))
-                         (string-append "EXTRAINCDIRS="
-                                        #$(this-package-input "efivar") "/include"))
-                      #~'()))
-      #:phases #~(modify-phases %standard-phases (delete 'configure))))
+      #~(append
+         (list (string-append "prefix=" #$output)
+               (string-append "libdir=" #$output "/lib")
+               ;; EFIDIR denotes a subdirectory relative to the EFI System
+               ;; Partition where the loader will be installed (known as
+               ;; OS_VENDOR in the code).  GRUB overrides this, as such it's
+               ;; only used if nothing else is specified on the command line.
+               "EFIDIR=gnu")
+         #$(if (%current-target-system)
+               #~(list
+                  (string-append "CC=" #$(cc-for-target))
+                  (string-append "PKG_CONFIG=" #$(pkg-config-for-target))
+                  (string-append "EXTRAINCDIRS="
+                                 #$(this-package-input "efivar") "/include"))
+               #~'()))
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure))))
     (native-inputs
      (list pkg-config))
     (inputs
