@@ -2,7 +2,7 @@
 ;;; Copyright © 2016-2020, 2022, 2024-2026 Ludovic Courtès <ludo@gnu.org>
 ;;; Copyright © 2018 Clément Lassieur <clement@lassieur.org>
 ;;; Copyright © 2022, 2025 Maxim Cournoyer <maxim@guixotic.coop>
-;;; Copyright © 2022 Marius Bakke <marius@gnu.org>
+;;; Copyright © 2022, 2026 Marius Bakke <marius@gnu.org>
 ;;; Copyright © 2024 Dariqq <dariqq@posteo.net>
 ;;;
 ;;; This file is part of GNU Guix.
@@ -56,6 +56,8 @@
             %test-basic-os
             %test-linux-libre-5.15
             %test-linux-libre-5.10
+            %test-eudev
+            %test-goodev
             %test-halt
             %test-root-unmount
             %test-cleanup
@@ -566,19 +568,6 @@ info --version")
                                       #$(operating-system-host-name os)))))
              #:ocr #$(file-append ocrad "/bin/ocrad")))
 
-          (test-equal "block devices have correct default polling value"
-            "2000"
-            ;; This tests that the 'udevadm trigger' correctly creates the
-            ;; subsystems nodes, by checking that the standard 60-block.rules
-            ;; udev rules was applied.
-            (marionette-eval
-             '(begin
-                (use-modules (ice-9 textual-ports))
-                (call-with-input-file
-                    "/sys/module/block/parameters/events_dfl_poll_msecs"
-                  (compose string-trim-right get-string-all)))
-             marionette))
-
           #$(and extra-tests
                  (extra-tests #~marionette))
 
@@ -677,6 +666,97 @@ test \"$BASHRC_D_OK\" = yes"))
 
 (define %test-linux-libre-5.10
   (test-basic-os linux-libre-5.10))
+
+
+;;;
+;;; Udev.
+;;;
+
+(define (run-udev-test name vm)
+  (define test
+    (with-imported-modules '((gnu build marionette))
+      #~(begin
+          (use-modules (gnu build marionette)
+                       (srfi srfi-64))
+
+          (define marionette
+            (make-marionette (list #$vm)))
+
+          (test-runner-current (system-test-runner #$output))
+          (test-begin #$name)
+
+          (test-assert "service is running"
+            (marionette-eval
+             '(begin
+                (use-modules (gnu services herd))
+                (wait-for-service 'udev))
+             marionette))
+
+          (test-equal "50-udev-default.rules, static nodes, /dev/loop-control"
+            "disk"
+            ;; Test that the static_node assignment works.
+            (marionette-eval
+             '(group:name (getgrgid (stat:gid (stat "/dev/loop-control"))))
+             marionette))
+
+          (test-equal "60-block.rules, block module trigger"
+            "2000"
+            ;; This tests that the 'udevadm trigger' correctly creates the
+            ;; subsystems nodes, by checking that the standard 60-block.rules
+            ;; udev rules was applied.
+            (marionette-eval
+             '(begin
+                (use-modules (ice-9 textual-ports))
+                (call-with-input-file
+                    "/sys/module/block/parameters/events_dfl_poll_msecs"
+                  (compose string-trim-right get-string-all)))
+             marionette))
+
+          (test-assert "60-persistent-storage.rules, by-id symlink"
+            ;; Ensure the 'by-id' symlink of the QEMU CD-ROM drive is
+            ;; created from the properties imported from the 'ata_id'
+            ;; or 'scsi_id' helper executables.
+            (marionette-eval
+             '(begin
+                (use-modules (ice-9 ftw) (srfi srfi-1))
+                (any (lambda (entry)
+                       (string-suffix?
+                        "sr0" (readlink (string-append "/dev/disk/by-id/"
+                                                       entry))))
+                     (or (scandir "/dev/disk/by-id"
+                                  (lambda (entry)
+                                    (not (member entry '("." "..")))))
+                         '())))
+             marionette))
+          (test-end))))
+
+  (gexp->derivation name test))
+
+
+(define* (test-udev name service-type #:key (memory-size 256))
+  (system-test
+   (name name)
+   (description
+    "Run tests for udev functionality with NAME using SERVICE-TYPE.")
+   (value
+    (let ((os  (marionette-operating-system
+                (operating-system
+                  (inherit %simple-os)
+                  (services
+                   (cons (service service-type)
+                         (modify-services services
+                           (delete udev-service-type)))))
+                #:imported-modules '((gnu services herd)))))
+      (run-udev-test name (virtual-machine
+                            (operating-system os)
+                            (memory-size memory-size)))))))
+
+
+(define %test-eudev (test-udev "eudev" udev-service-type))
+;; Goodev may exceed 256M on multi-core systems during initial device
+;; discovery (i.e. 'goodev-admin trigger').
+(define %test-goodev (test-udev "goodev" goodev-service-type
+                                #:memory-size 512))
 
 
 ;;;
