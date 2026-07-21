@@ -89,45 +89,48 @@ running boot option, and more.")
   (package
     (name "efivar")
     (version "39")
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://github.com/rhboot/efivar")
-                    (commit version)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32
-                "1zd9dghg1z2rrsazv3d9rj7nik6kdqz42jiak65pipz7mpjn9zdk"))
-              (patches (search-patches "efivar-fix-fprint-format.patch"))))
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/rhboot/efivar")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1zd9dghg1z2rrsazv3d9rj7nik6kdqz42jiak65pipz7mpjn9zdk"))
+       (patches
+        (search-patches "efivar-fix-fprint-format.patch"))))
     (build-system gnu-build-system)
     (arguments
      (list
       ;; Tests require a UEFI system and is not detected in the chroot.
       #:tests? #f
-      #:make-flags #~(list (string-append "prefix="
-                                          #$output)
-                           (string-append "libdir="
-                                          #$output "/lib")
-                           (string-append "CC="
-                                          #$(cc-for-target))
-                           "HOSTCC=gcc"
-                           (string-append "LDFLAGS=-Wl,-rpath="
-                                          #$output "/lib")
-                           ;; Strictly only needed for i686-linux/32bit
-                           "CFLAGS=-g -O2 -Wno-error=format")
-      #:phases #~(modify-phases %standard-phases
-                   (add-after 'unpack 'build-deterministically
-                     (lambda _
-                       (substitute* "src/include/defaults.mk"
-                         ;; Don't use -march=native.
-                         (("-march=native")
-                          ""))))
-                   (delete 'configure))))
-    (native-inputs (list mandoc pkg-config))
+      #:make-flags
+      #~(list (string-append "prefix=" #$output)
+              (string-append "libdir=" #$output "/lib")
+              (string-append "CC=" #$(cc-for-target))
+              "HOSTCC=gcc"
+              (string-append "LDFLAGS=-Wl,-rpath=" #$output "/lib")
+              ;; Strictly only needed for i686-linux/32bit
+              (string-append "CFLAGS="
+                             (string-join "-g" "-O2" "-Wno-error=format")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'remove-non-determinism
+            (lambda _
+              (substitute* "src/include/defaults.mk"
+                ;; Don't use -march=native.
+                (("-march=native")
+                 ""))))
+          (delete 'configure))))
+    (native-inputs
+     (list mandoc pkg-config))
     (inputs (list popt))
     (home-page "https://github.com/rhboot/efivar")
     (synopsis "Tool and library to manipulate EFI variables")
-    (description "This package provides a library and a command line
+    (description
+     "This package provides a library and a command line
 interface to the variable facility of UEFI boot firmware.")
     (license license:lgpl2.1+)))
 
