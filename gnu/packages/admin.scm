@@ -84,6 +84,7 @@
 ;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
 ;;; Copyright © 2026 Andy Tai <atai@atai.org>
 ;;; Copyright © 2026 marderbot <marderbot@tredecimal.com>
+;;; Copyright © 2026 Marius Bakke <marius.andre.bakke@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1279,6 +1280,111 @@ other programs.  It reads the list of programs to be started from its
 configuration file, executes them, and then monitors their status,
 re-executing them as necessary.")
     (license license:gpl3+)))
+
+(define-public goodev
+  (package
+    (name "goodev")
+    (version "0.2.0")
+    (home-page "https://codeberg.org/goodev/goodev")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference (url home-page) (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "146ifr3cqd3l68px61qg57clx6hakpmagji6hp1vl8czngw1mrrd"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:modules `((ice-9 match) (ice-9 ftw)
+                  ,@%default-gnu-imported-modules)
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'use-absolute-paths
+            (lambda _
+              (let ((bash #$(this-package-input "bash-minimal")))
+                (substitute* '("goodev/event/dispatch.scm"
+                               "goodev/runtime/import/program.scm"
+                               "tests/event/dispatch.scm"
+                               "tests/event.scm"
+                               "tests/builtin/net-driver.scm"
+                               "tests/runtime.scm"
+                               "tests/runtime/import/program.scm")
+                  (("/bin/sh") (string-append bash "/bin/sh"))))))
+          (add-after 'install 'wrap-executables
+            (lambda* (#:key inputs outputs #:allow-other-keys)
+              (let* ((out #$output)
+                     (bin (string-append out "/bin"))
+                     (site (string-append out "/share/guile/site"))
+                     (guile-netlink #$(this-package-input "guile-netlink")))
+                (match (scandir site)
+                  (("." ".." version)
+                   (let ((modules (string-append site "/" version))
+                         (compiled-modules (string-append
+                                            out "/lib/guile/" version
+                                            "/site-ccache")))
+                     (for-each (lambda (prog)
+                                 (wrap-program prog
+                                   `("GUILE_LOAD_PATH" ":" prefix
+                                     (,modules
+                                      ,(string-append guile-netlink
+                                                      "/share/guile/site/"
+                                                      version)))
+                                   `("GUILE_LOAD_COMPILED_PATH" ":" prefix
+                                     (,compiled-modules
+                                      ,(string-append guile-netlink
+                                                      "/lib/guile/"
+                                                      version
+                                                      "/site-ccache")))))
+                               (list (string-append bin "/goodev-daemon")
+                                     (string-append bin "/goodev-admin")
+                                     (string-append bin "/goodev-hwdb"))))))))))))
+    (native-inputs
+     (list autoconf
+           automake
+           guile-3.0
+           help2man
+           pkg-config
+           texinfo))
+    (inputs
+     (list acl
+           bash-minimal
+           ethtool
+           guile-3.0
+           guile-netlink
+           kmod
+           util-linux))
+    (native-search-paths
+     (list (search-path-specification
+             ;; This is where the hwdb source files are searched.
+             (variable "GOODEV_HWDB_PATH")
+             (files '("lib/udev/hwdb.d"
+                      "etc/udev/hwdb.d")))
+           ;; The compiled hwdb file.
+           (search-path-specification
+             (variable "GOODEV_HWDB_FILE")
+             (files '("etc/goodev/hwdb.bin"))
+             (file-type 'regular)
+             (separator #f))
+           ;; Search for udev rules in these directories.
+           (search-path-specification
+             (variable "GOODEV_RULES_PATH")
+             (files '("lib/udev/rules.d"
+                      "etc/udev/rules.d")))
+           ;; Look up helper programs from here.
+           (search-path-specification
+             (variable "GOODEV_LIBEXEC_DIRS")
+             (files '("lib/udev")))))
+    (synopsis "Userspace device management")
+    (description
+     "Goodev is a daemon that listens for kernel device notifications
+and executes specified actions when hardware devices are added or
+removed from the system.  It is compatible with the @dfn{udev rule}
+format and includes an implementation of the accompanying
+hardware database (@dfn{hwdb}).  It is written in GNU Guile Scheme.")
+    ;; The main distribution is GPL3 or later.  Some modules that have
+    ;; been translated from systemd carry an LGPL license.
+    (license (list license:gpl3+ license:lgpl3+))))
 
 (define-public inetutils
   (package
