@@ -125,8 +125,7 @@
            gettext-minimal
            pkg-config))
     (inputs
-     (list alure
-           bzip2
+     (list bzip2
            cairo
            curl
            dbus
