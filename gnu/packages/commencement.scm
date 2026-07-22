@@ -1991,15 +1991,15 @@ exec " gcc-bin "/" program
 ;; We don't strictly need Tar here, but it allows us to get rid of
 ;; Bootar and Gash-Utils and continue with the standard GNU tools.
 (define tar-mesboot
-  (let ((pkg (mesboot-package "tar-mesboot" tar)))
-    (package
-      (inherit pkg)
-      (native-inputs
-       (modify-inputs (package-native-inputs pkg)
-         (prepend xz-mesboot sed-mesboot)))
-      (arguments (substitute-keyword-arguments arguments
-                   ((#:configure-flags flags #~(list))
-                    #~(cons "--disable-year2038" #$flags)))))))
+  (package
+    (inherit (mesboot-package "tar-mesboot" tar))
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:configure-flags flags #~(list))
+        #~(cons "--disable-year2038" #$flags))))
+    (native-inputs
+     (modify-inputs native-inputs
+       (prepend xz-mesboot sed-mesboot)))))
 
 (define (%boot-mesboot6-inputs)
   (cons* bash-mesboot
