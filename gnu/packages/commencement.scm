@@ -1960,17 +1960,13 @@ exec " gcc-bin "/" program
        (prepend sed-mesboot)))))
 
 (define grep-mesboot
-  (let ((pkg (mesboot-package "grep-mesboot" grep)))
-    (package
-      (inherit pkg)
-      (arguments
-       (substitute-keyword-arguments
-         (strip-keyword-arguments
-           '(#:configure-flags)
-           (package-arguments pkg))))
-      (native-inputs
-       (modify-inputs (package-native-inputs pkg)
-         (prepend sed-mesboot))))))
+  (package
+    (inherit (mesboot-package "grep-mesboot" grep))
+    (arguments
+     (strip-keyword-arguments '(#:configure-flags) arguments))
+    (native-inputs
+     (modify-inputs native-inputs
+       (prepend sed-mesboot)))))
 
 ;; The XZ implementation in Bootar cannot decompress 'tar'.
 (define xz-mesboot
