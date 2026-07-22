@@ -8235,7 +8235,7 @@ ftypes.")
    (native-inputs (list guile-3.0))
    (home-page "https://github.com/mwette/guile-cdata")
    (synopsis "procedures for handling C data types in Guile")
-   (license lgpl3+)
+   (license license:lgpl3+)
    (description
     "The cdata package for Guile provides a wayt to work with data originating
 from C libraries.  It handles base, struct, union, array, pointer, enum
