@@ -47,7 +47,10 @@
             msmtp-configuration-extra-content
             msmtp-account
             msmtp-account-name
-            msmtp-account-configuration))
+            msmtp-account-configuration
+
+            home-goimapnotify-configuration
+            home-goimapnotify-service-type))
 
 (define (string-or-gexp? obj)
   (or (string? obj)
@@ -228,3 +231,44 @@ format."
                 (description "Configure msmtp, a simple
 @acronym{SMTP, Simple Mail Transfer Protocol} client that can relay email
 to SMTP servers.")))
+
+
+;;; Goimapnotify.
+
+(define-configuration/no-serialization home-goimapnotify-configuration
+  (goimapnotify
+   (file-like goimapnotify)
+   "The @code{goimapnotify} package to use.")
+  (config
+   (file-like)
+   "Configuration file (file-like object) for @command{goimapnotify}."))
+
+(define (home-goimapnotify-shepherd-service config)
+  (let ((log-file #~(string-append %user-log-dir "/goimapnotify.log")))
+    (list
+     (shepherd-service
+       (provision '(goimapnotify))
+       (modules '((shepherd support)))   ;for '%user-log-dir'
+       (documentation "Run a goimapnotify process")
+       (start #~(make-forkexec-constructor
+                 (list
+                  #$(file-append
+                     (home-goimapnotify-configuration-goimapnotify config)
+                     "/bin/goimapnotify")
+                  "-conf" #$(home-goimapnotify-configuration-config config))
+                 #:log-file #$log-file))
+       (stop #~(make-kill-destructor))))))
+
+(define (home-goimapnotify-profile-entries config)
+  (list (home-goimapnotify-configuration-goimapnotify config)))
+
+(define home-goimapnotify-service-type
+  (service-type
+    (name 'home-goimapnotify)
+    (extensions
+     (list (service-extension home-profile-service-type
+                              home-goimapnotify-profile-entries)
+           (service-extension home-shepherd-service-type
+                              home-goimapnotify-shepherd-service)))
+    (description "Configure and run the @command{goimapnotify} IMAP mailbox
+notifier.")))

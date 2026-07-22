@@ -55157,7 +55157,10 @@ Extra content to add to the end of @file{~/.config/alsa/asoundrc}.
 The @code{(gnu home services mail)} module provides services that help
 you set up the tools to work with emails in your home environment.
 
+@subsubheading MSMTP Service
 @cindex msmtp
+@cindex Outgoing mail configuration
+
 @uref{https://marlam.de/msmtp, MSMTP} is a @acronym{SMTP, Simple Mail
 Transfer Protocol} client.  It sends mail to a predefined SMTP server
 that takes care of proper delivery.
@@ -55283,6 +55286,61 @@ format.
 @end table
 
 @end deftp
+
+@c %end of fragment
+
+@subsubheading Goimapnotify Service
+@cindex IMAP notifications
+
+@defvar home-goimapnotify-service-type
+This is the type of the service that runs
+@uref{https://gitlab.com/shackra/goimapnotify, Goimapnotify}, a
+command-line application to execute scripts on IMAP mailbox changes
+using @uref{https://www.rfc-editor.org/info/rfc2177, IDLE}.  Its value
+is a @code{home-goimapnotify-configuration} object.
+@end defvar
+
+Here is an example of a service and its configuration that you could add
+to the @code{services} field of your @code{home-environment}:
+
+@lisp
+(service home-goimapnotify-service-type
+         (home-goimapnotify-configuration
+          (config
+           (mixed-text-file "my-config.yaml"
+                            "\
+configurations:
+  - host: \"imap.example.com\"
+    port: 993
+    tls: true
+    tlsOptions:
+      rejectUnauthorized: true
+    username: \"alice@@example.com\"
+    passwordCmd: \"" (file-append libsecret "/bin/secret-tool")
+                            " lookup user alice@@example.com\"
+    wait: 1
+    boxes:
+      - mailbox: \"Inbox\"
+        onNewMail: \"" (file-append isync "/bin/mbsync") " alice\"
+        onNewMailPost: \"" (file-append notmuch "/bin/notmuch") " new\""))))
+@end lisp
+
+@c %start of fragment
+
+@deftp {Data Type} home-goimapnotify-configuration
+Available @code{home-goimapnotify-configuration} fields are:
+
+@table @asis
+@item @code{goimapnotify} (default: @code{goimapnotify}) (type: file-like)
+The @code{goimapnotify} package to use.
+
+@item @code{config} (type: file-like)
+Configuration file (file-like object) for @command{goimapnotify}.
+
+@end table
+
+@end deftp
+
 
 @c %end of fragment
 
