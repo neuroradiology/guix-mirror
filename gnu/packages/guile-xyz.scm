@@ -8218,6 +8218,30 @@ ftypes.")
     (home-page "https://dthompson.us/projects/guile-bstructs.html")
     (license license:asl2.0)))
 
+(define guile-cdata
+  (package
+   (name "guile-cdata")
+   (version "1.1.0")
+   (source 
+    (origin
+     (method git-fetch)
+     (uri (git-reference
+           (url "https://github.com/mwette/guile-cdata/")
+           (commit (string-append "v" version))))
+     (file-name (string-append "cdata-" version))
+     (sha256 (base32 "0m03rmnzyj6mgabsbi1wpwpr1i582iw3b51hk4dp4an3msabjkq5"))))
+   (build-system gnu-build-system)
+   (arguments '(#:strip-binaries? #f #:parallel-build? #f))
+   (native-inputs (list guile-3.0))
+   (home-page "https://github.com/mwette/guile-cdata")
+   (synopsis "procedures for handling C data types in Guile")
+   (license lgpl3+)
+   (description
+    "The cdata package for Guile provides a wayt to work with data originating
+from C libraries.  It handles base, struct, union, array, pointer, enum
+and function types.  The underlying bits of data are stored in Scheme
+bytevectors.")))
+
 (define-public jaro
   (let ((commit "a5744a686e43a148536b04db5be779aabfed1603")
         (revision "0"))
