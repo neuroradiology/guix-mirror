@@ -1911,7 +1911,7 @@ exec " gcc-bin "/" program
     (inputs '())
     (propagated-inputs '())
     (arguments
-     (ensure-keyword-arguments (package-arguments pkg)
+     (ensure-keyword-arguments arguments
                                `(#:implicit-inputs? #f
                                  #:guile ,%bootstrap-guile
                                  #:tests? #f)))))
