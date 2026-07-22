@@ -1970,17 +1970,16 @@ exec " gcc-bin "/" program
 
 ;; The XZ implementation in Bootar cannot decompress 'tar'.
 (define xz-mesboot
-  (let ((pkg (mesboot-package "xz-mesboot" xz)))
-    (package
-      (inherit pkg)
-      (arguments
-       (ensure-keyword-arguments (package-arguments pkg)
-                                 ;; XXX: This fails even though the
-                                 ;; actual runpaths seem fine.
-                                 `(#:validate-runpath? #f
+  (package
+    (inherit (mesboot-package "xz-mesboot" xz))
+    (arguments
+     (ensure-keyword-arguments arguments
+                               ;; XXX: This fails even though the
+                               ;; actual runpaths seem fine.
+                               `(#:validate-runpath? #f
                                  ;; XXX: The build gets stuck
                                  ;; when parallel build is enabled.
-                                   #:parallel-build? #f))))))
+                                 #:parallel-build? #f)))))
 
 ;; We don't strictly need Tar here, but it allows us to get rid of
 ;; Bootar and Gash-Utils and continue with the standard GNU tools.
