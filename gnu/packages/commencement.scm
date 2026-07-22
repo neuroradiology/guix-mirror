@@ -1953,12 +1953,11 @@ exec " gcc-bin "/" program
 
 ;; "sed" from Gash-Utils lacks the 'w' command as of 0.2.0.
 (define coreutils-mesboot
-  (let ((pkg (mesboot-package "coreutils-mesboot" coreutils)))
-    (package
-      (inherit pkg)
-      (native-inputs
-       (modify-inputs (package-native-inputs pkg)
-         (prepend sed-mesboot))))))
+  (package
+    (inherit (mesboot-package "coreutils-mesboot" coreutils))
+    (native-inputs
+     (modify-inputs native-inputs
+       (prepend sed-mesboot)))))
 
 (define grep-mesboot
   (let ((pkg (mesboot-package "grep-mesboot" grep)))
