@@ -1344,7 +1344,7 @@ other API remains the same.")
 (define-public template-glib
   (package
     (name "template-glib")
-    (version "3.36.3")
+    (version "3.40.0")
     (source (origin
               (method url-fetch)
               (uri (string-append "mirror://gnome/sources/" name "/"
@@ -1352,16 +1352,17 @@ other API remains the same.")
                                   name "-" version ".tar.xz"))
               (sha256
                (base32
-                "03pj3p78rsgnz4f1bmbzym4b03nvp8py298fwpd0f3pr5idv6a6m"))))
+                "1mfgrz01an5jlvrwn49s8dgll6yxz8jchnn5dbv6vk14dhpyqcz5"))))
     (build-system meson-build-system)
     (arguments
-     (list #:configure-flags #~'("-D" "gtk_doc=true")))
-    (inputs (list gettext-minimal glib gobject-introspection))
+     (list #:configure-flags #~'("-D" "docs=true")))
+    (inputs (list gettext-minimal glib))
     (native-inputs
      (list bison
            flex
-           `(,glib "bin") ;for glib-mkenums
-           gtk-doc/stable
+           gi-docgen
+           `(,glib "bin")               ;for glib-mkenums
+           gobject-introspection        ;for g-ir-scanner
            pkg-config
            vala))
     (home-page "https://gitlab.gnome.org/GNOME/template-glib")
