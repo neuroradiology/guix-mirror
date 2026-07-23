@@ -15923,6 +15923,37 @@ This package is a Go library, for @command{evtest} and @code{uinputtest}, use
 @code{go-evdev}.")
     (license license:expat)))
 
+(define-public go-github-com-hpcloud-tail
+  (package
+    (name "go-github-com-hpcloud-tail")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/hpcloud/tail")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1njpzc0pi1acg5zx9y6vj9xi6ksbsc5d387rd6904hy6rh2m6kn0"))
+       (modules '((guix build utils)))
+       (snippet #~(delete-file-recursively "vendor"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      ;; Disable "go vet", it rejects a non-constant fmt.Errorf format
+      ;; string that compiles fine.
+      #:test-flags #~(list "-vet=off")
+      #:import-path "github.com/hpcloud/tail"))
+    (propagated-inputs
+     (list go-gopkg-in-fsnotify-v1 go-gopkg-in-tomb-v1))
+    (home-page "https://github.com/hpcloud/tail")
+    (synopsis "Go package for tail-ing files")
+    (description
+     "This package provides a Go package striving to emulate the features of the BSD
+@code{tail} program.")
+    (license license:expat)))
+
 (define-public go-github-com-huandu-xstrings
   (package
     (name "go-github-com-huandu-xstrings")
