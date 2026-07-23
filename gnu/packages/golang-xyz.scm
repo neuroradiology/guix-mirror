@@ -12465,6 +12465,32 @@ it effectively reuses the JSON struct tags as well as the custom JSON methods
 @code{MarshalJSON} and @code{UnmarshalJSON} unlike go-yaml.")
     (license license:expat)))
 
+(define-public go-github-com-gianlucap106-gotmux
+  (package
+    (name "go-github-com-gianlucap106-gotmux")
+    (version "0.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/GianlucaP106/gotmux")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0fy49sjcnwc6485w9kv2b3z5z981vr83w4956bfhrcrrm3618v9z"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/GianlucaP106/gotmux/gotmux"
+      #:unpack-path "github.com/GianlucaP106/gotmux"))
+    (home-page "https://github.com/GianlucaP106/gotmux")
+    (synopsis "Go library for interacting with @@code{tmux}")
+    (description
+     "This package provides a @@strong{powerful and comprehensive} Go library for
+interacting with @@code{tmux}, offering a clean and complete interface to manage
+sessions, windows, and panes efficiently via the @@code{tmux} CLI.")
+    (license license:expat)))
+
 (define-public go-github-com-git-lfs-go-netrc
   (package
     (name "go-github-com-git-lfs-go-netrc")
