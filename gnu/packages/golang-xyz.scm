@@ -34979,7 +34979,7 @@ The yaml package supports most of YAML 1.2, but preserves some behavior from
              go-github-com-burntsushi-toml
              ;; go-github-com-cenkalti-backoff
              go-github-com-cilium-ebpf
-             go-github-com-containerd-cgroups
+             go-github-com-containerd-cgroups-v3
              go-github-com-containerd-console
              ;; go-github-com-containerd-containerd
              go-github-com-containerd-fifo
