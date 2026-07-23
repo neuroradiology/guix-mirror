@@ -3542,7 +3542,6 @@ can solve two kinds of problems:
     (build-system gnu-build-system)
     (inputs
      (list alsa-lib
-           alsa-plugins
            arpack-ng
            bdb
            curl
@@ -3630,19 +3629,16 @@ script files.")
   (package (inherit octave-cli)
     (name "octave")
     (inputs
-     `(("qscintilla-qt5" ,qscintilla-qt5)
-       ("qt" ,qtbase-5)
-       ("qtwayland" ,qtwayland-5)
+     `(("qscintilla-qt6" ,qscintilla-qt6)
+       ("qt" ,qtbase)
+       ("qtwayland" ,qtwayland)
        ,@(package-inputs octave-cli)))
     (native-inputs
-     `(("qttools-5" , qttools-5) ;for lrelease
+     `(("qttools" , qttools) ;for lrelease
        ("texlive" ,(texlive-local-tree (list texlive-epsf))) ; for texi2dvi
        ,@(package-native-inputs octave-cli)))
     (arguments
      (substitute-keyword-arguments arguments
-       ((#:configure-flags flags #~'())
-        ;; flags binds to the parent's configure-flags list
-        #~(cons "--with-qt=5" #$flags))
        ((#:modules modules %default-gnu-modules)
         `((guix build qt-utils) ,@modules))
        ((#:imported-modules imported-modules %default-gnu-imported-modules)
@@ -3652,12 +3648,12 @@ script files.")
            (add-before 'configure 'patch-qscintilla-library-name
              (lambda* (#:key inputs #:allow-other-keys)
                ;; The QScintilla library that the Octave configure script tries
-               ;; to link with should be named libqscintilla-qt5.so, but the
+               ;; to link with should be named libqscintilla-qt6.so, but the
                ;; QScintilla input provides the shared library as
-               ;; libqscintilla2_qt5.so.
+               ;; libqscintilla2_qt6.so.
                (substitute* "configure"
-                 (("qscintilla2-qt5")
-                  "qscintilla2_qt5"))
+                 (("qscintilla2-qt6")
+                  "qscintilla2_qt6"))
                #t))
            (add-after 'install 'wrap-qt
              (lambda* (#:key inputs outputs #:allow-other-keys)
