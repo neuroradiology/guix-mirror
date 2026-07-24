@@ -26402,6 +26402,32 @@ language.  It offers a straightforward interface for interacting with Redis
 servers.")
     (license license:bsd-2)))
 
+(define-public go-github-com-refaktor-go-find
+  (package
+    (name "go-github-com-refaktor-go-find")
+    (version "0.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/refaktor/go-find")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0slkv22zkz1qnz7fnx2dx31v5dzlgdjdjlm1sk1bm66afki7b3yw"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/refaktor/go-find"))
+    (propagated-inputs (list go-github-com-ryanuber-go-glob
+                             go-github-com-spf13-cobra))
+    (home-page "https://github.com/refaktor/go-find")
+    (synopsis "Find files matching a wide variety of criteria")
+    (description
+     "This package finds files on disk that match a variety of criteria, such as
+glob patterns on their names.")
+    (license license:expat)))
+
 (define-public go-github-com-reiver-go-porterstemmer
   ;; The latest commit contain test fixtures.
   (let ((commit "ab0f922907ea0321367a5776bd7a6c35d505d53b")
