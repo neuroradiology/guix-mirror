@@ -18945,6 +18945,31 @@ processing.")
      "This package provides a TOML parser and JSON encoder.")
     (license license:expat)))
 
+(define-public go-github-com-kopoli-go-terminal-size
+  (package
+    (name "go-github-com-kopoli-go-terminal-size")
+    (version "0.0.0-20170219200355-5c97524c8b54")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kopoli/go-terminal-size")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0krxmcrb6spab1p2zvj5ri6ymxdv2qxh6r6aqmasr3rax9m6kpgs"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/kopoli/go-terminal-size"))
+    (propagated-inputs (list go-github-com-mattn-go-isatty go-golang-org-x-sys))
+    (home-page "https://github.com/kopoli/go-terminal-size")
+    (synopsis "Get the terminal size and watch for size changes")
+    (description
+     "Package tsize reports the size of the current terminal in rows and
+columns, and can watch for size changes.")
+    (license license:expat)))
+
 (define-public go-github-com-kortschak-utter
   (package
     (name "go-github-com-kortschak-utter")
