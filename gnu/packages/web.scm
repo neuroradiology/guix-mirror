@@ -5988,9 +5988,20 @@ Cloud.")
        (list bash-minimal
              ephemeralpg
              util-linux
-             postgresql-13
-             sqitch
-             bash-minimal))
+             ;; INFO: postgresql-13 is deprecated; let's inline it here, until
+             ;; we can upgrade this specific dependency.
+             (package
+               (inherit postgresql-14)
+               (version "13.23")
+               (source
+                (origin
+                  (inherit (package-source postgresql-14))
+                  (uri (string-append "https://ftp.postgresql.org/pub/source/v"
+                                      version "/postgresql-" version ".tar.bz2"))
+                  (sha256
+                   (base32
+                    "1mhz0h7b3dmc0nnxz1wp46j95jhyi3girykkr3gbg4mg4qkwihvf")))))
+             sqitch))
       (propagated-inputs
        (list guix
              guile-fibers
