@@ -28816,6 +28816,29 @@ all types of configuration needs and formats.")
 or reader.")
     (license license:expat)))
 
+(define-public go-github-com-stirlingmarketinggroup-go-retry
+  (package
+    (name "go-github-com-stirlingmarketinggroup-go-retry")
+    (version "0.0.0-20190512160921-94a8eb23e893")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/StirlingMarketingGroup/go-retry")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14j4mkmf31j00hf9jy9jlwlym0jzv3rqvdc5i1gqyqz6x9qblw8l"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/StirlingMarketingGroup/go-retry"))
+    (home-page "https://github.com/StirlingMarketingGroup/go-retry")
+    (synopsis "Retry a function until it succeeds or has failed too many times")
+    (description "Small helper that provides a helper that retries calling a function
+until it succeeds or fails more than a given number of times.")
+    (license license:expat))) ;; TODO add real license when actually licensed
+
 (define-public go-github-com-stoewer-go-strcase
   (package
     (name "go-github-com-stoewer-go-strcase")
