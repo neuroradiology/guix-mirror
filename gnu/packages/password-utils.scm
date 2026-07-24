@@ -258,6 +258,31 @@ password deterministically from a site, a login, options and a master
 password, which is the only secret to keep.")
     (license license:gpl3)))
 
+(define-public onepass
+  (package
+    (name "onepass")
+    (version "3.1.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (crate-uri "onepass" version))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "19sdkb1gvw4gvcx4dini6yl9jr3p8xakvsm58i0dmmjjqpmh9acz"))))
+    (build-system cargo-build-system)
+    (arguments (list #:install-source? #f))
+    (native-inputs (list pkg-config))
+    (inputs (cons* dbus openssl (cargo-inputs 'onepass)))
+    (home-page "https://github.com/mrdomino/onepass")
+    (synopsis "Mostly stateless deterministic password manager")
+    (description
+     "This is a command to compute passwords, by a one-way function, from
+Uniform Resource Identifiers of the services and one secret seed password, and
+maybe user names, increments or schemata for the outputs, like
+@code{[[:alnum:]]@{29@}$}.  It can read the seed at a prompt, from a keyring
+or from standard input.")
+    (license license:agpl3)))
+
 (define-public pwgen
   (package
     (name "pwgen")
