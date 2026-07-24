@@ -5573,4 +5573,18 @@ configure input, and customize Wayfire plugins.")
 compositors to render surfaces with eye-candy effects.")
     (license license:expat)))
 
+(define-public scenefx-0.4
+  (package
+    (inherit scenefx)
+    (name "wlroots-0.4")
+    (version "0.4")
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/wlrfx/scenefx")
+                    (commit version)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32
+                "167iqkbmfyj11hgr7v1jgq1jrnqvpk391h6yyk5q4jrb1i2g6afp"))))))
 ;;; window-management.scm ends here
