@@ -5547,7 +5547,7 @@ configure input, and customize Wayfire plugins.")
 (define-public scenefx
   (package
     (name "scenefx")
-    (version "0.4.1")
+    (version "0.5")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -5556,7 +5556,7 @@ configure input, and customize Wayfire plugins.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "10f4rygnb8qrlcxw6f3gpl4xa20wrykx63cvn8wih74smdr48gjw"))))
+                "0klxy73125lp9jab8qghh4v6di91l3y2rgan4m4lhv5flwdwnj5x"))))
     (build-system meson-build-system)
     (native-inputs (list pkg-config
                          ;; for wayland-scanner.
@@ -5565,7 +5565,7 @@ configure input, and customize Wayfire plugins.")
                   mesa
                   libxkbcommon
                   libdrm
-                  wlroots-0.19))
+                  wlroots))
     (home-page "https://github.com/wlrfx/scenefx")
     (synopsis "Drop-in replacement for the wlroots scene API")
     (description
