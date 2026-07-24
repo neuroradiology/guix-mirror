@@ -48,10 +48,11 @@ exec $pre_inst_env_maybe guix repl -- "$0" "$@"
   #:use-module (srfi srfi-35)
   #:use-module (srfi srfi-71)
   #:use-module (ice-9 format)
-  #:use-module (ice-9 regex)
   #:use-module (ice-9 match)
   #:use-module (ice-9 rdelim)
-  #:use-module (guix ui)
+  #:use-module ((ice-9 regex) #:select (regexp-quote))
+  #:use-module (guix build utils)
+  #:use-module ((guix ui) #:hide (make-regexp*))
   #:use-module (git)
   #:use-module (json)
   #:use-module (web client)
@@ -59,23 +60,6 @@ exec $pre_inst_env_maybe guix repl -- "$0" "$@"
   #:use-module (web response)
   #:use-module (rnrs bytevectors)
   #:use-module (guix base64))
-
-(define-record-type <regexp*>
-  (%make-regexp* pat flag rx)
-  regexp*?
-  (pat regexp*-pattern)
-  (flag regexp*-flag)
-  (rx regexp*-rx))
-
-;;; Work around regexp implementation.
-;;; This record allows to track the regexp pattern and then display it.
-(define* (make-regexp* pat #:optional (flag regexp/extended))
-  "Alternative to `make-regexp' producing annotated <regexp*> objects."
-  (%make-regexp* pat flag (make-regexp pat flag)))
-
-(define (regexp*-exec rx* str)
-  "Execute the RX* regexp, a <regexp*> object."
-  (regexp-exec (regexp*-rx rx*) str))
 
 (define-record-type <team>
   (make-team id name description members scope)
