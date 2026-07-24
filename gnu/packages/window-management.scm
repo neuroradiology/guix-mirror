@@ -2563,7 +2563,7 @@ limited size and a few external dependencies.  It is configurable via
 (define-public mangowm
   (package
     (name "mangowm")
-    (version "0.14.0")
+    (version "0.15.4")
     (source
      (origin
        (method git-fetch)
@@ -2572,7 +2572,7 @@ limited size and a few external dependencies.  It is configurable via
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "09qnm75yl1j683yfrys37dbzvp7xz3xz4dsrz0yl21h1jm06w3qd"))))
+        (base32 "07xa4jc51rhbjjp0qjgbwwqgg02399x02b8fngxpss9aq5z7r6bz"))))
     (build-system meson-build-system)
     (arguments
      (list
@@ -2600,10 +2600,11 @@ limited size and a few external dependencies.  It is configurable via
                   libliftoff
                   hwdata
                   seatd
+                  pango
                   pcre2
                   libxcb
                   xcb-util-wm
-                  wlroots-0.19
+                  wlroots
                   cjson
                   scenefx))
     (home-page "https://mangowm.github.io")
