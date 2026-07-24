@@ -26428,6 +26428,29 @@ servers.")
 glob patterns on their names.")
     (license license:expat)))
 
+(define-public go-github-com-refaktor-keyboard
+  (package
+    (name "go-github-com-refaktor-keyboard")
+    (version "0.0.0-20260517095250-755a59d30156")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/refaktor/keyboard")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1gar86m9h0m7wgvp9yji8mljcg5m5dns1mdc43lsafyvxmx4yffn"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/refaktor/keyboard"))
+    (propagated-inputs (list go-golang-org-x-sys))
+    (home-page "https://github.com/refaktor/keyboard")
+    (synopsis "Listen for keystrokes from the keyboard")
+    (description "Simple library to listen for keystrokes from the keyboard.")
+    (license license:expat)))
+
 (define-public go-github-com-reiver-go-porterstemmer
   ;; The latest commit contain test fixtures.
   (let ((commit "ab0f922907ea0321367a5776bd7a6c35d505d53b")
