@@ -21070,6 +21070,30 @@ the @code{cpan} module @code{Parse::CommandLine}.")
             (package-arguments go-github-com-mattn-go-shellwords)
           ((#:import-path _) "github.com/junegunn/go-shellwords")))))))
 
+(define-public go-github-com-jwalton-go-supportscolor
+  (package
+    (name "go-github-com-jwalton-go-supportscolor")
+    (version "1.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jwalton/go-supportscolor")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0yw2bz46axyry079hipayknsz069f9gzzxmcpj8rjwd6gxsfjljz"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jwalton/go-supportscolor"))
+    (propagated-inputs (list go-golang-org-x-sys go-golang-org-x-term))
+    (home-page "https://github.com/jwalton/go-supportscolor")
+    (synopsis "Detect whether a terminal supports color")
+    (description
+     "Package supportscolor detects whether a terminal supports color.")
+    (license license:expat)))
+
 (define-public go-github-com-mattn-go-sixel
   (package
     (name "go-github-com-mattn-go-sixel")
