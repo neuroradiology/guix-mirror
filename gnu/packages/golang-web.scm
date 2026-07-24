@@ -8714,6 +8714,30 @@ from CloudFlare's github.com/cloudflare/cfssl/revoke.")
               ;; For the WebAuthn's fork: LICENSE.
               license:bsd-3))))
 
+(define-public go-github-com-sqs-go-xoauth2
+  (package
+    (name "go-github-com-sqs-go-xoauth2")
+    (version "0.0.0-20120917012134-0911dad68e56")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/sqs/go-xoauth2")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1vqns06c2p4rjwma4c55rmg38c3w8lyz0yxgyia5zyms0bd69y8k"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/sqs/go-xoauth2"))
+    (home-page "https://github.com/sqs/go-xoauth2")
+    (synopsis "Generate strings for use in XOAUTH2 authentication")
+    (description
+     "Go library for generating strings for use in the XOAUTH2 authentication scheme,
+implemented by Google's Gmail IMAP and SMTP servers for OAuth2 authentication.")
+    (license license:bsd-2)))
+
 (define-public go-github-com-gobwas-httphead
   (package
     (name "go-github-com-gobwas-httphead")
