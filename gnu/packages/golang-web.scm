@@ -12040,7 +12040,11 @@ about missing required fields, or when pattern validation does not match.")
     (arguments
      (list
       #:import-path "github.com/jhillyerd/enmime"
-      #:test-flags #~(list "-vet=off")))
+      ;; TestReadMultiLineError checks a vendored copy of the standard
+      ;; library's net/textproto, whose Error() output changed with Go
+      ;; 1.25.12.
+      ;; https://codeberg.org/guix/guix/issues/10151
+      #:test-flags #~(list "-vet=off" "-skip" "TestReadMultiLineError")))
     (native-inputs
      (list go-github-com-go-test-deep
            go-github-com-stretchr-testify))
@@ -12073,7 +12077,10 @@ geared towards parsing MIME encoded emails.")
         (base32 "0ahw8bxwp8zbi7qgq2d49hd31iznc8njjjzk84xmxa30qyb3ilgc"))))
     (arguments
      (list
-      #:import-path "github.com/jhillyerd/enmime/v2"))))
+      #:import-path "github.com/jhillyerd/enmime/v2"
+      ;; See the base package: same vendored net/textproto test.
+      ;; https://codeberg.org/guix/guix/issues/10151
+      #:test-flags #~(list "-skip" "TestReadMultiLineError")))))
 
 (define-public go-github-com-jlaffaye-ftp
   (package
