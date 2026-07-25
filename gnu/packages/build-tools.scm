@@ -27,6 +27,7 @@
 ;;; Copyright © 2025 John Kehayias <john.kehayias@protonmail.com>
 ;;; Copyright © 2026 Nemin <bergengocia@protonmail.com>
 ;;; Copyright © 2026 Nguyễn Gia Phong <cnx@loang.net>
+;;; Copyright © 2026 bdunahu <bdunahu@operationnull.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -605,6 +606,42 @@ other lower-level build files.")
     (description "@code{premake5} is a command line utility that reads a
 scripted definition of a software project and outputs @file{Makefile}s or
 other lower-level build files.")))
+
+(define-public prism-processor
+  ;; No releases, use newest commit.
+  (let ((commit "aa8370981b2cf57c46172e6aa639d720137f9a92")
+        (revision "1"))
+    (package
+      (name "prism-processor")
+      (version (git-version "0.0.0" revision commit)) ;no version
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/KiritoDv/prism-processor")
+                (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "0lrj7bigxnkha680pic1szvmvrjmssa4gvqgp8jmarqx67jwij8k"))
+         (patches
+          (search-patches "prism-processor-unbundle-spdlog.patch"
+                          "prism-processor-fix-tests-for-relative-paths.patch"))))
+      (build-system cmake-build-system)
+      (arguments
+       (list
+        #:phases
+        #~(modify-phases %standard-phases
+            (replace 'install
+              (lambda _
+                ;; Install our bin.
+                (install-file "prism" (in-vicinity #$output "bin")))))))
+      (inputs (list spdlog))
+      (home-page "https://github.com/KiritoDv/prism-processor")
+      (synopsis "Preprocessor that works on any file")
+      (description "This package provides a preprocessor that uses the Prism
+pseudo language.  The idea is to have a dynamic preprocessor that can be made to
+work on any type of file.")
+      (license license:expat))))
 
 (define-public scons
   (package

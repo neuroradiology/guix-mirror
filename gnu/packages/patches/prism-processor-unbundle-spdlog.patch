@@ -1,0 +1,36 @@
+From 7b80fb217398aea666dadf2c3a81171fd83f2a2c Mon Sep 17 00:00:00 2001
+From: bdunahu <bdunahu@operationnull.com>
+Date: Sat, 25 Jul 2026 14:06:30 -0400
+Subject: [PATCH] Use system spdlog.
+
+---
+ CMakeLists.txt | 11 ++---------
+ 1 file changed, 2 insertions(+), 9 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 801f431..6cc00ce 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -112,17 +112,10 @@ if(NOT PRISM_STANDALONE AND EXISTS "/mnt/c/WINDOWS/system32/wsl.exe")
+     target_link_libraries(${PROJECT_NAME} PRIVATE GSL)
+ endif()
+ 
++find_package(spdlog REQUIRED)
+ if(PRISM_STANDALONE)
+-	FetchContent_Declare(
+-		spdlog
+-		GIT_REPOSITORY https://github.com/gabime/spdlog.git
+-		GIT_TAG 7e635fca68d014934b4af8a1cf874f63989352b7
+-	)
+-
+-	FetchContent_MakeAvailable(spdlog)
+-	target_link_libraries(${PROJECT_NAME} PRIVATE spdlog)
++    target_link_libraries(${PROJECT_NAME} PRIVATE spdlog::spdlog)
+ else()
+-	find_package(spdlog QUIET)
+     target_link_libraries(${PROJECT_NAME} PUBLIC spdlog::spdlog)
+ endif()
+ 
+-- 
+2.54.0
+

@@ -1,0 +1,24 @@
+From 214b3ea4bd81c812dd16a3e08739fb42c04b49f6 Mon Sep 17 00:00:00 2001
+From: bdunahu <bdunahu@operationnull.com>
+Date: Sat, 25 Jul 2026 14:44:04 -0400
+Subject: [PATCH] Ensure tests run in examples dir.
+
+This is a bit of hack, because the build scripts assume the build dir is nested in the source dir.
+If we were to specify the absolute directory to the test files, we still run into issues because the test files also assume the same directory structure, and it's not worth figuring out...
+---
+ CMakeLists.txt | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b9b9dc1..6df7d96 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -124,4 +124,5 @@ endif()
+ if(PRISM_STANDALONE)
+     enable_testing()
+     add_test(NAME prism COMMAND prism ../examples/script.opengl.fs)
++    set_tests_properties(prism PROPERTIES  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/examples")
+ endif()
+-- 
+2.54.0
+
