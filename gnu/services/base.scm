@@ -2893,6 +2893,9 @@ item of PACKAGES."
                 (extensions
                  (list (service-extension shepherd-root-service-type
                                           udev-shepherd-service)
+                       ;; Make sure "udevadm" is available for end users.
+                       (service-extension profile-service-type
+                                          (compose list udev-configuration-udev))
                        (service-extension etc-service-type udev-etc)))
                 (compose concatenate)           ;concatenate the list of rules
                 (extend (lambda (config extensions)

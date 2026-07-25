@@ -960,7 +960,7 @@ of PROVENANCE-SERVICE-TYPE to its services."
         util-linux+udev
         ;; Get 'insmod' & co. from kmod, not module-init-tools, since udev
         ;; already depends on it anyway.
-        kmod eudev))
+        kmod))
 
 (define %base-packages-interactive
   ;; Default set of common interactive packages.
