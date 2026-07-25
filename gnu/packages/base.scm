@@ -1199,16 +1199,22 @@ the store.")
 
    ;; To build the manual, we need Texinfo and Perl.  Gettext is needed to
    ;; install the message catalogs, with 'msgfmt'.
-   (native-inputs `(("texinfo" ,texinfo)
-                    ("perl" ,perl)
-                    ("bison" ,bison)
-                    ("gettext" ,gettext-minimal)
-                    ("python" ,python-minimal)
+   (native-inputs
+    `(("texinfo" ,texinfo)
+      ("perl" ,perl)
+      ("bison" ,bison)
+      ("gettext" ,gettext-minimal)
+      ("python" ,python-minimal)
 
-                    ,@(if (target-hurd?)
-                          `(("mig" ,mig)
-                            ("perl" ,perl))
-                          '())))
+      ,@(if (target-hurd?)
+            `(("mig" ,(if (%current-target-system)
+                          (let* ((cross-base (resolve-interface
+                                              '(gnu packages cross-base)))
+                                 (cross-mig (module-ref cross-base 'cross-mig)))
+                            (cross-mig (%current-target-system)))
+                          mig))
+              ("perl" ,perl))
+            '())))
 
    (native-search-paths
     ;; Search path for packages that provide locale data.  This is useful
@@ -1564,13 +1570,6 @@ command.")
     (name "glibc-hurd-headers")
     (outputs '("out"))
     (propagated-inputs (list gnumach-headers hurd-headers))
-    (native-inputs
-     (modify-inputs (package-native-inputs glibc/hurd)
-       (prepend (if (%current-target-system)
-                    (let* ((cross-base (resolve-interface '(gnu packages cross-base)))
-                           (cross-mig (module-ref cross-base 'cross-mig)))
-                      (cross-mig (%current-target-system)))
-                    mig))))
     (arguments
      (substitute-keyword-arguments (package-arguments glibc/hurd)
        ;; We just pass the flags really needed to build the headers.
