@@ -13,6 +13,7 @@
 ;;; Copyright © 2021 Mathieu Laparie <mlaparie@disr.it>
 ;;; Copyright © 2024 jgart <jgart@dismail.de>
 ;;; Copyright © 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
+;;; Copyright © 2026 bdunahu <bdunahu@operationnull.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -71,6 +72,7 @@
   #:use-module (gnu packages machine-learning)
   #:use-module (gnu packages music)
   #:use-module (gnu packages pantheon)
+  #:use-module (gnu packages pcre)
   #:use-module (gnu packages pdf)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
@@ -807,3 +809,93 @@ display ebooks in the usual way or with Rapid Serial Visual Presentation, a
 method to enable speedreading by showing the text word by word at configurable
 speeds.")
     (license license:gpl2+)))
+
+(define-public sigil
+  (package
+    (name "sigil")
+    (version "2.8.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/Sigil-Ebook/Sigil")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1zsgs21h5qcz91ananf9ai6pq66ka3936jiqn8kipjllspgpac3g"))
+       (modules '((guix build utils)))
+       (snippet
+        #~(begin
+            (for-each delete-file-recursively
+                      '("3rdparty"
+                        ;; Contains a minified mathjax.
+                        "src/Resource_Files/polyfills"
+                        ;; Bundled dictionaries we don't install.
+                        "src/Resource_Files/dictionaries"))
+            ;; Remove reference to the CMakeLists.txt we deleted...
+            (substitute* '("CMakeLists.txt") ((".*3rdparty/.*$") ""))))))
+    (build-system qt-build-system)
+    (arguments
+     (list #:tests? #f                  ;no tests
+           #:build-type "Release"
+           #:configure-flags
+           #~(list (string-append "-DCMAKE_INSTALL_PREFIX=" #$output)
+                   ;; XXX: Not verified, but behavior of MathML docs does not
+                   ;; change with/without?
+                   (string-append "-DMATHJAX3_DIR="
+                                  #$(this-package-input "js-mathjax"))
+                   "-DUSE_SYSTEM_LIBS=1"
+                   "-DSYSTEM_LIBS_REQUIRED=1"
+                   "-DDISABLE_UPDATE_CHECK=1"
+                   "-DINSTALL_BUNDLED_DICTS=0")
+           #:phases
+           #~(modify-phases %standard-phases
+               (add-after 'unpack 'fix-inc-path
+                 (lambda _
+                   (substitute* "src/Misc/SpellCheck.cpp"
+                     (("hunspell\\.hxx>" all)
+                      (string-append "hunspell/" all)))))
+               (add-after 'install 'wrap-program
+                 (lambda _
+                   (wrap-program (in-vicinity #$output "bin/sigil")
+                     `("GUIX_PYTHONPATH" ":" prefix
+                       (,(getenv "GUIX_PYTHONPATH")))))))))
+    ;; XXX: docs/Building_on_Linux.md suggests we can bring in many more
+    ;; python runtime dependencies to enable a third-party plugin system, but I
+    ;; don't want to sort it out...
+    (inputs
+     (list bash-minimal
+           hunspell
+           js-mathjax-4
+           minizip
+           pcre2
+           python
+           python-css-parser
+           python-dulwich
+           python-lxml
+           python-six
+           qtsvg
+           qtwebengine))
+    (native-inputs (list pkg-config qttools))
+    (home-page "https://sigil-ebook.com/")
+    (synopsis "EPUB ebook editor")
+    (description "Sigil is a free software ebook editor.  You can use Sigil to
+format and package your books into an EPUB that looks the way you want,
+as well as edit existing EPUBs.  Other features include:
+@itemize
+@item Full UTF-16 support
+@item EPUB 2 and 3
+@item Multiple Views: Code View and Preview View
+@item Complete control over directly editing EPUB syntax in Code View
+@item Table of Contents generator with multi-level heading support
+@item Metadata editor
+@item User interface translated into many languages
+@item Themeable icons
+@item Spell checking with default and user configurable dictionaries
+@item Full Regular Expression (PCRE) support for Find & Replace
+@item Supports import of EPUB and HTML files, images, and style sheets
+@item All imported files can have their formatting mended, and your code can
+be optionally \"prettified\"
+@item Checkpoint support (compare \"snapshots\" of changes)
+@end itemize")
+    (license license:gpl3+)))
