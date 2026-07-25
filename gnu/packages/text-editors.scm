@@ -146,14 +146,14 @@
 (define-public ed
   (package
     (name "ed")
-    (version "1.21")
+    (version "1.22.5")
     (source (origin
              (method url-fetch)
              (uri (string-append "mirror://gnu/ed/ed-"
                                  version ".tar.lz"))
              (sha256
               (base32
-               "0xddpcdsdhf1cx7izk9l5dmf8vakjx5ncm1cy1f3libxfac4kqk0"))))
+               "1k2ql71ybnsfwh81f95qwcg9wl2ijyziav1pj1kav7gjqbfhgqan"))))
     (build-system gnu-build-system)
     (native-inputs (list lzip))
     (arguments
@@ -162,8 +162,13 @@
        (modify-phases %standard-phases
          (add-before 'patch-source-shebangs 'patch-test-suite
                      (lambda _
-                       (substitute* "testsuite/check.sh"
-                         (("/bin/sh") (which "sh"))))))))
+                       (let ((fn "testsuite/check.sh"))
+                         ;; The testsuite/check.sh file is encoded in ISO-8859,
+                         ;; which substitute* cannot handle.  Convert to UTF-8.
+                         (invoke "iconv" "-f" "LATIN1" "-t" "UTF-8" fn "-o" fn)
+
+                         (substitute* fn
+                           (("/bin/sh") (which "sh")))))))))
     (home-page "https://www.gnu.org/software/ed/")
     (synopsis "Line-oriented text editor")
     (description
