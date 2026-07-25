@@ -643,6 +643,41 @@ pseudo language.  The idea is to have a dynamic preprocessor that can be made to
 work on any type of file.")
       (license license:expat))))
 
+(define-public prism-processor-libs
+  (package/inherit prism-processor
+    (name "prism-processor-libs")
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:tests? _ #f) #f)                ;only test for executable
+       ((#:configure-flags _ '())
+        #~(list "-DPRISM_STANDALONE=OFF"))
+       ((#:modules modules '((guix build cmake-build-system)
+                             (guix build utils)))
+        `((ice-9 match)
+          ,@modules))
+       ((#:phases phases '%standard-phases)
+        #~(modify-phases #$phases
+            (add-before 'configure 'do-shared
+              (lambda _
+                (substitute* '("CMakeLists.txt")
+                  (("STATIC") "SHARED"))))
+            (replace 'install
+              (lambda _
+                (let ((lib (in-vicinity #$output "lib"))
+                      (inc (in-vicinity #$output "include")))
+                  (install-file "libprism.so" lib)
+                  (for-each
+                   (match-lambda
+                     ((file . to)
+                      (install-file (in-vicinity "../source/src/prism" file)
+                                    (string-append inc "/prism/" to))))
+                   '(("processor.h" . "")
+                     ("lexer.h" . "")
+                     ("ast.h" . "")
+                     ("utils/exceptions.h" . "utils")
+                     ("utils/gv.h" . "utils")
+                     ("utils/invoke.h" . "utils"))))))))))))
+
 (define-public scons
   (package
     (name "scons")
