@@ -166,18 +166,22 @@
 
             udev-configuration
             udev-configuration?
-            udev-configuration-udev
-            udev-configuration-debug?
             udev-configuration-rules
-            udev-configuration-hardware
             udev-service-type
-            udev-service  ; deprecated
+
             udev-rule
             udev-hardware
             file->udev-rule
             file->udev-hardware
             udev-rules-service
-            udev-hardware-service
+
+            eudev-configuration
+            eudev-configuration?
+            eudev-configuration-eudev
+            eudev-configuration-debug?
+            eudev-configuration-hardware
+            eudev-service-type
+            eudev-hardware-service
 
             goodev-configuration
             goodev-configuration?
@@ -185,11 +189,9 @@
             goodev-configuration-log-level
             goodev-configuration-threads
             goodev-configuration-base-rules
-            goodev-configuration-rules
             goodev-configuration-hardware
             goodev-configuration-extra-options
             goodev-service-type
-            goodev-rules-service
             goodev-hardware-service
 
             login-configuration
@@ -2677,13 +2679,10 @@ command that allows you to share pre-built binaries with others over HTTP.")))
 (define-record-type* <udev-configuration>
   udev-configuration make-udev-configuration
   udev-configuration?
-  (udev   udev-configuration-udev                 ;file-like
-          (default eudev))
-  (debug? udev-configuration-debug?               ;boolean
-          (default #f))
-  (rules  udev-configuration-rules                ;list of file-like
-          (default '()))
-  (hardware  udev-configuration-hardware          ;list of file-like
+  ;; Note: We used to have a "hardware" field here, but since udev
+  ;; implementations compile the hardware files, they need to be
+  ;; extended individually with extra hwdb entries.
+  (rules     udev-configuration-rules    ;list of file-like
              (default '())))
 
 (define (udev-configurations-union subdirectory packages)
@@ -2767,12 +2766,66 @@ item of PACKAGES."
   (udev-rule "90-kvm.rules"
              "KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0660\"\n"))
 
-(define (udev-shepherd-service config)
-  ;; Return a <shepherd-service> for UDEV with RULES.
-  (let ((udev (udev-configuration-udev config)))
+(define (udev-etc config)
+  (match-record config <udev-configuration>
+    (rules)
+    `(("udev/rules.d"
+       ,(udev-rules-union (cons* kvm-udev-rule rules))))))
+
+(define udev-service-type
+  (service-type (name 'udev)
+                (extensions
+                 (list (service-extension etc-service-type udev-etc)))
+                (compose concatenate)           ;concatenate the list of rules
+                (extend (lambda (config extensions)
+                          (let ((initial-rules
+                                 (udev-configuration-rules config)))
+                            (udev-configuration
+                             (inherit config)
+                             (rules (append initial-rules extensions))))))
+                (default-value (udev-configuration))
+                (description
+                 "Populate the @file{/etc/udev} directory with the packages
+listed in the @code{rules} field of its value, a @code{udev-configuration}
+object.")))
+
+(define* (udev-rules-service name rules #:key (groups '()))
+  "Return a service that extends udev-service-type with RULES and
+account-service-type with GROUPS as system groups.  This works by creating a
+singleton service type NAME-udev-rules, of which the returned service is an
+instance."
+  (let* ((name (symbol-append name '-udev-rules))
+         (account-extension
+          (const (map (lambda (group)
+                        (user-group (name group) (system? #t)))
+                      groups)))
+         (udev-extension (const (list rules)))
+         (type (service-type
+                (name name)
+                (extensions (list
+                             (service-extension
+                              account-service-type account-extension)
+                             (service-extension
+                              udev-service-type udev-extension)))
+                (description "This service adds udev rules."))))
+    (service type #f)))
+
+(define-record-type* <eudev-configuration>
+  eudev-configuration make-eudev-configuration
+  eudev-configuration?
+  (eudev    eudev-configuration-eudev   ;file-like
+            (default eudev))
+  (debug?   eudev-configuration-debug?  ;boolean
+            (default #f))
+  (hardware eudev-configuration-hardware ;list of file-like
+            (default '())))
+
+(define (eudev-shepherd-service config)
+  ;; Return a <shepherd-service> for EUDEV with CONFIG.
+  (let ((eudev (eudev-configuration-eudev config)))
     (list
      (shepherd-service
-      (provision '(udev))
+      (provision '(eudev udev))
 
       ;; Udev needs /dev to be a 'devtmpfs' mount so that new device nodes can
       ;; be added: see
@@ -2786,7 +2839,7 @@ item of PACKAGES."
          #~(lambda ()
              (define udevd
                ;; 'udevd' from eudev.
-               #$(file-append udev "/sbin/udevd"))
+               #$(file-append eudev "/sbin/udevd"))
 
              (define (wait-for-udevd)
                ;; Wait until someone's listening on udevd's control
@@ -2824,7 +2877,7 @@ item of PACKAGES."
 
              (let ((pid (fork+exec-command
                          (list udevd
-                               #$@(if (udev-configuration-debug? config)
+                               #$@(if (eudev-configuration-debug? config)
                                       '("--debug")
                                       '()))
                          #:environment-variables
@@ -2832,7 +2885,7 @@ item of PACKAGES."
                           (string-append "LINUX_MODULE_DIRECTORY="
                                          (getenv "LINUX_MODULE_DIRECTORY"))
                           (default-environment-variables))))
-                   (udevadm #$(file-append udev "/bin/udevadm")))
+                   (udevadm #$(file-append eudev "/bin/udevadm")))
                ;; Wait until udevd is up and running.  This appears to
                ;; be needed so that the events triggered below are
                ;; actually handled.
@@ -2864,11 +2917,12 @@ item of PACKAGES."
                      (lambda (port)
                        (format port "udev_rules=\"/etc/udev/rules.d\"~%")))))
 
-(define (udev-etc config)
-  (match-record config <udev-configuration>
-    (udev rules hardware)
+(define (eudev-etc config)
+  (match-record config <eudev-configuration>
+    (eudev hardware)
     (let* ((hardware
-            (udev-configurations-union "hwdb.d" (cons* udev hardware)))
+            (udev-configurations-union
+             "hwdb.d" (cons* eudev hardware)))
            (hwdb.bin
             (computed-file
              "hwdb.bin"
@@ -2876,75 +2930,51 @@ item of PACKAGES."
                #~(begin
                    (use-modules (guix build utils))
                    (setenv "UDEV_HWDB_PATH" #$hardware)
-                   (invoke #+(file-append udev "/bin/udevadm")
+                   (invoke #+(file-append eudev "/bin/udevadm")
                            "hwdb"
                            "--update"
                            "-o" #$output))))))
-    `(("udev"
-       ,(file-union "udev"
-                    `(("udev.conf" ,udev.conf)
-                      ("rules.d"
-                       ,(udev-rules-union (cons* udev kvm-udev-rule
-                                                 rules)))
-                      ("hwdb.bin" ,hwdb.bin))))))))
+    ;; The rules themselves are provided by UDEV-SERVICE-TYPE.
+    `(("udev/udev.conf" ,udev.conf)
+      ("udev/hwdb.bin" ,hwdb.bin)))))
 
-(define udev-service-type
-  (service-type (name 'udev)
+(define eudev-service-type
+  (service-type (name 'eudev)
                 (extensions
                  (list (service-extension shepherd-root-service-type
-                                          udev-shepherd-service)
+                                          eudev-shepherd-service)
+                       ;; Install the default udev rules.
+                       (service-extension udev-service-type
+                                          (compose list eudev-configuration-eudev))
                        ;; Make sure "udevadm" is available for end users.
                        (service-extension profile-service-type
-                                          (compose list udev-configuration-udev))
-                       (service-extension etc-service-type udev-etc)))
-                (compose concatenate)           ;concatenate the list of rules
+                                          (compose list eudev-configuration-eudev))
+                       (service-extension etc-service-type eudev-etc)))
+                (compose concatenate)      ;concatenate the list of hardware files
                 (extend (lambda (config extensions)
-                          (let ((initial-rules
-                                 (udev-configuration-rules config))
-                                (initial-hardware
-                                 (udev-configuration-hardware config)))
-                            (udev-configuration
+                          (let ((initial-hardware
+                                 (eudev-configuration-hardware config)))
+                            (eudev-configuration
                              (inherit config)
-                             (rules (append initial-rules extensions))
                              (hardware (append initial-hardware extensions))))))
-                (default-value (udev-configuration))
+                (default-value (eudev-configuration))
                 (description
-                 "Run @command{udev}, which populates the @file{/dev}
-directory dynamically.  Get extra rules from the packages listed in the
-@code{rules} field of its value, @code{udev-configuration} object.")))
+                 "Run @command{eudev}, which populates the @file{/dev}
+directory dynamically.  Get extra hardware definitions from the packages
+listed in the @code{hardware} field of its value, @code{eudev-configuration}
+object.")))
 
-(define* (udev-rules-service name rules #:key (groups '()))
-  "Return a service that extends udev-service-type with RULES and
-account-service-type with GROUPS as system groups.  This works by creating a
-singleton service type NAME-udev-rules, of which the returned service is an
-instance."
-  (let* ((name (symbol-append name '-udev-rules))
-         (account-extension
-          (const (map (lambda (group)
-                        (user-group (name group) (system? #t)))
-                      groups)))
-         (udev-extension (const (list rules)))
-         (type (service-type
-                (name name)
-                (extensions (list
-                             (service-extension
-                              account-service-type account-extension)
-                             (service-extension
-                              udev-service-type udev-extension)))
-                (description "This service adds udev rules."))))
-    (service type #f)))
-
-(define (udev-hardware-service name hardware-files)
-  "Return a service that extends udev-service-type with HARDWARE-FILES, named
-NAME-udev-hardware."
+(define (eudev-hardware-service name hardware-files)
+  "Return a service that extends eudev-service-type with HARDWARE-FILES,
+named NAME-udev-hardware."
   (let* ((name (symbol-append name '-udev-hardware))
-         (udev-extension (const (list hardware-files)))
+         (eudev-extension (const (list hardware-files)))
          (type (service-type
                 (name name)
                 (extensions (list
                              (service-extension
-                              udev-service-type udev-extension)))
-                (description "This service adds udev hardware files."))))
+                              eudev-service-type eudev-extension)))
+                (description "This service adds eudev hardware files."))))
     (service type #f)))
 
 
@@ -2967,8 +2997,6 @@ NAME-udev-hardware."
   ;; Note: this field is currently undocumented so it can be changed.
   (base-rules goodev-configuration-base-rules ;file-like
               (default eudev))
-  (rules      goodev-configuration-rules      ;list of file-like
-              (default '()))
   (hardware   goodev-configuration-hardware   ;list of file-like
               (default '()))
   (extra-options goodev-configuration-extra-options ;list of strings
@@ -3042,8 +3070,10 @@ NAME-udev-hardware."
                          (cons*
                           (string-append "LINUX_MODULE_DIRECTORY="
                                          (getenv "LINUX_MODULE_DIRECTORY"))
+                          ;; The rules are shared with other udev
+                          ;; implementations, see UDEV-SERVICE-TYPE.
                           (string-append "GOODEV_RULES_PATH="
-                                         "/etc/goodev/rules.d")
+                                         "/etc/udev/rules.d")
                           (string-append "GOODEV_HWDB_FILE="
                                          "/etc/goodev/hwdb.bin")
                           ;; Executables such as "ata_id", etc are looked
@@ -3080,7 +3110,7 @@ NAME-udev-hardware."
 
 (define (goodev-etc config)
   (match-record config <goodev-configuration>
-    (goodev base-rules rules hardware)
+    (goodev base-rules hardware)
     (let* ((hardware
             (udev-configurations-union "hwdb.d" (cons* base-rules hardware)))
            (hwdb.bin
@@ -3095,10 +3125,7 @@ NAME-udev-hardware."
                            "-f" #$output))))))
     `(("goodev"
        ,(file-union "goodev"
-                    `(("rules.d"
-                       ,(udev-rules-union (cons* base-rules kvm-udev-rule
-                                                 rules)))
-                      ("hwdb.bin" ,hwdb.bin))))))))
+                    `(("hwdb.bin" ,hwdb.bin))))))))
 
 (define goodev-service-type
   (service-type
@@ -3106,47 +3133,24 @@ NAME-udev-hardware."
     (extensions
      (list (service-extension shepherd-root-service-type
                               goodev-shepherd-service)
+           ;; Install the Udev rules listed in BASE-RULES.
+           (service-extension udev-service-type
+                              (compose list goodev-configuration-base-rules))
            (service-extension profile-service-type
                               (compose list goodev-configuration-goodev))
            (service-extension etc-service-type goodev-etc)))
-    (compose concatenate)           ;concatenate the list of rules
+    (compose concatenate)           ;concatenate the list of hardware files
     (extend (lambda (config extensions)
-              (let ((initial-rules
-                     (goodev-configuration-rules config))
-                    (initial-hardware
+              (let ((initial-hardware
                      (goodev-configuration-hardware config)))
                 (goodev-configuration
                  (inherit config)
-                 (rules (append initial-rules extensions))
                  (hardware (append initial-hardware extensions))))))
     (default-value (goodev-configuration))
     (description
      "Run @command{goodev-daemon}, which dynamically configures devices.
-Get extra rules from the packages listed in the @code{rules} field of its
-value, and extra hwdb files from the @code{hardware} field.")))
-
-;; XXX: These are copy-pasted from the udev service definition.  How
-;; to factorize?
-(define* (goodev-rules-service name rules #:key (groups '()))
-  "Return a service that extends goodev-service-type with RULES and
-account-service-type with GROUPS as system groups.  This works by creating a
-singleton service type NAME-udev-rules, of which the returned service is an
-instance."
-  (let* ((name (symbol-append name '-udev-rules))
-         (account-extension
-          (const (map (lambda (group)
-                        (user-group (name group) (system? #t)))
-                      groups)))
-         (goodev-extension (const (list rules)))
-         (type (service-type
-                (name name)
-                (extensions (list
-                             (service-extension
-                              account-service-type account-extension)
-                             (service-extension
-                              goodev-service-type goodev-extension)))
-                (description "This service adds udev rules."))))
-    (service type #f)))
+Get extra hwdb files from the packages listed in the @code{hardware} field of
+its value, a @code{goodev-configuration} object.")))
 
 (define (goodev-hardware-service name hardware-files)
   "Return a service that extends goodev-service-type with HARDWARE-FILES,
@@ -3158,7 +3162,7 @@ named NAME-udev-hardware."
                 (extensions (list
                              (service-extension
                               goodev-service-type goodev-extension)))
-                (description "This service adds udev hardware files."))))
+                (description "This service adds goodev hardware files."))))
     (service type #f)))
 
 
@@ -4741,6 +4745,8 @@ login manager daemon.")
         (service udev-service-type
                  (udev-configuration
                    (rules (list lvm2 fuse alsa-utils crda))))
+
+        (service eudev-service-type)
 
         (service sysctl-service-type)
 

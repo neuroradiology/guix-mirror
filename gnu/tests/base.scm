@@ -732,7 +732,6 @@ test \"$BASHRC_D_OK\" = yes"))
 
   (gexp->derivation name test))
 
-
 (define* (test-udev name service-type #:key (memory-size 256))
   (system-test
    (name name)
@@ -745,14 +744,14 @@ test \"$BASHRC_D_OK\" = yes"))
                   (services
                    (cons (service service-type)
                          (modify-services services
-                           (delete udev-service-type)))))
+                           (delete eudev-service-type)))))
                 #:imported-modules '((gnu services herd)))))
       (run-udev-test name (virtual-machine
                             (operating-system os)
                             (memory-size memory-size)))))))
 
 
-(define %test-eudev (test-udev "eudev" udev-service-type))
+(define %test-eudev (test-udev "eudev" eudev-service-type))
 ;; Goodev may exceed 256M on multi-core systems during initial device
 ;; discovery (i.e. 'goodev-admin trigger').
 (define %test-goodev (test-udev "goodev" goodev-service-type
