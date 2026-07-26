@@ -8218,7 +8218,7 @@ ftypes.")
     (home-page "https://dthompson.us/projects/guile-bstructs.html")
     (license license:asl2.0)))
 
-(define guile-cdata
+(define-public guile-cdata
   (package
    (name "guile-cdata")
    (version "1.1.0")
