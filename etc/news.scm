@@ -6,7 +6,7 @@
 ;; Copyright © 2019, 2020 Konrad Hinsen <konrad.hinsen@fastmail.net>
 ;; Copyright © 2019, 2020, 2021, 2023 Julien Lepiller <julien@lepiller.eu>
 ;; Copyright © 2019–2026 Florian Pelz <pelzflorian@pelzflorian.de>
-;; Copyright © 2020, 2022 Marius Bakke <marius@gnu.org>
+;; Copyright © 2020, 2022, 2026 Marius Bakke <marius@gnu.org>
 ;; Copyright © 2020, 2021 Mathieu Othacehe <m.othacehe@gmail.com>
 ;; Copyright © 2020 Jan (janneke) Nieuwenhuizen <janneke@gnu.org>
 ;; Copyright © 2020-2026 Maxim Cournoyer <maxim@guixotic.coop>
@@ -44,6 +44,28 @@
 (channel-news
  (version 0)
 
+ (entry (commit "TBD")
+        (title
+         (en "Udev service changes"))
+        (body
+         (en "The eudev device manager is now configured in a standalone
+service type, distinct from @code{udev-service-type}.  Users that override
+@code{udev-service-type} may need to change their configuration to use
+@code{eudev-service-type} instead.
+
+@code{udev-service-type} is still used to install udev rules to the system.
+
+In addition, Guix now supports an alternative udev implementation named
+Goodev.  It uses the same udev rules and hardware database format as eudev.
+
+To try it, add something like this to your system configuration:
+
+@example
+(append (list goodev-service-type)
+        (modify-services %base-services
+          (delete eudev-service-type)
+@end example")))
+ 
  (entry (commit "0257734a40999bfbbe0daa922e2d0e4928cdd5f0")
         (title
          (en "RabbitMQ service requires epmd service")
