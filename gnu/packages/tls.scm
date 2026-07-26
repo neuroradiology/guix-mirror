@@ -15,7 +15,7 @@
 ;;; Copyright © 2018 Clément Lassieur <clement@lassieur.org>
 ;;; Copyright © 2019 Mathieu Othacehe <m.othacehe@gmail.com>
 ;;; Copyright © 2020, 2023, 2025 Janneke Nieuwenhuizen <janneke@gnu.org>
-;;; Copyright © 2020, 2021, 2023-2025 Maxim Cournoyer <maxim@guixotic.coop>
+;;; Copyright © 2020, 2021, 2023-2026 Maxim Cournoyer <maxim@guixotic.coop>
 ;;; Copyright © 2021 Solene Rapenne <solene@perso.pw>
 ;;; Copyright © 2021 Brice Waegeneire <brice@waegenei.re>
 ;;; Copyright © 2021 Maxime Devos <maximedevos@telenet.be>
@@ -172,7 +172,8 @@ in intelligent transportation networks.")
     (arguments
      (list
       #:configure-flags
-      #~(list (string-append
+      #~(list "--with-system-config=/etc/pkcs11"
+              (string-append
                "--with-trust-paths="
                (string-join
                 '("/etc/ssl/certs/ca-certificates.crt" ;debian, gentoo, etc.
@@ -189,14 +190,27 @@ in intelligent transportation networks.")
                      `(("anchors"
                         ,(file-append (this-package-native-input "nss-certs")
                                       "/etc/ssl/certs")))))
-                ":")))))
+                ":")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'install
+            (lambda* (#:key make-flags #:allow-other-keys #:rest args)
+              (apply
+               (assoc-ref %standard-phases 'install)
+               ;; Install the sample system configuration file in the store,
+               ;; not under /etc, which is not writable.
+               (append args
+                       (list #:make-flags
+                             (cons (string-append "p11_system_config="
+                                                  #$output "/etc/pkcs11")
+                                   make-flags)))))))))
     (native-search-paths
      (list (search-path-specification
-            (variable "P11_MODULE_PATH")
-            (files (list "share/p11-kit/modules"))
-            ;; Helas, this only currently support a single PATH entry.  It'll
-            ;; thus only work in profiles, not in the build environment.
-            (separator #f))))
+             (variable "P11_MODULE_PATH")
+             (files (list "share/p11-kit/modules"))
+             ;; Helas, this only currently support a single PATH entry.  It'll
+             ;; thus only work in profiles, not in the build environment.
+             (separator #f))))
     (home-page "https://p11-glue.github.io/p11-glue/p11-kit.html")
     (synopsis "PKCS#11 library")
     (description
