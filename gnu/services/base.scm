@@ -2913,13 +2913,6 @@ item of PACKAGES."
 directory dynamically.  Get extra rules from the packages listed in the
 @code{rules} field of its value, @code{udev-configuration} object.")))
 
-(define-deprecated (udev-service #:key (udev eudev) (rules '()))
-  udev-service-type
-  "Run @var{udev}, which populates the @file{/dev} directory dynamically.  Get
-extra rules from the packages listed in @var{rules}."
-  (service udev-service-type
-           (udev-configuration (udev udev) (rules rules))))
-
 (define* (udev-rules-service name rules #:key (groups '()))
   "Return a service that extends udev-service-type with RULES and
 account-service-type with GROUPS as system groups.  This works by creating a
