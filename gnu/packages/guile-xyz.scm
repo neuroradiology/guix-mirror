@@ -456,6 +456,7 @@ and obfuscation tricks, producing secure files and tokens one can use.")
                  (base32
                   "1rl15wkm682xwzj2fjn4czp1haxnxlcjsk3g69j2a9qlwc4w0g4a"))))
       (build-system gnu-build-system)
+
       (arguments (list #:strip-binaries? #f))
       (inputs (list guile-3.0-latest imagemagick))
       (propagated-inputs
@@ -8221,7 +8222,7 @@ ftypes.")
 (define-public guile-cdata
   (package
    (name "guile-cdata")
-   (version "1.1.0")
+   (version "1.1.1")
    (source 
     (origin
      (method git-fetch)
@@ -8229,9 +8230,9 @@ ftypes.")
            (url "https://github.com/mwette/guile-cdata/")
            (commit (string-append "v" version))))
      (file-name (string-append "cdata-" version))
-     (sha256 (base32 "0m03rmnzyj6mgabsbi1wpwpr1i582iw3b51hk4dp4an3msabjkq5"))))
+     (sha256 (base32 "13lbgxy7pf9wjgdmi4za69y9xm4qxh5sd52mw788402mcprpdc6v"))))
    (build-system gnu-build-system)
-   (arguments '(#:strip-binaries? #f #:parallel-build? #f))
+   (arguments '(#:strip-binaries? #f))  ; strip does not recognize .go files
    (native-inputs (list guile-3.0))
    (home-page "https://github.com/mwette/guile-cdata")
    (synopsis "procedures for handling C data types in Guile")
