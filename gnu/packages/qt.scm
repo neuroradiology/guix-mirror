@@ -1080,6 +1080,7 @@ tst_qt_cmake_create.cpp"
                     (string-join
                      (append
                       (list
+                       "tst_qstandardpaths"
                        ;; The 'tst_qdialogbuttonbox' may fail non-deterministically
                        ;; (see: https://bugreports.qt.io/browse/QTBUG-123939).
                        "tst_qdialogbuttonbox"
