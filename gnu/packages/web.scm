@@ -198,6 +198,7 @@
   #:use-module (gnu packages qt)
   #:use-module (gnu packages compiler-tools)
   #:use-module (gnu packages readline)
+  #:use-module (gnu packages regex)
   #:use-module (gnu packages sdl)
   #:use-module (gnu packages search)
   #:use-module (gnu packages serialization)
@@ -207,7 +208,7 @@
   #:use-module (gnu packages tcl)
   #:use-module (gnu packages telephony)
   #:use-module (gnu packages texinfo)
-  #:use-module (gnu packages textutils)
+  #:use-module ((gnu packages textutils) #:hide (oniguruma))
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages valgrind)
@@ -6129,7 +6130,7 @@ It uses the uwsgi protocol for all the networking/interprocess communications.")
             (delete-file "tests/man.test")
             (delete-file "tests/manonig.test")
             ;; TODO: unbundle decnumber, which is maintained in GCC.
-            ;; Remove bundled onigurama.
+            ;; Remove bundled oniguruma.
             (delete-file-recursively "vendor/oniguruma")
             (substitute* "Makefile.am"
               (("SUBDIRS = vendor/oniguruma") ""))))))
