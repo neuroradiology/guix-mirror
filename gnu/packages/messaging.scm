@@ -3727,6 +3727,78 @@ terminal-based user interface built with tview, featuring:
 @end itemize")
     (license license:expat)))
 
+(define-public zapzap
+  (package
+    (name "zapzap")
+    (version "7.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/rafatosta/zapzap")
+             (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "017rkl3p73sq84jqj1j90nfj6js8g4iblxvlmp8vmxdzvzv12pnv"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:imported-modules
+      (append %qt-build-system-modules
+              %pyproject-build-system-modules)
+      #:modules
+      '(((guix build qt-build-system) #:prefix qt:)
+        (guix build pyproject-build-system)
+        (guix build utils))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'create-entrypoints 'install-data
+            (lambda _
+              (with-directory-excursion "share"
+                (install-file "applications/com.rtosta.zapzap.desktop"
+                              (string-append #$output "/share/applications"))
+                (install-file "icons/com.rtosta.zapzap.svg"
+                              (string-append #$output
+                                             "/share/icons"
+                                             "/hicolor/scalable/apps"))
+                (install-file "metainfo/com.rtosta.zapzap.appdata.xml"
+                              (string-append #$output "/share/metainfo")))))
+          (add-after 'wrap 'qt-wrap
+            (lambda args
+              (apply (assoc-ref qt:%standard-phases 'qt-wrap)
+                     #:qtbase #$(this-package-input "qtbase")
+                     args)))
+          (add-before 'sanity-check 'check-setup
+            (lambda _
+              (setenv "HOME" (getcwd)))))))
+    (propagated-inputs
+     (list hicolor-icon-theme))
+    (native-inputs
+     (list python-setuptools
+           python-pytest))
+    (inputs
+     (list python-dbus
+           python-pyqt-6
+           python-pyqtwebengine-6
+           qtbase
+           qtsvg))
+    (home-page "https://rtosta.com/zapzap/")
+    (synopsis "WhatsApp Desktop application")
+    (description "ZapZap is a WhatsApp Desktop application written in
+@code{PyQt6} and @code{PyQt6-WebEngine}.
+
+Key features:
+@itemize
+@item WhatsApp Web in a native @code{PyQt6} desktop window.
+@item Multiple account profiles with isolated web sessions.
+@item System tray integration and desktop notifications.
+@item Light, dark and system theme handling.
+@item Custom CSS and JavaScript injection, globally or per account.
+@item Spell checking through @code{QtWebEngine} dictionaries.
+@item Download handling with configurable download behavior.
+@end itemize")
+    (license license:gpl3+)))
+
 (define-public weechat-wee-slack
   (package
     (name "weechat-wee-slack")
