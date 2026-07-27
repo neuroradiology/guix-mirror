@@ -31,6 +31,8 @@
   #:use-module (gnu packages crypto)
   #:use-module (gnu packages dbm)
   #:use-module (gnu packages kerberos)
+  #:use-module (gnu packages linux)
+  #:use-module (gnu packages sqlite)
   #:use-module (gnu packages tls)
   #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix gexp)
@@ -53,11 +55,14 @@
                 "135kbgyfpa1mwqp5dm223yr6ddzi4vjm7cr414d7rmhys2mwdkvw"))
               (patches (search-patches "cyrus-sasl-fix-time-h.patch"))))
     (build-system gnu-build-system)
-    (inputs (list gdbm libxcrypt mit-krb5 openssl))
+    (inputs (list gdbm libxcrypt mit-krb5 openssl linux-pam sqlite))
     (native-inputs (list autoconf automake libtool))
     (arguments
      (list
       #:configure-flags #~(list "--enable-login"
+                                "--enable-sql"
+                                "--without-mysql"
+                                "--without-pgsql"
                                 (string-append
                                  "CFLAGS=-g -O2"
                                  " -Wno-error=implicit-function-declaration")
