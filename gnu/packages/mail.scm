@@ -342,7 +342,7 @@ completely independent from the extension API.")
 (define-public cyrus-imapd
   (package
     (name "cyrus-imapd")
-    (version "3.12.2")
+    (version "3.12.3")
     (source
      (origin
        (method git-fetch)
@@ -351,12 +351,14 @@ completely independent from the extension API.")
               (commit (string-append name "-" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1ymkpsrf1j3wzjl6inwf7yn5fv1pd6kgs3wny0iq06zk8k21mwfc"))))
+        (base32 "0azw3pw50dmsac22i396da18551qs99hmb9msn2ml53564bfnx6q"))))
     (build-system gnu-build-system)
     (arguments
      (list
       #:configure-flags
-      #~(list "--enable-http"
+      #~(list "--enable-autocreate"
+              "--enable-idled"
+              "--enable-http"
               "--enable-jmap"
               "--enable-nntp"
               "--enable-unit-tests"
@@ -372,7 +374,19 @@ completely independent from the extension API.")
                 (("/usr/bin/touch") (which "touch"))
                 (("/bin/echo")      (which "echo"))
                 (("/bin/sh")        (which "sh"))
-                (("/usr/bin/tr")    (which "tr"))))))))
+                (("/usr/bin/tr")    (which "tr")))))
+          (add-after 'install 'wrap-perl
+            (lambda _
+              (let ((perllib (string-append #$output "/lib/perl5/site_perl/"
+                                            #$(package-version perl))))
+                (for-each
+                 (lambda (program)
+                   (wrap-program (string-append #$output "/bin/" program)
+                     `("PATH" ":" prefix
+                       (,#$(file-append perl "/bin")))
+                     `("PERL5LIB" ":" prefix
+                       (,(string-append perllib ":" (getenv "PERL5LIB"))))))
+                 '("cyradm" "installsieve"))))))))
     (inputs (list bison
                   openssl
                   cyrus-sasl
@@ -383,6 +397,7 @@ completely independent from the extension API.")
                   libbsd
                   icu4c
                   perl
+                  perl-term-readline-gnu
                   rsync
                   util-linux
                   sqlite
