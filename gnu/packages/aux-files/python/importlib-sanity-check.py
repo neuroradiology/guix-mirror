@@ -16,12 +16,14 @@
 # You should have received a copy of the GNU General Public License
 # along with GNU Guix.  If not, see <http://www.gnu.org/licenses/>.
 
+import argparse
 import importlib
 import os
 import sys
 import traceback
 from importlib import metadata
 from importlib.machinery import PathFinder
+
 
 def find_distributions_in_path(path):
     """
@@ -52,9 +54,28 @@ def find_distributions_in_path(path):
     return list(map(dist_with_modules, metadata.distributions(path=[path])))
 
 
+def truncate_version(version, version_type):
+    """Truncate a Version to the precision denoted by version_type."""
+    from packaging.version import Version
+    n = 1 if version_type == "major" else 2
+    return Version(".".join(str(part) for part in version.release[:n]))
+
+
+def truncate_specifier(spec, version_type):
+    """Truncate a single Specifier to the precision denoted by version_type."""
+    from packaging.specifiers import Specifier
+    from packaging.version import Version
+    n = 1 if version_type == "major" else 2
+    release = Version(spec.version).release[:n]
+    return Specifier(f"{spec.operator}{'.'.join(str(part) for part in release)}")
+
+
 # https://packaging.python.org/en/latest/specifications/core-metadata/#requires-dist-multiple-use
-def check_requirements(requires):
+def check_requirements(requires, version_type="major+minor+patch"):
     """Check if distribution requirements are satisfied."""
+    if version_type == "skip":
+        print("Skipping requirement checks (--type=skip).")
+        return True
     if not requires:
         print("No requirements to verify.")
         return True
@@ -73,11 +94,15 @@ def check_requirements(requires):
             return False
 
         print("...checking requirements: ", end="")
-        return all(map(check_requirement, map(Requirement, requires)))
+        return all(
+            check_requirement(req, version_type)
+            for req in map(Requirement, requires)
+        )
 
 
-def check_requirement(req):
+def check_requirement(req, version_type="major+minor+patch"):
     """Check if a single requirement is correct."""
+    from packaging.specifiers import SpecifierSet
     from packaging.version import Version
     # Skip conditional dependencies
     # TODO Implement conditional dependencies checking.
@@ -93,8 +118,17 @@ def check_requirement(req):
         installed_dist = metadata.distribution(req.name)
         installed_version = Version(installed_dist.version)
 
+        if version_type == "major+minor+patch":
+            specifier, version = req.specifier, installed_version
+        else:
+            specifier = SpecifierSet(",".join(
+                str(truncate_specifier(spec, version_type))
+                for spec in req.specifier
+            ))
+            version = truncate_version(installed_version, version_type)
+
         # Check if version satisfies the requirement
-        if not req.specifier.contains(installed_version):
+        if not specifier.contains(version):
             print(
                 f"ERROR: Package '{req.name}' version {installed_version} "
                 f"does not satisfy {req.specifier}"
@@ -148,7 +182,7 @@ def find_top_level_modules(modules):
     return True
 
 
-def check_distribution(pair):
+def check_distribution(pair, version_type="major+minor+patch"):
     """
     Validate the current distribution.
 
@@ -157,7 +191,7 @@ def check_distribution(pair):
     dist, top_level_modules = pair
     print(f"validating {dist.name}")
     status = all((
-        check_requirements(dist.requires),
+        check_requirements(dist.requires, version_type),
         find_top_level_modules(top_level_modules),
         all(map(try_load_module, top_level_modules)),
         all(try_load_script_endpoint(ep) for ep in dist.entry_points
@@ -167,12 +201,30 @@ def check_distribution(pair):
     return status
 
 
-def main():
-    if len(sys.argv) != 2:
-        print(f"Usage: python {__file__} <site-packages-path>")
-        sys.exit(1)
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Sanity-check an installed Python distribution."
+    )
+    parser.add_argument("path", help="Path to the site-packages directory.")
+    parser.add_argument(
+        "--type",
+        dest="version_type",
+        choices=("skip", "major", "major+minor", "major+minor+patch"),
+        default="major+minor+patch",
+        help=(
+            "Strictness level used when checking a distribution's "
+            "requirements, to lower packaging maintenance cost on some "
+            "packages: 'skip' disables requirement checks entirely; "
+            "'major' and 'major+minor' only compare those version components; "
+            " 'major+minor+patch' checks the full version specifier."
+        ),
+    )
+    return parser.parse_args()
 
-    path = sys.argv[1]
+
+def main():
+    args = parse_args()
+    path = args.path
 
     if os.path.exists(path):
         # Add the path to sys.path if not already there
@@ -186,7 +238,9 @@ def main():
             print(f"ERROR: No distributions found in {path}")
             print("Make sure the path contains .dist-info or .egg-info directories.")
             sys.exit(1)
-        sys.exit(not all(map(check_distribution, distributions)))
+        sys.exit(not all(
+            check_distribution(pair, args.version_type) for pair in distributions
+        ))
     else:
         print("ERROR: No site-packages found for this package!")
         sys.exit(1)

@@ -125,6 +125,10 @@ running checks after installing the package."
 ;; Raised, when no installation candidate wheel has been found.
 (define-condition-type &no-wheels-found &python-build-error no-wheels-found?)
 
+;; Raised, when no #:sanity-check is provided with an invalid keyword value
+(define-condition-type &invalid-sanity-check-keyword &python-build-error
+  invalid-sanity-check-keyword?)
+
 (define* (ensure-no-mtimes-pre-1980 #:rest _)
   "Ensure that there are no mtimes before 1980-01-02 in the source tree."
   ;; Rationale: patch-and-repack creates tarballs with timestamps at the POSIX
@@ -306,16 +310,21 @@ builder.build_wheel(sys.argv[3], config_settings=config_settings)"
                             files)))
               bindirs)))
 
-(define* (sanity-check #:key sanity-check? inputs outputs #:allow-other-keys)
+(define* (sanity-check #:key sanity-check inputs outputs #:allow-other-keys)
   "Ensure packages depending on this package via setuptools work properly,
 their advertised endpoints work and their top level modules are importable
 without errors."
-  (if sanity-check?
-      (let ((sanity-check.py (assoc-ref inputs "sanity-check.py")))
-        ;; Make sure the working directory is empty (i.e. no Python modules in it)
-        (with-directory-excursion "/tmp"
-          (invoke "python" sanity-check.py (site-packages inputs outputs))))
-      (format #t "sanity check not run~%")))
+  (match sanity-check
+    ((or 'major+minor+patch 'major+minor 'major)
+     (let ((sanity-check.py (assoc-ref inputs "sanity-check.py")))
+       ;; Make sure the working directory is empty (i.e. no Python modules in it)
+       (with-directory-excursion "/tmp"
+         (invoke "python" sanity-check.py (site-packages inputs outputs)
+                 "--type" (symbol->string sanity-check)))))
+    ('skip
+     (format #t "sanity check not run~%"))
+    (_
+     (raise (condition (&invalid-sanity-check-keyword))))))
 
 (define (keywords->alist lst)
   (let loop ((lst    lst)

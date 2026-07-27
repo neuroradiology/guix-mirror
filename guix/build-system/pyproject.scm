@@ -153,10 +153,10 @@ build-system level.")
 (define* (lower name
                 #:key source inputs native-inputs outputs system target
                 test-backend
-                (sanity-check? #t)
                 (python (default-python))
                 (python-pytest-guix (default-pytest-guix-plugin python))
                 (python-packaging (default-python-packaging))
+                (sanity-check 'major+minor+patch)
                 (sanity-check.py (default-sanity-check.py))
                 #:allow-other-keys
                 #:rest arguments)
@@ -182,14 +182,16 @@ build-system level.")
                         ,@(standard-packages)))
          (build-inputs
           `(("python" ,python)
-            ,@(if sanity-check?
-                  `(("sanity-check.py" ,sanity-check.py)
-                    ,@(if (or (null? inputs)
-                              (member "python-packaging-bootstrap"
-                                      native-inputs-labels))
-                          `()
-                          `(("python-packaging" ,python-packaging))))
-                  `())
+            ,@(match sanity-check
+                ((or 'major+minor+patch 'major+minor 'major)
+                 `(("sanity-check.py" ,sanity-check.py)
+                   ,@(if (or (null? inputs)
+                             (member "python-packaging-bootstrap"
+                                     native-inputs-labels))
+                         `()
+                         `(("python-packaging" ,python-packaging)))))
+                (_
+                 `()))
             ,@(if (and has-pytest?
                        (match test-backend
                          ((or 'pytest-with-guix-plugin #f) #t)
@@ -204,7 +206,7 @@ build-system level.")
 (define* (pyproject-build name inputs
                           #:key source
                           (tests? #t)
-                          (sanity-check? #t)
+                          (sanity-check 'major+minor+patch)
                           (configure-flags ''())
                           (backend-path #f)
                           (build-backend #f)
@@ -245,7 +247,7 @@ build-system level.")
                                 (member "python-pytest" labels))
                             #~(#:pytest-guix-options #$pytest-guix-options)
                             #~()))
-                   #:sanity-check? #$sanity-check?
+                   #:sanity-check '#$sanity-check
                    #:phases #$(if (pair? phases)
                                   (sexp->gexp phases)
                                   phases)
