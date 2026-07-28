@@ -2527,6 +2527,31 @@ Sockets) is used to route traffic between a client and server through an
 intermediate proxy layer.  This can be used to bypass firewalls or NATs.")
     (license license:expat)))
 
+(define-public go-github-com-at-wat-ebml-go
+  (package
+    (name "go-github-com-at-wat-ebml-go")
+    (version "0.18.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/at-wat/ebml-go")
+             (commit (string-append "v" version))))
+       (sha256
+        (base32 "0mzsszrfbsqw3j3dj0q2z0m663hykkj9i2sqbyyw1jg23612ps9l"))
+       (file-name (git-file-name name version))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/at-wat/ebml-go"))
+    (home-page "https://github.com/at-wat/ebml-go")
+    (synopsis "Bi-directional EBML encoder/decoder implementation for Golang")
+    (description
+     "Extensible Binary Meta Language (EBML) marshaler and
+unmarshaler for Go.  With support for commonly used elements of the
+WebM subset.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-audriusbutkevicius-pfilter
   (package
     (name "go-github-com-audriusbutkevicius-pfilter")
