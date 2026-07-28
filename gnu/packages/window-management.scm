@@ -1365,7 +1365,8 @@ your own layouts, widgets, and built-in commands.")
           (add-after 'install 'wrap-program
             (lambda _
               (wrap-program (string-append #$output "/bin/quickshell")
-                `("QML_IMPORT_PATH" ":" = (,(getenv "QML_IMPORT_PATH")))))))))
+                `("QML_IMPORT_PATH" ":" prefix
+                  (,(getenv "QML_IMPORT_PATH")))))))))
     (native-inputs
      (list ninja
            pkg-config
