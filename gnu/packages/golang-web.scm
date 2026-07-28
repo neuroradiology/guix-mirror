@@ -51,6 +51,7 @@
 ;;; Copyright © 2026 Arun Isaac <arunisaac@systemreboot.net>
 ;;; Copyright © 2026 Evgeny Pisemsky <mail@pisemsky.site>
 ;;; Copyright © 2026 Vinicius Monego <monego@posteo.net>
+;;; Copyright © 2026 Thomas Guillermo Albers Raviola <thomas@thomaslabs.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -12022,6 +12023,33 @@ Call}.")
           (delete 'build)))) ; no go files in project's root
     (propagated-inputs
      (list go-golang-org-x-net))))
+
+(define-public go-github-com-jech-samplebuilder
+  (package
+    (name "go-github-com-jech-samplebuilder")
+    (version "0.0.1-76c654a")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jech/samplebuilder")
+             (commit "76c654ae55e13fe00d4c02d6da6b84298d60bba8")))
+       (sha256
+        (base32 "1n946r7mhyb48fy0w6zh8196z283c3pxysp900c6bz43djlv77xd"))
+       (file-name (git-file-name name version))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jech/samplebuilder"))
+    (inputs (list go-github-com-pion-rtp go-github-com-pion-webrtc-v4
+                  go-github-com-pion-randutil))
+    (home-page "https://github.com/jech/samplebuilder")
+    (synopsis "Faster replacement for for Pion's samplebuilder")
+    (description
+     "This package provides a replacement for Pion's
+samplebuilder (@code{go-github-com-pion-webrtc-v4}) that is faster and has
+slightly different behaviour.")
+    (license license:expat)))
 
 (define-public go-github-com-jellydator-ttlcache-v3
   (package
