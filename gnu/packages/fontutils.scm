@@ -725,6 +725,26 @@ to generate OpenType font binaries from Unified Font Objects (UFOs).")
 objects.")
     (license license:expat)))
 
+(define-public python-ufomerge
+  (package
+    (name "python-ufomerge")
+    (version "1.9.7")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "ufomerge" version))
+       (sha256
+        (base32 "14w3q13xwbhf3a6qwnx54hcn5bq6nba06fnhl392ylb0sylq51yb"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))       ; prevent bootstrap issues
+    (propagated-inputs (list python-ufolib2))
+    (native-inputs (list python-setuptools
+                         python-setuptools-scm))
+    (home-page #f)
+    (synopsis "Merge together two source fonts in UFO format")
+    (description "Merge together two source fonts in UFO format.")
+    (license #f)))
+
 (define-public python-fontmath
   (package
     (name "python-fontmath")
