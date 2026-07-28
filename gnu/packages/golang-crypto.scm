@@ -32,6 +32,7 @@
 ;;; Copyright © 2025 Patrick Norton <patrick.147.norton@gmail.com>
 ;;; Copyright © 2025 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2026 Evgeny Pisemsky <mail@pisemsky.site>
+;;; Copyright © 2026 Thomas Guillermo Albers Raviola <thomas@thomaslabs.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -1956,6 +1957,32 @@ keys.  It is an implementation of the SSH Signature format as described in
     (description "This package provides AES Cipher Block Chaining CipherText
 Stealing encryption and decryption methods.")
     (license license:asl2.0)))
+
+(define-public go-github-com-jech-cert
+  (package
+    (name "go-github-com-jech-cert")
+    (version "0.0.1-f491cf4")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jech/cert")
+             (commit "f491cf43a77d61a509881e07e9f6e49a7991e745")))
+       (sha256
+        (base32 "004l7h918z0y4np3387lsaz5vpi50j67vc52awd381cz3dfqsgg9"))
+       (file-name (git-file-name name version))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/jech/cert"))
+    (home-page "https://github.com/jech/cert")
+    (synopsis "Detect changes in on-disk TLS certificates")
+    (description
+     "A library to automatically detect a change in on-disk TLS
+certificates, and switch to a new certificate without interrupting existing
+connections.  It will generate an in-memory self-signed certificate if none is
+found on-disk, which makes HTTPS just as easy and robust as HTTP.")
+    (license license:expat)))
 
 (define-public go-github-com-jedisct1-go-minisign
   (package
