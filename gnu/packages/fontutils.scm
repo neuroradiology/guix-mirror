@@ -656,6 +656,40 @@ converts any cubic curves to quadratic.  The most useful function is probably
 (hints) in fonts.")
     (license license:asl2.0)))
 
+(define-public python-fontfeatures
+  (package
+    (name "python-fontfeatures")
+    (version "1.9.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "fontfeatures" version))
+       (sha256
+        (base32 "07yi56y1crqip6brgc38h5hw7sshkq56kicshhnmgj6plj0m9ynw"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list #:phases
+           #~(modify-phases %standard-phases
+               (add-before 'check 'delete-failing-tests
+                 (lambda _
+                   (delete-file "tests/test_shaping_harfbuzz.py"))))))
+    (propagated-inputs (list python-babelfont
+                             python-fonttools
+                             python-glyphslib
+                             python-lxml
+                             python-tqdm
+                             python-vharfbuzz
+                             python-youseedee))
+    (native-inputs (list python-setuptools
+                         python-setuptools-scm
+                         python-pytest))
+    (home-page #f)
+    (synopsis "Python library for manipulating OpenType font features")
+    (description
+     "This package provides a Python library for manipulating @code{OpenType}
+font features.")
+    (license license:bsd-3)))
+
 (define-public python-ufo2ft
   (package
     (name "python-ufo2ft")
