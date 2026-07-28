@@ -8223,25 +8223,25 @@ ftypes.")
   (package
    (name "guile-cdata")
    (version "1.1.1")
-   (source 
+   (source
     (origin
      (method git-fetch)
      (uri (git-reference
            (url "https://github.com/mwette/guile-cdata/")
            (commit (string-append "v" version))))
-     (file-name (string-append "cdata-" version))
+     (file-name (git-file-name name version))
      (sha256 (base32 "13lbgxy7pf9wjgdmi4za69y9xm4qxh5sd52mw788402mcprpdc6v"))))
    (build-system gnu-build-system)
    (arguments '(#:strip-binaries? #f))  ; strip does not recognize .go files
    (native-inputs (list guile-3.0))
    (home-page "https://github.com/mwette/guile-cdata")
    (synopsis "procedures for handling C data types in Guile")
-   (license license:lgpl3+)
    (description
     "The cdata package for Guile provides a wayt to work with data originating
 from C libraries.  It handles base, struct, union, array, pointer, enum
 and function types.  The underlying bits of data are stored in Scheme
-bytevectors.")))
+bytevectors.")
+   (license license:lgpl3+)))
 
 (define-public jaro
   (let ((commit "a5744a686e43a148536b04db5be779aabfed1603")
