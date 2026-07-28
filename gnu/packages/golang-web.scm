@@ -25656,6 +25656,70 @@ and concepts from Philipp Winter's ScrambleSuit protocol.")
 (define-deprecated-package go-gitlab-torproject-org-tpo-anti-censorship-pluggable-transports-lyrebird
   lyrebird)
 
+(define-public galene
+  (package
+    (name "galene")
+    (version "1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/jech/galene")
+             (commit (string-append "galene-" version))))
+       (sha256
+        (base32 "16yp5n0inwg5hw6wklv2shjq6z8b1ar7rrzl6cpfhjmrcia5lykr"))
+       (file-name (git-file-name name version))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:import-path "github.com/jech/galene/..."
+      #:unpack-path "github.com/jech/galene"
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'install 'install:static
+            (lambda _
+              (let ((src "src/github.com/jech/galene/static")
+                    (static (string-append #$output:static "/static")))
+                (mkdir-p static)
+                (copy-recursively src static)))))))
+    (native-inputs (list go-github-com-at-wat-ebml-go
+                         go-github-com-jech-samplebuilder
+                         go-github-com-pion-rtp
+                         go-github-com-pion-webrtc-v4
+                         go-github-com-pion-ice-v4
+                         go-github-com-pion-interceptor
+                         go-golang-org-x-crypto
+                         go-golang-org-x-sys
+                         go-github-com-pion-turn-v5
+                         go-github-com-golang-jwt-jwt-v5
+                         go-github-com-gorilla-websocket
+                         go-github-com-jech-cert
+                         go-github-com-pion-randutil
+                         go-github-com-pion-rtcp
+                         go-github-com-pion-datachannel
+                         go-github-com-pion-dtls-v3
+                         go-github-com-pion-sctp
+                         go-github-com-pion-srtp-v3
+                         go-github-com-pion-sdp-v3
+                         go-github-com-pion-logging
+                         go-github-com-pion-stun-v3
+                         go-github-com-pion-transport-v4
+                         go-golang-org-x-net
+                         go-github-com-google-uuid
+                         go-github-com-pion-mdns-v2
+                         go-github-com-wlynxg-anet
+                         go-golang-org-x-time))
+    (outputs '("out" "static"))
+    (home-page "https://galene.org/")
+    (synopsis "Lightweight self-hosted videoconference server")
+    (description
+     "Galene is a fully-featured videoconferencing system that is
+easy to deploy and requires very moderate server resources.  Originally
+designed for lectures, conferences and student tutorials, but also frequently
+used for traditional meetings.")
+    (license license:expat)))
+
 (define-public go-jose-util
   (package/inherit go-github-com-go-jose-go-jose-v4
     (name "go-jose-util")
