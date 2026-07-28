@@ -320,6 +320,20 @@ output.  Experimental backends include OpenGL, BeOS, OS/2, and DirectFB.")
                                 "See 'COPYING' in the distribution."))
     (home-page "https://github.com/harfbuzz/harfbuzz")))
 
+(define-public harfbuzz-next
+  (package
+    (inherit harfbuzz)
+    (name "harfbuzz-next")
+    (version "14.2.1")
+    (source (origin
+              (method url-fetch)
+              (uri (string-append "https://github.com/harfbuzz/harfbuzz"
+                                  "/releases/download/" version "/harfbuzz-"
+                                  version ".tar.xz"))
+              (sha256
+               (base32
+                "03ifj1bmlv58phdkznd0zhnpj13ppyy6gqrcfsxiz940jf75sjm5"))))))
+
 (define-public libdatrie
   (package
     (name "libdatrie")
