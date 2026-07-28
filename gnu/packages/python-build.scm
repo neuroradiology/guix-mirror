@@ -48,7 +48,8 @@
   #:use-module (guix deprecation)
   #:use-module (guix download)
   #:use-module (guix git-download)
-  #:use-module (guix packages))
+  #:use-module (guix packages)
+  #:use-module ((guix utils) #:select (substitute-keyword-arguments)))
 
 ;;; Commentary:
 ;;;
@@ -493,7 +494,7 @@ and many external plugins.")
     (build-system pyproject-build-system)
     (arguments
      `(#:tests? #f))                      ;disabled to avoid extra dependencies
-    (native-inputs (list python-flit-core-bootstrap))
+    (native-inputs (list python-flit-core))
     (home-page "https://github.com/hukkin/tomli")
     (synopsis "Small and fast TOML parser")
     (description "Tomli is a minimal TOML parser that is fully compatible with
@@ -1011,10 +1012,8 @@ that client code uses to construct the grammar directly in Python code.")
     (name "python-packaging-bootstrap")
     (arguments
      ;; XXX: disabled to avoid extra dependencies
-     (list
-      #:tests? #f))
-    (native-inputs (list python-flit-core))
-    (propagated-inputs '())))
+     (list #:tests? #f))
+    (native-inputs (list python-flit-core-bootstrap))))
 
 (define-public python-pretend
   (package
@@ -1146,17 +1145,19 @@ a platform independent file lock in Python, which provides a simple way of
 inter-process communication.")
     (license license:unlicense)))
 
-;;; This package exists to bootstrap python-tomli.
-(define-public python-flit-core-bootstrap
+(define-public python-flit-core
   (package
-    (name "python-flit-core-bootstrap")
+    (name "python-flit-core")
     (version "3.12.0")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "flit" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/pypa/flit")
+              (commit version)))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0h1pxi2hgr95321bgl45l86693zl14l3shj0idsyg4k9v56z700w"))))
+        (base32 "1gw8y1hy9lx58hcbgm8zc6mqpq6ljnh0i3i0ysyj5ymnmll7wrd1"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1165,24 +1166,14 @@ inter-process communication.")
       #:tests? #f
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-license
-            ;; flit_core bundles the 'tomli' TOML parser, to avoid a
-            ;; bootstrapping problem. See
-            ;; <https://github.com/pypa/packaging-problems/issues/342>.
-            (lambda _
-              (delete-file-recursively "flit_core/flit_core/vendor")
-              (substitute* "flit_core/pyproject.toml"
-                (("license-files.*") "license-files = [\"LICENSE*\"]\n"))))
           (replace 'build
             ;; flit-core requires itself to build.  Luckily, a
             ;; bootstrapping script exists, which does so using just
             ;; the checkout sources and Python.
             (lambda _
               (chdir "flit_core")
-              (invoke "python" "build_dists.py")))
-          (delete 'sanity-check))))
-    (propagated-inputs
-     (list python-toml))
+              (invoke "python" "build_dists.py"))))))
+    (native-inputs (list python-packaging-bootstrap))
     (home-page "https://github.com/pypa/flit")
     (synopsis "Core package of the Flit Python build system")
     (description "This package provides @code{flit-core}, a PEP 517 build
@@ -1190,13 +1181,14 @@ backend for packages using Flit.  The only public interface is the API
 specified by PEP 517, @code{flit_core.buildapi}.")
     (license license:bsd-3)))
 
-(define-public python-flit-core
-  (package/inherit python-flit-core-bootstrap
-    (name "python-flit-core")
-    (propagated-inputs
-     (modify-inputs propagated-inputs
-       (delete "python-toml")
-       (prepend python-tomli)))))
+(define-public python-flit-core-bootstrap
+  (package/inherit python-flit-core
+    (name "python-flit-core-bootstrap")
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:sanity-check check)
+        'skip)))
+    (native-inputs '())))
 
 (define-public python-setuptools-scm
   (package
