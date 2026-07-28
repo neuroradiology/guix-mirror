@@ -1258,7 +1258,11 @@ contents, and discovering ways to shrink the size of Docker/OCI image.")
               (when tests?
                 (invoke
                  "guile" "-L" "./modules" "-s" "tests/test-compose.scm")))))))
-    (native-inputs (list guile-3.0))
+    ;; Compile with the same Guile that guix was built with to avoid
+    ;; incompatible bytecode to be loaded.
+    (native-inputs
+     (list
+      (lookup-package-native-input (this-package-input "guix") "guile")))
     ;; Avoid setting propagated so that we use the user’s profile.
     (inputs (list guix guile-dotenv guile-yamlpp))
     (native-search-paths
