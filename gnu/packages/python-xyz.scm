@@ -43137,6 +43137,28 @@ and XML respectively.  The processing is done through @command{jq},
 @command{jq} filters can be used to process the data as it passes through.")
     (license license:asl2.0)))
 
+(define-public python-youseedee
+  (package
+    (name "python-youseedee")
+    (version "0.7.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "youseedee" version))
+       (sha256
+        (base32 "0pqgy53k38pzszm6800dmm75fbfrnr03fgvfjhrqr6pzi823363g"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))      ; no tests
+    (propagated-inputs (list python-filelock python-platformdirs
+                             python-requests))
+    (native-inputs (list python-setuptools python-setuptools-scm))
+    (home-page #f)
+    (synopsis
+     "Interface to the latest version of the Unicode Character Database")
+    (description
+     "Interface to the latest version of the Unicode Character Database.")
+    (license #f)))
+
 (define-public python-yte
   (package
     (name "python-yte")
