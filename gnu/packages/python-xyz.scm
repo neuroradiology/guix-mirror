@@ -40829,6 +40829,37 @@ for linkify-it-py projects.")
 Universal Dependencies data.")
     (license license:gpl3+)))
 
+(define-public python-uharfbuzz
+  (package
+    (name "python-uharfbuzz")
+    (version "0.55.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/trufont/uharfbuzz")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "17qj12xx76z73i6jccmzca6vx1ad4whg6ccgz9in3l5pz37rgwbj"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:phases
+                     #~(modify-phases %standard-phases
+                         (add-after 'unpack 'use-system-libs
+                           (lambda _ (setenv "USE_SYSTEM_LIBS" "1"))))))
+    (inputs (list freetype glib graphite2 harfbuzz-next))
+    (native-inputs (list pkg-config
+                         python-cython
+                         python-pkgconfig
+                         python-setuptools
+                         python-setuptools-scm
+                         python-pytest))
+    (home-page "https://github.com/trufont/uharfbuzz")
+    (synopsis "Cython bindings for the Harfbuzz")
+    (description
+     "This package provides Cython bindings for the Harfbuzz shaping engine.")
+    (license license:asl2.0)))
+
 (define-public python-ujson
   (package
     (name "python-ujson")
