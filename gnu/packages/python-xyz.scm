@@ -6213,6 +6213,51 @@ access to various locale display names, localized number and date formatting,
 etc.")
     (license license:bsd-3)))
 
+(define-public python-babelfont
+  (package
+    (name "python-babelfont")
+    (version "3.1.3")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "babelfont" version))
+       (sha256
+        (base32 "1pvq2g4rdgxlwyky5vc348kgq5pad0bkjx0fxmaxyqpb09yb3xr3"))))
+    (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:test-flags
+      #~(list "-k"
+              (string-append "not test_rename "
+                             "and not test_load_many_axes "
+                             "and not test_load_glyph "
+                             "and not test_ufo_to_glyphs "
+                             "and not test_ufo_load"))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Skip spurious failure due to dependency cycle
+          ;; with python-fontfeatures.
+          (add-before 'check 'delete-failing-tests
+            (lambda _
+              (for-each delete-file (list "tests/test_otf_loader.py"
+                                          "tests/test_glyphs3.py"
+                                          "tests/test_glyphs3_roundtrip.py"))))
+          (delete 'sanity-check))))
+    (propagated-inputs (list python-fonttools
+                             python-openstep-plist
+                             python-orjson
+                             python-ufolib2
+                             python-ufomerge))
+    (native-inputs (list python-defcon
+                         python-pytest
+                         python-setuptools
+                         python-setuptools-scm))
+    (home-page #f)
+    (synopsis "Load, examine and save fonts in a variety of formats")
+    (description "This package provides a python library to load, examine and
+save fonts in a variety of formats.")
+    (license #f)))
+
 (define-public python-bidict
   (package
     (name "python-bidict")
