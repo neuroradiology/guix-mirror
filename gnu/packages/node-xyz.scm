@@ -2989,32 +2989,29 @@ destroy all of them if one of them closes.")
          "0ybl4cdgsm9c5jq3xq8s01201jk8w0yakh63hlclsfbcdfqhd9ri"))))
     (build-system node-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies
-                           `("@babel/cli"
-                             "@babel/core"
-                             "@babel/polyfill"
-                             "@babel/preset-env"
-                             "airtap"
-                             "assert"
-                             "bl"
-                             "deep-strict-equal"
-                             "events.once"
-                             "glob"
-                             "gunzip-maybe"
-                             "hyperquest"
-                             "lolex"
-                             "nyc"
-                             "pump"
-                             "rimraf"
-                             "tap"
-                             "tape"
-                             "tar-fs"
-                             "util-promisify"))))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs
+      (list "@babel/cli"
+            "@babel/core"
+            "@babel/polyfill"
+            "@babel/preset-env"
+            "airtap"
+            "assert"
+            "bl"
+            "deep-strict-equal"
+            "events.once"
+            "glob"
+            "gunzip-maybe"
+            "hyperquest"
+            "lolex"
+            "nyc"
+            "pump"
+            "rimraf"
+            "tap"
+            "tape"
+            "tar-fs"
+            "util-promisify")))
     (inputs (list node-util-deprecate node-string-decoder node-inherits))
     (home-page "https://github.com/nodejs/readable-stream")
     (synopsis "Node.js core streams for userland")
