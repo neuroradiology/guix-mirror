@@ -1793,12 +1793,9 @@ It has functions for joining, parting, talking, and many other IRC commands.")
                 "0q3y34rbnlc55jcakmdxkicwazyvyph9r6gaf6hi8k7wj2nfwfli"))))
     (build-system node-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies `("istanbul" "vows"))))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "istanbul" "vows")))
     (home-page "https://github.com/fent/irc-colors.js")
     (synopsis "Node.js module providing color and formatting for IRC")
     (description "@code{node-irc-colors} is a Node.js module that
