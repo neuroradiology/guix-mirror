@@ -1290,7 +1290,14 @@ Library.")
 ;; patches and base packages).  Other ROCm elements are part of rocm.scm
 
 ;; This must match '%rocm-version' in rocm.scm.  They cannot be shared because
-;; toplevel variables cannot be called from one file to another.
+;; toplevel variables cannot be called from one file to another. If you want to
+;; upgrade ROCm, bump this version number and the version number in:
+;; - rocm.scm
+;; - rocm-libs.scm
+;; - rocm-tools.scm
+;; - gdb.scm
+;; and update the hashes of the affected packages.
+
 (define %rocm-llvm-version "7.1.1")
 
 (define %clang-rocm-supported-gpu-targets

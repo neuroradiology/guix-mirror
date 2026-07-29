@@ -53,6 +53,7 @@
 ;; - rocm.scm
 ;; - rocm-tools.scm
 ;; - gdb.scm
+;; - llvm.scm
 ;; and update the hashes of the affected packages.
 
 (define %rocm-version "7.1.1")

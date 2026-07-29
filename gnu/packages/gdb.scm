@@ -302,6 +302,7 @@ microcontroller architecture.")))
 ;; - rocm.scm
 ;; - rocm-libs.scm
 ;; - rocm-tools.scm
+;; - llvm.scm
 (define %rocm-gdb-version "7.1.1")
 
 (define-public rocdbgapi
