@@ -4145,12 +4145,7 @@ The stdout/stderr objects specifies a level of support for color through a .leve
     (build-system node-build-system)
     (arguments
      (list
-      #:phases #~(modify-phases %standard-phases
-                   (delete 'build)
-                   (add-after 'patch-dependencies 'delete-dev-dependencies
-                     (lambda _
-                       (modify-json
-                        (delete-dependencies '("eslint" "@eslint/js"))))))))
+      #:ignored-inputs (list "eslint" "@eslint/js")))
     (home-page "https://github.com/TiddlyWiki/TiddlyWiki5#readme")
     (synopsis "Non-linear personal web notebook")
     (description "TiddlyWiki is a unique non-linear notebook for capturing,
