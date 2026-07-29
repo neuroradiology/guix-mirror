@@ -1593,13 +1593,8 @@ Correctly stops looking after an -- argument terminator.")
                 "19rlg59lavnwsvbblhvrqwinz2wzqlxhddqpwrc3cyqkscjgza7i"))))
     (build-system node-build-system)
     (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'patch-dependencies 'delete-dependencies
-                    (lambda _
-                      (modify-json
-                       (delete-dependencies
-                        '("airtap" "standard" "tape"))))))))
+     (list
+      #:ignored-inputs (list "airtap" "standard" "tape")))
     (home-page "https://github.com/feross/ieee754")
     (synopsis "Read/write IEEE754 floating point numbers in Javascript")
     (description "This package can read and write IEEE754 floating point
