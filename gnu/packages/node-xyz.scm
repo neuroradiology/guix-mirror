@@ -119,35 +119,26 @@ architecture supporting plugins.")
      (list python node-safe-buffer))
     (build-system node-build-system)
     (arguments
-     `(#:modules
-       ((guix build node-build-system)
-        (srfi srfi-1)
-        (ice-9 match)
-        (guix build utils))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies
-                           `("benchmark"
-                             "bindings"
-                             "clang-format"
-                             "eslint"
-                             "eslint-config-semistandard"
-                             "eslint-config-standard"
-                             "eslint-plugin-import"
-                             "eslint-plugin-node"
-                             "eslint-plugin-promise"
-                             "fs-extra"
-                             "neostandard"
-                             "path"
-                             "pre-commit"
-                             "semver"))
-               ;; We can't run the js-based tests,
-               ;; but we can still do the C++ parts
-               (replace-json-fields
-                (list (cons "scripts.test"
-                            "echo stopping after pretest on Guix")))))))))
+     (list
+      #:ignored-inputs (cons* "benchmark"
+                              "bindings"
+                              "clang-format"
+                              "fs-extra"
+                              "neostandard"
+                              "path"
+                              "pre-commit"
+                              "semver"
+                              %npm-ignored-inputs)
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'patch-dependencies 'delete-dependencies
+            (lambda args
+              (modify-json "package.json"
+                ;; We can't run the js-based tests,
+                ;; but we can still do the C++ parts
+                (replace-json-fields
+                 (list (cons "scripts.test"
+                             "echo stopping after pretest on Guix")))))))))
     (home-page "https://github.com/nodejs/node-addon-api")
     (synopsis "Node.js API (Node-API) header-only C++ wrappers")
     (description "This module contains header-only C++ wrapper classes which
