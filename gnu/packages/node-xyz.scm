@@ -1315,37 +1315,29 @@ based on a single file descriptor, maintaining safety from concurrency issues.")
      (list esbuild))
     (build-system node-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies
-                           `("@types/mocha"
-                             "@types/node"
-                             "@typescript-eslint/eslint-plugin"
-                             "@typescript-eslint/parser"
-                             "cpy-cli"
-                             "eslint"
-                             "eslint-config-airbnb"
-                             "eslint-config-prettier"
-                             "eslint-import-resolver-typescript"
-                             "eslint-plugin-import"
-                             "eslint-plugin-jsx-a11y"
-                             "eslint-plugin-react"
-                             "mocha"
-                             "rimraf"
-                             "typescript")))))
-         (replace 'build
-           (lambda* (#:key inputs native-inputs #:allow-other-keys)
-             (copy-recursively "src" "dist")
-             (invoke (search-input-file (or native-inputs inputs)
-                                        "/bin/esbuild")
-                     "dist/index.ts"
-                     "--outfile=dist/src/index.js"
-                     "--format=cjs"
-                     "--sourcemap"
-                     "--platform=node"))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs (cons* "@types/mocha"
+                              "@types/node"
+                              "@typescript-eslint/eslint-plugin"
+                              "@typescript-eslint/parser"
+                              "cpy-cli"
+                              "mocha"
+                              "rimraf"
+                              "typescript"
+                              %npm-ignored-inputs)
+      #:phases
+      #~(modify-phases %standard-phases
+          (replace 'build
+            (lambda* (#:key inputs native-inputs #:allow-other-keys)
+              (copy-recursively "src" "dist")
+              (invoke (search-input-file (or native-inputs inputs)
+                                         "/bin/esbuild")
+                      "dist/index.ts"
+                      "--outfile=dist/src/index.js"
+                      "--format=cjs"
+                      "--sourcemap"
+                      "--platform=node"))))))
     (home-page "https://github.com/TooTallNate/file-uri-to-path")
     (synopsis "Convert a @code{file:} URI to a file path")
     (description "This package provides a function to convert a @code{file:}
