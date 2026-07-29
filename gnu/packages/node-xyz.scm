@@ -746,16 +746,11 @@ interfaces in Node.js.")
        (file-name (git-file-name name version))
        (sha256
         (base32 "06hm12vgqxc1bvfxp2rv95yyycr7xjj5482ykq2c4fq4pkjci827"))))
-    (inputs
-     (list node-ms))
     (build-system node-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies
-                           `("brfs"
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "brfs"
                              "browserify"
                              "coveralls"
                              "istanbul"
@@ -766,8 +761,8 @@ interfaces in Node.js.")
                              "mocha"
                              "mocha-lcov-reporter"
                              "xo"
-                             "supports-color"))))))
-       #:tests? #f))
+                             "supports-color")))
+    (inputs (list node-ms))
     (home-page "https://github.com/debug-js/debug")
     (synopsis "Debugging utility for Node.js")
     (description "The @code{debug} module exposes a function, which if called
