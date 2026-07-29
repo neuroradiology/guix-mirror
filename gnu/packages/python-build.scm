@@ -63,6 +63,32 @@
 ;;; These are dependencies used by the build systems contained herein; they
 ;;; feel a bit out of place but are kept here to prevent circular module
 ;;; dependencies.
+
+(define-public python-appdirs
+  (package
+    (name "python-appdirs")
+    (version "1.4.4")
+    (source
+      (origin
+        (method url-fetch)
+        (uri (pypi-uri "appdirs" version))
+        (sha256
+         (base32 "0hfzmwknxqhg20aj83fx80vna74xfimg8sk18wb85fmin9kh2pbx"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:test-backend #~'unittest))
+    (native-inputs (list python-setuptools))
+    (home-page "https://github.com/ActiveState/appdirs")
+    (synopsis "Determine platform-specific dirs, e.g. a \"user data dir\"")
+    (description
+      "This module provides a portable way of finding out where user data
+should be stored on various operating systems.")
+    (license license:expat)))
+
+(define-public python-appdirs-bootstrap
+  (package/inherit python-appdirs
+    (name "python-appdirs-bootstrap")
+    (native-inputs (list python-packaging python-setuptools-bootstrap))))
+
 (define-public python-autocommand
   (package
     (name "python-autocommand")
