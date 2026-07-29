@@ -3658,16 +3658,14 @@ expression to split the incoming text.")))
     (inputs
      (list node-debug))
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json
-               (delete-dependencies `("@serialport/binding-mock")))))
-         (add-after 'unpack 'chdir
-           (lambda args
-             (chdir "packages/stream"))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "@serialport/binding-mock")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda args
+              (chdir "packages/stream"))))))
     (synopsis "Node.js stream interface for Node SerialPort")
     (description "Node SerialPort is a modular suite of Node.js packages for
 accessing serial ports.  The Guix package @code{node-serialport} provides the
