@@ -121,7 +121,8 @@ run simple @code{argparse} parsers from function signatures.")
         (base32 "14d9xibla5aahjqf9y0nmpk5vs4qds5rfy628j0invkld3104pnp"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:tests? #f)) ;XXX: Cycles with python-jaraco-context
+     (list #:tests? #f  ;XXX: Cycles with python-jaraco-context
+           #:exclude-extras #~(list "dev" "docs" "testing")))
     (native-inputs
      (list python-packaging
            python-setuptools-bootstrap
@@ -255,11 +256,12 @@ working with iterables.")
                ;; to pull dependencies from the Internet.
                "not project "
                ;; This tests assumes a root user exists.
-               "and not test_get_owner"))))
+               "and not test_get_owner"))
+      #:include-extras #~(list "test")))
     (native-inputs
-     (list python-more-itertools
+     (list python-appdirs-bootstrap
+           python-more-itertools
            python-packaging
-           python-pygments-bootstrap
            python-pytest-bootstrap
            python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
@@ -284,7 +286,11 @@ invoked on those path objects directly.")
        (sha256
         (base32 "0mhbc0i67m9j2lis37z1a1gnmamirvgcdnb2zpxdxba4j61w5c6k"))))
     (build-system pyproject-build-system)
-    (arguments (list #:test-backend #~'unittest))
+    (arguments
+     (list
+      #:test-backend #~'unittest
+      #:exclude-extras #~(list "hyperscan" "optional" "re2")
+      #:include-extras #~(list "test")))
     (native-inputs
      (list python-flit-core
            python-packaging-bootstrap))
@@ -308,9 +314,15 @@ matching of file paths.")
        (sha256
         (base32 "01xrwajkmxv3jp6n14y8jndkrhb48p9kxknkmwch8nw8pjnb4zrm"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))      ; avoid introducing more dependencies.
+    (arguments
+     (list
+      #:tests? #f                       ; avoid introducing more dependencies.
+      ;; #:include-extras #~(list "test")
+      ;; Otherwise it includes coverage dependencies.
+      #:strict? #f))
     (native-inputs
-     (list python-hatchling
+     (list python-appdirs-bootstrap
+           python-hatchling
            python-hatch-vcs-bootstrap
            python-pytest-bootstrap))
     (home-page "https://github.com/platformdirs/platformdirs")
@@ -337,7 +349,9 @@ platform-specific directories, e.g. the ``user data dir''.")
         (base32 "01q2cmzdfi8sgyl1indbpl75142csizz9s8cryk2a0cjkcy26i56"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:tests? #f)) ;to break cycle with pytest
+     (list
+      #:tests? #f                       ;to break cycle with pytest
+      #:exclude-extras #~(list "dev" "testing")))
     (native-inputs
      (list python-packaging-bootstrap
            python-setuptools-bootstrap
@@ -364,6 +378,8 @@ stripped of Pytest specific details.")
         (base32
          "0pib1xsvjwwyyhv0sqzxvgg814k83dmv1ppwfkkq9llkhr8k7s9y"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list #:include-extras #~(list "test")))
     (native-inputs
      (list python-flit-core
            python-packaging
@@ -388,7 +404,7 @@ tools for mocking system commands and recording calls to those.")
         (base32 "13z6rff86bzdpl094x0vmfvls779931xj90dlbs9kpfm138s3gdk"))))
     (build-system pyproject-build-system)
     (arguments
-     `(#:tests? #f))                     ;no tests suite in release
+     (list #:tests? #f))                     ;no tests suite in release
     (native-inputs
      (list python-setuptools-bootstrap))
     (home-page "https://github.com/uiri/toml")
@@ -447,7 +463,8 @@ write-only counterpart to Tomli, which is a read-only TOML parser.")
               "--ignore=tests/examplefiles/slurm/example.sl"
               ;; Assertion error to find example file by following symlink:
               ;; assert p.is_file(), f"Example file {p} not found"
-              "--deselect=tests/test_basic_api.py::test_lexer_classes")))
+              "--deselect=tests/test_basic_api.py::test_lexer_classes")
+      #:exclude-extras #~(list "dev" "windows-terminal")))
     (native-inputs
      (list python-hatchling python-pytest-bootstrap))
     (home-page "https://pygments.org/")
@@ -461,7 +478,10 @@ write-only counterpart to Tomli, which is a read-only TOML parser.")
      (name "python-pygments-bootstrap")
      (native-inputs
       (list python-hatchling-bootstrap))
-     (arguments `(#:tests? #f))))
+     (arguments
+      (list
+       #:tests? #f
+       #:exclude-extras #~(list "dev" "windows-terminal")))))
 
 (define-public python-pytest-bootstrap
   (package
@@ -474,7 +494,8 @@ write-only counterpart to Tomli, which is a read-only TOML parser.")
        (sha256
         (base32 "04fz1vbhb2l6k8lmrk8wqhkxhprlnkq21z6rs48rdn1bm58nc63m"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))
+    (arguments (list #:tests? #f
+                     #:strict? #f))
     (native-inputs
      (list python-packaging-bootstrap
            python-setuptools-bootstrap
@@ -749,6 +770,8 @@ Python Package Index (PyPI).")
                      ;; XXX: Unclear why this one fails.
                      "test_basic")
                " and not "))
+      #:include-extras #~(list "core")
+      #:strict? #f
       #:phases
       #~(modify-phases %standard-phases
           ;; Build a first wheel bundled for tests.
@@ -1162,7 +1185,9 @@ compatible build front-ends to build Poetry managed projects.")
         (base32
          "0d8ljvmsfgriiqf5dqii91gfcpj7cpjrh8fnsvifaiyvspygnjf2"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))      ; avoid extra dependencies.
+    (arguments
+     (list #:tests? #f       ; avoid extra dependencies.
+           #:exclude-extras #~(list "dev" "docs" "testing")))
     (native-inputs
      (list python-hatch-vcs-bootstrap
            python-hatchling
@@ -1235,7 +1260,8 @@ specified by PEP 517, @code{flit_core.buildapi}.")
       #:tests? #f    ;avoid extra dependencies such as pytest
       ;; pyproject-build-system will error handle forms such as
       ;; "module:object", so we set it.
-      #:build-backend "setuptools.build_meta"))
+      #:build-backend "setuptools.build_meta"
+      #:exclude-extras #~(list "dev" "docs" "rich")))
     (native-inputs
      (list python-pytest-bootstrap))
     (propagated-inputs
@@ -1252,13 +1278,10 @@ them as the version argument or in a SCM managed file.")
 (define-public python-setuptools-scm-bootstrap
   (package/inherit python-setuptools-scm
     (name "python-setuptools-scm-bootstrap")
-    (build-system pyproject-build-system)
     (arguments
-     (list
-      #:tests? #f    ;avoid extra dependencies such as pytest
-      ;; pyproject-build-system will error handle forms such as
-      ;; "module:object", so we set it.
-      #:build-backend "setuptools.build_meta"))
+     (substitute-keyword-arguments arguments
+       ((#:exclude-extras exclude-list)
+        #~(append #$exclude-list (list "test")))))
     (native-inputs
      (list python-packaging-bootstrap))
     (propagated-inputs
@@ -1473,9 +1496,10 @@ version control system (like Git) to determine project versions.")
                (base32
                 "07spmlkmskwhxc0j5j4ms3w0f6pyv3h8iqwcbahdabklqc0riwgs"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list #:include-extras #~(list "test")))
     (native-inputs
-     (list python-pygments-bootstrap
-           python-pytest-bootstrap
+     (list python-pytest-bootstrap
            python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
     (propagated-inputs
@@ -1556,7 +1580,9 @@ abstractions for handling wheels and installing packages from wheels.")
     (build-system pyproject-build-system)
     (arguments
      (list  ; Do not test the myproject.toml build as it pulls dependencies.
-      #:test-flags '(list "-k" "not project")))
+      #:test-flags '(list "-k" "not project")
+      ;; Otherwise checks for pytest-checkdocs which is better left avoided.
+      #:strict? #f))
     (native-inputs
      (list python-pytest-bootstrap
            python-setuptools-bootstrap))
@@ -1582,7 +1608,8 @@ class constructs.")
     ;; Do not test pyproject.toml with python-pytest-checkdocs as it tries to
     ;; download dependencies.
     (arguments
-     '(#:test-flags '("-k" "not project")))
+     (list #:test-flags #~(list "-k" "not project")
+           #:include-extras #~(list "test")))
     (native-inputs
      (list python-pytest-bootstrap
            python-setuptools-bootstrap
@@ -1697,9 +1724,11 @@ environments.")
            ;; Do not run a test that tries to emulate a broken proprietary
            ;; CI set-up, fails to do so correctly, and then throws an error.
            #:test-flags
-           '(list "-k" "not project and not test_function_throttled")))
+           #~(list "-k" "not project and not test_function_throttled")
+           #:include-extras #~(list "test")))
     (native-inputs
-     (list python-jaraco-classes
+     (list python-appdirs-bootstrap
+           python-jaraco-classes
            python-pytest-bootstrap
            python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
@@ -1724,6 +1753,9 @@ module with a few extra procedures.")
        (sha256
         (base32 "12bj9za1yp0yn0ppya6a4kwgmh7hvmw64x7ivp4y0sbv20r0vfdq"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:include-extras #~(list "test")))
     (native-inputs
      (list python-packaging
            python-pytest-bootstrap
@@ -1747,7 +1779,9 @@ module with a few extra procedures.")
         (base32 "0xfkly5w4i4npi4pq1g32y8q8iijkq4pfcfs8wcjhfn4amj6212c"))))
     (build-system pyproject-build-system)
     (arguments
-     (list #:test-flags '(list "-k" "http")))
+     (list
+      #:test-flags '(list "-k" "http")
+      #:include-extras #~(list "test")))
     (native-inputs
      (list python-pytest-bootstrap
            python-setuptools-bootstrap))
@@ -1774,9 +1808,12 @@ module with a few extra procedures.")
     ;; Do not test pyproject.toml with python-pytest-checkdocs as it tries to
     ;; download dependencies.
     (arguments
-     '(#:test-flags '("-k" "not project")))
+     (list
+      #:test-flags #~(list "-k" "not project")
+      #:include-extras #~(list "inflect" "testing")))
     (native-inputs
-     (list python-pytest-bootstrap
+     (list python-appdirs-bootstrap
+           python-pytest-bootstrap
            python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
     (propagated-inputs
@@ -1827,7 +1864,9 @@ standards, which includes PEP 517, PEP 621 and PEP 660.")
         (base32
          "0dfwnn8i1y33kgxhi4xyhsj4yr5vsin7zf9c343bcbyk700rgf5q"))))
     (build-system pyproject-build-system)
-    (arguments (list #:tests? #f))      ; avoid extra dependencies.
+    (arguments
+     (list #:tests? #f      ; avoid extra dependencies.
+           #:strict? #f))
     (native-inputs
      (list python-hatch-vcs-bootstrap
            python-hatchling
