@@ -2592,13 +2592,9 @@ parseMilliseconds(1337000001);
         (base32 "09f4rf70qhq234fcc3pw9nrqic8cb75pk2b6wfnpr96v0r1h8d8g"))))
     (build-system node-build-system)
     (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'patch-dependencies 'delete-dependencies
-                    (lambda _
-                      (modify-json
-                       (delete-dependencies
-                        '("@types/node" "ava" "tsd" "xo"))))))))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "@types/node" "ava" "tsd" "xo")))
     (home-page "https://github.com/sindresorhus/path-key")
     (synopsis "Cross-platform utility to compute the PATH environment variable key")
     (description "@code{path-key} provides an implementation to compute the
