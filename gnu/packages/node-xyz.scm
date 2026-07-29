@@ -3118,12 +3118,9 @@ operations.")
          "0r26m0nl41h90ihnl2xf0cqs6z9z7jb87dl5j8yqb7887r9jlbpi"))))
     (build-system node-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies '("tape" "standard"))))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "tape" "standard")))
     (home-page "https://github.com/feross/safe-buffer")
     (synopsis "Buffer creation with explicit semantics")
     (description "This package provides a drop-in replacement for Node.js
