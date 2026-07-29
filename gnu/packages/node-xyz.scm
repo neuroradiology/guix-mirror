@@ -3214,13 +3214,9 @@ both @file{stderr} and to a timestamped file.")
                 "06biknqb05r9xsmcflm3ygh50pjvdk84x6r79w43kmck4fn3qn5p"))))
     (build-system node-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies '("tap"))))))
-       ;; FIXME: Tests depend on node-tap
-       #:tests? #f))
+     (list
+      #:tests? #f                      ; FIXME: Tests depend on node-tap
+      #:ignored-inputs (list "tap")))
     (home-page "https://github.com/npm/node-semver")
     (synopsis "Parses semantic versions strings")
     (description
