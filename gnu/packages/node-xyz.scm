@@ -4017,15 +4017,9 @@ protocol used in @code{node-lynx}.")
          "0xxvyya9fl9rlkqwmxzqzbz4rdr3jgw4vf37hff7cgscxkhg266k"))))
     (build-system node-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json
-              (delete-dependencies
-               '("tap" "core-util-is" "babel-polyfill"))))))
-       ;; FIXME: Tests depend on node-tap
-       #:tests? #f))
+     (list
+      #:tests? #f                      ; FIXME: Tests depend on node-tap
+      #:ignored-inputs (list "tap" "core-util-is" "babel-polyfill")))
     (inputs (list node-safe-buffer node-inherits))
     (home-page "https://github.com/nodejs/string_decoder")
     (synopsis "Decode buffers while preserving multi-byte sequences")
