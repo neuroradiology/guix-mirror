@@ -3467,28 +3467,22 @@ it to make a new binding for a different platform or underling technology.")))
      (list node-nan node-bindings node-serialport-binding-abstract
            node-serialport-parser-readline node-debug))
     (arguments
-     `(#:modules
-       ((guix build node-build-system)
-        (srfi srfi-1)
-        (ice-9 match)
-        (guix build utils))
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'unpack 'chdir
-           (lambda args
-             (chdir "packages/bindings")))
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies '("prebuild-install"
-                                                 ;; devDependencies
-                                                 "@serialport/binding-mock"
-                                                 "node-abi")))))
-         (add-after 'chdir 'avoid-prebuild-install
-           (lambda args
-             (modify-json "package.json"
-               (delete-json-fields '(("scripts" "install")))
-               (replace-json-fields '(("gypfile" . #f)))))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "prebuild-install"
+                             ;; devDependencies
+                             "@serialport/binding-mock"
+                             "node-abi")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda args
+              (chdir "packages/bindings")))
+          (add-after 'chdir 'avoid-prebuild-install
+            (lambda args
+              (modify-json "package.json"
+                (delete-json-fields '(("scripts" "install")))
+                (replace-json-fields '(("gypfile" . #f)))))))))
     (synopsis "Abstract base class for Node SerialPort bindings")
     (description "Node SerialPort is a modular suite of Node.js packages for
 accessing serial ports.  The Guix package @code{node-serialport} provides the
