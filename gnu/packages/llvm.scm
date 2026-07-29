@@ -2175,7 +2175,17 @@ generator targetting AMD hardware.")
        (replace "llvm" llvm-rocm)))))
 
 (define-public clang-rocm-toolchain
-  (make-clang-toolchain clang-rocm libomp-rocm))
+  (let ((p (make-clang-toolchain clang-rocm libomp-rocm)))
+    (package
+      (inherit p)
+      (arguments
+       (substitute-keyword-arguments (package-arguments p)
+                                     ((#:phases phases)
+                                      (#~(modify-phases #$phases
+                                           (add-before 'configure 'set_hip_path
+                                             (lambda -
+                                               (setenv "HIP_PATH" ".")
+                                               #t))))))))))
 
 (define-public offload-rocm
   (package

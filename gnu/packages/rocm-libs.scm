@@ -182,10 +182,21 @@ AMD GPU assembly kernels.")
   (package
     (name "rocroller")
     (version %rocm-version)
-    (source
-     (rocm-library-source
-      name
-      #:location "shared/rocroller"))
+    ;; rocroller tests depend on shared/mxdatagenerator.
+    (source (computed-file
+             (string-append name "-" %rocm-version)
+             (with-imported-modules '((guix build utils))
+               #~(begin
+                   (use-modules (guix build utils))
+                   (let* ((monorepo (string-append #$rocm-libraries-monorepo))
+                          (rocroller-in (string-append monorepo "/shared/rocroller"))
+                          (rocroller-out (string-append #$output "/shared/rocroller"))
+                          (mx-in (string-append monorepo "/shared/mxdatagenerator"))
+                          (mx-out (string-append #$output "/shared/mxdatagenerator")))
+                     (mkdir-p rocroller-out)
+                     (mkdir-p mx-out)
+                     (copy-recursively rocroller-in rocroller-out)
+                     (copy-recursively mx-in mx-out))))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -201,7 +212,9 @@ AMD GPU assembly kernels.")
                         "/share/rocmcmakebuildtools/cmake"))
       #:phases
       #~(modify-phases %standard-phases
-          (add-after 'unpack 'fix-cmake
+          (add-after 'unpack 'enter-subdirectory
+            (lambda _ (chdir "shared/rocroller")))
+          (add-after 'enter-subdirectory 'fix-cmake
             (lambda _
               (substitute* "CMakeLists.txt"
                 (("FetchContent_MakeAvailable\\(ROCmCMakeBuildTools\\)") "")))))))
