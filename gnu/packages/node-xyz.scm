@@ -1767,14 +1767,9 @@ manipulating IPv6 and IPv4 addresses in JavaScript.")
                 "1ln4qfx20jbwg4cp8lp0vf27m5281z2sz16d15xd6150n26cbi4x"))))
     (build-system node-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json
-              (delete-dependencies
-               `("ansi-color" "faucet" "jscs" "tape"))))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "ansi-color" "faucet" "jscs" "tape")))
     (inputs
      (list node-irc-colors))
     (home-page "https://github.com/martynsmith/node-irc")
