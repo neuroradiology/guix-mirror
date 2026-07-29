@@ -4683,13 +4683,9 @@ ZIP64 extensions.")
                 "1lhwqqnvazpi4xw81ldpx0ky0h1j5rcx3br480q2bnzj21cm109n"))))
     (build-system node-build-system)
     (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'patch-dependencies 'delete-dependencies
-                    (lambda _
-                      (modify-json
-                       (delete-dependencies
-                        '("airtap" "bl" "istanbul" "yauzl"))))))))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "airtap" "bl" "istanbul" "yauzl")))
     (inputs (list node-buffer-crc32))
     (home-page "https://github.com/thejoshwolfe/yazl")
     (synopsis "Yet another zip library for node")
