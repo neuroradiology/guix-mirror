@@ -3417,16 +3417,14 @@ implementation for HTTP and HTTPS.")
            node-debug))
     (build-system node-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies
-                           `("@serialport/binding-mock")))))
-         (add-after 'unpack 'chdir
-           (lambda args
-             (chdir "packages/serialport"))))
-       #:tests? #f))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "@serialport/binding-mock")
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'chdir
+            (lambda args
+              (chdir "packages/serialport"))))))
     (home-page "https://serialport.io")
     (synopsis "Node.js package to access serial ports")
     (description "Node SerialPort is a modular suite of Node.js packages for
