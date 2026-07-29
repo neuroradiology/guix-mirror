@@ -26,6 +26,7 @@
 ;;; Copyright © 2025 Robin Templeton <robin@guixotic.coop>
 ;;; Copyright © 2025 Laura Kirsch <laurakirsch240406@gmail.com>
 ;;; Copyright © 2025 Cayetano Santos <csantosb@inventati.org>
+;;; Copyright © 2026 Ashish SHUKLA <ashish.is@lostca.se>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -259,14 +260,14 @@ with a PKCS #11 Cryptographic Token Interface.")
 (define-public pcsc-lite
   (package
     (name "pcsc-lite")
-    (version "2.5.0")
+    (version "2.5.1")
     (source (origin
               (method url-fetch)
               (uri (string-append "https://pcsclite.apdu.fr/files/"
                                   "pcsc-lite-" version ".tar.xz"))
               (sha256
                (base32
-                "14nvalmvj2vpf89qkl3xgqhylm5d8vpv7dfyirljicjapssw9csr"))))
+                "06vlm10swsdr6bf3z4nk4r5zqjgl71g34mdzqr4rii5g425f7kxz"))))
     (build-system meson-build-system)
     (arguments
      (list
