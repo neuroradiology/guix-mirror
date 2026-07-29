@@ -869,7 +869,7 @@ old-fashioned output methods with powerful ascii-art renderer.")
 (define-public celluloid
   (package
     (name "celluloid")
-    (version "0.28")
+    (version "0.30")
     (source
      (origin
        (method url-fetch)
@@ -877,7 +877,7 @@ old-fashioned output methods with powerful ascii-art renderer.")
                            "/releases/download/v" version
                            "/celluloid-" version ".tar.xz"))
        (sha256
-        (base32 "0fjkgq80ryh2rjzjrp968b2jv1vhwd8461jmjqa3v1zzvzqgsdjv"))))
+        (base32 "0nc5xkb3gl26n7726gr18mn8m093cny4574awxd4xhj2311rdvvz"))))
     (build-system meson-build-system)
     (arguments
      (list
