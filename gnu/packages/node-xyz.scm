@@ -2411,20 +2411,16 @@ a string consisting of a number and a time unit is converted to milliseconds.")
         (base32 "18xv0m40jgy3sc4pldw95w6p72ms5a5h0x2sm2mimlwlmxmrjlmb"))))
     (build-system node-build-system)
     (arguments
-     `(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies
-                           '("bindings"
-                             "commander"
-                             "glob"
-                             "request"
-                             "node-gyp" ;; would be needed for tests
-                             "tap"
-                             "xtend"))))))
-       ;; tests need tap and other dependencies
-       #:tests? #f))
+     (list
+      #:tests? #f                     ; tests need tap and other dependencies
+      #:ignored-inputs
+      (list "bindings"
+            "commander"
+            "glob"
+            "request"
+            "node-gyp" ;; would be needed for tests
+            "tap"
+            "xtend")))
     (inputs
      (list node-readable-stream))
     (home-page "https://github.com/nodejs/nan")
