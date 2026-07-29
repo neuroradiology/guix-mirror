@@ -2446,12 +2446,9 @@ native Node.js addons without having to inspect @code{NODE_MODULE_VERSION}.")
         (base32 "1l079szbgw2b9i5zx6zbwvxiivssa55a4pwfy4m7n6rdkcmsxf7f"))))
     (build-system node-build-system)
     (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'patch-dependencies 'delete-dependencies
-                    (lambda _
-                      (modify-json (delete-dependencies
-                                    '("gulp-format-md" "mocha"))))))))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "gulp-format-md" "mocha")))
     (native-inputs (list node-minimist))
     (home-page "https://github.com/jonschlinkert/normalize-path")
     (synopsis "Normalize slashes in a file path")
