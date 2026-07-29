@@ -3143,26 +3143,24 @@ operations.")
         (base32 "008adig8j13rn2a21ngnp770y4zz6yq176ix5rkskjbb8g2qwapg"))))
     (build-system node-build-system)
     (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'patch-dependencies 'delete-dependencies
-                    (lambda _
-                      (modify-json (delete-dependencies
-                                    '("benchmark"
-                                      "clone"
-                                      "fast-json-stable-stringify"
-                                      "fast-safe-stringify"
-                                      "fast-stable-stringify"
-                                      "faster-stable-stringify"
-                                      "fastest-stable-stringify"
-                                      "json-stable-stringify"
-                                      "json-stringify-deterministic"
-                                      "json-stringify-safe"
-                                      "standard"
-                                      "tap"
-                                      "typescript"
-                                      "@types/node"
-                                      "@types/json-stable-stringify"))))))))
+     (list
+      #:tests? #f
+      #:ignored-inputs
+      (list "benchmark"
+            "clone"
+            "fast-json-stable-stringify"
+            "fast-safe-stringify"
+            "fast-stable-stringify"
+            "faster-stable-stringify"
+            "fastest-stable-stringify"
+            "json-stable-stringify"
+            "json-stringify-deterministic"
+            "json-stringify-safe"
+            "standard"
+            "tap"
+            "typescript"
+            "@types/node"
+            "@types/json-stable-stringify")))
     (home-page "https://github.com/BridgeAR/safe-stable-stringify")
     (synopsis "Serialization of javascript objects")
     (description
