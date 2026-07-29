@@ -2824,12 +2824,9 @@ brackets, and regular expressions.")
                 "0lnckxj14jzsnfxdd5kmlwrac43c214bv8i2g5rdldymlpxzrz1v"))))
     (build-system node-build-system)
     (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'patch-dependencies 'delete-dependencies
-                    (lambda _
-                      (modify-json (delete-dependencies
-                                    '("standard" "tape"))))))))
+     (list
+      #:tests? #f
+      #:ignored-inputs (list "standard" "tape")))
     (home-page "https://github.com/mafintosh/protocol-buffers-schema")
     (synopsis "Protocol buffers schema parser written in Javascript")
     (description "This package provides a protocol buffers schema parser
