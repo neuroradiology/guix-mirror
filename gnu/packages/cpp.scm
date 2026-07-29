@@ -4407,13 +4407,13 @@ features:
                        "fonts.conf\",\n\""
                        (search-input-file inputs "/etc/fonts/fonts.conf")
                        "\"\n};"))))))))
-    (native-inputs
+    (native-inputs (list pkg-config))
+    (propagated-inputs
      (list alsa-lib
            curl
            jack-2
            ladspa
            libx11
-           pkg-config
            webkitgtk-for-gtk3))
     (inputs (list fontconfig freetype libjpeg-turbo libpng))
     (home-page "https://juce.com")
