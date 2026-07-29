@@ -2094,7 +2094,12 @@ in Julia).")
       #~(list "COMPILED_BY=Guix"
               (string-append "--with-boost-libdir="
                              #$(this-package-input "boost") "/lib")
-              "--disable-optimiz-arch")
+              "--disable-optimiz-arch"
+              ;; Render breaks without those flags
+              ;; This is a known bug for this version of povray
+              ;; https://github.com/POV-Ray/povray/issues/460
+              (string-append "CXXFLAGS=-fno-finite-math-only "
+                "-DBOOST_BIND_GLOBAL_PLACEHOLDERS"))
        #:phases
        '(modify-phases %standard-phases
           (add-after 'unpack 'run-prebuild
