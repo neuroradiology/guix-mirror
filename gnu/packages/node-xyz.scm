@@ -2473,13 +2473,9 @@ slashes, unless disabled.")
                 "1z8dcbf28dqdcp4wb0c53wrs90a07nkrax2c9kk26dsk1dhrnxav"))))
     (build-system node-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies '("tap"))))))
-       ;; FIXME: Tests depend on node-tap
-       #:tests? #f))
+     (list
+      #:tests? #f                      ; FIXME: Tests depend on node-tap
+      #:ignored-inputs (list "tap")))
     (inputs
      (list node-wrappy))
     (home-page "https://github.com/isaacs/once")
