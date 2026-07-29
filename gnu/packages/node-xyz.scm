@@ -706,27 +706,25 @@ interfaces in Node.js.")
                 "1snqyw8c3s9p2clhqh1172z0rs1was36sfxkk6acgpar32c2rwzw"))))
     (build-system node-build-system)
     (arguments
-     '(#:tests? #f
-       #:phases (modify-phases %standard-phases
-                  (add-after 'unpack 'replace-mri-by-minimist
-                    (lambda _
-                      (substitute* "package.json"
-                        (("\"mri\": \"\\^1\\.1\\.6\",")
-                         "\"minimist\": \"^1.2.6\","))
-                      (substitute* "lib/configuration.js"
-                        (("mri")
-                         "minimist"))))
-                  (add-after 'patch-dependencies 'delete-dependencies
-                    (lambda _
-                      (modify-json (delete-dependencies
-                                    '("c8"
-                                      "docdash"
-                                      "eslint"
-                                      "eslint-plugin-jsdoc"
-                                      "jsdoc"
-                                      "tap-diff"
-                                      "tape"
-                                      "tape-catch"))))))))
+     (list
+      #:tests? #f
+      #:ignored-inputs (cons* "c8"
+                              "docdash"
+                              "jsdoc"
+                              "tap-diff"
+                              "tape"
+                              "tape-catch"
+                              %npm-ignored-inputs)
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'replace-mri-by-minimist
+            (lambda _
+              (substitute* "package.json"
+                (("\"mri\": \"\\^1\\.1\\.6\",")
+                 "\"minimist\": \"^1.2.6\","))
+              (substitute* "lib/configuration.js"
+                (("mri")
+                 "minimist")))))))
     (inputs (list node-minimist node-pbf node-yazl))
     (home-page "https://github.com/ahwayakchih/crx3")
     (synopsis "Create CRXv3 browser extensions with Javascript")
