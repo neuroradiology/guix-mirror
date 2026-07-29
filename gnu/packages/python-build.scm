@@ -132,26 +132,6 @@ run simple @code{argparse} parsers from function signatures.")
     (description "This package provides a backport of CPython tarfile module.")
     (license license:expat)))
 
-(define-public python-colorama
-  (package
-   (name "python-colorama")
-   (version "0.4.6")
-   (source
-    (origin
-     (method url-fetch)
-     (uri (pypi-uri "colorama" version))
-     (sha256
-      (base32 "0i3fpq0w5mbfdpy3z9p5raw4fg17jxr6jwh5l8qhavpdnxf5ys88"))))
-   (build-system pyproject-build-system)
-   (native-inputs
-    (list python-hatchling
-          python-pytest-bootstrap))
-   (home-page "https://pypi.org/project/colorama/")
-   (synopsis "Colored terminal text rendering for Python")
-   (description
-    "Colorama is a Python library for rendering colored terminal text.")
-   (license license:bsd-3)))
-
 (define-public python-distlib
   (package
     (name "python-distlib")
@@ -1134,10 +1114,8 @@ write tooling that generates distribution files from Python projects.")
     (native-inputs
      (list python-flit-core))
     (propagated-inputs
-     (list python-colorama
-           python-packaging
-           python-pyproject-hooks
-           python-tomli))
+     (list python-packaging
+           python-pyproject-hooks))
     (home-page "https://pypa-build.readthedocs.io/en/latest/")
     (synopsis "Simple Python PEP 517 package builder")
     (description "The @command{build} command invokes the PEP 517 hooks to
