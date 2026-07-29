@@ -1617,13 +1617,9 @@ numbers from/to a Buffer or array-like object in Javascript.")
          "0cpsr5yqwkxpbbbbl0rwk4mcby6zbx841k2zb4c3gb1579i5wq9p"))))
     (build-system node-build-system)
     (arguments
-     '(#:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-dependencies 'delete-dependencies
-           (lambda args
-             (modify-json (delete-dependencies '("tap"))))))
-       ;; FIXME: Tests depend on node-tap
-       #:tests? #f))
+     (list
+      #:tests? #f                       ; FIXME: Tests depend on node-tap
+      #:ignored-inputs (list "tap")))
     (home-page "https://github.com/isaacs/inherits")
     (synopsis "Browser-friendly object inheritance")
     (description "This package provides an alternative implementation of
