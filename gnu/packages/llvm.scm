@@ -1298,7 +1298,7 @@ Library.")
 ;; - gdb.scm
 ;; and update the hashes of the affected packages.
 
-(define %rocm-llvm-version "7.1.1")
+(define %rocm-llvm-version "7.2.4")
 
 (define %clang-rocm-supported-gpu-targets
   ;; List of supported GPU targets for the current version of clang-rocm.
@@ -1398,7 +1398,7 @@ Library.")
               (file-name (git-file-name "rocm-llvm" %rocm-llvm-version))
               (sha256
                (base32
-                "0ni9s9sd8hlgmj34nkqn96kmbs6xlmrcsw8x5b15cisy2lhjgy89"))
+                "1yy76smrkahn1j3g8dc11h5dfh9nlnfzyhmnvy21sswv5516y0ag"))
               ;; Some of these patches require a further dynamic substitution during
               ;; package build.  Therefore, it is important to derive from the base
               ;; packages or to duplicate such substitutions.  Additionally, some of
@@ -1430,7 +1430,7 @@ Library.")
 
 This AMD fork includes AMD-specific additions."))))
 
-(define-public llvm-rocm (make-llvm-rocm llvm-20))
+(define-public llvm-rocm (make-llvm-rocm llvm-22))
 
 (define (make-clang-runtime-rocm clang-runtime-base)
   (package
@@ -1441,7 +1441,7 @@ This AMD fork includes AMD-specific additions."))))
     (inputs (modify-inputs inputs
               (replace "llvm" llvm-rocm)))))
 
-(define-public clang-runtime-rocm (make-clang-runtime-rocm clang-runtime-20))
+(define-public clang-runtime-rocm (make-clang-runtime-rocm clang-runtime-22))
 
 (define (make-clang-rocm clang-base)
   ;; note: tools-extra is embedded in the checkout
@@ -1503,7 +1503,7 @@ This AMD fork includes AMD-specific additions."))))
      `((compiler-amd-gpu-targets . ,%clang-rocm-supported-gpu-targets)
        ,@(package-properties clang-base)))))
 
-(define-public clang-rocm (make-clang-rocm clang-20))
+(define-public clang-rocm (make-clang-rocm clang-22))
 
 (define-public rocm-device-libs
   (package
@@ -2031,7 +2031,7 @@ existing compilers together.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0yr76dj465rw4ck9dk1mjjn3rgp8gb0v273f256rkb8rq6zd9nq3"))))
+                "0wpw0fy6xgji3dlp6ncll9dr62dya8psvvxz3rbjk9irhalh786n"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -2131,7 +2131,7 @@ generator targetting AMD hardware.")
         #~(append #$flags
                   '("-DLLVM_TARGETS_TO_BUILD=AMDGPU;X86")))))))
 
-(define-public lld-rocm (make-lld-rocm lld-20))
+(define-public lld-rocm (make-lld-rocm lld-22))
 
 (define-public lld-wrapper-rocm
   (package
@@ -2140,7 +2140,7 @@ generator targetting AMD hardware.")
 
 (define-public libomp-rocm
   (package
-    (inherit libomp-20)
+    (inherit libomp-22)
     (name "libomp-rocm")
     (version (package-version llvm-rocm))
     (source (package-source llvm-rocm))
@@ -2314,9 +2314,9 @@ the ROCm device libraries, and the ROCr runtime.")))
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "0dkk65y6abf7bzv10q1ch3dyzj4d5y89qhh43jn189l861d6pzs0"))))
+        (base32 "06jcqasc2faykycbcvdnb9z99ly956dazpcf0sgadvhx0pxjcfv3"))))
     (build-system cmake-build-system)
-    (inputs (list llvm-20 clang-20 python-3))
+    (inputs (list llvm-22 clang-22 python-3))
     (synopsis
      "Tool for use with clang to analyze #includes in C and C++ source files")
     (home-page "https://github.com/include-what-you-use/include-what-you-use")

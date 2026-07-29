@@ -67,7 +67,7 @@
 ;; - llvm.scm
 ;; and update the hashes of the affected packages.
 
-(define %rocm-version "7.1.1")
+(define %rocm-version "7.2.4")
 
 ;; ROCm-systems derived packages belong here.
 
@@ -81,7 +81,7 @@
     (file-name (git-file-name "rocm-systems" %rocm-version))
     (sha256
      (base32
-      "056dwpkddjj5gq4xys1vbca0znq4qlhqnfdsgp1y9c5y9avqfkxx"))
+      "0jm4kfyf2qgyr9b746njklkb2fhr6c0h8dm8rv4sq1d6ds4g0bvl"))
     (patches
      (search-patches
       "rocclr-5.6.0-enable-gfx800.patch"
@@ -314,7 +314,7 @@ available to ROCm and show their properties.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "19jyymisxiikphzmq6h8vy5cg0r5dz3lxr5wvdf44frb8wxr8vla"))))
+                "1gflvkvj66izik8n1af80qkda3z5nyn3g35h36br9mhdhb6a73l1"))))
     (build-system cmake-build-system)
     (arguments `(#:tests? #f))          ; Tests try to use git commit
     (native-inputs (list git-minimal/pinned))
@@ -364,7 +364,7 @@ particular CPU vendor or architecture.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "03icj943x9qhilw112qbp8lc974f949qz0hc7gn1iv8q9zn2pcp8"))
+                "16vdfi8phdx3j60f7qjzpa9cgfha724952y23hh86j59xpswqzaj"))
               (patches
                (search-patches
                 "rocm-bandwidth-test-take-default-gpus-from-environment.patch"
@@ -506,7 +506,7 @@ the system in terms of memory pools and their agents.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "10qjisjz4shsznh61in6zjjzsag49mdzj1ahclsyxhh5qvxvfrq4"))
+                "1vcc7wh6ny5wmvnwmh283al8cpzw17jdrzxi4haiyckacd39nbcv"))
               (patches
                (search-patches "amd-smi-python.patch"
                                "amd-smi-newer-libdrm.patch"))))
@@ -671,6 +671,7 @@ runtime libraries by the ROCprofiler (v2) library.")
   (package
     (name "rocm-core")
     (version %rocm-version)
+    ;; TODO: Switch to (source %rocm-systems-origin).
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -679,7 +680,7 @@ runtime libraries by the ROCprofiler (v2) library.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "1a0sp50vql4nl6h19frpf1swka8j2hwmy0iaw8l1lbgvpd3hyr6x"))))
+                "0wbdrpywd8njdpr62s2flig4y0q8mg85s19h4cxdc0l53hqgm802"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -766,9 +767,7 @@ moves.")
   (package
     (name "rccl")
     (version %rocm-version)
-    ;; TODO: Switch to
-    ;; (source %rocm-systems-origin)
-    ;; with %rocm-version 7.1.3
+    ;; TODO: Switch to (source %rocm-systems-origin).
     (source
      (origin
        (method git-fetch)
@@ -778,7 +777,7 @@ moves.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0k1k181az3hifripd99srvshq9bw9kj2p77z5nw7zmnydbfc7vny"))))
+         "0rasi5dg61y5h1ji2hqykk8pzkfsp50yzl135v4yvannh1h10lh3"))))
     (build-system cmake-build-system)
     (arguments
      (list

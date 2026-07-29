@@ -43,7 +43,7 @@
 ;; - llvm.scm
 ;; and update the hashes of the affected packages.
 
-(define %rocm-version "7.1.1")
+(define %rocm-version "7.2.4")
 
 (define-public hipify
   (package
@@ -57,7 +57,7 @@
               (commit (string-append "rocm-" version))))
        (file-name (git-file-name name (string-append "rocm-" version)))
        (sha256
-        (base32 "153nzm292sp9m52dkjss5bf3971p5nwi38dw49pnlc1g00f4bc9m"))))
+        (base32 "1msnj5b32f23bl8p36ikgq69pbnd7bncsxhgax7v8mxdhyfjab9c"))))
     (build-system cmake-build-system)
     (arguments
      (list

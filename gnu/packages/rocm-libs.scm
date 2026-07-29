@@ -56,11 +56,11 @@
 ;; - llvm.scm
 ;; and update the hashes of the affected packages.
 
-(define %rocm-version "7.1.1")
+(define %rocm-version "7.2.4")
 (define %rocm-libraries-url "https://github.com/ROCm/rocm-libraries")
 
 ;; Needed by some CMake scripts, should correspond to %rocm-version
-(define %rocm-libraries-commit "f322e9ab6100cc638959e2caf636043faec9124e")
+(define %rocm-libraries-commit "62b034fa187c01e6287bee67d31d1f8d17bd8081")
 
 (define rocm-libraries-monorepo
   (origin
@@ -69,7 +69,7 @@
            (url %rocm-libraries-url)
            (commit (string-append "rocm-" %rocm-version))))
     (file-name (git-file-name "rocm-libraries" %rocm-version))
-    (sha256 (base32 "0jyjhkg1xlvziip29wqsvh386qy72018y114cx0x3cgfd8qy1dh0"))))
+    (sha256 (base32 "1ss3zyqd24ychg2qnapf7fhl3craq2q2y4crbavig4yllciicahm"))))
 
 (define* (rocm-library-source name
                               #:key (patches '())
@@ -271,7 +271,7 @@ configurations deterministically based on compute and memory latencies.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1wff80vd1x1vcg3n56qlc9hdabk9svz6qk0sznycjwzbsmpfb0mr"))
+         "0fmgdqldbkq7frwrnf8gh5hyhcyy87kda7ifr1b0wfxy4sbv0abi"))
        (patches
         (search-patches "tensile-copy-if-not-exist.patch"))))
     (build-system pyproject-build-system)
@@ -347,7 +347,7 @@ applications running on AMD GPUs.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1l577sd88f4f46am6w81n7rbswx39zy602xbqrk3zqb156k14s2s"))))
+         "1mm3inhr6drnvw121lr8ajbdrzymjkipq4zl8b20zijgka4df9fp"))))
     (build-system cmake-build-system)
     (inputs (list rocblas))
     (home-page "https://rocm.docs.amd.com/projects/ROCmValidationSuite/")
@@ -562,7 +562,7 @@ for developing performant GPU-accelerated code on the AMD ROCm platform.")
          "-DCMAKE_CXX_COMPILER=hipcc"
          #$(string-append "-DAMDGPU_TARGETS="
                           (current-amd-gpu-targets-string)))))
-    (inputs (list rocm-hip-runtime rocprim))
+    (inputs (list rocm-hip-runtime rocprim rocblas))
     (native-inputs (list rocm-cmake rocm-toolchain))
     (properties `((amd-gpu-targets . ,%default-amd-gpu-targets)))
     (home-page %rocm-libraries-url)

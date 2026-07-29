@@ -303,7 +303,7 @@ microcontroller architecture.")))
 ;; - rocm-libs.scm
 ;; - rocm-tools.scm
 ;; - llvm.scm
-(define %rocm-gdb-version "7.1.1")
+(define %rocm-gdb-version "7.2.4")
 
 (define-public rocdbgapi
   (package
@@ -318,7 +318,7 @@ microcontroller architecture.")))
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1lq7xkfpzy9iyvp4zgqsqzvxrm5h00nq74pr999dp106zhj1j1j7"))))
+         "0ivnxp8m61lprllqghav5kky0mzgll17rrv6y7mrdwigyb0y3ara"))))
     (build-system cmake-build-system)
     (arguments
      (list
@@ -361,7 +361,7 @@ AMD's commercially available GPU architectures.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1msxz5xnm6fl2p9hzjnkaayd8x3dc0dp34ff60asr8mgxwxlcd9c"))))
+         "1ay4df45vbx177apq1mn0akrqrs5v5ipkcg6xzhpi7iin4f7ysd2"))))
     (inputs
      (modify-inputs inputs
        (prepend rocdbgapi)))
