@@ -498,6 +498,7 @@ the system in terms of memory pools and their agents.")
   (package
     (name "amd-smi")
     (version "26.2.0")
+    ;; TODO: Switch to (source %rocm-systems-origin).
     (source (origin
               (method git-fetch)
               (uri (git-reference
