@@ -378,11 +378,11 @@ applications running on AMD GPUs.")
               (substitute* '("rvs_os_helper.sh")
                 (("cat /etc/os-release|grep ^ID=|sed 's/ID=//;s/\"//g'")
                  "echo guix")))))))
+    ;; For hipconfig to be available.
+    ;; It is used in some cmake script to obtain platform.
+    (native-inputs (list rocm-toolchain))
     (inputs (list rocblas
                   rocm-hip-runtime
-                  ;; For hipconfig to be available.
-                  ;; It is used in some cmake script to obtain platform.
-                  rocm-toolchain
                   amd-smi
                   hiprand
                   rocrand

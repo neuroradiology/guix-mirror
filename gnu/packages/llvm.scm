@@ -2043,10 +2043,13 @@ existing compilers together.")
          "-DBUILD_FAT_LIBROCKCOMPILER=ON")
       ;; Tests require hip-python, which depends on several ROCm libraries
       #:tests? #f))
-    ;; For hipconfig to be available.
-    ;; It is used in some cmake script to obtain platform.
-    (inputs (list rocm-toolchain))
-    (native-inputs (list clang-rocm rocm-hip-runtime python rocm-cmake))
+    (native-inputs (list clang-rocm
+                         rocm-hip-runtime
+                         python
+                         ;; For hipconfig to be available.
+                         ;; It is used in some cmake script to obtain platform.
+                         rocm-toolchain
+                         rocm-cmake))
     (home-page "https://github.com/ROCm/rocMLIR")
     (synopsis "MLIR-based convolution and GEMM kernel generator")
     (description "rocMLIR is a MLIR-based convolution and GEMM kernel
