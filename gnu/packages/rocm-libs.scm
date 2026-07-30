@@ -623,6 +623,11 @@ is implemented in the HIP programming language.")
       #:configure-flags
       #~(list
          "-DCMAKE_CXX_COMPILER=hipcc"
+         ;; Notice: when updating check these options.
+         ;; At time of updating to rocm 7.2.4,
+         ;; develop branch has already changed these.
+         "-DBUILD_CLIENTS_SAMPLES=OFF"
+         "-DBUILD_CLIENTS_BENCHMARKS=OFF"
          #$(string-append "-DGPU_TARGETS=" (current-amd-gpu-targets-string)))
       #:phases
       #~(modify-phases %standard-phases
