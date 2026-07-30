@@ -2117,7 +2117,7 @@ IPC Router) bus.")
 (define-public libqmi
   (package
     (name "libqmi")
-    (version "1.34.0")
+    (version "1.38.0")
     (source
      (origin
        (method git-fetch)
@@ -2127,7 +2127,7 @@ IPC Router) bus.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "1m5y2sf14qd2i9mvbb68wxqlfwvpiprgz8zmcx6wb2cnjgsszmwp"))))
+         "0k24slycvk1wg5hzxiyysk2azppfbgp842d1zxrfh9lmf9zcv5kc"))))
     (build-system meson-build-system)
     (inputs
      (list
