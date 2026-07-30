@@ -2318,7 +2318,7 @@ the ROCm device libraries, and the ROCr runtime.")))
     (name "include-what-you-use")
     ;; Ensure LLVM/Clang input versions match the version declared in the release
     ;; https://github.com/include-what-you-use/include-what-you-use/blob/master/README.md#clang-compatibility
-    (version "0.24")
+    (version "0.26")
     (source
      (origin
        (method git-fetch)
