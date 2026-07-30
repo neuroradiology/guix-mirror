@@ -362,7 +362,33 @@ applications running on AMD GPUs.")
         (base32
          "1mm3inhr6drnvw121lr8ajbdrzymjkipq4zl8b20zijgka4df9fp"))))
     (build-system cmake-build-system)
-    (inputs (list rocblas))
+    (arguments
+     (list
+      #:configure-flags
+      #~(list
+         ;; Tests require googletest which is hardcoded to be downloaded
+         ;; during cmake configuration.
+         "-DRVS_BUILD_TESTS=FALSE"
+         (string-append "-DCMAKE_HIP_COMPILER_ROCM_ROOT="
+                        #$(this-package-input "rocm-hip-runtime")))
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-rvs-os-helper
+            (lambda* _
+              (substitute* '("rvs_os_helper.sh")
+                (("cat /etc/os-release|grep ^ID=|sed 's/ID=//;s/\"//g'")
+                 "echo guix")))))))
+    (inputs (list rocblas
+                  rocm-hip-runtime
+                  ;; For hipconfig to be available.
+                  ;; It is used in some cmake script to obtain platform.
+                  rocm-toolchain
+                  amd-smi
+                  hiprand
+                  rocrand
+                  hipblas-common
+                  hipblaslt
+                  yaml-cpp))
     (home-page "https://rocm.docs.amd.com/projects/ROCmValidationSuite/")
     (synopsis "ROCm system validation and diagnostics")
     (description "ROCm monitor for stress testing, detection and
