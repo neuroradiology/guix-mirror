@@ -380,7 +380,7 @@ website for more information about Yubico and the YubiKey.")
 (define-public libp11
   (package
     (name "libp11")
-    (version "0.4.18")
+    (version "0.4.19")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -389,7 +389,7 @@ website for more information about Yubico and the YubiKey.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0151j9fxxbaakckaav1brb37nxaz976idh7iyl7wvr9jzy559xbf"))))
+                "0mzwxldb55d34sipy2wqzv2khrwzh6wdfx75kzvqamrkni41yvvn"))))
     (build-system gnu-build-system)
     (arguments
      (list #:configure-flags
