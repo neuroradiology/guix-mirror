@@ -1751,10 +1751,13 @@ module with a few extra procedures.")
     (version "5.5.1")
     (source
      (origin
-       (method url-fetch)
-       (uri (pypi-uri "jaraco_test" version))
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jaraco/jaraco.test")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
        (sha256
-        (base32 "0xfkly5w4i4npi4pq1g32y8q8iijkq4pfcfs8wcjhfn4amj6212c"))))
+        (base32 "05fm8w36sm6zj3nhq8w8jrqn8cb9dwi1z5nh1zgdylamy7ld9fcd"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -1762,7 +1765,8 @@ module with a few extra procedures.")
       #:include-extras #~(list "test")))
     (native-inputs
      (list python-pytest-bootstrap
-           python-setuptools-bootstrap))
+           python-setuptools-bootstrap
+           python-setuptools-scm-bootstrap))
     (propagated-inputs
      (list python-jaraco-collections
            python-jaraco-context
