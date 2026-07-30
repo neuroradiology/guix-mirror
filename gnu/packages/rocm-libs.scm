@@ -188,11 +188,14 @@ AMD GPU assembly kernels.")
              (with-imported-modules '((guix build utils))
                #~(begin
                    (use-modules (guix build utils))
-                   (let* ((monorepo (string-append #$rocm-libraries-monorepo))
-                          (rocroller-in (string-append monorepo "/shared/rocroller"))
-                          (rocroller-out (string-append #$output "/shared/rocroller"))
-                          (mx-in (string-append monorepo "/shared/mxdatagenerator"))
-                          (mx-out (string-append #$output "/shared/mxdatagenerator")))
+                   (let ((rocroller-in #$(file-append rocm-libraries-monorepo
+                                                      "/shared/rocroller"))
+                         (rocroller-out (string-append #$output
+                                                       "/shared/rocroller"))
+                         (mx-in #$(file-append rocm-libraries-monorepo
+                                               "/shared/mxdatagenerator"))
+                         (mx-out (string-append #$output
+                                                "/shared/mxdatagenerator")))
                      (mkdir-p rocroller-out)
                      (mkdir-p mx-out)
                      (copy-recursively rocroller-in rocroller-out)
