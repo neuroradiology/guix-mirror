@@ -2084,7 +2084,7 @@ which speak the Mobile Interface Broadband Model (MBIM) protocol.")
 (define-public libqrtr-glib
   (package
     (name "libqrtr-glib")
-    (version "1.2.2")
+    (version "1.4.0")
     (source
      (origin
        (method git-fetch)
@@ -2095,7 +2095,7 @@ which speak the Mobile Interface Broadband Model (MBIM) protocol.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0bfn5kfscli0rrxvmzdl6ix5ikh0kxia7ad83rmh1hksfcwynwlh"))))
+         "06j0pzi37743vdxz5rrvcjmm5i458lp47vwbph88vc10kb0hcfyp"))))
     (build-system meson-build-system)
     (inputs
      (list libgudev libmbim))
