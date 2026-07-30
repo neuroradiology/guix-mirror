@@ -801,6 +801,7 @@ based on @code{rocPRIM}.  It is a port of the CUDA Thrust library.")
       #~(list
          "-DCMAKE_CXX_COMPILER=hipcc"
          "-DBUILD_TESTING=OFF"
+         (string-append "-DCMAKE_HIP_COMPILER_ROCM_ROOT=" #$(this-package-input "rocm-hip-runtime"))
          #$(string-append "-DGPU_TARGETS=" (current-amd-gpu-targets-string)))
       #:phases
       #~(modify-phases %standard-phases
