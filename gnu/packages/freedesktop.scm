@@ -2047,7 +2047,7 @@ these interfaces, based on the useradd, usermod and userdel commands.")
 (define-public libmbim
   (package
     (name "libmbim")
-    (version "1.30.0")
+    (version "1.34.0")
     (source
      (origin
        (method git-fetch)
@@ -2057,7 +2057,7 @@ these interfaces, based on the useradd, usermod and userdel commands.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "00kbjvpka51zrfjigzd3rk6r4x8hkg1xfj7d9zl9lccysnxyjx5h"))))
+         "1qbsly3cxxsfy9xsshf36k1276ipwf26mj5zxipp3qaaards651n"))))
     (build-system meson-build-system)
     (native-inputs
      (list `(,glib "bin")               ;for glib-mkenums
