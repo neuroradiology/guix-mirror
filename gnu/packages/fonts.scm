@@ -67,7 +67,7 @@
 ;;; Copyright © 2025 Kurome <hunt31999@gmail.com>
 ;;; Copyright © 2025 Gabriel Santos <gabrielsantosdesouza@disroot.org>
 ;;; Copyright © 2025 Liam Hupfer <liam@hpfr.net>
-;;; Copyright © 2025 Evgeny Pisemsky <mail@pisemsky.site>
+;;; Copyright © 2025-2026 Evgeny Pisemsky <mail@pisemsky.site>
 ;;; Copyright © 2025 Lee Thompson <lee.p.thomp@gmail.com>
 ;;; Copyright © 2025 Alexandre Hannud Abdo <abdo@member.fsf.org>
 ;;; Copyright © 2026 Luis Guilherme Coelho <lgcoelho@disroot.org>
@@ -281,6 +281,46 @@ a calm and distinguished feeling.")
     (synopsis "Upright italic font")
     (description "Artifika is an upright italic font for fashionable display
 titling.")
+    (license license:silofl1.1)))
+
+(define-public font-babelstone-flags
+  (package
+    (name "font-babelstone-flags")
+    (version "4.13")
+    (source
+     (file-union
+      "font-babelstone-flags-source"
+      `(("LICENSE.txt"
+         ,(origin
+            (method url-fetch)
+            (uri "https://www.babelstone.co.uk/Fonts/BabelStoneOFL.txt")
+            (sha256
+             (base32 "0rhb5zn3bb1zra1fzi1hx9vcp214qfv334kg9vlk4610x7jbdcfj"))))
+        ("BabelStoneFlags.ttf"
+         ,(origin
+            (method url-fetch)
+            (uri "https://www.babelstone.co.uk/Fonts/Download/BabelStoneFlags.ttf")
+            (sha256
+             (base32 "1d2c5j99qf209l82w7gf137m965cpzxa6fplfqd98z959kha7z14"))))
+        ("BabelStoneFlags.woff"
+         ,(origin
+            (method url-fetch)
+            (uri "https://www.babelstone.co.uk/Fonts/WOFF/BabelStoneFlags.woff")
+            (sha256
+             (base32 "0pbd0kdhlxsqlk36z47xcl80yamxrbpvd7fjcknv1s0yn95rd8r8"))))
+        ("BabelStoneFlags.woff2"
+         ,(origin
+            (method url-fetch)
+            (uri "https://www.babelstone.co.uk/Fonts/WOFF/BabelStoneFlags.woff2")
+            (sha256
+             (base32 "0mkpipg1f06hv2vbi0g84m4z8lagy7g5l9ff14ydlgf8x0ya8baz")))))))
+    (build-system font-build-system)
+    (home-page "https://www.babelstone.co.uk/Fonts/Flags.html")
+    (synopsis "Multicolour flag glyphs")
+    (description
+     "BabelStone Flags is a font that supports multicolour flag glyphs for
+Unicode character sequences representing various national, sub-national,
+supra-national, and miscellaneous flags.")
     (license license:silofl1.1)))
 
 (define-public font-cardo
