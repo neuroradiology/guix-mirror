@@ -238,7 +238,8 @@ SQL, Key/Value, XML/XQuery or Java Object storage for their data model.")
     ;; files are covered by the 3-clause BSD license.
     (license (list license:agpl3+ license:bsd-3))))
 
-(define-public bdb bdb-6)
+;; bdb-6 is AGPL licensed
+(define-public bdb bdb-5.3)
 
 (define-public gdbm
   (package
