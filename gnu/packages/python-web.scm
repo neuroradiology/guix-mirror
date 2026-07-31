@@ -13236,6 +13236,7 @@ translate entities on HTML strings, among other things.")
        (uri (git-reference
               (url "https://github.com/ubernostrum/webcolors")
               (commit version)))
+       (file-name (git-file-name name version))
        (sha256
         (base32 "1wknzir5252y30wcpwxb04ngmrdw1llzqmrpiajyhkm81x2lgrym"))))
     (build-system pyproject-build-system)
