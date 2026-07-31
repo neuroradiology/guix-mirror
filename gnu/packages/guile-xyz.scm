@@ -3507,7 +3507,7 @@ wrap G-Golf applications when writing a Guix package.")))
 (define-public guile-wayland-scm-socket
   (package
     (name "guile-wayland-scm-socket")
-    (version "0.0.3")
+    (version "0.0.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -3516,7 +3516,7 @@ wrap G-Golf applications when writing a Guix package.")))
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0xxran6690777d64i01ap3a76zjm3panfpplljpvsdzdxhbccbld"))))
+                "1zbyabk004dsh3kya42xpfgyykq8jqs55iimcnj2sf7zq0d1qkdf"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -3581,7 +3581,7 @@ Probably can be replaced with guile's built-ins: @code{fdes->ports},
 (define-public guile-wayland-scm-shm
   (package
     (name "guile-wayland-scm-shm")
-    (version "0.0.3")
+    (version "0.0.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -3590,7 +3590,7 @@ Probably can be replaced with guile's built-ins: @code{fdes->ports},
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0xxran6690777d64i01ap3a76zjm3panfpplljpvsdzdxhbccbld"))))
+                "1zbyabk004dsh3kya42xpfgyykq8jqs55iimcnj2sf7zq0d1qkdf"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -3653,7 +3653,7 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
 (define-public guile-wayland-scm
   (package
     (name "guile-wayland-scm")
-    (version "0.0.3")
+    (version "0.0.8")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -3662,7 +3662,7 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0xxran6690777d64i01ap3a76zjm3panfpplljpvsdzdxhbccbld"))))
+                "1zbyabk004dsh3kya42xpfgyykq8jqs55iimcnj2sf7zq0d1qkdf"))))
     (build-system gnu-build-system)
     (arguments
      (list
@@ -3713,7 +3713,8 @@ Probably can be replaced with guile's built-in file-descriptor procedures.")
                      (info (string-append share "/info/")))
                 (mkdir-p info)
                 (invoke "makeinfo" "wayland-scm.texi" "-o" info)))))))
-    (native-inputs (list guile-3.0 pkg-config texinfo autoconf automake))
+    (native-inputs (list guile-3.0-latest pkg-config texinfo autoconf automake
+                         weston gnu-make bash))
     (inputs (list wayland wayland-protocols))
     (propagated-inputs (list guile-wayland-scm-socket guile-wayland-scm-shm))
     (synopsis "Mostly R7RS-compliant Guile Scheme client bindings for Wayland")
