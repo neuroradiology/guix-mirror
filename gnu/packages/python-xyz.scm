@@ -255,7 +255,6 @@
   #:use-module (gnu packages inkscape)
   #:use-module (gnu packages iso-codes)
   #:use-module (gnu packages java)
-  #:use-module (gnu packages javascript)
   #:use-module (gnu packages jupyter)
   #:use-module (gnu packages kerberos)
   #:use-module (gnu packages less)
@@ -4945,90 +4944,10 @@ support for shorthand links to GitHub users, repositories, issues and
 commits.")
     (license license:bsd-3)))
 
-(define-public python-mkdocs-material
-  (package
-    (name "python-mkdocs-material")
-    (version "7.3.6")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-              (url "https://github.com/squidfunk/mkdocs-material")
-              (commit version)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "06ghwidcdqimx6jc6yz1zdbyc8rqklkwj5h5cxsihazh0f52fivk"))
-       (modules '((guix build utils)))
-       (snippet
-        ;; TODO There are still bundled assets and minified JS.
-        #~(delete-file-recursively "material/assets/javascripts/lunr/min"))))
-    (build-system pyproject-build-system)
-    (arguments
-     (list
-      #:tests? #f                       ; No tests.
-      #:phases
-      #~(let ((symlink-js
-               (lambda (inputs)
-                 (for-each
-                  (lambda (lang)
-                    (let* ((filename (string-append "lunr." lang ".min.js"))
-                           (file (string-append "share/javascript/" filename)))
-                      (symlink (search-input-file inputs file) filename)))
-                  (list "ar" "da" "de" "es" "fi" "fr" "hu" "it" "ja" "multi"
-                        "nl" "no" "pt" "ro" "ru" "stemmer.support" "sv" "tr"
-                        "vi")))))
-          (modify-phases %standard-phases
-          ;; Requirement mkdocs-material-extensions
-          ;; in-turn requires mkdocs-material. This causes
-          ;; circular dependency, so we remove this requirement.
-          (add-after 'unpack 'patch-requirements
-            (lambda _
-              (substitute* "requirements.txt"
-                (("mkdocs-material-extensions.*$")
-                 ""))))
-          (add-after 'ensure-no-mtimes-pre-1980 'inject-javascript-assets
-            (lambda* (#:key inputs #:allow-other-keys)
-              (mkdir-p "material/assets/javascripts/lunr/min")
-              (with-directory-excursion "material/assets/javascripts/lunr/min"
-                (symlink-js inputs))))
-          (add-after 'wrap 'replace-javascript-assets
-            (lambda* (#:key inputs outputs #:allow-other-keys)
-              (let* ((site (site-packages inputs outputs))
-                     (js-assets (string-append site "/material/"
-                                               "assets/javascripts")))
-                (with-directory-excursion js-assets
-                  (delete-file-recursively "lunr/min")
-                  (mkdir-p "lunr/min")
-                  (with-directory-excursion "lunr/min"
-                    (symlink-js inputs))))))))))
-    (native-inputs (list python-setuptools))
-    (inputs (list js-lunr-ar
-                  js-lunr-da
-                  js-lunr-de
-                  js-lunr-es
-                  js-lunr-fi
-                  js-lunr-fr
-                  js-lunr-hu
-                  js-lunr-it
-                  js-lunr-ja
-                  js-lunr-nl
-                  js-lunr-no
-                  js-lunr-pt
-                  js-lunr-ro
-                  js-lunr-ru
-                  js-lunr-sv
-                  js-lunr-tr
-                  js-lunr-vi
-                  js-lunr-multi
-                  js-lunr-stemmer-support))
-    (propagated-inputs
-     (list python-markdown python-mkdocs python-pygments
-           python-pymdown-extensions))
-    (home-page "https://squidfunk.github.io/mkdocs-material/")
-    (synopsis "Material Design theme for MkDocs")
-    (description "This package provides a theme plugin for the static site
-generator MkDocs.")
-    (license license:expat)))
+;; Deprecated on <2026-11-05>.
+(define-deprecated/public-alias
+  python-mkdocs-material (@ (gnu packages python-web)
+                            python-mkdocs-material))
 
 (define-public python-nanobind
   (package
