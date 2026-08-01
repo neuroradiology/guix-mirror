@@ -7,6 +7,7 @@
 ;;; Copyright © 2022 jgart <jgart@dismail.de>
 ;;; Copyright © 2023 Zheng Junjie <873216071@qq.com>
 ;;; Copyright © 2025 Nicolas Graves <ngraves@ngraves.fr>
+;;; Copyright © 2026 Anderson Torres <anderson.torres.8519@gmail.com>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -25,9 +26,11 @@
 
 (define-module (gnu packages esolangs)
   #:use-module (gnu packages)
+  #:use-module (gnu packages autotools)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages bison)
   #:use-module (gnu packages compiler-tools)
+  #:use-module (gnu packages file)
   #:use-module (gnu packages gd)
   #:use-module (gnu packages groff)
   #:use-module (gnu packages image)
@@ -38,6 +41,7 @@
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages readline)
   #:use-module (gnu packages tcl)
+  #:use-module (gnu packages texinfo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system gnu)
@@ -76,6 +80,39 @@
 written in C.  It supports several @dfn{fingerprints} (opt-in language extensions
 identified by unique ID codes).")
     (license license:gpl3)))
+
+(define-public intercal
+  (package
+    (name "intercal")
+    (version "0.34")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.com/esr/intercal")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0zgnip8ws0mgvcl62v8k5vk1fc0l2jwldzy92rqnw7vw89myjy4b"))
+       (patches
+        ;; Patch to fix beer tests. See:
+        ;; <https://gitlab.com/esr/intercal/-/commit/06f2024649fe92471d4b35a1b5c22fbbf12cbb25>
+        (search-patches "intercal-0.34-fix-tests.patch"))))
+    (build-system gnu-build-system)
+    (native-inputs
+     (list autoconf
+           automake
+           bison
+           file                         ; For tests.
+           flex
+           texinfo))
+    (home-page "http://www.catb.org/~esr/intercal/")
+    (synopsis "Compiler for INTERCAL")
+    (description
+     "@acronym{INTERCAL, Compiler Language With No Pronounceable Acronym} is
+the original esoteric language, a farrago of features that will test the
+mettle of any programmer and bend the minds of most.")
+    (license license:gpl2+)))
 
 (define-public lolcode-lci
   ;; Use the latest commit as the last release is from 2014 with Python 2.

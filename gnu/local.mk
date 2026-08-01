@@ -1673,6 +1673,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/iniparser-remove-fetchcontent-usage.patch		\
   %D%/packages/patches/inkscape-libxml2.patch		\
   %D%/packages/patches/instead-use-games-path.patch		\
+  %D%/packages/patches/intercal-0.34-fix-tests.patch
   %D%/packages/patches/intltool-perl-compatibility.patch	\
   %D%/packages/patches/insight-toolkit-fix-build.patch			\
   %D%/packages/patches/irrlicht-use-system-libs.patch		\
