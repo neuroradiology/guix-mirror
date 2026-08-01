@@ -158,7 +158,7 @@
 ;;; Copyright © 2025 Lee Thompson <lee.p.thomp@gmail.com>
 ;;; Copyright @ 2025 Amy Pillow <amypillow@lavache.com>
 ;;; Copyright © 2025 Kurome <hunt31999@gmail.org>
-;;; Copyright © 2025 Anderson Torres <anderson.torres.8519@gmail.com>
+;;; Copyright © 2025-2026 Anderson Torres <anderson.torres.8519@gmail.com>
 ;;; Copyright © 2025 Jake Forster <jakecameron.forster@gmail.com>
 ;;; Copyright @ 2025 Andrew Wong <wongandj@icloud.com>
 ;;; Copyright @ 2025 Nik Gaffney <nik@fo.am>
@@ -326,6 +326,7 @@
   #:use-module (gnu packages finance)
   #:use-module (gnu packages ocaml)
   #:use-module (gnu packages erlang)
+  #:use-module (gnu packages esolangs)
   #:use-module (gnu packages search)
   #:use-module (gnu packages ssh)
   #:use-module (gnu packages statistics)
@@ -17398,6 +17399,21 @@ automatically.")
 mode-specific key bindings.  It is intended for use as a library only; see
 package @code{emacs-major-mode-hydra} for a user-friendly interface.")
     (license license:gpl3+)))
+
+(define-public emacs-intercal-mode
+  (package
+    (inherit intercal)
+    (name "emacs-intercal-mode")
+    (native-inputs (list))
+    (inputs (list))
+    (outputs (list "out"))
+    (build-system emacs-build-system)
+    (arguments
+     (list #:lisp-directory "etc"))
+    (synopsis "Emacs major mode for editing INTERCAL source code")
+    (description
+     "@code{intercal-mode} provides an Emacs major mode for editing INTERCAL
+source code.")))
 
 (define-public emacs-interleave
   (package
