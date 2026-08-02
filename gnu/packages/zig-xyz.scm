@@ -547,6 +547,35 @@ Scripty supports only the basic syntax necessary to build expressions that can:
 profiler (@pxref{https://tracy.nereid.pl}).")
       (license license:expat))))
 
+(define-public zig-uucode
+  (package
+    (name "zig-uucode")
+    (version "0.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/jacobsandlund/uucode")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1a3lrmbpc4ifdj1z6ra2b3xnfwh784q2bx835pz58hwpc2pf3flc"))))
+    (build-system zig-build-system)
+    (arguments
+     (list
+      #:zig zig-0.15
+      #:tests? #f ; FIXME: Enable tests!
+      #:install-source? #t))
+    (home-page "https://github.com/jacobsandlund/uucode")
+    (synopsis "Fast unicode library written in Zig")
+    (description
+     "A fast and flexible unicode library written in Zig that is fully
+configurable at build time.")
+    (license (list license:expat
+                   (license:non-copyleft "file:///licenses/LICENSE_Bjoern_Hoehrmann")
+                   license:unicode))))
+
 (define-public zig-wayland
   (package
     (name "zig-wayland")
