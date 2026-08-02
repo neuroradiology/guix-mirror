@@ -9697,7 +9697,7 @@ asynchronously.")
            python-setuptools
            python-tomli))
     (propagated-inputs
-     (list python-packaging python-idna python-multidict python-propcache))
+     (list python-idna python-multidict python-propcache))
     (home-page "https://github.com/aio-libs/yarl/")
     (synopsis "Yet another URL library")
     (description "@code{yarl} module provides handy @code{URL} class
