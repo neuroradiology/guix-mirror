@@ -50,6 +50,7 @@
 ;;; Copyright © 2026 orahcio <orahcio@gmail.com>
 ;;; Copyright © 2026 Sughosha <sughosha@disroot.org>
 ;;; Copyright © 2026 Tomás Ortín Fernández (quanrong) <quanrong@mailbox.org>
+;;; Copyright © 2026 Konstantin Suntsov <protvin@disroot.org>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -819,6 +820,45 @@ access to servers running the Discord protocol.")
 used by Pidgin and Bitlbee, among others, to access
 @uref{https://mattermost.com/, Mattermost} servers.")
       (license license:gpl3+))))
+
+(define-public purple-teams
+  (package
+    (name "purple-teams")
+    (version "2026-06-15")
+    (home-page "https://codeberg.org/EionRobb/purple-teams")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://codeberg.org/EionRobb/purple-teams")
+              (commit (string-append "daily-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "03mdalh0zkyb1dybp0k47ksmw3bw1aynrzkbpfkzwrs8afcjbqni"))))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)) ; no "configure" script
+      #:make-flags #~(list (string-append "PLUGIN_VERSION=" #$version)
+                           (string-append "TEAMS_DEST="
+                                          #$output
+                                          "/lib/purple-2")
+                           (string-append "TEAMS_ICONS_DEST="
+                                          #$output
+                                          "/share/pixmaps/pidgin/protocols")
+                           (string-append "CC=" #$(cc-for-target)))
+      ;; no tests
+      #:tests? #f))
+    (inputs (list glib json-glib pidgin))
+    (native-inputs (list pkg-config))
+    (synopsis "Purple plug-in to access Teams instant messaging")
+    (description
+     "Purple-Teams is a plug-in for Purple, the instant messaging library
+used by Pidgin and Bitlbee, among others, to access
+@uref{https://teams.live.com/, Microsoft Teams}.")
+    (license license:gpl3+)))
 
 (define-public hexchat
   (package
