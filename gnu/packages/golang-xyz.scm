@@ -16010,6 +16010,85 @@ This package is a Go library, for @command{evtest} and @code{uinputtest}, use
 @code{go-evdev}.")
     (license license:expat)))
 
+(define-public go-github-com-huandu-go-assert
+  (package
+    (name "go-github-com-huandu-go-assert")
+    (version "1.1.6")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/huandu/go-assert")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1a6plaj8vjwszflkvqvk3d37sszbqjpd7i85ddn704f1bpxn67nf"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/huandu/go-assert"))
+    (propagated-inputs (list go-github-com-davecgh-go-spew))
+    (home-page "https://github.com/huandu/go-assert")
+    (synopsis "Package")
+    (description
+     "Package assert provides developer a way to assert expression and output useful
+contextual information automatically when a case fails.  With this package, we
+can focus on writing test code without worrying about how to print lots of
+verbose debug information for debug.")
+    (license license:expat)))
+
+(define-public go-github-com-huandu-go-clone
+  (package
+    (name "go-github-com-huandu-go-clone")
+    (version "1.7.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/huandu/go-clone")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "15lf5131m95x1s68i0hz844qaalpm61v9bywd65myqp1rfd1l352"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/huandu/go-clone"))
+    (propagated-inputs (list go-github-com-huandu-go-assert))
+    (home-page "https://github.com/huandu/go-clone")
+    (synopsis "go-clone: Clone any Go data structure deeply and thoroughly")
+    (description
+     "Package clone provides functions to deep clone any Go data.  It also provides a
+wrapper to protect a pointer from any unexpected mutation.")
+    (license license:expat)))
+
+(define-public go-github-com-huandu-go-sqlbuilder
+  (package
+    (name "go-github-com-huandu-go-sqlbuilder")
+    (version "1.42.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/huandu/go-sqlbuilder")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "14il349a3ybrmpk3sksryxfa8s94frl2wfjkiwgg1mrfal4r670a"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/huandu/go-sqlbuilder"))
+    (propagated-inputs (list go-github-com-huandu-go-assert
+                             go-github-com-huandu-go-clone
+                             go-github-com-huandu-xstrings))
+    (home-page "https://github.com/huandu/go-sqlbuilder")
+    (synopsis "SQL builder for Go")
+    (description
+     "Package sqlbuilder is a flexible and powerful tool to build SQL string and
+associated args.")
+    (license license:expat)))
+
 (define-public go-github-com-huandu-xstrings
   (package
     (name "go-github-com-huandu-xstrings")
