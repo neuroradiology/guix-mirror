@@ -1485,8 +1485,7 @@ version control system (like Git) to determine project versions.")
            python-setuptools-scm-bootstrap))
     (propagated-inputs
      (list python-more-itertools
-           python-typeguard
-           python-typing-extensions))
+           python-typeguard))
     (home-page "https://github.com/jaraco/inflect")
     (synopsis "Correctly generate plurals, singular nouns, ordinals, indefinite articles")
     (description
