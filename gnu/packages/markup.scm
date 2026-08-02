@@ -715,8 +715,6 @@ one-click export to web browser.")
      (list python-parameterized
            python-pytest
            python-setuptools))
-    (propagated-inputs
-     (list python-pygments))
     (home-page "https://github.com/miyuchina/mistletoe")
     (synopsis "Extensible Markdown parser in pure Python")
     (description
