@@ -1346,7 +1346,6 @@ reflected in the package visible to Python, without needing a reinstall.")
      (list python-packaging
            python-pathspec
            python-pluggy
-           python-tomli
            python-trove-classifiers))
     (home-page "https://hatch.pypa.io/latest/")
     (synopsis "Modern, extensible Python build backend")
