@@ -22459,6 +22459,144 @@ parsing.")
      "@code{geohash} provides encoding and decoding of string and integer geohashes.")
     (license license:expat)))
 
+(define-public go-github-com-moby-buildkit
+  (package
+    (name "go-github-com-moby-buildkit")
+    (version "0.32.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/moby/buildkit")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "13kcdgr1ijzs6cpgyzlbvv2cw707x4ypssagk18ah1sxg96fs39b"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:go go-1.26
+      #:import-path "github.com/moby/buildkit"))
+    (propagated-inputs (list go-github-com-agext-levenshtein
+                        go-github-com-armon-circbuf
+                        go-github-com-aws-aws-sdk-go-v2
+                        go-github-com-aws-aws-sdk-go-v2-config
+                        go-github-com-aws-aws-sdk-go-v2-credentials
+                        go-github-com-aws-aws-sdk-go-v2-feature-s3-transfermanager
+                        go-github-com-aws-aws-sdk-go-v2-service-s3
+                        go-github-com-aws-smithy-go
+                        go-github-com-azure-azure-sdk-for-go-sdk-azcore
+                        go-github-com-azure-azure-sdk-for-go-sdk-azidentity
+                        go-github-com-azure-azure-sdk-for-go-sdk-storage-azblob
+                        go-github-com-cespare-xxhash-v2
+                        go-github-com-containerd-accelerated-container-image
+                        go-github-com-containerd-console
+                        go-github-com-containerd-containerd-api
+                        go-github-com-containerd-containerd-v2
+                        go-github-com-containerd-continuity
+                        go-github-com-containerd-errdefs
+                        go-github-com-containerd-fuse-overlayfs-snapshotter-v2
+                        go-github-com-containerd-go-cni
+                        go-github-com-containerd-go-runc
+                        go-github-com-containerd-log
+                        go-github-com-containerd-nydus-snapshotter
+                        go-github-com-containerd-platforms
+                        go-github-com-containerd-stargz-snapshotter
+                        go-github-com-containerd-stargz-snapshotter-estargz
+                        go-github-com-containerd-typeurl-v2
+                        go-github-com-containernetworking-plugins
+                        go-github-com-coreos-go-systemd-v22
+                        go-github-com-distribution-reference
+                        go-github-com-docker-cli
+                        go-github-com-docker-go-units
+                        go-github-com-gofrs-flock
+                        go-github-com-gohugoio-hashstructure
+                        go-github-com-google-go-cmp
+                        go-github-com-google-shlex
+                        go-github-com-hashicorp-go-cleanhttp
+                        go-github-com-hashicorp-go-immutable-radix-v2
+                        go-github-com-hashicorp-golang-lru-v2
+                        go-github-com-hiddeco-sshsig
+                        go-github-com-in-toto-in-toto-golang
+                        go-github-com-klauspost-compress
+                        go-github-com-microsoft-go-winio
+                        go-github-com-microsoft-hcsshim
+                        go-github-com-moby-docker-image-spec
+                        go-github-com-moby-go-archive
+                        go-github-com-moby-locker
+                        go-github-com-moby-patternmatcher
+                        go-github-com-moby-policy-helpers
+                        go-github-com-moby-profiles-seccomp
+                        go-github-com-moby-sys-mountinfo
+                        go-github-com-moby-sys-reexec
+                        go-github-com-moby-sys-signal
+                        go-github-com-moby-sys-user
+                        go-github-com-moby-sys-userns
+                        go-github-com-morikuni-aec
+                        go-github-com-opencontainers-go-digest
+                        go-github-com-opencontainers-image-spec
+                        go-github-com-opencontainers-runtime-spec
+                        go-github-com-opencontainers-selinux
+                        go-github-com-package-url-packageurl-go
+                        go-github-com-pelletier-go-toml-v2
+                        go-github-com-pkg-errors
+                        go-github-com-pkg-profile
+                        go-github-com-planetscale-vtprotobuf
+                        go-github-com-pmezard-go-difflib
+                        go-github-com-prometheus-client-golang
+                        go-github-com-prometheus-procfs
+                        go-github-com-protonmail-go-crypto
+                        go-github-com-serialx-hashring
+                        go-github-com-sigstore-sigstore-go
+                        go-github-com-sirupsen-logrus
+                        go-github-com-spdx-tools-golang
+                        go-github-com-stretchr-testify
+                        go-github-com-tonistiigi-dchapes-mode
+                        go-github-com-tonistiigi-fsutil
+                        go-github-com-tonistiigi-go-actions-cache
+                        go-github-com-tonistiigi-go-archvariant
+                        go-github-com-tonistiigi-go-csvvalue
+                        go-github-com-tonistiigi-units
+                        go-github-com-tonistiigi-vt100
+                        go-github-com-urfave-cli-v3
+                        go-github-com-vishvananda-netlink
+                        go-github-com-vishvananda-netns
+                        go-go-etcd-io-bbolt
+                        go-go-opentelemetry-io-contrib-instrumentation-google-golang-org-grpc-otelgrpc
+                        go-go-opentelemetry-io-contrib-instrumentation-net-http-httptrace-otelhttptrace
+                        go-go-opentelemetry-io-contrib-instrumentation-net-http-otelhttp
+                        go-go-opentelemetry-io-otel
+                        go-go-opentelemetry-io-otel-exporters-jaeger
+                        go-go-opentelemetry-io-otel-exporters-otlp-otlpmetric-otlpmetricgrpc
+                        go-go-opentelemetry-io-otel-exporters-otlp-otlpmetric-otlpmetrichttp
+                        go-go-opentelemetry-io-otel-exporters-otlp-otlptrace
+                        go-go-opentelemetry-io-otel-exporters-otlp-otlptrace-otlptracegrpc
+                        go-go-opentelemetry-io-otel-exporters-otlp-otlptrace-otlptracehttp
+                        go-go-opentelemetry-io-otel-exporters-prometheus
+                        go-go-opentelemetry-io-otel-metric
+                        go-go-opentelemetry-io-otel-sdk
+                        go-go-opentelemetry-io-otel-sdk-metric
+                        go-go-opentelemetry-io-otel-trace
+                        go-go-opentelemetry-io-proto-otlp
+                        go-golang-org-x-crypto
+                        go-golang-org-x-exp
+                        go-golang-org-x-mod
+                        go-golang-org-x-net
+                        go-golang-org-x-sync
+                        go-golang-org-x-sys
+                        go-golang-org-x-time
+                        go-google-golang-org-genproto-googleapis-rpc
+                        go-google-golang-org-grpc
+                        go-google-golang-org-protobuf
+                        go-kernel-org-pub-linux-libs-security-libcap-cap
+                        go-tags-cncf-io-container-device-interface))
+    (home-page "https://github.com/moby/buildkit")
+    (synopsis "BuildKit")
+    (description
+     "@code{BuildKit} is a toolkit for converting source code to build artifacts in an
+efficient, expressive and repeatable manner.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-moby-docker-image-spec
   (package
     (name "go-github-com-moby-docker-image-spec")
