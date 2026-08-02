@@ -10395,28 +10395,26 @@ event loop.  It is implemented in Cython and uses libuv under the hood.")
     (outputs '("out" "doc"))
     (build-system pyproject-build-system)
     (arguments
-     `(#:test-flags
-       ;; Disable the geventlet tests because eventlet uses dnspython, which
-       ;; does not work in the build container due to lack of /etc/resolv.conf
-       '("--ignore=tests/workers/test_geventlet.py")
-       #:phases (modify-phases %standard-phases
-                  ;; XXX: The wrap phase includes native inputs on PYTHONPATH, (see
-                  ;; <https://bugs.gnu.org/25235>), leading to an inflated closure
-                  ;; size.  Override it to only add the essential entries.
-                  (replace 'wrap
-                    (lambda* (#:key native-inputs inputs outputs
-                              #:allow-other-keys)
-                      (let* ((out (assoc-ref outputs "out"))
-                             (python (assoc-ref (or native-inputs inputs)
-                                                "python"))
-                             (sitedir (string-append "/lib/python"
-                                                     (python-version python)
-                                                     "/site-packages")))
-                        (wrap-program (string-append out "/bin/gunicorn")
-                          `("PYTHONPATH" ":" prefix
-                            ,(map (lambda (output)
-                                    (string-append output sitedir))
-                                  (list python out))))))))))
+     (list
+      #:test-flags
+      ;; Disable the geventlet tests because eventlet uses dnspython, which
+      ;; does not work in the build container due to lack of /etc/resolv.conf
+      #~(list "--ignore=tests/workers/test_geventlet.py")
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; XXX: The wrap phase includes native inputs on PYTHONPATH, (see
+          ;; <https://bugs.gnu.org/25235>), leading to an inflated closure
+          ;; size.  Override it to only add the essential entries.
+          (replace 'wrap
+            (lambda* (#:key native-inputs inputs outputs
+                      #:allow-other-keys)
+              (let ((python (assoc-ref (or native-inputs inputs) "python"))
+                    (sitedir (site-packages inputs outputs)))
+                (wrap-program (string-append #$output "/bin/gunicorn")
+                  `("PYTHONPATH" ":" prefix
+                    ,(map (lambda (output)
+                            (string-append output sitedir))
+                          (list python #$output))))))))))
     (inputs (list bash-minimal))
     (native-inputs
      (list binutils ;for ctypes.util.find_library()
@@ -10429,9 +10427,7 @@ event loop.  It is implemented in Cython and uses libuv under the hood.")
            python-setuptools
            python-uvloop))
     (propagated-inputs
-     (list python-packaging
-           python-setuptools
-           python-wheel))
+     (list python-packaging))
     (home-page "https://gunicorn.org/")
     (synopsis "Python WSGI HTTP Server for UNIX")
     (description
