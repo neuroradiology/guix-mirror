@@ -13436,7 +13436,6 @@ comparison.
            python-cycler
            python-dateutil
            python-fonttools-minimal
-           python-importlib-resources
            python-kiwisolver
            python-numpy
            python-packaging
