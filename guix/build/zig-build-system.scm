@@ -36,11 +36,22 @@
 ;; https://github.com/riverwm/river/blob/master/PACKAGING.md
 
 (define (zig-source-install-path output)
-  (string-append output "/src/zig/" (strip-store-file-name output)))
+  ;; XXX: We use the same trick other language-specific packages use and RELY
+  ;; on the package-name prefix telling us that this is a Zig package.
+  (if (string-contains output "zig-")
+      (string-append output "/src/zig/" (strip-store-file-name output))
+      output))
 
 (define (zig-input-install-path input)
-  (zig-source-install-path
-   (dirname (dirname (dirname (canonicalize-path input))))))
+  ;; XXX: We use the same trick other language-specific packages use and RELY
+  ;; on the package-name prefix telling us that this is a Zig package.
+  (if (string-contains input "zig-")
+      (zig-source-install-path
+       ;; This dirname sequence assumes input is something like
+       ;; /gnu/store/...-zig-xxx-u.v.w/src/zig/zig-xxx-u.v.w
+       ;; However, if the input is a regular library, then things get tricky
+       (dirname (dirname (dirname (canonicalize-path input)))))
+      input))
 
 (define (zig-arguments)
   (define version-major+minor
