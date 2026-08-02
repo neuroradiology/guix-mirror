@@ -8983,6 +8983,36 @@ gist (https://gist.github.com/kballard/272720).")
                  (substitute* (find-files "." "\\.go$")
                    (("dario.cat/mergo") import-path)))))))))))
 
+(define-public go-github-com-data-accelerator-zdfs
+  (package
+    (name "go-github-com-data-accelerator-zdfs")
+    (version "0.1.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/data-accelerator/zdfs")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0j2xr9li2qciqdi6is82aw3fx1lm673bfddgfg3zhbpx3r95mwsy"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/data-accelerator/zdfs"))
+    (propagated-inputs (list
+                        go-github-com-containerd-accelerated-container-image
+                        go-github-com-containerd-containerd-v2
+                        go-github-com-containerd-continuity
+                        go-github-com-distribution-reference
+                        go-github-com-pkg-errors
+                        go-github-com-sirupsen-logrus
+                        go-github-com-stretchr-testify))
+    (home-page "https://github.com/data-accelerator/zdfs")
+    (synopsis #f)
+    (description #f)
+    (license license:asl2.0)))
+
 (define-public go-github-com-dave-jennifer
   (package
     (name "go-github-com-dave-jennifer")
