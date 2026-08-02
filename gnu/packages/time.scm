@@ -653,10 +653,8 @@ the C time module reports is the local timezone offset.
         (base32
          "1apa3i5fsfw28jnaaaa7jr976y5wbifl3h04id0bvplvsb9zpmy7"))))
     (build-system pyproject-build-system)
-    (propagated-inputs
-     (list python-tzdata))
     (native-inputs
-     (list python-pytest python-pytest-mock python-setuptools))
+     (list python-pytest python-pytest-mock python-setuptools python-tzdata))
     (home-page "https://github.com/regebro/tzlocal")
     (synopsis "Local timezone information for Python")
     (description
