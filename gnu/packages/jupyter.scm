@@ -672,7 +672,12 @@ Jupyter kernels such as IJulia and IRKernel.")
                   (const (display "\n"))))))
           (add-before 'check 'pre-check
             (lambda _
-              (setenv "HOME" "/tmp"))))))
+              (setenv "HOME" "/tmp")))
+          (add-before 'sanity-check 'fix-dependencies
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("traitlets; extra == 'docs'")
+                 "traitlets")))))))
     (native-inputs
      (list python-hatchling
            python-pytest))
