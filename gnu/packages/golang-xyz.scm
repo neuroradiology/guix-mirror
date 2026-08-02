@@ -21461,6 +21461,157 @@ functions in packages @code{fmt} and @code{log}.")
 requests.  Browse requests are not supported yet.")
     (license license:expat)))
 
+(define-public go-github-com-microsoft-cosesign1go
+  (package
+    (name "go-github-com-microsoft-cosesign1go")
+    (version "1.6.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/microsoft/cosesign1go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0r5rr8qvrri5xvsnx4jiqw30h5n36h03aij9j1qi49wsgxl5hmn9"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/Microsoft/cosesign1go"))
+    (propagated-inputs (list go-github-com-fxamacker-cbor-v2
+                             go-github-com-microsoft-didx509go
+                             go-github-com-pkg-errors
+                             go-github-com-sirupsen-logrus
+                             go-github-com-urfave-cli
+                             go-github-com-veraison-go-cose))
+    (home-page "https://github.com/Microsoft/cosesign1go")
+    (synopsis "cosesign1go")
+    (description
+     "This package provides a Go library to handle COSE Sign1 documents.")
+    (license license:expat)))
+
+(define-public go-github-com-microsoft-didx509go
+  (package
+    (name "go-github-com-microsoft-didx509go")
+    (version "0.0.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/microsoft/didx509go")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1s7gzlfqkyjjyhxpj95448v395fcy6x5kffj2fha8vx7g094fb0k"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/Microsoft/didx509go"))
+    (propagated-inputs (list go-github-com-lestrrat-go-jwx))
+    (home-page "https://github.com/Microsoft/didx509go")
+    (synopsis "didx509go")
+    (description "DID:x509 resolver for Go.")
+    (license license:expat)))
+
+(define-public go-github-com-microsoft-go-winio
+  (package
+    (name "go-github-com-microsoft-go-winio")
+    (version "0.6.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/microsoft/go-winio")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "09dxp536m15d3l9aibpfgs9ag55n7gqrgp5app4rcb888c6mclxm"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/Microsoft/go-winio"))
+    (propagated-inputs (list go-github-com-sirupsen-logrus go-golang-org-x-sys
+                             go-golang-org-x-tools))
+    (home-page "https://github.com/Microsoft/go-winio")
+    (synopsis "go-winio")
+    (description
+     "This package provides utilities for efficiently performing Win32 IO operations
+in Go.  Currently, this package is provides support for genreal IO and
+management of.")
+    (license license:expat)))
+
+(define-public go-github-com-microsoft-hcsshim
+  (package
+    (name "go-github-com-microsoft-hcsshim")
+    (version "0.14.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/microsoft/hcsshim")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1pj737092gs3f15d1836fc25ilai40p6vh63n8syp8yh6rm1ixlz"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/Microsoft/hcsshim"))
+    (propagated-inputs (list go-github-com-blang-semver-v4
+                             go-github-com-cenkalti-backoff-v4
+                             go-github-com-containerd-cgroups-v3
+                             go-github-com-containerd-console
+                             go-github-com-containerd-containerd-api
+                             go-github-com-containerd-containerd-v2
+                             go-github-com-containerd-errdefs
+                             go-github-com-containerd-errdefs-pkg
+                             go-github-com-containerd-go-runc
+                             go-github-com-containerd-platforms
+                             go-github-com-containerd-protobuild
+                             go-github-com-containerd-ttrpc
+                             go-github-com-containerd-typeurl-v2
+                             go-github-com-google-go-cmp
+                             go-github-com-google-go-containerregistry
+                             go-github-com-josephspurrier-goversioninfo
+                             go-github-com-linuxkit-virtsock
+                             go-github-com-mattn-go-shellwords
+                             go-github-com-microsoft-cosesign1go
+                             go-github-com-microsoft-didx509go
+                             go-github-com-microsoft-go-winio
+                             go-github-com-moby-sys-user
+                             go-github-com-open-policy-agent-opa
+                             go-github-com-opencontainers-runc
+                             go-github-com-opencontainers-runtime-spec
+                             go-github-com-pelletier-go-toml
+                             go-github-com-pkg-errors
+                             go-github-com-sirupsen-logrus
+                             go-github-com-urfave-cli
+                             go-github-com-urfave-cli-v2
+                             go-github-com-vishvananda-netlink
+                             go-github-com-vishvananda-netns
+                             go-go-etcd-io-bbolt
+                             go-go-opencensus-io
+                             go-go-uber-org-mock
+                             go-golang-org-x-sync
+                             go-golang-org-x-sys
+                             go-google-golang-org-grpc
+                             go-google-golang-org-grpc-cmd-protoc-gen-go-grpc
+                             go-google-golang-org-protobuf))
+    (home-page "https://github.com/Microsoft/hcsshim")
+    (synopsis "hcsshim")
+    (description
+     "This package contains the Golang interface for using the Windows
+@@url{https://techcommunity.microsoft.com/t5/containers/introducing-the-host-compute-service-hcs/ba-p/382332,Host
+Compute Service} (HCS) to launch and manage
+@@url{https://docs.microsoft.com/en-us/virtualization/windowscontainers/about/,Windows
+Containers}.  It also contains other helpers and functions for managing Windows
+Containers such as the Golang interface for the Host Network Service (HNS), as
+well as code for the
+@@url{https://github.com/Microsoft/hcsshim/blob/v0.14.1/internal/guest/README.md,guest
+agent} (commonly referred to as the GCS or Guest Compute Service in the
+codebase) used to support running Linux Hyper-V containers.")
+    (license license:expat)))
+
 (define-public go-github-com-minio-xxml
   (package
     (name "go-github-com-minio-xxml")
