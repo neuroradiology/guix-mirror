@@ -9526,6 +9526,7 @@ and convert DDL to BigQuery JSON schema.")
     (build-system pyproject-build-system)
     (arguments
      (list
+      #:include-extras #~(list "format" "format-nongpl")
       ;; tests: 7762 passed, 53 skipped
       #:phases
       #~(modify-phases %standard-phases
@@ -9550,6 +9551,7 @@ and convert DDL to BigQuery JSON schema.")
            python-jsonpointer
            python-rfc3339-validator
            python-rfc3986-validator
+           python-rfc3987
            python-rfc3987-syntax        ;sanity-check fails without this
            python-uri-template
            python-webcolors))
