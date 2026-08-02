@@ -1872,7 +1872,6 @@ HTTP @code{multipart/form-data} parsers and generators.")
     (propagated-inputs
      (list python-mypy-extensions
            python-pathspec
-           python-tomli
            python-typing-extensions))
     (home-page "https://www.mypy-lang.org/")
     (synopsis "Static type checker for Python")
