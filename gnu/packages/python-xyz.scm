@@ -26285,9 +26285,10 @@ in pure Python.")
      (list python-setuptools))
     ;; Source: <https://codeberg.org/atufi/rfc3987>.
     (home-page "https://pypi.org/project/rfc3987/")
-    (synopsis "Parsing and validation of URIs (RFC 3986) and IRIs (RFC 3987)")
-    (description "@code{rfc3987} provides routines for parsing and
-     validation of URIs (see RFC 3986) and IRIs (see RFC 3987).")
+    (synopsis "Parsing and validation of RFC 3986 URIs and IRIs")
+    (description "@code{rfc3987} provides routines for parsing and validation
+of @acronym{URIs,Uniform Resource Identifiers} and
+@acronym{IRIs,Internationalized Resource Identifiers} from RFC 3987.")
     (license license:gpl3+)))
 
 ;; The latest commit contains fixes for building with both python3 and python2.
