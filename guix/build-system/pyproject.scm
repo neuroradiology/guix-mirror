@@ -165,6 +165,12 @@ build-system level.")
     '(#:target #:python #:inputs #:native-inputs
       #:python-packaging #:python-pytest-guix #:sanity-check.py))
   (define native-inputs-labels (map car native-inputs))
+  (define input-labels
+    (fold delete (map car inputs) (list "maturin"
+                                        "python"
+                                        "python-minimal"
+                                        "python-wrapper"
+                                        "python-minimal-wrapper")))
   (define has-pytest?
     (or (member "python-pytest-bootstrap" native-inputs-labels)
         (member "python-pytest" native-inputs-labels)))
@@ -201,12 +207,21 @@ build-system level.")
             ,@native-inputs))
          (outputs (append outputs '(wheel)))
          (build pyproject-build)
-         (arguments (strip-keyword-arguments private-keywords arguments)))))
+         ;; Compute here, while INPUTS and NATIVE-INPUTS are still separate:
+         ;; by the time 'pyproject-build' runs, the distinction is gone.
+         (arguments (cons* #:input-labels input-labels
+                           (strip-keyword-arguments private-keywords
+                                                    arguments))))))
 
 (define* (pyproject-build name inputs
                           #:key source
                           (tests? #t)
                           (sanity-check 'major+minor+patch)
+                          (include-extras ''())
+                          (exclude-extras ''("dev"))
+                          (strict? #t)
+                          (strict-inputs? #t)
+                          (input-labels ''())
                           (configure-flags ''())
                           (backend-path #f)
                           (build-backend #f)
@@ -248,6 +263,11 @@ build-system level.")
                             #~(#:pytest-guix-options #$pytest-guix-options)
                             #~()))
                    #:sanity-check '#$sanity-check
+                   #:include-extras #$include-extras
+                   #:exclude-extras #$exclude-extras
+                   #:strict? #$strict?
+                   #:input-labels '#$input-labels
+                   #:strict-inputs? #$strict-inputs?
                    #:phases #$(if (pair? phases)
                                   (sexp->gexp phases)
                                   phases)

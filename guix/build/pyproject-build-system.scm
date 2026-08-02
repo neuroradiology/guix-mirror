@@ -310,17 +310,70 @@ builder.build_wheel(sys.argv[3], config_settings=config_settings)"
                             files)))
               bindirs)))
 
-(define* (sanity-check #:key sanity-check inputs outputs #:allow-other-keys)
+(define* (sanity-check #:key inputs outputs
+                       sanity-check include-extras exclude-extras strict?
+                       (input-labels '())
+                       (strict-inputs? #f)
+                       #:allow-other-keys)
   "Ensure packages depending on this package via setuptools work properly,
 their advertised endpoints work and their top level modules are importable
 without errors."
+  ;; INPUT-LABELS was computed in 'lower', while INPUTS were separate from
+  ;; NATIVE-INPUTS.
+  (define (search-input-directories labels dir)
+    (filter-map (match-lambda
+                  ((label . directory)
+                   (and (member label labels)
+                        (let ((site (string-append directory "/" dir)))
+                          (and (directory-exists? site) site)))))
+                inputs))
+  (define (strip-python-inputs-from-pythonpath python-paths)
+    (let ((pythonpath (getenv "GUIX_PYTHONPATH")))
+      (when pythonpath
+        (setenv "GUIX_PYTHONPATH"
+                (string-join
+                 (remove (lambda (path) (member path python-paths))
+                         (string-split pythonpath #\:))
+                 ":")))))
   (match sanity-check
     ((or 'major+minor+patch 'major+minor 'major)
-     (let ((sanity-check.py (assoc-ref inputs "sanity-check.py")))
+     (let* ((sanity-check.py (assoc-ref inputs "sanity-check.py"))
+            (python-inputs `(("python" . ,(assoc-ref inputs "python"))))
+            (site-path (site-packages python-inputs python-inputs))
+            (propagated-paths (search-input-directories input-labels site-path))
+            (python-paths (search-input-directories '("python") site-path))
+            (pythonpath (getenv "GUIX_PYTHONPATH")))
        ;; Make sure the working directory is empty (i.e. no Python modules in it)
        (with-directory-excursion "/tmp"
-         (invoke "python" sanity-check.py (site-packages inputs outputs)
-                 "--type" (symbol->string sanity-check)))))
+         (dynamic-wind
+           (lambda ()
+             (strip-python-inputs-from-pythonpath python-paths))
+           (lambda ()
+             (apply invoke "python" sanity-check.py (site-packages inputs outputs)
+                    "--type" (symbol->string sanity-check)
+                    (append
+                     (if strict?
+                         '("--strict")
+                         '())
+                     (if (null? include-extras)
+                         '()
+                         (list (string-append "--include-extras="
+                                              (string-join include-extras ","))))
+                     (if (null? exclude-extras)
+                         '()
+                         (list (string-append "--exclude-extras="
+                                              (string-join exclude-extras ","))))
+                     (if (null? propagated-paths)
+                         '()
+                         (list (string-append "--propagated-paths="
+                                              (string-join propagated-paths ":"))))
+                     (if strict-inputs?
+                         '("--strict-inputs")
+                         '()))))
+           (lambda ()
+             (if pythonpath
+                 (setenv "GUIX_PYTHONPATH" pythonpath)
+                 (unsetenv "GUIX_PYTHONPATH")))))))
     ('skip
      (format #t "sanity check not run~%"))
     (_
