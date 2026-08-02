@@ -19473,6 +19473,9 @@ Debian-related files, such as:
        (sha256
         (base32 "14lzvpfi8vpwn2hsizljcyiiywfc1fssj0hh079jxw4xwjkm9328"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:include-extras #~(list "cli")))
     (native-inputs
      (list python-pytest
            python-poetry-core))
