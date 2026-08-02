@@ -1410,7 +1410,7 @@ package docstring.")
         (base32 "0i803kq80qx0k1lj3z69zw40ynqxml4p1qsc851izmchzwyysn4w"))))
     (build-system pyproject-build-system)
     (arguments (list #:tests? #f))      ;avoid extra test dependencies
-    (propagated-inputs (list python-hatchling python-tomli))
+    (propagated-inputs (list python-hatchling))
     (home-page "https://github.com/hynek/hatch-fancy-pypi-readme")
     (synopsis "Fancy PyPI READMEs with Hatch")
     (description "This hatch plugin allows defining a project description in
