@@ -1075,7 +1075,8 @@ a server/client mode.")
      (list bzip2
            fontconfig
            freetype
-           glslang
+           ;; FIXME: We need the SOURCE of glslang?
+           (package-source glslang)
            font-jetbrains-mono
            font-nerd-font-symbols-only
            harfbuzz))
