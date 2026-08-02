@@ -750,8 +750,7 @@ Python Package Index (PyPI).")
                      ;; XXX: Unclear why this one fails.
                      "test_basic")
                " and not "))
-      #:include-extras #~(list "core")
-      #:strict? #f
+      #:include-extras #~(list "core" "test")
       #:phases
       #~(modify-phases %standard-phases
           ;; Build a first wheel bundled for tests.
@@ -767,6 +766,13 @@ Python Package Index (PyPI).")
                  (find-files "dist" "\\.whl$")))
               (for-each delete-file-recursively
                         '("build" "dist" "setuptools/_vendor"))))  ; unbundle
+          (add-after 'unpack 'drop-uneeded-requirements
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("\"(pytest-home|pytest-subprocess|pytest-xdist|pytest-timeout|ini2toml).*\",.*")
+                 "")
+                (("'(pytest-perf|jaraco\\.develop).*',.*")
+                 ""))))
           (add-before 'check 'configure-tests
             (lambda* (#:key outputs #:allow-other-keys)
               (setenv "HOME" (getcwd))
@@ -810,10 +816,10 @@ Python Package Index (PyPI).")
            python-jaraco-text
            python-more-itertools
            python-packaging
+           python-tomli-w
            python-wheel))
     (native-inputs
      (list python-autocommand
-           python-backports-tarfile
            python-filelock-bootstrap
            python-inflect
            python-jaraco-collections
@@ -829,8 +835,6 @@ Python Package Index (PyPI).")
            python-pip
            python-pypa-build
            python-pytest-bootstrap
-           python-tomli
-           python-typing-extensions
            python-typeguard
            python-wheel))
     (home-page "https://pypi.org/project/setuptools/")
