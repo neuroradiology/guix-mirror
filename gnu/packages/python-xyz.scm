@@ -42377,7 +42377,8 @@ toolkit for Python.")
                           "test_auto_restart_on_file_change_debounce"
                           ;; Fails with too many open files.
                           "test_select_fd")
-                    " and not "))))
+                    " and not "))
+      #:include-extras #~(list "watchmedo")))
     (native-inputs
      (list python-pytest python-setuptools))
     (propagated-inputs
