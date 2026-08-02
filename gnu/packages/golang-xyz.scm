@@ -1662,6 +1662,28 @@ specified @code{io.Writer}.")
 line arguments parsing.")
     (license license:expat)))
 
+(define-public go-github-com-akavel-rsrc
+  (package
+    (name "go-github-com-akavel-rsrc")
+    (version "0.10.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/akavel/rsrc")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1frdxqdnk923p4245lk0wwqrxsdy8aj2qxl3m0zfgnh02vfz3hs2"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/akavel/rsrc"))
+    (home-page "https://github.com/akavel/rsrc")
+    (synopsis #f)
+    (description #f)
+    (license license:expat)))
+
 (define-public go-github-com-alecaivazis-survey-v2
   (package
     (name "go-github-com-alecaivazis-survey-v2")
