@@ -1070,6 +1070,7 @@ a server/client mode.")
            ;; pandoc
            pkg-config
            spirv-cross
+           zig-uucode
            zig-wayland))
     (inputs
      (list bzip2
