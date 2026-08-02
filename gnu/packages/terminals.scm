@@ -1062,23 +1062,23 @@ a server/client mode.")
           )
       ))
     (native-inputs
-     (list ncurses
-           imgui
-           zig-wayland
-           ;; pandoc
+     (list glib
            google-highway
-           pkg-config
+           imgui
            libxml2
+           ncurses
+           ;; pandoc
+           pkg-config
            spirv-cross
-           glib))
+           zig-wayland))
     (inputs
-     (list glslang
-           bzip2
+     (list bzip2
            fontconfig
            freetype
-           harfbuzz
+           glslang
            font-jetbrains-mono
-           font-nerd-font-symbols-only))
+           font-nerd-font-symbols-only
+           harfbuzz))
     (home-page "https://ghostty.org/")
     (synopsis "Fast, native, feature-rich terminal emulator pushing modern features")
     (description
