@@ -1021,6 +1021,7 @@ a server/client mode.")
       ;; is "too slow"
       ;; <https://github.com/ghostty-org/ghostty/blob/main/PACKAGING.md#build-options>
       ;; #:zig-release-type "fast"
+      #:install-source? #f
       #:zig-build-flags
       #~(list (string-append "-Dversion-string=" #$version)
               ;; "-Dapp-runtime="
