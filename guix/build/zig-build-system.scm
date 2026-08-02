@@ -124,7 +124,6 @@
    (lambda (build.zig.zon)
      (format #t "unpacking dependencies for ~s...~%" build.zig.zon)
      (with-directory-excursion (dirname build.zig.zon)
-       (false-if-exception
         (for-each
          (match-lambda
            ((input-name . input-path)
