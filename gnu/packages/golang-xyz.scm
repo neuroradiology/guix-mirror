@@ -35659,6 +35659,38 @@ also provides V-style logging controlled by the @code{-v} and
 @code{https://github.com/golang/glog}.")
     (license license:asl2.0)))
 
+(define-public go-k8s-io-kubelet
+  (package
+    (name "go-k8s-io-kubelet")
+    (version "0.36.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/kubernetes/kubelet")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0n9f79yvk1gly15ach4l5wfxy9wwq5zj3qrgr57893zizyqrpn5i"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:go go-1.26
+      #:import-path "k8s.io/kubelet"))
+    (propagated-inputs (list go-github-com-stretchr-testify
+                             go-google-golang-org-grpc
+                             go-google-golang-org-protobuf
+                             go-k8s-io-api
+                             go-k8s-io-apimachinery
+                             go-k8s-io-component-base))
+    (home-page "https://k8s.io/kubelet")
+    (synopsis "kubelet")
+    (description
+     "This package implements
+@@url{https://git.k8s.io/enhancements/keps/sig-cluster-lifecycle/wgs/115-componentconfig/README.md#kubelet-changes,KEP
+14 - Moving @code{ComponentConfig} API types to staging repos}.")
+    (license license:asl2.0)))
+
 (define-public go-k8s-io-utils
   (package
     (name "go-k8s-io-utils")
