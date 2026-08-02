@@ -30302,6 +30302,39 @@ setmode and getmode which can be used to modify the mode bits of an
 chmod command.")
     (license license:bsd-2)))
 
+(define-public go-github-com-tonistiigi-fsutil
+  (package
+    (name "go-github-com-tonistiigi-fsutil")
+    (version "0.0.0-20260717003753-6d9dc2ebad62")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/tonistiigi/fsutil")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0sp43dny2krlmv7ddq14fqg6icmr99ms84hjradrgiihkxh9gj02"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/tonistiigi/fsutil"))
+    (propagated-inputs (list go-github-com-containerd-continuity
+                             go-github-com-microsoft-go-winio
+                             go-github-com-moby-patternmatcher
+                             go-github-com-opencontainers-go-digest
+                             go-github-com-pkg-errors
+                             go-github-com-planetscale-vtprotobuf
+                             go-github-com-stretchr-testify
+                             go-github-com-tonistiigi-dchapes-mode
+                             go-golang-org-x-sync
+                             go-golang-org-x-sys
+                             go-google-golang-org-protobuf))
+    (home-page "https://github.com/tonistiigi/fsutil")
+    (synopsis #f)
+    (description "Incremental file directory sync tools in golang.")
+    (license license:expat)))
+
 (define-public go-github-com-tonistiigi-go-archvariant
   (package
     (name "go-github-com-tonistiigi-go-archvariant")
