@@ -22641,7 +22641,8 @@ are synchronized with data exchanges on \"channels\".")
       #~(list "tests.py"
               ;; AssertionError: [0, 1, 2] not found in [[], [], [], [], [],
               ;; [], [], [], [], [], [], [], ...
-              "-k" "not test_at_addrs")))
+              "-k" "not test_at_addrs")
+      #:include-extras #~(list "ipython")))
     (native-inputs
      (list graphviz
            python-pytest
