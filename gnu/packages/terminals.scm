@@ -1003,7 +1003,7 @@ a server/client mode.")
 (define-public ghostty
   (package
     (name "ghostty")
-    (version "1.2.3")
+    (version "1.3.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -1012,7 +1012,7 @@ a server/client mode.")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "0z9gljmr3c6484ynxgz3smsx7873pbvsfhpnfgalkb5bj0w8pnfj"))))
+                "0d064l17drqcf6bc27jmjxak0n2xqp2mpalakwp3j9mx8yclrmzr"))))
     (build-system zig-build-system)
     (arguments
      (list
