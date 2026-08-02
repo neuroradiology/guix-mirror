@@ -3368,6 +3368,33 @@ interfaces.")
        "This package provides a golang wrapper for parsing gocui keybindings.")
       (license license:expat))))
 
+(define-public go-github-com-aws-aws-sdk-go-v2-feature-s3-transfermanager
+  (package
+    (name "go-github-com-aws-aws-sdk-go-v2-feature-s3-transfermanager")
+    (version "0.3.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/aws/aws-sdk-go-v2")
+             (commit (go-version->git-ref version
+                                          #:subdir "feature"))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1hcsr96rz6q0hy7bjlmrm7ivvvbd9scykxvh3wfmz41z8nmiml65"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
+      #:unpack-path "github.com/aws/aws-sdk-go-v2"))
+    (propagated-inputs (list go-github-com-aws-smithy-go))
+    (home-page "https://github.com/aws/aws-sdk-go-v2")
+    (synopsis #f)
+    (description
+     "Package transfermanager implements the Amazon S3 Transfer Manager, a high-level
+S3 client library.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-axiomhq-hyperloglog
   (package
     (name "go-github-com-axiomhq-hyperloglog")
