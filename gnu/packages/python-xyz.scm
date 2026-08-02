@@ -42031,8 +42031,6 @@ add the log levels NOTICE, SPAM, SUCCESS and VERBOSE.")
      (list git-minimal/pinned
            python-pytest
            python-setuptools))
-    (propagated-inputs
-     (list python-tomli))
     (home-page "https://github.com/python-versioneer/python-versioneer")
     (synopsis "Version-string management for VCS-controlled trees")
     (description
