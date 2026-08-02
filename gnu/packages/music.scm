@@ -6389,22 +6389,22 @@ console music players.")
     (name "fmit")
     (version "1.2.14")
     (source (origin
-	      (method git-fetch)
-	      (uri (git-reference
-		    (url "https://github.com/gillesdegottex/fmit/")
-		    (commit (string-append "v" version))))
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://github.com/gillesdegottex/fmit/")
+                    (commit (string-append "v" version))))
               (file-name (git-file-name name version))
-	      (sha256
+              (sha256
                (base32
                 "1q062pfwz2vr9hbfn29fv54ip3jqfd9r99nhpr8w7mn1csy38azx"))))
     (build-system gnu-build-system)
     (arguments
      '(#:phases
        (modify-phases %standard-phases
-	 (delete 'configure)
-	 (add-before 'build 'qmake
-	   (lambda _
-	     (let ((out (assoc-ref %outputs "out")))
+         (delete 'configure)
+         (add-before 'build 'qmake
+           (lambda _
+             (let ((out (assoc-ref %outputs "out")))
                (invoke "qmake"
                        "fmit.pro"
                        (string-append "PREFIX=" out)
@@ -6684,6 +6684,45 @@ measurements from a working specimen.  This instrument simulates the circutry
 as a whole to realisticly reproduce the features and flaws of the real deal.")
     ;; Note that after 1.3.0 the license was changed.
     (license license:gpl3+)))
+
+(define-public fooyin
+  (package
+    (name "fooyin")
+    (version "0.12.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/fooyin/fooyin")
+              (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0v2kaaxa2dy3s93acg75b56v0whz6yal6kha411y8xkqyjfqrnad"))))
+    (build-system cmake-build-system)
+    (arguments '(#:tests? #f))
+    (native-inputs (list pkg-config))
+    (inputs (list alsa-lib
+                  ffmpeg
+                  git
+                  icu4c
+                  kdsingleapplication
+                  pipewire
+                  qcoro-qt6
+                  qtbase
+                  qtsvg
+                  qttools
+                  sdl2
+                  taglib
+                  zlib))
+    (home-page "https://github.com/fooyin/fooyin")
+    (synopsis "A customisable music player")
+    (description "fooyin is a customisable desktop music player.  It combines
+flexible playback, library management, playlists, and scripting tools in an
+interface that can be rearranged from a blank canvas or adapted from preset
+layouts.  It's built around extensibility and supports plugins for widgets,
+decoders, tag readers, DSPs, and integrations, and includes FooScript for
+advanced display formatting, queries, autoplaylists, and widget behaviour.")
+    (license license:gpl3)))
 
 (define-public spectacle-analyzer
   (package
