@@ -2580,8 +2580,12 @@ and engineering community.")
             (replace 'build
               (lambda _
                 ;; Some CPUs may not support these features.
+                ;; Upstream builds with -ffp-contract=off (see ninja/gcc);
+                ;; without it the tests fail on architectures with fused
+                ;; multiply-add, such as aarch64.
                 (let ((cflags (append '("-DSKCMS_DISABLE_HSW=1"
-                                        "-DSKCMS_DISABLE_SKX=1")
+                                        "-DSKCMS_DISABLE_SKX=1"
+                                        "-ffp-contract=off")
                                       (if #$(target-mingw?)
                                           '("-DSKCMS_HAS_MUSTTAIL=0")
                                           '())))
