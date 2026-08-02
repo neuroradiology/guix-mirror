@@ -5261,6 +5261,9 @@ when writing automated tests in Python.")
        (sha256
         (base32 "1gn4p17b236l03l294x6mz6sv66c6qyij522nrckb8plvjy0lsji"))))
     (build-system pyproject-build-system)
+    (arguments
+     (list
+      #:include-extras #~(list "dateutil")))
     (native-inputs
      (list python-freezegun
            python-pytest
