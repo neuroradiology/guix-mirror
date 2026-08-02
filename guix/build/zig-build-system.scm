@@ -23,6 +23,7 @@
   #:use-module (guix build zig-utils)
   #:use-module (ice-9 popen)
   #:use-module (ice-9 rdelim)
+  #:use-module (ice-9 receive)
   #:use-module (ice-9 ftw)
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1)
@@ -102,23 +103,8 @@
                 (cut string-split <> #\:))
          '())))
   (define (strip-version input)
-    (let* ((name+version (string-split input #\-))
-           (penult (first (take-right name+version 2)))
-           (ultima (last name+version)))
-      (string-join
-       (drop-right name+version
-                   (cond
-                    ;; aaa-0.0.0
-                    ((= 3 (length (string-split ultima #\.)))
-                     1)
-                    ;; bbb-0.0.0-0.0000000-output
-                    ((and (= 2 (length (string-split penult #\.)))
-                          (not (string-contains ultima ".")))
-                     3)
-                    ;; ccc-0.0.0-output
-                    ;; ddd-0.0.0-0.0000000
-                    (else 2)))
-       "-")))
+    (receive (name version) (package-name->name+version input)
+      name))
   (for-each
    (lambda (build.zig.zon)
      (format #t "unpacking dependencies for ~s...~%" build.zig.zon)
