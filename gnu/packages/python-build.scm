@@ -1647,10 +1647,9 @@ WeightedLookup: A specialized RangeMap for selecting an item by weights.
     (arguments
      (list #:tests? #f))        ;no tests in PyPI archive and Git checkout
     (native-inputs
-     (list python-setuptools-bootstrap
+     (list python-packaging
+           python-setuptools-bootstrap
            python-setuptools-scm-bootstrap))
-    (propagated-inputs
-     (list python-backports-tarfile))
     (home-page "https://github.com/jaraco/jaraco.context")
     (synopsis "Context managers Python library")
     (description
