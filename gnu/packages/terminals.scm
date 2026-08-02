@@ -1022,11 +1022,7 @@ a server/client mode.")
       ;; <https://github.com/ghostty-org/ghostty/blob/main/PACKAGING.md#build-options>
       ;; #:zig-release-type "fast"
       #:zig-build-flags
-      #~(list
-         ;; Use --system to run zig in offline mode, pointing to our local
-         ;; checkouts of sources.
-         "--system" "zig-cache/p"
-              (string-append "-Dversion-string=" #$version)
+      #~(list (string-append "-Dversion-string=" #$version)
               ;; "-Dapp-runtime="
               ;; "-Dfont-backend="
               ;; "-Dgtk-adwaita="
@@ -1038,26 +1034,31 @@ a server/client mode.")
       '((ice-9 match)
         (guix build utils)
         (guix build zig-build-system))
+      #:zig-extra-inputs
+      #~(list `("imgui" . ,#$imgui)
+              `("font-nerd-font-symbols-only". ,#$font-nerd-font-symbols-only)
+              `("jetbrains_mono". ,#$font-jetbrains-mono)
+              `("glslang" . ,#$glslang)
+              `("harfbuzz" . ,#$harfbuzz)
+              `("highway" . ,#$google-highway)
+              `("libxml2" . ,#$libxml2)
+              `("spirv_cross" . ,#$spirv-cross)
+              )
       #:phases
       #~(modify-phases %standard-phases
-          (add-before 'build 'check-zig-version
+          (add-before 'unpack-dependencies 'prepare-build.zig.zon
             (lambda _
-              (invoke "zig" "version")))
-          (add-before 'build 'unpack-dependencies
-            (lambda* (#:key inputs #:allow-other-keys)
-              (mkdir-p "zig-cache/p")
-              (for-each (match-lambda
-                          ((name . dest)
-                           (copy-recursively (assoc-ref inputs name)
-                                             (string-append "zig-cache/p/" dest))))
-                        '(("imgui" . "N-V-__8AAH0GaQC8a52s6vfIxg88OZgFgEW6DFxfSK4lX_l3")
-                          ("zig-wayland" . "wayland-0.4.0-dev-lQa1kjfIAQCmhhQu3xF0KH-94-TzeMXOqfnP0-Dg6Wyy")
-                          ("font-jetbrains-mono" . "N-V-__8AAIC5lwAVPJJzxnCAahSvZTIlG-HhtOvnM1uh-66x")
-                          ("font-nerd-font-symbols-only" . "N-V-__8AAMVLTABmYkLqhZPLXnMl-KyN38R8UVYqGrxqO26s")
-                          ("glslang" . "N-V-__8AABzkUgISeKGgXAzgtutgJsZc0-kkeqBBscJgMkvy")
-                          ("libxml2" . "N-V-__8AAG3RoQEyRC2Vw7Qoro5SYBf62IHn3HjqtNVY6aWK")
-                          ("google-highway" . "N-V-__8AAGmZhABbsPJLfbqrh6JTHsXhY6qCaLAQyx25e0XE")
-                          ("spirv-cross" . "N-V-__8AANb6pwD7O1WG6L5nvD_rNMvnSc9Cpg1ijSlTYywv"))))))
+              (substitute* "build.zig.zon"
+                (("\\.zig_wayland") ".@\"zig-wayland\"")
+                (("\\.nerd_fonts_symbols_only") ".@\"font-nerd-font-symbols-only\"")
+                )
+          (add-after 'unpack-dependencies 'revert-build.zig.zon
+            (lambda _
+              (substitute* "build.zig.zon"
+                (("\\.@\"zig-wayland\"") ".zig_wayland")
+                (("\\.@\"font-nerd-font-symbols-only\"") ".nerd_fonts_symbols_only")
+                )
+          )
       ))
     (native-inputs
      (list ncurses
