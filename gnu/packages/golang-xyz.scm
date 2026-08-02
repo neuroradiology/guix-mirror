@@ -17850,6 +17850,32 @@ are missing from @code{sync}.  It does not and will not rely on golinkname to
 be portable.")
     (license (list license:asl2.0 license:expat))))
 
+(define-public go-github-com-josephspurrier-goversioninfo
+  (package
+    (name "go-github-com-josephspurrier-goversioninfo")
+    (version "1.7.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/josephspurrier/goversioninfo")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0s0s9nmrljiwfr383fzpn3sfb8p6m06j6n10xlhshqs3xy3bb9rz"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/josephspurrier/goversioninfo"))
+    (propagated-inputs (list go-github-com-akavel-rsrc
+                             go-github-com-stretchr-testify))
+    (home-page "https://github.com/josephspurrier/goversioninfo")
+    (synopsis "GoVersionInfo")
+    (description
+     "Package goversioninfo creates a syso file which contains Microsoft Version
+Information and an optional icon.")
+    (license license:expat)))
+
 (define-public go-github-com-josharian-intern
   (package
     (name "go-github-com-josharian-intern")
