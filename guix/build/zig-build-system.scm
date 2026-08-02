@@ -24,6 +24,8 @@
   #:use-module (ice-9 popen)
   #:use-module (ice-9 rdelim)
   #:use-module (ice-9 receive)
+  #:use-module (ice-9 regex)
+  #:use-module (ice-9 textual-ports)
   #:use-module (ice-9 ftw)
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1)
@@ -101,6 +103,7 @@
 ;; the build process and all of them are added to involved `build.zig.zon' as a
 ;; side effect.
 ;; [0]: https://github.com/ziglang/zig/pull/21931
+;; FIXME: zig-0.15 allows file:// URIs, so this is no longer applicable?
 (define* (unpack-dependencies #:key zig-extra-inputs #:allow-other-keys)
   "Unpack Zig dependencies from GUIX_ZIG_PACKAGE_PATH."
   (define zig-inputs
@@ -130,8 +133,26 @@
             (let ((call `("zig" "fetch"
                           ,(zig-input-install-path input-path)
                           ,(string-append "--save=" (strip-version input-name)))))
-              (format #t "running: ~s~%" call)
-              (apply invoke call))))
+              ;; Cannot overwrite local sub-zon .path-s
+              ;; FIXME: This is an INCREDIBLE HACK!
+              ;; We read the build.zig.zon we are currently working on and
+              ;; poorly check to see if it is pointing at a local dependency.
+              ;; If it is, then we cannot change the pointer to an absolute path.
+              ;; These are used in zig for subdirectories that contain other
+              ;; build.zig.zon files, often for wrapping C libraries that are
+              ;; used by the Zig program.
+              (let* ((zon-local-path-matcher (string-append "\\." input-name
+                                                            "\\s*=\\s*\\.\\{\\s*\\.path"))
+                    (zon-local-path (string-match
+                                     zon-local-path-matcher
+                       (call-with-input-file (basename build.zig.zon) get-string-all))))
+                (if zon-local-path
+                    (format #t "~s is a local .path in this build.zig.zon. Skip replacement~%" input-name)
+                  (begin
+                    (format #t "~s is NOT a local .path!~%" input-name)
+                    (format #t "running: ~s~%" call)
+                    (apply invoke call))
+                  )))))
          all-inputs)))
    (find-files "." "^build\\.zig\\.zon$")))
 
