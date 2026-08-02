@@ -2759,8 +2759,7 @@ failures.")
            python-setuptools
            python-setuptools-scm))
     (propagated-inputs
-     (list python-importlib-resources
-           python-jaraco-context
+     (list python-jaraco-context
            python-jaraco-functools
            python-toml))
     (home-page "https://github.com/jaraco/pytest-enabler")
