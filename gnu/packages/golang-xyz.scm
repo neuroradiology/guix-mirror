@@ -35284,6 +35284,30 @@ The yaml package supports most of YAML 1.2, but preserves some behavior from
 ;; XXX: It's a source only variant to include in other packages as input (e.g
 ;; to build NNCP and remove vendor) dependency for Golang.  Full build depends
 ;; on Bazel <https://bazel.build/>.
+(define-public go-gotest-tools
+  (package
+    (name "go-gotest-tools")
+    (version "1.4.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/gotestyourself/gotest.tools")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0ykgj2rpi3yha9rd23abx2885rm72jarhpgw1hkasmrb9i7j6nqk"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "gotest.tools"))
+    (home-page "https://gotest.tools")
+    (synopsis "gotest.tools")
+    (description
+     "Package gotesttools is a collection of packages to augment `testing` and support
+common patterns.")
+    (license license:asl2.0)))
+
 (define-public go-gvisor-dev-gvisor
   (let ((commit "9414b50a5633100fd7299a5a7998742575dcb669")
         (revision "1"))
