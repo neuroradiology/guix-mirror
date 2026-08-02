@@ -902,6 +902,7 @@ GNU_SYSTEM_MODULES =				\
   %D%/tests/security-token.scm			\
   %D%/tests/shadow.scm  			\
   %D%/tests/singularity.scm			\
+  %D%/tests/smartd.scm				\
   %D%/tests/ssh.scm				\
   %D%/tests/telephony.scm		        \
   %D%/tests/upnp.scm				\

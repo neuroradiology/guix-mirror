@@ -10,6 +10,7 @@
 ;;; Copyright © 2025 Edouard Klein <edk@beaver-labs.com>
 ;;; Copyright © 2026 Giacomo Leidi <therewasa@fishinthecalculator.me>
 ;;; Copyright © 2026 Joan Vilardaga Castro <codeberg-hn80@joanvc.cat>
+;;; Copyright © 2026 Alex Korzh <alex@korzh.me>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -41,6 +42,7 @@
   #:use-module (gnu services dbus)
   #:use-module (gnu services shepherd)
   #:use-module (gnu system file-systems)
+  #:use-module ((gnu packages admin) #:select (smartmontools))
   #:use-module (gnu packages base)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages power)
@@ -107,6 +109,16 @@
             rasdaemon-configuration?
             rasdaemon-configuration-record?
             rasdaemon-service-type
+
+            %default-smartd-configuration-file
+
+            smartd-configuration
+            smartd-configuration?
+            smartd-configuration-fields
+            smartd-configuration-package
+            smartd-configuration-config-file
+            smartd-configuration-extra-options
+            smartd-service-type
 
             %default-tuned-configuration-recommend.conf
             %default-tuned-ppd-settings-battery
@@ -727,6 +739,64 @@ the Linux @code{cachefiles} module.")
           (service-extension activation-service-type rasdaemon-activation)))
    (compose concatenate)
    (description "Run @command{rasdaemon}, the RAS monitor")))
+
+
+;;;
+;;; S.M.A.R.T. disk monitoring.
+;;;
+
+(define %default-smartd-configuration-file
+  ;; Monitor every device found by scanning: check the health status, the
+  ;; error and self-test logs ('-a'), enable automatic offline testing
+  ;; ('-o on') and attribute autosave ('-S on'), and do not spin up disks
+  ;; that are in standby mode ('-n standby,q').
+  (plain-file "smartd.conf"
+              "DEVICESCAN -a -o on -S on -n standby,q\n"))
+
+(define-configuration/no-serialization smartd-configuration
+  (package
+   (file-like smartmontools)
+   "The @code{smartmontools} package to use.")
+  (config-file
+   (file-like %default-smartd-configuration-file)
+   "File-like object of the @file{smartd.conf} configuration file, which lists
+the devices to monitor and how to monitor them.")
+  (extra-options
+   (list-of-strings '())
+   "Extra command-line options passed to @command{smartd}."))
+
+(define (smartd-shepherd-service config)
+  "Return a <shepherd-service> running smartd as specified by CONFIG."
+  (match-record config <smartd-configuration> (package config-file
+                                               extra-options)
+    (shepherd-service
+     (documentation "Monitor the health of storage devices with S.M.A.R.T.")
+     (provision '(smartd))
+     (requirement '(user-processes udev syslogd))
+     (start #~(make-forkexec-constructor
+               (list #$(file-append package "/sbin/smartd")
+                     ;; Do not detach, so that the Shepherd can supervise it.
+                     "--no-fork"
+                     "--configfile" #$config-file
+                     #$@extra-options)))
+     (stop #~(make-kill-destructor))
+     (actions
+      (list (shepherd-configuration-action config-file)
+            (shepherd-signal-action
+             'reload SIGHUP
+             #:documentation "Reload the configuration file of smartd."
+             #:message "Issued SIGHUP to smartd."))))))
+
+(define smartd-service-type
+  (service-type
+   (name 'smartd)
+   (description
+    "Run @command{smartd}, the S.M.A.R.T. monitoring daemon, which watches the
+health of storage devices and reports impending failures.")
+   (extensions
+    (list (service-extension shepherd-root-service-type
+                             (compose list smartd-shepherd-service))))
+   (default-value (smartd-configuration))))
 
 
 ;;;

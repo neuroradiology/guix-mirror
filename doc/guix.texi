@@ -46864,6 +46864,77 @@ The database location is hard-coded to @file{/var/lib/rasdaemon/ras-mc_event.db}
 @end table
 @end deftp
 
+@cindex S.M.A.R.T.
+@cindex hard disk health monitoring
+@subsubheading S.M.A.R.T. Service
+
+@uref{https://www.smartmontools.org/, smartmontools} provides
+@command{smartd}, a daemon which monitors the @dfn{Self-Monitoring, Analysis
+and Reporting Technology} (S.M.A.R.T.) system in storage devices and reports
+signs of failure to the system log.
+
+@quotation Note
+By default @command{smartd} exits at startup when it finds no device to
+monitor---for instance in a virtual machine whose disks do not implement
+S.M.A.R.T.  Set @code{(extra-options '("--quit" "never"))} to keep it running
+in that case.
+@end quotation
+
+@defvar smartd-service-type
+Type for a service that runs @command{smartd}, whose value must be an
+@code{<smartd-configuration>} object.  The service can be instantiated in its
+default configuration, which monitors every device found by scanning, with:
+
+@lisp
+(service smartd-service-type)
+@end lisp
+@end defvar
+
+@c %start of fragment
+
+@deftp {Data Type} smartd-configuration
+Available @code{smartd-configuration} fields are:
+
+@table @asis
+@item @code{package} (default: @code{smartmontools}) (type: file-like)
+The @code{smartmontools} package to use.
+
+@item @code{config-file} (type: file-like)
+File-like object of the @file{smartd.conf} configuration file, which
+lists the devices to monitor and how to monitor them.
+
+@item @code{extra-options} (default: @code{()}) (type: list-of-strings)
+Extra command-line options passed to @command{smartd}.
+
+@end table
+
+@end deftp
+
+
+@c %end of fragment
+
+@defvar %default-smartd-configuration-file
+The default value of the @code{config-file} field, which reads:
+
+@example
+DEVICESCAN -a -o on -S on -n standby,q
+@end example
+
+This monitors every device found by scanning and avoids spinning up disks in
+standby mode.
+
+Run @samp{man 5 smartd.conf} for the full list of directives.  For instance,
+to monitor a single device and mail @code{root} when a problem is detected:
+
+@lisp
+(service smartd-service-type
+         (smartd-configuration
+          (config-file
+           (plain-file "smartd.conf"
+                       "/dev/sda -a -m root\n"))))
+@end lisp
+@end defvar
+
 @cindex tuned
 @cindex system tuning
 @cindex System tuning service for Linux
