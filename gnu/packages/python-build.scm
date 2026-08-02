@@ -1828,6 +1828,7 @@ processing, values parsing, case insensitive comparison, and more.")
     (arguments
      (list
       #:tests? #f)) ; Depends on pytest, which we cannot import into this module.
+    (native-inputs (list python-packaging))
     (home-page "https://pdm-backend.fming.dev/")
     (synopsis "PEP 517 build backend for PDM")
     (description
