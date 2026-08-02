@@ -7546,6 +7546,61 @@ specifying container platforms.")
 repositories.")
     (license license:asl2.0)))
 
+(define-public go-github-com-containerd-stargz-snapshotter
+  (package
+    (name "go-github-com-containerd-stargz-snapshotter")
+    (version "0.18.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/containerd/stargz-snapshotter")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "06nksi5xpbys6bfqsfm7bax9lxnwynl7y3hw6pcxhv5hckxnb8fp"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/containerd/stargz-snapshotter"))
+    (propagated-inputs (list go-github-com-containerd-console
+                             go-github-com-containerd-containerd-v2
+                             go-github-com-containerd-continuity
+                             go-github-com-containerd-errdefs
+                             go-github-com-containerd-log
+                             go-github-com-containerd-platforms
+                             go-github-com-containerd-plugin
+                             go-github-com-distribution-reference
+                             go-github-com-docker-cli
+                             go-github-com-docker-go-metrics
+                             go-github-com-gogo-protobuf
+                             go-github-com-golang-groupcache
+                             go-github-com-hanwen-go-fuse-v2
+                             go-github-com-hashicorp-go-retryablehttp
+                             go-github-com-klauspost-compress
+                             go-github-com-moby-sys-mountinfo
+                             go-github-com-opencontainers-go-digest
+                             go-github-com-opencontainers-image-spec
+                             go-github-com-opencontainers-runtime-spec
+                             go-github-com-prometheus-client-golang
+                             go-github-com-rs-xid
+                             go-github-com-sirupsen-logrus
+                             go-go-etcd-io-bbolt
+                             go-golang-org-x-sync
+                             go-golang-org-x-sys
+                             go-google-golang-org-grpc
+                             go-k8s-io-api
+                             go-k8s-io-apimachinery
+                             go-k8s-io-client-go
+                             go-k8s-io-cri-api))
+    (home-page "https://github.com/containerd/stargz-snapshotter")
+    (synopsis "Stargz Snapshotter")
+    (description
+     "Read also introductory blog:
+@@url{https://medium.com/nttlabs/startup-containers-in-lightning-speed-with-lazy-image-distribution-on-containerd-243d94522361,Startup
+Containers in Lightning Speed with Lazy Image Distribution on Containerd}.")
+    (license license:asl2.0)))
+
 (define-public go-github-com-containerd-zfs-v2
   (package
     (name "go-github-com-containerd-zfs-v2")
