@@ -17510,12 +17510,12 @@ file (e.g. @file{PKG-INFO}).")
     (native-inputs
      (list git-minimal/pinned
            patchelf
+           python-cython
            python-pytest
            python-pytest-mock))
     (propagated-inputs
      (list meson
            ninja
-           python-cython
            python-packaging
            python-pyproject-metadata))
     (home-page "https://github.com/mesonbuild/meson-python")
