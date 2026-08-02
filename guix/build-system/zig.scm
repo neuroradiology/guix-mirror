@@ -94,6 +94,7 @@
                     (parallel-tests? #t)
                     (install-source? #t)
                     (skip-build? #f)
+                    (zig-extra-inputs ''())
                     (zig-build-target #f)
                     (zig-build-flags ''())
                     (zig-test-flags ''())
@@ -120,6 +121,7 @@
                      #:install-source? #$install-source?
                      #:skip-build? #$skip-build?
                      #:zig-build-flags #$zig-build-flags
+                     #:zig-extra-inputs #$zig-extra-inputs
                      ;; For reproducibility.
                      #:zig-build-target
                      (or #$zig-build-target

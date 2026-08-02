@@ -101,7 +101,7 @@
 ;; the build process and all of them are added to involved `build.zig.zon' as a
 ;; side effect.
 ;; [0]: https://github.com/ziglang/zig/pull/21931
-(define (unpack-dependencies . _)
+(define* (unpack-dependencies #:key zig-extra-inputs #:allow-other-keys)
   "Unpack Zig dependencies from GUIX_ZIG_PACKAGE_PATH."
   (define zig-inputs
     (append-map
@@ -116,6 +116,10 @@
   (define (strip-version input)
     (receive (name version) (package-name->name+version input)
       name))
+
+  (define all-inputs (append (reverse zig-inputs) zig-extra-inputs))
+  (format #t "all-inputs: ~s~%" all-inputs)
+
   (for-each
    (lambda (build.zig.zon)
      (format #t "unpacking dependencies for ~s...~%" build.zig.zon)
@@ -129,7 +133,7 @@
                           ,(string-append "--save=" (strip-version input-name)))))
               (format #t "running: ~s~%" call)
               (apply invoke call))))
-         (reverse zig-inputs)))))
+         all-inputs)))
    (find-files "." "^build\\.zig\\.zon$")))
 
 (define* (build #:key
