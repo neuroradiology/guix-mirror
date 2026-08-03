@@ -2505,7 +2505,13 @@ implementation of the ASDF Standard.")
                                                "/asdf_astropy/resources"))))
           (add-before 'check 'set-HOME
             (lambda _
-              (setenv "HOME" "/tmp"))))))
+              (setenv "HOME" "/tmp")
+              ;; Tests (randomly?) fail with this error:
+              ;; E   astropy.utils.exceptions.AstropyWarning:
+              ;; leap-second auto-update failed due to the following exception:
+              ;; CacheMissingWarning('/tmp/.cache/astropy/download/url does not
+              ;; exist')
+              (mkdir-p "/tmp/.cache/astropy/download/url"))))))
     (native-inputs
      (list python-pytest
            python-pytest-asdf-plugin
