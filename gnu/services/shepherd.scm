@@ -140,6 +140,11 @@
                (fcntl fd F_SETFD (logior FD_CLOEXEC flags)))))
           (loop (+ fd 1))))
 
+      ;; Specify the default environment visible to all the services.
+      ;; FIXME: Eventually make it empty.
+      (environ
+       '("PATH=/run/current-system/profile/bin:/run/current-system/profile/sbin"))
+
       ;; Start shepherd.
       (execl #$(file-append shepherd "/bin/shepherd")
              "shepherd" "--config"
@@ -475,12 +480,6 @@ as shepherd package."
             (let ((m (make-fresh-user-module)))
               (module-use! m (resolve-interface '(shepherd service)))
               m))
-
-          ;; Specify the default environment visible to all the services.
-          ;; Without this statement, all the environment variables of PID 1
-          ;; are inherited by child services.
-          (default-environment-variables
-            '("PATH=/run/current-system/profile/bin"))
 
           ;; Booting off a DVD, especially on a slow machine, can make
           ;; everything slow.  Thus, increase the timeout compared to the
