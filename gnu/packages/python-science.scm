@@ -272,7 +272,7 @@ possibility to differentiate functions that contain matrix functions as
 (define-public python-anndata
   (package
     (name "python-anndata")
-    (version "0.12.7")
+    (version "0.12.19")
     (source
      (origin
        (method git-fetch)
@@ -281,7 +281,7 @@ possibility to differentiate functions that contain matrix functions as
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "1404x0z37z7xfdzkkafh62amchikrz0ssyc83rn6pv3dd4nn8nid"))))
+        (base32 "013xyhz9rpi47zk4wds5pf3hv3mxbmlhvhx668vfc0msfnsg0hfr"))))
     (build-system pyproject-build-system)
     (arguments
      (list
@@ -373,6 +373,7 @@ possibility to differentiate functions that contain matrix functions as
            python-packaging
            python-pandas
            python-scipy
+           python-scverse-misc
            python-zarr))
     (home-page "https://github.com/theislab/anndata")
     (synopsis "Annotated data for data analysis pipelines")
