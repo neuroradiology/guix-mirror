@@ -11748,19 +11748,28 @@ Swagger.")
 (define-public python-flask-socketio
   (package
     (name "python-flask-socketio")
-    (version "5.5.1")
+    (version "5.6.1")
     (source
      (origin
        (method url-fetch)
        (uri (pypi-uri "flask_socketio" version))
        (sha256
         (base32
-         "1i0yqn39b4v4r2whppx47sg7iicvqzssd1clx7cclk07l52cjinr"))))
+         "1b5fmkyp39j2aqkgd2a7ls29v8d11y1hsp9kiylsjkgdqfaxjnzy"))))
     (build-system pyproject-build-system)
     (propagated-inputs
-     (list python-flask python-socketio))
+     (list python-blinker
+           python-click
+           python-flask
+           python-jinja2
+           python-socketio
+           python-werkzeug))
     (native-inputs
-     (list python-pytest python-redis python-setuptools python-wheel))
+     (list python-flask-login
+           python-flask-session
+           python-pytest
+           python-redis
+           python-setuptools))
     (home-page "https://github.com/miguelgrinberg/Flask-SocketIO/")
     (synopsis "Socket.IO integration for Flask applications")
     (description "Socket.IO integration for Flask applications")
