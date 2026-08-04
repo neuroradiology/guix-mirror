@@ -81,10 +81,14 @@
      (list
        (search-path-specification
          (variable "ROCQLIB")
+         (separator #f)
          (files (list "lib/ocaml/site-lib/coq")))
        (search-path-specification
          (variable "ROCQRUNTIMELIB")
-         (files (list "lib/ocaml/site-lib/rocq-runtime")))))
+         (files (list "lib/ocaml/site-lib/rocq-runtime")))
+       (search-path-specification
+         (variable "ROCQPATH")
+         (files (list "lib/ocaml/site-lib/coq/user-contrib")))))
     (home-page "https://rocq-prover.org/")
     (synopsis "Core Binaries and Tools for the Rocq Prover")
     (description
