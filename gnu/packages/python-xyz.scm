@@ -31770,6 +31770,7 @@ positioning, and keyboard input.")
          " and not GFM"))))
     (propagated-inputs
      (list python-cmarkgfm
+           python-comrak        ; md extra, necessary for python-zest-releaser
            python-docutils
            python-nh3
            python-pygments))
