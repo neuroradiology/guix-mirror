@@ -167,6 +167,21 @@ standard operating system features.")
                (base32
                 "1ji0fw0xb01c60hqzmvqi0ca5cnbm94x4v371f3w03q7zl6a8jvn"))))))
 
+(define-public imgui-for-mangohud
+  (package
+    (inherit imgui-1.91)
+    (arguments
+     (substitute-keyword-arguments arguments
+       ((#:make-flags flags ''())
+        ;; Remove "-DImDrawIdx=unsigned int" and "-DIMGUI_ENABLE_FREETYPE"
+        ;; from make-flags as this breaks MangoHud, the only user of this
+        ;; version.
+        #~(filter (negate (lambda (x) (string-prefix? "-D" x)))
+                  #$flags))))
+    (inputs
+     (modify-inputs inputs
+       (delete "freetype")))))
+
 (define-public imgui-1.86
   (package
     (inherit imgui)
