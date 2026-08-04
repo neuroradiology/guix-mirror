@@ -31,6 +31,9 @@
 ;;;
 ;;; This file is managed by ‘guix import’.  Do NOT add definitions manually.
 ;;;
+;;; See "Packaging Rust Crates" in the GNU Guix Cookbook for a packaging
+;;; workflow utilizing guix import.
+;;;
 ;;; Rust libraries fetched from crates.io and non-workspace development
 ;;; snapshots.
 ;;;

@@ -15718,6 +15718,9 @@ The crate importer also allows you to specify a version string:
 guix import crate constant-time-eq@@0.1.0
 @end example
 
+@xref{Packaging Rust Crates,,, guix-cookbook, GNU Guix Cookbook}, for
+a packaging workflow utilizing @code{guix import crate}.
+
 Additional options include:
 
 @table @code
@@ -15729,9 +15732,6 @@ version instead instead of aborting.
 When @option{--lockfile} is specified, the importer will ignore other options
 and won't output package expressions, instead importing source expressions
 from @var{file}, a @file{Cargo.lock} file.
-
-@xref{Packaging Rust Crates,,, guix-cookbook, GNU Guix Cookbook}, for
-a packaging workflow utilizing it.
 @end table
 
 @item elm

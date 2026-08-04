@@ -48,7 +48,10 @@
 
 (define (show-help)
   (display (G_ "Usage: guix import crate PACKAGE-NAME
-Import and convert the crates.io package for PACKAGE-NAME.\n"))
+Import and convert the crates.io package for PACKAGE-NAME.
+
+See \"Packaging Rust Crates\" in the GNU Guix Cookbook
+for a packaging workflow utilizing guix import crate.\n"))
   (display (G_ "
       --allow-yanked     allow importing yanked crates if no alternative
                          satisfying the version requirement is found"))
