@@ -217,6 +217,21 @@ library
       mtl        >= 2.0      && < 3
 "))
 
+;; Check ignoring system-cxx-std-lib
+(define test-cabal-13
+  "name: foo
+version: 1.0.0
+homepage: http://test.org
+synopsis: synopsis
+description: description
+license: BSD3
+executable cabal
+  build-depends:
+    mtl        >= 2.0      && < 3,
+    HTTP       >= 4000.2.5 && < 4000.3,
+    system-cxx-std-lib == 1
+")
+
 ;; Check multiple bounds in a test
 (define test-cabal-12
   "name: foo
@@ -446,6 +461,9 @@ library
 
 (test-assert "hackage->guix-package test 12"
   (eval-test-with-cabal test-cabal-12 match-ghc-foo))
+
+(test-assert "hackage->guix-package test 13"
+  (eval-test-with-cabal test-cabal-13 match-ghc-foo))
 
 ;; Check multi-line layouted description.
 (define test-cabal-multiline-layout

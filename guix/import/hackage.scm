@@ -101,6 +101,7 @@
     "rts"
     "stm"
     "semaphore-compat"
+    "system-cxx-std-lib" ;; a virtual library
     "template-haskell"
     "terminfo"
     "text"
