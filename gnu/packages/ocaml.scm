@@ -2208,7 +2208,7 @@ full_split, cut, rcut, etc..")
 (define-public dune-bootstrap
   (package
     (name "dune")
-    (version "3.19.1")
+    (version "3.23.1")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -2217,7 +2217,7 @@ full_split, cut, rcut, etc..")
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "01ys792jnld5yihhyirwkk4jlqm59bk0vrqjvvk5xjn8pp26vryq"))))
+                "14l5l23vg1kbsp0w9066kyva85hz629frdi10b5h0f7v0jfdnggl"))))
     (build-system ocaml-build-system)
     (arguments
      `(#:tests? #f; require odoc
