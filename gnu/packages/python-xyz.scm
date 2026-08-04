@@ -43302,6 +43302,42 @@ interfaces.")
 (Bonjour/Avahi compatible).")
     (license license:lgpl2.1+)))
 
+(define-public python-zest-releaser
+  (package
+    (name "python-zest-releaser")
+    (version "9.9.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/zestsoftware/zest.releaser")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1gyyjqnd36azln2xszyh07yfsiic9nwscsg1pm4wgqsq86dbz58x"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs
+     (list python-pypa-build
+           python-colorama
+           python-packaging
+           python-readme-renderer
+           python-requests
+           python-setuptools
+           python-tomli
+           python-twine))
+    (native-inputs
+     (list python-pytest
+           python-setuptools
+           python-zope-testing
+           python-zope-testrunner))
+    (home-page "https://github.com/zestsoftware/zest.releaser")
+    (synopsis "Software releasing made easy and repeatable")
+    (description
+     "This package provides a collection of command-line programs to automate
+the release of Python projects.  It provides tools to update version numbers,
+update changelog files, tag releases, and upload source release to PyPI.")
+    (license license:gpl2+)))
+
 (define-public python-zict
   (package
     (name "python-zict")
