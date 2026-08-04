@@ -577,7 +577,7 @@ compiler for the D programming language.")
        ((#:make-flags flags ''())
         #~(fold delete #$flags '("HOST_DMD=gdmd"
                                  "SHARED=0")))
-       ((#:phases phases '%standard-phases)
+       ((#:phases phases #~%standard-phases)
         #~(modify-phases #$phases
             (add-after 'install 'rewrite-references-to-bootstrap
               ;; D compilers can keep references to the include files used to
