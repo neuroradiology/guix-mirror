@@ -73,6 +73,7 @@
   #:use-module (gnu packages libusb)
   #:use-module (gnu packages linphone)
   #:use-module (gnu packages linux)
+  #:use-module (gnu packages logging)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages multiprecision)
   #:use-module (gnu packages ncurses)
@@ -86,6 +87,7 @@
   #:use-module (gnu packages samba)
   #:use-module (gnu packages security-token)
   #:use-module (gnu packages speech)
+  #:use-module (gnu packages textutils)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages xiph)
   #:use-module (gnu packages xorg)
@@ -564,7 +566,7 @@ address of one of the participants.")
 (define-public mumble
   (package
     (name "mumble")
-    (version "1.5.857")
+    (version "1.6.870")
     (source (origin
               (method url-fetch)
               (uri
@@ -573,7 +575,7 @@ address of one of the participants.")
                 version "/" name "-" version ".tar.gz"))
               (sha256
                (base32
-                "0irvkhz8189kqn0n670l55grk4kvb126n9p944yji69gn86fwqp0"))
+                "04r51vb09vd6wqda6bicck7izjz51fz5qi7plhprpl1qcpijciyd"))
               (modules '((guix build utils)
                          (ice-9 ftw)
                          (srfi srfi-1)))
@@ -600,11 +602,16 @@ address of one of the participants.")
     (build-system qt-build-system)
     (arguments
      (list
+      #:qtbase qtbase ; qtbase 6
       #:configure-flags
-      #~(list "-Dbundled-gsl=off"
+      #~(list "-Dbundled-cli11=off"
               "-Dbundled-json=off"
-              "-Dbundled-speex=off"
               "-Dbundled-opus=off"
+              "-Dbundled-rnnoise=off"
+              "-Dbundled-soci=off"
+              "-Dbundled-spdlog=off"
+              "-Dbundled-speex=off"
+              "-Dbundled-utfcpp=off"
               "-Dalsa=off" ; use pulse
               "-Dcoreaudio=off" ; use pulse
               "-Dice=off" ; not packaged
@@ -650,6 +657,7 @@ address of one of the participants.")
      (list avahi
            boost
            c++-gsl ; avoid bundled
+           cli11
            glib ; for speech-dispatcher
            libsndfile
            libxi
@@ -660,15 +668,20 @@ address of one of the participants.")
            poco
            protobuf
            pulseaudio
-           qtbase-5
-           qtsvg-5
-           qtwayland-5
+           qtbase
+           qtsvg
+           qtwayland
+           rnnoise
+           soci
+           spdlog
            speech-dispatcher
            speex ; avoid bundled
            speexdsp ; avoid bundled
+           utf8proc
+           utfcpp
            ))
     (native-inputs
-     (list pkg-config python qttools-5))
+     (list pkg-config python qttools))
     (synopsis "Low-latency, high quality voice chat software")
     (description
      "Mumble is an low-latency, high quality voice chat
