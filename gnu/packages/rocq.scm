@@ -233,3 +233,34 @@ functions with respect to relations, and a solver @code{set_solver} for goals
 involving set operations.  @item It is entirely dependency- and axiom-free.
 @end itemize")
     (license license:bsd-3)))
+
+(define-public rocq-iris
+  (package
+    (name "rocq-iris")
+    (version "4.5.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.mpi-sws.org/iris/iris")
+              (commit (string-append "iris-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0148phvavkf6p0xg2g6882p6cs2lg56xja0wq50bpb39dpwshsm0"))))
+    (build-system dune-build-system)
+    (arguments
+      (rocq-arguments "rocq-iris"))
+    (propagated-inputs
+     (list rocq-runtime rocq-core rocq-stdlib rocq-stdpp))
+    (home-page "https://iris-project.org/")
+    (synopsis
+     "A Higher-Order Concurrent Separation Logic Framework with support for interactive proofs")
+    (description
+     "Iris is a framework for reasoning about the safety of concurrent programs using
+concurrent separation logic.  It can be used to develop a program logic, for
+defining logical relations, and for reasoning about type systems, among other
+applications.  This package includes the base logic, Iris Proof Mode (IPM) /
+@code{MoSeL}, and a general language-independent program logic; see
+rocq-iris-heap-lang for an instantiation of the program logic to a particular
+programming language.")
+    (license license:bsd-3)))
