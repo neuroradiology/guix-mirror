@@ -193,3 +193,43 @@ development of interactive proofs.")))
      "This package includes the Rocq Standard Library, that is to say, the set
 of modules usually bound to the @code{Stdlib.*} namespace.")
     (license license:lgpl2.1)))
+
+(define-public rocq-stdpp
+  (package
+    (name "rocq-stdpp")
+    (version "1.13.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://gitlab.mpi-sws.org/iris/stdpp")
+              (commit (string-append "stdpp-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0b6xc5hhnc3gnyqsfjl87g5in92nz0ndyf1l1iwb1c5b6q3jhgwj"))))
+    (build-system dune-build-system)
+    (arguments
+      (rocq-arguments "rocq-stdpp"))
+    (propagated-inputs
+     (list rocq-runtime rocq-core rocq-stdlib))
+    (home-page "https://gitlab.mpi-sws.org/iris/stdpp")
+    (synopsis "An extended \"Standard Library\" for Rocq")
+    (description "The key features of this library are as follows: @itemize
+@item It provides a great number of definitions and lemmas for common data
+structures such as lists, finite maps, finite sets, and finite multisets.
+@item It uses type classes for common notations (like @math{\\emptyset},
+@math{\\cup}, and Haskell-style monad notations) so that these can be
+overloaded for different data structures.  @item It uses type classes to keep
+track of common properties of types, like it having decidable equality or
+being countable or finite.  @item Most data structures are represented in
+canonical ways so that Leibniz equality can be used as much as possible (for
+example, for maps we have @math{m1 = m2} iff @math{\\forall i.\\; m1 !! i = m2
+!! i}). On top of that, the library provides setoid instances for most types
+and operations.  @item It provides various tactics for common tasks, like an
+ssreflect inspired @code{done} tactic for finishing trivial goals, a simple
+breadth-first solver @code{naive_solver}, an equality simplifier
+@code{simplify_eq}, a solver @code{solve_proper} for proving compatibility of
+functions with respect to relations, and a solver @code{set_solver} for goals
+involving set operations.  @item It is entirely dependency- and axiom-free.
+@end itemize")
+    (license license:bsd-3)))
