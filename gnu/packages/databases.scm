@@ -6070,7 +6070,7 @@ The drivers officially supported by @code{libdbi} are:
 (define-public soci
   (package
     (name "soci")
-    (version "4.0.3")
+    (version "4.1.4")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -6079,12 +6079,14 @@ The drivers officially supported by @code{libdbi} are:
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "12aq7pama96l2c1kmfkclb4bvrsxs9a8ppgk5gmzw45w2lg35i0y"))
-              (patches (search-patches "soci-mysql-ddl-types.patch"))))
+                "1bwhd806c5c34b7q1a176nc7f1qmwmkyk69asdshaprwd341q20r"))
+              ))
     (build-system cmake-build-system)
+    (inputs (list pkg-config))
     (propagated-inputs
      ;; Headers of soci has include-references to headers of these inputs.
      (list firebird
+           fmt
            postgresql
            sqlite
            unixodbc
@@ -6095,9 +6097,8 @@ The drivers officially supported by @code{libdbi} are:
            ;; C++11 (-DSOCI_CXX11) is OFF by default.  hyperledger-iroha needs
            ;; it.
            #~(list "-DCMAKE_CXX_STANDARD=17"
-                   "-DSOCI_LIBDIR=lib"
                    ;; This is for relocation when linking statically
-                   "-DCMAKE_CXX_FLAGS=-fPIE")
+                   "-DCMAKE_CXX_FLAGS=-fPIE -fPIC")
            #:tests? #f))     ; may require running database management systems
     (synopsis "C++ Database Access Library")
     (description
