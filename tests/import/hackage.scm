@@ -217,6 +217,22 @@ library
       mtl        >= 2.0      && < 3
 "))
 
+;; Check multiple bounds in a test
+(define test-cabal-12
+  "name: foo
+version: 1.0.0
+homepage: http://test.org
+synopsis: synopsis
+description: description
+license: BSD3
+executable cabal
+  build-depends:
+    mtl        >= 2.0      && < 3
+  if impl (ghc < 7.0 && > 8.0 || == 0.0.0 || > 0.0.0)
+    build-depends:
+      HTTP       >= 4000.2.5 && < 4000.3
+")
+
 ;; A fragment of a real Cabal file with minor modification to check precedence
 ;; of 'and' over 'or', missing final newline, spaces between keywords and
 ;; parentheses and between key and column.
@@ -427,6 +443,9 @@ library
 
 (test-assert "hackage->guix-package test 11"
   (eval-test-with-cabal test-cabal-11 match-ghc-foo))
+
+(test-assert "hackage->guix-package test 12"
+  (eval-test-with-cabal test-cabal-12 match-ghc-foo))
 
 ;; Check multi-line layouted description.
 (define test-cabal-multiline-layout
