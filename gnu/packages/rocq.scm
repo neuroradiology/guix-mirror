@@ -168,3 +168,28 @@ of machine-checked proofs.
 
 This package provides the RocqIDE, a graphical user interface for the
 development of interactive proofs.")))
+
+(define-public rocq-stdlib
+  (package
+    (name "rocq-stdlib")
+    (version "9.2.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/rocq-prover/stdlib")
+              (commit (string-append "V" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1qqyqj9c4jfjyxw3ji1bhf6d97klcdzzpa8xsj0pwf0hfpqmh8y9"))))
+    (build-system dune-build-system)
+    (arguments
+     (rocq-arguments "rocq-stdlib"))
+    (propagated-inputs
+     (list rocq-core rocq-runtime))
+    (home-page "https://rocq-prover.org/")
+    (synopsis "Standard library of the Rocq Prover")
+    (description
+     "This package includes the Rocq Standard Library, that is to say, the set
+of modules usually bound to the @code{Stdlib.*} namespace.")
+    (license license:lgpl2.1)))
