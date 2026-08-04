@@ -7950,20 +7950,31 @@ supports url redirection and retries, and also gzip and deflate decoding.")
                  "def _test_shutdown_complete_singleton"))))
           (add-after 'unpack 'override-cert-bundle-location
             (lambda* (#:key inputs #:allow-other-keys)
-              (let ((bundle (search-input-file
-                              inputs "/etc/ssl/certs/ca-certificates.crt")))
+              (let ((bundle (search-input-file inputs
+                                               "/etc/ssl/certs/ca-certificates.crt")))
                 (setenv "SSL_CERT_FILE" bundle)
-                ;; The SSL_CERT_FILE env seems to be ignored by python-awscrt and/or
-                ;; the libraries it depends on for cert locations, so we need to edit
-                ;; it into io.py directly.
                 (substitute* "awscrt/io.py"
+                  (("( +)opt = TlsContextOptions\\(\\)" m indent)
+                   (string-append m "\n"
+                                  indent "import os\n"
+                                  indent "\
+opt.override_default_trust_store_from_path(None, os.getenv('SSL_CERT_FILE')) if os.getenv('SSL_CERT_FILE') else None\n"))
                   (("^( +)self\\.no_certificate_revocation = False" all indent)
-                  (string-append
-                    all "\n"
-                    indent "import os as _os\n"
-                    indent "_ca_file = _os.environ.get('SSL_CERT_FILE')\n"
-                    indent "if _ca_file:\n"
-                    indent "    self.override_default_trust_store(_read_binary_file(_ca_file))\n"))))))
+                   (string-append all "\n"
+                                  indent "import os as _os\n"
+                                  indent "_ca_file = _os.environ.get('SSL_CERT_FILE')\n"
+                                  indent "if _ca_file:\n"
+                                  indent "    self.override_default_trust_store(_read_binary_file(_ca_file))\n")))
+                (substitute* "test/appexit_http.py"
+                  (("( +)tls_ctx_opt = awscrt.io.TlsContextOptions.*" m indent)
+                   (string-append m indent
+                                  "tls_ctx_opt.override_default_trust_store_from_path(None, '"
+                                  bundle "')\n")))
+                (substitute* "test/test_io.py"
+                  (("( +)opt = TlsContextOptions\\(\\).*" m indent)
+                   (string-append m indent
+                                  "opt.override_default_trust_store_from_path(None, '"
+                                  bundle "')\n"))))))
           (add-after 'unpack 'use-system-libraries
             (lambda _
               (setenv "AWS_CRT_BUILD_USE_SYSTEM_LIBCRYPTO" "1"))))))
