@@ -2910,6 +2910,32 @@ directly in your terminal. The tool works completely offline with a focus on
 performance and customizability.")
     (license license:expat)))
 
+(define-public onepass
+  (package
+    (name "onepass")
+    (version "3.1.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/mrdomino/onepass")
+             (commit (string-append "v" version))))
+       (file-name (string-append name "-" version ".tar.gz"))
+       (sha256
+        (base32 "1z9yg92zz65c12a83y7pcbxl7w3kc47isxyl84m47vzpsbglps2v"))))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:install-source? #f
+      #:cargo-install-paths ''(".")))
+    (inputs (cons* dbus openssl (cargo-inputs 'onepass)))
+    (native-inputs (list pkg-config))
+    (home-page "https://github.com/mrdomino/onepass")
+    (synopsis "Mostly-stateless deterministic password manager")
+    (description
+     "This package provides a mostly-stateless deterministic password manager.")
+    (license license:agpl3)))
+
 (define-public ouch
   (package
     (name "ouch")
