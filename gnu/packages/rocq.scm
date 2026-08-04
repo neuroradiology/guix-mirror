@@ -38,7 +38,7 @@
   #:use-module (guix build-system dune)
   #:use-module (guix gexp)
   #:use-module (guix git-download)
-  #:use-module (guix licenses)
+  #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages))
 
 (define (rocq-arguments opam-package-name)
@@ -101,7 +101,7 @@ This package includes the Rocq Prover core binaries, plugins, and tools, but
 not the language's standard library implementation.")
     ;; The source code is distributed under lgpl2.1.
     ;; Some of the documentation is distributed under opl1.0+.
-    (license (list lgpl2.1 opl1.0+))))
+    (license (list license:lgpl2.1 license:opl1.0+))))
 
 (define-public rocq-core
   (package
