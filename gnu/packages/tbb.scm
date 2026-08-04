@@ -37,7 +37,7 @@
 (define-public tbb
   (package
     (name "tbb")
-    (version "2021.6.0")
+    (version "2021.13.3")
     (source (origin
               (method git-fetch)
               (uri (git-reference
@@ -46,9 +46,10 @@
               (file-name (git-file-name name version))
               (sha256
                (base32
-                "039v4jmnkkxs7haxrfmk9j57vfbrwlhjynlm5byfaqddv4cbsy0p"))
-              (patches (search-patches "tbb-other-arches.patch"
-                                       "tbb-gcc-14.patch"))))
+                "0xflkv0bvl3vv7xashv3qy278xwfdck0xyz93yfwy68jias2b1dw"))
+;              (patches (search-patches "tbb-other-arches.patch"
+;                                       "tbb-gcc-14.patch"))
+              ))
     (build-system cmake-build-system)
     (arguments
      `(#:parallel-tests? #f
