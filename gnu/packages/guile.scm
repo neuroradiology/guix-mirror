@@ -912,7 +912,7 @@ type system, elevating types to first-class status.")
   (package-for-guile-2.2 guile-bytestructures))
 
 (define-public guile-git
-  (let ((commit "e5fe3337e325b53a86af1b079f7a231e7f3452f5")
+  (let ((commit "859ccc5d2e2fdfde58d4df88744163340191baef")
         (revision "0"))
     (package
       (name "guile-git")
@@ -926,7 +926,7 @@ type system, elevating types to first-class status.")
                 (file-name (git-file-name name version))
                 (sha256
                  (base32
-                  "14pwba7l0g1hhmz1h3zli80lm8zaazsl9saxcbns9jbs1hz7y87k"))))
+                  "04pmbyhaplvkm15svjkgrl48jsiskjgn01wbjrc3xvb9p2am7jky"))))
       (build-system gnu-build-system)
       (arguments
        `(#:make-flags '("GUILE_AUTO_COMPILE=0") ; to prevent guild warnings

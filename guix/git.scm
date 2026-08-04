@@ -224,10 +224,22 @@ If one of them is #f, the corresponding default setting is kept unchanged."
 
 (define* (clone* url directory
                  #:key
+                 (refspec #f)
                  (depth 'full)
                  (verify-certificate? #t))
   "Clone git repository at URL into DIRECTORY.  Upon failure,
 make sure no empty directory is left behind."
+  ;; If RESPEC is specified, this callback makes 'guile-git' mimic the
+  ;; behavior of the Git CLI for shallow cloning. This means that the shallow
+  ;; clone will be made at DEPTH for the specified refspec instead of cloning
+  ;; at DEPTH for all refs.
+  (define callback
+    (and refspec
+         (lambda (repository name url)
+           (remote-create-with-fetchspec
+            repository name url
+            refspec))))
+
   (with-throw-handler #t
     (lambda ()
       (mkdir-p directory)
@@ -235,6 +247,7 @@ make sure no empty directory is left behind."
       (let* ((repository
               (clone url directory
                      (make-clone-options
+                      #:remote-create callback
                       #:fetch-options (make-default-fetch-options
                                        #:depth depth
                                        #:verify-certificate?
@@ -474,9 +487,16 @@ found at URL."
       (or (= class GITERR_HTTP)                   ;404 or similar
           (= class GITERR_NET))))                 ;unknown host, etc.
 
+  (define refspec
+    (match ref
+      (('branch . branch)
+       (format #f "+refs/heads/~a:refs/remotes/origin/~a" branch branch))
+      (_ #f)))
+
   (catch 'git-error
     (lambda ()
       (clone* url cache-directory
+              #:refspec refspec
               #:depth depth
               #:verify-certificate? verify-certificate?))
     (lambda (key err)
@@ -615,7 +635,7 @@ current settings unchanged."
           (repository    (if cache-exists?
                              (repository-open cache-directory)
                              (clone/swh-fallback url ref cache-directory
-                                                 #:depth 1
+                                                 #:depth 20000
                                                  #:verify-certificate?
                                                  verify-certificate?)))
           (config (repository-config repository)))
@@ -710,9 +730,15 @@ REMOTE's of REPOSITORY."
     (let* ((oid (string->oid commit))
            (commit* (false-if-exception (commit-lookup repository oid))))
       (cond
+       (commit*
+        commit*)
        ((> depth 100000)
         (format #t "Could not find commit at depth ~a, unshallowing...~%"
                 depth)
+        ;; Restore remote refspec.
+        (set-config-string (repository-config repository)
+                           "remote.origin.fetch"
+                           "+refs/heads/*:refs/remotes/origin/*")
         (fetch repository
                #:remote remote
                ;; XXX: refspecs cannot be used for 'unshallow depth.  If used
@@ -722,10 +748,8 @@ REMOTE's of REPOSITORY."
         ;; XXX: we could loop again instead but better not risk an infinite
         ;; loop if the commit is really not in the repo.
         (commit-lookup repository oid))
-       (commit*
-        commit*)
        (else
-        (format #t "Fetching at depth ~a...~%" depth)
+        (format #t "Fetching ~a at depth ~a...~%" refspecs depth)
         (fetch repository
                #:remote remote
                #:refspecs refspecs
