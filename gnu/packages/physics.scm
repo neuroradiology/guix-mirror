@@ -55,6 +55,7 @@
   #:use-module (gnu packages mpi)
   #:use-module (gnu packages networking)
   #:use-module (gnu packages noweb)
+  #:use-module (gnu packages oneapi)
   #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
@@ -68,7 +69,6 @@
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages qt)
   #:use-module (gnu packages serialization)
-  #:use-module (gnu packages tbb)
   #:use-module (gnu packages time)
   #:use-module (gnu packages tls)
   #:use-module (gnu packages xml)
@@ -1973,6 +1973,7 @@ import matplotlib.pyplot as plt"))
            librdkafka
            mesa
            muparser
+           onetbb
            opencascade-occt
            openssl
            poco
@@ -1987,7 +1988,6 @@ import matplotlib.pyplot as plt"))
            qttools-5
            qtwayland-5
            qtwebengine-5
-           tbb
            zlib))
     (propagated-inputs
      (list python-annotated-types
