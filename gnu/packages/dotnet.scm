@@ -458,7 +458,9 @@ for use with .NET-capable runtime engines and applications.")
                                (rename-file "BaseMachine.cs-2"
                                             "BaseMachine.cs"))))
                 (patches (search-patches "mono-1.2.6-bootstrap.patch"
-                                         "mono-1.2.6-callsite-bound.patch"))))
+                                         "mono-1.2.6-callsite-bound.patch"
+                                         "mono-1.2.6-arm-eabi-fp-abi.patch"
+                                         "mono-1.2.6-arm-runtime-fixes.patch"))))
       (build-system gnu-build-system)
       (native-inputs
        (list autoconf
@@ -482,7 +484,11 @@ for use with .NET-capable runtime engines and applications.")
                              (string-append "EXTERNAL_RUNTIME="
                                             #+(this-package-native-input "pnet-git")
                                             "/bin/ilrun")
-                             (string-append "CFLAGS=" #$cflags)
+                             (string-append "CFLAGS="
+                                            (if #$(target-arm32?)
+                                                "-marm "
+                                                "")
+                                            #$cflags)
                              #$(string-append "CC=" (cc-for-target))
                              "V=1")
         ;; build fails nondeterministically without this
