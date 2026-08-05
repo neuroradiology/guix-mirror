@@ -2107,8 +2107,16 @@ dist_patch_DATA =						\
   %D%/packages/patches/ormolu-support-cabal-syntax-3.12.patch	\
   %D%/packages/patches/ots-no-include-missing-file.patch	\
   %D%/packages/patches/owncloud-disable-updatecheck.patch	\
+  %D%/packages/patches/pnet-fix-cctor-heisenbug.patch		\
+  %D%/packages/patches/pnet-fix-cvm-prefix-arg-word.patch	\
+  %D%/packages/patches/pnet-fix-finalizer-response-handshake.patch	\
+  %D%/packages/patches/pnet-fix-foreground-wait-predicate.patch	\
   %D%/packages/patches/pnet-fix-line-number-info.patch		\
+  %D%/packages/patches/pnet-fix-method-group-coercion.patch	\
   %D%/packages/patches/pnet-fix-off-by-one.patch		\
+  %D%/packages/patches/pnet-fix-process-unload-background-threads.patch	\
+  %D%/packages/patches/pnet-fix-wait-abort-state.patch		\
+  %D%/packages/patches/pnet-newer-arm-cache-flush.patch		\
   %D%/packages/patches/pnet-newer-libgc-fix.patch		\
   %D%/packages/patches/pnet-newer-texinfo-fix.patch		\
   %D%/packages/patches/password-store-tree-compat.patch		\

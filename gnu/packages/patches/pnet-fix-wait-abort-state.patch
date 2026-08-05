@@ -1,0 +1,151 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Wed, 13 May 2026 08:20:00 +0000
+Subject: pnet: Fix wait-state cleanup for consumed thread aborts.
+License: expat
+
+Root cause: the support wait helpers failed to preserve the contract between
+thread abort state and the wait/sleep/join state.
+
+`ILThreadSelfAborting' consumes a public `IL_TS_ABORT_REQUESTED' request by
+moving it into the private `IL_TS_ABORTED' state.  After that transition,
+wait code must still treat the thread as aborting.  Otherwise a thread that
+has already consumed an abort can enter or leave a wait as if no abort is
+pending.
+
+There was also a direct state cleanup bug in `_ILEnterWait': when an abort was
+noticed immediately after setting `IL_TS_WAIT_SLEEP_JOIN', the code used `|='
+with `IL_TS_WAIT_SLEEP_JOIN' while the comment and state-machine contract both
+require clearing the wait/sleep/join bit.  That leaves an aborting thread
+marked as waitable, so shutdown/finalizer abort paths can keep treating it as
+blocked after the managed test body has completed.
+
+The behavioral fix is to make `_ILEnterWait' and `_ILLeaveWait' treat either
+`IL_TS_ABORT_REQUESTED' or `IL_TS_ABORTED' as abort state, and to clear
+`IL_TS_WAIT_SLEEP_JOIN' when the immediate-abort path exits.  This matches the
+existing design: public abort request is a request to begin abort processing;
+private aborted means the current thread has accepted that request and must
+continue unwinding instead of remaining in a wait/sleep/join state.
+
+The same contract also applies to `_ILThreadEnterWaitState' and
+`_ILThreadLeaveWaitState', which are the helpers behind `ILThreadSleep' and
+other higher-level thread waits.  If they ignore private `IL_TS_ABORTED', a
+managed thread that has already accepted abort can still enter or leave a
+kernel wait as if no abort was pending, leaving joiners waiting for a STOPPED
+transition that is no longer reached.
+---
+ support/thread.c | 24 ++++++++++++++++++++----
+ support/wait.c   | 15 +++++++++------
+ 2 files changed, 29 insertions(+), 10 deletions(-)
+
+diff --git a/support/wait.c b/support/wait.c
+index 000000000000..111111111111 100644
+--- a/support/wait.c
++++ b/support/wait.c
+@@ -62,15 +62,17 @@ int _ILEnterWait(ILThread *thread)
+ 								 threadState.split.priv);
+ 	/* Requery the thread state */
+ 	threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+-	if ((threadState.split.pub & (IL_TS_INTERRUPTED_OR_ABORT_REQUESTED)) != 0)
++	if (((threadState.split.pub & (IL_TS_INTERRUPTED_OR_ABORT_REQUESTED)) != 0) ||
++		((threadState.split.priv & IL_TS_ABORTED) != 0))
+ 	{	
+ 		_ILCriticalSectionEnter(&(thread->lock));
+ 
+ 		threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+-		if((threadState.split.pub & (IL_TS_ABORT_REQUESTED)) != 0)
++		if(((threadState.split.pub & IL_TS_ABORT_REQUESTED) != 0) ||
++		   ((threadState.split.priv & IL_TS_ABORTED) != 0))
+ 		{
+ 			/* Clear the wait/sleep/join state and interrupted flag */
+-			threadState.split.priv |= IL_TS_WAIT_SLEEP_JOIN;
++			threadState.split.priv &= ~IL_TS_WAIT_SLEEP_JOIN;
+ 			threadState.split.pub &= ~(IL_TS_INTERRUPTED);
+ 			ILInterlockedStoreU4(&(thread->state.comb), threadState.comb);
+ 
+@@ -95,14 +97,16 @@ int _ILLeaveWait(ILThread *thread, int result)
+ 	   if enter/leavewait are called recursively */
+ 
+ 	threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+-	if ((threadState.split.pub & (IL_TS_ABORT_REQUESTED | IL_TS_INTERRUPTED | IL_TS_SUSPEND_REQUESTED)) != 0)
++	if (((threadState.split.pub & (IL_TS_ABORT_REQUESTED | IL_TS_INTERRUPTED | IL_TS_SUSPEND_REQUESTED)) != 0) ||
++		((threadState.split.priv & IL_TS_ABORTED) != 0))
+ 	{
+ 		_ILCriticalSectionEnter(&(thread->lock));
+ 
+ 		threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+ 
+ 		/* Abort has more priority over interrupt */
+-		if(((threadState.split.pub & IL_TS_ABORT_REQUESTED) != 0) ||
++		if(((threadState.split.pub & IL_TS_ABORT_REQUESTED) != 0) ||
++		   ((threadState.split.priv & IL_TS_ABORTED) != 0) ||
+ 		   result == IL_WAIT_ABORTED)
+ 	{
+ 		result = IL_WAIT_ABORTED;
+diff --git a/support/thread.c b/support/thread.c
+index 000000000000..111111111111 100644
+--- a/support/thread.c
++++ b/support/thread.c
+@@ -1105,20 +1105,29 @@ int _ILThreadEnterWaitState(ILThread *thread)
+ 	ILInterlockedStoreU2_Acquire(&(thread->state.split.priv),
+ 								 threadState.split.priv);
+ 	/* Requery the thread state */
+ 	threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+-	if((threadState.split.pub & IL_TS_ABORT_REQUESTED) != 0)
++	/* Thread abort can already have moved from the public request bit to
++	   the private ABORTED bit by the time this helper is entered.  Treat
++	   both states as aborting; otherwise a thread can enter a kernel wait
++	   after its abort has already been delivered and then never transition
++	   to STOPPED for a joining thread. */
++	if(((threadState.split.pub & IL_TS_ABORT_REQUESTED) != 0) ||
++	   ((threadState.split.priv & IL_TS_ABORTED) != 0))
+ 	{
+ 		_ILCriticalSectionEnter(&(thread->lock));
+ 
+ 		threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+-		if((threadState.split.pub & (IL_TS_ABORT_REQUESTED | IL_TS_INTERRUPTED)) != 0)
++		if(((threadState.split.pub & (IL_TS_ABORT_REQUESTED | IL_TS_INTERRUPTED)) != 0) ||
++		   ((threadState.split.priv & IL_TS_ABORTED) != 0))
+ 		{
+-			/* Clear the wait/sleep/join state and interrupted flag */
+-			threadState.split.priv |= IL_TS_WAIT_SLEEP_JOIN;
++			/* The thread is not going to wait: clear the wait/sleep/join
++			   state that we just published, and consume any pending
++			   interrupt because abort has priority over interrupt. */
++			threadState.split.priv &= ~IL_TS_WAIT_SLEEP_JOIN;
+ 			threadState.split.pub &= ~(IL_TS_INTERRUPTED);
+ 			ILInterlockedStoreU4(&(thread->state.comb), threadState.comb);
+ 
+ 			result = IL_THREAD_ERR_ABORTED;
+ 		}
+ 		_ILCriticalSectionLeave(&(thread->lock));
+ 	}
+@@ -1141,16 +1150,22 @@ int _ILThreadLeaveWaitState(ILThread *thread, int result)
+ 	ILInterlockedStoreU2_Acquire(&(thread->state.split.priv),
+ 								 threadState.split.priv);
+ 	/* And requery the thread state */
+ 	threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+-	if((threadState.split.pub & (IL_TS_ABORT_REQUESTED |
+-								 IL_TS_INTERRUPTED |
+-								 IL_TS_SUSPEND_REQUESTED)) != 0)
++	/* As in _ILThreadEnterWaitState, abort may be represented either as the
++	   public request bit or as the private ABORTED bit.  Leaving the wait
++	   must report IL_THREAD_ERR_ABORTED for both representations so callers
++	   run their abort path instead of treating the wait as successful. */
++	if(((threadState.split.pub & (IL_TS_ABORT_REQUESTED |
++								 IL_TS_INTERRUPTED |
++								 IL_TS_SUSPEND_REQUESTED)) != 0) ||
++	   ((threadState.split.priv & IL_TS_ABORTED) != 0))
+ 	{
+ 		_ILCriticalSectionEnter(&(thread->lock));
+ 
+ 		threadState.comb = ILInterlockedLoadU4(&(thread->state.comb));
+ 	
+ 		/* Abort has more priority over interrupt */
+-		if((threadState.split.pub & (IL_TS_ABORT_REQUESTED)) != 0)
++		if(((threadState.split.pub & (IL_TS_ABORT_REQUESTED)) != 0) ||
++		   ((threadState.split.priv & IL_TS_ABORTED) != 0))
+ 		{
+ 			threadState.split.pub &= ~(IL_TS_INTERRUPTED);
+ 			_ILWakeupCancelInterrupt(&(thread->wakeup));
+-- 
+2.45.2

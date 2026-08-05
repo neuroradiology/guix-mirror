@@ -1,0 +1,40 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Wed, 13 May 2026 08:20:00 +0000
+Subject: pnet: fix CVM field access for offset-zero fields
+License: expat
+
+In CVM switch mode, managed-value field access skipped COP_PADD_OFFSET when the
+field offset was zero.  Offset-zero fields then used a different interpreter
+sequence from nonzero-offset fields, which made direct static field access see
+the default value for BitConverter.IsLittleEndian even though its cctor computed
+true on little-endian hosts.
+
+Emit COP_PADD_OFFSET for offset zero as well, so offset-zero value field access
+uses the same CVM path as nonzero offsets.
+
+--- a/engine/cvmc_obj.c
++++ b/engine/cvmc_obj.c
+@@ -117,10 +117,7 @@ static void CVMLoadValueField(ILCoder *coder, ILUInt32 offset,
+ 	}
+ 	if(offset < 256)
+ 	{
+-		if(offset != 0)
+-		{
+-			CVM_OUT_BYTE(COP_PADD_OFFSET, offset);
+-		}
++		CVM_OUT_BYTE(COP_PADD_OFFSET, offset);
+	}
+	else
+	{
+@@ -544,10 +541,7 @@ static void CVMStoreValueField(ILCoder *coder, ILUInt32 offset,
+ 	}
+ 	if(offset < 256)
+ 	{
+-		if(offset != 0)
+-		{
+-			CVM_OUT_BYTE(COP_PADD_OFFSET, offset);
+-		}
++		CVM_OUT_BYTE(COP_PADD_OFFSET, offset);
+ 	}
+ 	else
+ 	{

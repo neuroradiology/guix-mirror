@@ -1,0 +1,65 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Wed, 13 May 2026 12:30:00 +0000
+Subject: pnet: Make finalizer response completion stateful.
+License: expat
+
+Root cause: the finalizer thread used `ILWaitEventPulse' to acknowledge a
+finalization request.  That is not a valid completion protocol.
+
+`PrivateGCNotifyFinalize' publishes one request by signalling
+`_FinalizerSignal' and then waiting on `_FinalizerResponse'.  The response is
+not merely a wakeup edge; it is the completion predicate for that request.  A
+pulse can be lost if the finalizer thread completes before the requester has
+actually parked inside `ILSignalAndWait'.  On the armhf switch-mode test path,
+that race leaves the requester asleep even though finalization work already
+completed.
+
+The correct construction is a stateful handshake:
+
+* serialize request publication with `_FinalizerLock';
+* reset `_FinalizerResponse' while no other requester can publish work;
+* signal the finalizer thread and wait for this request;
+* have the finalizer thread `Set' the response when the request is complete.
+
+This makes `_FinalizerResponse' the durable completion state for the current
+request, rather than a lossy notification edge.  The finalizer signal remains
+the wakeup mechanism for new work.
+---
+ support/hb_gc.c | 24 ++++++++++++++++++++----
+ 1 file changed, 20 insertions(+), 4 deletions(-)
+
+diff --git a/support/hb_gc.c b/support/hb_gc.c
+index 000000000000..111111111111 100644
+--- a/support/hb_gc.c
++++ b/support/hb_gc.c
+@@ -145,1 +145,7 @@
+-			ILWaitEventPulse(_FinalizerResponse);
++			/* Mark the current finalizer request as complete.  This cannot
++			   be a pulse: PrivateGCNotifyFinalize resets the response before
++			   it publishes a request, but the finalizer thread can finish
++			   before the requester has actually parked in ILSignalAndWait.
++			   A stateful set makes the completion predicate durable, so the
++			   requester observes it even if the wake happens early. */
++			ILWaitEventSet(_FinalizerResponse);
+@@ -154,1 +160,8 @@
+-		ILWaitEventPulse(_FinalizerResponse);
++
++		/* Mark the current finalizer request as complete.  This cannot be a
++		   pulse: PrivateGCNotifyFinalize resets the response before it
++		   publishes a request, but the finalizer thread can finish before
++		   the requester has actually parked in ILSignalAndWait.  A stateful
++		   set makes the completion predicate durable, so the requester
++		   observes it even if the wake happens early. */
++		ILWaitEventSet(_FinalizerResponse);
+@@ -271,1 +284,8 @@
+-	result = ILSignalAndWait(_FinalizerSignal, _FinalizerResponse, timeout);
++	/* Serialize finalizer requests around the reset/signal/wait handshake.
++	   _FinalizerResponse is the durable completion state for one request:
++	   reset it while no other requester can publish work, then signal the
++	   finalizer thread and wait for that same request to be marked complete. */
++	_ILMutexLock(&_FinalizerLock);
++	ILWaitEventReset(_FinalizerResponse);
++	result = ILSignalAndWait(_FinalizerSignal, _FinalizerResponse, timeout);
++	_ILMutexUnlock(&_FinalizerLock);
+-- 
+2.45.2

@@ -1,0 +1,57 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Wed, 13 May 2026 12:40:00 +0000
+Subject: pnet: Do not join background threads during process unload.
+License: expat
+
+Root cause: process unload treated background threads as if they were part of
+the foreground process-lifetime contract.
+
+`ilrun' already waits for foreground managed threads before unloading the
+process.  At `ILExecProcessUnload' time, the remaining non-finalizer managed
+threads are background service threads such as timers or thread-pool workers.
+The correct shutdown semantics are to abort them so they cannot keep running
+managed code in the unloading process, but not to wait for them as a condition
+of process exit.
+
+The old code aborted all remaining threads and then joined all of them.  If a
+background thread had already accepted abort and was sitting in a private
+abort-completed state that no longer reaches `IL_TS_STOPPED' in a
+join-observable way, teardown could hang after the managed test suite had
+already printed success.  Joining such a thread is unnecessary and violates
+the role of background threads: only foreground threads keep the process
+alive.
+
+The fix preserves the abort for every remaining managed thread, but joins only
+foreground threads.  This makes process unload match the existing foreground
+thread wait performed before unload and prevents background service threads
+from blocking process termination.
+---
+ engine/process.c | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/engine/process.c b/engine/process.c
+index 000000000000..111111111111 100644
+--- a/engine/process.c
++++ b/engine/process.c
+@@ -213,7 +213,18 @@ static void _ILExecProcessUnloadInternal(ILExecProcess *process)
+ 
+ 		target = (ILThread *)ILQueueRemove(&joinQueue);
+ 
+-		ILThreadJoin(target, -1);
++		/* Process shutdown has already issued aborts to every remaining
++		   managed thread above.  Only foreground threads are part of the
++		   process-lifetime contract and must be joined here.  Background
++		   service threads, such as timers or thread-pool workers, are
++		   explicitly allowed to be abandoned at process exit; waiting for
++		   them here can deadlock teardown if such a thread is already in an
++		   abort-completed/private state and no longer reaches STOPPED in a
++		   join-observable way. */
++		if(!ILThreadGetBackground(target))
++		{
++			ILThreadJoin(target, -1);
++		}
+ 	}
+ 	
+ 	process->state = _IL_PROCESS_STATE_RUNNING_FINALIZERS;
+-- 
+2.45.2

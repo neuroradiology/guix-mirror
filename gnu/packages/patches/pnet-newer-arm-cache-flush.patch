@@ -1,0 +1,32 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Mon, 4 May 2026 08:20:00 +0000
+Subject: pnet: Avoid using ARM OABI in 2026--instead use cache flushing builtins.
+License: expat
+
+--- orig/support/clflush.c	1970-01-01 01:00:01.000000000 +0100
++++ support/clflush.c	2026-05-11 18:34:50.851298731 +0200
+@@ -73,19 +73,11 @@
+ 
+ #elif (defined(__arm__) || defined(__arm)) && defined(linux)
+ 
+-	/* ARM Linux has a "cacheflush" system call */
+-	/* R0 = start of range, R1 = end of range, R3 = flags */
+-	/* flags = 0 indicates data cache, flags = 1 indicates both caches */
+-	__asm __volatile ("mov r0, %0\n"
+-	                  "mov r1, %1\n"
+-					  "mov r2, %2\n"
+-					  "swi 0x9f0002       @ sys_cacheflush"
+-					  : /* no outputs */
+-					  : "r" (buf),
+-					    "r" (((int)buf) + (int)length),
+-						"r" (0)
+-					  : "r0", "r1", "r3" );
+-
++	/* Use modern GCC builtin for ARM EABI/Thumb compatibility */
++	char *start = (char *)buf;
++	char *end = start + length;
++	__builtin___clear_cache(start, end);
++	
+ #elif (defined(__ia64) || defined(__ia64__)) && defined(linux)
+ 	void *end = (char*)buf + length;
+ 	while(buf < end)

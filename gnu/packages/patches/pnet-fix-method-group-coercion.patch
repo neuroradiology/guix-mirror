@@ -1,0 +1,39 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Wed, 13 May 2026 08:20:00 +0000
+Subject: pnet: fix method-group final argument coercion
+License: expat
+
+Fix a C# compiler representation contract violation in final argument
+coercion.  CSEvalArguments represents method-group arguments specially: when
+modifier is ILParamMod_methodgroup, the type slot is deliberately reused to hold
+the semantic method-group object returned by CSSemGetGroup(value), not an ILType
+pointer.
+
+Overload candidate matching already honors that representation by using
+CSCastMethod for method-group-to-delegate checks.  CSItemCoerceArgs did not: for
+fixed arguments it unconditionally passed args[argNum].type to ILCoerce.  For a
+method group, that feeds a non-ILType compiler object into the IL type
+conversion and hashing code.  This causes a SIGSEGV.
+
+Mirror the existing candidate-check behavior in final coercion.  When the
+argument is a method group and the parameter is an ordinary value parameter,
+emit the delegate conversion with CSCastMethod instead of calling ILCoerce.
+
+--- a/cscc/csharp/cs_invoke.tc
++++ b/cscc/csharp/cs_invoke.tc
+@@ -1797,6 +1797,15 @@ ILType *CSItemCoerceArgs(ILGenInfo *info, ILProgramItem *item,
+ 		else if(paramMod != ILParamMod_ref && paramMod != ILParamMod_out &&
+ 		        paramMod != ILParamMod_arglist)
+ 		{
++#if IL_VERSION_MAJOR > 1
++			if(args[argNum].modifier == ILParamMod_methodgroup &&
++			   paramMod == ILParamMod_empty)
++			{
++				CSCastMethod(info, args[argNum].node, args[argNum].parent,
++							 (void *)(args[argNum].type), paramType, 1);
++			}
++			else
++#endif /* IL_VERSION_MAJOR > 1 */
+ 			ILCoerce(info, args[argNum].node,
+ 					 args[argNum].parent, args[argNum].type, paramType,0);
+ 		}

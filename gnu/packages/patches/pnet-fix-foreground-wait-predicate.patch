@@ -1,0 +1,83 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Wed, 13 May 2026 12:00:00 +0000
+Subject: pnet: Make foreground-thread shutdown wait predicate-driven.
+License: expat
+
+`ILThreadWaitForForegroundThreads' waited only on `noFgThreadsEvent'.
+That made process shutdown depend on an event object as the source
+of truth, even though the real shutdown condition is the protected
+counter predicate:
+
+    numThreads - numBackgroundThreads == 1
+
+`_ILThreadAdjustCount' already updates that predicate under `threadLockAll' and
+then mirrors it into `noFgThreadsEvent'.  The event is useful as a parking
+mechanism, but it is not the authoritative state: the underlying pthread
+condition signal is not a lossless fact, and wait/event delivery can be
+interrupted or stale relative to the thread counters.
+
+The correct construction is the standard condition-variable pattern: test the
+predicate while holding the lock, park only while it is false, and re-test the
+predicate after every wake.  This makes shutdown depend on the counter
+invariant rather than on whether a particular wake notification was observed.
+
+`_ILWaitOneBackupInterruptsAndAborts' is still used for the parking step so the
+existing abort/interrupt behavior is preserved: aborts and interrupts observed
+during the wait are backed up and restored after the foreground-thread
+condition has been acquired or the wait times out.
+---
+ support/thread.c | 34 +++++++++++++++++++++++++++++++++-
+ 1 file changed, 33 insertions(+), 1 deletion(-)
+
+diff --git a/support/thread.c b/support/thread.c
+index 000000000000..111111111111 100644
+--- a/support/thread.c
++++ b/support/thread.c
+@@ -1235,12 +1235,44 @@ int ILThreadSleep(ILUInt32 ms)
+ 	return result;
+ }
+ 
++/*
++ * Determine if the foreground-thread shutdown predicate is satisfied.
++ *
++ * `noFgThreadsEvent' is only the wait/parking mechanism for this predicate.
++ * The counters guarded by `threadLockAll' are the authoritative state.
++ */
++static int _ILThreadNoForegroundThreadsLeft(void)
++{
++	int result;
++
++	_ILCriticalSectionEnter(&threadLockAll);
++	result = ((numThreads - numBackgroundThreads) == 1);
++	_ILCriticalSectionLeave(&threadLockAll);
++
++	return result;
++}
++
+ void ILThreadWaitForForegroundThreads(int timeout)
+ {
+ #ifdef IL_NO_THREADS
+ 	/* Nothing to do */
+ #else
+-	_ILWaitOneBackupInterruptsAndAborts(noFgThreadsEvent, timeout);
++	int result;
++
++	/*
++	 * Wait like a condition variable: the foreground-thread count is the
++	 * predicate, and the event is only used to avoid spinning while the
++	 * predicate is false.  This prevents shutdown from depending on a
++	 * remembered event wake as the source of truth.
++	 */
++	while(!_ILThreadNoForegroundThreadsLeft())
++	{
++		result = _ILWaitOneBackupInterruptsAndAborts(noFgThreadsEvent, timeout);
++		if(result == IL_WAIT_TIMEOUT)
++		{
++			break;
++		}
++	}
+ #endif
+ }
+ 
+-- 
+2.45.2

@@ -160,11 +160,33 @@ code to handle abstract syntax trees and operations upon the trees.")
                        ;; made to further fall back to fully
                        ;; standards-portable interpreter implementations).
                        (("IL_CONFIG_UNROLL=y")
-                        "IL_CONFIG_UNROLL=n"))))
-                (patches (search-patches "pnet-newer-libgc-fix.patch"
+                        "IL_CONFIG_UNROLL=n")
+                       ;; Force IL_CVM_SWITCH (plain switch dispatch)
+                       ;; instead of IL_CVM_DIRECT.  Direct-threaded mode
+                       ;; embeds raw handler-label pointers inline in the
+                       ;; bytecode and dispatches via `goto **(void**)pc;`.
+                       ;; On armhf under qemu-user, pnetlib's Testruntime.dll
+                       ;; deterministically crashes with pc landing on an
+                       ;; unmapped address produced by an unaligned 4-byte
+                       ;; read of the CVM bytecode (the CVM pc register r4
+                       ;; ends up off by one byte; root cause not identified).
+                       ;; Switch dispatch sidesteps it entirely: opcodes are
+                       ;; byte indices and the dispatch table lives outside
+                       ;; the bytecode.
+                       (("IL_CONFIG_DIRECT=y")
+                        "IL_CONFIG_DIRECT=n"))))
+                (patches (search-patches "pnet-newer-arm-cache-flush.patch"
+                                         "pnet-newer-libgc-fix.patch"
                                          "pnet-newer-texinfo-fix.patch"
                                          "pnet-fix-line-number-info.patch"
-                                         "pnet-fix-off-by-one.patch"))))
+                                         "pnet-fix-off-by-one.patch"
+                                         "pnet-fix-cvm-prefix-arg-word.patch"
+                                         "pnet-fix-cctor-heisenbug.patch"
+                                         "pnet-fix-wait-abort-state.patch"
+                                         "pnet-fix-foreground-wait-predicate.patch"
+                                         "pnet-fix-finalizer-response-handshake.patch"
+                                         "pnet-fix-process-unload-background-threads.patch"
+                                         "pnet-fix-method-group-coercion.patch"))))
       (build-system gnu-build-system)
       (native-inputs
        (list autoconf
@@ -184,13 +206,79 @@ code to handle abstract syntax trees and operations upon the trees.")
                   '())))
       (arguments
        (append (if (this-package-input "libjit")
-                   (list #:configure-flags #~(list "--with-jit"))
-                   '())
+                   (list #:configure-flags #~(list "--with-jit"
+                             ;; libgc uses signals (SIGPWR or SIGXCPU) to
+                             ;; suspend threads during memory allocation
+                             ;; and when new threads spawn.
+                             ;; To avoid deadlocks with libc, it registers
+                             ;; its signal handlers using raw kernel
+                             ;; syscalls (syscall(__NR_rt_sigaction)).
+                             ;; Because it bypasses the modern glibc wrapper,
+                             ;; the SA_RESTORER flag is not set.
+                             ;; When a signal lacks a restorer, the kernel
+                             ;; is forced to manually construct a sigreturn
+                             ;; trampoline. QEMU does this by writing two
+                             ;; ARM assembly instructions directly onto the
+                             ;; guest thread's stack and setting the Link
+                             ;; Register to jump there when the signal finishes.
+                             ;; Modern GCC sets the PT_GNU_STACK ELF header to NX
+                             ;; (Read-Write only) by default. QEMU strictly
+                             ;; enforces this.  When the libgc signal handler
+                             ;; finishes, the program jumps to the trampoline
+                             ;; on the stack, but because the stack is marked
+                             ;; Non-Executable, it would fail.
+                             ;; So mark the stack executable.
+                             "LDFLAGS=-Wl,-z,execstack"
+                             "CPPFLAGS=-D_FILE_OFFSET_BITS=64"
+                              (string-append "CFLAGS=-O2 -g -Wno-pointer-to-int-cast"
+                              " -Wno-error=implicit-function-declaration"
+                              " -Wno-error=incompatible-pointer-types"
+                              " -D_FILE_OFFSET_BITS=64"
+                              (if #$(target-arm32?)
+                                  " -marm"
+                                  ""))))
+                   (list #:configure-flags #~(list
+                             ;; libgc uses signals (SIGPWR or SIGXCPU) to
+                             ;; suspend threads during memory allocation
+                             ;; and when new threads spawn.
+                             ;; To avoid deadlocks with libc, it registers
+                             ;; its signal handlers using raw kernel
+                             ;; syscalls (syscall(__NR_rt_sigaction)).
+                             ;; Because it bypasses the modern glibc wrapper,
+                             ;; the SA_RESTORER flag is not set.
+                             ;; When a signal lacks a restorer, the kernel
+                             ;; is forced to manually construct a sigreturn
+                             ;; trampoline. QEMU does this by writing two
+                             ;; ARM assembly instructions directly onto the
+                             ;; guest thread's stack and setting the Link
+                             ;; Register to jump there when the signal finishes.
+                             ;; Modern GCC sets the PT_GNU_STACK ELF header to NX
+                             ;; (Read-Write only) by default. QEMU strictly
+                             ;; enforces this.  When the libgc signal handler
+                             ;; finishes, the program jumps to the trampoline
+                             ;; on the stack, but because the stack is marked
+                             ;; Non-Executable, it would fail.
+                             ;; So mark the stack executable.
+                             "LDFLAGS=-Wl,-z,execstack"
+                             "CPPFLAGS=-D_FILE_OFFSET_BITS=64"
+                              (string-append "CFLAGS=-O2 -g -Wno-pointer-to-int-cast"
+                              " -Wno-error=implicit-function-declaration"
+                              " -Wno-error=incompatible-pointer-types"
+                              " -D_FILE_OFFSET_BITS=64"
+                              (if #$(target-arm32?)
+                                  " -marm"
+                                  "")))))
+               (list #:strip-binaries? #f)
                (list #:make-flags
-                     #~(list (string-append
+                     #~(list "CPPFLAGS=-D_FILE_OFFSET_BITS=64"
+                             (string-append
                               "CFLAGS=-O2 -g -Wno-pointer-to-int-cast"
                               " -Wno-error=implicit-function-declaration"
-                              " -Wno-error=incompatible-pointer-types")))))
+                              " -Wno-error=incompatible-pointer-types"
+                              " -D_FILE_OFFSET_BITS=64"
+                              (if #$(target-arm32?)
+                                  " -marm"
+                                  ""))))))
       (native-search-paths
        (list (search-path-specification
               (variable "CSCC_LIB_PATH")

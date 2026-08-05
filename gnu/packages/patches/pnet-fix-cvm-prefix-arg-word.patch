@@ -1,0 +1,62 @@
+Author: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Wed, 13 May 2026 08:20:00 +0000
+Subject: pnet: Fix CVM_ARG_WORD vs CVMP_ARG_WORD in prefixed inline-array opcodes
+License: expat
+
+In IL_CVM_SWITCH mode (the byte-coded interpreter), prefixed opcodes have
+their operand at pc+2 (one byte for COP_PREFIX, one byte for the sub-opcode).
+The CVM_ARG_WORD macro reads from pc+1, which is correct only for non-prefixed
+opcodes; for prefixed opcodes, CVMP_ARG_WORD (which reads from pc+2) is the
+correct macro.
+
+Three prefixed inline-array helpers used CVM_ARG_WORD for their elementSize
+operand:
+
+  COP_PREFIX_SARRAY_COPY_AAI4
+  COP_PREFIX_SARRAY_COPY_AI4AI4I4
+  COP_PREFIX_SARRAY_CLEAR_AI4I4
+
+In IL_CVM_DIRECT mode this happens to be harmless because the macros are
+word-indexed and equivalent there (CVMP_ARG_WORD is a synonym for
+CVM_ARG_WORD).  In IL_CVM_SWITCH mode the read is shifted by one byte,
+mixing the sub-opcode byte into the elementSize value.
+
+Concrete symptom: TestApplicationIdToString01 in pnetlib's runtime tests
+on 32-bit ARM (under qemu-user) segfaulted inside memcpy.  StringBuilder
+growth calls Array.Copy on its internal Int32-element backing.  With a
+true elementSize of 4 (0x00000004) and a sub-opcode byte of 0x8F
+(COP_PREFIX_SARRAY_COPY_AAI4), CVM_ARG_WORD returned
+  little-endian [0x8F, 0x04, 0x00, 0x00] = 0x0000048F = 1167
+instead of 4.  ILSArrayCopy_AAI4 then computed
+length * elementSize = 80 * 1167 = ~93 KB and memcpy walked off the
+end of the buffer.
+
+--- orig/engine/cvm_inline.c
++++ engine/cvm_inline.c
+@@ -559,7 +559,7 @@
+ 	ILSArrayCopy_AAI4(thread,
+ 					  (System_Array *)stacktop[-3].ptrValue,
+ 					  (System_Array *)stacktop[-2].ptrValue,
+-					  stacktop[-1].intValue, CVM_ARG_WORD);
++					  stacktop[-1].intValue, CVMP_ARG_WORD);
+ 	RESTORE_STATE_FROM_THREAD();
+ 	MODIFY_PC_AND_STACK(CVMP_LEN_WORD, -3);
+ }
+@@ -598,7 +598,7 @@
+ 						  stacktop[-4].intValue,
+ 						  (System_Array *)stacktop[-3].ptrValue,
+ 						  stacktop[-2].intValue,
+-						  stacktop[-1].intValue, CVM_ARG_WORD);
++						  stacktop[-1].intValue, CVMP_ARG_WORD);
+ 	RESTORE_STATE_FROM_THREAD();
+ 	MODIFY_PC_AND_STACK(CVMP_LEN_WORD, -5);
+ }
+@@ -632,7 +632,7 @@
+ 	ILSArrayClear_AI4I4(thread,
+ 						(System_Array *)stacktop[-3].ptrValue,
+ 						stacktop[-2].intValue,
+-						stacktop[-1].intValue, CVM_ARG_WORD);
++						stacktop[-1].intValue, CVMP_ARG_WORD);
+ 	RESTORE_STATE_FROM_THREAD();
+ 	MODIFY_PC_AND_STACK(CVMP_LEN_WORD, -3);
+ }
