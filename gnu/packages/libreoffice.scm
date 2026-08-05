@@ -78,6 +78,7 @@
   #:use-module (gnu packages image)
   #:use-module (gnu packages linux)
   #:use-module (gnu packages logging)
+  #:use-module (gnu packages markup)
   #:use-module (gnu packages maths)
   #:use-module (gnu packages nss)
   #:use-module (gnu packages openldap)
@@ -959,7 +960,7 @@ commonly called @code{ftoa} or @code{dtoa}.")
 (define-public libreoffice
   (package
     (name "libreoffice")
-    (version "25.8.7.3")               ;keep in sync with hunspell dictionaries
+    (version "26.2.5.2")               ;keep in sync with hunspell dictionaries
     (source
      (origin
        (method url-fetch)
@@ -972,7 +973,7 @@ commonly called @code{ftoa} or @code{dtoa}.")
           "https://downloadarchive.documentfoundation.org/libreoffice/old/"
           version "/src/libreoffice-" version ".tar.xz")))
        (sha256
-        (base32 "0bd0zh2pdigqv3ml8mfifnfz579kk4kyyhdndv0nbazcmdyq3xdg"))))
+        (base32 "1slzcq7m9kgqpqk7l7rfy2l5qsanfpzwi8gbv2wxk8fi3zp8biwf"))))
     (build-system glib-or-gtk-build-system)
     (arguments
      (list
@@ -1173,6 +1174,7 @@ os.putenv('URE_BOOTSTRAP', \
            cups
            dbus-glib
            dragonbox
+           fast-float
            firebird
            fontconfig
            fontforge
@@ -1224,6 +1226,7 @@ os.putenv('URE_BOOTSTRAP', \
            libzmf
            lpsolve
            `(,mariadb "dev")
+           md4c-next
            mdds
            mythes
            neon
