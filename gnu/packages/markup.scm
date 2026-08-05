@@ -671,6 +671,33 @@ SAX-like interface.  It is compliant to the CommonMark specification,
 with a few extensions.")
     (license license:expat)))
 
+(define-public md4c-next
+  (package/inherit md4c
+    (name "md4c")
+    (version "0.5.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/mity/md4c/")
+              (commit (string-append "release-" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1anx7359ycp1y5i28cm4v0fadmdwx2a46sh400i336gcsaa4khxf"))))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'check)
+          (add-after 'install 'check
+            (lambda* (#:key tests? #:allow-other-keys)
+              (when tests?
+                (with-directory-excursion "../source"
+                  (symlink (string-append #$output "/bin/md2html")
+                           "md2html/md2html")
+                  (invoke "python" "scripts/run-tests.py"))))))))
+    (native-inputs (list python-wrapper))))
+
 (define-public mdview-mtx
   (package
     (name "mdview-mtx")
