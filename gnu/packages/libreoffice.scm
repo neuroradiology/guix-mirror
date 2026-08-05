@@ -122,7 +122,7 @@ their dependencies automatically upon calculation.")
 (define-public orcus
   (package
     (name "orcus")
-    (version "0.20.2")
+    (version "0.21.0")
     (source
      (origin
        ;; The test suite requires data files store with Git Large
@@ -133,7 +133,7 @@ their dependencies automatically upon calculation.")
               (commit version)))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "00pi32k1dcwlma40fbfczg6q2727wj2b6kklzbhs0snhx0rx3yf3"))
+        (base32 "1m15rp8rirwr4jzmy68b096advsypshpw3w0fdk62sqfynsx67xx"))
        (patches
         (list
          (origin
