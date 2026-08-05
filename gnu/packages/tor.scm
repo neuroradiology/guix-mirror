@@ -291,7 +291,7 @@ key, and private key are written to a new directory.")
 (define-public onionshare-cli
   (package
     (name "onionshare-cli")
-    (version "2.6.3")
+    (version "2.6.5")
     (source
      (origin
        (method git-fetch)
@@ -300,7 +300,7 @@ key, and private key are written to a new directory.")
              (commit (string-append "v" version))))
        (file-name (git-file-name name version))
        (sha256
-        (base32 "16yr25llnbgl2iwk458ca0rhrxsmpfx72q4gdg4a52i6g546p3hd"))))
+        (base32 "1pb4glbz8kz30kv36pm3m4qiyansvavjzm8jv66h7xrn8l2i61a4"))))
     (build-system pyproject-build-system)
     (native-inputs
      (list python-cython
@@ -318,6 +318,7 @@ key, and private key are written to a new directory.")
            python-gevent
            python-gevent-websocket
            python-packaging
+           python-pkgconfig
            python-psutil
            python-pynacl
            python-pysocks
@@ -329,6 +330,7 @@ key, and private key are written to a new directory.")
            python-urllib3
            python-waitress
            python-werkzeug
+           python-wheel
            tor))
     (arguments
      (list
@@ -340,15 +342,30 @@ key, and private key are written to a new directory.")
               ;; Poetry way too strict requirements.
               (substitute* (list "cli/pyproject.toml"
                                  "desktop/pyproject.toml")
-                (("2.3.2") "^3.0.0")     ; flask = "2.3.2"
-                (("5.3.4") "5.5.1")      ; flask-socketio = "5.3.4"
-                (("23.9.1") "24.11.1")   ; gevent = "^23.9.1"
-                (("PySide6 = .*") "")    ; XXX: it's not found in sanity check
-                (("7.4.2") "8.0.0")      ; qrcode = "^7.4.2"
-                (("70.0.0") "67.6.1")    ; setuptools = ">=70.0.0"
-                (("1.8.1") "^1.8.1")     ; stem = "1.8.1"
-                (("3.0.6") "^3.0.6")     ; werkzeug = "3.0.6"
-                ((".*0.41.2.*") ""))))   ; wheel = "^0.41.2"
+                (("^wheel = .*")
+                 (format #f "wheel = \"^~a\"~%"
+                         #$(package-version
+                            (this-package-input "python-wheel"))))
+                (("^pynacl = .*")
+                 (format #f "pynacl = \"^~a\"~%"
+                         #$(package-version
+                            (this-package-input "python-pynacl"))))
+                (("^stem = .*")
+                 (format #f "stem = \"^~a\"~%"
+                         #$(package-version
+                            (this-package-input "python-stem"))))
+                (("^qrcode = .*")
+                 (format #f "qrcode = \"^~a\"~%"
+                         #$(package-version
+                            (this-package-input "python-qrcode"))))
+                (("^gevent = .*")
+                 (format #f "gevent = \"^~a\"~%"
+                         #$(package-version
+                            (this-package-input "python-gevent"))))
+                (("^cffi = .*")
+                 (format #f "cffi = \"^~a\"~%"
+                         #$(package-version
+                            (this-package-input "python-cffi")))))))
           (add-after 'unpack 'bake-tor
             (lambda* (#:key inputs #:allow-other-keys)
               (substitute* (list "cli/onionshare_cli/common.py"
