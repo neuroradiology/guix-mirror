@@ -800,12 +800,17 @@ a C-style programming language from Microsoft that is very similar to Java.")
                            #$(add-external-repos
                               mono-2.11.4-external-repo-specs)
                            #$prepare-mono-source))
-              (patches (search-patches "mono-2.11.4-fixes.patch"))))
+              (patches (search-patches "mono-2.11.4-fixes.patch"
+                                       "mono-2.11.4-arm-force-fpu-none.patch"
+                                       "mono-2.11.4-arm-eabi-fp-abi.patch"))))
     (build-system gnu-build-system)
     (arguments
      (substitute-keyword-arguments (package-arguments mono-2.6.4)
        ((#:phases phases #~%standard-phases)
         #~(modify-phases #$phases
+            (add-after 'unpack 'prepare-eglib
+              (lambda _
+                (setenv "EGLIB_CPPFLAGS" "-O2 -g -D_FILE_OFFSET_BITS=64")))
             (delete 'disable-signing)))))
     (native-inputs (modify-inputs (package-native-inputs mono-2.6.4)
                      (replace "mono" mono-2.6.4)))
