@@ -338,7 +338,8 @@ assembler, disassembler, and runtime engine.")
       (build-system gnu-build-system)
       (arguments
        (list
-        #:make-flags #~(list "CFLAGS=-O2 -g -Wno-pointer-to-int-cast")
+        #:make-flags #~(list "CPPFLAGS=-D_FILE_OFFSET_BITS=64"
+                             "CFLAGS=-O2 -g -Wno-pointer-to-int-cast -D_FILE_OFFSET_BITS=64")
         #:tests? (and (not (%current-target-system))
                       (not (target-aarch64?)))
         #:phases
