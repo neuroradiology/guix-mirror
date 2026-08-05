@@ -24,7 +24,7 @@ index 4c0d9bde..6a376b32 100644
   */
  
 +import GIRepository from 'gi://GIRepository';
-+GIRepository.Repository.prepend_search_path('@typelibDir@');
++GIRepository.Repository.dup_default().prepend_search_path('@typelibDir@');
 +
  import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
  
