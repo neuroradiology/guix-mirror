@@ -1557,6 +1557,7 @@ exec ~s ~s \"$@\"
        (substitute-keyword-arguments (package-arguments mono-5.4.0)
          ((#:phases phases #~%standard-phases)
           #~(modify-phases #$phases
+              (delete 'prepare-eglib)
               (delete 'patch-sub-autogen.sh-shebang))))))))
 
 (define mono-5.8.0-external-repo-specs
