@@ -553,8 +553,11 @@ a C-style programming language from Microsoft that is very similar to Java.")
               (snippet prepare-mono-source)
               (patches (search-patches
                          "mono-1.9.1-fixes.patch"
+                         "mono-1.9.1-aot-plt-pointer-cast.patch"
                          "mono-1.9.1-add-MONO_CREATE_IMAGE_VERSION.patch"
-                         "mono-1.9.1-reproducibility.patch"))))
+                         "mono-1.9.1-reproducibility.patch"
+                         "mono-1.9.1-arm-eabi-fp-abi.patch"
+                         "mono-1.9.1-arm-runtime-fixes.patch"))))
     (native-inputs
      (modify-inputs (package-native-inputs mono-1.2.6)
        (delete "pnet-git")
@@ -570,7 +573,10 @@ a C-style programming language from Microsoft that is very similar to Java.")
                                "-Wno-error=implicit-function-declaration "
                                "-Wno-error=incompatible-pointer-types "
                                "-Wno-error=implicit-int "
-                               "-Wno-error=return-mismatch")
+                               "-Wno-error=return-mismatch"
+                               (if #$(target-arm32?)
+                                   " -marm "
+                                   ""))
                 #$(string-append "CC=" (cc-for-target))
                 "NO_SIGN_ASSEMBLY=yes" ; non-reproducible otherwise.
                 "V=1"))

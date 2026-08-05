@@ -1965,6 +1965,9 @@ dist_patch_DATA =						\
   %D%/packages/patches/mono-1.2.6-bootstrap.patch		\
   %D%/packages/patches/mono-1.2.6-callsite-bound.patch \
   %D%/packages/patches/mono-1.9.1-add-MONO_CREATE_IMAGE_VERSION.patch		\
+  %D%/packages/patches/mono-1.9.1-aot-plt-pointer-cast.patch	\
+  %D%/packages/patches/mono-1.9.1-arm-eabi-fp-abi.patch	\
+  %D%/packages/patches/mono-1.9.1-arm-runtime-fixes.patch	\
   %D%/packages/patches/mono-1.9.1-fixes.patch			\
   %D%/packages/patches/mono-1.9.1-reproducibility.patch	\
   %D%/packages/patches/mono-2.4.2.3-fixes.patch			\
