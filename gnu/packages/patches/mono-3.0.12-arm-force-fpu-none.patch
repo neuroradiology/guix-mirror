@@ -1,0 +1,73 @@
+Upstream-status: https://github.com/wine-mono/mono/pull/32
+From f1b295e02a395c17fc748f5c681aa0e5922529f4 Mon Sep 17 00:00:00 2001
+Message-ID: <f1b295e02a395c17fc748f5c681aa0e5922529f4.1785767563.git.dannym@friendly-machines.com>
+From: Danny Milosavljevic <dannym@friendly-machines.com>
+Date: Mon, 3 Aug 2026 16:27:11 +0200
+Subject: [PATCH] Force the old ARM JIT backend to use no VFP register ABI
+
+Mono's configure script detects the ARM floating-point ABI from the
+compiler predefines.  On armhf, __ARM_PCS_VFP is defined, so configure selects
+ARM_FPU_VFP_HARD.  That is not a usable configuration for this backend:
+mono/mini/mini-arm.h explicitly rejects it with
+
+  #error "hardfp-abi not yet supported."
+
+The backend also keeps ARM_NUM_REG_FPARGS at zero for the non-iPhone ABI, so
+it does not implement the ARM hard-float procedure-call convention for managed
+or helper calls.  Letting configure select VFP_HARD therefore creates a mixed
+model: C code is built for the platform ABI, while the old ARM JIT still
+expects floating-point values to cross its helper boundary using the non-VFP
+integer/core-register ABI.
+
+Force configure's ARM FPU choice to NONE for non-Darwin ARM.  This does not ask
+GCC to build the whole runtime with soft-float; it only keeps Mono's old ARM
+backend in the non-VFP code-generation mode that it actually implements.
+---
+ configure.in | 26 +++++++++++---------------
+ 1 file changed, 11 insertions(+), 15 deletions(-)
+
+diff --git a/configure.in b/configure.in
+index c18e9371ab2..22ecf36f686 100644
+--- a/configure.in
++++ b/configure.in
+@@ -3013,24 +3013,20 @@ if test ${TARGET} = ARM; then
+ 			#error "Float ABI is not 'hard'"
+ 			#endif
+ 			return 0;
+-		], [
+-			fpu=VFP_HARD
+ 		], [
+ 			fpu=NONE
+-		])
+-	fi
+-
+-	# No 'hard' ABI. 'soft' or 'softfp'?
+-	if test x$fpu = xNONE; then
+-		AC_TRY_COMPILE([], [
+-			#ifdef __SOFTFP__
+-			#error "Float ABI is not 'softfp'"
+-			#endif
+-			return 0;
+ 		], [
+-			fpu=VFP
+-		], [
+-			fpu=NONE
++			# No 'hard' ABI. 'soft' or 'softfp'?
++			AC_TRY_COMPILE([], [
++				#ifdef __SOFTFP__
++				#error "Float ABI is not 'softfp'"
++				#endif
++				return 0;
++			], [
++				fpu=VFP
++			], [
++				fpu=NONE
++			])
+ 		])
+ 	fi
+ 
+
+base-commit: ced1288784318d9391a7a8156126e439763449f3
+-- 
+2.54.0
+

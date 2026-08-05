@@ -1979,6 +1979,8 @@ dist_patch_DATA =						\
   %D%/packages/patches/mono-2.11.4-arm-eabi-fp-abi.patch	\
   %D%/packages/patches/mono-2.11.4-arm-force-fpu-none.patch	\
   %D%/packages/patches/mono-2.11.4-fixes.patch			\
+  %D%/packages/patches/mono-3.0.12-arm-eabi-fp-abi.patch	\
+  %D%/packages/patches/mono-3.0.12-arm-force-fpu-none.patch	\
   %D%/packages/patches/mono-4.9.0-fix-runtimemetadataversion.patch		\
   %D%/packages/patches/mono-5.4.0-patches.patch		\
   %D%/packages/patches/mono-5.8.0-patches.patch		\

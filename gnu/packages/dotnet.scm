@@ -864,6 +864,8 @@ a C-style programming language from Microsoft that is very similar to Java.")
               (sha256
                (base32
                 "110f3hcfikk6bxbrgjas5dqldci9f24gvm3vdgn4j9j7xhlcx1lj"))
+              (patches (search-patches "mono-3.0.12-arm-force-fpu-none.patch"
+                                       "mono-3.0.12-arm-eabi-fp-abi.patch"))
               (modules '((guix build utils)
                          (ice-9 string-fun)))
               (snippet #~(begin
