@@ -1970,6 +1970,7 @@ dist_patch_DATA =						\
   %D%/packages/patches/mono-1.9.1-arm-runtime-fixes.patch	\
   %D%/packages/patches/mono-1.9.1-fixes.patch			\
   %D%/packages/patches/mono-1.9.1-reproducibility.patch	\
+  %D%/packages/patches/mono-2.4.2.3-arm-eabi-fp-abi.patch	\
   %D%/packages/patches/mono-2.4.2.3-fixes.patch			\
   %D%/packages/patches/mono-2.4.2.3-fix-parallel-builds.patch	\
   %D%/packages/patches/mono-2.4.2.3-reproducibility.patch	\

@@ -648,7 +648,8 @@ a C-style programming language from Microsoft that is very similar to Java.")
               (snippet prepare-mono-source)
               (patches (search-patches "mono-2.4.2.3-reproducibility.patch"
                                        "mono-2.4.2.3-fixes.patch"
-                                       "mono-2.4.2.3-fix-parallel-builds.patch"))))
+                                       "mono-2.4.2.3-fix-parallel-builds.patch"
+                                       "mono-2.4.2.3-arm-eabi-fp-abi.patch"))))
     (native-inputs (modify-inputs (package-native-inputs mono-1.9.1)
                      (replace "mono" mono-1.9.1)))
     (inputs (modify-inputs (package-inputs mono-1.9.1)
@@ -661,7 +662,14 @@ a C-style programming language from Microsoft that is very similar to Java.")
                                "-Wno-error=incompatible-pointer-types "
                                "-Wno-error=implicit-int "
                                "-Wno-error=return-mismatch "
-                               "-Wno-error=int-conversion ")
+                               "-Wno-error=int-conversion"
+                               ;; The 2.4 ARM io-layer atomics use SWP.
+                               ;; SWP is an ARM-state instruction; GCC may
+                               ;; otherwise default to Thumb on armhf, where
+                               ;; the assembler rejects those atomics.
+                               (if #$(target-arm32?)
+                                   " -marm "
+                                   " "))
                 #$(string-append "CC=" (cc-for-target))
                 "V=1"))
        ((#:tests? _ #f)
