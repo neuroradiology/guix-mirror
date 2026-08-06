@@ -3525,7 +3525,7 @@ compository, supporting the following features:
     (arguments
      (list #:configure-flags #~(list "--wrap-mode=nodownload")))
     (inputs (list date
-                  fmt-12
+                  fmt
                   gtk-layer-shell
                   gtkmm-3
                   jsoncpp
