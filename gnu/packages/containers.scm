@@ -1408,7 +1408,9 @@ containers or various tools.")
               "PREFIX="
               (string-append "DESTDIR=" #$output)
               "GOGCFLAGS=-trimpath"
-              (string-append "GOMD2MAN=" #$go-md2man "/bin/go-md2man"))
+              (string-append "GOMD2MAN="
+                             #$(this-package-native-input "go-md2man")
+                             "/bin/go-md2man"))
       #:tests? #f                       ; The tests require Docker
       #:test-target "test-unit"
       #:imported-modules
