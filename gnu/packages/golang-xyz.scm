@@ -34143,6 +34143,40 @@ written in YAML or JSON.")
      "Package prometheus provides a bridge from Prometheus to @code{OpenTelemetry}.")
     (license license:asl2.0)))
 
+(define-public go-go-opentelemetry-io-contrib-instrumentation-net-http-httptrace-otelhttptrace
+  (package
+    (name
+     "go-go-opentelemetry-io-contrib-instrumentation-net-http-httptrace-otelhttptrace")
+    (version "0.69.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/open-telemetry/opentelemetry-go-contrib")
+             (commit (go-version->git-ref version
+                                          #:subdir "instrumentation/net/http/httptrace/otelhttptrace"))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1bm680k5ckpzjpsqzxswsylc9gxiw2flwkjlwmvh6hs50bgbpyjl"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path
+      "go.opentelemetry.io/contrib/instrumentation/net/http/httptrace/otelhttptrace"
+      #:unpack-path "go.opentelemetry.io/contrib"))
+    (propagated-inputs (list go-github-com-google-go-cmp
+                             go-github-com-stretchr-testify
+                             go-go-opentelemetry-io-otel
+                             go-go-opentelemetry-io-otel-metric
+                             go-go-opentelemetry-io-otel-sdk
+                             go-go-opentelemetry-io-otel-sdk-metric
+                             go-go-opentelemetry-io-otel-trace))
+    (home-page "https://go.opentelemetry.io/contrib")
+    (synopsis #f)
+    (description "Package otelhttptrace provides instrumentation for the
+@@url{/net/http/httptrace,net/http/httptrace} package.")
+    (license license:asl2.0)))
+
 (define-public go-go-senan-xyz-flagconf
   (package
     (name "go-go-senan-xyz-flagconf")
