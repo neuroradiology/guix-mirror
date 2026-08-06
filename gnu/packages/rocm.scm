@@ -457,7 +457,7 @@ particular CPU vendor or architecture.")
     (inputs (list rocm-hip-runtime
                   numactl
                   curl
-                  fmt-12
+                  fmt-11
                   spdlog-1.15
                   boost
                   catch2))
