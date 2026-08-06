@@ -14349,6 +14349,42 @@ values in Go.")
     (license (list license:freetype
                    license:gpl2+))))
 
+(define-public go-github-com-golang-gddo
+  (package
+    (name "go-github-com-golang-gddo")
+    (version "0.0.0-20210115222349-20d68f94ee1f")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/golang/gddo")
+             (commit (go-version->git-ref version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0fq44zk0ws2jv3qj61g3vnv4va6f202qj8v92f64pangw8izr7dx"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/golang/gddo"))
+    (propagated-inputs (list go-cloud-google-com-go
+                             go-github-com-garyburd-redigo
+                             go-github-com-golang-lint
+                             go-github-com-golang-snappy
+                             go-github-com-google-go-cmp
+                             go-github-com-gregjones-httpcache
+                             go-gopkg-in-inconshreveable-log15-v1
+                             go-github-com-spf13-pflag
+                             go-github-com-spf13-viper
+                             go-golang-org-x-net
+                             go-golang-org-x-oauth2
+                             go-golang-org-x-tools
+                             go-google-golang-org-appengine))
+    (home-page "https://github.com/golang/gddo")
+    (synopsis "Getting the Source")
+    (description
+     "This project is the source for @@url{https://godoc.org/,https://godoc.org/}.")
+    (license license:bsd-3)))
+
 (define-public go-github-com-golangplus-bytes
   (package
     (name "go-github-com-golangplus-bytes")
