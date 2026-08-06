@@ -103,6 +103,7 @@
   #:use-module (gnu packages python)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
+  #:use-module (gnu packages python-crypto)
   #:use-module (gnu packages python-science)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
@@ -908,6 +909,37 @@ are interested in.")
      "PyCayenneLPP offers a concise interface with proper encoding and
 decoding functionality for the Cayenne Low Power Payload format, supporting
 many sensor types.")
+    (license license:expat)))
+
+(define-public python-meshcore
+  (package
+    (name "python-meshcore")
+    (version "2.3.8")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/meshcore-dev/meshcore_py")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1mshwm0ag0imcpprm0zvi2kv5amjjrm2zxsb7n9ywsxz6s3b6g1b"))))
+    (build-system pyproject-build-system)
+    (propagated-inputs
+     (list
+      python-bleak
+      python-pycryptodome
+      python-pyserial-asyncio-fast
+      python-pycayennelpp))
+    (native-inputs
+     (list
+      python-hatchling
+      python-pytest
+      python-pytest-asyncio))
+    (home-page "https://github.com/meshcore-dev/meshcore_py")
+    (synopsis "Python bindings for MeshCore")
+    (description
+     "Python library for interacting with MeshCore companion radio nodes.")
     (license license:expat)))
 
 (define-public qspectrumanalyzer
