@@ -74,6 +74,7 @@
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages python-check)
   #:use-module (gnu packages python-crypto)
+  #:use-module (gnu packages python-science)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages compiler-tools)
@@ -1510,6 +1511,53 @@ builds as fast as possible.")
 (define-public ninja
   (package/inherit ninja/pinned
     (properties (alist-delete 'hidden? (package-properties ninja/pinned)))))
+
+(define-public python-ninja
+  (package
+    (name "python-ninja")
+    (version "1.13.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/scikit-build/ninja-python-distributions")
+              (commit version)
+              (recursive? #t)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "12gkxayay9wkm79ma3n9l6zl3nqjihpg5sfxbdm05n4yz95v3n8g"))))
+    (build-system pyproject-build-system)
+    (native-inputs (list googletest
+                         python-hatch-fancy-pypi-readme
+                         python-setuptools-scm
+                         python-scikit-build-core
+                         python-pytest
+                         python-importlib-metadata)) ; Required for tests.
+    (inputs (list bash-minimal))
+    (arguments
+     (list
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'fix-hardcoded-paths
+            (lambda _
+              (substitute* "ninja-upstream/src/subprocess-posix.cc"
+                (("/bin/sh")
+                 #$(file-append (this-package-input "bash-minimal") "/bin/sh")))
+              ;; The test searches for the ninja binary in common directories
+              ;; not available in Guix.
+              (substitute* "tests/test_ninja.py"
+                (("return scripts")
+                 (string-append "return scripts + "
+                                "[__import__(\"pathlib\").Path('"
+                                #$output "/bin/ninja')]")))))
+          (add-after 'unpack 'configure-tests
+            (lambda _
+              (setenv "CMAKE_ARGS" "-DRUN_NINJA_TEST=ON"))))))
+    (home-page "https://ninja-build.org")
+    (synopsis "Python bindings for Ninja")
+    (description "This package provides a Python wheels for
+@uref{https://ninja-build.org, ninja}.")
+    (license license:apsl2)))
 
 (define-public samurai
   (package
