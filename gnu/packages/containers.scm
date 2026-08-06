@@ -1849,7 +1849,9 @@ layer/image/container stores.")))
       #:make-flags
       #~(list (string-append "CC=" #$(cc-for-target))
               (string-append "PREFIX=" #$output)
-              (string-append "GOMD2MAN=" #$go-md2man "/bin/go-md2man"))
+              (string-append "GOMD2MAN="
+                             #$(this-package-native-input "go-md2man")
+                             "/bin/go-md2man"))
       #:tests? #f                  ; /sys/fs/cgroup not set up in guix sandbox
       #:test-target "test-unit"
       #:phases
@@ -1880,29 +1882,34 @@ layer/image/container stores.")))
                           (string-append #$output "/_guix/" (cdr what))))
                ;; Only tools that cannot be discovered via $PATH are
                ;; symlinked.  Rest is handled in the 'wrap-buildah phase.
-               `((#$aardvark-dns     . "aardvark-dns")
-                 (#$netavark         . "netavark")))))
+               `((#$(this-package-input "aardvark-dns") . "aardvark-dns")
+                 (#$(this-package-input "netavark") . "netavark")))))
           (add-after 'install 'wrap-buildah
             (lambda _
               (wrap-program (string-append #$output "/bin/buildah")
                 `("CONTAINERS_HELPER_BINARY_DIR" =
                   (,(string-append #$output "/_guix")))
                 `("PATH" suffix
-                  (,(string-append #$crun           "/bin")
-                   ,(string-append #$gcc            "/bin") ; cpp
-                   ,(string-append #$passt          "/bin")
+                  (,(string-append #$(this-package-input "crun") "/bin")
+                   ,(string-append #$(this-package-input "gcc") "/bin") ; cpp
+                   ,(string-append #$(this-package-input "passt") "/bin")
                    "/run/privileged/bin")))))
           (add-after 'install 'install-completions
             (lambda _
               (invoke "make" "install.completions"
                       (string-append "PREFIX=" #$output)))))))
-    (inputs (list bash-minimal
+    (inputs (list aardvark-dns
                   btrfs-progs
+                  crun
                   eudev
+                  gcc
                   glib
                   gpgme
                   libassuan
                   libseccomp
+                  netavark
+                  passt
+                  bash-minimal
                   lvm2))
     (native-inputs
      (list bats
