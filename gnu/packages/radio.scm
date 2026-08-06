@@ -942,6 +942,41 @@ many sensor types.")
      "Python library for interacting with MeshCore companion radio nodes.")
     (license license:expat)))
 
+(define-public meshcore-cli
+  ;; No tag for latest version
+  (let ((commit "d0694a752bda3255d708d7cdcd29f69909940e0e")
+        (revision "1"))
+    (package
+      (name "meshcore-cli")
+      (version (git-version "1.5.0" revision commit))
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/meshcore-dev/meshcore-cli")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1rhx5a111spnkhw12mnd2smwg85dkwl11jzwgkwf3kafvm2p3bw7"))))
+      (build-system pyproject-build-system)
+      (arguments
+       (list
+        #:tests? #f)) ; No tests
+      (inputs
+       (list
+        python-meshcore
+        python-bleak
+        python-requests
+        python-prompt-toolkit))
+      (native-inputs (list python-hatchling))
+      (home-page "https://github.com/meshtastic/python")
+      (synopsis "Command line interface to MeshCore node")
+      (description
+       "This package provides @code{meshcore-cli}, a tool that connects to
+your companion radio node (meshcore client) over BLE, TCP or Serial and lets
+you interact with it from a terminal using a command line interface.")
+      (license license:expat))))
+
 (define-public qspectrumanalyzer
   (package
     (name "qspectrumanalyzer")
