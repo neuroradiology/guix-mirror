@@ -1667,7 +1667,8 @@ Its main purpose is to support the key usage by @code{docker-init}:
       #~(list (string-append "CC=" #$(cc-for-target))
               (string-append "PREFIX=" #$output)
               (string-append "HELPER_BINARIES_DIR=" #$output "/_guix")
-              (string-append "GOMD2MAN=" #$go-md2man "/bin/go-md2man")
+              (string-append "GOMD2MAN=" #$(this-package-native-input "go-md2man")
+                             "/bin/go-md2man")
               (string-append "BUILDFLAGS=-trimpath"))
       #:tests? #f                  ; /sys/fs/cgroup not set up in guix sandbox
       #:test-target "test"
@@ -1699,25 +1700,25 @@ Its main purpose is to support the key usage by @code{docker-init}:
                           (string-append #$output "/_guix/" (cdr what))))
                ;; Only tools that cannot be discovered via $PATH are
                ;; symlinked.  Rest is handled in the 'wrap-podman phase.
-               `((#$aardvark-dns     . "aardvark-dns")
+               `((#$(this-package-input "aardvark-dns")     . "aardvark-dns")
                  ;; Required for podman-machine, which is *not* supported out
                  ;; of the box.  But it cannot be discovered via $PATH, so
                  ;; there is no other way for the user to install it.  It
                  ;; costs ~10MB, so let's leave it here.
-                 (#$gvisor-tap-vsock . "gvproxy")
-                 (#$netavark         . "netavark")))))
+                 (#$(this-package-input "gvisor-tap-vsock") . "gvproxy")
+                 (#$(this-package-input "netavark")         . "netavark")))))
           (add-after 'install 'wrap-podman
             (lambda _
               (wrap-program (string-append #$output "/bin/podman")
                 `("PATH" suffix
-                  (,(string-append #$catatonit      "/bin")
-                   ,(string-append #$conmon         "/bin")
-                   ,(string-append #$crun           "/bin")
-                   ,(string-append #$gcc            "/bin") ; cpp
-                   ,(string-append #$iptables       "/sbin")
-                   ,(string-append #$nftables       "/sbin")
-                   ,(string-append #$passt          "/bin")
-                   ,(string-append #$procps         "/bin") ; ps
+                  (,(string-append #$(this-package-input "catatonit") "/bin")
+                   ,(string-append #$(this-package-input "conmon")         "/bin")
+                   ,(string-append #$(this-package-input "crun")           "/bin")
+                   ,(string-append #$(this-package-input "gcc") "/bin") ; cpp
+                   ,(string-append #$(this-package-input "iptables") "/sbin")
+                   ,(string-append #$(this-package-input "nftables") "/sbin")
+                   ,(string-append #$(this-package-input "passt") "/bin")
+                   ,(string-append #$(this-package-input "procps") "/bin") ; ps
                    "/run/privileged/bin")))))
           (add-after 'install 'install-docker
             (lambda _
@@ -1733,12 +1734,23 @@ Its main purpose is to support the key usage by @code{docker-init}:
               (invoke "make" "install.completions"
                       (string-append "PREFIX=" #$output)))))))
     (inputs
-     (list bash-minimal
+     (list aardvark-dns
            btrfs-progs
+           catatonit
+           conmon
+           crun
+           gcc
            gpgme
+           gvisor-tap-vsock
+           iptables
            libassuan
            libseccomp
-           libselinux))
+           libselinux
+           netavark
+           nftables
+           passt
+           procps
+           bash-minimal))
     (native-inputs
      (list grep
            bats
