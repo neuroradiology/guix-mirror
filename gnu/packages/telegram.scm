@@ -479,6 +479,23 @@ support for high performance Telegram Bot creation.")
       (home-page "https://core.telegram.org/tdlib")
       (license license:boost1.0))))
 
+;; Consider deleting when messaging nchat has been updated
+(define-public tdlib-previous
+  (let ((commit "a8f21f5230172634becc1739050ef23ecd6ea291"))
+    (package
+      (inherit tdlib)
+      (name "tdlib")
+      (version "1.8.65")
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+                (url "https://github.com/tdlib/td")
+                (commit commit)))
+         (sha256
+          (base32 "0fdz33r99r1bb15n3ggkw8df4aakry9qlcaazwgr7sdf4x3mf8vh"))
+         (file-name (git-file-name name version)))))))
+
 (define tde2e
   (let ((base tdlib))
     (package
