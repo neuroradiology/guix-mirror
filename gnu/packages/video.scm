@@ -2553,6 +2553,101 @@ combination of audio, video, subtitles, metadata, scalable graphics, encrypted
 media, 2D/3D graphics and ECMAScript.")
       (license license:lgpl2.1+))))
 
+(define-public gpu-screen-recorder
+  (package
+    (name "gpu-screen-recorder")
+    (version "5.15.3")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://repo.dec05eba.com/gpu-screen-recorder")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1kiqvbs9fbgm5gxlxfybnyfmd0chgi7gzm6wr1cpafnvg1x203dm"))))
+    (build-system meson-build-system)
+    (arguments
+     (list
+      #:configure-flags
+      #~(list "-Dsystemd=false"
+              "-Dcapabilities=false"
+              "-Dnvidia_suspend_fix=false")
+      #:tests? #f                       ;no test suite
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'patch-runtime-library-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "src/egl.c"
+                (("dlopen\\(\"libEGL\\.so\\.1\", RTLD_LAZY\\)")
+                 (format #f "dlopen(~s, RTLD_LAZY)"
+                         (search-input-file inputs "lib/libEGL.so.1")))
+                (("dlopen\\(\"libGLX\\.so\\.0\", RTLD_LAZY\\)")
+                 (format #f "dlopen(~s, RTLD_LAZY)"
+                         (search-input-file inputs "lib/libGLX.so.0")))
+                (("dlopen\\(\"libGL\\.so\\.1\", RTLD_LAZY\\)")
+                 (format #f "dlopen(~s, RTLD_LAZY)"
+                         (search-input-file inputs "lib/libGL.so.1"))))
+
+              (substitute* "src/codec_query/vulkan.c"
+                (("dlopen\\(\"libvulkan\\.so\\.1\", RTLD_NOW\\)")
+                 (format #f "dlopen(~s, RTLD_NOW)"
+                         (search-input-file inputs "lib/libvulkan.so.1"))))
+
+              (substitute* '("src/capture/v4l2.c"
+                             "src/image_writer.c")
+                (("dlopen\\(\"libturbojpeg\\.so\\.0\", RTLD_LAZY\\)")
+                 (format #f "dlopen(~s, RTLD_LAZY)"
+                         (search-input-file inputs
+                                            "lib/libturbojpeg.so.0"))))))
+
+          ;; Prefer the capability-bearing helper installed by Guix System.
+          ;; Otherwise, retain upstream's adjacent-helper and pkexec
+          ;; fallbacks.
+          (add-after 'patch-runtime-library-paths 'patch-kms-helper-paths
+            (lambda* (#:key inputs #:allow-other-keys)
+              (substitute* "kms/client/kms_client.c"
+                (("    if\\(access\\(server_filepath, F_OK\\) != 0\\) \\{")
+                 "\
+    if(access(\"/run/privileged/bin/gsr-kms-server\", X_OK) == 0) {
+        snprintf(server_filepath, sizeof(server_filepath), \"%s\",
+            \"/run/privileged/bin/gsr-kms-server\");
+    } else if(access(server_filepath, F_OK) != 0) {")
+                (("const char \\*args\\[\\] = \\{ \"pkexec\",")
+                 (format #f "const char *args[] = { ~s,"
+                         (search-input-file inputs "bin/pkexec")))))))))
+    (native-inputs
+     (list pkg-config
+           wayland))
+    (inputs
+     (list dbus
+           ffmpeg
+           libcap
+           libdrm
+           libglvnd
+           libjpeg-turbo
+           libva
+           libx11
+           libxcomposite
+           libxdamage
+           libxfixes
+           libxrandr
+           pipewire
+           polkit
+           pulseaudio
+           vulkan-headers
+           vulkan-loader
+           wayland))
+    (home-page "https://git.dec05eba.com/gpu-screen-recorder/about")
+    (synopsis "GPU-accelerated screen recorder")
+    (description
+     "GPU Screen Recorder records monitors, windows, regions, and applications
+using hardware-accelerated video encoding.  It supports X11 and Wayland,
+desktop-portal capture, application audio capture, screenshots, streaming, and
+replay buffering.")
+    (license license:gpl3)))
+
 (define-public vlc
   (package
     (name "vlc")
