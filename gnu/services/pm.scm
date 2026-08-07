@@ -27,6 +27,7 @@
   #:use-module (guix records)
   #:use-module (gnu packages admin)
   #:use-module (gnu packages freedesktop)
+  #:use-module (gnu packages hardware)
   #:use-module (gnu packages linux)
   #:use-module (gnu services)
   #:use-module (gnu services base)
@@ -44,7 +45,13 @@
             thermald-service-type
 
             powertop-configuration
-            powertop-service-type))
+            powertop-service-type
+
+            hd-idle-disk
+            hd-idle-disk?
+            hd-idle-configuration
+            hd-idle-configuration?
+            hd-idle-service-type))
 
 ;;;
 ;;; power-profiles-daemon
@@ -579,3 +586,98 @@ prevent overheating.")))
    (default-value (powertop-configuration))
    (description "Tune power-related kernel parameters to reduce energy
  consumption.")))
+
+
+
+;;;
+;;; hd-idle
+;;;
+;;; Spins down hard disks that have been idle for a while.
+
+(define-record-type* <hd-idle-disk>
+  hd-idle-disk make-hd-idle-disk
+  hd-idle-disk?
+  (name            hd-idle-disk-name)                 ;string
+  (idle-time       hd-idle-disk-idle-time             ;integer | #f
+                   (default #f))
+  (command-type    hd-idle-disk-command-type          ;symbol | #f
+                   (default #f))
+  (power-condition hd-idle-disk-power-condition       ;integer | #f
+                   (default #f)))
+
+(define-record-type* <hd-idle-configuration>
+  hd-idle-configuration make-hd-idle-configuration
+  hd-idle-configuration?
+  (idle-time       hd-idle-configuration-idle-time            ;integer
+                   (default 600))
+  (command-type    hd-idle-configuration-command-type         ;symbol
+                   (default 'scsi))
+  (power-condition hd-idle-configuration-power-condition      ;integer
+                   (default 0))
+  (symlink-policy  hd-idle-configuration-symlink-policy       ;integer
+                   (default 0))
+  (log-file        hd-idle-configuration-log-file             ;string | #f
+                   (default #f))
+  (ignore-spin-down-detection?
+                   hd-idle-configuration-ignore-spin-down-detection? ;boolean
+                   (default #f))
+  (debug?          hd-idle-configuration-debug?               ;boolean
+                   (default #f))
+  (disks           hd-idle-configuration-disks                ;list of <hd-idle-disk>
+                   (default '()))
+  (hd-idle         hd-idle-configuration-hd-idle              ;file-like
+                   (default hd-idle)))
+
+(define (hd-idle-command-type->string type)
+  (case type
+    ((scsi) "scsi")
+    ((ata) "ata")
+    (else (error "hd-idle: invalid command type" type))))
+
+(define (hd-idle-disk-arguments disk)
+  (match-record disk <hd-idle-disk>
+                (name idle-time command-type power-condition)
+    `("-a" ,name
+      ,@(if idle-time
+            (list "-i" (number->string idle-time))
+            '())
+      ,@(if command-type
+            (list "-c" (hd-idle-command-type->string command-type))
+            '())
+      ,@(if power-condition
+            (list "-p" (number->string power-condition))
+            '()))))
+
+(define (hd-idle-arguments config)
+  (match-record config <hd-idle-configuration>
+                (idle-time command-type power-condition symlink-policy
+                 log-file ignore-spin-down-detection? debug? disks)
+    `("-i" ,(number->string idle-time)
+      "-c" ,(hd-idle-command-type->string command-type)
+      "-p" ,(number->string power-condition)
+      "-s" ,(number->string symlink-policy)
+      ,@(if log-file (list "-l" log-file) '())
+      ,@(if ignore-spin-down-detection? '("-I") '())
+      ,@(if debug? '("-d") '())
+      ,@(append-map hd-idle-disk-arguments disks))))
+
+(define (hd-idle-shepherd-service config)
+  (list
+   (shepherd-service
+    (provision '(hd-idle))
+    (requirement '(user-processes udev))
+    (documentation "Spin down idle hard disks.")
+    (start #~(make-forkexec-constructor
+              (list #$(file-append (hd-idle-configuration-hd-idle config)
+                                   "/bin/hd-idle")
+                    #$@(hd-idle-arguments config))))
+    (stop #~(make-kill-destructor)))))
+
+(define hd-idle-service-type
+  (service-type
+   (name 'hd-idle)
+   (extensions (list (service-extension shepherd-root-service-type
+                                        hd-idle-shepherd-service)))
+   (default-value (hd-idle-configuration))
+   (description "Run @command{hd-idle}, which spins down hard disks that have
+not been accessed for a configurable period of time.")))
