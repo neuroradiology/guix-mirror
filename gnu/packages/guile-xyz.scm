@@ -3640,7 +3640,7 @@ Probably can be replaced with guile's built-ins: @code{fdes->ports},
                 (install-file "shm.scm" share-dir))))
           (delete 'check)
           (delete 'install))))
-    (inputs (list gcc guile-3.0))
+    (inputs (list guile-3.0))
     (synopsis "C bindings for wayland shared memory (SHM) in multi-scheme
 (Guile, Gauche, Chicken) wayland library")
     (description "Guile C bindings for wayland shared memory (SHM). Exposes
