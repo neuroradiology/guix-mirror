@@ -60,14 +60,14 @@ Index: curl-8.19.0/lib/vtls/vtls.c
  #endif
 +    extern char * Curl_ssl_cert_dir;
 +    extern char * Curl_ssl_cert_file;
-+    if(Curl_ssl_cert_dir) {
++    if(!sslc->custom_capath && Curl_ssl_cert_dir) {
 +      if(result = Curl_setstropt(&set->str[STRING_SSL_CAPATH], Curl_ssl_cert_dir))
 +        return result;
 +      if(result = Curl_setstropt(&set->str[STRING_SSL_CAPATH_PROXY], Curl_ssl_cert_dir))
 +        return result;
 +    }
 +
-+    if(Curl_ssl_cert_file) {
++    if(!sslc->custom_cafile && Curl_ssl_cert_file) {
 +      if(result = Curl_setstropt(&set->str[STRING_SSL_CAFILE], Curl_ssl_cert_file))
 +        return result;
 +      if(result = Curl_setstropt(&set->str[STRING_SSL_CAFILE_PROXY], Curl_ssl_cert_file))
