@@ -986,12 +986,24 @@ patchdir = $(guilemoduledir)/%D%/packages/patches
 install-data-local: install-data-patches
 install-data-patches:
 	$(AM_V_at)$(MKDIR_P) "$(DESTDIR)$(patchdir)"
+if in_git_p
+	$(AM_V_at)(cd $(top_srcdir) && \
+	  git ls-files -- 'gnu/packages/patches/*.patch') | \
+	  xargs -I{} $(INSTALL_DATA) $(top_srcdir)/{} "$(DESTDIR)$(patchdir)"
+else !in_git_p
 	$(AM_V_at)cp -pR $(top_srcdir)/gnu/packages/patches/. "$(DESTDIR)$(patchdir)"
+endif !in_git_p
 
 dist-hook: dist-hook-patches
 dist-hook-patches:
 	$(AM_V_at)$(MKDIR_P) "$(distdir)/gnu/packages/patches"
+if in_git_p
+	$(AM_V_at)(cd $(top_srcdir) && \
+	  git ls-files -- 'gnu/packages/patches/*.patch') | \
+	  xargs -I{} cp -p $(top_srcdir)/{} "$(distdir)/gnu/packages/patches"
+else !in_git_p
 	$(AM_V_at)cp -pR $(top_srcdir)/gnu/packages/patches/. "$(distdir)/gnu/packages/patches"
+endif !in_git_p
 
 MISC_DISTRO_FILES =				\
   %D%/packages/ld-wrapper.in
