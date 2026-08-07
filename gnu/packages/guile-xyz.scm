@@ -3567,7 +3567,7 @@ wrap G-Golf applications when writing a Guix package.")))
                 (install-file "socket.scm" share-dir))))
           (delete 'check)
           (delete 'install))))
-    (inputs (list gcc guile-3.0))
+    (inputs (list guile-3.0))
     (synopsis "C bindings for UNIX sockets in multi-scheme (Guile, Gauche,
 Chicken) Wayland library")
     (description "Guile C bindings for UNIX sockets. Exposes simple
