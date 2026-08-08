@@ -413,7 +413,8 @@
                               (delete-file original))
                             libs)
                   ;; Append to default lib-dirs and override rpath.
-                  (with-output-to-file (string-append out/etc "/ldc2.conf/80-guix.conf")
+                  (with-output-to-file
+                      (string-append out/etc "/ldc2.conf/80-guix.conf")
                     (lambda ()
                       (format #t "\"default\":~%")
                       (format #t "{~%")
