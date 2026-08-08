@@ -38,6 +38,7 @@
             user-group-name
             user-group-password
             user-group-id
+            user-group-admins
             user-group-system?
 
             subid-range
@@ -93,7 +94,8 @@
   (name           user-group-name)
   (password       user-group-password (default #f))
   (id             user-group-id (default #f))
-  (system?        user-group-system?              ; Boolean
+  (admins         user-group-admins (default '())) ; list of strings
+  (system?        user-group-system?    ; Boolean
                   (default #f)))
 
 (define-record-type* <subid-range>
