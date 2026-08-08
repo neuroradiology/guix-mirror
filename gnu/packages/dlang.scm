@@ -976,16 +976,19 @@ needed.")
 programming language. In the output @code{out} are:
 @itemize
 @item @code{ddemangle} (demangles D symbols)
-@item @code{dustmite} (reduces D-like source code to mimimally reproduce some test case)
+@item @code{dustmite} (reduces D-like source code to mimimally reproduce some
+test case)
 @item @code{rdmd} (runs D source files as scripts)
 @end itemize
 In the @code{internal} output are:
 @itemize
 @item @code{catdoc} (concatenates Ddoc files)
 @item @code{changed} (change log generator)
-@item @code{checkwhitespace} (checks for correct whitespace usage in source files)
+@item @code{checkwhitespace} (checks for correct whitespace usage in source
+files)
 @item @code{contributors} (query contributors between two D releases)
-@item @code{detab} (replace tabs with spaces, and remove trailing whitespace from lines)
+@item @code{detab} (replace tabs with spaces, and remove trailing whitespace
+from lines)
 @item @code{dget} (D source code downloader)
 @item @code{tolf} (line endings converter)
 @end itemize")
