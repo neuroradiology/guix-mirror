@@ -644,9 +644,13 @@ This compiler is based on the DMD frontend version 2.112.1.")
                   ((" invariant ") " "))
 
                 ;; Skip a std.process unittest that fails due to "kill" not
-                ;; working propermy in the build environment.
+                ;; working properly in the build environment.
                 (substitute* "phobos/std/process.d"
-                  (("import std.concurrency : ownerTid, receiveTimeout, send, spawn;" all) (string-append "return;" all)))))
+                  (((string-append "^    import std.concurrency "
+                                   ": ownerTid, receiveTimeout"
+                                   ", send, spawn;")
+                    all)
+                   (string-append "    return;\n" all)))))
             (delete 'bootstrap)
             (delete 'configure)
             (replace 'build
