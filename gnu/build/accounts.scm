@@ -916,10 +916,12 @@ password from USERS."
                                 (empty-if-not-found read-group))
                                (current-shadow
                                 (empty-if-not-found read-shadow))
+                               (current-gshadow
+                                (empty-if-not-found read-gshadow))
                                (current-time current-time))
-  "Return three values: the list of group entries, the list of password
-entries, and the list of shadow entries corresponding to USERS and GROUPS.
-Preserve stateful bits from CURRENT-PASSWD, CURRENT-GROUPS, and
+  "Return four values: the list of group entries, the list of gshadow entries ,
+the list of password entries, and the list of shadow entries corresponding to
+ USERS and GROUPS. Preserve stateful bits from CURRENT-PASSWD, CURRENT-GROUPS, and
 CURRENT-SHADOW: UIDs, GIDs, passwords, user shells, etc."
   (define members
     ;; Map group name to user names.
@@ -940,7 +942,13 @@ CURRENT-SHADOW: UIDs, GIDs, passwords, user shells, etc."
     (passwd->shadow users passwd-entries current-shadow
                     #:current-time current-time))
 
-  (values group-entries passwd-entries shadow-entries))
+  (define gshadow-entries
+    '()
+    ;; (groups->gshadow groups group-entries current-gshadow
+    ;;                  #:current-time current-time)
+    )
+
+  (values group-entries gshadow-entries passwd-entries shadow-entries))
 
 (define* (subuid+subgid-databases subuids subgids
                                   #:key

@@ -216,9 +216,10 @@ group records) are all available."
   ;; and write the databases.  This ensures there's no race condition with
   ;; other tools that might be accessing it at the same time.
   (with-file-lock %password-lock-file
-    (let-values (((groups passwd shadow)
+    (let-values (((groups gshadow passwd shadow)
                   (user+group-databases users groups)))
       (write-group groups)
+      (write-gshadow gshadow)
       (write-passwd passwd)
       (write-shadow shadow)))
 

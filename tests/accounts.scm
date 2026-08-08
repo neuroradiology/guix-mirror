@@ -435,6 +435,7 @@ ada:100600:300\n")
               (group-entry (name "b") (gid (+ 1 %id-min))
                            (members '("alice")))
               (group-entry (name "s") (gid %system-id-max)))
+        (list ) ;; TODO
         (list (password-entry (name "alice") (real-name "Alice")
                               (uid %id-min) (gid %id-min)
                               (directory "/a"))

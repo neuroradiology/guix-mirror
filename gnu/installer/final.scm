@@ -97,7 +97,7 @@ USERS."
                               "/run/current-system/profile/bin/bash")))
          users))
 
-  (define-values (group password shadow)
+  (define-values (group gshadow password shadow)
     (user+group-databases users* sys:%base-groups
                           #:current-passwd '()
                           #:current-groups '()
@@ -105,6 +105,7 @@ USERS."
 
   (mkdir-p etc)
   (write-group group (string-append etc "/group"))
+  (write-gshadow gshadow (string-append etc "/gshadow"))
   (write-passwd password (string-append etc "/passwd"))
   (write-shadow shadow (string-append etc "/shadow")))
 
