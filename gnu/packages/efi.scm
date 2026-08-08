@@ -76,7 +76,7 @@ Intel's EFI.")
 (define-public gnu-efi-3
   (package/inherit gnu-efi
     (name (package-name gnu-efi))
-    (version "3.0.18")
+    (version "3.0.19")
     (source
      (origin
        (method git-fetch)
@@ -86,7 +86,7 @@ Intel's EFI.")
        (file-name (git-file-name name version))
        (sha256
         (base32
-         "0qk1d071789bw0jh7c1gcxgbmcmyp5i52m7q5514an5j30hd8dar"))))))
+         "05jip30fcc49hfzjp1q63i73l8xkrskbdz1gjswdk6ypaa18mn66"))))))
 
 (define-public efi-analyzer
   ;; No public releases; this is the master tip since 2026-01-28.
