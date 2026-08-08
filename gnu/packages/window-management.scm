@@ -95,6 +95,7 @@
 ;;; Copyright © 2026 Alissa Istleyeva <awth13@sdf.org>
 ;;; Copyright © 2026 VnPower <vnpower@loang.net>
 ;;; Copyright © 2026 Yappaholic <sav.boyar@gmail.com>
+;;; Copyright © 2026 Untrusem <mysticmoksh@riseup.net>
 ;;;
 ;;; This file is part of GNU Guix.
 ;;;
@@ -208,6 +209,7 @@
   #:use-module (guix build-system cargo)
   #:use-module (guix build-system cmake)
   #:use-module (guix build-system copy)
+  #:use-module (guix build-system emacs)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system go)
   #:use-module (guix build-system haskell)
@@ -2788,6 +2790,77 @@ functions expected of a Wayland compositor.")
 customizable status bars for their desktop environment.  It has built-in
 functionality to display information about the most commonly used services.")
     (license license:expat)))
+
+(define-public reka
+  (let ((commit "90e89c2f51240e3d0a10d98e0cc61732bd86334e")
+        (revision "0"))
+    (package
+      (name "reka")
+      (version (git-version "0" revision commit)) ;no release yet
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://codeberg.org/tazjin/reka")
+               (commit commit)))
+         (file-name (git-file-name name version))
+         (sha256
+          (base32 "1b336lg5w0llakn4f9adqgzg0fqq5p8si4872w100c6ajrk42vn3"))))
+      (build-system emacs-build-system)
+      (arguments
+       (list
+        #:imported-modules `(,@%cargo-build-system-modules ,@%emacs-build-system-modules)
+        #:modules '(((guix build cargo-build-system)
+                     #:prefix cargo:)
+                    (guix build emacs-build-system)
+                    (guix build utils))
+        #:tests? #f ;no tests
+        #:phases
+        #~(modify-phases %standard-phases
+            (add-after 'unpack 'prepare-cargo-build-system
+              (lambda args
+                (for-each (lambda (phase)
+                            (format #t "Running cargo phase: ~a~%" phase)
+                            (apply (assoc-ref cargo:%standard-phases phase)
+                                   #:vendor-dir "vendor"
+                                   #:cargo-target #$(cargo-triplet)
+                                   args))
+                          '(unpack-rust-crates configure
+                                               check-for-pregenerated-files
+                                               patch-cargo-checksums build))
+                (setenv "RUSTFLAGS"
+                        (string-append (or (getenv "RUSTFLAGS") "")
+                                       " -C link-arg=-Wl,-rpath,"
+                                       #$output "/lib"))))
+            (add-after 'prepare-cargo-build-system 'substitute-module
+              (lambda _
+                (chdir "lisp")  ;; Elisp directory is not in root of the source.
+                (make-file-writable "reka.el")
+                (substitute* "reka.el"
+                  (("\\(require 'libreka\\)")
+                   (string-append "(module-load \""
+                                  (string-append #$output "/lib/libreka.so")
+                                  "\")")))))
+            (add-after 'install 'install-module
+              (lambda _
+                (let ((lib (string-append #$output "/lib")))
+                  (mkdir-p lib)
+                  (install-file "../target/release/libreka.so" lib)))))))
+      (native-inputs (append (list rust
+                                   `(,rust "cargo") coreutils-minimal
+                                   pkg-config)
+                             ;; For cross-compilation.
+                             (or (and=> (%current-target-system)
+                                        (compose list make-rust-sysroot))
+                                 '())))
+      (inputs (cons* wayland libxkbcommon
+                     (cargo-inputs 'reka)))
+      (home-page "https://codeberg.org/tazjin/reka")
+      (synopsis "Emacs-based window manager for river")
+      (description
+       "Reka is an Emacs-based river window manager component written in
+Rust. This package contains the elisp part of it.")
+      (license license:gpl3+))))
 
 (define-public polycat
   (package
