@@ -1090,6 +1090,7 @@ from lines)
     (native-inputs (list dmd))
     (home-page "https://github.com/lievenhey/d_demangler")
     (synopsis "D symbol demangling library")
-    (description "@code{libd_demangle.so} is a small shared library that can be used to
-demangle D symbols.  It exposes a C interface that wraps D's @code{std.demangle}.")
+    (description "@code{libd_demangle.so} is a small shared library that can be
+used to demangle D symbols.  It exposes a C interface that wraps D's
+@code{std.demangle}.")
     (license license:gpl3+)))
