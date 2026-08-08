@@ -723,8 +723,8 @@ This compiler is based on the DMD frontend version 2.112.1.")
               ;; Phobos license is identical.
               #$(wrap-in-directory-excursion "dmd" 'install-license-files))))))
     (inputs
-     (list curl               ; std.net.curl
-           bash-minimal))     ; std.process
+     (list curl                         ; std.net.curl
+           bash-minimal))               ; std.process
     (native-inputs
      (list gdmd which
            gdb/pinned tzdata-for-tests  ; for tests
