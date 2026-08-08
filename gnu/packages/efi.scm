@@ -73,6 +73,21 @@ Intel's EFI.")
            license:bsd-4
            license:expat))))
 
+(define-public gnu-efi-3
+  (package/inherit gnu-efi
+    (name (package-name gnu-efi))
+    (version "3.0.18")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+              (url "https://github.com/ncroxon/gnu-efi")
+              (commit version)))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0qk1d071789bw0jh7c1gcxgbmcmyp5i52m7q5514an5j30hd8dar"))))))
+
 (define-public efi-analyzer
   ;; No public releases; this is the master tip since 2026-01-28.
   (let ((commit "8b6527eec8fa6d66d5208983cf6a906aad464c6d")
