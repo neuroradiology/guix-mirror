@@ -492,8 +492,9 @@ This compiler is based on the DMD frontend version 2.112.1.")
                   (let* ((in-ldc-bootstrap #$(this-package-native-input "ldc"))
                          (out (assoc-ref outputs "out"))
                          (out/bin (string-append out "/bin")))
-                    ;; XXX: Use sed, as replace-store-references wouldn't replace
-                    ;; the references, while substitute* throws an error.
+                    ;; XXX: Use sed, as replace-store-references wouldn't
+                    ;; replace the references, while substitute* throws an
+                    ;; error.
                     (apply invoke "sed" "-i"
                            (format #f "s,~a,~a,g" in-ldc-bootstrap out)
                            (find-files out/bin)))))))))
