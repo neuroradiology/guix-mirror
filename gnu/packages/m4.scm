@@ -30,14 +30,14 @@
 (define-public m4
   (package
    (name "m4")
-   (version "1.4.20")
+   (version "1.4.21")
    (source (origin
             (method url-fetch)
             (uri (string-append "mirror://gnu/m4/m4-"
                                 version ".tar.xz"))
             (sha256
              (base32
-              "0axgilr6n88br7msm3ls8m4zlwgk4q3vcjqw1cknqpyg3hxfldp2"))))
+              "0rmb10j6lj6n95cibyg5bx4dc9863q1znhl7amskm9s82nsnlp7j"))))
    (build-system gnu-build-system)
    (arguments
     `(;; Explicitly disable tests when cross-compiling, otherwise 'make check'
