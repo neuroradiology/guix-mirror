@@ -41,13 +41,13 @@
 (define-public gawk
   (package
    (name "gawk")
-   (version "5.3.2")
+   (version "5.4.1")
    (source (origin
             (method url-fetch)
             (uri (string-append "mirror://gnu/gawk/gawk-" version
                                 ".tar.xz"))
             (sha256
-             (base32 "1k699kfajwzw4dyw1m9h9kld1gdv00nfy04b2f952w6y15jlihzq"))))
+             (base32 "0dzxylkah1gi140j05w7mlhgwr1xv4m59hn27wqy9svz5csggxh7"))))
    (build-system gnu-build-system)
    (arguments
     (list #:phases
