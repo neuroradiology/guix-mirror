@@ -84,13 +84,15 @@
                                 (string-length "/")
                                 %store-hash-string-length
                                 -1))
-                (patched (string-append (string-take compiler char-offset)
-                                        "*"
-                                        (string-drop compiler (+ char-offset 1))))
-                (sources-regex (string-append "[[:alnum:]/_.\\-]*"
-                                              "/include/"
-                                              "[[:alnum:]/_.\\-]*"
-                                              "\\.d"))
+                (patched (string-append
+                          (string-take compiler char-offset)
+                          "*"
+                          (string-drop compiler (+ char-offset 1))))
+                (sources-regex (string-append
+                                "[[:alnum:]/_.\\-]*"
+                                "/include/"
+                                "[[:alnum:]/_.\\-]*"
+                                "\\.d"))
                 (command (list "sed" "-i"
                                (format #f "s,~a\\(~a\\),~a\\1,g"
                                        compiler sources-regex patched)
