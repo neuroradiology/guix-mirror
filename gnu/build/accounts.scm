@@ -55,6 +55,13 @@
             group-entry-gid
             group-entry-members
 
+            gshadow-entry
+            gshadow-entry?
+            gshadow-entry-name
+            gshadow-entry-password
+            gshadow-entry-admins
+            gshadow-entry-members
+
             subid-entry
             subid-entry?
             subid-entry-name
@@ -63,11 +70,13 @@
 
             %password-lock-file
             write-group
+            write-gshadow
             write-passwd
             write-shadow
             write-subgid
             write-subuid
             read-group
+            read-gshadow
             read-passwd
             read-shadow
             read-subgid
@@ -259,6 +268,23 @@ each field."
                    (serialization list->comma-separated comma-separated->list)
                    (default '())))
 
+(define-database-entry <gshadow-entry>              ;<gshadow.h>
+  gshadow-entry make-gshadow-entry
+  gshadow-entry?
+  (serialization #\: gshadow-entry->string string->gshadow-entry)
+
+  (name            gshadow-entry-name)
+  (password        gshadow-entry-password
+                   (serialization (string-if-false "!")
+                                  (false-if-string=? "!"))
+                   (default #f))
+  (admins          gshadow-admins
+                   (serialization list->comma-separated comma-separated->list)
+                   (default '()))
+  (members         gshadow-entry-members
+                   (serialization list->comma-separated comma-separated->list)
+                   (default '())))
+
 (define-database-entry <subid-entry>              ;<subid.h>
   subid-entry make-subid-entry
   subid-entry?
@@ -310,6 +336,8 @@ to it atomically and set the appropriate permissions."
   (database-writer "/etc/shadow" #o600 shadow-entry->string))
 (define write-group
   (database-writer "/etc/group" #o644 group-entry->string))
+(define write-gshadow
+  (database-writer "/etc/gshadow" #o600 gshadow-entry->string))
 (define write-subuid
   (database-writer "/etc/subuid" #o644 subid-entry->string))
 (define write-subgid
@@ -336,6 +364,8 @@ to it atomically and set the appropriate permissions."
   (database-reader "/etc/shadow" string->shadow-entry))
 (define read-group
   (database-reader "/etc/group" string->group-entry))
+(define read-gshadow
+  (database-reader "/etc/gshadow" string->gshadow-entry))
 (define read-subuid
   (database-reader "/etc/subuid" string->subid-entry))
 (define read-subgid
